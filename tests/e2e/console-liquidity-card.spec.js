@@ -240,12 +240,16 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
       "Asks",
       w.ask_total_text,
       w.sentence,
-      "Difference: " + w.difference_text + " shares · Total depth: " + w.total_text + " shares",
+      "Difference: " +
+        w.difference_text +
+        " shares · Total depth: " +
+        w.total_depth_text +
+        " shares",
       "VENUES",
       "TOP OF BOOK",
       LIVE_COMP.touch_text,
       "IMBALANCE",
-      w.held_text,
+      w.held_sec_text,
       w.flips_2m + " flips in 2 min",
       "Green NYSE · Red Nasdaq · Gold Aggregate · White ring marks the selected venue",
       "Top-5 spans, bid / ask: NYSE " +
@@ -286,7 +290,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     await expect(card(page).locator(".liq-body")).toContainText("ORDER BOOK IMBALANCE · TOP 5");
     await expect(card(page).locator(".liq-pct")).toHaveText(v.pct_text);
     await expect(page.locator("#tdmAgree .tdm-ag").first()).toContainText(
-      "LIQUIDITY" + v.tilt_text, // served: the tilt as running text says it
+      "LIQUIDITY" + v.side_word_text, // served: the tilt as running text says it
     );
     expect(errs).toEqual([]);
   });
@@ -377,7 +381,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     // and down, neutral gold with no arrow
     const tone = { BID_HEAVY: "bid", BALANCED: "bal", OFFER_HEAVY: "ask" };
     const arrow = { BID_HEAVY: "up", BALANCED: "", OFFER_HEAVY: "dn" };
-    // the tilt as running text says it, served beside the headline's word (tilt_text)
+    // the tilt as running text says it, served beside the headline's word (side_word_text)
     const text = { BID_HEAVY: "buy-heavy", BALANCED: "neutral", OFFER_HEAVY: "sell-heavy" };
     const errs = watchErrors(page);
     await openDesk(page, READOUT_LIVE);
@@ -392,8 +396,8 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
       await expect(card(page).locator(".liq-pct")).toHaveClass("liq-pct " + tone[v.tilt]);
       await expect(card(page).locator(".liq-word")).toHaveClass("liq-word " + tone[v.tilt]);
       const cell = page.locator("#tdmAgree .tdm-ag").first();
-      expect(v.tilt_text).toBe(text[v.tilt]);
-      await expect(cell).toHaveText("LIQUIDITY" + v.tilt_text);
+      expect(v.side_word_text).toBe(text[v.tilt]);
+      await expect(cell).toHaveText("LIQUIDITY" + v.side_word_text);
       await expect(cell.locator("b")).toHaveClass(arrow[v.tilt]);
     }
     expect(seen.size, "the real books lean more than one way across the depths").toBeGreaterThan(1);
@@ -405,7 +409,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
   }) => {
     // INDUCED on SPY's real readout: the composite's Top 5 view staged with each tilt as the
     // program serves it (calc.order_flow.TILT_WORDS, tests/test_liquidity_readout_v1.py), then
-    // with words no script could hold. The strip draws tilt_text as served and changes no case;
+    // with words no script could hold. The strip draws side_word_text as served and changes no case;
     // the card's headline draws side_word.
     const errs = watchErrors(page);
     for (const [tilt, word, words] of [
@@ -418,7 +422,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
       Object.assign(body.readout.venues.COMPOSITE.views["5"], {
         tilt: tilt,
         side_word: word,
-        tilt_text: words,
+        side_word_text: words,
       });
       await openDesk(page, body);
       await card(page).locator('[data-liqview="5"]').click();
@@ -433,7 +437,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     Object.assign(one.readout.venues.COMPOSITE.views["5"], {
       tilt: null,
       side_word: "A STATE ONLY THE SERVER KNOWS",
-      tilt_text: "a state only the server knows",
+      side_word_text: "a state only the server knows",
     });
     await openDesk(page, one);
     await card(page).locator('[data-liqview="5"]').click();
@@ -442,7 +446,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
       "LIQUIDITYa state only the server knows",
     );
     // and no book: the producer's own words for it
-    const none = READOUT_NO_BOOK.readout.venues.COMPOSITE.views["5"].tilt_text;
+    const none = READOUT_NO_BOOK.readout.venues.COMPOSITE.views["5"].side_word_text;
     expect(none).toBe("no book");
     await openDesk(page, READOUT_NO_BOOK);
     await expect(page.locator("#tdmAgree .tdm-ag").first()).toHaveText("LIQUIDITY" + none);
@@ -482,7 +486,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     // the agreement strip keeps its last lean, marked with the book's served word, as the card is
     expect(c.live).toBe(false);
     const cell = page.locator("#tdmAgree .tdm-ag").first();
-    await expect(cell).toHaveText("LIQUIDITY" + c.views["5"].tilt_text + " · " + c.feed_label);
+    await expect(cell).toHaveText("LIQUIDITY" + c.views["5"].side_word_text + " · " + c.feed_label);
     await expect(cell.locator("b")).toHaveClass(/stale/);
     expect(errs).toEqual([]);
   });

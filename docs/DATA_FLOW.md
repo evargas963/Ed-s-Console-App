@@ -538,7 +538,7 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   relations (`value_state_text`, `vwap_relation_text`: `push.liquidity`), a contract's side
   (`putCall_text`: `push.contract.SIDE_TEXT`), the option stream's badge for a contract
   (`subscription_text`, with `subscription_active` for its tone:
-  `app.options.order_flow.streaming`), a tilt as running text says it (`tilt_text`, beside the
+  `app.options.order_flow.streaming`), a tilt as running text says it (`side_word_text`, beside the
   headline's `side_word`: `calc.order_flow.TILT_WORDS`; with no tilt, the book's state that is why,
   ONE-SIDED, NO BOOK or NO LEVELS: `calc.order_flow.STATE_WORDS`, so the Desk's strip says what the
   Liquidity card says), and a zone list that lists none (`no_zones_text`:

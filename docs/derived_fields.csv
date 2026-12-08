@@ -336,7 +336,7 @@ held_bytes,The memory the waiting messages take; in bytes,ours:stream_spine.Capt
 held_open,Whether the tilt has stood since the first value known; so it has held at least held_sec,derived:calc.order_flow.readout_card
 held_sec,The seconds the tilt has held to the view's end second; None with no tilt known,derived:calc.order_flow.readout_card
 held_symbols,The symbols Schwab confirmed it holds; by Schwab service,ours:feed.connection.Connection.answered
-held_text,The held seconds as the card says them; with its at-least mark while held_open,text:held_sec
+held_sec_text,The held seconds as the card says them; with its at-least mark while held_open,text:held_sec
 history_series,Which series of a ticker's price history Schwab was asked for (feed.chain_sweep's series names),asked:series
 hold_note,What the bounce frequencies are and how many sessions were counted; shown on hover; that they are not counted yet while a start reads back the recorded bars,ours:push.liquidity.hold_note
 hold_rate,A level type's bounce frequency at a horizon: its holds over its touches,derived:calc.liquidity_value_engine.HoldCount.rates
@@ -795,7 +795,7 @@ tf,The chart timeframe the page asked for,asked:tf
 tick_failures,How many reprices the console's tick failed since the program started,ours:app.options.order_flow.streaming._tick
 ticker,A ticker as Schwab's symbol (SPX is $SPX): one the operator listed or one the page asked for,watchlist:ticker|asked:ticker
 tilt,"The headline's tilt: BALANCED within the tilt threshold; else BID_HEAVY or OFFER_HEAVY; None with no end second",derived:calc.order_flow.readout_card|ours:calc.order_flow.readout_card
-tilt_text,The side word as running text says it: in lower case,text:side_word
+side_word_text,The side word as running text says it: in lower case,text:side_word
 time_ct,"An item's time as the screen shows it, in Central Time: a cross's or a queue event's; a news story's own time as Schwab sent it",schwab:streaming.content.*.1|text:ts
 timeout_graceful_shutdown,uvicorn's setting of that name: seconds the console's web server waits for open requests at its stop,ours:app.market_data.schwab.streaming.capture.serve_console
 title,"A heading in words: a Desk queue item's (the direction and the levels crossed; a wall breached or stale levels), a matrix family card's (what it read), or the open-gap block's (the gap's direction and that the first 5 minutes went the same way); a chart marker's (its level's label)",ours:push.desk._cross_items|derived:calc.terrain_engine.price_relations|derived:push.verdict.terrain_staleness|ours:push.confluence._headline|ours:push.experimental._followed_served|ours:push.confluence._confluence_markers
@@ -814,7 +814,7 @@ total,The call's and the put's values summed,derived:calc.math_exposure_core.str
 total_depth,The bid total plus the ask total; in shares; None when a side has no level,derived:calc.order_flow._views
 total_gamma,"The largest total gamma strike last known in each column, and the newest publication that moved it since the program started; its TotalGammaRecord",derived:calc.terrain_engine.total_gamma_record
 total_gamma_change,"The newest move of Gamma Total since the program started; its TotalGammaMoveText; None before any levels moved",ours:push.terrain.terrain|derived:calc.terrain_engine.total_gamma_record
-total_text,The total as the screen shows it,text:total_depth
+total_depth_text,The total as the screen shows it,text:total_depth
 touch_flag,The touch state as the card flags it; None with neither,text:touch_state
 touch_pct,The order book imbalance of each side's best level alone; in percent; None when a side has none,derived:calc.order_flow._views
 touch_state,CROSSED when the best bid is above the best ask; LOCKED when they are equal; None otherwise or with a side missing,derived:calc.order_flow._readout
