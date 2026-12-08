@@ -22,9 +22,9 @@ const TERRAIN = REAL.terrain,
 const BARS = { ticker: "SPY", bars: [] };
 
 const TAPE_ROW = {
-  // trade_time_ct: history.tape_row's time_et.ct_clock of TRADE_TIME_MILLIS
+  // TRADE_TIME_MILLIS_text: history.tape_row's time_et.ct_clock of TRADE_TIME_MILLIS
   TRADE_TIME_MILLIS: 1789166557500,
-  trade_time_ct: "17:42:37.500 CT",
+  TRADE_TIME_MILLIS_text: "17:42:37.500 CT",
   key: "SPY   260918C00600000",
   expiry: "2026-09-18",
   expiry_text: "09/18/2026", // history.tape_row's time_et.expiry_text of expiry
@@ -161,7 +161,7 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
     const atBid = {
       ...TAPE_ROW,
       TRADE_TIME_MILLIS: TAPE_ROW.TRADE_TIME_MILLIS + 1000,
-      trade_time_ct: "17:42:38.500 CT",
+      TRADE_TIME_MILLIS_text: "17:42:38.500 CT",
       LAST_PRICE: 1.17,
       LAST_PRICE_text: "1.17",
       landed: "at_bid",
@@ -170,7 +170,7 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
     const atAsk = {
       ...TAPE_ROW,
       TRADE_TIME_MILLIS: TAPE_ROW.TRADE_TIME_MILLIS + 2000,
-      trade_time_ct: "17:42:39.500 CT",
+      TRADE_TIME_MILLIS_text: "17:42:39.500 CT",
       LAST_PRICE: 1.19,
       LAST_PRICE_text: "1.19",
       landed: "at_ask",

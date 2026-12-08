@@ -991,10 +991,10 @@ def test_a_book_that_stops_keeps_its_last_numbers_marked_not_live():
         assert (got["live"], got["feed_label"]) == (False, "OFFLINE"), v
         age = age_text(_END - got["BOOK_TIME"] / 1000.0)
         assert got["book_age_text"] == age
-        assert got["book_time_ct"] == ct_label(got["BOOK_TIME"] / 1000.0)
+        assert got["BOOK_TIME_text"] == ct_label(got["BOOK_TIME"] / 1000.0)
         assert got["views"]["5"]["pct"] is not None
         assert got["views"]["5"]["bid_total"] is not None
-        assert got["source_text"].endswith(f"book {got['book_time_ct']} · {age} old · not live")
+        assert got["source_text"].endswith(f"book {got['BOOK_TIME_text']} · {age} old · not live")
         # said once, on the source line, as every other card says it
         words = [t for k, t in got.items() if k.endswith("_text") and isinstance(t, str)]
         assert sum("not live" in t.lower() for t in words) == 1, words
