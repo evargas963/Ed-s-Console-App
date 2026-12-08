@@ -76727,7 +76727,7 @@
                 "total_text": null,
                 "span_bid_text": null,
                 "span_ask_text": null,
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -76947,7 +76947,7 @@
                 "total_text": null,
                 "span_bid_text": null,
                 "span_ask_text": null,
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -77167,7 +77167,7 @@
                 "total_text": null,
                 "span_bid_text": null,
                 "span_ask_text": null,
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -77410,7 +77410,7 @@
                 "total_text": "240",
                 "span_bid_text": "0.00",
                 "span_ask_text": "0.00",
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -77630,7 +77630,7 @@
                 "total_text": "1,600",
                 "span_bid_text": "0.07",
                 "span_ask_text": "0.02",
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -77850,7 +77850,7 @@
                 "total_text": "2,080",
                 "span_bid_text": "0.54",
                 "span_ask_text": "0.08",
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -78093,7 +78093,7 @@
                 "total_text": "240",
                 "span_bid_text": "0.00",
                 "span_ask_text": "0.00",
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -78313,7 +78313,7 @@
                 "total_text": "1,600",
                 "span_bid_text": "0.07",
                 "span_ask_text": "0.02",
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -78533,7 +78533,7 @@
                 "total_text": "2,080",
                 "span_bid_text": "0.54",
                 "span_ask_text": "0.08",
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,

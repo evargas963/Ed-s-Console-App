@@ -286,6 +286,8 @@ last_opens,The open-gap record's last opens newest first; each its OpenRow,deriv
 last_opens_title,The last opens' heading: how many and how many the gap called,text:last_opens
 last_trading_day_et,The last trading day Schwab sent every contract of the row as its date in ET (YYYY-MM-DD); None where they differ or Schwab sent none,schwab:chains.callExpDateMap.*.lastTradingDay|schwab:chains.putExpDateMap.*.lastTradingDay|derived:push.chain._series
 last_ts_recv,The latest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
+lean,"A book imbalance sparkline's side: BID_HEAVY or OFFER_HEAVY while every value known in its window is on that side, else MIXED; None with no value known",derived:calc.order_flow.readout_card
+lean_series,"A book view's imbalance sparklines by window (2m, 5m): each its seconds, its step, its side and its values",ours:calc.order_flow.readout_card
 left,The bar's left total over the rows summed: resting bid; or the calls' volume; None when not known,derived:calc.option_book.summary
 left_on_disk,The spill files a stop or the writer's death left for the next writer,ours:stream_spine.CaptureWriter.status
 left_out,"What a header line's feed left out, counted, in words: the records the console failed to apply; the news messages its rule passed over; None when nothing was",ours:app.market_data.schwab.streaming.live_ui.left_out_line|derived:state.news_store.take

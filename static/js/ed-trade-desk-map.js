@@ -980,11 +980,11 @@
       '<div><div class="liq-lbl"><span>IMBALANCE</span><span class="liq-pill plain">◷ ' +
       esc(orDash(v.held_text)) + // served: how long the side has stood; none known, "-"
       "</span></div>" +
-      (v.lean
+      (v.lean_series
         ? '<div class="liq-lean"><span>2m</span>' +
-          liqSpark(v.lean["2m"]) +
+          liqSpark(v.lean_series["2m"]) +
           "<span>5m</span>" +
-          liqSpark(v.lean["5m"]) +
+          liqSpark(v.lean_series["5m"]) +
           "</div>"
         : "") +
       (v.flips_2m != null

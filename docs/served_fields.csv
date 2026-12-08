@@ -117,7 +117,7 @@ calc.order_flow.CardView,flips_2m,derived:calc.order_flow.readout_card,How many 
 calc.order_flow.CardView,held_open,derived:calc.order_flow.readout_card,Whether the tilt has stood since the first value known; so it has held at least held_sec
 calc.order_flow.CardView,held_sec,derived:calc.order_flow.readout_card,The seconds the tilt has held to the view's end second; None with no tilt known
 calc.order_flow.CardView,held_text,text:held_sec,The held seconds as the card says them; with its at-least mark while held_open
-calc.order_flow.CardView,lean,ours:calc.order_flow.readout_card,The view's lean sparklines by name: each its LeanSeries
+calc.order_flow.CardView,lean_series,ours:calc.order_flow.readout_card,The view's lean sparklines by name: each its LeanSeries
 calc.order_flow.CardView,pct,derived:calc.order_flow.readout_card,The headline: the order book imbalance standing at the view's end second; in percent; None with none known
 calc.order_flow.CardView,pct_text,text:pct,The headline as the screen shows it
 calc.order_flow.CardView,sentence,derived:calc.order_flow.readout_card,How many more shares one side shows than the other at this depth; in words; the crossed-book sentence while the book is crossed; None when a side has no total

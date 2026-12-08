@@ -204,7 +204,7 @@
             "held_open": true,
             "held_sec": 300,
             "held_text": "FOR \u2265300s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "OFFER_HEAVY",
                 "seconds": 120,
@@ -302,7 +302,7 @@
             "held_open": true,
             "held_sec": 300,
             "held_text": "FOR \u2265300s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "BID_HEAVY",
                 "seconds": 120,
@@ -387,7 +387,7 @@
             "held_open": true,
             "held_sec": 300,
             "held_text": "FOR \u2265300s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "BID_HEAVY",
                 "seconds": 120,
@@ -495,7 +495,7 @@
             "held_open": true,
             "held_sec": 300,
             "held_text": "FOR \u2265300s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "OFFER_HEAVY",
                 "seconds": 120,
@@ -580,7 +580,7 @@
             "held_open": true,
             "held_sec": 300,
             "held_text": "FOR \u2265300s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "OFFER_HEAVY",
                 "seconds": 120,
@@ -678,7 +678,7 @@
             "held_open": true,
             "held_sec": 300,
             "held_text": "FOR \u2265300s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "OFFER_HEAVY",
                 "seconds": 120,
@@ -799,7 +799,7 @@
             "held_open": true,
             "held_sec": 300,
             "held_text": "FOR \u2265300s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "BID_HEAVY",
                 "seconds": 120,
@@ -852,7 +852,7 @@
             "held_open": true,
             "held_sec": 300,
             "held_text": "FOR \u2265300s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "BID_HEAVY",
                 "seconds": 120,
@@ -937,7 +937,7 @@
             "held_open": true,
             "held_sec": 300,
             "held_text": "FOR \u2265300s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "BID_HEAVY",
                 "seconds": 120,

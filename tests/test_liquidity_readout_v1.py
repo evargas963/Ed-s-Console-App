@@ -803,7 +803,7 @@ def test_on_schwabs_books_the_tilt_is_the_headlines_own_dated_from_when_it_enter
         for v in (*e.BOOK_VENUES, e.COMPOSITE):
             for view in e.READOUT_VIEWS:
                 w = _shown(card["venues"][v]["views"][view])
-                series, tilt, held = w["lean"]["2m"]["values"], w["tilt"], w["held_sec"]
+                series, tilt, held = w["lean_series"]["2m"]["values"], w["tilt"], w["held_sec"]
                 assert series[-1] == w["pct"]
                 assert tilt == _tilt_of(w["pct"]), (v, view, s)
                 assert tilt is None or held is not None, (v, view, s)
@@ -830,7 +830,7 @@ def test_held_is_at_least_when_the_tilt_stood_from_the_first_value_kept():
         card = e.readout_card(points[-1][1], points, {**_NO_END, _ROWS[0][1]: points[-1][0]})
         w = _shown(card["venues"][_ROWS[0][1]]["views"]["5"])
         assert w["held_open"] is True and w["held_sec"] == e.OF_LEAN_KEPT_SEC
-        assert None not in w["lean"]["5m"]["values"]
+        assert None not in w["lean_series"]["5m"]["values"]
     finally:
         ofls.clear_all_live_state()
 
@@ -845,7 +845,7 @@ def test_held_is_at_least_when_the_values_began_inside_the_window():
     card = e.readout_card(points[-1][1], points[:20], {v: points[19][0] for v in points[-1][1]})
     for v in (*e.BOOK_VENUES, e.COMPOSITE):
         w = _shown(card["venues"][v]["views"]["5"])
-        series = w["lean"]["2m"]["values"]
+        series = w["lean_series"]["2m"]["values"]
         known = end - (len(series) - 1) + next(k for k, x in enumerate(series) if x is not None)
         held = w["held_sec"]
         assert held is not None, v
@@ -870,7 +870,7 @@ def test_the_lean_windows_are_two_and_five_minutes_and_none_is_one():
     assert [(n, s) for n, s, _step in e.OF_LEAN_WINDOWS] == [("2m", 120), ("5m", 300)]
     readout, points = _replay()
     card = e.readout_card(readout, points, {v: points[-1][0] for v in readout})
-    lean = _shown(card["venues"]["COMPOSITE"]["views"]["5"])["lean"]
+    lean = _shown(card["venues"]["COMPOSITE"]["views"]["5"])["lean_series"]
     assert set(lean) == {"2m", "5m"}
     assert (len(lean["2m"]["values"]), len(lean["5m"]["values"])) == (121, 61)
 
@@ -940,7 +940,7 @@ def test_a_flip_is_a_change_of_side(runs, flips):
     ],
 )
 def test_a_sparkline_is_green_or_red_only_when_every_value_is_on_one_side(runs, lean):
-    assert _touch_card(*runs)["lean"]["2m"]["lean"] == lean
+    assert _touch_card(*runs)["lean_series"]["2m"]["lean"] == lean
 
 
 # ── the route, end to end through the console's intake ───────────────────────────────────────

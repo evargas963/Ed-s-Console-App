@@ -858,7 +858,7 @@ class CardView(TypedDict):
     total_text: str | None
     span_bid_text: str | None
     span_ask_text: str | None
-    lean: dict[str, LeanSeries]
+    lean_series: dict[str, LeanSeries]
 
 
 class NoView(TypedDict):
@@ -928,7 +928,7 @@ def _card_view(r: Readout, points: Points, v: str, view: str, last: int) -> Card
         # how far the book's levels reach in price
         "span_bid_text": price_text(snap.span_bid),
         "span_ask_text": price_text(snap.span_ask),
-        "lean": {
+        "lean_series": {
             name: {
                 "seconds": window,
                 "step": step,
