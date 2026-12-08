@@ -34,9 +34,24 @@ calc.forming_bar.BuiltMinute,bar_high,schwab:streaming.LevelOneEquity.LAST_PRICE
 calc.forming_bar.BuiltMinute,bar_low,schwab:streaming.LevelOneEquity.LAST_PRICE|derived:calc.forming_bar.next_built,"A bar's lowest price: Schwab's chart bar's or candle's low as sent, the lowest of a rolled-up bar's minutes, or a forming bar's lowest trade"
 calc.forming_bar.BuiltMinute,bar_open,schwab:streaming.LevelOneEquity.LAST_PRICE|derived:calc.forming_bar.next_built,"A bar's first price: Schwab's chart bar's or candle's open as sent, a rolled-up bar's first minute's open, or a forming bar's first trade"
 calc.forming_bar.BuiltMinute,bar_start_ts,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|derived:calc.forming_bar.next_built,"A bar's start in seconds since the epoch: Schwab's 1-minute chart bar's or price-history candle's time as sent, a rolled-up bar's step start, or the minute of the trades a forming bar is built from"
+calc.l1_trade_observation.KeptPrint,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE|schwab:streaming.LevelOneOption.ASK_PRICE,"The ask in force when the trade was made, Schwab's quote timed at or before it; None when none is known"
+calc.l1_trade_observation.KeptPrint,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE|schwab:streaming.LevelOneOption.ASK_SIZE,That quote's ask size; None when none is known
+calc.l1_trade_observation.KeptPrint,BID_PRICE,schwab:streaming.LevelOneEquity.BID_PRICE|schwab:streaming.LevelOneOption.BID_PRICE,"The bid in force when the trade was made, Schwab's quote timed at or before it; None when none is known"
+calc.l1_trade_observation.KeptPrint,BID_SIZE,schwab:streaming.LevelOneEquity.BID_SIZE|schwab:streaming.LevelOneOption.BID_SIZE,That quote's bid size; None when none is known
+calc.l1_trade_observation.KeptPrint,DELTA,schwab:streaming.LevelOneOption.DELTA,The record's delta as the stream last sent it when the trade came; None until sent
+calc.l1_trade_observation.KeptPrint,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE|schwab:streaming.LevelOneOption.LAST_PRICE,The trade's price; as Schwab sent it
+calc.l1_trade_observation.KeptPrint,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE|schwab:streaming.LevelOneOption.LAST_SIZE,The trade's size; as sent; None when not sent or sent as no number
+calc.l1_trade_observation.KeptPrint,TOTAL_VOLUME,schwab:streaming.LevelOneEquity.TOTAL_VOLUME|schwab:streaming.LevelOneOption.TOTAL_VOLUME,The record's volume as the stream last sent it when the trade came; None until sent
+calc.l1_trade_observation.KeptPrint,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,The trade's time in milliseconds since the epoch; None when not sent
+calc.l1_trade_observation.KeptPrint,VOLATILITY,schwab:streaming.LevelOneOption.VOLATILITY,The record's volatility as the stream last sent it when the trade came; None until sent
+calc.l1_trade_observation.KeptPrint,landed,derived:app.options.order_flow.history.quoted,"Where the trade landed against the bid and ask in force (a comparison, never a buy or a sell)"
+calc.l1_trade_observation.KeptPrint,ts_recv,clock:received,Our clock when the message that carried the trade was read
 calc.l1_trade_observation.SentPrint,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE|schwab:streaming.LevelOneOption.LAST_PRICE,The last trade's price a LEVELONE message carries; as sent; None when sent as no number
 calc.l1_trade_observation.SentPrint,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE|schwab:streaming.LevelOneOption.LAST_SIZE,The last trade's size a LEVELONE message carries; as sent; None when sent as no number
 calc.l1_trade_observation.SentPrint,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,The last trade's time a LEVELONE message carries; in milliseconds since the epoch
+calc.l1_trade_observation.TradePrint,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE|schwab:streaming.LevelOneOption.LAST_PRICE,The last trade's price the message carries; as sent
+calc.l1_trade_observation.TradePrint,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE|schwab:streaming.LevelOneOption.LAST_SIZE,The last trade's size; as sent; None when not sent or sent as no number
+calc.l1_trade_observation.TradePrint,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,The last trade's time in milliseconds since the epoch; None when not sent
 calc.liquidity_models.PlaybookConfig,clustering_threshold_pct,ours:push.liquidity.liquidity_snapshot,How near adjacent levels merge into one zone
 calc.liquidity_models.PlaybookConfig,max_zone_width,ours:push.liquidity.liquidity_snapshot,The widest a zone may be; 0: no cap
 calc.liquidity_models.SnapshotOutput,snapshot_type,ours:calc.liquidity_value_engine.build_zone_snapshot,Premarket or live
@@ -324,6 +339,21 @@ calc.terrain_engine._Walls,put_wall,derived:calc.math_exposure_core.pick_gamma_w
 calc.terrain_read.TerrainRead,headline,derived:calc.terrain_read.build_terrain_read,The regime's read in words: the one line that heads the terrain
 calc.terrain_read.TerrainRead,headline_source,derived:calc.terrain_read.build_terrain_read,What the headline is read from in words
 calc.terrain_read.TerrainRead,regime,derived:calc.terrain_read.build_terrain_read,The gamma regime: the sign of net GEX at the price; unavailable when that is unknown or zero or there is no price
+calibration.complete_chain_capture.CaptureExpiry,chains,schwab:chains,Schwab's /chains answer for the expiry exactly as received; None when not recorded
+calibration.complete_chain_capture.CaptureExpiry,expiry,asked:expiry,The expiry the contracts belong to
+calibration.complete_chain_capture.CaptureExpiry,expiry_contracts,schwab:chains|ours:feed.chain_sweep.ChainSweep.fetch_chain,One expiry's contracts as Schwab's /chains answer listed them
+calibration.complete_chain_capture.CaptureExpiry,underlyingPrice,schwab:chains.underlyingPrice,The expiry's underlyingPrice in Schwab's /chains answer for it; None when not a number
+calibration.complete_chain_capture.CaptureMessage,capture_expiries,ours:feed.chain_sweep.ChainSweep._write_window,"Every expiry of a capture: each one's underlyingPrice, contracts and /chains answer as received"
+calibration.complete_chain_capture.CaptureMessage,chain_spot,schwab:streaming.LevelOneEquity.LAST_PRICE|ours:feed.chain_sweep.ChainSweep.deliver,A chain's one spot: Schwab's LAST_PRICE for the ticker when the chain's last quote was in; None when none was streamed
+calibration.complete_chain_capture.CaptureMessage,chain_spot_ts,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|ours:feed.chain_sweep.ChainSweep.deliver,"That spot's trade time, Schwab's TRADE_TIME_MILLIS in seconds; None without the spot"
+calibration.complete_chain_capture.CaptureMessage,ticker,watchlist:ticker,The watchlist ticker the chain is of
+calibration.complete_chain_capture.CaptureMessage,ts_utc,clock:chain-began,"Our clock when the sweep sent a chain's first request, under the Recorder's column name for it (complete_chain_captures.ts_utc); in seconds since the epoch"
+calibration.complete_chain_capture.StoredCapture,capture_contracts,ours:db.last_capture_per_day|derived:option_contract.read_contract,"A stored capture's contracts, each read once (read_contract) from the stored chain"
+calibration.complete_chain_capture.StoredCapture,chain_began_ts,clock:chain-began,Our clock when the sweep sent a chain's first request; in seconds since the epoch
+calibration.complete_chain_capture.StoredCapture,chain_spot,schwab:streaming.LevelOneEquity.LAST_PRICE|ours:feed.chain_sweep.ChainSweep.deliver,A chain's one spot: Schwab's LAST_PRICE for the ticker when the chain's last quote was in; None when none was streamed
+calibration.complete_chain_capture.StoredCapture,chain_spot_ts,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|ours:feed.chain_sweep.ChainSweep.deliver,"That spot's trade time, Schwab's TRADE_TIME_MILLIS in seconds; None without the spot"
+calibration.complete_chain_capture.StoredCapture,completeness_basis,ours:feed.chain_sweep.ChainSweep._write_window|ours:db.last_capture_per_day,"Why a capture is complete (CAPTURE_BASIS: every listed expiry, every strike)"
+calibration.complete_chain_capture.StoredCapture,et_date,ours:time_et.et_date|clock:chain-began,The Eastern Time calendar date (YYYY-MM-DD) of a record's time
 config.AppConfig,api_key,ours:config.build_config,The app key; None when not set or offline
 config.AppConfig,app_secret,ours:config.build_config,The app secret; None when not set or offline
 config.AppConfig,callback_url,ours:config.build_config,The callback address
@@ -334,6 +364,22 @@ db.TableInventory,columns,ours:db.inventory,Its columns
 db.TableInventory,indexes,ours:db.inventory,Its indexes
 db.TableInventory,table_name,ours:db.inventory,The table's name
 db.TableInventory,table_rows,ours:db.inventory,Its row count
+feed.chain_sweep._Capture,capture_before_ts,clock:chain-began|ours:feed.chain_sweep.ChainSweep._write_window,When the ticker's newest capture before this one was begun; None with none
+feed.chain_sweep._Capture,capture_slot,ours:feed.chain_sweep.capture_slot,The option market close a capture is the capture of; in seconds since the epoch
+feed.chain_sweep._Capture,stored_first,ours:stream_spine.StoredFirst,"The Recorder's answer for a record stored before the console hears of it, told once it is committed"
+feed.chain_sweep._Capture,swept_chain,ours:feed.chain_sweep.ChainSweep._write_window,The chain a close capture is of
+feed.chain_sweep._Chain,asked_count,ours:feed.chain_sweep.ChainSweep.take_greeks,How many of a chain's contracts were asked for on /quotes for their Greeks
+feed.chain_sweep._Chain,chain_began_ts,clock:chain-began,Our clock when the sweep sent a chain's first request; in seconds since the epoch
+feed.chain_sweep._Chain,chain_spot,schwab:streaming.LevelOneEquity.LAST_PRICE|ours:feed.chain_sweep.ChainSweep.deliver,A chain's one spot: Schwab's LAST_PRICE for the ticker when the chain's last quote was in; None when none was streamed
+feed.chain_sweep._Chain,chain_spot_ts,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|ours:feed.chain_sweep.ChainSweep.deliver,"That spot's trade time, Schwab's TRADE_TIME_MILLIS in seconds; None without the spot"
+feed.chain_sweep._Chain,chains_by_expiry,schwab:chains|ours:feed.chain_sweep.ChainSweep.fetch_chain,"Each expiry's /chains answer body exactly as received, by expiry"
+feed.chain_sweep._Chain,contracts_by_expiry,schwab:chains|ours:feed.chain_sweep.ChainSweep.fetch_chain,"Each expiry's contracts as Schwab's /chains answer listed them, by expiry"
+feed.chain_sweep._Chain,invalid_symbols,ours:feed.chain_sweep.ChainSweep.take_quotes,A chain's contracts Schwab's /quotes answer named invalid
+feed.chain_sweep._Chain,pushed_count,ours:feed.chain_sweep.ChainSweep.take_greeks,How many of a chain's contracts had their Greeks pushed by Schwab's stream (LEVELONE_OPTIONS)
+feed.chain_sweep._Chain,ticker,watchlist:ticker,The watchlist ticker the chain is of
+feed.chain_sweep._Chain,underlying_by_expiry,schwab:chains.underlyingPrice|ours:feed.chain_sweep.ChainSweep.fetch_chain,"Each expiry's underlyingPrice in Schwab's /chains answer for it, by expiry; None when not a number"
+feed.chain_sweep._Chain,unnamed_count,ours:feed.chain_sweep.ChainSweep.take_greeks,How many of a chain's contracts Schwab sent with no symbol
+feed.chain_sweep._Chain,unquoted_symbols,ours:feed.chain_sweep.ChainSweep.take_greeks|ours:feed.chain_sweep.ChainSweep.take_quotes,A chain's contracts whose quote is not yet in
 feed.schwab_client.SchwabClientState,client,ours:feed.schwab_client.build_client_from_token,The Schwab client built from the token file; None when none was
 feed.schwab_client.SchwabClientState,message,ours:feed.schwab_client.build_client_from_token,"Why no client was built, or that one was, in words"
 feed.schwab_client.SchwabClientState,ok,ours:feed.schwab_client.build_client_from_token,Whether a Schwab client was built from the token file

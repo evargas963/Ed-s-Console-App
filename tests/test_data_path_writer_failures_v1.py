@@ -766,10 +766,12 @@ def test_a_chain_whose_history_write_fails_is_kept_as_sent_and_is_never_a_chain_
         m for m in published if m["src"] == "schwab_chain"
     ]  # the chain's, not its price history
     received = [ct for msg in parts[: parts[0]["parts"]] for ct in msg["contracts"]]
-    assert {e["expiry"]: e["spot"] for e in kept["expiries"]} == {"2026-11-20": 766.31}
-    assert read_chain([c for e in kept["expiries"] for c in e["contracts"]]) == received, (
-        "kept as Schwab sent what was delivered"
-    )
+    assert {e["expiry"]: e["underlyingPrice"] for e in kept["capture_expiries"]} == {
+        "2026-11-20": 766.31
+    }
+    assert (
+        read_chain([c for e in kept["capture_expiries"] for c in e["expiry_contracts"]]) == received
+    ), "kept as Schwab sent what was delivered"
     assert writer["last_failure"] == f"{failures[-1][0]}: {failures[-1][2]}"
 
 

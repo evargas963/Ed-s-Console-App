@@ -353,37 +353,37 @@ class _Chain:
     """A ticker's chain from its first request until its last quote is in."""
 
     ticker: str
-    started: float  # its first request
-    spots: dict[str, float | None] = field(
+    chain_began_ts: float  # its first request
+    underlying_by_expiry: dict[str, float | None] = field(
         default_factory=dict[str, float | None]
     )  # expiry -> Schwab's underlyingPrice in its answer
-    spot: float | None = None  # the chain's one spot: LAST_PRICE when complete
-    spot_ts: float | None = None  # that price's trade time
-    by_expiry: dict[str, list[dict[str, Any]]] = field(
+    chain_spot: float | None = None  # the chain's one spot: LAST_PRICE when complete
+    chain_spot_ts: float | None = None  # that price's trade time
+    contracts_by_expiry: dict[str, list[dict[str, Any]]] = field(
         default_factory=dict[str, list[dict[str, Any]]]
     )
-    unquoted: set[str] = field(default_factory=set[str])  # contracts whose quote is not in
+    unquoted_symbols: set[str] = field(default_factory=set[str])  # contracts whose quote is not in
     # contracts Schwab's quotes named invalid
-    named_invalid: set[str] = field(default_factory=set[str])
-    pushed: int = 0  # contracts whose Greeks the stream pushed (LEVELONE_OPTIONS)
-    requested: int = 0  # contracts asked for on /quotes for their Greeks
+    invalid_symbols: set[str] = field(default_factory=set[str])
+    pushed_count: int = 0  # contracts whose Greeks the stream pushed (LEVELONE_OPTIONS)
+    asked_count: int = 0  # contracts asked for on /quotes for their Greeks
     # contracts Schwab sent with no symbol: no stream record or quote can be had for one
-    unnamed: int = 0
+    unnamed_count: int = 0
     # expiry -> Schwab's /chains answer body, the text exactly as received
-    bodies: dict[str, str] = field(default_factory=dict[str, str])
+    chains_by_expiry: dict[str, str] = field(default_factory=dict[str, str])
 
     def contracts(self) -> list[dict[str, Any]]:
-        return [ct for cts in self.by_expiry.values() for ct in cts]
+        return [ct for cts in self.contracts_by_expiry.values() for ct in cts]
 
 
 @dataclass(frozen=True, eq=False)
 class _Capture:
     """A chain handed to the Recorder as its window's close capture (ChainSweep._write_window)."""
 
-    chain: _Chain
-    slot: float  # the close it is the capture of (capture_slot)
-    before: float | None  # the ticker's newest capture before this one claimed the window
-    stored: StoredFirst  # the Recorder's answer, told once it is committed
+    swept_chain: _Chain
+    capture_slot: float  # the close it is the capture of (capture_slot)
+    capture_before_ts: float | None  # the ticker's newest capture before this one claimed it
+    stored_first: StoredFirst  # the Recorder's answer, told once it is committed
 
 
 #: a contract of a chain whose quote is not in, with its chain and its symbol (contract_symbol)
@@ -754,7 +754,7 @@ class ChainSweep:
         chain = _Chain(ticker, self.clock())
         try:
             client = schwab_client()
-            today = et_date(chain.started)
+            today = et_date(chain.chain_began_ts)
             listed, resp = option_expiries(client, ticker, today)
             self.publish(*expirations_answer_message(ticker, resp, self.clock()))
             if listed is None:
@@ -774,9 +774,11 @@ class ChainSweep:
                     )
                 payload = resp.json()
                 self._optioned.add(ticker)
-                chain.spots[expiry.isoformat()] = schwab_number(payload.get("underlyingPrice"))
-                chain.by_expiry[expiry.isoformat()] = flatten_chain_contracts(payload)
-                chain.bodies[expiry.isoformat()] = resp.text
+                chain.underlying_by_expiry[expiry.isoformat()] = schwab_number(
+                    payload.get("underlyingPrice")
+                )
+                chain.contracts_by_expiry[expiry.isoformat()] = flatten_chain_contracts(payload)
+                chain.chains_by_expiry[expiry.isoformat()] = resp.text
         except Exception as e:  # that ticker's answer is the failure; the rotation goes on
             log.warning("chain %s failed: %s: %s", ticker, type(e).__name__, e, exc_info=True)
             return self.fail([chain], f"{type(e).__name__}: {e}")
@@ -832,14 +834,14 @@ class ChainSweep:
             if entry is not None:
                 ct["streamed_quote"] = streamed_quote(sent)
             if len(greeks) == len(GREEK_FIELDS):
-                chain.pushed += 1
+                chain.pushed_count += 1
             elif symbol is None:
-                chain.unnamed += 1
+                chain.unnamed_count += 1
             else:
-                chain.unquoted.add(symbol)
-                chain.requested += 1
+                chain.unquoted_symbols.add(symbol)
+                chain.asked_count += 1
                 self._queue.append((chain, ct, symbol))
-        if not chain.unquoted:
+        if not chain.unquoted_symbols:
             self.deliver(chain)
 
     def send_quotes(
@@ -922,10 +924,10 @@ class ChainSweep:
                 # Schwab's /quotes answer for the contract, as sent: its values are read from it
                 ct["quote"] = quote
             elif symbol in named:
-                chain.named_invalid.add(symbol)
-            chain.unquoted.discard(symbol)
+                chain.invalid_symbols.add(symbol)
+            chain.unquoted_symbols.discard(symbol)
         for chain in chains:
-            if not chain.unquoted:
+            if not chain.unquoted_symbols:
                 self.deliver(chain)
 
     def fail(self, chains: list[_Chain], reason: str) -> None:
@@ -950,8 +952,8 @@ class ChainSweep:
         row: PriceRow = price_row(chain.ticker, now)
         traded = row["TRADE_TIME_MILLIS"]
         if row["LAST_PRICE"] is not None:  # a trade time without its price is no spot
-            chain.spot = row["LAST_PRICE"]
-            chain.spot_ts = None if traded is None else traded / 1000.0
+            chain.chain_spot = row["LAST_PRICE"]
+            chain.chain_spot_ts = None if traded is None else traded / 1000.0
         contracts = chain.contracts()
         captured = False  # a chain whose history is not stored is no capture
         try:
@@ -967,32 +969,37 @@ class ChainSweep:
             self.failures.keep_failure(
                 f"chain_history.{chain.ticker}",
                 {
-                    "started": chain.started,
-                    "spots": chain.spots,
-                    "spot": chain.spot,
-                    "spot_ts": chain.spot_ts,
+                    "chain_began_ts": chain.chain_began_ts,
+                    "underlying_by_expiry": chain.underlying_by_expiry,
+                    "chain_spot": chain.chain_spot,
+                    "chain_spot_ts": chain.chain_spot_ts,
                     "contracts": contracts,
                 },
                 e,
                 now,
             )
         for topic, msg in chain_messages(
-            chain.ticker, contracts, chain.started, chain.spot, chain.spot_ts, captured
+            chain.ticker,
+            contracts,
+            chain.chain_began_ts,
+            chain.chain_spot,
+            chain.chain_spot_ts,
+            captured,
         ):
             self.publish(topic, msg)
         self._delivered.add(chain.ticker)
-        self._fetched[chain.ticker] = chain.started
+        self._fetched[chain.ticker] = chain.chain_began_ts
         log.info(
             "CHAIN %s: %d contracts in %d expiries | Greeks: %d "
             "pushed by LEVELONE_OPTIONS, %d requested on /quotes, %d Schwab named invalid | "
             "%.1f s from the first request",
             chain.ticker,
             len(contracts),
-            len(chain.by_expiry),
-            chain.pushed,
-            chain.requested,
-            len(chain.named_invalid),
-            now - chain.started,
+            len(chain.contracts_by_expiry),
+            chain.pushed_count,
+            chain.asked_count,
+            len(chain.invalid_symbols),
+            now - chain.chain_began_ts,
         )
         missing = sum(
             1
@@ -1000,7 +1007,7 @@ class ChainSweep:
             if "quote" not in ct
             and ct["greeksTime"] is None
             and contract_symbol(ct) is not None
-            and contract_symbol(ct) not in chain.named_invalid
+            and contract_symbol(ct) not in chain.invalid_symbols
         )
         if missing:
             log.warning(
@@ -1009,12 +1016,12 @@ class ChainSweep:
                 missing,
                 len(contracts),
             )
-        if chain.unnamed:
+        if chain.unnamed_count:
             log.warning(
                 "chain %s: %d of %d contracts came with no symbol, so neither the stream nor "
                 "/quotes can give their Greeks; they are absent",
                 chain.ticker,
-                chain.unnamed,
+                chain.unnamed_count,
                 len(contracts),
             )
 
@@ -1027,7 +1034,7 @@ class ChainSweep:
         began, every row in one transaction. Stored when at least one of its expiries' rows was
         written.
         """
-        slot = capture_slot(chain.started, chain.ticker)
+        slot = capture_slot(chain.chain_began_ts, chain.ticker)
         return slot is not None and self._write_window(chain, slot)
 
     def _write_window(self, chain: _Chain, slot: float) -> bool:
@@ -1045,16 +1052,16 @@ class ChainSweep:
         self._written[ticker] = slot  # claim the window for this ticker
         capture = capture_message(
             ticker,
-            chain.started,
-            (chain.spot, chain.spot_ts),
+            chain.chain_began_ts,
+            (chain.chain_spot, chain.chain_spot_ts),
             [
                 {
                     "expiry": expiry,
-                    "spot": chain.spots[expiry],
-                    "contracts": cts,
-                    "chains": chain.bodies.get(expiry),  # absent: not recorded
+                    "underlyingPrice": chain.underlying_by_expiry[expiry],
+                    "expiry_contracts": cts,
+                    "chains": chain.chains_by_expiry.get(expiry),  # absent: not recorded
                 }
-                for expiry, cts in chain.by_expiry.items()
+                for expiry, cts in chain.contracts_by_expiry.items()
             ],
         )
         handed = _Capture(chain, slot, before, self.failures.store_capture(capture))
@@ -1076,10 +1083,10 @@ class ChainSweep:
         One refused (none of its rows written) gives its window back while the window is still
         its own, so the window's next chain, if any, tries again.
         """
-        outcome = handed.stored.outcome(wait_sec)
-        ticker = handed.chain.ticker
-        if outcome == CAPTURE_REFUSED and self._written[ticker] == handed.slot:
-            self._written[ticker] = handed.before
+        outcome = handed.stored_first.outcome(wait_sec)
+        ticker = handed.swept_chain.ticker
+        if outcome == CAPTURE_REFUSED and self._written[ticker] == handed.capture_slot:
+            self._written[ticker] = handed.capture_before_ts
         return outcome
 
     def publish_held(self) -> None:
@@ -1094,23 +1101,28 @@ class ChainSweep:
             if outcome == CAPTURE_HELD:
                 continue
             self._held.remove(handed)
-            chain = handed.chain
+            chain = handed.swept_chain
             if outcome == CAPTURE_REFUSED:
                 log.warning(
                     "close capture of %s for the close at %s refused by the Recorder after its "
                     "wait, none of its rows written: the window's next chain, if any, tries again",
                     chain.ticker,
-                    ct_label(handed.slot),
+                    ct_label(handed.capture_slot),
                 )
                 continue
             log.warning(
                 "close capture of %s for the close at %s committed by the Recorder %.0f s after "
                 "its chain began: published to the console as the day's capture",
                 chain.ticker,
-                ct_label(handed.slot),
-                self.clock() - chain.started,
+                ct_label(handed.capture_slot),
+                self.clock() - chain.chain_began_ts,
             )
             for topic, msg in chain_messages(
-                chain.ticker, chain.contracts(), chain.started, chain.spot, chain.spot_ts, True
+                chain.ticker,
+                chain.contracts(),
+                chain.chain_began_ts,
+                chain.chain_spot,
+                chain.chain_spot_ts,
+                True,
             ):
                 self.publish(topic, msg)

@@ -60,9 +60,9 @@ def tape(ticker: str, now: float) -> TapePanel | NoTape:
         TAPE_ROWS,
         ((p, sym) for sym in symbols for p in reversed(prints(sym)[-TAPE_ROWS:])),
         key=lambda kept: (
-            kept[0].time_millis is not None,
-            kept[0].time_millis,
-            kept[0].server_received_ts,
+            kept[0].TRADE_TIME_MILLIS is not None,
+            kept[0].TRADE_TIME_MILLIS,
+            kept[0].ts_recv,
         ),
     )
     rows = [tape_row(sym, p, held.contracts[sym]) for p, sym in newest]

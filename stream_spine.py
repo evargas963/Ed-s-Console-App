@@ -38,7 +38,7 @@ import time_et
 from calc.l1_trade_observation import PRINT_FIELDS
 from calc.liquidity_value_engine import PostedSnapshot
 from calc.order_flow import Book, Exchanges, Json, Level
-from calibration.complete_chain_capture import CAPTURE_BASIS, CaptureMessage
+from calibration.complete_chain_capture import CAPTURE_BASIS, CaptureExpiry, CaptureMessage
 from db_authority import resolve_stream_db_path
 from instrument_identity import ticker_storage_key
 from json_blob_codec import decode_text_blob, encode_json_blob, encode_text_blob
@@ -1593,6 +1593,7 @@ def store_capture_message(conn: sqlite3.Connection, msg: CaptureMessage) -> int:
     How many rows were written; an expiry with no contracts is not a row. Every row is written
     or none: a row the database refuses rolls back the capture's rows and raises (_all_or_none).
     """
+    expiries: list[CaptureExpiry] = msg["capture_expiries"]
     return _all_or_none(
         conn,
         "capture",
@@ -1601,15 +1602,15 @@ def store_capture_message(conn: sqlite3.Connection, msg: CaptureMessage) -> int:
                 conn,
                 ticker=msg["ticker"],
                 expiry=e["expiry"],
-                contracts=e["contracts"],
-                spot=e["spot"],
+                contracts=e["expiry_contracts"],
+                spot=e["underlyingPrice"],
                 completeness_basis=CAPTURE_BASIS,
                 ts_utc=msg["ts_utc"],
                 chain_spot=msg["chain_spot"],
                 chain_spot_ts=msg["chain_spot_ts"],
                 chains=e["chains"],
             )
-            for e in msg["expiries"]
+            for e in expiries
         ),
     )
 

@@ -466,12 +466,12 @@ def publish_capture(
         tk,
         captures=[
             StoredCapture(
-                contracts=read_chain(chain),
-                ts_utc=ts_utc,
-                spot=spot,
+                capture_contracts=read_chain(chain),
+                chain_began_ts=ts_utc,
+                chain_spot=spot,
                 et_date=et_date,
-                basis=server.CAPTURE_BASIS,
-                spot_ts=None,
+                completeness_basis=server.CAPTURE_BASIS,
+                chain_spot_ts=None,
             )
         ],
         now=now,

@@ -78,7 +78,7 @@ def _chain(started: float = _BEGUN) -> cs._Chain:
     for ct in _MRVL:
         by_expiry.setdefault(ct["expirationDate"][:10], []).append({**ct, "greeksTime": None})
     assert len(by_expiry) > 1
-    return cs._Chain("MRVL", started, dict.fromkeys(by_expiry), by_expiry=by_expiry)
+    return cs._Chain("MRVL", started, dict.fromkeys(by_expiry), contracts_by_expiry=by_expiry)
 
 
 def _sweep(tmp_path, publish, writer: CaptureWriter) -> cs.ChainSweep:
@@ -149,7 +149,7 @@ def _hold_write_lock(db, most: float = 10.0) -> tuple[threading.Event, threading
 
 
 def _stored(db) -> list:
-    return [c for capture in last_capture_per_day(db, "MRVL", 1) for c in capture.contracts]
+    return [c for capture in last_capture_per_day(db, "MRVL", 1) for c in capture.capture_contracts]
 
 
 def _refuse(db, expiry: str) -> None:
@@ -173,7 +173,7 @@ def test_a_capture_the_database_refuses_partway_is_kept_and_leaves_nothing_store
     published: list = []
     sweep = _sweep(tmp_path, lambda topic, _msg: published.append(topic), CaptureWriter(db))
     chain = _chain()
-    _refuse(db, list(chain.by_expiry)[-1])
+    _refuse(db, list(chain.contracts_by_expiry)[-1])
     sweep.deliver(chain)
     assert published
     assert last_capture_per_day(db, "MRVL", 1) == []
@@ -259,7 +259,7 @@ def test_a_chain_in_a_window_whose_capture_is_stored_goes_to_the_console_as_no_c
     again = _sweep(tmp_path, lambda topic, msg: published.append((topic, msg)), writer)
     again.deliver(_chain(_BEGUN + 60))
     assert {m["capture"] for topic, m in published if topic == "chain.MRVL"} == {False}
-    assert {c.ts_utc for c in last_capture_per_day(db, "MRVL", 1)} == {_BEGUN}
+    assert {c.chain_began_ts for c in last_capture_per_day(db, "MRVL", 1)} == {_BEGUN}
 
 
 def test_a_chain_whose_history_cannot_be_read_goes_to_the_console_and_the_failure_is_kept(
@@ -288,7 +288,7 @@ def test_a_chain_whose_history_cannot_be_read_goes_to_the_console_and_the_failur
         (kept,) = read.execute(
             "SELECT refused_topic, refused_message, write_error FROM stream_write_failures"
         )
-    assert (kept[0], json.loads(kept[1])["started"]) == ("chain_history.MRVL", _BEGUN)
+    assert (kept[0], json.loads(kept[1])["chain_began_ts"]) == ("chain_history.MRVL", _BEGUN)
     assert kept[2].startswith("JSONDecodeError")
     warned = [r.getMessage() for r in caplog.records]
     assert [m for m in warned if m.startswith("chain history")] == [
@@ -303,8 +303,8 @@ def _capture(started: float = _BEGUN) -> cch.CaptureMessage:
         started,
         (None, None),
         [
-            {"expiry": e, "spot": None, "contracts": cts, "chains": None}
-            for e, cts in _chain().by_expiry.items()
+            cch.CaptureExpiry(expiry=e, underlyingPrice=None, expiry_contracts=cts, chains=None)
+            for e, cts in _chain().contracts_by_expiry.items()
         ],
     )
 
@@ -454,8 +454,10 @@ def test_a_close_capture_held_past_its_wait_reaches_the_console_once_the_recorde
     finally:
         server.chain_pricing.submit(lambda: None).result(timeout=120)
         server.stop_terrain_loop()  # drops what waits; MRVL's levels are this test's
-    assert [c.ts_utc for c in kept] == [_BEGUN], "the day's close capture, kept by the console"
-    assert sorted(c.symbol for c in kept[0].contracts) == sorted(c["symbol"] for c in _MRVL)
+    assert [c.chain_began_ts for c in kept] == [_BEGUN], (
+        "the day's close capture, kept by the console"
+    )
+    assert sorted(c.symbol for c in kept[0].capture_contracts) == sorted(c["symbol"] for c in _MRVL)
     chains = [m for topic, m in published if topic == "chain.MRVL"]
     first, again = chains[: len(chains) // 2], chains[len(chains) // 2 :]
     assert [m["capture"] for m in first] == [False] * first[0]["parts"], "held: no capture"
@@ -481,7 +483,7 @@ def test_a_close_capture_refused_after_its_wait_gives_its_window_to_the_next_cha
     """
     db = tmp_path / "ed_console.db"
     writer = CaptureWriter(db, timeout_sec=0.05, retry_sec=0.05)
-    _refuse(db, list(_chain().by_expiry)[-1])
+    _refuse(db, list(_chain().contracts_by_expiry)[-1])
     published: list = []
 
     def sweep_thread(w: CaptureWriter) -> None:
@@ -505,7 +507,7 @@ def test_a_close_capture_refused_after_its_wait_gives_its_window_to_the_next_cha
     assert [capture for ts, capture in began if ts == _BEGUN] == [False], "refused: no capture"
     after = [capture for ts, capture in began if ts == _BEGUN + 60]
     assert after[-1] is True and after.count(True) == 1, "the next chain, once as the capture"
-    assert {c.ts_utc for c in last_capture_per_day(db, "MRVL", 1)} == {_BEGUN + 60}
+    assert {c.chain_began_ts for c in last_capture_per_day(db, "MRVL", 1)} == {_BEGUN + 60}
     with closing(sqlite3.connect(db)) as read, read:
         kept = read.execute(
             "SELECT refused_topic, refused_message FROM stream_write_failures"
@@ -536,7 +538,7 @@ def test_a_capture_kept_while_captures_load_waits_on_nothing_and_is_held(tmp_pat
     assert CaptureWriter(db).store_capture(_capture()).outcome() == CAPTURE_STORED
     [stored] = last_capture_per_day(db, "MRVL", capture_store.CAPTURE_DAYS)
     next_day = (date.fromisoformat(stored.et_date) + timedelta(days=1)).isoformat()
-    kept = replace(stored, et_date=next_day, ts_utc=stored.ts_utc + 86400)
+    kept = replace(stored, et_date=next_day, chain_began_ts=stored.chain_began_ts + 86400)
     holder = _locked_for_reading(db)
     loader = threading.Thread(target=capture_store.captures, args=(db, "MRVL"), daemon=True)
 

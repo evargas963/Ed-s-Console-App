@@ -247,9 +247,9 @@ def test_on_a_closed_market_the_prior_day_is_the_day_before_the_chains_own(two_d
         monday = datetime(2026, 9, 28, 10, 0, tzinfo=time_et.ET)
         server._publish_levels(
             "PCG",
-            newest.contracts,
+            newest.capture_contracts,
             monday.timestamp(),
-            chain_spot=(newest.spot, monday.timestamp()),
+            chain_spot=(newest.chain_spot, monday.timestamp()),
             now=monday,
         )
         prior = levels_of("PCG").prior_day

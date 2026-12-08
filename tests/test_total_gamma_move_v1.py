@@ -102,7 +102,7 @@ def published(tmp_path):
             time_et.record_markets(answer)
         levels = []
         for captures in ([older], [newer, older]):
-            now = datetime.fromtimestamp(captures[0].ts_utc, time_et.ET)
+            now = datetime.fromtimestamp(captures[0].chain_began_ts, time_et.ET)
             server._publish_levels(TK, captures=captures, now=now)
             levels.append((level_store.published_levels(TK), terrain(TK, now.timestamp())))
         yield levels
@@ -188,6 +188,6 @@ def test_each_move_the_screen_announced_is_recorded_once_with_every_digit(record
     assert _moves(recorded) == [row]
     # the same levels published again keep the same move: nothing more is recorded
     newer, older = last_capture_per_day(recorded.parent / "ed_console.db", TK, 2)
-    again = datetime.fromtimestamp(newer.ts_utc, time_et.ET)
+    again = datetime.fromtimestamp(newer.chain_began_ts, time_et.ET)
     server._publish_levels(TK, captures=[newer, older], now=again)
     assert _moves(recorded) == [row]

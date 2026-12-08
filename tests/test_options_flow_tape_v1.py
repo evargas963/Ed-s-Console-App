@@ -209,8 +209,13 @@ def test_a_partial_update_with_size_but_no_price_never_produces_a_null_trade_row
     assert [(c["LAST_SIZE"], c["TOTAL_VOLUME"]) for c in size_only] == [(4, 486829), (1, 486836)]
     rows = _tape(SIZE_ONLY, sent)
     assert len(rows) == 4, "each new trade time is a print, its price unchanged"
-    assert all(r.price is not None for r in rows), "no row may ever report trade=None"
-    assert [(r.price, r.size) for r in rows] == [(0.02, 1), (0.02, 4), (0.02, 1), (0.03, 5)]
+    assert all(r.LAST_PRICE is not None for r in rows), "no row may ever report trade=None"
+    assert [(r.LAST_PRICE, r.LAST_SIZE) for r in rows] == [
+        (0.02, 1),
+        (0.02, 4),
+        (0.02, 1),
+        (0.03, 5),
+    ]
 
 
 def test_context_is_carried_forward_from_the_most_recent_full_tick():
@@ -345,7 +350,7 @@ def test_classification_at_bid_at_ask_and_outside_spread_are_mechanical_not_aggr
         + _tape(PUT, _sent(PUT))
         + _tape(INSIDE, [(whole["ts_recv"], whole["content"])])
     )
-    landed = {(r.bid, r.price, r.ask): r.landed for r in prints}
+    landed = {(r.BID_PRICE, r.LAST_PRICE, r.ASK_PRICE): r.landed for r in prints}
     assert landed[(2.03, 2.03, 2.04)] == "at_bid"
     assert landed[(2.03, 2.07, 2.04)] == "outside_spread_high"
     assert landed[(2.08, 2.02, 2.09)] == landed[(3.04, 3, 3.05)] == "outside_spread_low"
@@ -361,8 +366,8 @@ def test_a_print_against_a_crossed_quote_has_no_place():
     it landed is not known ("-"), never "below bid" (register audit, task 3 row 41). The same
     trade against a locked quote, bid and ask both 2.03, is at the bid.
     """
-    (trade,) = [r for r in _tape(CALL, _sent(CALL)) if r.price == 2.03]
-    print_ = TradePrint(price=trade.price, size=trade.size, time_millis=trade.time_millis)
+    (trade,) = [r for r in _tape(CALL, _sent(CALL)) if r.LAST_PRICE == 2.03]
+    print_ = TradePrint(trade.LAST_PRICE, trade.LAST_SIZE, trade.TRADE_TIME_MILLIS)
     crossed = quoted(print_, 0.0, StreamedTop(BID_PRICE=2.05, ASK_PRICE=2.04), NO_GREEKS)
     locked = quoted(print_, 0.0, StreamedTop(BID_PRICE=2.03, ASK_PRICE=2.03), NO_GREEKS)
     assert (crossed.landed, locked.landed) == ("unknown", "at_bid")
@@ -433,7 +438,7 @@ def test_a_print_is_placed_against_the_quote_in_force_when_it_traded():
         sum(r["content"]["QUOTE_TIME_MILLIS"] > r["content"]["TRADE_TIME_MILLIS"] for r in rows)
         == 44
     )
-    got = [(r.price, r.size, r.bid, r.ask, r.landed) for r in tape]
+    got = [(r.LAST_PRICE, r.LAST_SIZE, r.BID_PRICE, r.ASK_PRICE, r.landed) for r in tape]
     assert got == [w[:5] for w in want]
     # placed by hand from the messages: no quote before the first; the second's 2.50 against the
     # first message's 2.46 and 2.47; a trade at the ask its update's own quote calls at the bid;
@@ -445,7 +450,7 @@ def test_a_print_is_placed_against_the_quote_in_force_when_it_traded():
     assert want[24] == (2.64, 20, 2.64, 2.65, "at_bid", "outside_spread_low")
     assert want[39] == (3.11, 1, 3.1, 3.11, "at_ask", "at_ask")
     assert want[44] == (3.1, 1, 3.13, 3.14, "outside_spread_low", "inside_spread")
-    assert (tape[1].bid_size, tape[1].ask_size) == (77, 8)  # the first message's sizes
+    assert (tape[1].BID_SIZE, tape[1].ASK_SIZE) == (77, 8)  # the first message's sizes
     assert sum(w[4] != w[5] for w in want) == 36
 
 
@@ -536,8 +541,8 @@ def test_prints_are_kept_in_receive_order_each_with_its_messages_receive_time():
     received = [at for at, _ in sent]
     rows = _tape(CALL, sent)
     assert len(rows) == 4
-    assert [r.server_received_ts for r in rows] == received[::-1]
-    assert rows[0].price == 2.03  # the LAST (newest) genuine trade recorded
+    assert [r.ts_recv for r in rows] == received[::-1]
+    assert rows[0].LAST_PRICE == 2.03  # the LAST (newest) genuine trade recorded
 
 
 def test_a_contract_never_recorded_and_a_blank_symbol_serve_no_prints():

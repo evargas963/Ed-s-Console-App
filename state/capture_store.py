@@ -90,7 +90,7 @@ def _with(capture: StoredCapture, held: list[StoredCapture]) -> list[StoredCaptu
 def newest_ts(db_path: Path | str, ticker: str) -> float | None:
     """When the ticker's newest capture was taken; None with none."""
     held = captures(db_path, ticker)
-    return held[0].ts_utc if held else None
+    return held[0].chain_began_ts if held else None
 
 
 def clear() -> None:

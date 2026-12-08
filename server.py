@@ -931,7 +931,7 @@ def _close_capture(tk: str, closed: datetime) -> list[StoredCapture] | None:
     Its two newest market days' captures, when the newest was taken at or after `closed`.
     """
     stored = capture_store.captures(get_db().db_path, tk)
-    return stored if stored and stored[0].ts_utc >= closed.timestamp() else None
+    return stored if stored and stored[0].chain_began_ts >= closed.timestamp() else None
 
 
 def _priced_at(
@@ -1097,8 +1097,8 @@ def _publish_levels(
         captures = captures or _close_capture(tk, closed)
     capture = captures[0] if captures else None
     if capture is not None:
-        chain, fetched_ts = capture.contracts, capture.ts_utc
-        chain_spot = capture.spot, capture.spot_ts
+        chain, fetched_ts = capture.capture_contracts, capture.chain_began_ts
+        chain_spot = capture.chain_spot, capture.chain_spot_ts
     # the levels a tick reprices (no chain passed in); None when a chain is priced
     kept = None
     if chain is None or fetched_ts is None:
@@ -1131,7 +1131,7 @@ def _publish_levels(
         snap=snap,
         computed_ts_utc=fetched_ts,
         levels_ts_utc=levels_ts,
-        chain_basis=capture.basis if capture is not None else CAPTURE_BASIS,
+        chain_basis=capture.completeness_basis if capture is not None else CAPTURE_BASIS,
         priced_at=priced_at,
         gamma_surface=surface,
         surface_symbols=surface_symbols,
@@ -1918,13 +1918,13 @@ def _prior_day(tk: str, prior: StoredCapture) -> TerrainSnapshot | None:
     The one producer (compute_terrain) on that capture, at its own spot and time: its per-strike
     rows, its walls and flip. None for a capture stored without its spot: it has no levels.
     """
-    if prior.spot is None:
+    if prior.chain_spot is None:
         return None
     return compute_terrain(
         tk,
-        prior.contracts,
-        prior.spot,
-        now=datetime.fromtimestamp(prior.ts_utc, ET),
+        prior.capture_contracts,
+        prior.chain_spot,
+        now=datetime.fromtimestamp(prior.chain_began_ts, ET),
         sessions=sessions(),
     )
 

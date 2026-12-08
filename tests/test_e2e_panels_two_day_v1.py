@@ -182,8 +182,8 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
     captures = last_capture_per_day(db, tk, 2)
     # one instant for every reader, the newer capture's once complete: its stored time is when it
     # began, and Schwab timed values in it up to 34 s later (a datetime keeps microseconds)
-    done = max(c.sent_at for c in captures[0].contracts if c.sent_at is not None)
-    now = datetime.fromtimestamp(max(captures[0].ts_utc, done), time_et.ET)
+    done = max(c.sent_at for c in captures[0].capture_contracts if c.sent_at is not None)
+    now = datetime.fromtimestamp(max(captures[0].chain_began_ts, done), time_et.ET)
     at = now.timestamp()
     later = now + LATER
     held = time_et.HELD.sessions
@@ -350,8 +350,8 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
         with level_store._lock:
             level_store._levels.pop(tk, None)
         first = captures[0]
-        no_trade = [replace(c, contract_volume=0.0) for c in first.contracts]
-        server._publish_levels(tk, captures=[replace(first, contracts=no_trade)], now=now)
+        no_trade = [replace(c, contract_volume=0.0) for c in first.capture_contracts]
+        server._publish_levels(tk, captures=[replace(first, capture_contracts=no_trade)], now=now)
         panels["strikes_first_day"] = json.loads(json.dumps(push_strikes.strikes(tk, at, AUTO)))
         return panels
     finally:

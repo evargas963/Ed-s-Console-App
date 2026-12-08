@@ -99,7 +99,7 @@ def test_a_print_with_no_trade_time_is_left_out_of_the_delta_as_out_of_its_windo
         k for k in range(len(tape)) if l1.compute_cum_delta_proxy(tape[:k] + tape[k + 1 :]) != full
     )
     without = tape[:i] + tape[i + 1 :]
-    timeless = [*tape[:i], tape[i]._replace(time_millis=None), *tape[i + 1 :]]
+    timeless = [*tape[:i], tape[i]._replace(TRADE_TIME_MILLIS=None), *tape[i + 1 :]]
     assert l1.compute_cum_delta_proxy(timeless) == l1.compute_cum_delta_proxy(without) != full
     assert l1.cum_delta_window(timeless) == l1.cum_delta_window(without)
     assert l1.unsigned_share(timeless) == l1.unsigned_share(without)

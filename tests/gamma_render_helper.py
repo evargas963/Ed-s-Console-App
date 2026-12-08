@@ -38,12 +38,12 @@ def drawn(
             tk,
             captures=[
                 StoredCapture(
-                    contracts=contracts,
-                    ts_utc=now.timestamp(),
-                    spot=spot,
-                    spot_ts=None,
+                    capture_contracts=contracts,
+                    chain_began_ts=now.timestamp(),
+                    chain_spot=spot,
+                    chain_spot_ts=None,
                     et_date=now.date().isoformat(),
-                    basis=server.CAPTURE_BASIS,
+                    completeness_basis=server.CAPTURE_BASIS,
                 )
             ],
             now=now,

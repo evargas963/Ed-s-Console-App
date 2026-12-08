@@ -165,7 +165,7 @@ def _tape() -> list:
 def test_every_trade_is_a_print_received_when_its_message_was():
     prints = _tape()
     want = _expected_prints()
-    got = [(p.server_received_ts, p.price, p.size, p.time_millis) for p in prints]
+    got = [(p.ts_recv, p.LAST_PRICE, p.LAST_SIZE, p.TRADE_TIME_MILLIS) for p in prints]
     assert got == want[-state.MAX_TAPE_PRINTS :]
     unchanged = [
         m["ts_recv"]
@@ -193,7 +193,7 @@ def test_each_print_is_signed_against_the_quote_its_record_held():
     got = [(size, signed) for _x, size, signed in l1.signed_walk(prints, None)]
     assert got == want
     # the quote carried on each print is Schwab's quote in force when it traded
-    assert [(p.bid, p.ask) for p in prints] == [w["in_force"] for w in walked]
+    assert [(p.BID_PRICE, p.ASK_PRICE) for p in prints] == [w["in_force"] for w in walked]
     assert sum(w["later"] for w in walked) == 105
     assert [w["in_force"] for w in walked].count(_NO_QUOTE) == 1 and walked[0]["size"] is None
     assert sum(w["in_force"] != w["same"] for w in walked) == 102

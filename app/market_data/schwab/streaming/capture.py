@@ -653,7 +653,7 @@ class Daemon:
                 chain_ordering, capture_store.captures, db_path, ticker
             )
             if held:
-                await self._take_chain(ticker, held[0].contracts, held[0].ts_utc)
+                await self._take_chain(ticker, held[0].capture_contracts, held[0].chain_began_ts)
 
     async def _took_news(self, sym: str, msg: NewsMessage) -> None:
         """Take one news message Schwab sent for `sym` into the header's news line.

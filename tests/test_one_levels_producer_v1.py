@@ -528,12 +528,12 @@ def test_a_stored_capture_and_a_live_chain_publish_the_same_fields():
     _publish(
         captures=[
             StoredCapture(
-                contracts=_RECORDS,
-                ts_utc=_T,
-                spot=_SPOT,
-                spot_ts=None,
+                capture_contracts=_RECORDS,
+                chain_began_ts=_T,
+                chain_spot=_SPOT,
+                chain_spot_ts=None,
                 et_date="2026-10-07",
-                basis=server.CAPTURE_BASIS,
+                completeness_basis=server.CAPTURE_BASIS,
             )
         ]
     )

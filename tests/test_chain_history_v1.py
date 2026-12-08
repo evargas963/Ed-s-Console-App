@@ -406,7 +406,7 @@ def _mrvl_queued(tmp_path, schwab):
     sweep, published, client = _sweep(tmp_path, schwab, lambda: clock)
     sweep.watchlist = ["MRVL"]
     chain = cs._Chain("MRVL", clock)
-    chain.by_expiry = {"every expiry": [dict(ct) for ct in _MRVL]}
+    chain.contracts_by_expiry = {"every expiry": [dict(ct) for ct in _MRVL]}
     sweep.take_greeks(chain)
     queued = [symbol for _chain, _ct, symbol in sweep._queue]
     assert len(queued) == len(_MRVL) == 2432
@@ -675,12 +675,12 @@ def test_the_reader_gives_the_last_full_capture_of_each_day(tmp_path):
     put("2026-09-25 16:00", 12.0, ["2030-01-04", "2030-01-11"])  # Friday's last
     put("2026-09-25 16:05", 99.0, ["2030-01-04"], basis="strike_range=ALL")  # old row
     caps = last_capture_per_day(db, "ZZ", 2)
-    assert [(c.et_date, c.spot, len(c.contracts)) for c in caps] == [
+    assert [(c.et_date, c.chain_spot, len(c.capture_contracts)) for c in caps] == [
         ("2026-09-25", 12.0, 2),
         ("2026-09-24", 11.0, 2),
     ]
     prior = last_capture_per_day(db, "ZZ", 1, before_et_date="2026-09-25")
-    assert [(c.et_date, c.spot) for c in prior] == [("2026-09-24", 11.0)]
+    assert [(c.et_date, c.chain_spot) for c in prior] == [("2026-09-24", 11.0)]
 
 
 def test_a_prior_day_captured_without_its_price_has_no_levels(tmp_path):
@@ -707,7 +707,7 @@ def test_a_prior_day_captured_without_its_price_has_no_levels(tmp_path):
     caps = last_capture_per_day(db, "ZZ", 2)
     after = et_ts("2026-09-28 16:20")
     prior = server._prior_capture(caps, after)
-    assert prior is not None and (prior.et_date, prior.spot) == ("2026-09-25", None)
+    assert prior is not None and (prior.et_date, prior.chain_spot) == ("2026-09-25", None)
     assert server._prior_day("ZZ", prior) is None
 
 
@@ -745,7 +745,7 @@ def test_a_partial_morning_capture_is_never_the_prior_day(tmp_path):
         ts_utc=et_ts("2026-09-28 16:15"),
     )
     caps = last_capture_per_day(db, "ZZ", 2)
-    assert [(c.et_date, c.basis) for c in caps] == [("2026-09-28", cch.CAPTURE_BASIS)]
+    assert [(c.et_date, c.completeness_basis) for c in caps] == [("2026-09-28", cch.CAPTURE_BASIS)]
     after = et_ts("2026-09-28 16:20")
     assert server._prior_capture(caps, after) is None
     try:

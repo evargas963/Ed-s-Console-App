@@ -106,16 +106,21 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   registered names where the value is the newest of the stream's, /quotes' and /chains'
   (`contract_bid`, `contract_gamma`, ...); the sweep stores the stream's quote under
   `streamed_quote`, and a chain stored before is read by the names it was written with: 229 -> 178.
-  Next: the last 14 served names (the key levels' `price`, the matrix's own, a chain leg's chosen
-  `delta` and `gamma`; /api/health's `status`, the health-check format's own name), the 178 records'
-  fields (`contracts` and `chain` hold several meanings across records; the Confluence matrix's
-  `StrikeReadings`, the sweep's `_Chain`), and level_crosses after the operator's three decisions.
-  Left: one name per meaning in the database, which that dictionary counts (names with several
-  meanings: `ts`, `ts_utc`, `body`, `spot`); `stream_feed_status.schwab_last_frame_ts`, our clock
-  under Schwab's name. The served half is `docs/served_fields.csv`: each of the 1,141 fields of the
-  115 typed records the program serves (read from the producers of `server.PAGE_PANELS`, the price
-  row, the beat and the news line, all sent to the page, and from /api/health and /api/build, which
-  the launcher, the command guards and a deploy read and no page script does), held both ways by
+  Then a print on the tape took the names of the stream fields it holds (`LAST_PRICE`, `BID_PRICE`,
+  `TOTAL_VOLUME`, ...) and `ts_recv` for our receive time: 178 -> 163. Then the chain sweep's chain
+  and its close capture, as swept, as the Recorder takes it and as stored, named their fields by
+  what each holds (`chain_began_ts`, `chain_spot`, `contracts_by_expiry`, `capture_contracts`, ...)
+  and an expiry's `underlyingPrice` by Schwab's: 163 -> 132. Next: the last 14 served names (the key
+  levels' `price`, the matrix's own, a chain leg's chosen `delta` and `gamma`; /api/health's
+  `status`, the health-check format's own name), the 132 records' fields (`contracts` and `chain`
+  hold several meanings across records; the Confluence matrix's `StrikeReadings`, the sweep's
+  `_Chain`, the order flow's books), and level_crosses after the operator's three decisions. Left:
+  one name per meaning in the database, which that dictionary counts (names with several meanings:
+  `ts`, `ts_utc`, `body`, `spot`); `stream_feed_status.schwab_last_frame_ts`, our clock under
+  Schwab's name. The served half is `docs/served_fields.csv`: each of the 1,141 fields of the 115
+  typed records the program serves (read from the producers of `server.PAGE_PANELS`, the price row,
+  the beat and the news line, all sent to the page, and from /api/health and /api/build, which the
+  launcher, the command guards and a deploy read and no page script does), held both ways by
   `tests/test_served_fields_v1.py`. Traced: the price row, the news line, the status beat, the two
   HTTP answers, the Chain view's 99 fields, the Book panel's 62, the Liquidity card's 54, the option
   tape's 32 and its panel's 7, a contract's flow block (23), Options Level II's 71, the book

@@ -933,3 +933,24 @@ sent_fields,The names of the fields Schwab sent for a contract,ours:option_contr
 sent_value,A streamed field's value as Schwab sent it; None when not a number,schwab:streaming.LevelOneOption.GAMMA|schwab:streaming.LevelOneOption.DELTA|schwab:streaming.LevelOneOption.THETA|schwab:streaming.LevelOneOption.VEGA|schwab:streaming.LevelOneOption.RHO|schwab:streaming.LevelOneOption.VOLATILITY|schwab:streaming.LevelOneOption.TOTAL_VOLUME|schwab:streaming.LevelOneOption.UNDERLYING_PRICE|derived:option_contract.stamped
 schwab_ts,"Schwab's time on the message that brought a streamed field, seconds since the epoch; None when its frame carried none",schwab:streaming.timestamp|derived:option_contract.stamped
 greeks_sent,"A contract's Greeks, volatility, volume and the stock's price as Schwab's stream last sent each, each at Schwab's time",schwab:streaming.LevelOneOption.GAMMA|schwab:streaming.LevelOneOption.DELTA|schwab:streaming.LevelOneOption.THETA|schwab:streaming.LevelOneOption.VEGA|schwab:streaming.LevelOneOption.RHO|schwab:streaming.LevelOneOption.VOLATILITY|schwab:streaming.LevelOneOption.TOTAL_VOLUME|schwab:streaming.LevelOneOption.UNDERLYING_PRICE|ours:stream_spine.read_streamed
+chain_began_ts,Our clock when the sweep sent a chain's first request; in seconds since the epoch,clock:chain-began
+ts_utc,"Our clock when the sweep sent a chain's first request, under the Recorder's column name for it (complete_chain_captures.ts_utc); in seconds since the epoch",clock:chain-began
+chain_spot,A chain's one spot: Schwab's LAST_PRICE for the ticker when the chain's last quote was in; None when none was streamed,schwab:streaming.LevelOneEquity.LAST_PRICE|ours:feed.chain_sweep.ChainSweep.deliver
+chain_spot_ts,"That spot's trade time, Schwab's TRADE_TIME_MILLIS in seconds; None without the spot",schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|ours:feed.chain_sweep.ChainSweep.deliver
+underlying_by_expiry,"Each expiry's underlyingPrice in Schwab's /chains answer for it, by expiry; None when not a number",schwab:chains.underlyingPrice|ours:feed.chain_sweep.ChainSweep.fetch_chain
+contracts_by_expiry,"Each expiry's contracts as Schwab's /chains answer listed them, by expiry",schwab:chains|ours:feed.chain_sweep.ChainSweep.fetch_chain
+chains_by_expiry,"Each expiry's /chains answer body exactly as received, by expiry",schwab:chains|ours:feed.chain_sweep.ChainSweep.fetch_chain
+expiry_contracts,One expiry's contracts as Schwab's /chains answer listed them,schwab:chains|ours:feed.chain_sweep.ChainSweep.fetch_chain
+unquoted_symbols,A chain's contracts whose quote is not yet in,ours:feed.chain_sweep.ChainSweep.take_greeks|ours:feed.chain_sweep.ChainSweep.take_quotes
+invalid_symbols,A chain's contracts Schwab's /quotes answer named invalid,ours:feed.chain_sweep.ChainSweep.take_quotes
+pushed_count,How many of a chain's contracts had their Greeks pushed by Schwab's stream (LEVELONE_OPTIONS),ours:feed.chain_sweep.ChainSweep.take_greeks
+asked_count,How many of a chain's contracts were asked for on /quotes for their Greeks,ours:feed.chain_sweep.ChainSweep.take_greeks
+unnamed_count,How many of a chain's contracts Schwab sent with no symbol,ours:feed.chain_sweep.ChainSweep.take_greeks
+swept_chain,The chain a close capture is of,ours:feed.chain_sweep.ChainSweep._write_window
+capture_slot,The option market close a capture is the capture of; in seconds since the epoch,ours:feed.chain_sweep.capture_slot
+capture_before_ts,When the ticker's newest capture before this one was begun; None with none,clock:chain-began|ours:feed.chain_sweep.ChainSweep._write_window
+stored_first,"The Recorder's answer for a record stored before the console hears of it, told once it is committed",ours:stream_spine.StoredFirst
+capture_expiries,"Every expiry of a capture: each one's underlyingPrice, contracts and /chains answer as received",ours:feed.chain_sweep.ChainSweep._write_window
+et_date,The Eastern Time calendar date (YYYY-MM-DD) of a record's time,ours:time_et.et_date|clock:chain-began
+completeness_basis,"Why a capture is complete (CAPTURE_BASIS: every listed expiry, every strike)",ours:feed.chain_sweep.ChainSweep._write_window|ours:db.last_capture_per_day
+capture_contracts,"A stored capture's contracts, each read once (read_contract) from the stored chain",ours:db.last_capture_per_day|derived:option_contract.read_contract
