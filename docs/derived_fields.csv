@@ -25,6 +25,7 @@ as_of_time_ct,The level's own time as the screen shows it; in Central Time: a se
 ask_levels,"The book's best five ask levels on the depth-pressure ladder; best first; each a PressureLevel with the running sum of sizes to it",derived:calc.order_flow._book_pressure_curve
 ask_size,"A book heatmap cell's ask size: the TOTAL_VOLUME of the last ask level Schwab sent at the cell's price within its time column, as sent; never a sum; None when no ask rested there",schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME|derived:app.options.order_flow.history.book_heatmap_for_ticker
 ask_size_text,The ask size as the screen shows it,text:ask_size
+ask_text,"A contract's ask as the screen shows it: two decimals; the stream's or its /quotes answer's, whichever Schwab timed newest; None with no ask",schwab:quotes.quote.askPrice|schwab:streaming.LevelOneOption.ASK_PRICE|ours:push.chain._newest
 ask_total,The sum of the sizes of the book's best ask levels to this view's depth; None with no ask level,derived:calc.order_flow._views
 ask_total_text,The ask total as the screen shows it,text:ask_total
 asks_none_said,What the Book's ladder says for its ask side with no displayed level; None while it shows one,ours:push.book.order_flow_microstructure
@@ -54,6 +55,7 @@ beside_zero_dte,The levels the Levels view lists under the 0DTE rows: every leve
 bid_levels,"The book's best five bid levels on the depth-pressure ladder; best first; each a PressureLevel with the running sum of sizes to it",derived:calc.order_flow._book_pressure_curve
 bid_size,"A book heatmap cell's bid size: the TOTAL_VOLUME of the last bid level Schwab sent at the cell's price within its time column, as sent; never a sum; None when no bid rested there",schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME|derived:app.options.order_flow.history.book_heatmap_for_ticker
 bid_size_text,The bid size as the screen shows it,text:bid_size
+bid_text,"A contract's bid as the screen shows it: two decimals; the stream's or its /quotes answer's, whichever Schwab timed newest; None with no bid",schwab:quotes.quote.bidPrice|schwab:streaming.LevelOneOption.BID_PRICE|ours:push.chain._newest
 bid_total,The sum of the sizes of the book's best bid levels to this view's depth; None with no bid level,derived:calc.order_flow._views
 bid_total_text,The bid total as the screen shows it,text:bid_total
 bids_none_said,What the Book's ladder says for its bid side with no displayed level; None while it shows one,ours:push.book.order_flow_microstructure
