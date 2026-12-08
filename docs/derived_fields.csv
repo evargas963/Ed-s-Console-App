@@ -348,6 +348,7 @@ left_share,The left total's share of the two; 0 to 1; None unless both are known
 left_share_text,The left share as the screen shows it,text:left_share
 left_text,The left total as the screen shows it,text:left
 level,The fixed level type's name as the screen shows it,ours:push.liquidity.hold_rates
+level_counts,"The count of a book's bid levels and of its ask levels: (bids, asks); None with no book",derived:calc.order_flow._readout
 level_moves_said,The moves of Gamma Call and Gamma Put and Gamma Flip since the prior close as one sentence; a level with a day not known left out; None with none known,derived:calc.terrain_engine.level_moves
 level_price,"A book level's price as Schwab sent it: a bid level's BID_PRICE, an ask level's ASK_PRICE; on the depth-pressure ladder the side is the list it is in; in a book heatmap cell, the price its sizes rest at",schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE|derived:calc.order_flow._book_pressure_curve|derived:app.options.order_flow.history.book_heatmap_for_ticker
 level_price_text,The book level's price as the screen shows it,text:level_price
@@ -468,7 +469,7 @@ pcr_expiry,The expiry whose put/call ratios the page asked for; None for every e
 pcr_none_said,What the screen says of the put/call series with no expiry in it; None while it has one,ours:push.terrain.terrain
 pcr_text,The put/call open interest ratio of the asked expiry as the screen shows it; of every expiry with none asked,text:pcr_all|text:pcr_by_expiry
 pcr_volume_text,The put/call volume ratio of the asked expiry as the screen shows it; of every expiry with none asked; None when a contract did not report its volume or no call traded,derived:calc.math_exposure_core.put_call_volume_ratio
-pct,"The order book imbalance standing at a view's end second; in percent; None with no end second",derived:calc.order_flow.readout_card|ours:calc.order_flow.readout_card
+pct,The order book imbalance of a view in percent: as read; and standing at the view's end second as served; None without one,derived:calc.order_flow.readout_card|ours:calc.order_flow.readout_card|derived:calc.order_flow._views
 pct_text,The headline as the screen shows it,text:pct
 pd_vah,"The prior session's value area high (PD_VAH: Market Profile's value area, 70% of the session's volume)",derived:calc.liquidity_value_engine.get_previous_day_levels
 pd_val,"The prior session's value area low (PD_VAL: Market Profile's value area, 70% of the session's volume)",derived:calc.liquidity_value_engine.get_previous_day_levels
@@ -604,7 +605,9 @@ source_price,"A level a liquidity zone is clustered from, its own price: the lev
 source_price_text,The source level's price as the screen shows it,text:source_price
 source_said,Where the bars come from in words; None with no bar to draw,ours:push.bars.bars
 source_text,The card's source line for the venue: Schwab's book; then why it has no number; or live; or its time and age and not live,ours:push.book._source_text
+span_ask,How far a view's ask levels reach in price: from the best ask to its depth's last level (the side's last when it has fewer); None for a side with no level,derived:calc.order_flow._views
 span_ask_text,How far this view's ask levels reach in price as the screen shows it; None with no span,derived:calc.order_flow._views
+span_bid,How far a view's bid levels reach in price: from the best bid to its depth's last level (the side's last when it has fewer); None for a side with no level,derived:calc.order_flow._views
 span_bid_text,How far this view's bid levels reach in price as the screen shows it; None with no span,derived:calc.order_flow._views
 spill,The spill file being written back to the database; None when there is none,ours:stream_spine.CaptureWriter.status
 spill_file,A spill file's name,ours:stream_spine.CaptureWriter._write_back
@@ -713,7 +716,7 @@ vendor_basis,Which of Schwab's data the level was read from in words: its daily 
 venue,The Schwab book the page asked for: NYSE_BOOK or NASDAQ_BOOK; the two are never merged,asked:venue
 venues,Each venue on the card: both Schwab books and their aggregate; each its ServedVenue,ours:push.book.liquidity_readout
 view,"A strike window's view: the strike its rows are centred on; and why they are not around the price",derived:calc.terrain_engine.strike_window|ours:push.confluence._held_window|ours:push.surface._surface_view
-views,The venue's views by depth: each its CardView; or its NoView with no end second,ours:calc.order_flow.readout_card
+views,"A venue's views by depth: each its ReadoutView as read; each its CardView, or its NoView with no end second, as served",ours:calc.order_flow.readout_card|derived:calc.order_flow._readout
 visits,Today's hits at the strike in the regular session so far; the cell shades by it; None before the session has begun,derived:calc.liquidity_value_engine.visits
 visits_hover,Today's hits and bounces with what a hit and a bounce are; shown on hover; None when not counted,derived:calc.liquidity_value_engine.visits
 visits_reason,Why there are no visits to show; None when counted,derived:calc.liquidity_value_engine.visits
