@@ -14,6 +14,7 @@ calc.terrain_engine.SameDayLevels,same_day_left_out,derived:calc.math_levels.unp
 calc.terrain_engine.SameDayLevels,same_day_repriced_from,derived:calc.terrain_engine.same_day_levels,"The expiry the same-day levels were re-priced from to today's close; None when they are today's own expiry as held, or absent"
 calc.terrain_engine.TerrainSnapshot,absolute_gamma_strike,derived:calc.math_exposure_core.pick_absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known
 calc.terrain_engine.TerrainSnapshot,atm_iv_pct_by_expiry,derived:calc.terrain_engine.atm_by_expiry,Each expiry's at-the-money implied volatility in percent; None for one without both ATM legs priced
+calc.terrain_engine.TerrainSnapshot,atm_strikes_by_expiry,derived:calc.terrain_engine.atm_by_expiry,"Each expiry's two strikes either side of the forward its at-the-money volatility is read between (below, above); None for one without both ATM legs priced"
 calc.terrain_engine.TerrainSnapshot,call_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Call: the strike with the largest call charm; None when not known
 calc.terrain_engine.TerrainSnapshot,call_delta_wall,derived:calc.math_exposure_core.pick_delta_wall_strikes,Delta Call: the strike with the largest call delta; None when not known
 calc.terrain_engine.TerrainSnapshot,call_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Call: the strike with the largest call gamma; None when not known
@@ -37,6 +38,8 @@ calc.terrain_engine.TerrainSnapshot,net_gex_at_spot,derived:calc.math_exposure_c
 calc.terrain_engine.TerrainSnapshot,net_gex_left_out,derived:calc.terrain_engine.net_gex_left_out,The contracts net GEX leaves out and why in words; None when it leaves none
 calc.terrain_engine.TerrainSnapshot,pcr_all,derived:calc.math_exposure_core.put_call_oi_ratio,The put/call open interest ratio over every expiry; None with a strike's open interest unknown or no call open interest
 calc.terrain_engine.TerrainSnapshot,pcr_by_expiry,derived:calc.math_exposure_core.put_call_oi_ratio,Each expiry's put/call open interest ratio; None for one with a strike's open interest unknown or no call open interest
+calc.terrain_engine.TerrainSnapshot,pcr_volume_all,derived:calc.math_exposure_core.put_call_volume_ratio,The put/call volume ratio over every expiry; None with a contract's volume unreported or no call traded
+calc.terrain_engine.TerrainSnapshot,pcr_volume_by_expiry,derived:calc.math_exposure_core.put_call_volume_ratio,Each expiry's put/call volume ratio; None for one with a contract's volume unreported or no call traded
 calc.terrain_engine.TerrainSnapshot,pin_candidate,derived:calc.terrain_engine.pin_by_open_interest,OI Pin: the strike with the most open interest within one expected move; of the expiry settling at today's close; None when not known
 calc.terrain_engine.TerrainSnapshot,pin_expected_moves,derived:calc.terrain_engine.pin_by_open_interest,"OI Pin's distance from the price in expected moves: ln(price/strike) / (sigma * sqrt(T)); None when OI Pin is not known"
 calc.terrain_engine.TerrainSnapshot,pin_minutes_to_close,derived:calc.terrain_engine.pin_by_open_interest,The minutes from the read to the close OI Pin's expiry settles at; None when OI Pin is not known
