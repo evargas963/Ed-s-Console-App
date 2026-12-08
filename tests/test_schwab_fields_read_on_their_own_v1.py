@@ -80,8 +80,8 @@ def _sent_greek(c: Mapping[str, Any], g: str) -> float | None:
 
 def _sent_volume(c: Mapping[str, Any]) -> float | None:
     """Return chain contract `c`'s volume as sent: the stream's or the quote's, else /chains'."""
-    if isinstance(c.get("streamed"), Mapping):
-        newer = c["streamed"].get("TOTAL_VOLUME")
+    if isinstance(c.get("streamed_quote"), Mapping):
+        newer = c["streamed_quote"]["TOTAL_VOLUME"]
     elif isinstance(c.get("quote"), Mapping):
         newer = schwab_count(c["quote"].get("totalVolume"))
     else:

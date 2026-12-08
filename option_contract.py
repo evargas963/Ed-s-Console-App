@@ -279,8 +279,10 @@ class Streamed:
 class StreamedQuote(TypedDict):
     """A streamed contract's volume, bid, ask and money intrinsic value: the stream's newest.
 
-    Each under Schwab's stream name. The chain sweep stores it with the contract (`streamed`);
-    a chain stored before these names held its own (read_contract finds none of them there).
+    Each under Schwab's stream name. The chain sweep stores it with the contract
+    (`streamed_quote`). A chain stored before held them by other names under `streamed`
+    (read_contract reads each as written): a rename is a removal and an addition
+    (docs/SOURCES.md google-aip-field-names).
     """
 
     TOTAL_VOLUME: float | None
@@ -469,15 +471,25 @@ def _quoted(raw: Mapping[str, Any]) -> _Quoted:
 
     A contract Schwab streams: the stream's bid, ask, volume and intrinsic value as the sweep
     stored them (ChainSweep.take_greeks, streamed_quote); any other, its /quotes answer's
-    (quote_values).
+    (quote_values). A chain stored before 2026-12-08 holds the same four of the stream's values
+    under `streamed`, by the names it was written with, and is read by them: a record is read as
+    it was written, never changed (docs/shared-rules.md, Standard of care 6).
     """
-    if isinstance(raw.get("streamed"), Mapping):
-        sent: StreamedQuote = raw["streamed"]
+    if isinstance(raw.get("streamed_quote"), Mapping):
+        sent: StreamedQuote = raw["streamed_quote"]
         return {
-            "contract_volume": sent.get("TOTAL_VOLUME"),
-            "contract_bid": sent.get("BID_PRICE"),
-            "contract_ask": sent.get("ASK_PRICE"),
-            "contract_intrinsic_value": sent.get("MONEY_INTRINSIC_VALUE"),
+            "contract_volume": sent["TOTAL_VOLUME"],
+            "contract_bid": sent["BID_PRICE"],
+            "contract_ask": sent["ASK_PRICE"],
+            "contract_intrinsic_value": sent["MONEY_INTRINSIC_VALUE"],
+        }
+    if isinstance(raw.get("streamed"), Mapping):
+        written: Mapping[str, Any] = raw["streamed"]
+        return {
+            "contract_volume": written.get("volume"),
+            "contract_bid": written.get("bid"),
+            "contract_ask": written.get("ask"),
+            "contract_intrinsic_value": written.get("money_intrinsic"),
         }
     if isinstance(raw.get("quote"), Mapping):
         q = quote_values(raw["quote"])

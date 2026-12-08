@@ -830,7 +830,7 @@ class ChainSweep:
                 else None
             )
             if entry is not None:
-                ct["streamed"] = streamed_quote(sent)
+                ct["streamed_quote"] = streamed_quote(sent)
             if len(greeks) == len(GREEK_FIELDS):
                 chain.pushed += 1
             elif symbol is None:
