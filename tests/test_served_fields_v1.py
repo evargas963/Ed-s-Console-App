@@ -1222,7 +1222,7 @@ def test_the_terrains_expiries_and_max_pains_day_count_are_schwabs() -> None:
     (front,) = sent[min(sent)]
     assert isinstance(front, int) and front == min(d for days in sent.values() for d in days)
     assert panel["max_pain_dte"] == front and panel["max_pain"] is not None
-    assert panel["max_pain_label"] == f"Max Pain ({front}DTE)"
+    assert panel["max_pain_dte_text"] == f"Max Pain ({front}DTE)"
 
 
 def test_a_per_strike_rows_strike_is_schwabs_strike_price() -> None:

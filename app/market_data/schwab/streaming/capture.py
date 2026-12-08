@@ -827,7 +827,7 @@ class Daemon:
             "clock_ct": time_et.ct_time(now),
             "day_ct": time_et.ct_day(now),
             "market_session": session,
-            "market_session_word": time_et.SESSION_WORDS[session],
+            "market_session_text": time_et.SESSION_WORDS[session],
             "schwab_socket_open": socket_open,
             "schwab_down": None if socket_open else self.connection.schwab_down,
             "watchlist": list(self.watchlist),

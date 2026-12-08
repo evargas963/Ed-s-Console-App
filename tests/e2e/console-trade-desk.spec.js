@@ -1039,7 +1039,7 @@ test.describe("Trade Desk renders served values", () => {
     const chart = () => page.evaluate(() => window.EdTradeDeskMap.state().chart);
     await expect.poll(chart).not.toBeNull(); // made as the Desk first draws: none before it
     await expect.poll(async () => (await chart()).valueArea).toEqual([pva.pd_val, pva.pd_vah]);
-    expect((await chart()).volumeProfileMark).toBe(LEVELS.volume_profile.poc_label);
+    expect((await chart()).volumeProfileMark).toBe(LEVELS.volume_profile.poc_text);
     await expect(page.locator('#tdmFamilies [data-famv="prior_day"]')).toHaveText(pva.text);
     await expect(page.locator('#tdmFamilies [data-famv="vwap"]')).toHaveText(LEVELS.vwap_text);
     expect(errs).toEqual([]);
@@ -2063,14 +2063,14 @@ test.describe("Trade Desk renders served values", () => {
     await openView(page, "trade-desk", "right-now");
     const body = page.locator("#tdBody");
     // SPY's real panel: its busiest strikes sit across the put wall, served as a whole sentence
-    expect(STRIKES.migration.busiest_where_said).toBe("That is across Gamma Put.");
+    expect(STRIKES.migration.busiest_vs_walls_text).toBe("That is across Gamma Put.");
     await expect(body).toContainText("Heaviest option trading at 757–760That is across Gamma Put.");
     // INDUCED: that panel with no place known (a wall not known): the sentence is left out, no
     // dash in it
     deskPanels().strikes = Object.assign({}, STRIKES, {
       migration: Object.assign({}, STRIKES.migration, {
         busiest_vs_walls: null,
-        busiest_where_said: null,
+        busiest_vs_walls_text: null,
       }),
     });
     sock.changed("strikes");
@@ -2091,7 +2091,7 @@ test.describe("Trade Desk renders served values", () => {
       deskPanels().strikes = Object.assign({}, STRIKES, {
         migration: Object.assign({}, STRIKES.migration, {
           busiest_vs_walls: place,
-          busiest_where_said: "That is " + words + ".",
+          busiest_vs_walls_text: "That is " + words + ".",
         }),
       });
       sock.changed("strikes");

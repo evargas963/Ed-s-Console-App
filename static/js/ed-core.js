@@ -1550,7 +1550,7 @@
     paintRecord(msg.feed && msg.feed.writer);
     paintSignIn(msg.feed && msg.feed.sign_in);
     paintLeftOut(msg.feed && msg.feed.left_out);
-    if (msg.feed) paintSession(msg.feed.market_session, msg.feed.market_session_word, "");
+    if (msg.feed) paintSession(msg.feed.market_session, msg.feed.market_session_text, "");
     else paintSession(null, null, PAGE_WORDS.session_no_status);
     ingestWatchlist(msg.feed);
     if (msg.feed) tickClock(msg.feed);

@@ -251,7 +251,7 @@
       [names.call_wall, orDash(d.call_wall_text)],
       [names.put_wall, orDash(d.put_wall_text)],
       [names.gamma_flip, orDash(d.gamma_flip_text)],
-      [d.max_pain_label, orDash(d.max_pain_text)],
+      [d.max_pain_dte_text, orDash(d.max_pain_text)],
       ["Net GEX @ spot", orDash(d.net_gex_at_spot_text)],
     ];
     if (d.net_gex_left_out != null) rows.push(["Net GEX @ spot note", d.net_gex_left_out]); // served
@@ -342,12 +342,12 @@
         esc(m.moved_said) +
         "</div>";
     }
-    if (m.busiest_said != null) {
+    if (m.busiest_text != null) {
       out +=
         '<div class="mig-coach"><b>' +
-        esc(m.busiest_said) +
+        esc(m.busiest_text) +
         "</b>" +
-        (m.busiest_where_said == null ? "" : esc(m.busiest_where_said)) +
+        (m.busiest_vs_walls_text == null ? "" : esc(m.busiest_vs_walls_text)) +
         "</div>";
     }
     return out;

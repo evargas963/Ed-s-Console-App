@@ -274,7 +274,7 @@ def test_every_price_the_levels_panels_draw_is_served_with_two_decimals():
             # the profile's POC is the TODAY_POC level, drawn with its served label
             texts = {r["id"]: r["price_text"] for r in lv["levels"]}
             assert vp is None or texts["TODAY_POC"] == price(vp["poc"])
-            assert vp is None or vp["poc_label"] == "POC est " + texts["TODAY_POC"]
+            assert vp is None or vp["poc_text"] == "POC est " + texts["TODAY_POC"]
             # the prior session's value area and the VWAP, in the words their switches show
             pva = lv["prior_value_area"]
             assert pva is None or pva["text"] == (
@@ -374,7 +374,7 @@ def test_the_strikes_and_their_moves_are_served_as_listed():
         m = body["migration"]
         # the migration's sentences name each strike as the screen lists it (AGENTS.md rule 4)
         assert "/".join(map(listed, m["grew"])) in m["moved_said"]
-        assert m["busiest_said"] == "Heaviest option trading at " + "–".join(
+        assert m["busiest_text"] == "Heaviest option trading at " + "–".join(
             map(listed, m["busiest"])
         )
     # SPY's walls and flip, 2026-11-11 to 2026-11-12: the call wall moved up 15, the put wall
@@ -464,7 +464,7 @@ def test_a_day_count_is_written_by_its_one_formatter_wherever_it_is_served():
             want = "EXPIRED" if c["expired"] else f"{c['daysToExpiration']:g}DTE"
             assert c["daysToExpiration_text"] == want, (name, c["expiry"])
         terrain = panels["terrain"]
-        assert terrain["max_pain_label"] == f"Max Pain ({terrain['max_pain_dte']:g}DTE)", name
+        assert terrain["max_pain_dte_text"] == f"Max Pain ({terrain['max_pain_dte']:g}DTE)", name
 
 
 def test_a_value_not_known_has_no_text_and_zero_is_a_value():

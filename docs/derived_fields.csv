@@ -111,9 +111,9 @@ bucket_sec,The seconds one time column covers: the window's span over its column
 bucket_ticks,Each time column's start as the chart's time axis marks it,text:bucket_ts
 bucket_ts,Each time column's start; in seconds since the epoch; by the cells' t,derived:app.options.order_flow.history.book_heatmap_for_ticker
 busiest,The two strikes with the most option volume this session; none while any strike's volume is not known,derived:calc.terrain_engine.positioning_migration
-busiest_said,Where the option trading was heaviest as one sentence; None with no busiest strike,text:busiest
+busiest_text,Where the option trading was heaviest as one sentence; None with no busiest strike,text:busiest
 busiest_vs_walls,Where the busiest strikes sit against Gamma Call and Gamma Put; by its id; None when not known,derived:calc.terrain_engine.positioning_migration
-busiest_where_said,Where the busiest strikes sit against the walls as one sentence; None when not known,text:busiest_vs_walls
+busiest_vs_walls_text,Where the busiest strikes sit against the walls as one sentence; None when not known,text:busiest_vs_walls
 by_distance,The levels' ids nearest Schwab's last price first; empty with no live price,derived:push.levels.levels_payload
 bytes,The spill file's size; in bytes,ours:stream_spine._Spill.status
 call,"A strike's call side in its record: the call Schwab lists there (its chain row, its book leg), its symbols, its open interest or session volume summed, or its state on the stream; None or absent where no call is listed",ours:push.chain._shown|ours:push.option_book._served_leg|derived:calc.math_exposure_core.strike_oi_legs|derived:calc.math_exposure_core.strike_volume_legs|schwab:chains.callExpDateMap.*.symbol|derived:server._stamp_gamma_surface_cell_stream_state|derived:calc.option_book.book_rows
@@ -441,14 +441,14 @@ markers_off_chart_text,The markers not drawn in words with why; empty when every
 market_date,The market date Schwab's /markets was asked for; a date,asked:date
 market_hours,"Whether now is in market hours, when production is not restarted; None while Schwab's answer for today is not held",derived:time_et.market_hours
 market_session,"The stock market's session: Pre-Market, RTH, After-Hours, Closed or Unknown (not Schwab's session, an order's)",derived:time_et.session_label
-market_session_word,"The market session as the header words it: PRE-MARKET, REGULAR, POST-MARKET, CLOSED or UNKNOWN",text:market_session
+market_session_text,"The market session as the header words it: PRE-MARKET, REGULAR, POST-MARKET, CLOSED or UNKNOWN",text:market_session
 marks,"The marks a strike row carries: each kind whose strike is the row's (the spot mark; the levels' Gamma Call and Gamma Put); each its Mark",ours:push.option_book._served_row|ours:push.strike_rows.served
 max_abs,"The largest magnitude drawn in a window: its bar and colour scale; None when no value is known",derived:push.strike_rows.windowed|derived:push.surface._surface_view
 max_abs_row,The profile's row with the largest magnitude of every strike; on screen or not; None with none above 0,derived:push.strike_rows.max_abs_served
 max_abs_with_prior,The largest magnitude the migration panel draws: today's and the prior day's of the strikes in the window; None when none has a value,derived:push.strikes._scale_with_prior
 max_pain,Max Pain: the strike where the front expiry's open interest pays out least; None when not known,derived:calc.math_levels.compute_max_pain
 max_pain_dte,"The day count Schwab sent for the front expiry (its daysToExpiration): the one Max Pain is computed on; None before any chain and when Schwab sent none",ours:calc.terrain_engine.compute_terrain|schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration
-max_pain_label,Max Pain's name with its expiry's day count: Max Pain (3DTE); its name alone with no day count,text:max_pain_dte
+max_pain_dte_text,Max Pain's name with its expiry's day count: Max Pain (3DTE); its name alone with no day count,text:max_pain_dte
 max_pain_text,Max Pain as the screen shows it,text:max_pain
 max_size,The largest size any cell shows: the top of the colour scale,derived:app.options.order_flow.history.book_heatmap_for_ticker
 max_volume,"The largest volume drawn: a scale's full length; the book ladder's largest level size, the volume profile's largest bin, the options book's largest contract volume of the rows shown; None with none",derived:calc.order_flow.compute_book_microstructure|derived:push.levels._profile|derived:calc.option_book.scales
@@ -571,7 +571,7 @@ pin_minutes_to_close,The minutes from the read to the close OI Pin's expiry sett
 pin_note,The OI Pin's hover note: what it is and the price's distance from it; None for every other level and without that strike,derived:push.levels.pin_note
 pin_strike_widths,OI Pin's distance from the price in strike widths; None when OI Pin is not known,derived:calc.terrain_engine.pin_by_open_interest
 poc,The point of control: the price with the most estimated volume,derived:calc.liquidity_value_engine.compute_volume_profile_levels|derived:calc.liquidity_models.volume_profile
-poc_label,The point of control's mark on the chart: its short name and its price,text:poc
+poc_text,The point of control's mark on the chart: its short name and its price,text:poc
 policy,"How a bus reader reads: LOG, every message in order, or LATEST, each topic's newest record",ours:stream_spine.MessageBus.subscribe
 post_hours,"The stock market's post-market windows of a date as Schwab's /markets sent them: each (start, end) in ET; none on a closed date",derived:time_et.record_markets
 posted_snapshot,A ticker's price-level snapshot as its producer posted it,ours:calc.liquidity_value_engine.posted_snapshot

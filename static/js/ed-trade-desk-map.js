@@ -404,7 +404,7 @@
           })
         : [],
       vp ? vp.max_volume : null,
-      vp && vp.poc != null ? { price: vp.poc, label: vp.poc_label, color: P.warn } : null,
+      vp && vp.poc != null ? { price: vp.poc, label: vp.poc_text, color: P.warn } : null,
     );
     var vwap = S.fam.vwap && S.levels && S.levels.vwap_series;
     S.chart.setVwap(vwap ? vwap : []);
@@ -668,7 +668,7 @@
           row(names.gamma_flip, orDash(t.gamma_flip_text)) +
           (t.flip_note != null ? row(names.gamma_flip + " note", esc(t.flip_note)) : "") +
           row("Put/call OI", orDash(t.pcr_text)) + // every expiry's, as asked
-          row(t.max_pain_label, orDash(t.max_pain_text)) +
+          row(t.max_pain_dte_text, orDash(t.max_pain_text)) +
           row("Option series", orDash(t.contracts_used_text));
       }
       paintLean(c);

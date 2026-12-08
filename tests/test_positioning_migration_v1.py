@@ -170,9 +170,9 @@ def test_where_the_busiest_strikes_sit_is_said_only_when_it_is_known(two_days):
 def test_where_the_busiest_strikes_sit_is_served_in_the_screens_words(two_days):
     """The same INDUCED walls around PCG's real rows: each place is served as the screen says it.
 
-    The page draws the served sentence, `busiest_where_said`, and picks no words itself: above the
-    largest call gamma strike, below the largest put gamma strike, between the two, across one or
-    both, and no sentence (None) where the place is not known, which the page leaves out.
+    The page draws the served sentence, `busiest_vs_walls_text`, and picks no words itself: above
+    the largest call gamma strike, below the largest put gamma strike, between the two, across one
+    or both, and no sentence (None) where the place is not known, which the page leaves out.
     """
     (_prior, _), (today, _snap) = two_days
     rows = today["gex"]
@@ -181,7 +181,7 @@ def test_where_the_busiest_strikes_sit_is_served_in_the_screens_words(two_days):
 
     def said(call: float | None, put: float | None) -> str | None:
         migration = positioning_migration(rows, [], call, put)
-        return push_strikes._shown_migration(migration, None, "LIVE")["busiest_where_said"]
+        return push_strikes._shown_migration(migration, None, "LIVE")["busiest_vs_walls_text"]
 
     assert said(low - 1, None) == "That is ABOVE Gamma Call."
     assert said(None, high + 1) == "That is BELOW Gamma Put."
