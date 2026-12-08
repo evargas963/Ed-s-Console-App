@@ -102,10 +102,10 @@ class SymbolLimit:
     """A service's symbol limit, as Schwab stated it in one answer (stated_limit), and when."""
 
     service: str
-    limit: int
+    symbol_limit: int
     #: when the answer that stated it was received (UTC seconds): one stated LIMIT_STANDS_SEC
     #: ago is asked past once (Connection.ask)
-    stated_at: float
+    limit_stated_ts: float
 
 
 def stated_limit(service: str, code: int | None, msg: str, at: float) -> SymbolLimit | None:
@@ -258,9 +258,9 @@ class _Sent:
 
     service: str
     command: str
-    symbols: list[str]
+    keys: list[str]
     sent_ts: float
-    answers: int = 0
+    answer_count: int = 0
 
 
 class Connection:
@@ -331,8 +331,8 @@ class Connection:
         for svc, order in self.wanted().items():
             stated = self.limit[svc]
             cut = (
-                stated.limit
-                if stated is not None and now - stated.stated_at < LIMIT_STANDS_SEC
+                stated.symbol_limit
+                if stated is not None and now - stated.limit_stated_ts < LIMIT_STANDS_SEC
                 else None  # none stated, or stated a day ago: all of the order
             )
             want = order[:cut]
@@ -391,15 +391,15 @@ class Connection:
                 json.dumps(response),
             )
             return
-        sent.answers += 1
+        sent.answer_count += 1
         code, msg = answer_code(response)
         log.log(
             logging.INFO if code == 0 else logging.WARNING,
             "%s %s answer %d (%d symbols, requestid %d): %s",
             sent.service,
             sent.command,
-            sent.answers,
-            len(sent.symbols),
+            sent.answer_count,
+            len(sent.keys),
             rid,
             json.dumps(response),
         )
@@ -408,7 +408,7 @@ class Connection:
             subscription_msg(
                 service=sent.service,
                 command=sent.command,
-                symbols=sent.symbols,
+                keys=sent.keys,
                 code=code,
                 msg=msg,
                 ts_recv=received,
@@ -418,23 +418,23 @@ class Connection:
         stated = stated_limit(svc, code, msg, received)
         if stated is not None:
             before = self.limit[svc]
-            asked_past = len(self.asked[svc]) > stated.limit
+            asked_past = len(self.asked[svc]) > stated.symbol_limit
             self.limit[svc] = stated  # today's statement, the same number or another
-            if before is None or stated.limit != before.limit or asked_past:
+            if before is None or stated.symbol_limit != before.symbol_limit or asked_past:
                 # Schwab states the service's limit, and not which of the request's symbols it
                 # kept: the service is asked again from nothing, the first that many of its order
                 self.asked[svc] = frozenset()
                 self.ask()
-        if sent.answers > 1:
+        if sent.answer_count > 1:
             return
         # a SUBS overwrites all the service held, an ADD adds, an UNSUBS removes (Schwab Streamer
         # API, Command Name); what Schwab refuses it does not confirm, so a refused SUBS holds none
-        held, new = self.held[svc], frozenset(sent.symbols if code == 0 else ())
+        held, new = self.held[svc], frozenset(sent.keys if code == 0 else ())
         kept = {"SUBS": new, "ADD": held | new, "UNSUBS": held - new}[sent.command]
         self.since[svc] = {sym: self.since[svc].get(sym, received) for sym in kept}
         self.held[svc] = kept
         limit = self.limit[svc]
-        if limit is not None and len(kept) > limit.limit:
+        if limit is not None and len(kept) > limit.symbol_limit:
             self.limit[svc] = None  # Schwab holds more than it stated: that limit holds no more
 
     def held_since(self, service: str, symbol: str) -> float | None:
@@ -565,7 +565,7 @@ class Connection:
             late = [
                 s
                 for s in self._sent.values()
-                if s.answers == 0
+                if s.answer_count == 0
                 and schwab_now is not None
                 and schwab_now - s.sent_ts > REQUEST_TIMEOUT_SEC
             ]

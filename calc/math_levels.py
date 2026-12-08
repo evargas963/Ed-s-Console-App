@@ -102,16 +102,16 @@ def compute_charm_by_strike(
 class CharmTerm(NamedTuple):
     """One contract's charm (charm_terms): its strike, its side, and its exposure.
 
-    `live`: it has time left; `exposure`: delta-shares per day, NaN when it cannot be priced,
-    None when it adds nothing (open interest 0, or no time left); `open_interest`: as Schwab
-    sent it (None: not sent).
+    `has_time_left`: it is not settled; `charm_exposure`: delta-shares per day, NaN when it
+    cannot be priced, None when it adds nothing (open interest 0, or no time left);
+    `openInterest`: as Schwab sent it (None: not sent).
     """
 
-    strike: float
-    call: bool
-    live: bool
-    exposure: float | None
-    open_interest: float | None
+    strikePrice: float
+    is_call: bool
+    has_time_left: bool
+    charm_exposure: float | None
+    openInterest: float | None
 
 
 def charm_terms(
@@ -146,11 +146,11 @@ def charm_terms(
         inputs.append(row[1:] if isinstance(row, tuple) else (np.nan,) * 7)
     if inputs:
         oi, mult, years, sigma, sign, rate, dividend = np.array(inputs, float).T
-        strike = np.array([term.strike for _i, term in priced], float)
+        strike = np.array([term.strikePrice for _i, term in priced], float)
         charm = bs_charm_array(float(spot), strike, years, sigma, sign, rate, dividend)
         exposure = charm * oi * mult / 365.0
         for (i, term), x in zip(priced, exposure.tolist(), strict=True):
-            terms[i] = term._replace(exposure=x)
+            terms[i] = term._replace(charm_exposure=x)
     return terms
 
 
@@ -167,7 +167,7 @@ def charm_map(terms: Iterable[CharmTerm | None]) -> dict[float, CharmBucket]:
         if t is None:
             continue
         b = out.setdefault(
-            t.strike,
+            t.strikePrice,
             {
                 "call_charm": None,
                 "put_charm": None,
@@ -177,16 +177,16 @@ def charm_map(terms: Iterable[CharmTerm | None]) -> dict[float, CharmBucket]:
                 "not_known": 0,
             },
         )
-        if t.live:
-            live.add(t.strike)
-        if t.exposure is not None:
-            slot.append((t.strike, t.call, t.exposure))
-        if t.exposure is not None and math.isnan(t.exposure):
-            if t.open_interest is None:
+        if t.has_time_left:
+            live.add(t.strikePrice)
+        if t.charm_exposure is not None:
+            slot.append((t.strikePrice, t.is_call, t.charm_exposure))
+        if t.charm_exposure is not None and math.isnan(t.charm_exposure):
+            if t.openInterest is None:
                 b["not_known"] += 1
             else:
                 b["left_out_count"] += 1
-                b["left_out_oi"] += t.open_interest
+                b["left_out_oi"] += t.openInterest
     at = {k: i for i, k in enumerate(out)}
     sides = 2 * len(at)
     where = np.array([2 * at[k] + (not call) for k, call, _x in slot], np.int64)

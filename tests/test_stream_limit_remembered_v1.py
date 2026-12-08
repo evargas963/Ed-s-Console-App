@@ -44,7 +44,7 @@ def _record(db: Path, answers: list[dict]) -> None:
                 subscription_msg(
                     service=a["service"],
                     command=a["command"],
-                    symbols=[str(n) for n in range(a["symbols"])],
+                    keys=[str(n) for n in range(a["symbols"])],
                     code=a["code"],
                     msg=a["msg"],
                     ts_recv=a["ts_recv"],
@@ -54,7 +54,7 @@ def _record(db: Path, answers: list[dict]) -> None:
 
 
 def _pairs(limits: list[SymbolLimit]) -> list[tuple[str, int]]:
-    return [(s.service, s.limit) for s in limits]
+    return [(s.service, s.symbol_limit) for s in limits]
 
 
 def test_a_start_reads_each_limit_schwab_last_stated_from_its_recorded_answers(tmp_path):
@@ -68,7 +68,7 @@ def test_a_start_reads_each_limit_schwab_last_stated_from_its_recorded_answers(t
     _record(db, ANSWERS)
     read = capture.stored_limits(db)
     assert _pairs(read) == [(L1, 3000), (BOOK, 100)]
-    assert [s.stated_at for s in read] == [
+    assert [s.limit_stated_ts for s in read] == [
         max(
             a["ts_recv"] for a in ANSWERS if a["service"] == s.service and a["code"] == SYMBOL_LIMIT
         )
@@ -78,7 +78,7 @@ def test_a_start_reads_each_limit_schwab_last_stated_from_its_recorded_answers(t
         (a["code"], stated_limit(a["service"], a["code"], a["msg"], a["ts_recv"])) for a in ANSWERS
     ]
     assert [code for code, limit in stated if limit is not None] == [SYMBOL_LIMIT] * 11
-    assert {(s.service, s.limit) for _code, s in stated if s is not None} == {
+    assert {(s.service, s.symbol_limit) for _code, s in stated if s is not None} == {
         (L1, 3000),
         (BOOK, 100),
     }

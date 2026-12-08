@@ -153,7 +153,7 @@ calls_reading_text,The calls' reading as the screen shows it: signed; to two dec
 capabilities,Schwab's state as the daemon's heartbeat says it,ours:server.health
 captures_key,Which stored captures the prior day's levels were read from: the ticker's newest stored capture's time and the chain's ET date; the prior day is computed again only when it changes,ours:server._prior
 cards,The summary's cards; each its Card,ours:push.confluence._cards
-cells,"A heatmap's grid cells: the book heatmap's, one per time column and price with a size; the gamma heatmap's, the window's rows cut to the columns drawn",derived:app.options.order_flow.history.book_heatmap_for_ticker|derived:calc.terrain_engine.strike_window
+cells,"A heatmap's grid cells: the book heatmap's, one per time column and price with a size; the gamma heatmap's, one per strike and expiry with a contract as projected, and the window's rows cut to the columns drawn",derived:app.options.order_flow.history.book_heatmap_for_ticker|derived:calc.terrain_engine.strike_window|ours:server.project_gamma_surface
 centre,"The strike a window's rows are centred on: the one the page panned to (the matrix's: the one it was last served, while the live price lies within its rows: push.confluence._held_window asks with it); else the listed strike nearest the live price; None with neither",derived:calc.terrain_engine.strike_window
 centre_text,The centre strike as the screen shows it,text:centre
 chain_basis,Which chain the levels were computed from; by its label,ours:server._publish_levels
@@ -257,7 +257,7 @@ estimate_note,The note that says what the tape's estimate is; shown on hover,our
 estimate_said,The word beside the kind of move that says it is an estimate; None with no kind of move,ours:push.confluence._headline
 evidence_tier,"What kind of value a level is: price_fact (read from bars) or derived (computed); every terrain level is DERIVED",ours:push.levels._carried_rows|ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
 excess_points,"The level's bounce frequency less the baseline's, in percentage points",derived:calc.liquidity_value_engine.HoldCount.rates
-expirations,The columns drawn: the selected expiry alone; else the nearest unexpired the page fits; each its StampedColumn,ours:push.surface._surface_view
+expirations,"The gamma heatmap's expiry columns: every one as projected, each with its totals; and the columns drawn, the selected expiry alone, else the nearest unexpired the page fits, each its StampedColumn",ours:push.surface._surface_view|ours:server.project_gamma_surface
 expired,Whether the column is before the front expiry: each of its contracts has settled,derived:calc.terrain_engine.front_expiry
 expired_said,What the screen says of an expired column; None for one that has not,ours:push.surface._stamp_column
 expiries,"The expiries the priced chain lists: each the day of Schwab's expirationDate (YYYY-MM-DD); in date order; empty before any chain",schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate|ours:calc.terrain_engine.compute_terrain
@@ -756,7 +756,7 @@ strike_below,The listed strike below the forward an expiry's at-the-money volati
 strike_change,"A Key Level's strike today less the prior session's (Gamma Call, Gamma Put, Gamma Flip); None without both",derived:calc.terrain_engine.level_moves
 strike_volume,"The strike's option volume this session, its calls' and puts' as Schwab sent them: their total; or in each column drawn, the call's, the put's and the total; None when not known",derived:calc.math_exposure_core.strike_total_volume|derived:calc.math_exposure_core.strike_volume_legs
 strike_volume_text,The strike's session volume as the screen shows it,text:strike_volume
-strikes,The strikes of the rows in the window; ascending,derived:calc.terrain_engine.strike_window
+strikes,"The gamma heatmap's strikes: every row's as projected, and those of the rows in the window; ascending",derived:calc.terrain_engine.strike_window|ours:server.project_gamma_surface
 strikes_used,How many strikes the exposures cover,derived:calc.terrain_engine.compute_terrain
 sub,The line beneath: the level's distance from the live price in dollars and implied moves with what it is; the minutes to the close on the pin; None when not known,derived:calc.confluence_composite.distance
 subscription_active,Whether the contract is held and its option quote feed is live by the one live rule,derived:live_market_plane.live_state
@@ -954,3 +954,16 @@ capture_expiries,"Every expiry of a capture: each one's underlyingPrice, contrac
 et_date,The Eastern Time calendar date (YYYY-MM-DD) of a record's time,ours:time_et.et_date|clock:chain-began
 completeness_basis,"Why a capture is complete (CAPTURE_BASIS: every listed expiry, every strike)",ours:feed.chain_sweep.ChainSweep._write_window|ours:db.last_capture_per_day
 capture_contracts,"A stored capture's contracts, each read once (read_contract) from the stored chain",ours:db.last_capture_per_day|derived:option_contract.read_contract
+keys,"The symbols a stream request named: its parameters' keys (Schwab Streamer API), as sent",asked:keys
+sent_ts,Our clock when a stream request was sent; in seconds since the epoch,clock:request-sent
+answer_count,How many answers Schwab has sent to one stream request,ours:feed.connection.Connection.answered
+symbol_limit,A service's symbol limit as Schwab states it in a refusal's msg (SYMBOL_LIMIT),schwab:streaming.response.content.msg|ours:feed.connection.stated_limit
+limit_stated_ts,Our clock when the answer stating a symbol limit was read; in seconds since the epoch,clock:received|ours:feed.connection.stated_limit
+is_call,Whether a contract is a call: Schwab's putCall is CALL,schwab:chains.callExpDateMap.*.putCall|schwab:chains.putExpDateMap.*.putCall|derived:calc.math_levels.charm_terms
+has_time_left,Whether a contract has time left: it is not settled at the valuation instant,derived:calc.math_levels.charm_terms
+charm_exposure,"A contract's charm exposure: charm per year x open interest x multiplier / 365, delta-shares per day; NaN when it cannot be priced, None when it adds nothing",derived:calc.math_levels.charm_terms
+published_levels,"The levels a panel reads, as last published for the ticker; None before the first",ours:push.verdict.terrain_cache_get
+levels_verdict,The published levels' state as the screen says it (terrain_staleness),ours:push.verdict.terrain_cache_get
+asked_contracts,"The asked expiry's contracts, each as the levels priced it with the newest values Schwab sent since; empty with a reason",ours:push.chain._newest
+gex_left_out,"The contracts a grid's GEX sums leave out, counted",derived:calc.terrain_engine.gex_left_out
+dex_left_out,"The contracts a grid's DEX sums leave out, counted",derived:calc.terrain_engine.dex_left_out

@@ -309,14 +309,14 @@ def option_book(
             "ticker": ticker,
             "available": False,
             "expiry": asked.expiry,
-            **asked.verdict,
+            **asked.levels_verdict,
             "reason": asked.reason,
         }
     spot, _src, _ts = resolve_spot(ticker, now=now)  # the one live price
     # each contract the ladder places (a strike, a side): the chain panel logs any other
     placed = [
         (c.strikePrice, c.putCall, c.symbol, c.contract_volume)
-        for c in asked.contracts
+        for c in asked.asked_contracts
         if c.strikePrice is not None and c.putCall is not None and c.symbol
     ]
     strikes = sorted({p[0] for p in placed})
@@ -340,7 +340,7 @@ def option_book(
         "ticker": ticker,
         "available": True,
         "expiry": asked.expiry,
-        **asked.verdict,
+        **asked.levels_verdict,
         "view": view,
         "rows": [_served_row(r, spot_strike, books, live, now) for r in rows],
         "scales": {"resting": scale.resting, "max_volume": scale.max_volume},
