@@ -73,6 +73,9 @@ EXPIRATIONS, CHAIN, QUOTES, PRICEHISTORY = (
     "/marketdata/v1/pricehistory",
 )
 MARKETS = "/marketdata/v1/markets"
+#: Schwab's body to a /markets request it refused (429), as sent: blank lines, no JSON (the
+#: program's log, 2026-12-07 23:00 CT, /markets for 2026-12-02 and 2026-12-03)
+MARKETS_REFUSED_BODY = b"\n            \n        "
 #: ticker -> the top level of a /chains answer Schwab sent for it (its isIndex, as sent)
 TOP_LEVEL = {
     tk: a["top_level"]
@@ -377,11 +380,10 @@ class LocalSchwab:
     `quotes_status`: the quotes endpoint's answer while not 200, with `quotes_error` as its body
     (SERVER_ERROR_BODY: Schwab's to its 500s); `throttle_quotes`: how many of
     the next quotes requests are answered 429; `throttle_markets`: how many of the next /markets
-    requests are answered 429 (an empty JSON body, INDUCED); `quotes_hold`: (a contract, n): the
-    quotes request that begins with it is answered only once n quotes requests have arrived, and
-    503 after 5
-    seconds without them; `quotes_body`: while set, the
-    quotes endpoint answers 200 with these bytes as its body;
+    requests are answered 429 (INDUCED: when; its body Schwab's, MARKETS_REFUSED_BODY);
+    `quotes_hold`: (a contract, n): the quotes request that begins with it is answered only once
+    n quotes requests have arrived, and 503 after 5 seconds without them; `quotes_body`: while
+    set, the quotes endpoint answers 200 with these bytes as its body;
     `refuse_chain`: tickers whose next chain request is answered 502; `throttle_chain`: tickers
     whose next chain request is answered 429; `withheld`: symbols the
     quotes answer leaves out; `quotes_together`: while set, a quotes request, a watchlist
@@ -495,7 +497,7 @@ class LocalSchwab:
     def _markets(self, query: dict) -> tuple[int, bytes]:
         if self.throttle_markets:
             self.throttle_markets -= 1
-            return 429, b"{}"
+            return 429, MARKETS_REFUSED_BODY
         day = query["date"]
         a = MARKETS_ANSWERS[
             day
