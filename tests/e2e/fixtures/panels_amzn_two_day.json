@@ -76702,8 +76702,8 @@
             "books": null,
             "dedup_partial": null,
             "touch_pct": null,
-            "touch_text": null,
-            "touch_flag": null,
+            "touch_pct_text": null,
+            "touch_state_text": null,
             "levels_text": null,
             "views": {
               "1": {
@@ -77385,8 +77385,8 @@
             "books": null,
             "dedup_partial": null,
             "touch_pct": -83.33333333333334,
-            "touch_text": "-83%",
-            "touch_flag": null,
+            "touch_pct_text": "-83%",
+            "touch_state_text": null,
             "levels_text": null,
             "views": {
               "1": {
@@ -78068,8 +78068,8 @@
             "books": ["NASDAQ_BOOK"],
             "dedup_partial": false,
             "touch_pct": -83.33333333333334,
-            "touch_text": "-83%",
-            "touch_flag": null,
+            "touch_pct_text": "-83%",
+            "touch_state_text": null,
             "levels_text": null,
             "views": {
               "1": {

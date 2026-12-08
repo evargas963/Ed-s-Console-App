@@ -188,10 +188,10 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK + NASDAQ_BOOK \u00b7 aggregate, newest quote of each exchange",
-        "touch_flag": "BOOK CROSSED",
+        "touch_state_text": "BOOK CROSSED",
         "touch_pct": -23.076923076923077,
         "touch_state": "CROSSED",
-        "touch_text": "-23%",
+        "touch_pct_text": "-23%",
         "views": {
           "1": {
             "ask_total": 80.0,
@@ -479,10 +479,10 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NASDAQ_BOOK \u00b7 live book",
-        "touch_flag": null,
+        "touch_state_text": null,
         "touch_pct": -28.57142857142857,
         "touch_state": null,
-        "touch_text": "-29%",
+        "touch_pct_text": "-29%",
         "views": {
           "1": {
             "ask_total": 90.0,
@@ -783,10 +783,10 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK \u00b7 live book",
-        "touch_flag": "BOOK CROSSED",
+        "touch_state_text": "BOOK CROSSED",
         "touch_pct": 60.0,
         "touch_state": "CROSSED",
-        "touch_text": "+60%",
+        "touch_pct_text": "+60%",
         "views": {
           "1": {
             "ask_total": 80.0,

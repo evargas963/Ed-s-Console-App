@@ -125,8 +125,8 @@ class BookHeatmap(TypedDict):
     available: Literal[True]
     since_ts: float
     until_ts: float
-    since_ct: str
-    until_ct: str
+    since_ts_text: str
+    until_ts_text: str
     n_buckets: int
     bucket_sec: float
     #: each time bucket's start, by the cells' `bucket`: its time, as the screen shows it, and as
@@ -455,8 +455,8 @@ def book_heatmap_for_ticker(
         "since_ts": t0,
         "until_ts": rows[-1][0],
         # the window as the screen shows it
-        "since_ct": ct_label(t0),
-        "until_ct": ct_label(rows[-1][0]),
+        "since_ts_text": ct_label(t0),
+        "until_ts_text": ct_label(rows[-1][0]),
         "n_buckets": n_buckets,
         "bucket_sec": bucket_sec,
         "bucket_ts": starts,
