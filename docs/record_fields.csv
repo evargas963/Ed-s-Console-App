@@ -1,4 +1,8 @@
 record,field,source,holds
+calc.forming_bar.BuiltMinute,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The time of the newest trade the minute was built from; as Schwab sent it
+calc.l1_trade_observation.SentPrint,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE|schwab:streaming.LevelOneOption.LAST_PRICE,The last trade's price a LEVELONE message carries; as sent; None when sent as no number
+calc.l1_trade_observation.SentPrint,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE|schwab:streaming.LevelOneOption.LAST_SIZE,The last trade's size a LEVELONE message carries; as sent; None when sent as no number
+calc.l1_trade_observation.SentPrint,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,The last trade's time a LEVELONE message carries; in milliseconds since the epoch
 calc.liquidity_models.SnapshotSummary,value_state,derived:calc.liquidity_value_engine.value_area_relation,Where today's value area sits against the prior day's; by its id; None when not known
 calc.liquidity_models.SnapshotSummary,vwap_relation,derived:calc.liquidity_value_engine.vwap_against_value,Where VWAP sits against today's value area: above or below or inside; by its id; None when not known
 calc.math_exposure_core.Bucket,call_delta,derived:calc.math_exposure_core.compute_exposures_by_strike,"A strike's call leg's delta exposure in shares: Schwab's signed delta times open interest times multiplier, summed over its calls that carry all three"
@@ -52,6 +56,15 @@ calc.math_exposure_core.Bucket,vanna_not_known,derived:calc.math_exposure_core.c
 calc.math_exposure_core.Bucket,volume_unreported,derived:calc.math_exposure_core.compute_exposures_by_strike,A strike's contracts whose volume Schwab did not send
 calc.math_levels.GammaSupport,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
 calc.math_levels.GammaSupport,gsf,derived:calc.math_levels.compute_gamma_support_levels,GSF: the Gamma Support Floor; the highest price below the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+calc.order_flow.Book,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the book; in milliseconds since the epoch; as sent; None with no time sent
+calc.order_flow.CanonicalBook,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE|schwab:streaming.LevelOneOption.ASK_PRICE,The ask price as Schwab last streamed it on the top of book; None until one is sent
+calc.order_flow.CanonicalBook,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE|schwab:streaming.LevelOneOption.ASK_SIZE,The ask size as Schwab last streamed it on the top of book; None until one is sent
+calc.order_flow.CanonicalBook,BID_PRICE,schwab:streaming.LevelOneEquity.BID_PRICE|schwab:streaming.LevelOneOption.BID_PRICE,The bid price as Schwab last streamed it on the top of book; None until one is sent
+calc.order_flow.CanonicalBook,BID_SIZE,schwab:streaming.LevelOneEquity.BID_SIZE|schwab:streaming.LevelOneOption.BID_SIZE,The bid size as Schwab last streamed it on the top of book; None until one is sent
+calc.order_flow.CanonicalBook,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the book held; in milliseconds since the epoch; as sent; None with no book or no time sent
+calc.order_flow.CanonicalBook,MARK,schwab:streaming.LevelOneEquity.MARK|schwab:streaming.LevelOneOption.MARK,The mark as Schwab last streamed it on the top of book; None until one is sent
+calc.order_flow.FlowInput,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS|schwab:streaming.LevelOneOption.QUOTE_TIME_MILLIS,The exchange's quote clock for the symbol; in milliseconds as sent; None when not sent
+calc.order_flow.Readout,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the book; in milliseconds since the epoch; as sent; None with no time sent
 calc.terrain_engine.PriceRelations,call_wall_lean,derived:calc.terrain_engine.price_relations,Gamma Call's label on the chart when breached: where the price is from it; None while it contains and without both
 calc.terrain_engine.PriceRelations,call_wall_state,derived:calc.terrain_engine.price_relations,Whether Gamma Call is where its label claims: containing (above the live price) or breached (the price at or through it); None without both
 calc.terrain_engine.PriceRelations,flip_relation,derived:calc.terrain_engine.price_relations,The live price's side of Gamma Flip: above or below or at; None without both
