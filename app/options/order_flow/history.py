@@ -78,7 +78,7 @@ class TapeRow(TypedDict):
 
     Schwab's trade time and that time in CT, the contract, the trade and what it was kept with
     (the quote in force, the day's volume, the volatility and delta), where it landed
-    (`classification`), the contract's terms and open interest, its premium, and each as the
+    (`landed`), the contract's terms and open interest, its premium, and each as the
     screen shows it: where it landed in the "vs Market" column's words (LANDED_TEXT).
     """
 
@@ -94,7 +94,7 @@ class TapeRow(TypedDict):
     TOTAL_VOLUME: float | None
     VOLATILITY: float | None
     DELTA: float | None
-    classification: str
+    landed: str
     expiry: str | None
     #: the expiry as the tape labels it (time_et.expiry_text); None without one
     expiry_text: str | None
@@ -114,7 +114,7 @@ class TapeRow(TypedDict):
     TOTAL_VOLUME_text: str | None
     openInterest_text: str | None
     VOLATILITY_text: str | None
-    classification_text: str | None
+    landed_text: str | None
 
 
 class BookHeatmap(TypedDict):
@@ -207,7 +207,7 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
         "TOTAL_VOLUME": kept.volume,
         "VOLATILITY": kept.iv,
         "DELTA": kept.delta,
-        "classification": kept.landed,
+        "landed": kept.landed,
         "expiry": contract.expiry,
         "expiry_text": None if contract.expiry is None else expiry_text(contract.expiry),
         "putCall": contract.side,
@@ -228,7 +228,7 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
         "TOTAL_VOLUME_text": count_text(kept.volume),
         "openInterest_text": count_text(contract.open_interest),
         "VOLATILITY_text": iv_text(kept.iv),
-        "classification_text": LANDED_TEXT[kept.landed],
+        "landed_text": LANDED_TEXT[kept.landed],
     }
 
 

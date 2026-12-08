@@ -113,7 +113,7 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     assert r["premium"] == 2.03 * 1 * 100
     assert r["TOTAL_VOLUME"] == 4423 and r["openInterest"] == 843
     assert r["VOLATILITY"] == 27.03127864 and r["DELTA"] == 0.4662257
-    assert (r["classification"], r["classification_text"]) == ("at_bid", "at bid")
+    assert (r["landed"], r["landed_text"]) == ("at_bid", "at bid")
     assert sent[3][1]["QUOTE_TIME_MILLIS"] > sent[3][1]["TRADE_TIME_MILLIS"]
     assert r["TRADE_TIME_MILLIS"] == sent[3][1]["TRADE_TIME_MILLIS"] == 1792762337329  # as sent
     # 13:32:17.329 UTC on 2026-10-23 is 08:32:17.329 in Chicago (CDT, UTC-5)
@@ -122,7 +122,7 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
         "BID_PRICE",
         "BID_SIZE",
         "expiry_text",
-        "classification_text",
+        "landed_text",
         "trade_time_ct",
         "ASK_PRICE",
         "ASK_SIZE",
@@ -145,7 +145,7 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
         "openInterest",
         "VOLATILITY",
         "DELTA",
-        "classification",
+        "landed",
     }
     # the premium in dollars; the sizes, the day's volume and open interest whole; the IV two
     # decimals, as the screen shows them (operator 2026-11-16)
@@ -453,7 +453,7 @@ def test_where_a_print_landed_is_served_in_the_tapes_words():
     contract = read_contract(next(c for c in nov20["chain"] if c["symbol"] == FAST["symbol"]))
     kept = _tape(FAST["symbol"], [(r["ts_recv"], r["content"]) for r in FAST["rows"]])
     shown = [tape_row(FAST["symbol"], p, contract) for p in kept]
-    assert {(r["classification"], r["classification_text"]) for r in shown} == {
+    assert {(r["landed"], r["landed_text"]) for r in shown} == {
         ("at_bid", "at bid"),
         ("at_ask", "at ask"),
         ("inside_spread", "inside"),

@@ -744,9 +744,9 @@
           esc(orDash(r.DELTA_text)) +
           "</td>" +
           '<td><span class="of-cls ' +
-          esc(r.classification) + // always served: where it landed, NO_QUOTE when not known
+          esc(r.landed) + // always served: where it landed, NO_QUOTE when not known
           '">' +
-          esc(orDash(r.classification_text)) + // served: where the print landed, in words
+          esc(orDash(r.landed_text)) + // served: where the print landed, in words
           "</span></td></tr>"
         );
       })

@@ -45,10 +45,10 @@ app.options.order_flow.history.TapeRow,TOTAL_VOLUME_text,text:TOTAL_VOLUME,The d
 app.options.order_flow.history.TapeRow,TRADE_TIME_MILLIS,schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,Schwab's time of the trade; in milliseconds since the epoch; as sent; None when the message carried none
 app.options.order_flow.history.TapeRow,VOLATILITY,schwab:streaming.LevelOneOption.VOLATILITY,The contract's implied volatility as the stream had sent it when the print was kept; None until it sends one
 app.options.order_flow.history.TapeRow,VOLATILITY_text,text:VOLATILITY,The implied volatility as the screen shows it
-app.options.order_flow.history.TapeRow,classification,derived:app.options.order_flow.history.quoted,Where the print landed against the bid and ask of the quote in force: below the bid; at it; inside the spread; at the ask; above it; or no quote when none is known or it is crossed
-app.options.order_flow.history.TapeRow,classification_text,text:classification,Where the print landed in the words of the tape's vs Market column
 app.options.order_flow.history.TapeRow,expiry,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The contract's expiry: the day of Schwab's expirationDate (YYYY-MM-DD); None while no chain the console holds lists it
 app.options.order_flow.history.TapeRow,expiry_text,text:expiry,The expiry as the tape labels it
+app.options.order_flow.history.TapeRow,landed,derived:app.options.order_flow.history.quoted,Where the print landed against the bid and ask of the quote in force: below the bid; at it; inside the spread; at the ask; above it; or no quote when none is known or it is crossed
+app.options.order_flow.history.TapeRow,landed_text,text:landed,Where the print landed in the words of the tape's vs Market column
 app.options.order_flow.history.TapeRow,openInterest,schwab:chains.callExpDateMap.*.openInterest|schwab:chains.putExpDateMap.*.openInterest,The contract's open interest as its chain record holds it; None while no chain the console holds lists it
 app.options.order_flow.history.TapeRow,openInterest_text,text:openInterest,The open interest as the screen shows it
 app.options.order_flow.history.TapeRow,premium,derived:app.options.order_flow.history.tape_row,The print's premium: its price times its size times the contract's multiplier; in dollars; None without a size or a multiplier

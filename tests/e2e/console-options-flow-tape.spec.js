@@ -6,7 +6,7 @@
  * IV | Delta | provenance. Sourced from the `tape` panel on the page's socket (native LEVELONE_OPTIONS trade
  * prints, each with its contract's terms and open interest from the chain record — see
  * server.tape and app.options.order_flow.history.tape_row). No
- * buy/sell aggressor side is ever fabricated; `classification` states only the mechanical
+ * buy/sell aggressor side is ever fabricated; `landed` states only the mechanical
  * fact of where a print landed relative to that same tick's own bid/ask.
  */
 const { test, expect } = require("./fixtures/test");
@@ -56,8 +56,8 @@ const TAPE_ROW = {
   LAST_PRICE_text: "1.18",
   DELTA_text: "0.357",
   // where it landed, and that place in the "vs Market" column's words (history.LANDED_TEXT)
-  classification: "inside_spread",
-  classification_text: "inside",
+  landed: "inside_spread",
+  landed_text: "inside",
 };
 
 async function intercept(page, tapeBody) {
@@ -149,7 +149,7 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
     await expect(row.locator("td").nth(11)).toHaveText("901");
     await expect(row.locator("td").nth(12)).toHaveText("7.16");
     await expect(row.locator("td").nth(13)).toHaveText("0.357");
-    // classification is a mechanical bid/ask fact, never a buy/sell verdict
+    // where it landed is a mechanical bid/ask fact, never a buy/sell verdict
     await expect(row.locator(".of-cls")).toHaveText("inside");
     const bodyText = await of.innerText();
     expect(bodyText.toLowerCase()).not.toMatch(/\bbuy\b|\bsell\b|\bbought\b|\bsold\b/);
@@ -164,8 +164,8 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
       trade_time_ct: "17:42:38.500 CT",
       LAST_PRICE: 1.17,
       LAST_PRICE_text: "1.17",
-      classification: "at_bid",
-      classification_text: "at bid",
+      landed: "at_bid",
+      landed_text: "at bid",
     };
     const atAsk = {
       ...TAPE_ROW,
@@ -173,8 +173,8 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
       trade_time_ct: "17:42:39.500 CT",
       LAST_PRICE: 1.19,
       LAST_PRICE_text: "1.19",
-      classification: "at_ask",
-      classification_text: "at ask",
+      landed: "at_ask",
+      landed_text: "at ask",
     };
     await intercept(page, {
       ticker: "SPY",
@@ -201,11 +201,11 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
       ["unknown", null, "-"],
       ["a_place_only_the_server_knows", "where only the server says", "where only the server says"],
     ];
-    const rows = landed.map(([classification, words], i) => ({
+    const rows = landed.map(([where, words], i) => ({
       ...TAPE_ROW,
       TRADE_TIME_MILLIS: TAPE_ROW.TRADE_TIME_MILLIS - 1000 * i,
-      classification,
-      classification_text: words,
+      landed: where,
+      landed_text: words,
     }));
     await intercept(page, { ticker: "SPY", available: true, symbols: [TAPE_ROW.symbol], rows });
     await page.goto("/", { waitUntil: "domcontentloaded" });
