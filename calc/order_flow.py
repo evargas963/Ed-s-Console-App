@@ -238,10 +238,10 @@ class PressureLevel(TypedDict):
     `cum` is the size shown from the best level to this one.
     """
 
-    price: float
-    price_text: str | None
-    volume: float
-    volume_text: str | None
+    level_price: float
+    level_price_text: str | None
+    level_size: float
+    level_size_text: str | None
     cum: float
 
 
@@ -256,10 +256,10 @@ def _book_pressure_curve(levels: Levels, max_levels: int) -> list[PressureLevel]
         cum += vol
         out.append(
             {
-                "price": price,
-                "price_text": price_text(price),
-                "volume": vol,
-                "volume_text": count_text(vol),
+                "level_price": price,
+                "level_price_text": price_text(price),
+                "level_size": vol,
+                "level_size_text": count_text(vol),
                 "cum": cum,
             }
         )
@@ -328,8 +328,8 @@ class DepthPressure(TypedDict):
     `max_volume` is the largest size of the levels it draws; None with none.
     """
 
-    bid: list[PressureLevel]
-    ask: list[PressureLevel]
+    bid_levels: list[PressureLevel]
+    ask_levels: list[PressureLevel]
     max_volume: float | None
 
 
@@ -444,8 +444,8 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
         "spread_pts_text": price_text(spread_pts),
         "depth": _depth_ladder(bid_levels, ask_levels),
         "depth_pressure": {
-            "bid": _book_pressure_curve(bid_levels, OF_BOOK_DEPTH_DEEP),
-            "ask": _book_pressure_curve(ask_levels, OF_BOOK_DEPTH_DEEP),
+            "bid_levels": _book_pressure_curve(bid_levels, OF_BOOK_DEPTH_DEEP),
+            "ask_levels": _book_pressure_curve(ask_levels, OF_BOOK_DEPTH_DEEP),
             # the ladder's scale: the largest size of the levels it draws; None with none
             "max_volume": max(
                 (v for _p, v in bid_levels[:OF_BOOK_DEPTH_DEEP] + ask_levels[:OF_BOOK_DEPTH_DEEP]),
@@ -852,13 +852,13 @@ class CardView(TypedDict):
     held_text: str | None
     sentence: str | None
     flips_2m: int
-    bid_text: str | None
-    ask_text: str | None
+    bid_total_text: str | None
+    ask_total_text: str | None
     difference_text: str | None
     total_text: str | None
     span_bid_text: str | None
     span_ask_text: str | None
-    lean: dict[str, LeanSeries]
+    lean_series: dict[str, LeanSeries]
 
 
 class NoView(TypedDict):
@@ -921,14 +921,14 @@ def _card_view(r: Readout, points: Points, v: str, view: str, last: int) -> Card
         "held_text": None if held is None else f"FOR {'≥' if since == known_from else ''}{held}s",
         "sentence": _CROSSED_SENTENCE if r.touch_state == "CROSSED" else _sentence(bid, ask),
         "flips_2m": _flips(shown, first, last),
-        "bid_text": count_text(bid),
-        "ask_text": count_text(ask),
+        "bid_total_text": count_text(bid),
+        "ask_total_text": count_text(ask),
         "difference_text": count_text(snap.difference),
         "total_text": count_text(snap.total_depth),
         # how far the book's levels reach in price
         "span_bid_text": price_text(snap.span_bid),
         "span_ask_text": price_text(snap.span_ask),
-        "lean": {
+        "lean_series": {
             name: {
                 "seconds": window,
                 "step": step,

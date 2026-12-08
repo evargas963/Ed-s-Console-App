@@ -927,8 +927,8 @@
     return (
       // the side Schwab sent levels for fills its track; a missing side draws no bar and "-"
       '<figure class="tdm-chartbox"><div class="liq-bars">' +
-      liqBar("bid", "Bids", v.bid_text, v.bid_total, one ? v.bid_total : v.total_depth) +
-      liqBar("ask", "Asks", v.ask_text, v.ask_total, one ? v.ask_total : v.total_depth) +
+      liqBar("bid", "Bids", v.bid_total_text, v.bid_total, one ? v.bid_total : v.total_depth) +
+      liqBar("ask", "Asks", v.ask_total_text, v.ask_total, one ? v.ask_total : v.total_depth) +
       "</div>" +
       '<figcaption><span class="liq-sent">' +
       esc(one ? r.one_sided_text : orDash(v.sentence)) +
@@ -980,11 +980,11 @@
       '<div><div class="liq-lbl"><span>IMBALANCE</span><span class="liq-pill plain">◷ ' +
       esc(orDash(v.held_text)) + // served: how long the side has stood; none known, "-"
       "</span></div>" +
-      (v.lean
+      (v.lean_series
         ? '<div class="liq-lean"><span>2m</span>' +
-          liqSpark(v.lean["2m"]) +
+          liqSpark(v.lean_series["2m"]) +
           "<span>5m</span>" +
-          liqSpark(v.lean["5m"]) +
+          liqSpark(v.lean_series["5m"]) +
           "</div>"
         : "") +
       (v.flips_2m != null

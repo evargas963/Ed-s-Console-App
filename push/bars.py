@@ -36,7 +36,7 @@ ServedBar = dict[str, float | str | list[str] | None]
 class LastBar(TypedDict):
     """The newest completed minute a `bars` panel holds: its start and its label."""
 
-    t: float
+    bar_start: float
     label: str
 
 
@@ -138,7 +138,9 @@ def bars(ticker: str, now: float, params: dict[str, Any]) -> BarsPanel:
     return {
         "bars": [_served(b) for b in shown],
         "tf": tf,
-        "last_bar": {"t": float(held[-1].ts), "label": ct_label(held[-1].ts)} if held else None,
+        "last_bar": {"bar_start": float(held[-1].ts), "label": ct_label(held[-1].ts)}
+        if held
+        else None,
         # what the screen says with no bar to draw, a whole sentence (AGENTS.md rule 4)
         "none_said": None if shown else _no_bars_said(tf),
         "source_said": bar_store.BAR_SOURCE if shown else None,

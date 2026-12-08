@@ -215,10 +215,10 @@ def test_the_books_sizes_are_served_whole():
     five = book["depth"]["5"]
     assert (five["bid_total"], five["bid_total_text"]) == (800.0, "800")
     assert (five["ask_total"], five["ask_total_text"]) == (2160.0, "2,160")
-    levels = book["depth_pressure"]["bid"] + book["depth_pressure"]["ask"]
+    levels = book["depth_pressure"]["bid_levels"] + book["depth_pressure"]["ask_levels"]
     assert levels
     for row in levels:
-        assert row["volume_text"] == screen_text(row["volume"], "count")
+        assert row["level_size_text"] == screen_text(row["level_size"], "count")
 
 
 def price(value: float | None) -> str | None:
@@ -333,8 +333,9 @@ def test_the_charts_bars_and_the_books_prices_are_served_with_two_decimals():
             for d in book["depth"].values():
                 im = d["imbalance"]
                 assert d["imbalance_text"] == (None if im is None else decimals(im, 3))
-            for r in book["depth_pressure"]["bid"] + book["depth_pressure"]["ask"]:
-                assert r["price_text"] == price(r["price"])
+            pressure = book["depth_pressure"]
+            for r in pressure["bid_levels"] + pressure["ask_levels"]:
+                assert r["level_price_text"] == price(r["level_price"])
 
 
 def test_the_strikes_and_their_moves_are_served_as_listed():
@@ -430,7 +431,7 @@ def test_a_share_is_a_whole_percent_and_a_lean_is_signed_with_two_decimals():
             share = book["summary"][kind][f"{side}_share"]
             assert book["summary"][kind][f"{side}_share_text"] == f"{round(share * 100)}%"
             assert share_text(share) == f"{round(share * 100)}%"
-    lean = book["lean"]
+    lean = book["options_lean"]
     readings = ("value", "calls_reading", "puts_reading", "volume_reading")
     for key in readings:
         assert lean[f"{key}_text"] == signed_text(lean[key], 2)

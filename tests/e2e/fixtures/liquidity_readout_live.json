@@ -68,78 +68,78 @@
     }
   },
   "depth_pressure": {
-    "ask": [
+    "ask_levels": [
       {
         "cum": 800.0,
-        "price": 760.06,
-        "price_text": "760.06",
-        "volume": 800.0,
-        "volume_text": "800"
+        "level_price": 760.06,
+        "level_price_text": "760.06",
+        "level_size": 800.0,
+        "level_size_text": "800"
       },
       {
         "cum": 2000.0,
-        "price": 760.08,
-        "price_text": "760.08",
-        "volume": 1200.0,
-        "volume_text": "1,200"
+        "level_price": 760.08,
+        "level_price_text": "760.08",
+        "level_size": 1200.0,
+        "level_size_text": "1,200"
       },
       {
         "cum": 2280.0,
-        "price": 760.09,
-        "price_text": "760.09",
-        "volume": 280.0,
-        "volume_text": "280"
+        "level_price": 760.09,
+        "level_price_text": "760.09",
+        "level_size": 280.0,
+        "level_size_text": "280"
       },
       {
         "cum": 2320.0,
-        "price": 760.3,
-        "price_text": "760.30",
-        "volume": 40.0,
-        "volume_text": "40"
+        "level_price": 760.3,
+        "level_price_text": "760.30",
+        "level_size": 40.0,
+        "level_size_text": "40"
       },
       {
         "cum": 2360.0,
-        "price": 760.36,
-        "price_text": "760.36",
-        "volume": 40.0,
-        "volume_text": "40"
+        "level_price": 760.36,
+        "level_price_text": "760.36",
+        "level_size": 40.0,
+        "level_size_text": "40"
       }
     ],
-    "bid": [
+    "bid_levels": [
       {
         "cum": 360.0,
-        "price": 760.03,
-        "price_text": "760.03",
-        "volume": 360.0,
-        "volume_text": "360"
+        "level_price": 760.03,
+        "level_price_text": "760.03",
+        "level_size": 360.0,
+        "level_size_text": "360"
       },
       {
         "cum": 1560.0,
-        "price": 760.02,
-        "price_text": "760.02",
-        "volume": 1200.0,
-        "volume_text": "1,200"
+        "level_price": 760.02,
+        "level_price_text": "760.02",
+        "level_size": 1200.0,
+        "level_size_text": "1,200"
       },
       {
         "cum": 1720.0,
-        "price": 760.0,
-        "price_text": "760.00",
-        "volume": 160.0,
-        "volume_text": "160"
+        "level_price": 760.0,
+        "level_price_text": "760.00",
+        "level_size": 160.0,
+        "level_size_text": "160"
       },
       {
         "cum": 2000.0,
-        "price": 759.99,
-        "price_text": "759.99",
-        "volume": 280.0,
-        "volume_text": "280"
+        "level_price": 759.99,
+        "level_price_text": "759.99",
+        "level_size": 280.0,
+        "level_size_text": "280"
       },
       {
         "cum": 2040.0,
-        "price": 759.61,
-        "price_text": "759.61",
-        "volume": 40.0,
-        "volume_text": "40"
+        "level_price": 759.61,
+        "level_price_text": "759.61",
+        "level_size": 40.0,
+        "level_size_text": "40"
       }
     ],
     "max_volume": 1200.0
@@ -194,17 +194,17 @@
         "touch_text": "-38%",
         "views": {
           "1": {
-            "ask_text": "800",
             "ask_total": 800.0,
-            "bid_text": "360",
+            "ask_total_text": "800",
             "bid_total": 360.0,
+            "bid_total_text": "360",
             "difference": 440.0,
             "difference_text": "440",
             "flips_2m": 51,
             "held_open": false,
             "held_sec": 3,
             "held_text": "FOR 3s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "MIXED",
                 "seconds": 120,
@@ -322,17 +322,17 @@
             "total_text": "1,160"
           },
           "3": {
-            "ask_text": "2,280",
             "ask_total": 2280.0,
-            "bid_text": "1,720",
+            "ask_total_text": "2,280",
             "bid_total": 1720.0,
+            "bid_total_text": "1,720",
             "difference": 560.0,
             "difference_text": "560",
             "flips_2m": 24,
             "held_open": false,
             "held_sec": 3,
             "held_text": "FOR 3s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "MIXED",
                 "seconds": 120,
@@ -451,17 +451,17 @@
             "total_text": "4,000"
           },
           "5": {
-            "ask_text": "2,360",
             "ask_total": 2360.0,
-            "bid_text": "2,040",
+            "ask_total_text": "2,360",
             "bid_total": 2040.0,
+            "bid_total_text": "2,040",
             "difference": 320.0,
             "difference_text": "320",
             "flips_2m": 16,
             "held_open": false,
             "held_sec": 4,
             "held_text": "FOR 4s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "MIXED",
                 "seconds": 120,
@@ -603,17 +603,17 @@
         "touch_text": "+47%",
         "views": {
           "1": {
-            "ask_text": "40",
             "ask_total": 40.0,
-            "bid_text": "110",
+            "ask_total_text": "40",
             "bid_total": 110.0,
+            "bid_total_text": "110",
             "difference": 70.0,
             "difference_text": "70",
             "flips_2m": 52,
             "held_open": false,
             "held_sec": 3,
             "held_text": "FOR 3s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "MIXED",
                 "seconds": 120,
@@ -732,17 +732,17 @@
             "total_text": "150"
           },
           "3": {
-            "ask_text": "120",
             "ask_total": 120.0,
-            "bid_text": "190",
+            "ask_total_text": "120",
             "bid_total": 190.0,
+            "bid_total_text": "190",
             "difference": 70.0,
             "difference_text": "70",
             "flips_2m": 38,
             "held_open": false,
             "held_sec": 3,
             "held_text": "FOR 3s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "MIXED",
                 "seconds": 120,
@@ -860,17 +860,17 @@
             "total_text": "310"
           },
           "5": {
-            "ask_text": "200",
             "ask_total": 200.0,
-            "bid_text": "330",
+            "ask_total_text": "200",
             "bid_total": 330.0,
+            "bid_total_text": "330",
             "difference": 130.0,
             "difference_text": "130",
             "flips_2m": 28,
             "held_open": false,
             "held_sec": 3,
             "held_text": "FOR 3s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "MIXED",
                 "seconds": 120,
@@ -1012,17 +1012,17 @@
         "touch_text": "-38%",
         "views": {
           "1": {
-            "ask_text": "800",
             "ask_total": 800.0,
-            "bid_text": "360",
+            "ask_total_text": "800",
             "bid_total": 360.0,
+            "bid_total_text": "360",
             "difference": 440.0,
             "difference_text": "440",
             "flips_2m": 49,
             "held_open": false,
             "held_sec": 3,
             "held_text": "FOR 3s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "MIXED",
                 "seconds": 120,
@@ -1138,17 +1138,17 @@
             "total_text": "1,160"
           },
           "3": {
-            "ask_text": "2,280",
             "ask_total": 2280.0,
-            "bid_text": "1,720",
+            "ask_total_text": "2,280",
             "bid_total": 1720.0,
+            "bid_total_text": "1,720",
             "difference": 560.0,
             "difference_text": "560",
             "flips_2m": 22,
             "held_open": false,
             "held_sec": 3,
             "held_text": "FOR 3s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "MIXED",
                 "seconds": 120,
@@ -1267,17 +1267,17 @@
             "total_text": "4,000"
           },
           "5": {
-            "ask_text": "2,360",
             "ask_total": 2360.0,
-            "bid_text": "2,040",
+            "ask_total_text": "2,360",
             "bid_total": 2040.0,
+            "bid_total_text": "2,040",
             "difference": 320.0,
             "difference_text": "320",
             "flips_2m": 16,
             "held_open": false,
             "held_sec": 4,
             "held_text": "FOR 4s",
-            "lean": {
+            "lean_series": {
               "2m": {
                 "lean": "MIXED",
                 "seconds": 120,

@@ -838,13 +838,13 @@ def test_a_tickers_book_panel_serves_schwabs_quote_clocks_and_levels_as_sent() -
             assert panel[field] == _as_served(field, content[name]), (venue, field)
         for prefix, side in LEVELS.items():
             tied = _answers(LEVEL, prefix)
-            assert set(tied) == {"price", "volume"}, (prefix, tied)
+            assert set(tied) == {"level_price", "level_size"}, (prefix, tied)
             best_first = sorted(
-                content[prefix.split(".")[-3]], key=lambda level: level[tied["price"]]
+                content[prefix.split(".")[-3]], key=lambda level: level[tied["level_price"]]
             )
             if side == "bid":
                 best_first.reverse()
-            drawn = panel["depth_pressure"][side]
+            drawn = panel["depth_pressure"][f"{side}_levels"]
             assert len(drawn) > 1, (venue, side)
             for level, was_sent in zip(drawn, best_first, strict=False):
                 assert {f: level[f] for f in tied} == {f: was_sent[n] for f, n in tied.items()}
@@ -1032,12 +1032,14 @@ def test_the_book_heatmaps_window_and_cells_are_schwabs_book_as_sent() -> None:
             assert heatmap[field] == content[name] / 1000, (venue, field)
         sent: dict[float, dict[str, object]] = {}
         for prefix, side in LEVELS.items():
-            tied = {f: n for f, n in _answers(CELL, prefix).items() if f != "price"}
-            assert tied == {side: "TOTAL_VOLUME"}, (prefix, tied)
-            price = _answers(CELL, prefix)["price"]
+            tied = {f: n for f, n in _answers(CELL, prefix).items() if f != "level_price"}
+            assert tied == {f"{side}_size": "TOTAL_VOLUME"}, (prefix, tied)
+            price, size = _answers(CELL, prefix)["level_price"], tied[f"{side}_size"]
             for level in content[prefix.split(".")[-3]]:
-                sent.setdefault(level[price], {"bid": None, "ask": None})[side] = level[tied[side]]
-        drawn = {c["price"]: {"bid": c["bid"], "ask": c["ask"]} for c in heatmap["cells"]}
+                sent.setdefault(level[price], {"bid": None, "ask": None})[side] = level[size]
+        drawn = {
+            c["level_price"]: {"bid": c["bid_size"], "ask": c["ask_size"]} for c in heatmap["cells"]
+        }
         assert len(drawn) == len(heatmap["cells"]) > 2 and drawn == sent, venue
 
 
@@ -1114,9 +1116,11 @@ def test_a_one_minute_chart_bar_is_schwabs_bar_as_sent() -> None:
     newest = sent[max(sent)]
     apart = [b for b in panel["bars"] if len({b[key] for key in CHART_BAR}) == len(CHART_BAR)]
     assert apart, "no bar held tells its five values apart"
-    (stamp,) = (r["source"] for r in _rows() if (r["record"], r["field"]) == (LAST_BAR, "t"))
+    (stamp,) = (
+        r["source"] for r in _rows() if (r["record"], r["field"]) == (LAST_BAR, "bar_start")
+    )
     assert set(origins(stamp)) == BAR_TIMES, stamp
-    assert panel["bars"][-1]["t"] == panel["last_bar"]["t"] == max(sent)
+    assert panel["bars"][-1]["t"] == panel["last_bar"]["bar_start"] == max(sent)
     assert panel["last_bar"]["label"] == _ct(newest["bar_start_ms"])
 
 

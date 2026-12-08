@@ -93,9 +93,9 @@ def _sizes(sent: dict, side: str) -> dict:
     return {level[price]: level["TOTAL_VOLUME"] for level in sent[side]}
 
 
-def _shown(d: BookHeatmap, side: Literal["bid", "ask"]) -> dict:
-    """Return the sizes the grid shows on one side: (column, price) -> size."""
-    return {(c["t"], c["price"]): c[side] for c in d["cells"] if c[side] is not None}
+def _shown(d: BookHeatmap, size: Literal["bid_size", "ask_size"]) -> dict:
+    """Return the sizes the grid shows on one side, by its field: (column, price) -> size."""
+    return {(c["bucket"], c["level_price"]): c[size] for c in d["cells"] if c[size] is not None}
 
 
 def test_repeated_unchanged_levels_do_not_inflate_the_cell():
@@ -114,7 +114,7 @@ def test_repeated_unchanged_levels_do_not_inflate_the_cell():
     d = book_heatmap_for_ticker(SYM, NYSE, minutes=60, books=_books(sent))
     assert d["available"] is True
     assert d["rows_scanned"] == 141 and d["bucket_sec"] == (_at(sent[-1]) - _at(sent[0])) / 90
-    bids = _shown(d, "bid")
+    bids = _shown(d, "bid_size")
     assert bids[(3, 759.6)] == 840  # not 1680
     assert bids[(7, 760.39)] == 1480  # not 2960
 
@@ -132,7 +132,9 @@ def test_books_whose_every_size_is_zero_are_drawn_over_every_price_they_list():
     ]
     d = book_heatmap_for_ticker(SYM, NYSE, minutes=60, books=_books(zeroed))
     prices = {lv[p] for _t, _s, sent in zeroed for s, p in price_of.items() for lv in sent[s]}
-    assert d["available"] is True and {c["bid"] for c in d["cells"] if c["bid"] is not None} == {0}
+    assert d["available"] is True and {
+        c["bid_size"] for c in d["cells"] if c["bid_size"] is not None
+    } == {0}
     assert (d["display_lo"], d["display_hi"]) == (min(prices), max(prices))
 
 
@@ -147,8 +149,8 @@ def test_books_within_one_second_keep_only_the_newest():
     assert older[2]["BIDS"] != newer[2]["BIDS"]
     d = _grid(NYSE, 60, _books([older, newer]))
     assert d["rows_scanned"] == 1 and d["until_ts"] == _at(newer) == 1794414811.984
-    assert {p: v for (_, p), v in _shown(d, "bid").items()} == _sizes(newer[2], "BIDS")
-    assert {p: v for (_, p), v in _shown(d, "ask").items()} == _sizes(newer[2], "ASKS")
+    assert {p: v for (_, p), v in _shown(d, "bid_size").items()} == _sizes(newer[2], "BIDS")
+    assert {p: v for (_, p), v in _shown(d, "ask_size").items()} == _sizes(newer[2], "ASKS")
 
 
 def test_books_more_than_the_minutes_kept_before_the_newest_are_dropped():
@@ -211,16 +213,18 @@ def test_a_changed_level_in_the_same_bucket_reads_as_its_latest_observed_size():
     d = book_heatmap_for_ticker(SYM, NYSE, minutes=60, books=_books(sent))
     assert d["available"] is True
     assert d["rows_scanned"] == 141
-    cells = {(c["t"], c["price"]): c for c in d["cells"]}
+    cells = {(c["bucket"], c["level_price"]): c for c in d["cells"]}
     # a side Schwab sent no level for at a price is absent, never a 0 size (operator 2026-10-01:
     # "we use what schwab gives us and we display it")
     assert (
         (2, 760.24) in cells
-        and cells[(2, 760.24)]["bid"] == 400
-        and cells[(2, 760.24)]["ask"] is None
+        and cells[(2, 760.24)]["bid_size"] == 400
+        and cells[(2, 760.24)]["ask_size"] is None
     )
     assert (
-        (2, 760.8) in cells and cells[(2, 760.8)]["ask"] == 120 and cells[(2, 760.8)]["bid"] is None
+        (2, 760.8) in cells
+        and cells[(2, 760.8)]["ask_size"] == 120
+        and cells[(2, 760.8)]["bid_size"] is None
     )
 
 
@@ -231,7 +235,7 @@ def test_each_venue_shows_only_its_own_book():
     for venue, (_, _, sent) in first.items():
         d = _grid(venue, 60, books)
         assert d["venue"] == venue and d["rows_scanned"] == 1
-        assert (_shown(d, "bid"), _shown(d, "ask")) == (
+        assert (_shown(d, "bid_size"), _shown(d, "ask_size")) == (
             {(0, p): v for p, v in _sizes(sent, "BIDS").items()},
             {(0, p): v for p, v in _sizes(sent, "ASKS").items()},
         )
@@ -278,8 +282,8 @@ def test_rows_outside_the_minutes_window_are_excluded():
     assert whole["rows_scanned"] == 141
     d = book_heatmap_for_ticker(SYM, NYSE, minutes=1, books=books)
     assert d["available"] is True and d["rows_scanned"] == 57
-    prices = {c["price"] for c in d["cells"]}
-    assert 744.5 not in prices and 744.5 in {c["price"] for c in whole["cells"]}
+    prices = {c["level_price"] for c in d["cells"]}
+    assert 744.5 not in prices and 744.5 in {c["level_price"] for c in whole["cells"]}
     assert 759.14 in prices and d["since_ts"] >= d["until_ts"] - 60
 
 

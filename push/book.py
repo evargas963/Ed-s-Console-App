@@ -201,8 +201,8 @@ def order_flow_microstructure(ticker: str, venue: str, now: float) -> BookPanel:
         # the book's state as every screen says it when that state is why it has nothing to
         # show (STATE_WORDS); None while it has levels
         "state_word": (None if micro["book_status"] == "ok" else STATE_WORDS[micro["book_status"]]),
-        "asks_none_said": None if micro["depth_pressure"]["ask"] else NO_ASKS,
-        "bids_none_said": None if micro["depth_pressure"]["bid"] else NO_BIDS,
+        "asks_none_said": None if micro["depth_pressure"]["ask_levels"] else NO_ASKS,
+        "bids_none_said": None if micro["depth_pressure"]["bid_levels"] else NO_BIDS,
         **times,
         "readout": liquidity_readout(t, now),
     }

@@ -143,7 +143,7 @@ def test_depth_totals_values():
 
 def test_the_depth_pressure_curve_is_cumulative_best_first():
     m = _micro(_data(), now_ts=1787233772.0)
-    bid_curve = m["depth_pressure"]["bid"]
+    bid_curve = m["depth_pressure"]["bid_levels"]
     assert [round(x["cum"], 1) for x in bid_curve] == [1000.0, 1040.0, 1080.0, 1160.0, 1360.0]
 
 
@@ -290,9 +290,11 @@ def test_unsorted_book_is_canonicalized_before_topn():
     assert m["top_of_book"]["BID_PRICE"] == 712.47  # highest bid, not the 712.43 that came first
     assert m["top_of_book"]["ASK_PRICE"] == 712.49  # lowest ask, not the 712.53 that came first
     # depth-pressure is cumulative BEST-FIRST after sorting: 712.47(1000),712.45(40),712.43(200)
-    assert [round(x["cum"], 1) for x in m["depth_pressure"]["bid"]] == [1000.0, 1040.0, 1240.0]
+    bids = m["depth_pressure"]["bid_levels"]
+    assert [round(x["cum"], 1) for x in bids] == [1000.0, 1040.0, 1240.0]
     # ask cumulative best-first: 712.49(960),712.51(710),712.53(320)
-    assert [round(x["cum"], 1) for x in m["depth_pressure"]["ask"]] == [960.0, 1670.0, 1990.0]
+    asks = m["depth_pressure"]["ask_levels"]
+    assert [round(x["cum"], 1) for x in asks] == [960.0, 1670.0, 1990.0]
     # the ladder's served scale: the largest size of the levels drawn, either side
     assert m["depth_pressure"]["max_volume"] == 1000.0
 

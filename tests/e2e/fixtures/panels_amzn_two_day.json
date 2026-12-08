@@ -76562,77 +76562,77 @@
         }
       },
       "depth_pressure": {
-        "bid": [
+        "bid_levels": [
           {
-            "price": 269.4,
-            "price_text": "269.40",
-            "volume": 20.0,
-            "volume_text": "20",
+            "level_price": 269.4,
+            "level_price_text": "269.40",
+            "level_size": 20.0,
+            "level_size_text": "20",
             "cum": 20.0
           },
           {
-            "price": 269.39,
-            "price_text": "269.39",
-            "volume": 1000.0,
-            "volume_text": "1,000",
+            "level_price": 269.39,
+            "level_price_text": "269.39",
+            "level_size": 1000.0,
+            "level_size_text": "1,000",
             "cum": 1020.0
           },
           {
-            "price": 269.33,
-            "price_text": "269.33",
-            "volume": 40.0,
-            "volume_text": "40",
+            "level_price": 269.33,
+            "level_price_text": "269.33",
+            "level_size": 40.0,
+            "level_size_text": "40",
             "cum": 1060.0
           },
           {
-            "price": 268.95,
-            "price_text": "268.95",
-            "volume": 200.0,
-            "volume_text": "200",
+            "level_price": 268.95,
+            "level_price_text": "268.95",
+            "level_size": 200.0,
+            "level_size_text": "200",
             "cum": 1260.0
           },
           {
-            "price": 268.86,
-            "price_text": "268.86",
-            "volume": 40.0,
-            "volume_text": "40",
+            "level_price": 268.86,
+            "level_price_text": "268.86",
+            "level_size": 40.0,
+            "level_size_text": "40",
             "cum": 1300.0
           }
         ],
-        "ask": [
+        "ask_levels": [
           {
-            "price": 269.46,
-            "price_text": "269.46",
-            "volume": 220.0,
-            "volume_text": "220",
+            "level_price": 269.46,
+            "level_price_text": "269.46",
+            "level_size": 220.0,
+            "level_size_text": "220",
             "cum": 220.0
           },
           {
-            "price": 269.47,
-            "price_text": "269.47",
-            "volume": 120.0,
-            "volume_text": "120",
+            "level_price": 269.47,
+            "level_price_text": "269.47",
+            "level_size": 120.0,
+            "level_size_text": "120",
             "cum": 340.0
           },
           {
-            "price": 269.48,
-            "price_text": "269.48",
-            "volume": 200.0,
-            "volume_text": "200",
+            "level_price": 269.48,
+            "level_price_text": "269.48",
+            "level_size": 200.0,
+            "level_size_text": "200",
             "cum": 540.0
           },
           {
-            "price": 269.5,
-            "price_text": "269.50",
-            "volume": 40.0,
-            "volume_text": "40",
+            "level_price": 269.5,
+            "level_price_text": "269.50",
+            "level_size": 40.0,
+            "level_size_text": "40",
             "cum": 580.0
           },
           {
-            "price": 269.54,
-            "price_text": "269.54",
-            "volume": 200.0,
-            "volume_text": "200",
+            "level_price": 269.54,
+            "level_price_text": "269.54",
+            "level_size": 200.0,
+            "level_size_text": "200",
             "cum": 780.0
           }
         ],
@@ -76721,13 +76721,13 @@
                 "held_text": null,
                 "sentence": null,
                 "flips_2m": 0,
-                "bid_text": null,
-                "ask_text": null,
+                "bid_total_text": null,
+                "ask_total_text": null,
                 "difference_text": null,
                 "total_text": null,
                 "span_bid_text": null,
                 "span_ask_text": null,
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -76941,13 +76941,13 @@
                 "held_text": null,
                 "sentence": null,
                 "flips_2m": 0,
-                "bid_text": null,
-                "ask_text": null,
+                "bid_total_text": null,
+                "ask_total_text": null,
                 "difference_text": null,
                 "total_text": null,
                 "span_bid_text": null,
                 "span_ask_text": null,
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -77161,13 +77161,13 @@
                 "held_text": null,
                 "sentence": null,
                 "flips_2m": 0,
-                "bid_text": null,
-                "ask_text": null,
+                "bid_total_text": null,
+                "ask_total_text": null,
                 "difference_text": null,
                 "total_text": null,
                 "span_bid_text": null,
                 "span_ask_text": null,
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -77404,13 +77404,13 @@
                 "held_text": "FOR 22s",
                 "sentence": "200 more shares offered than bid.",
                 "flips_2m": 11,
-                "bid_text": "20",
-                "ask_text": "220",
+                "bid_total_text": "20",
+                "ask_total_text": "220",
                 "difference_text": "200",
                 "total_text": "240",
                 "span_bid_text": "0.00",
                 "span_ask_text": "0.00",
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -77624,13 +77624,13 @@
                 "held_text": "FOR 27s",
                 "sentence": "520 more shares bid than offered.",
                 "flips_2m": 10,
-                "bid_text": "1,060",
-                "ask_text": "540",
+                "bid_total_text": "1,060",
+                "ask_total_text": "540",
                 "difference_text": "520",
                 "total_text": "1,600",
                 "span_bid_text": "0.07",
                 "span_ask_text": "0.02",
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -77844,13 +77844,13 @@
                 "held_text": "FOR 33s",
                 "sentence": "520 more shares bid than offered.",
                 "flips_2m": 8,
-                "bid_text": "1,300",
-                "ask_text": "780",
+                "bid_total_text": "1,300",
+                "ask_total_text": "780",
                 "difference_text": "520",
                 "total_text": "2,080",
                 "span_bid_text": "0.54",
                 "span_ask_text": "0.08",
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -78087,13 +78087,13 @@
                 "held_text": "FOR 0s",
                 "sentence": "200 more shares offered than bid.",
                 "flips_2m": 11,
-                "bid_text": "20",
-                "ask_text": "220",
+                "bid_total_text": "20",
+                "ask_total_text": "220",
                 "difference_text": "200",
                 "total_text": "240",
                 "span_bid_text": "0.00",
                 "span_ask_text": "0.00",
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -78307,13 +78307,13 @@
                 "held_text": "FOR 5s",
                 "sentence": "520 more shares bid than offered.",
                 "flips_2m": 10,
-                "bid_text": "1,060",
-                "ask_text": "540",
+                "bid_total_text": "1,060",
+                "ask_total_text": "540",
                 "difference_text": "520",
                 "total_text": "1,600",
                 "span_bid_text": "0.07",
                 "span_ask_text": "0.02",
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -78527,13 +78527,13 @@
                 "held_text": "FOR 11s",
                 "sentence": "520 more shares bid than offered.",
                 "flips_2m": 8,
-                "bid_text": "1,300",
-                "ask_text": "780",
+                "bid_total_text": "1,300",
+                "ask_total_text": "780",
                 "difference_text": "520",
                 "total_text": "2,080",
                 "span_bid_text": "0.54",
                 "span_ask_text": "0.08",
-                "lean": {
+                "lean_series": {
                   "2m": {
                     "seconds": 120,
                     "step": 1,
@@ -80441,7 +80441,7 @@
       "vwap_said": "69 pts carried",
       "volume_profile": {
         "basis": "Estimated volume by price: each RTH 1-minute bar's volume spread evenly over its range (not trades observed at a price)",
-        "bars": 69,
+        "bars_read": 69,
         "bars_without_volume": 0,
         "bins": [
           [267.83, 1094.2525498655461, false],
@@ -82305,7 +82305,7 @@
       "vwap_said": "14 pts carried",
       "volume_profile": {
         "basis": "Estimated volume by price: each RTH 1-minute bar's volume spread evenly over its range (not trades observed at a price)",
-        "bars": 69,
+        "bars_read": 69,
         "bars_without_volume": 0,
         "bins": [
           [267.83, 1094.2525498655461, false],
@@ -84160,7 +84160,7 @@
       "vwap_said": "5 pts carried",
       "volume_profile": {
         "basis": "Estimated volume by price: each RTH 1-minute bar's volume spread evenly over its range (not trades observed at a price)",
-        "bars": 69,
+        "bars_read": 69,
         "bars_without_volume": 0,
         "bins": [
           [267.83, 1094.2525498655461, false],
@@ -107176,7 +107176,7 @@
       ],
       "tf": "1",
       "last_bar": {
-        "t": 1794497880.0,
+        "bar_start": 1794497880.0,
         "label": "Thu 11/12 09:38 AM CT"
       },
       "none_said": null,
@@ -118587,7 +118587,7 @@
       ],
       "tf": "5",
       "last_bar": {
-        "t": 1794497880.0,
+        "bar_start": 1794497880.0,
         "label": "Thu 11/12 09:38 AM CT"
       },
       "none_said": null,
@@ -126128,7 +126128,7 @@
       ],
       "tf": "15",
       "last_bar": {
-        "t": 1794497880.0,
+        "bar_start": 1794497880.0,
         "label": "Thu 11/12 09:38 AM CT"
       },
       "none_said": null,
@@ -126801,7 +126801,7 @@
     ],
     "tf": "15",
     "last_bar": {
-      "t": 1794497880.0,
+      "bar_start": 1794497880.0,
       "label": "Thu 11/12 09:38 AM CT"
     },
     "none_said": null,
@@ -127898,7 +127898,7 @@
     ],
     "tf": "1",
     "last_bar": {
-      "t": 1794497880.0,
+      "bar_start": 1794497880.0,
       "label": "Thu 11/12 09:38 AM CT"
     },
     "none_said": null,

@@ -145,7 +145,7 @@ class OptionBookPanel(LevelsVerdict):
     rows: list[ServedBookRow]
     scales: BarScales
     summary: ServedSummary
-    lean: ServedLean
+    options_lean: ServedLean
     zones: list[str]
     #: the dial's bounds at the needle's angles (ZONE_BOUNDS_DEG): its two ends and each zone's edge
     zone_bounds_deg: list[float]
@@ -350,7 +350,7 @@ def option_book(
             "puts_bar": _served_split(held.puts),
             "volume_bar": _served_split(held.volume),
         },
-        "lean": _served_lean(held.lean),
+        "options_lean": _served_lean(held.lean),
         "zones": list(ZONES),
         "zone_bounds_deg": ZONE_BOUNDS_DEG,
         "books_held_text": (

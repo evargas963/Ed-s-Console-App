@@ -40,7 +40,7 @@
     ],
     "tf": "5",
     "last_bar": {
-      "t": 1795100580.0,
+      "bar_start": 1795100580.0,
       "label": "Thu 11/19 09:03 AM CT"
     },
     "none_said": null,
@@ -162,7 +162,7 @@
     ],
     "tf": "5",
     "last_bar": {
-      "t": 1795100640.0,
+      "bar_start": 1795100640.0,
       "label": "Thu 11/19 09:04 AM CT"
     },
     "none_said": null,

@@ -45,16 +45,16 @@ KeptBook = tuple[float, Side, Side]
 class Cell(TypedDict):
     """One cell of the book heatmap: its time bucket, price, each side's size, the side shown."""
 
-    t: int
-    price: float
+    bucket: int
+    level_price: float
     #: the book level's price as the screen shows it (numeric_contract.price_text): the price the
     #: cell's sizes rest at, which a readout of the cell names
-    price_text: str
-    bid: float | None
-    ask: float | None
+    level_price_text: str
+    bid_size: float | None
+    ask_size: float | None
     #: each side's size as the screen shows it (numeric_contract.count_text)
-    bid_text: str | None
-    ask_text: str | None
+    bid_size_text: str | None
+    ask_size_text: str | None
     dominant_side: str
 
 
@@ -129,8 +129,8 @@ class BookHeatmap(TypedDict):
     until_ct: str
     n_buckets: int
     bucket_sec: float
-    #: each time bucket's start, by the cells' `t`: its time, as the screen shows it, and as the
-    #: chart's time axis marks it (time_et.ct_ticks)
+    #: each time bucket's start, by the cells' `bucket`: its time, as the screen shows it, and as
+    #: the chart's time axis marks it (time_et.ct_ticks)
     bucket_ts: list[float]
     bucket_ct: list[str]
     bucket_ticks: list[list[str]]
@@ -248,8 +248,8 @@ def _display_window(cells: list[Cell]) -> tuple[float, float]:
     """
     totals: dict[float, float] = {}
     for c in cells:
-        totals[c["price"]] = totals.get(c["price"], 0.0) + sum(
-            v for v in (c["bid"], c["ask"]) if v is not None
+        totals[c["level_price"]] = totals.get(c["level_price"], 0.0) + sum(
+            v for v in (c["bid_size"], c["ask_size"]) if v is not None
         )
     prices = sorted(totals)
     whole = sum(totals.values())
@@ -406,18 +406,18 @@ def _heatmap_cells(
     return sorted(
         (
             {
-                "t": k[0],
-                "price": k[1],
-                "price_text": price_text(k[1]),
-                "bid": v["bid"],
-                "ask": v["ask"],
-                "bid_text": count_text(v["bid"]),
-                "ask_text": count_text(v["ask"]),
+                "bucket": k[0],
+                "level_price": k[1],
+                "level_price_text": price_text(k[1]),
+                "bid_size": v["bid"],
+                "ask_size": v["ask"],
+                "bid_size_text": count_text(v["bid"]),
+                "ask_size_text": count_text(v["ask"]),
                 "dominant_side": _dominant(v["bid"], v["ask"]),
             }
             for k, v in cells.items()
         ),
-        key=lambda c: (c["t"], c["price"]),
+        key=lambda c: (c["bucket"], c["level_price"]),
     )
 
 
@@ -465,7 +465,9 @@ def book_heatmap_for_ticker(
         # the default price window, and the largest displayed size (the colour scale's top)
         "display_lo": display_lo,
         "display_hi": display_hi,
-        "max_size": max(v for c in cell_list for v in (c["bid"], c["ask"]) if v is not None),
+        "max_size": max(
+            v for c in cell_list for v in (c["bid_size"], c["ask_size"]) if v is not None
+        ),
         "rows_scanned": len(rows),
         "window_said": (
             f"{count_text(len(rows))} books · {ct_label(t0)} – {ct_label(rows[-1][0])}, "

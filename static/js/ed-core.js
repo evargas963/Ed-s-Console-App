@@ -644,7 +644,7 @@
   // zone and the three readings beneath it; every number and word served, the needle at the served
   // angle
   function optionLean(d, compact) {
-    var x = d.lean,
+    var x = d.options_lean,
       z = x.zone_index == null ? "" : " z" + x.zone_index;
     return (
       '<div class="olg' +

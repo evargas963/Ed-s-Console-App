@@ -253,7 +253,7 @@ def test_a_side_with_no_displayed_level_is_said_by_the_panel():
     whole = build_book_closed_payload(at=_RTH)
     assert (whole["asks_none_said"], whole["bids_none_said"]) == (None, None)
     no_bids = build_book_closed_payload(at=_RTH, without="BIDS")
-    assert no_bids["depth_pressure"]["ask"] and not no_bids["depth_pressure"]["bid"]
+    assert no_bids["depth_pressure"]["ask_levels"] and not no_bids["depth_pressure"]["bid_levels"]
     assert (no_bids["asks_none_said"], no_bids["bids_none_said"]) == (None, "no displayed bids")
     no_asks = build_book_closed_payload(at=_RTH, without="ASKS")
     assert (no_asks["asks_none_said"], no_asks["bids_none_said"]) == ("no displayed asks", None)
@@ -293,8 +293,8 @@ def test_the_book_serves_its_levels_and_no_size_outlier_label():
     live = build_book_closed_payload()
     assert "wall_candidates" not in live
     assert "wall_candidates" not in live["classification"]
-    levels = live["depth_pressure"]["bid"] + live["depth_pressure"]["ask"]
-    assert levels and live["depth_pressure"]["max_volume"] == max(r["volume"] for r in levels)
+    levels = live["depth_pressure"]["bid_levels"] + live["depth_pressure"]["ask_levels"]
+    assert levels and live["depth_pressure"]["max_volume"] == max(r["level_size"] for r in levels)
 
 
 def test_the_feed_down_book_fixture_is_the_route_contract():

@@ -67,15 +67,15 @@
     );
   }
 
-  // Per-level DOM ladder from d.depth_pressure.{bid,ask} -- [{price,volume,cum}], best-first,
-  // up to OF_BOOK_DEPTH_DEEP (5) levels of the displayed book, as served, each bar against the
+  // Per-level DOM ladder from d.depth_pressure.{bid_levels,ask_levels} -- [{level_price,
+  // level_size,cum}], best-first, up to OF_BOOK_DEPTH_DEEP (5) levels of the displayed book, as served, each bar against the
   // served largest size (depth_pressure.max_volume); a side with none says the served words.
   function noneHtml(said) {
     return said == null ? "" : '<div class="sm" style="padding:4px 8px;">' + esc(said) + "</div>";
   }
   function ladderHtml(d, bidLevels, askLevels, maxVol) {
     function row(l, side) {
-      var w = window.EdDraw.barWidth(l.volume, maxVol);
+      var w = window.EdDraw.barWidth(l.level_size, maxVol);
       return (
         '<div class="dom-row ' +
         side +
@@ -84,9 +84,9 @@
         w +
         '%"></i></div>' +
         '<span class="dom-px">' +
-        l.price_text +
+        l.level_price_text +
         '</span><span class="dom-sz">' +
-        esc(orDash(l.volume_text)) +
+        esc(orDash(l.level_size_text)) +
         "</span></div>"
       );
     }
@@ -133,8 +133,8 @@
       depth = d.depth,
       ages = d.ages,
       cls = d.classification;
-    var bidLevels = d.depth_pressure.bid,
-      askLevels = d.depth_pressure.ask;
+    var bidLevels = d.depth_pressure.bid_levels,
+      askLevels = d.depth_pressure.ask_levels;
     function bk(k) {
       return classOf(cls, k);
     }

@@ -18,14 +18,14 @@ app.options.order_flow.history.BookHeatmap,until_ct,text:until_ts,The window's e
 app.options.order_flow.history.BookHeatmap,until_ts,schwab:streaming.Book.BOOK_TIME|derived:app.options.order_flow.history.book_heatmap_for_ticker,Schwab's time of the newest book the console holds of the venue; in seconds since the epoch; the window ends there; never at the wall clock
 app.options.order_flow.history.BookHeatmap,venue,asked:venue,The Schwab book the page asked for: NYSE_BOOK or NASDAQ_BOOK; the two are never merged
 app.options.order_flow.history.BookHeatmap,window_said,derived:app.options.order_flow.history.book_heatmap_for_ticker,The grid's caption whole: how many books; the window in Schwab's book times; and that no cell is interpolated
-app.options.order_flow.history.Cell,ask,schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME,The last ask size Schwab sent at the price within the time column; never a sum; None when no ask rested there
-app.options.order_flow.history.Cell,ask_text,text:ask,The ask size as the screen shows it
-app.options.order_flow.history.Cell,bid,schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME,The last bid size Schwab sent at the price within the time column; never a sum; None when no bid rested there
-app.options.order_flow.history.Cell,bid_text,text:bid,The bid size as the screen shows it
-app.options.order_flow.history.Cell,price,schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE,The price the cell's sizes rest at: a book level's price as Schwab sent it
-app.options.order_flow.history.Cell,price_text,text:price,The price as the screen shows it
+app.options.order_flow.history.Cell,ask_size,schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME,The last ask size Schwab sent at the price within the time column; never a sum; None when no ask rested there
+app.options.order_flow.history.Cell,ask_size_text,text:ask_size,The ask size as the screen shows it
+app.options.order_flow.history.Cell,bid_size,schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME,The last bid size Schwab sent at the price within the time column; never a sum; None when no bid rested there
+app.options.order_flow.history.Cell,bid_size_text,text:bid_size,The bid size as the screen shows it
+app.options.order_flow.history.Cell,bucket,derived:app.options.order_flow.history.book_heatmap_for_ticker,The cell's time column: its index among the buckets; from its book's BOOK_TIME
 app.options.order_flow.history.Cell,dominant_side,derived:app.options.order_flow.history.book_heatmap_for_ticker,The side the cell is drawn as: the one with the larger size
-app.options.order_flow.history.Cell,t,derived:app.options.order_flow.history.book_heatmap_for_ticker,The cell's time column: its index among the buckets; from its book's BOOK_TIME
+app.options.order_flow.history.Cell,level_price,schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE,The price the cell's sizes rest at: a book level's price as Schwab sent it
+app.options.order_flow.history.Cell,level_price_text,text:level_price,The price as the screen shows it
 app.options.order_flow.history.TapeRow,ASK_PRICE,schwab:streaming.LevelOneOption.ASK_PRICE|derived:calc.l1_trade_observation.quote_in_force,The ask of the quote in force when the print traded; as Schwab sent it; None when none is known
 app.options.order_flow.history.TapeRow,ASK_PRICE_text,text:ASK_PRICE,The ask as the screen shows it
 app.options.order_flow.history.TapeRow,ASK_SIZE,schwab:streaming.LevelOneOption.ASK_SIZE|derived:calc.l1_trade_observation.quote_in_force,The ask size of the quote in force when the print traded; as Schwab sent it; None when none is known
@@ -107,17 +107,17 @@ calc.order_flow.BookProvenance,book_source,ours:calc.order_flow.compute_book_mic
 calc.order_flow.BookProvenance,n_ask_levels,ours:calc.order_flow.compute_book_microstructure,How many ask levels with a price and a size the book held has
 calc.order_flow.BookProvenance,n_bid_levels,ours:calc.order_flow.compute_book_microstructure,How many bid levels with a price and a size the book held has
 calc.order_flow.BookProvenance,server_received_ts,clock:answer,Our clock at the instant the panel is built for; in seconds since the epoch
-calc.order_flow.CardView,ask_text,text:ask_total,The ask total as the screen shows it
 calc.order_flow.CardView,ask_total,derived:calc.order_flow._views,The sum of the sizes of the book's best ask levels to this view's depth; None with no ask level
-calc.order_flow.CardView,bid_text,text:bid_total,The bid total as the screen shows it
+calc.order_flow.CardView,ask_total_text,text:ask_total,The ask total as the screen shows it
 calc.order_flow.CardView,bid_total,derived:calc.order_flow._views,The sum of the sizes of the book's best bid levels to this view's depth; None with no bid level
+calc.order_flow.CardView,bid_total_text,text:bid_total,The bid total as the screen shows it
 calc.order_flow.CardView,difference,derived:calc.order_flow._views,The gap between the bid total and the ask total; in shares; never negative; None when a side has no level
 calc.order_flow.CardView,difference_text,text:difference,The difference as the screen shows it
 calc.order_flow.CardView,flips_2m,derived:calc.order_flow.readout_card,How many times the headline changed side; buy to sell or back; in the two minutes to the view's end second
 calc.order_flow.CardView,held_open,derived:calc.order_flow.readout_card,Whether the tilt has stood since the first value known; so it has held at least held_sec
 calc.order_flow.CardView,held_sec,derived:calc.order_flow.readout_card,The seconds the tilt has held to the view's end second; None with no tilt known
 calc.order_flow.CardView,held_text,text:held_sec,The held seconds as the card says them; with its at-least mark while held_open
-calc.order_flow.CardView,lean,ours:calc.order_flow.readout_card,The view's lean sparklines by name: each its LeanSeries
+calc.order_flow.CardView,lean_series,ours:calc.order_flow.readout_card,The view's lean sparklines by name: each its LeanSeries
 calc.order_flow.CardView,pct,derived:calc.order_flow.readout_card,The headline: the order book imbalance standing at the view's end second; in percent; None with none known
 calc.order_flow.CardView,pct_text,text:pct,The headline as the screen shows it
 calc.order_flow.CardView,sentence,derived:calc.order_flow.readout_card,How many more shares one side shows than the other at this depth; in words; the crossed-book sentence while the book is crossed; None when a side has no total
@@ -128,8 +128,8 @@ calc.order_flow.CardView,tilt,derived:calc.order_flow.readout_card,The headline'
 calc.order_flow.CardView,tilt_text,text:side_word,The side word as running text says it: in lower case
 calc.order_flow.CardView,total_depth,derived:calc.order_flow._views,The bid total plus the ask total; in shares; None when a side has no level
 calc.order_flow.CardView,total_text,text:total_depth,The total as the screen shows it
-calc.order_flow.DepthPressure,ask,derived:calc.order_flow._book_pressure_curve,The book's best five ask levels; best first; each with the running sum of sizes to it
-calc.order_flow.DepthPressure,bid,derived:calc.order_flow._book_pressure_curve,The book's best five bid levels; best first; each with the running sum of sizes to it
+calc.order_flow.DepthPressure,ask_levels,derived:calc.order_flow._book_pressure_curve,The book's best five ask levels; best first; each with the running sum of sizes to it
+calc.order_flow.DepthPressure,bid_levels,derived:calc.order_flow._book_pressure_curve,The book's best five bid levels; best first; each with the running sum of sizes to it
 calc.order_flow.DepthPressure,max_volume,derived:calc.order_flow.compute_book_microstructure,The ladder's scale: the largest size among the levels it draws; None with none
 calc.order_flow.DepthTotals,ask_total,derived:calc.order_flow._views,The sum of the sizes of the book's best ask levels to this depth; None with no ask level
 calc.order_flow.DepthTotals,ask_total_text,text:ask_total,The ask total as the screen shows it
@@ -146,10 +146,10 @@ calc.order_flow.NoView,side_word,derived:calc.order_flow.readout_card,The book's
 calc.order_flow.NoView,tilt,ours:calc.order_flow.readout_card,Always None: the venue has no end second; so no tilt
 calc.order_flow.NoView,tilt_text,text:side_word,The side word as running text says it: in lower case
 calc.order_flow.PressureLevel,cum,derived:calc.order_flow._book_pressure_curve,The size shown from the side's best level to this one
-calc.order_flow.PressureLevel,price,schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE,The level's price as Schwab sent it: a bid level's BID_PRICE; an ask level's ASK_PRICE
-calc.order_flow.PressureLevel,price_text,text:price,The level's price as the screen shows it
-calc.order_flow.PressureLevel,volume,schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME|schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME,The level's size as Schwab sent it: its TOTAL_VOLUME
-calc.order_flow.PressureLevel,volume_text,text:volume,The level's size as the screen shows it
+calc.order_flow.PressureLevel,level_price,schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE,The level's price as Schwab sent it: a bid level's BID_PRICE; an ask level's ASK_PRICE
+calc.order_flow.PressureLevel,level_price_text,text:level_price,The level's price as the screen shows it
+calc.order_flow.PressureLevel,level_size,schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME|schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME,The level's size as Schwab sent it: its TOTAL_VOLUME
+calc.order_flow.PressureLevel,level_size_text,text:level_size,The level's size as the screen shows it
 calc.order_flow.TopOfBook,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE|schwab:streaming.LevelOneOption.ASK_PRICE,The ask price as Schwab last streamed it: a ticker's on LEVELONE_EQUITIES; a contract's on LEVELONE_OPTIONS; None until the stream sends one
 calc.order_flow.TopOfBook,ASK_PRICE_text,text:ASK_PRICE,The ask price as the screen shows it
 calc.order_flow.TopOfBook,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE|schwab:streaming.LevelOneOption.ASK_SIZE,The ask size as Schwab last streamed it; in Schwab's unit; None until the stream sends one
@@ -230,8 +230,8 @@ push.bars.FormingPanel,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_T
 push.bars.FormingPanel,bars,derived:calc.forming_bar.next_built|derived:push.bars.aggregate_bars|schwab:streaming.LevelOneEquity.OPEN_PRICE|schwab:streaming.LevelOneEquity.HIGH_PRICE|schwab:streaming.LevelOneEquity.LOW_PRICE|schwab:streaming.LevelOneEquity.REGULAR_MARKET_LAST_PRICE|schwab:streaming.LevelOneEquity.TOTAL_VOLUME,The chart bars Schwab has not sent whole yet; oldest first: each minute built from the price row's last trades; rolled up with the minutes held in its chart bar; the daily bar is today's candle as Schwab pushes it; none when every minute is Schwab's
 push.bars.FormingPanel,tf,asked:tf,The chart timeframe the page asked for
 push.bars.FormingPanel,trade_time_ct,text:TRADE_TIME_MILLIS,Schwab's time of the newest trade built into the forming bar as the screen shows it; in Central Time; None with no built minute and on the daily chart
-push.bars.LastBar,label,text:t,That time as the screen shows it; in Central Time
-push.bars.LastBar,t,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime,Schwab's start time of the newest completed 1-minute bar held; in seconds since the epoch
+push.bars.LastBar,bar_start,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime,Schwab's start time of the newest completed 1-minute bar held; in seconds since the epoch
+push.bars.LastBar,label,text:bar_start,That time as the screen shows it; in Central Time
 push.book.BookPanel,MARK,schwab:streaming.LevelOneEquity.MARK,Schwab's mark price of the ticker as the stream last sent it; None until it sends one
 push.book.BookPanel,MARK_text,text:MARK,The mark price as the screen shows it
 push.book.BookPanel,ages,derived:calc.order_flow.compute_book_microstructure,The book's and the quote's age at the panel's instant and whether the book is not live
@@ -627,7 +627,7 @@ push.levels.LevelsPanel,zero_dte,derived:calc.terrain_engine.same_day_levels,The
 push.levels.PriorValueArea,pd_vah,derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's value area high (PD_VAH)
 push.levels.PriorValueArea,pd_val,derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's value area low (PD_VAL)
 push.levels.PriorValueArea,text,text:pd_val|text:pd_vah,The prior session's value area in words: its low to its high
-push.levels.ProfileFields,bars,derived:calc.liquidity_value_engine.compute_volume_profile_levels,How many RTH 1-minute bars of the session the profile read
+push.levels.ProfileFields,bars_read,derived:calc.liquidity_value_engine.compute_volume_profile_levels,How many RTH 1-minute bars of the session the profile read
 push.levels.ProfileFields,bars_without_volume,derived:calc.liquidity_value_engine.compute_volume_profile_levels,How many of those bars sent no volume and are in neither the profile nor the VWAP
 push.levels.ProfileFields,basis,ours:push.levels._profile,How the profile is estimated in words: each RTH 1-minute bar's volume spread evenly over its range; not trades observed at a price
 push.levels.ProfileFields,bins,derived:calc.liquidity_value_engine.compute_volume_profile_levels,The profile's bins: each its price; its estimated volume; and whether it is inside the value area
@@ -721,12 +721,12 @@ push.option_book.OptionBookPanel,books_age_text,derived:push.option_book._book_s
 push.option_book.OptionBookPanel,books_held_text,derived:push.option_book._book_state,How many of the contracts shown have a Schwab book; in words
 push.option_book.OptionBookPanel,books_said,text:book_state,The books' state and their oldest book's time as their mark says them
 push.option_book.OptionBookPanel,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,The expiry answered: the one the page asked for; else the chain's front expiry
-push.option_book.OptionBookPanel,lean,ours:push.option_book._served_lean,The options lean of the summary: its ServedLean
 push.option_book.OptionBookPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
 push.option_book.OptionBookPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
 push.option_book.OptionBookPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.option_book.OptionBookPanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.option_book.OptionBookPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
+push.option_book.OptionBookPanel,options_lean,ours:push.option_book._served_lean,The options lean of the summary: its ServedLean
 push.option_book.OptionBookPanel,rows,ours:push.option_book._served_row,A row per strike of the window; strikes high to low; each its ServedBookRow
 push.option_book.OptionBookPanel,scales,ours:push.option_book.option_book,Each bar's full length: its BarScales
 push.option_book.OptionBookPanel,summary,ours:push.option_book.option_book,The summary of the rows whose call and put both have a book: its ServedSummary
