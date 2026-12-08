@@ -158,6 +158,7 @@ checkout_commit,The checkout's HEAD commit now; None when it cannot be read,ours
 choices,The look-backs the page offers; each its LookbackChoice,ours:push.confluence._lookback
 chosen,The look-back the page chose; the default with none or one not offered,asked:lookback
 classification,"Each served number's kind by its name: NATIVE (Schwab's as sent), DERIVED (computed from Schwab's) or PROXY (estimated from the tape)",ours:app.options.order_flow.live_payload.flow_block|ours:calc.order_flow.compute_book_microstructure
+client,The Schwab client built from the token file; None when none was,ours:feed.schwab_client.build_client_from_token
 clock_ct,The status's time to the second as the header's clock shows it; in Central Time,text:status_ts
 cls,"A header line's style class: neg while it is an alert; empty otherwise",ours:app.market_data.schwab.streaming.capture.sign_in_line|ours:app.market_data.schwab.streaming.live_ui.left_out_line|ours:stream_spine._record_line
 column_names,The column names of an archive block's rows; a JSON list,ours:stream_spine.CaptureWriter._archive_part
@@ -240,6 +241,7 @@ feed_health,The contract's three feeds; its FeedHealth,ours:app.options.order_fl
 feed_service,The Schwab service a feed status row is about,asked:service
 feed_label,"The word of a value's state: LIVE, OFFLINE or NOT LIVE; a two-book venue's is its first book's that is not live",derived:live_market_plane.live_state|derived:push.book.liquidity_readout
 feed_live,Whether the row's values are updating now: the feed delivering them and their market trading,derived:live_market_plane.live_state
+file_exists,Whether the token file is on disk at its path,ours:feed.schwab_client.inspect_token_file
 first,Whether the row is the first of its strike: a second contract at one strike and side has a row of its own,derived:calc.terrain_engine.chain_ladder
 first_ts_recv,The earliest ts_recv among an archive block's rows,ours:stream_spine.CaptureWriter._archive_part
 five_text,"The move of an open's first five minutes as the screen shows it: a recorded open's or today's",derived:open_gap.open_gap_record|derived:open_gap.today_open
@@ -277,6 +279,11 @@ grc_text,GRC as the screen shows it,text:grc
 grew,The two strikes whose net GEX grew most since the prior session,derived:calc.terrain_engine.positioning_migration
 gsf,GSF: the Gamma Support Floor; the highest price below the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known,derived:calc.math_levels.compute_gamma_support_levels
 gsf_text,GSF as the screen shows it,text:gsf
+has_access_token,Whether the token object holds an access token that is not empty,ours:feed.schwab_client.inspect_token_file
+has_creation_timestamp,Whether the token file holds its creation time as whole seconds,ours:feed.schwab_client.inspect_token_file
+has_expires_at,Whether the token object holds its expiry time,ours:feed.schwab_client.inspect_token_file
+has_refresh_token,Whether the token object holds a refresh token that is not empty: the sign-in can be renewed,ours:feed.schwab_client.inspect_token_file
+has_token_object,Whether the token file holds a token object,ours:feed.schwab_client.inspect_token_file
 heading_said,The selected strike's heading: the strike and its distance from the price when known,ours:calc.confluence_composite.at_price
 handled_ts,Our clock when the console's watchlist add or removal was handled,clock:handled
 headline,"The one line that heads an item, in words: the regime's read; a news story's headline as Schwab sent it, its HTML entities written as their characters",derived:calc.terrain_read.build_terrain_read|schwab:streaming.content.*.4|ours:feed.connection.news_headline
@@ -307,6 +314,7 @@ iv_change_reason,Why the volatility change is a dash; None when known,ours:calc.
 iv_change_text,The volatility change as the screen shows it; signed,text:iv_change
 iv_reason,Why the volatility is a dash; None when known,ours:calc.confluence_composite._row
 iv_text,"An implied volatility (a percent) as the screen shows it: two decimals; a contract's as Schwab sent it or a strike's reading",schwab:chains.callExpDateMap.*.volatility|schwab:chains.putExpDateMap.*.volatility|schwab:quotes.quote.volatility|schwab:streaming.LevelOneOption.VOLATILITY|text:iv
+json_valid,Whether the token file reads as JSON,ours:feed.schwab_client.inspect_token_file
 key_delta_strike,Delta Total: the strike with the largest total delta; None when not known,derived:calc.math_exposure_core.pick_key_delta_strike
 key_delta_strike_text,Delta Total as the screen shows it,text:key_delta_strike
 kind,"An item's kind in a word: a chain scope's (complete_single_expiry or unavailable); a strike mark's (spot, call or put)",ours:push.chain.chain|ours:push.strike_rows.served
@@ -386,6 +394,7 @@ max_pain_text,Max Pain as the screen shows it,text:max_pain
 max_size,The largest size any cell shows: the top of the colour scale,derived:app.options.order_flow.history.book_heatmap_for_ticker
 max_volume,"The largest volume drawn: a scale's full length; the book ladder's largest level size, the volume profile's largest bin, the options book's largest contract volume of the rows shown; None with none",derived:calc.order_flow.compute_book_microstructure|derived:push.levels._profile|derived:calc.option_book.scales
 measures,The Chart view's DEX and open interest profiles by name; each its MeasureWindow,ours:push.strikes.terrain_strikes_payload
+message,"What a check of the Schwab sign-in found, in words: the token file's structure; or why no client was built, or that one was",ours:feed.schwab_client.inspect_token_file|ours:feed.schwab_client.build_client_from_token
 messages,How many messages the spill file holds,ours:stream_spine._Spill.status
 messages_held,"How many messages the Recorder holds in memory and not yet in the database: queued, in the round being written, in the open batch or waiting",ours:stream_spine.CaptureWriter.status
 method,"How a view's rows or grid are built; in words",ours:app.options.order_flow.history.book_heatmap_for_ticker|ours:push.strike_bars.strike_bar_payload
@@ -433,6 +442,7 @@ oi_hover,The open interest by leg: calls and puts; shown on hover,derived:calc.m
 oi_reason,Why the open interest is a dash; None when known,ours:calc.confluence_composite._row
 oi_text,"An open interest as the screen shows it: whole; with separators; a contract's as Schwab sent it or a strike's",schwab:chains.callExpDateMap.*.openInterest|schwab:chains.putExpDateMap.*.openInterest|text:oi
 oi_unreported,"A strike's contracts whose open interest Schwab did not send (absent, -999, text)",derived:calc.math_exposure_core.compute_exposures_by_strike
+ok,Whether a Schwab client was built from the token file,ours:feed.schwab_client.build_client_from_token
 on,Whether it is the one chosen,asked:lookback
 one_sided_text,Which side has no levels as the card says it; when only one side has any; None otherwise,derived:calc.order_flow._readout
 openInterest_text,Schwab's open interest of an option contract as the screen shows it,text:openInterest
@@ -564,6 +574,7 @@ schwab_last_frame_ts,Our clock when the reader last took any frame from Schwab,c
 schwab_reason,Why Schwab is UNAVAILABLE: no current heartbeat or the daemon's own reason; absent while AVAILABLE,ours:server.health
 schwab_socket_open,Whether a Schwab stream exists and Schwab sent a frame within the dead-socket limit of the status,ours:feed.connection.Connection.socket_open
 scope,"A strike window's size the page asked for; by its name (one of push.strike_rows.SCOPES)",asked:scope
+scope_value,The token's scope as Schwab sent it; None when not sent,ours:feed.schwab_client.inspect_token_file
 seconds,The sparkline's window; in seconds,ours:calc.order_flow.readout_card
 semantic_scope,The hours the level is read over: prior_rth_session or overnight_window or session_rth,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
 sentence,How many more shares one side shows than the other at this depth; in words; the crossed-book sentence while the book is crossed; None when a side has no total,derived:calc.order_flow.readout_card
@@ -685,6 +696,7 @@ unrecorded,How many messages a dead writer could not write,ours:stream_spine.Cap
 until_ct,The window's end as the screen shows it; in Central Time,text:until_ts
 until_ts,The heatmap window's end: Schwab's BOOK_TIME of the newest book the console holds of the venue; in seconds since the epoch; never the wall clock,schwab:streaming.Book.BOOK_TIME|derived:app.options.order_flow.history.book_heatmap_for_ticker
 up,How many level crosses in the window went up,derived:push.desk.desk_events_payload
+usable_sign_in,The token and its creation time as the file holds them when a client can use them; None otherwise; never shown,ours:feed.schwab_client.inspect_token_file
 vah,The value area's high,derived:calc.liquidity_value_engine.compute_volume_profile_levels
 val,The value area's low,derived:calc.liquidity_value_engine.compute_volume_profile_levels
 value,"A per-strike bar's value of the measure its panel draws: net GEX in dollars per 1% move, net DEX in dollars or net vanna (the exposure book's); total open interest; or net charm; None when not known",derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.math_exposure_core.strike_total_oi|derived:calc.math_levels.compute_charm_by_strike

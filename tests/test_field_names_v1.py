@@ -44,7 +44,7 @@ STORED_UNNAMED = 18
 #: (docs/SOURCES.md google-aip-field-names)
 SERVED_UNNAMED = 14
 #: the fields of the product's typed records in neither dictionary
-RECORD_FIELDS_UNLISTED = 535
+RECORD_FIELDS_UNLISTED = 522
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
 RECORD_BASES = {"TypedDict", "NamedTuple"}
 

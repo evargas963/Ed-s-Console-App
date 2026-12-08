@@ -891,7 +891,7 @@ def test_a_token_file_that_cannot_be_read_is_said_so_with_the_systems_reason(tmp
             got = sc.inspect_token_file(str(token))
         finally:
             token.chmod(0o600)
-    assert got.file_exists and not got.json_valid and got.sign_in is None
+    assert got.file_exists and not got.json_valid and got.usable_sign_in is None
     assert got.message.startswith("Cannot read token file: "), got.message
 
 

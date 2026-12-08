@@ -136,6 +136,19 @@ calc.terrain_engine._Walls,put_wall,derived:calc.math_exposure_core.pick_gamma_w
 calc.terrain_read.TerrainRead,headline,derived:calc.terrain_read.build_terrain_read,The regime's read in words: the one line that heads the terrain
 calc.terrain_read.TerrainRead,headline_source,derived:calc.terrain_read.build_terrain_read,What the headline is read from in words
 calc.terrain_read.TerrainRead,regime,derived:calc.terrain_read.build_terrain_read,The gamma regime: the sign of net GEX at the price; unavailable when that is unknown or zero or there is no price
+feed.schwab_client.SchwabClientState,client,ours:feed.schwab_client.build_client_from_token,The Schwab client built from the token file; None when none was
+feed.schwab_client.SchwabClientState,message,ours:feed.schwab_client.build_client_from_token,"Why no client was built, or that one was, in words"
+feed.schwab_client.SchwabClientState,ok,ours:feed.schwab_client.build_client_from_token,Whether a Schwab client was built from the token file
+feed.schwab_client.TokenInspectionResult,file_exists,ours:feed.schwab_client.inspect_token_file,Whether the token file is on disk at its path
+feed.schwab_client.TokenInspectionResult,has_access_token,ours:feed.schwab_client.inspect_token_file,Whether the token object holds an access token that is not empty
+feed.schwab_client.TokenInspectionResult,has_creation_timestamp,ours:feed.schwab_client.inspect_token_file,Whether the token file holds its creation time as whole seconds
+feed.schwab_client.TokenInspectionResult,has_expires_at,ours:feed.schwab_client.inspect_token_file,Whether the token object holds its expiry time
+feed.schwab_client.TokenInspectionResult,has_refresh_token,ours:feed.schwab_client.inspect_token_file,Whether the token object holds a refresh token that is not empty: the sign-in can be renewed
+feed.schwab_client.TokenInspectionResult,has_token_object,ours:feed.schwab_client.inspect_token_file,Whether the token file holds a token object
+feed.schwab_client.TokenInspectionResult,json_valid,ours:feed.schwab_client.inspect_token_file,Whether the token file reads as JSON
+feed.schwab_client.TokenInspectionResult,message,ours:feed.schwab_client.inspect_token_file,"What the token file's structure check found, in words"
+feed.schwab_client.TokenInspectionResult,scope_value,ours:feed.schwab_client.inspect_token_file,The token's scope as Schwab sent it; None when not sent
+feed.schwab_client.TokenInspectionResult,usable_sign_in,ours:feed.schwab_client.inspect_token_file,The token and its creation time as the file holds them when a client can use them; None otherwise; never shown
 live_market_plane.QuoteRow,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE,The last ask price Schwab sent for the symbol; None until one is sent
 live_market_plane.QuoteRow,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE,The last ask size Schwab sent for the symbol; None until one is sent
 live_market_plane.QuoteRow,BID_PRICE,schwab:streaming.LevelOneEquity.BID_PRICE,The last bid price Schwab sent for the symbol; None until one is sent
