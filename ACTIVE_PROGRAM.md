@@ -87,10 +87,10 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   `docs/record_fields.csv`): a field a record takes from the record it is built on is one element,
   and the fields the program keeps in memory (the terrain snapshot, its walls, flip, max pain and
   read, the liquidity summary, a bus message's `src`, the Desk's `item_source`) are listed with
-  their sources: records' fields in no dictionary 981 -> 618. The chain ladder's and heatmap's row
+  their sources: records' fields in no dictionary 981 -> 611. The chain ladder's and heatmap's row
   flag is `at_spot`, leaving `spot` the price alone. Next: the last 14 served names (the key levels'
   `price`, the matrix's own, a chain leg's chosen `delta` and `gamma`; /api/health's `status`, the
-  health-check format's own name), the 618 records' fields, and level_crosses after the operator's
+  health-check format's own name), the 611 records' fields, and level_crosses after the operator's
   three decisions. Left: one name per meaning in the database, which that dictionary counts (names
   with several meanings: `ts`, `ts_utc`, `body`, `spot`); `stream_feed_status.schwab_last_frame_ts`,
   our clock under Schwab's name. The served half is `docs/served_fields.csv`: each of the 1,141

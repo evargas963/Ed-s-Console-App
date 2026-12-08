@@ -44,7 +44,7 @@ STORED_UNNAMED = 18
 #: (docs/SOURCES.md google-aip-field-names)
 SERVED_UNNAMED = 14
 #: the fields of the product's typed records in neither dictionary
-RECORD_FIELDS_UNLISTED = 618
+RECORD_FIELDS_UNLISTED = 611
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
 RECORD_BASES = {"TypedDict", "NamedTuple"}
 
@@ -134,6 +134,17 @@ def _records() -> set[tuple[str, str]]:
     }
 
 
+def _base_name(base: ast.expr) -> str:
+    """Return a base's class name as written: `Name`, `module.Name` or `Name[T]` all give `Name`."""
+    match base:
+        case ast.Name(id=name) | ast.Attribute(attr=name):
+            return name
+        case ast.Subscript(value=value):
+            return _base_name(value)
+        case _:
+            return ast.unparse(base)
+
+
 def _heirs() -> dict[str, set[str]]:
     """Return each class with every class built on it, directly or through others.
 
@@ -141,16 +152,14 @@ def _heirs() -> dict[str, set[str]]:
     that name in the product (an imported one).
     """
     classes = _classes()
-    by_short: dict[str, list[str]] = {}
-    for name in classes:
-        by_short.setdefault(name.rsplit(".", 1)[1], []).append(name)
     parents: dict[str, set[str]] = {name: set() for name in classes}
     for name, node in classes.items():
         module = name.rsplit(".", 1)[0]
         for base in node.bases:
-            short = base.id if isinstance(base, ast.Name) else getattr(base, "attr", None)
-            local = f"{module}.{short}"
-            found = [local] if local in classes else by_short.get(str(short), [])
+            short = _base_name(base)
+            found = [c for c in classes if c == f"{module}.{short}"] or [
+                c for c in classes if c.rsplit(".", 1)[1] == short
+            ]
             if len(found) == 1:
                 parents[name].add(found[0])
     heirs: dict[str, set[str]] = {}
