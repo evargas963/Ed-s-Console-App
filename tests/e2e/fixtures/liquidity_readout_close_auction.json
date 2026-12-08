@@ -194,10 +194,10 @@
         "touch_text": "-23%",
         "views": {
           "1": {
-            "ask_text": "80",
             "ask_total": 80.0,
-            "bid_text": "50",
+            "ask_total_text": "80",
             "bid_total": 50.0,
+            "bid_total_text": "50",
             "difference": 30.0,
             "difference_text": "30",
             "flips_2m": 0,
@@ -292,10 +292,10 @@
             "total_text": "130"
           },
           "3": {
-            "ask_text": "440",
             "ask_total": 440.0,
-            "bid_text": "770",
+            "ask_total_text": "440",
             "bid_total": 770.0,
+            "bid_total_text": "770",
             "difference": 330.0,
             "difference_text": "330",
             "flips_2m": 0,
@@ -377,10 +377,10 @@
             "total_text": "1,210"
           },
           "5": {
-            "ask_text": "680",
             "ask_total": 680.0,
-            "bid_text": "1,090",
+            "ask_total_text": "680",
             "bid_total": 1090.0,
+            "bid_total_text": "1,090",
             "difference": 410.0,
             "difference_text": "410",
             "flips_2m": 0,
@@ -485,10 +485,10 @@
         "touch_text": "-29%",
         "views": {
           "1": {
-            "ask_text": "90",
             "ask_total": 90.0,
-            "bid_text": "50",
+            "ask_total_text": "90",
             "bid_total": 50.0,
+            "bid_total_text": "50",
             "difference": 40.0,
             "difference_text": "40",
             "flips_2m": 0,
@@ -570,10 +570,10 @@
             "total_text": "140"
           },
           "3": {
-            "ask_text": "170",
             "ask_total": 170.0,
-            "bid_text": "130",
+            "ask_total_text": "170",
             "bid_total": 130.0,
+            "bid_total_text": "130",
             "difference": 40.0,
             "difference_text": "40",
             "flips_2m": 0,
@@ -668,10 +668,10 @@
             "total_text": "300"
           },
           "5": {
-            "ask_text": "310",
             "ask_total": 310.0,
-            "bid_text": "210",
+            "ask_total_text": "310",
             "bid_total": 210.0,
+            "bid_total_text": "210",
             "difference": 100.0,
             "difference_text": "100",
             "flips_2m": 0,
@@ -789,10 +789,10 @@
         "touch_text": "+60%",
         "views": {
           "1": {
-            "ask_text": "80",
             "ask_total": 80.0,
-            "bid_text": "320",
+            "ask_total_text": "80",
             "bid_total": 320.0,
+            "bid_total_text": "320",
             "difference": 240.0,
             "difference_text": "240",
             "flips_2m": 0,
@@ -842,10 +842,10 @@
             "total_text": "400"
           },
           "3": {
-            "ask_text": "440",
             "ask_total": 440.0,
-            "bid_text": "880",
+            "ask_total_text": "440",
             "bid_total": 880.0,
+            "bid_total_text": "880",
             "difference": 440.0,
             "difference_text": "440",
             "flips_2m": 0,
@@ -927,10 +927,10 @@
             "total_text": "1,320"
           },
           "5": {
-            "ask_text": "680",
             "ask_total": 680.0,
-            "bid_text": "1,440",
+            "ask_total_text": "680",
             "bid_total": 1440.0,
+            "bid_total_text": "1,440",
             "difference": 760.0,
             "difference_text": "760",
             "flips_2m": 0,

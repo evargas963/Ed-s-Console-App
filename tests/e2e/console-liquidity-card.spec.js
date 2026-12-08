@@ -236,9 +236,9 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
       w.side_word,
       w.pct_text,
       "Bids",
-      w.bid_text,
+      w.bid_total_text,
       "Asks",
-      w.ask_text,
+      w.ask_total_text,
       w.sentence,
       "Difference: " + w.difference_text + " shares · Total depth: " + w.total_text + " shares",
       "VENUES",
@@ -566,7 +566,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     expect(c.touch_flag).toBe("BOOK CROSSED");
     await expect(card(page).locator(".liq-body")).toContainText("BOOK CROSSED");
     await expect(card(page).locator(".liq-pct")).toHaveText(c.views["5"].pct_text);
-    await expect(card(page).locator(".liq-body")).toContainText(c.views["5"].ask_text);
+    await expect(card(page).locator(".liq-body")).toContainText(c.views["5"].ask_total_text);
     await expect(card(page).locator(".liq-sent")).toHaveText(
       "Book crossed — the best bid is above the best offer.",
     );

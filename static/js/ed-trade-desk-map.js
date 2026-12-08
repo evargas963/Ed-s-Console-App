@@ -927,8 +927,8 @@
     return (
       // the side Schwab sent levels for fills its track; a missing side draws no bar and "-"
       '<figure class="tdm-chartbox"><div class="liq-bars">' +
-      liqBar("bid", "Bids", v.bid_text, v.bid_total, one ? v.bid_total : v.total_depth) +
-      liqBar("ask", "Asks", v.ask_text, v.ask_total, one ? v.ask_total : v.total_depth) +
+      liqBar("bid", "Bids", v.bid_total_text, v.bid_total, one ? v.bid_total : v.total_depth) +
+      liqBar("ask", "Asks", v.ask_total_text, v.ask_total, one ? v.ask_total : v.total_depth) +
       "</div>" +
       '<figcaption><span class="liq-sent">' +
       esc(one ? r.one_sided_text : orDash(v.sentence)) +

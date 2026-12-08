@@ -791,7 +791,7 @@ test("Desk: the book age keeps Schwab's book time", async ({ page }) => {
   // the card's footnote keeps the served composite's book time; its side word and totals are served
   await expect(page.locator("#tdmCardLiq")).toContainText("Book " + COMP.book_time_ct);
   await expect(page.locator("#tdmCardLiq .liq-word")).toHaveText(COMP.views["5"].side_word);
-  await expect(page.locator("#tdmCardLiq .liq-body")).toContainText(COMP.views["5"].ask_text);
+  await expect(page.locator("#tdmCardLiq .liq-body")).toContainText(COMP.views["5"].ask_total_text);
   // every as-of mark's order (operator 2026-12-01): the state word, the time, the age
   await expect(page.locator("#tdmTrust")).toContainText(
     "BOOK LIVE · " + BOOK_TIME + " · " + MICRO.book_age_text,

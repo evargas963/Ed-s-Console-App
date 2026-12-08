@@ -852,8 +852,8 @@ class CardView(TypedDict):
     held_text: str | None
     sentence: str | None
     flips_2m: int
-    bid_text: str | None
-    ask_text: str | None
+    bid_total_text: str | None
+    ask_total_text: str | None
     difference_text: str | None
     total_text: str | None
     span_bid_text: str | None
@@ -921,8 +921,8 @@ def _card_view(r: Readout, points: Points, v: str, view: str, last: int) -> Card
         "held_text": None if held is None else f"FOR {'≥' if since == known_from else ''}{held}s",
         "sentence": _CROSSED_SENTENCE if r.touch_state == "CROSSED" else _sentence(bid, ask),
         "flips_2m": _flips(shown, first, last),
-        "bid_text": count_text(bid),
-        "ask_text": count_text(ask),
+        "bid_total_text": count_text(bid),
+        "ask_total_text": count_text(ask),
         "difference_text": count_text(snap.difference),
         "total_text": count_text(snap.total_depth),
         # how far the book's levels reach in price

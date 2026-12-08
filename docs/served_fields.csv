@@ -107,10 +107,10 @@ calc.order_flow.BookProvenance,book_source,ours:calc.order_flow.compute_book_mic
 calc.order_flow.BookProvenance,n_ask_levels,ours:calc.order_flow.compute_book_microstructure,How many ask levels with a price and a size the book held has
 calc.order_flow.BookProvenance,n_bid_levels,ours:calc.order_flow.compute_book_microstructure,How many bid levels with a price and a size the book held has
 calc.order_flow.BookProvenance,server_received_ts,clock:answer,Our clock at the instant the panel is built for; in seconds since the epoch
-calc.order_flow.CardView,ask_text,text:ask_total,The ask total as the screen shows it
 calc.order_flow.CardView,ask_total,derived:calc.order_flow._views,The sum of the sizes of the book's best ask levels to this view's depth; None with no ask level
-calc.order_flow.CardView,bid_text,text:bid_total,The bid total as the screen shows it
+calc.order_flow.CardView,ask_total_text,text:ask_total,The ask total as the screen shows it
 calc.order_flow.CardView,bid_total,derived:calc.order_flow._views,The sum of the sizes of the book's best bid levels to this view's depth; None with no bid level
+calc.order_flow.CardView,bid_total_text,text:bid_total,The bid total as the screen shows it
 calc.order_flow.CardView,difference,derived:calc.order_flow._views,The gap between the bid total and the ask total; in shares; never negative; None when a side has no level
 calc.order_flow.CardView,difference_text,text:difference,The difference as the screen shows it
 calc.order_flow.CardView,flips_2m,derived:calc.order_flow.readout_card,How many times the headline changed side; buy to sell or back; in the two minutes to the view's end second
