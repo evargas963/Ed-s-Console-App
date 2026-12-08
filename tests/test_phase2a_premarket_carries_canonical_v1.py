@@ -41,12 +41,12 @@ def _bars(session: date, n: int = 120) -> list:
             px = 100.0 + (i % 17) * 0.05 + day_off * 0.3
             out.append(
                 Candle(
-                    ts=ts.timestamp(),
-                    open=px,
-                    high=px + 0.08,
-                    low=px - 0.08,
-                    close=px,
-                    volume=1000.0 + i,
+                    bar_start_ts=ts.timestamp(),
+                    bar_open=px,
+                    bar_high=px + 0.08,
+                    bar_low=px - 0.08,
+                    bar_close=px,
+                    bar_volume=1000.0 + i,
                 )
             )
     return out
@@ -54,15 +54,17 @@ def _bars(session: date, n: int = 120) -> list:
 
 def _canonical(session: date, bars: list):
     prior_day = session - timedelta(days=1)
-    held = [b for b in bars if et_date(b.ts) == prior_day]
+    held = [b for b in bars if et_date(b.bar_start_ts) == prior_day]
     # the prior session's daily candle as Schwab dates it (midnight ET), of the bars placed in it
     prior = Candle(
-        ts=datetime(prior_day.year, prior_day.month, prior_day.day, tzinfo=ET).timestamp(),
-        open=held[0].open,
-        high=max(b.high for b in held),
-        low=min(b.low for b in held),
-        close=held[-1].close,
-        volume=sum(b.volume for b in held),
+        bar_start_ts=datetime(
+            prior_day.year, prior_day.month, prior_day.day, tzinfo=ET
+        ).timestamp(),
+        bar_open=held[0].bar_open,
+        bar_high=max(b.bar_high for b in held),
+        bar_low=min(b.bar_low for b in held),
+        bar_close=held[-1].bar_close,
+        bar_volume=sum(b.bar_volume for b in held),
     )
     return build_price_level_snapshot(
         session,

@@ -25,9 +25,15 @@ def test_recorded_index_bars_are_held_and_served_under_the_index_key():
     bar_store._bars.pop("$SPX", None)
     try:
         stream_daemon_bars(rows)
-        held = [b for b in bar_store.bars_1m("$SPX", bar_store.BARS_KEPT) if b.ts * 1000 in newest]
+        held = [
+            b
+            for b in bar_store.bars_1m("$SPX", bar_store.BARS_KEPT)
+            if b.bar_start_ts * 1000 in newest
+        ]
         asked_bare = [
-            b for b in bar_store.bars_1m("spx", bar_store.BARS_KEPT) if b.ts * 1000 in newest
+            b
+            for b in bar_store.bars_1m("spx", bar_store.BARS_KEPT)
+            if b.bar_start_ts * 1000 in newest
         ]
     finally:
         bar_store._bars.pop("$SPX", None)
@@ -35,7 +41,9 @@ def test_recorded_index_bars_are_held_and_served_under_the_index_key():
         (ms / 1000, r["open"], r["high"], r["low"], r["close"], r["volume"])
         for ms, r in sorted(newest.items())
     ]
-    assert [(b.ts, b.open, b.high, b.low, b.close, b.volume) for b in held] == want
+    assert [
+        (b.bar_start_ts, b.bar_open, b.bar_high, b.bar_low, b.bar_close, b.bar_volume) for b in held
+    ] == want
     assert asked_bare == held
 
 

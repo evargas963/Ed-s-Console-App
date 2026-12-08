@@ -80,9 +80,9 @@ def keep_bar(tk: str, bar: Candle) -> None:
     with _lock:
         held = _bars.setdefault(tk, [])
         i = len(held)  # bars arrive in time order: found at once
-        while i and held[i - 1].ts > bar.ts:
+        while i and held[i - 1].bar_start_ts > bar.bar_start_ts:
             i -= 1
-        if i and held[i - 1].ts == bar.ts:
+        if i and held[i - 1].bar_start_ts == bar.bar_start_ts:
             held[i - 1] = bar
         else:
             held.insert(i, bar)
@@ -92,7 +92,7 @@ def keep_bar(tk: str, bar: Candle) -> None:
 def held_minutes(tk: str) -> set[float]:
     """Return the start of every 1-minute bar `tk` holds."""
     with _lock:
-        return {b.ts for b in _bars[tk]} if tk in _bars else set()
+        return {b.bar_start_ts for b in _bars[tk]} if tk in _bars else set()
 
 
 def take_history(tk: str, taken: list[Candle]) -> bool:
@@ -104,9 +104,9 @@ def take_history(tk: str, taken: list[Candle]) -> bool:
         return False
     with _lock:
         held = _bars[tk] if tk in _bars else []
-        bars = sorted([*held, *taken], key=lambda b: b.ts)[-BARS_KEPT:]
+        bars = sorted([*held, *taken], key=lambda b: b.bar_start_ts)[-BARS_KEPT:]
         _bars[tk] = bars
-    return any(b.ts >= bars[0].ts for b in taken)
+    return any(b.bar_start_ts >= bars[0].bar_start_ts for b in taken)
 
 
 def put_series(tk: str, series: str, candles: list[Candle]) -> bool:
@@ -118,7 +118,9 @@ def put_series(tk: str, series: str, candles: list[Candle]) -> bool:
     key = (tk, series)
     with _lock:
         held = _series.get(key)
-        if held == candles or (held and candles and candles[-1].ts < held[-1].ts):
+        if held == candles or (
+            held and candles and candles[-1].bar_start_ts < held[-1].bar_start_ts
+        ):
             return False
         _series[key] = candles
     return True
@@ -142,7 +144,7 @@ def bars_from(tk: str, start: float) -> list[Candle]:
     key = ticker_storage_key(tk)
     with _lock:
         held = _bars[key] if key in _bars else []
-        return held[bisect_left(held, start, key=lambda b: b.ts) :]
+        return held[bisect_left(held, start, key=lambda b: b.bar_start_ts) :]
 
 
 def series(tk: str, name: str) -> list[Candle]:

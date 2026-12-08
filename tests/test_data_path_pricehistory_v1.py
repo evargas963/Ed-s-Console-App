@@ -321,20 +321,20 @@ def test_today_s_candle_is_the_one_schwab_pushes():
         assert push_terrain.atr(tk, opened).atr_daily == _wilder_atr(before)
         pushed(after)
         (today,) = push_bars.todays_candles(tk, after)
-        assert (today.open, today.high, today.low, today.close) == (
+        assert (today.bar_open, today.bar_high, today.bar_low, today.bar_close) == (
             schwabs["open"],
             schwabs["high"],
             schwabs["low"],
             schwabs["close"],
         )
-        assert today.ts == opened.timestamp()
+        assert today.bar_start_ts == opened.timestamp()
         assert push_terrain.atr(tk, after).atr_daily == _wilder_atr(sent)
         drawn = push_bars.chart_bars(tk, "D", [], after)[-1]
-        assert (drawn.open, drawn.high, drawn.low, drawn.close) == (
-            today.open,
-            today.high,
-            today.low,
-            today.close,
+        assert (drawn.bar_open, drawn.bar_high, drawn.bar_low, drawn.bar_close) == (
+            today.bar_open,
+            today.bar_high,
+            today.bar_low,
+            today.bar_close,
         )
         series(sent)
         assert push_bars.chart_bars(tk, "D", [], after)[-1] == Candle(
@@ -381,10 +381,10 @@ def test_the_atr_and_the_daily_chart_read_one_candle_for_today():
             quote_on_the_bus(q["content"], q["ts_recv"])
         series(sent[:-1])
         pushed = dict(sent[-1], low=495)
-        assert push_bars.chart_bars(tk, "D", [], after)[-1].low == 495 != sent[-1]["low"]
+        assert push_bars.chart_bars(tk, "D", [], after)[-1].bar_low == 495 != sent[-1]["low"]
         assert push_terrain.atr(tk, after).atr_daily == _wilder_atr([*sent[:-1], pushed])
         series(sent)
-        assert push_bars.chart_bars(tk, "D", [], after)[-1].low == sent[-1]["low"] == 500.25
+        assert push_bars.chart_bars(tk, "D", [], after)[-1].bar_low == sent[-1]["low"] == 500.25
         assert push_terrain.atr(tk, after).atr_daily == _wilder_atr(sent)
     finally:
         bar_store._series.pop((tk, "1d"), None)
@@ -427,7 +427,7 @@ def test_the_console_takes_schwabs_bars_and_candles_from_the_push_and_computes_t
         for tk in ("SPY", "TSLA"):
             minutes = HISTORY[(tk, "minute", "1")]["body"]["candles"]
             got = [
-                (b.ts, b.open, b.high, b.low, b.close, b.volume)
+                (b.bar_start_ts, b.bar_open, b.bar_high, b.bar_low, b.bar_close, b.bar_volume)
                 for b in bar_store.bars_1m(tk, bar_store.BARS_KEPT)
             ]
             assert got == [
@@ -464,7 +464,7 @@ def test_a_price_history_sent_again_with_every_minute_held_changes_nothing():
         try:
             first, again = _told(tk, [partial(_held, tk, "1m", now)] * 2)
             got = [
-                (b.ts, b.open, b.high, b.low, b.close, b.volume)
+                (b.bar_start_ts, b.bar_open, b.bar_high, b.bar_low, b.bar_close, b.bar_volume)
                 for b in bar_store.bars_1m(tk, bar_store.BARS_KEPT)
             ]
         finally:
@@ -521,7 +521,7 @@ def test_a_price_history_that_brings_minutes_not_held_adds_exactly_those():
             _held(tk, "1m", now, earlier)
             (told,) = _told(tk, [partial(_held, tk, "1m", now)])
             got = [
-                (b.ts, b.open, b.high, b.low, b.close, b.volume)
+                (b.bar_start_ts, b.bar_open, b.bar_high, b.bar_low, b.bar_close, b.bar_volume)
                 for b in bar_store.bars_1m(tk, bar_store.BARS_KEPT)
             ]
         finally:
@@ -547,7 +547,7 @@ def test_a_minute_candle_without_a_valid_field_is_not_taken_and_the_rest_are():
     bar_store._bars.pop("SPY", None)
     try:
         _held("SPY", "1m", now, sent)
-        held = [b.ts for b in bar_store.bars_1m("SPY", bar_store.BARS_KEPT)]
+        held = [b.bar_start_ts for b in bar_store.bars_1m("SPY", bar_store.BARS_KEPT)]
     finally:
         bar_store._bars.pop("SPY", None)
     assert held == [c["datetime"] / 1000 for c in sent if c is not gone]
@@ -568,7 +568,8 @@ def test_new_daily_candles_reach_the_open_page_and_the_same_candles_again_do_not
             _held(tk, "1d", now, sent[:-1])
             newer, again = _told(tk, [partial(_held, tk, "1d", now)] * 2)
             held = [
-                (c.ts, c.open, c.high, c.low, c.close, c.volume) for c in bar_store.series(tk, "1d")
+                (c.bar_start_ts, c.bar_open, c.bar_high, c.bar_low, c.bar_close, c.bar_volume)
+                for c in bar_store.series(tk, "1d")
             ]
         finally:
             bar_store._series.pop((tk, "1d"), None)
@@ -729,7 +730,7 @@ def test_a_candle_time_schwab_sent_twice_is_one_candle_alike_and_unknown_when_th
         finally:
             bar_store._bars.pop("SPY", None)
             bar_store._series.pop(("SPY", series), None)
-        times = [b.ts for b in held]
+        times = [b.bar_start_ts for b in held]
         assert differ / 1000 not in times, f"{series}: neither copy of a time sent two ways"
         assert times.count(same / 1000) == 1, f"{series}: two copies alike are one candle"
         copies: dict[float, set[str]] = {}

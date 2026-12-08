@@ -252,12 +252,12 @@ def keep_candles(tk: str, candles: list[dict]) -> None:
         bar_store.keep_bar(
             tk,
             Candle(
-                ts=b["timestamp"] / 1000,
-                open=b["open"],
-                high=b["high"],
-                low=b["low"],
-                close=b["close"],
-                volume=b["volume"],
+                bar_start_ts=b["timestamp"] / 1000,
+                bar_open=b["open"],
+                bar_high=b["high"],
+                bar_low=b["low"],
+                bar_close=b["close"],
+                bar_volume=b["volume"],
             ),
         )
 
@@ -304,6 +304,26 @@ def spy_minutes() -> list[Candle]:
     ]
 
 
+def chart_item(row: dict) -> dict:
+    """Return a captured bar row as the bus carries it: Schwab's CHART_EQUITY item as `content`.
+
+    The daemon's captures of 2026-09 and 10 kept a bar's fields in columns of their own, each
+    copied from Schwab's item under another name (`bar_start_ms` from CHART_TIME_MILLIS,
+    `open` from OPEN_PRICE, and so on), and no item; here each goes back under Schwab's name.
+    """
+    return {
+        **row,
+        "content": {
+            "CHART_TIME_MILLIS": row["bar_start_ms"],
+            "OPEN_PRICE": row["open"],
+            "HIGH_PRICE": row["high"],
+            "LOW_PRICE": row["low"],
+            "CLOSE_PRICE": row["close"],
+            "VOLUME": row["volume"],
+        },
+    }
+
+
 def stream_daemon_bars(rows: list[dict]) -> None:
     """Push Schwab's bars as the capture daemon does.
 
@@ -312,7 +332,7 @@ def stream_daemon_bars(rows: list[dict]) -> None:
     its topic's, so each minute holds Schwab's newest bar for it.
     """
     for r in sorted(rows, key=lambda r: r["ts_recv"]):
-        server._write_streamed_bar(ticker_storage_key(r["key"]), r)
+        server._write_streamed_bar(ticker_storage_key(r["key"]), chart_item(r))
 
 
 def price_history(symbol: str, series: str) -> dict:

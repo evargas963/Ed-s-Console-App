@@ -209,7 +209,7 @@ def test_a_session_closing_at_now_is_counted_and_its_bars_are_read_to_its_close(
     oldest = sorted(_closed_days("SPY", close))[-HOLD_WINDOW_SESSIONS:][0]
     start = levels_start(daily, oldest, held).timestamp()
     assert hold_window(candles, daily, close, held) == [
-        c for c in candles if start <= c.ts < close.timestamp()
+        c for c in candles if start <= c.bar_start_ts < close.timestamp()
     ]
     # before the first regular close Schwab's /markets answers hold, no session is closed: no bar
     first = min(s.regular_hours[-1][1] for s in held.values() if s.regular_hours)
@@ -231,8 +231,8 @@ def test_the_counts_are_counted_once_per_input_and_a_bar_of_the_open_session_is_
     newest = max(b["_dt"] for b in bars).date()  # the capture's last day, open at its noon
     noon = datetime(newest.year, newest.month, newest.day, 12, 0, tzinfo=ET)
     cut = noon.timestamp()
-    before = [c for c in candles if c.ts < cut]
-    to_noon = [c for c in candles if c.ts <= cut]
+    before = [c for c in candles if c.bar_start_ts < cut]
+    to_noon = [c for c in candles if c.bar_start_ts <= cut]
     assert len(before) + 1 == len(to_noon), "its noon bar"
     tk = "ZZHOLDONCE"
     try:
@@ -246,8 +246,9 @@ def test_the_counts_are_counted_once_per_input_and_a_bar_of_the_open_session_is_
         assert at_close is not first, "once the session closes its bars are counted"
         assert at_close == hold_counts(bars, daily, closed, sessions=held)
         edited = list(before)
-        at = next(i for i, c in enumerate(edited) if et_date(c.ts) < newest)
-        edited[at] = replace(edited[at], high=edited[at].high + 50.0)  # a closed session's bar
+        at = next(i for i, c in enumerate(edited) if et_date(c.bar_start_ts) < newest)
+        # a closed session's bar
+        edited[at] = replace(edited[at], bar_high=edited[at].bar_high + 50.0)
         recounted = price_level_store.materialize_hold_counts(tk, edited, daily=daily, now=later)
         assert recounted is not first
         assert recounted == hold_counts(bars_from_candles(edited), daily, later, sessions=held)
@@ -266,7 +267,14 @@ def test_an_ask_that_finds_the_counts_unchanged_reads_no_bar_through():
 
     class Counted(Candle):
         def __getattribute__(self, name: str) -> object:
-            if name in ("ts", "open", "high", "low", "close", "volume"):
+            if name in (
+                "bar_start_ts",
+                "bar_open",
+                "bar_high",
+                "bar_low",
+                "bar_close",
+                "bar_volume",
+            ):
                 reads[0] += 1
             return super().__getattribute__(name)
 
@@ -297,8 +305,8 @@ def test_a_bar_older_than_the_counted_sessions_read_is_no_input():
     held = sessions()
     oldest = sorted(_closed_days("SPY", EVENING))[-HOLD_WINDOW_SESSIONS:][0]
     start = levels_start(daily, oldest, held).timestamp()
-    older = replace(candles[0], ts=start - 60)
-    with_older = sorted([older, *candles], key=lambda c: c.ts)
+    older = replace(candles[0], bar_start_ts=start - 60)
+    with_older = sorted([older, *candles], key=lambda c: c.bar_start_ts)
     tk = "ZZHOLDOLDER"
     try:
         first = price_level_store.materialize_hold_counts(tk, candles, daily=daily, now=EVENING)

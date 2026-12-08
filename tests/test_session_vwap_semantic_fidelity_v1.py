@@ -27,12 +27,12 @@ def _rth_bar(
     assert held is not None, day
     dt = held.regular_hours[0][0] + timedelta(minutes=minutes_after_open)
     return Candle(
-        ts=dt.timestamp(),
-        open=close - 0.05,
-        high=close + 0.10,
-        low=close - 0.10,
-        close=close,
-        volume=volume,
+        bar_start_ts=dt.timestamp(),
+        bar_open=close - 0.05,
+        bar_high=close + 0.10,
+        bar_low=close - 0.10,
+        bar_close=close,
+        bar_volume=volume,
     )
 
 
@@ -68,8 +68,8 @@ def test_the_vwap_starts_at_the_first_rth_bar_with_volume_above_zero() -> None:
     series = compute_session_vwap_series(
         bars_from_candles([absent, zero, one]), FRIDAY, sessions=sessions()
     )
-    tp = (one.high + one.low + one.close) / 3.0
-    assert series == [(one.ts, tp)]
+    tp = (one.bar_high + one.bar_low + one.bar_close) / 3.0
+    assert series == [(one.bar_start_ts, tp)]
 
 
 def test_rth_volume_with_no_range_to_spread_it_over_makes_no_value_area_and_says_why() -> None:
@@ -79,7 +79,9 @@ def test_rth_volume_with_no_range_to_spread_it_over_makes_no_value_area_and_says
     area is absent with that reason, not as if there were no volume.
     """
     bar = _rth_bar(FRIDAY, 0, 100.0, volume=1.0)
-    upside_down = Candle(bar.ts, bar.open, bar.low, bar.high, bar.close, bar.volume)
+    upside_down = Candle(
+        bar.bar_start_ts, bar.bar_open, bar.bar_low, bar.bar_high, bar.bar_close, bar.bar_volume
+    )
     snap = build_price_level_snapshot(
         FRIDAY,
         bars_from_candles([upside_down]),

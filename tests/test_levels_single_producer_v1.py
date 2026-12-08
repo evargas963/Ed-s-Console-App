@@ -17,6 +17,7 @@ from push import levels as push_levels
 from push import strikes as push_strikes
 from state import bar_store, level_store, price_level_store
 from tests.feed_live_helper import (
+    chart_item,
     daemon_bars,
     daemon_status,
     forget_bars,
@@ -258,7 +259,9 @@ def test_the_bar_writer_publishes_the_levels_and_the_route_only_serves_them():
         with pages() as served:
             shown = {t: served.open(t, "liquidity", "levels") for t in (tk, other)}
             elsewhere = served.open("ZZELSE", "liquidity", "levels")
-            srv._write_streamed_bars([(f"bar1m.{t}", pushed[t]) for t in (tk, other)], now)
+            srv._write_streamed_bars(
+                [(f"bar1m.{t}", chart_item(pushed[t])) for t in (tk, other)], now
+            )
             told = {t: served.told(page, 5) for t, page in shown.items()}
             assert served.told(elsewhere) == set(), "a page on another ticker is told nothing"
         assert told == {tk: {"liquidity", "levels"}, other: {"liquidity", "levels"}}

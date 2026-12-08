@@ -51,7 +51,9 @@ def test_the_visits_read_only_the_sessions_bars_and_count_them_as_before():
 
     class Counted(Candle):
         def __getattribute__(self, name: str) -> object:
-            if name == "high":  # read once for each bar put in the bars' form, and by nothing else
+            if (
+                name == "bar_high"
+            ):  # read once for each bar put in the bars' form, and by nothing else
                 reads[0] += 1
             return super().__getattribute__(name)
 
@@ -79,14 +81,14 @@ def test_a_matrix_build_reads_the_sessions_bars_not_every_bar_held():
 
     class Counted(Candle):
         def __getattribute__(self, name: str) -> object:
-            if name == "high":
+            if name == "bar_high":
                 reads[0] += 1
             return super().__getattribute__(name)
 
     held = _candles()
     hours = regular_open(sessions(), NOON)
     assert not isinstance(hours, str), hours
-    session = [c for c in held if hours[0].timestamp() <= c.ts < hours[1].timestamp()]
+    session = [c for c in held if hours[0].timestamp() <= c.bar_start_ts < hours[1].timestamp()]
     _rq_daemon(_RQ_BEGUN)
     _rq_put_chain()
     for c in held:

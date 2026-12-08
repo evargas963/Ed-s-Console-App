@@ -39,8 +39,8 @@ def _thin_bars(series: str) -> list[Candle]:
 
 def _volume(minute: Candle) -> float:
     """Return a recorded minute's volume as sent: every minute of the capture carries one."""
-    assert minute.volume is not None, minute.ts
-    return minute.volume
+    assert minute.bar_volume is not None, minute.bar_start_ts
+    return minute.bar_volume
 
 
 def test_thirty_minute_rollup_is_first_open_max_high_min_low_last_close():
@@ -49,16 +49,25 @@ def test_thirty_minute_rollup_is_first_open_max_high_min_low_last_close():
     assert len(out) == 2
     first, second = out
     opening, next_half = hour[:30], hour[30:]
-    assert (first.open, first.high, first.low, first.close, first.volume) == (
-        opening[0].open,
-        max(m.high for m in opening),
-        min(m.low for m in opening),
-        opening[-1].close,
+    assert (
+        first.bar_open,
+        first.bar_high,
+        first.bar_low,
+        first.bar_close,
+        first.bar_volume,
+    ) == (
+        opening[0].bar_open,
+        max(m.bar_high for m in opening),
+        min(m.bar_low for m in opening),
+        opening[-1].bar_close,
         sum(_volume(m) for m in opening),
     )
-    assert (second.open, second.close) == (next_half[0].open, next_half[-1].close)
-    assert second.ts - first.ts == 1800
-    assert datetime.fromtimestamp(first.ts, ET).isoformat() == "2026-09-24T09:30:00-04:00"
+    assert (second.bar_open, second.bar_close) == (
+        next_half[0].bar_open,
+        next_half[-1].bar_close,
+    )
+    assert second.bar_start_ts - first.bar_start_ts == 1800
+    assert datetime.fromtimestamp(first.bar_start_ts, ET).isoformat() == "2026-09-24T09:30:00-04:00"
 
 
 @pytest.mark.parametrize("tf", ["5", "15", "30"])
@@ -73,15 +82,15 @@ def test_a_rolled_up_bar_carries_its_steps_start_as_schwabs_own_bar_does(tf):
     times are read).
     """
     minutes, own = _thin_bars("1m"), _thin_bars(push_bars.SCHWAB_SERIES[tf])
-    assert datetime.fromtimestamp(own[0].ts, ET).strftime("%H:%M") == "05:30"
-    assert minutes[0].ts - own[0].ts == 60  # the step's first minute has no candle
+    assert datetime.fromtimestamp(own[0].bar_start_ts, ET).strftime("%H:%M") == "05:30"
+    assert minutes[0].bar_start_ts - own[0].bar_start_ts == 60  # its first minute has no candle
     rolled = push_bars.aggregate_bars(minutes, tf)
-    assert [b.ts for b in rolled] == [b.ts for b in own]
-    assert [(b.open, b.high, b.low, b.close) for b in rolled] == [
-        (b.open, b.high, b.low, b.close) for b in own
+    assert [b.bar_start_ts for b in rolled] == [b.bar_start_ts for b in own]
+    assert [(b.bar_open, b.bar_high, b.bar_low, b.bar_close) for b in rolled] == [
+        (b.bar_open, b.bar_high, b.bar_low, b.bar_close) for b in own
     ]
-    curve = push_bars.aggregate_vwap([[m.ts, m.close] for m in minutes], tf)
-    assert [row[0] for row in curve] == [b.ts for b in own]
+    curve = push_bars.aggregate_vwap([[m.bar_start_ts, m.bar_close] for m in minutes], tf)
+    assert [row[0] for row in curve] == [b.bar_start_ts for b in own]
 
 
 def test_the_bars_panel_accepts_30m_and_twelve_thousand_rows_and_nothing_beyond():

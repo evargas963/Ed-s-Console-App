@@ -448,7 +448,7 @@ WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024
 
 
 class VerbatimMessage(TypedDict):
-    """quote.* (LEVELONE_EQUITIES), optquote.* (LEVELONE_OPTIONS): Schwab's item as `content`."""
+    """quote.*, optquote.*, bar1m.* (LEVELONE_EQUITIES, _OPTIONS, CHART_EQUITY): the item."""
 
     ts_recv: float
     timestamp: int | None
@@ -471,22 +471,6 @@ class NewsMessage(VerbatimMessage):
     """
 
     headline: NewsHeadline
-
-
-class BarMessage(TypedDict):
-    """bar1m.* (CHART_EQUITY) as bar_msg builds it: the flat columns and Schwab's `content`."""
-
-    ts_recv: float
-    timestamp: int | None
-    key: str
-    bar_start_ms: int | None
-    open: float | None
-    high: float | None
-    low: float | None
-    close: float | None
-    volume: int | None
-    src: str
-    content: dict[str, Any]
 
 
 class SubscriptionMessage(TypedDict):
@@ -516,7 +500,7 @@ class WatchlistMessage(TypedDict):
 
 #: an item of Schwab's stream as Feed builds it (feed.connection.bus_message): each carries the
 #: `timestamp` of the frame that delivered it, by which the bus orders it (MessageBus._newest)
-type StreamItem = BarMessage | VerbatimMessage | BookMessage | NewsMessage
+type StreamItem = VerbatimMessage | BookMessage | NewsMessage
 
 
 def topic_key(topic: str) -> str:
@@ -548,12 +532,13 @@ def verbatim_msg(
     ts_recv: float,
     timestamp: int | None = None,
 ) -> VerbatimMessage:
-    """quote.*, optquote.* and news.* (LEVELONE_EQUITIES, _OPTIONS, NEWS_HEADLINE), as sent.
+    """quote.*, optquote.*, bar1m.* and news.*, Schwab's item as sent.
 
-    Every field Schwab sent in the item, each read once, where it is read (for a quote,
-    live_market_plane.record_from_level_one_equity). A news message carries one thing more:
-    Feed's read of the item's fields, `headline` (feed.connection.news_headline), which the
-    header's news line takes.
+    The services: LEVELONE_EQUITIES, LEVELONE_OPTIONS, CHART_EQUITY and NEWS_HEADLINE. Every field
+    Schwab sent in the item, each read once, where it is read (for a quote,
+    live_market_plane.record_from_level_one_equity; for a bar, chart_fields). A news message
+    carries one thing more: Feed's read of the item's fields, `headline`
+    (feed.connection.news_headline), which the header's news line takes.
     """
     return {
         "ts_recv": ts_recv,
@@ -565,29 +550,29 @@ def verbatim_msg(
 
 
 class BarFields(TypedDict):
-    """One CHART_EQUITY item's bar fields as Schwab sent them, by the bar message's names."""
+    """One CHART_EQUITY item's bar fields as Schwab sent them, by Schwab's names."""
 
-    bar_start_ms: Any
-    open: Any
-    high: Any
-    low: Any
-    close: Any
-    volume: Any
+    CHART_TIME_MILLIS: Any
+    OPEN_PRICE: Any
+    HIGH_PRICE: Any
+    LOW_PRICE: Any
+    CLOSE_PRICE: Any
+    VOLUME: Any
 
 
 def chart_fields(item: dict[str, Any]) -> BarFields:
-    """Return one CHART_EQUITY item's bar fields as sent, by the bar message's names.
+    """Return one CHART_EQUITY item's bar fields as sent, by Schwab's names.
 
-    The one reader of them, by the names schwab-py gives them: the stream's item as it arrives
-    (feed.connection) and as the Recorder kept it (server._load_stored_bars).
+    The one reader of them, by the names schwab-py gives them, for the bar writer
+    (server._write_streamed_bar): the stream's item as it arrives and as the Recorder kept it.
     """
     return BarFields(
-        bar_start_ms=item.get("CHART_TIME_MILLIS"),
-        open=item.get("OPEN_PRICE"),
-        high=item.get("HIGH_PRICE"),
-        low=item.get("LOW_PRICE"),
-        close=item.get("CLOSE_PRICE"),
-        volume=item.get("VOLUME"),
+        CHART_TIME_MILLIS=item.get("CHART_TIME_MILLIS"),
+        OPEN_PRICE=item.get("OPEN_PRICE"),
+        HIGH_PRICE=item.get("HIGH_PRICE"),
+        LOW_PRICE=item.get("LOW_PRICE"),
+        CLOSE_PRICE=item.get("CLOSE_PRICE"),
+        VOLUME=item.get("VOLUME"),
     )
 
 
@@ -596,36 +581,6 @@ def unarchived(blocks: Iterable[bytes]) -> list[tuple[Any, ...]]:
     return [
         tuple(json.loads(line)) for block in blocks for line in decode_text_blob(block).split("\n")
     ]
-
-
-def bar_msg(
-    *,
-    key: str,
-    bar_start_ms: int | None = None,
-    open: float | None = None,
-    high: float | None = None,
-    low: float | None = None,
-    close: float | None = None,
-    volume: int | None = None,
-    src: str,
-    ts_recv: float,
-    content: dict[str, Any],
-    timestamp: int | None = None,
-) -> BarMessage:
-    """bar1m.* (CHART_EQUITY). `content` is Schwab's item verbatim (SEQUENCE, CHART_DAY, ...)."""
-    return {
-        "ts_recv": ts_recv,
-        "timestamp": timestamp,
-        "key": key,
-        "bar_start_ms": bar_start_ms,
-        "open": open,
-        "high": high,
-        "low": low,
-        "close": close,
-        "volume": volume,
-        "src": src,
-        "content": content,
-    }
 
 
 def subscription_msg(
@@ -1381,11 +1336,6 @@ def _book_row(m: BookMessage) -> tuple[float, str, str, str, int | None]:
     return (m["ts_recv"], m["key"], m["service"], json.dumps(m["content"]), m["timestamp"])
 
 
-def _bar_row(m: BarMessage) -> tuple[float, str, str, int | None]:
-    """Return one CHART_EQUITY bar as its stream_bars_raw row, Schwab's item as sent."""
-    return (m["ts_recv"], m["key"], json.dumps(m["content"]), m["timestamp"])
-
-
 def _subscription_row(m: SubscriptionMessage) -> tuple[float, str, str, str, int | None, str]:
     """Return one answer of Schwab's to a request as its stream_subscriptions row."""
     return (
@@ -1460,7 +1410,7 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
     ),
     "bar1m": (
         "INSERT INTO stream_bars_raw(ts_recv,key,content,timestamp) VALUES(?,?,?,?)",
-        _bar_row,
+        _item_row,
     ),
     "news": (
         "INSERT INTO stream_news_raw(ts_recv,key,content,timestamp) VALUES(?,?,?,?)",

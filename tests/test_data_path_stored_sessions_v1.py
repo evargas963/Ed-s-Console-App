@@ -236,9 +236,11 @@ def test_a_start_reads_every_recorded_bar_from_the_archive_and_the_live_table(tm
             n["VOLUME"],
         )
     assert queued == len(archived) + len(live)
-    assert {b.ts: (b.open, b.high, b.low, b.close, b.volume) for b in held} == want
-    assert [b.ts for b in held] == sorted(want), "every recorded minute, in time order"
-    days = {et_date(b.ts).isoformat() for b in held}
+    assert {
+        b.bar_start_ts: (b.bar_open, b.bar_high, b.bar_low, b.bar_close, b.bar_volume) for b in held
+    } == want
+    assert [b.bar_start_ts for b in held] == sorted(want), "every recorded minute, in time order"
+    days = {et_date(b.bar_start_ts).isoformat() for b in held}
     sent = {et_date(t).isoformat() for t in want}
     assert {"2026-11-10", "2026-11-24"} <= days == sent, "the archived day and the live one"
 
@@ -280,7 +282,9 @@ def test_a_start_reads_back_each_series_newest_recorded_answer(tmp_path):
     finally:
         bar_store._series.pop((BARS_TK, "1d"), None)
     assert queued == 1, "each series' newest answer, once"
-    assert [(c.ts, c.open, c.high, c.low, c.close, c.volume) for c in held] == [
+    assert [
+        (c.bar_start_ts, c.bar_open, c.bar_high, c.bar_low, c.bar_close, c.bar_volume) for c in held
+    ] == [
         (k["datetime"] / 1000.0, k["open"], k["high"], k["low"], k["close"], k["volume"])
         for k in answer["candles"]
     ]

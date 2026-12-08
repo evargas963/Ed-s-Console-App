@@ -107,7 +107,7 @@ def test_the_prior_close_is_schwabs_official_close_not_the_last_minutes():
 def test_monday_s_prior_session_is_friday_schwab_sends_no_weekend_candle():
     daily, _minutes = _held("SPY")
     prior = _prior(daily, date(2026, 10, 5))
-    assert et_date(prior.ts) == date(2026, 10, 2)
+    assert et_date(prior.bar_start_ts) == date(2026, 10, 2)
 
 
 def test_a_prior_session_whose_candle_is_not_held_is_absent_never_an_older_one():
@@ -117,7 +117,7 @@ def test_a_prior_session_whose_candle_is_not_held_is_absent_never_an_older_one()
     its candle not held, the prior day is absent, never 10-02's labelled as 10-06's prior.
     """
     daily, _minutes = _held("SPY")
-    gap = [c for c in daily if et_date(c.ts) != date(2026, 10, 5)]
+    gap = [c for c in daily if et_date(c.bar_start_ts) != date(2026, 10, 5)]
     assert len(gap) == len(daily) - 1
     assert prior_session(gap, date(2026, 10, 6), sessions()) is None
     assert prior_session(daily, date(2026, 10, 6), sessions()) is not None
@@ -125,7 +125,7 @@ def test_a_prior_session_whose_candle_is_not_held_is_absent_never_an_older_one()
 
 def test_no_daily_candle_of_the_prior_session_leaves_the_prior_day_absent():
     daily, minutes = _held("SPY")
-    first = min(et_date(c.ts) for c in daily)
+    first = min(et_date(c.bar_start_ts) for c in daily)
     assert prior_session(daily, first, sessions()) is None
     snap = build_price_level_snapshot(
         first,
@@ -164,19 +164,19 @@ def test_the_overnight_range_runs_from_the_prior_close_itself_to_the_open():
     """
     for symbol in ("SPY", "TSLA"):
         daily, minutes = _held(symbol)
-        days = {et_date(m.ts) for m in minutes}
+        days = {et_date(m.bar_start_ts) for m in minutes}
         for day in sorted(d for d in days if d >= date(2026, 10, 1) and _regular(d)):
             prior = prior_session(daily, day, sessions())
             assert prior is not None
-            prev = et_date(prior.ts)
+            prev = et_date(prior.bar_start_ts)
             start = _regular(prev)[-1][1].timestamp()
             end = _regular(day)[0][0].timestamp()
-            window = [m for m in minutes if start <= m.ts < end]
+            window = [m for m in minutes if start <= m.bar_start_ts < end]
             assert window, f"{symbol} {day}: no overnight bar, the check would be vacuous"
             got = get_overnight_levels(bars_from_candles(minutes), day, prev, sessions=sessions())
             assert got == OvernightRange(
-                overnight_high=max(m.high for m in window),
-                overnight_low=min(m.low for m in window),
+                overnight_high=max(m.bar_high for m in window),
+                overnight_low=min(m.bar_low for m in window),
             ), (symbol, day)
 
 
@@ -187,7 +187,9 @@ TUESDAY, MONDAY = date(2026, 10, 6), date(2026, 10, 5)
 def _regular_bars(minutes: list, day: date) -> list:
     """`day`'s 1-minute candles inside its regular session as Schwab's /markets sent it."""
     hours = _regular(day)
-    return [m for m in minutes if hours[0][0].timestamp() <= m.ts < hours[-1][1].timestamp()]
+    return [
+        m for m in minutes if hours[0][0].timestamp() <= m.bar_start_ts < hours[-1][1].timestamp()
+    ]
 
 
 def test_each_family_with_no_bar_in_its_window_is_declared_absent_by_name_with_why():
@@ -246,9 +248,9 @@ def test_a_session_whose_bars_so_far_miss_a_minute_is_a_partial_tape(dropped):
     daily, minutes = _held("SPY")
     noon = datetime(2026, 10, 6, 12, 0, tzinfo=ET).timestamp()
     ten = datetime(2026, 10, 6, 10, 0, tzinfo=ET).timestamp()
-    tuesday = [m for m in _regular_bars(minutes, TUESDAY) if m.ts < noon]
+    tuesday = [m for m in _regular_bars(minutes, TUESDAY) if m.bar_start_ts < noon]
     assert len(tuesday) == 150
-    tape = [m for m in tuesday if not (dropped and m.ts == ten)]
+    tape = [m for m in tuesday if not (dropped and m.bar_start_ts == ten)]
     snap = build_price_level_snapshot(
         TUESDAY,
         bars_from_candles(_regular_bars(minutes, MONDAY) + tape),
@@ -277,7 +279,7 @@ def test_a_prior_session_whose_bars_do_not_cover_its_regular_window_is_a_partial
     none of its bars its value area is absent, with why. Tuesday's own bars are all kept.
     """
     daily, minutes = _held("SPY")
-    tuesday = [m for m in minutes if et_date(m.ts) == TUESDAY]
+    tuesday = [m for m in minutes if et_date(m.bar_start_ts) == TUESDAY]
     snap = build_price_level_snapshot(
         TUESDAY,
         bars_from_candles(_regular_bars(minutes, MONDAY)[:kept] + tuesday),
@@ -330,7 +332,7 @@ def test_the_levels_read_every_held_bar_from_the_prior_sessions_regular_open():
         for key in [k for k in price_level_store._MATERIALIZED_SNAPSHOTS if k[0] == "SPY"]:
             del price_level_store._MATERIALIZED_SNAPSHOTS[key]
     monday_open = _regular(MONDAY)[0][0].timestamp()
-    read = [b for b in held if b.ts >= monday_open]
+    read = [b for b in held if b.bar_start_ts >= monday_open]
     assert len(held) > len(read) > 0
     assert snap is not None and snap.session_date == TUESDAY
     assert snap.bars_used == len(read)

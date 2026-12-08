@@ -43,11 +43,11 @@ def _daily_candle(d: date, high: float, low: float, close: float) -> Candle:
     """
     # the session is the test's own placed bars
     ts = datetime(d.year, d.month, d.day, tzinfo=ET).timestamp()
-    return Candle(ts=ts, open=low, high=high, low=low, close=close, volume=1000.0)
+    return Candle(ts, low, high, low, close, 1000.0)
 
 
 def _mk_bar(dt: datetime, o: float, h: float, lo: float, c: float, vol: float = 1000.0) -> Candle:
-    return Candle(ts=dt.timestamp(), open=o, high=h, low=lo, close=c, volume=vol)
+    return Candle(dt.timestamp(), o, h, lo, c, vol)
 
 
 def test_imports():
@@ -59,9 +59,7 @@ def test_imports():
 
 def test_the_engine_takes_the_bar_writers_candles_as_they_are():
     """Each candle's fields as the bar writer checked them, an absent volume still absent."""
-    (b,) = bars_from_candles(
-        [Candle(ts=1710000000.0, open=500.0, high=501.0, low=499.0, close=500.5, volume=None)]
-    )
+    (b,) = bars_from_candles([Candle(1710000000.0, 500.0, 501.0, 499.0, 500.5, None)])
     assert (b["timestamp"], b["open"], b["high"], b["low"], b["close"], b["volume"]) == (
         1710000000000,
         500.0,
@@ -213,12 +211,12 @@ def _bar(
     """One 1m bar at an explicit ET wall-clock time."""
     ts = datetime(d.year, d.month, d.day, hh, mm, tzinfo=ET)
     return Candle(
-        ts=ts.timestamp(),
-        open=low,
-        high=high,
-        low=low,
-        close=close if close is not None else high,
-        volume=volume,
+        bar_start_ts=ts.timestamp(),
+        bar_open=low,
+        bar_high=high,
+        bar_low=low,
+        bar_close=close if close is not None else high,
+        bar_volume=volume,
     )
 
 
@@ -500,7 +498,11 @@ def test_one_builder_gives_the_premarket_and_the_live_zones_on_real_bars():
         "OVERNIGHT_LOW",
         "call_wall",
     }
-    assert (got["PDH"], got["PDL"], got["PDC"]) == (prior.high, prior.low, prior.close)
+    assert (got["PDH"], got["PDL"], got["PDC"]) == (
+        prior.bar_high,
+        prior.bar_low,
+        prior.bar_close,
+    )
     assert got["call_wall"] == 671.0
     assert got["OVERNIGHT_HIGH"] == max(b["high"] for b in overnight)
     assert got["OVERNIGHT_LOW"] == min(b["low"] for b in overnight)
@@ -510,8 +512,8 @@ def test_one_builder_gives_the_premarket_and_the_live_zones_on_real_bars():
     got = {s["id"]: s["source_price"] for z in live.zones for s in z.source_levels}
     assert live.snapshot_type == SnapshotType.LIVE and live.summary is not None
     assert got["call_wall"] == 671.0
-    assert (got["PDH"], got["PDL"]) == (prior.high, prior.low)
-    assert got["PDC"] == prior.close
+    assert (got["PDH"], got["PDL"]) == (prior.bar_high, prior.bar_low)
+    assert got["PDC"] == prior.bar_close
     overnight = [b for b in held if overnight_from <= b["timestamp"] / 1000 < opening]
     assert got["OVERNIGHT_HIGH"] == max(b["high"] for b in overnight)
     assert got["OVERNIGHT_LOW"] == min(b["low"] for b in overnight)

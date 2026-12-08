@@ -390,11 +390,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
 - **1-minute bars and price history.** CHART_EQUITY → the bus → the Recorder (`stream_bars_raw`) and
   the console's bar writer (`server._bar_writer`) → `state/bar_store.py`. A start first reads the
   bars the Recorder kept (`server._load_stored_bars`: the archive's within `STORED_BARS_SEC` of its
-  newest, then the live table's) through the stream's one reader (`stream_spine.chart_fields`) onto
-  the bar writer's queue, so the hold rates count sessions older than Schwab's 1-minute history, and
-  then the newest `/pricehistory` answer of each ticker's series the Recorder kept
-  (`server._load_stored_price_history`), so the daily candles the prior day's levels read are held
-  from the start. The bar writer writes that read-back first and then says so
+  newest, then the live table's) onto the bar writer's queue as the stream's items, each read by the
+  stream's one reader (`stream_spine.chart_fields`), so the hold rates count sessions older than
+  Schwab's 1-minute history, and then the newest `/pricehistory` answer of each ticker's series the
+  Recorder kept (`server._load_stored_price_history`), so the daily candles the prior day's levels
+  read are held from the start. The bar writer writes that read-back first and then says so
   (`server.SERVICES.read_back`), and the levels loop builds no price levels before it, as a bank
   recovers its books from its journal before it opens; the stored chains, whose levels read no bar,
   are priced at once. Measured at the 2026-11-29 16:58 start: the read-back written 28 s after it

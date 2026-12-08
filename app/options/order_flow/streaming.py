@@ -345,7 +345,7 @@ def _ingest_pushed(topic: str, msg: Any) -> None:
 
     Every equity quote, every option quote carrying a _REPRICE_FIELDS value, and every contract
     of a /quotes answer, is passed to the tick callback. Each message is the daemon's own
-    constructor's (stream_spine.verbatim_msg, book_msg, bar_msg; chain_sweep's), so
+    constructor's (stream_spine.verbatim_msg, book_msg; chain_sweep's), so
     its symbol, receive time and Schwab payload are there; a message that fails to apply raises,
     and _bus_loop counts it (Feed.apply_failures).
     """

@@ -51,7 +51,7 @@ def _snapshot(
             continue
         zero = datetime.fromtimestamp(ts, ET).day in zero_days and ts != keep
         o, h, lo, c = (0, 0, 0, 0) if zero else (b["open"], b["high"], b["low"], b["close"])
-        bar_store.keep_bar(TK, Candle(ts=ts, open=o, high=h, low=lo, close=c, volume=b["volume"]))
+        bar_store.keep_bar(TK, Candle(ts, o, h, lo, c, b["volume"]))
     # Schwab's SPY daily candles of the same days (the prior session's high, low and close), a
     # zeroed day's at 0 like its bars
     sent = [

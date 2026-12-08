@@ -112,10 +112,10 @@ def daily_candles(tk: str, now: datetime) -> list[Candle]:
     sent = bar_store.series(tk, "1d")
     daily = [
         c
-        for day, c in ((et_date(c.ts), c) for c in sent)
+        for day, c in ((et_date(c.bar_start_ts), c) for c in sent)
         if day < today or (ended and day == today)
     ]
-    if daily and et_date(daily[-1].ts) == today:
+    if daily and et_date(daily[-1].bar_start_ts) == today:
         return daily
     return daily + todays_candles(tk, now)
 
@@ -140,7 +140,10 @@ def bars(ticker: str, now: float, params: dict[str, Any]) -> BarsPanel:
     return {
         "bars": [_served(b) for b in shown],
         "tf": tf,
-        "last_bar": {"bar_start": float(held[-1].ts), "label": ct_label(held[-1].ts)}
+        "last_bar": {
+            "bar_start": float(held[-1].bar_start_ts),
+            "label": ct_label(held[-1].bar_start_ts),
+        }
         if held
         else None,
         # what the screen says with no bar to draw, a whole sentence (AGENTS.md rule 4)
@@ -157,24 +160,24 @@ def _no_bars_said(tf: str) -> str:
 
 def _served(bar: Candle) -> ServedBar:
     """Return a chart bar as served: with its change, its start's labels and its texts."""
-    change = bar_change(bar.open, bar.close)
+    change = bar_change(bar.bar_open, bar.bar_close)
     return {
-        "t": float(bar.ts),
-        "o": bar.open,
-        "h": bar.high,
-        "l": bar.low,
-        "c": bar.close,
-        "v": bar.volume,
+        "t": float(bar.bar_start_ts),
+        "o": bar.bar_open,
+        "h": bar.bar_high,
+        "l": bar.bar_low,
+        "c": bar.bar_close,
+        "v": bar.bar_volume,
         "chg": change["chg"],
         "chg_pct": change["chg_pct"],
         "chg_text": change["chg_text"],
-        "time_ct": ct_label(bar.ts),
-        "ticks": ct_ticks(bar.ts),
-        "v_text": count_text(bar.volume),
-        "o_text": price_text(bar.open),
-        "h_text": price_text(bar.high),
-        "l_text": price_text(bar.low),
-        "c_text": price_text(bar.close),
+        "time_ct": ct_label(bar.bar_start_ts),
+        "ticks": ct_ticks(bar.bar_start_ts),
+        "v_text": count_text(bar.bar_volume),
+        "o_text": price_text(bar.bar_open),
+        "h_text": price_text(bar.bar_high),
+        "l_text": price_text(bar.bar_low),
+        "c_text": price_text(bar.bar_close),
     }
 
 
@@ -196,16 +199,20 @@ def forming(ticker: str, now: float, params: dict[str, Any]) -> FormingPanel:
     at = datetime.fromtimestamp(now, ET)
     if tf == "D":
         daily = daily_candles(ticker, at)
-        today = [c for c in daily[-1:] if et_date(c.ts) == at.date()]
+        today = [c for c in daily[-1:] if et_date(c.bar_start_ts) == at.date()]
         bars = [_served(c) for c in today]
         return {"tf": tf, "bars": bars, "TRADE_TIME_MILLIS": None, "trade_time_ct": None}
     newest = bar_store.bars_1m(ticker, int(tf))
-    built = [m for m in lmp.built_minutes(ticker) if not newest or m.ts > newest[-1].ts]
+    built = [
+        m
+        for m in lmp.built_minutes(ticker)
+        if not newest or m.bar_start_ts > newest[-1].bar_start_ts
+    ]
     if not built:
         return {"tf": tf, "bars": [], "TRADE_TIME_MILLIS": None, "trade_time_ct": None}
-    first = _tf_bucket_key(built[0].ts, tf)
-    minutes = [c for c in newest if _tf_bucket_key(c.ts, tf) == first] + [
-        Candle(m.ts, m.open, m.high, m.low, m.close) for m in built
+    first = _tf_bucket_key(built[0].bar_start_ts, tf)
+    minutes = [c for c in newest if _tf_bucket_key(c.bar_start_ts, tf) == first] + [
+        Candle(m.bar_start_ts, m.bar_open, m.bar_high, m.bar_low, m.bar_close) for m in built
     ]
     return {
         "tf": tf,
@@ -268,17 +275,19 @@ def chart_bars(tk: str, tf: str, minutes: list[Candle], now: datetime) -> list[C
     up from the 1-minute bars. The daily bars are always daily_candles', the ATR's own.
     """
     if tf == "D":
-        first_day = et_date(minutes[0].ts) if minutes else None
+        first_day = et_date(minutes[0].bar_start_ts) if minutes else None
         return [
-            c for c in daily_candles(tk, now) if first_day is None or first_day <= et_date(c.ts)
+            c
+            for c in daily_candles(tk, now)
+            if first_day is None or first_day <= et_date(c.bar_start_ts)
         ]
     sent = bar_store.series(tk, SCHWAB_SERIES[tf]) if tf in SCHWAB_SERIES else []
     if not sent:
         return aggregate_bars(minutes, tf)
-    newest = sent[-1].ts
-    first = minutes[0].ts if minutes else sent[0].ts
-    schwab = [c for c in sent if first <= c.ts < newest]
-    return schwab + aggregate_bars([m for m in minutes if m.ts >= newest], tf)
+    newest = sent[-1].bar_start_ts
+    first = minutes[0].bar_start_ts if minutes else sent[0].bar_start_ts
+    schwab = [c for c in sent if first <= c.bar_start_ts < newest]
+    return schwab + aggregate_bars([m for m in minutes if m.bar_start_ts >= newest], tf)
 
 
 def aggregate_bars(bars: list[Candle], tf: str) -> list[Candle]:
@@ -293,20 +302,21 @@ def aggregate_bars(bars: list[Candle], tf: str) -> list[Candle]:
     if tf == "1":
         return list(bars)
     out: list[Candle] = []
-    for k, group in groupby(bars, key=lambda b: _tf_bucket_key(float(b.ts), tf)):
+    for k, group in groupby(bars, key=lambda b: _tf_bucket_key(float(b.bar_start_ts), tf)):
         first, *rest = group
-        high, low, close, volume = first.high, first.low, first.close, first.volume
+        high, low, close = first.bar_high, first.bar_low, first.bar_close
+        volume = first.bar_volume
         for b in rest:
-            high, low, close = max(high, b.high), min(low, b.low), b.close
-            volume = None if (volume is None or b.volume is None) else volume + b.volume
+            high, low, close = max(high, b.bar_high), min(low, b.bar_low), b.bar_close
+            volume = None if (volume is None or b.bar_volume is None) else volume + b.bar_volume
         out.append(
             Candle(
-                ts=k if isinstance(k, float) else first.ts,
-                open=first.open,
-                high=high,
-                low=low,
-                close=close,
-                volume=volume,
+                bar_start_ts=k if isinstance(k, float) else first.bar_start_ts,
+                bar_open=first.bar_open,
+                bar_high=high,
+                bar_low=low,
+                bar_close=close,
+                bar_volume=volume,
             )
         )
     return out

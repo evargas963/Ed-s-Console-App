@@ -110,7 +110,7 @@ def test_a_direction_with_no_open_counted_is_none_never_a_rate_of_nothing():
     count and rate, and the up gaps, none counted, are None, never 0 of 0.
     """
     lo, hi = et_ts("2026-11-03 00:00"), et_ts("2026-11-06 00:00")
-    cut = {k: [c for c in TSLA[k] if lo <= c.ts < hi] for k in ("regular", "extended")}
+    cut = {k: [c for c in TSLA[k] if lo <= c.bar_start_ts < hi] for k in ("regular", "extended")}
     record = open_gap_record(cut["regular"], cut["extended"])
     assert record is not None
     assert [o.open_date for o in record.opens] == [date(2026, 11, 4), date(2026, 11, 5)]
@@ -132,15 +132,19 @@ def test_an_open_with_no_gap_or_no_move_has_no_direction_and_is_not_counted():
     with no open counted there is no record.
     """
     lo, hi = et_ts("2026-11-03 00:00"), et_ts("2026-11-06 00:00")
-    regular = [c for c in TSLA["regular"] if lo <= c.ts < hi]
-    extended = [c for c in TSLA["extended"] if lo <= c.ts < hi]
+    regular = [c for c in TSLA["regular"] if lo <= c.bar_start_ts < hi]
+    extended = [c for c in TSLA["extended"] if lo <= c.bar_start_ts < hi]
     nov4, nov5_day, nov5 = (
         et_ts(t) for t in ("2026-11-04 09:30", "2026-11-05 00:00", "2026-11-05 09:30")
     )
-    nov4_close = max((c for c in regular if c.ts < nov5_day), key=lambda c: c.ts)
-    pre = max((c for c in extended if nov5_day <= c.ts < nov5), key=lambda c: c.ts)
-    regular = [replace(c, close=c.open) if c.ts == nov4 else c for c in regular]
-    extended = [replace(c, close=nov4_close.close) if c is pre else c for c in extended]
+    nov4_close = max(
+        (c for c in regular if c.bar_start_ts < nov5_day), key=lambda c: c.bar_start_ts
+    )
+    pre = max(
+        (c for c in extended if nov5_day <= c.bar_start_ts < nov5), key=lambda c: c.bar_start_ts
+    )
+    regular = [replace(c, bar_close=c.bar_open) if c.bar_start_ts == nov4 else c for c in regular]
+    extended = [replace(c, bar_close=nov4_close.bar_close) if c is pre else c for c in extended]
     assert open_gap_record(regular, extended) is None
 
 
@@ -164,12 +168,12 @@ def test_today_s_open_is_the_record_s_own_once_its_bar_has_closed_else_why_there
     # INDUCED: the open's bar closed where it opened, so its first five minutes did not move and
     # the open has no direction to count
     opened = today.regular_hours[0][0].timestamp()
-    flat = [replace(c, close=c.open) if c.ts == opened else c for c in candles]
+    flat = [replace(c, bar_close=c.bar_open) if c.bar_start_ts == opened else c for c in candles]
     assert flat != candles
     assert today_open(flat, today, prior, et_ts("2026-10-07 09:40")) == FLAT_OPEN
     # INDUCED: the day's bars before the open taken out: no pre-market, so no gap is known
     day = today.regular_hours[0][0].date()
-    pre = [c for c in candles if c.ts < opened and time_et.et_date(c.ts) == day]
+    pre = [c for c in candles if c.bar_start_ts < opened and time_et.et_date(c.bar_start_ts) == day]
     assert pre
     rest = [c for c in candles if c not in pre]
     assert today_open(rest, today, prior, et_ts("2026-10-07 09:40")) == NO_PRE_MARKET
@@ -419,7 +423,10 @@ def test_today_s_card_with_an_open_bar_that_did_not_move_says_so_never_that_it_w
     still waits for the bar to close.
     """
     opened = _session("2026-10-07").regular_hours[0][0].timestamp()
-    flat = [replace(c, close=c.open) if c.ts == opened else c for c in TSLA["extended"]]
+    flat = [
+        replace(c, bar_close=c.bar_open) if c.bar_start_ts == opened else c
+        for c in TSLA["extended"]
+    ]
     try:
         bar_store.put_series("TSLA", "5m", flat)
         card = push_experimental.experimental("TSLA", et_ts("2026-10-07 09:40"))["today_open"]
