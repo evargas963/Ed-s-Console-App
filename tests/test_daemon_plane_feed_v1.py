@@ -149,8 +149,8 @@ def test_a_book_in_a_shape_schwab_does_not_send_is_read_for_what_it_holds_alone(
     for rows in (nameless, ["NSDQ"]):
         held = read_book({**content, "BIDS": [{**first, "BIDS": rows}, *rest]}, "NASDAQ_BOOK")
         assert held is not None, rows
-        assert held.bids[0] == (first["BID_PRICE"], first["TOTAL_VOLUME"], None)
-        assert held.bids[1:] == whole.bids[1:] and held.asks == whole.asks
+        assert held.BIDS[0] == (first["BID_PRICE"], first["TOTAL_VOLUME"], None)
+        assert held.BIDS[1:] == whole.BIDS[1:] and held.ASKS == whole.ASKS
 
 
 def test_each_venue_serves_only_its_own_book(tmp_path):

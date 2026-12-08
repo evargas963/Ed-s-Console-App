@@ -27,4 +27,4 @@ def test_a_book_sent_before_the_open_is_kept_through_the_open():
     eq = "LEVELONE_EQUITIES"
     apply_record(st, eq, on_the_bus(MessageBus(), eq, {"key": "SPY", "LAST_PRICE": 660.0}, 1.0))
     book = st.newest_book("SPY", "NASDAQ_BOOK")
-    assert book is not None and book.bids
+    assert book is not None and book.BIDS

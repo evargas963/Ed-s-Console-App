@@ -64,12 +64,12 @@ def _data(messages: list[dict]) -> ofe.FlowInput:
     for m in messages:
         apply_record(state, EQ, on_the_bus(bus, EQ, m["content"], m["ts_recv"]))
     (key,) = {m["content"]["key"] for m in messages}
-    return ofe.FlowInput(book=None, prints=state.prints(key))  # LEVELONE messages: no book
+    return ofe.FlowInput(newest_book=None, tape_prints=state.prints(key))  # LEVELONE: no book
 
 
 def _tape(messages: list[dict]) -> list[l1.KeptPrint]:
     """Return the tape the engine reads from `messages` (OrderFlowEngine.compute's prints)."""
-    return _data(messages).prints
+    return _data(messages).tape_prints
 
 
 def test_cum_delta_proxy_skips_missing_print_size():
@@ -119,7 +119,7 @@ def test_a_tape_of_zero_size_prints_sums_to_zero_and_serves_its_window():
     """
     t0 = _NVDA_ZERO["content"]["TRADE_TIME_MILLIS"]
     data = _data([_NVDA_ZERO])
-    assert l1.compute_cum_delta_proxy(data.prints) == 0.0
+    assert l1.compute_cum_delta_proxy(data.tape_prints) == 0.0
     flow = ofe.OrderFlowEngine().compute(data, now=t0 / 1000 + 61)
     assert flow["cum_delta_proxy"] == 0.0
     assert flow["cum_delta_window"] == "prints Mon 10/19 03:00 AM CT to Mon 10/19 03:00 AM CT"

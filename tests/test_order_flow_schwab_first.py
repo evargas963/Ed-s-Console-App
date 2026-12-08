@@ -46,8 +46,8 @@ def test_rest_quote_blocks_never_stand_in_for_streamed_l1():
     assert {"bidSize", "askSize", "bidPrice", "askPrice", "mark"} <= set(_REST_QUOTE["quote"])
     assert {"bidSize", "askSize", "bid", "ask"} <= set(_CHAIN_UNDERLYING)
     rest = FlowInput(
-        book=read_book(_BOOK, "NYSE_BOOK"),  # the book, as the console's intake reads it
-        prints=[_REST_QUOTE["quote"], _CHAIN_UNDERLYING],
+        newest_book=read_book(_BOOK, "NYSE_BOOK"),  # the book, as the console's intake reads it
+        tape_prints=[_REST_QUOTE["quote"], _CHAIN_UNDERLYING],
     )
     assert _BOOK["BIDS"] and _BOOK["ASKS"]
     assert compute_top_book_pressure(rest) is None
@@ -58,9 +58,14 @@ def test_top_book_pressure_streaming_uses_bid_ask_size_leaves_only():
     bid, ask = _OPTION_TOP["BID_SIZE"], _OPTION_TOP["ASK_SIZE"]
     assert (bid, ask) == (250, 149)
     top = streamed_record(record).top_of_book
-    assert compute_top_book_pressure(FlowInput(book=None, top=top)) == (bid - ask) / (bid + ask)
+    assert compute_top_book_pressure(FlowInput(newest_book=None, top_of_book=top)) == (
+        bid - ask
+    ) / (bid + ask)
 
 
 def test_top_book_pressure_ignores_non_canonical_streaming_bid_ask_size_keys():
     """Streaming CSV leaves are BID_SIZE/ASK_SIZE — not REST quote.bidSize/askSize."""
-    assert compute_top_book_pressure(FlowInput(book=None, prints=[_REST_QUOTE["quote"]])) is None
+    assert (
+        compute_top_book_pressure(FlowInput(newest_book=None, tape_prints=[_REST_QUOTE["quote"]]))
+        is None
+    )

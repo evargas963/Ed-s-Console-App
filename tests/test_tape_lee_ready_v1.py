@@ -210,7 +210,7 @@ def test_the_cumulative_delta_and_its_unsigned_share_are_served():
     total = sum(sz for sz, _s in want)
     unsigned = sum(sz for sz, s in want if s is None)
     out = ofe.OrderFlowEngine().compute(
-        ofe.FlowInput(book=None, prints=content), now=_MSGS[-1]["ts_recv"]
+        ofe.FlowInput(newest_book=None, tape_prints=content), now=_MSGS[-1]["ts_recv"]
     )
     assert out["cum_delta_proxy"] == sum(signed)
     assert out["cum_delta_unsigned"] == unsigned / total

@@ -170,10 +170,10 @@ def order_flow_microstructure(ticker: str, venue: str, now: float) -> BookPanel:
     # the venue's book: the same verdict on its own service (price_state), its word served
     book_label, book_outage = price_state(t, now, venue)
     data = FlowInput(
-        book=newest_book(t, venue),
+        newest_book=newest_book(t, venue),
         # each field as the price row holds it, None where Schwab sent none: none is dropped
         # because another has no value
-        top=StreamedTop(
+        top_of_book=StreamedTop(
             BID_PRICE=_row["BID_PRICE"],
             ASK_PRICE=_row["ASK_PRICE"],
             BID_SIZE=_row["BID_SIZE"],
@@ -351,7 +351,8 @@ def liquidity_readout(t: str, now: float) -> LiquidityCard:
     return {
         "venues": venues,
         "disagree_said": {
-            view: DISAGREE_SAID if opposite else None for view, opposite in card["disagree"].items()
+            view: DISAGREE_SAID if opposite else None
+            for view, opposite in card["venues_disagree"].items()
         },
         "explanations": card["explanations"],
         "auction": window,

@@ -79,8 +79,8 @@ def _read(data: dict) -> ofe.FlowInput:
         if b is not None
     ]
     return ofe.FlowInput(
-        book=books[-1] if books else None,
-        prints=[c for c in items if not _is_book(c)],
+        newest_book=books[-1] if books else None,
+        tape_prints=[c for c in items if not _is_book(c)],
         **{k: v for k, v in data.items() if k != "content"},
     )
 
@@ -95,7 +95,11 @@ def _l1_top() -> StreamedTop:
 
 
 def _data() -> dict:
-    return {"content": [_book_snapshot()], "top": _l1_top(), "QUOTE_TIME_MILLIS": 1787233769000.0}
+    return {
+        "content": [_book_snapshot()],
+        "top_of_book": _l1_top(),
+        "QUOTE_TIME_MILLIS": 1787233769000.0,
+    }
 
 
 def test_top_of_book_is_native():
@@ -129,7 +133,7 @@ def test_derived_scalars():
 
 def test_a_mark_of_zero_schwab_sent_is_zero():
     """A reported 0 is 0 (AGENTS.md rule 2): the MARK is served as 0, never "-"."""
-    m = _micro({**_data(), "top": replace(_l1_top(), MARK=0.0)}, now_ts=1787233772.0)
+    m = _micro({**_data(), "top_of_book": replace(_l1_top(), MARK=0.0)}, now_ts=1787233772.0)
     assert m["MARK"] == 0.0
 
 
@@ -276,7 +280,7 @@ def _unsorted_data() -> dict:
                 "BOOK_TIME": 1,
             }
         ],
-        "top": StreamedTop(BID_PRICE=712.47, ASK_PRICE=712.49, BID_SIZE=300, ASK_SIZE=500),
+        "top_of_book": StreamedTop(BID_PRICE=712.47, ASK_PRICE=712.49, BID_SIZE=300, ASK_SIZE=500),
     }
 
 
@@ -321,7 +325,7 @@ def test_invalid_sizes_are_rejected():
                 "BOOK_TIME": 1,
             }
         ],
-        "top": streamed_record(record).top_of_book,
+        "top_of_book": streamed_record(record).top_of_book,
     }
     m = _micro(bad, now_ts=2.0)
     # only the two valid bid levels (1000 + 80) survive into the depth total
@@ -345,7 +349,7 @@ def test_a_crossed_book_computes_microprice_and_says_it_is_crossed():
                 "BOOK_TIME": 1,
             }
         ],
-        "top": StreamedTop(BID_PRICE=712.60, ASK_PRICE=712.49, BID_SIZE=300, ASK_SIZE=500),
+        "top_of_book": StreamedTop(BID_PRICE=712.60, ASK_PRICE=712.49, BID_SIZE=300, ASK_SIZE=500),
     }
     m = _micro(crossed, now_ts=2.0)
     assert m["crossed"] is True
@@ -363,7 +367,7 @@ def test_one_sided_book_fails_closed():
         "content": [
             {"BIDS": [], "ASKS": [{"ASK_PRICE": 712.49, "TOTAL_VOLUME": 960}], "BOOK_TIME": 1}
         ],
-        "top": StreamedTop(ASK_PRICE=712.49, ASK_SIZE=500),
+        "top_of_book": StreamedTop(ASK_PRICE=712.49, ASK_SIZE=500),
     }
     m = _micro(one, now_ts=2.0)
     for n in ("1", "3", "5"):
@@ -422,7 +426,7 @@ def test_changed_ladder_under_same_book_time_is_not_served_stale():
                     "BOOK_TIME": book_time,
                 }
             ],
-            "top": StreamedTop(
+            "top_of_book": StreamedTop(
                 BID_PRICE=bids[0][0], ASK_PRICE=asks[0][0], BID_SIZE=100, ASK_SIZE=100
             ),
         }
@@ -456,7 +460,7 @@ def test_changed_ladder_under_same_book_time_is_not_served_stale():
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Top of book is carried, not resolved: the engine reads data["top"] (BID_PRICE, ASK_PRICE,
+# Top of book is carried, not resolved: the engine reads data["top_of_book"] (BID_PRICE, ASK_PRICE,
 # BID_SIZE, ASK_SIZE, MARK), supplied by the caller as Schwab last sent it -- the price row, or
 # an option contract's record on the bus (state.option_top). Per-field merge of Schwab's
 # changed-fields-only ticks is the bus's job (the contract's record below; live_market_plane for
@@ -466,7 +470,7 @@ def test_changed_ladder_under_same_book_time_is_not_served_stale():
 
 def test_top_prices_and_sizes_are_carried_exactly():
     top = StreamedTop(BID_PRICE=0.58, ASK_PRICE=0.59, BID_SIZE=11, ASK_SIZE=23)
-    data = _read({"content": [], "top": top})
+    data = _read({"content": [], "top_of_book": top})
     cb = ofe.extract_canonical_book(data)  # the one book read: its bid and ask as Schwab sent them
     bid, ask = cb.BID_PRICE, cb.ASK_PRICE
     assert (bid, ask) == (0.58, 0.59)
@@ -479,7 +483,7 @@ def test_top_prices_and_sizes_are_carried_exactly():
 def test_zero_size_is_a_real_value_not_a_fallback_trigger():
     data = {
         "content": [_book_snapshot()],
-        "top": StreamedTop(BID_PRICE=0.10, ASK_PRICE=0.12, BID_SIZE=0, ASK_SIZE=5),
+        "top_of_book": StreamedTop(BID_PRICE=0.10, ASK_PRICE=0.12, BID_SIZE=0, ASK_SIZE=5),
     }
     assert ofe.compute_top_book_pressure(_read(data)) == (0 - 5) / (0 + 5), (
         "a real BID_SIZE=0 is not missing"
@@ -489,13 +493,15 @@ def test_zero_size_is_a_real_value_not_a_fallback_trigger():
     # INDUCED: no size on either side. Each 0 is a value, and 0 against 0 is no share of
     # anything: the pressure is not a number, so "-"
     none = StreamedTop(BID_PRICE=0.10, ASK_PRICE=0.12, BID_SIZE=0, ASK_SIZE=0)
-    both = _read({**data, "top": none})
+    both = _read({**data, "top_of_book": none})
     flow = ofe.OrderFlowEngine().compute(both, now=1787233772.0)
     assert flow["top_book_pressure"] is None
 
 
 def test_no_top_resolves_to_none():
-    data = _read({"content": [{"LAST_PRICE": 0.55, "LAST_SIZE": 3}], "top": NO_TOP})  # print only
+    data = _read(
+        {"content": [{"LAST_PRICE": 0.55, "LAST_SIZE": 3}], "top_of_book": NO_TOP}
+    )  # print only
     cb = ofe.extract_canonical_book(data)
     assert (cb.BID_PRICE, cb.ASK_PRICE) == (None, None)
     assert ofe.compute_top_book_pressure(data) is None
@@ -614,7 +620,9 @@ def test_book_top_never_stands_in_for_a_missing_l1_price():
             "BOOK_TIME": 1,
         }
     ]
-    cb = ofe.extract_canonical_book(_read({"content": items, "top": StreamedTop(ASK_SIZE=12)}))
+    cb = ofe.extract_canonical_book(
+        _read({"content": items, "top_of_book": StreamedTop(ASK_SIZE=12)})
+    )
     bid, ask = cb.BID_PRICE, cb.ASK_PRICE
     assert (bid, ask) == (None, None)
 
