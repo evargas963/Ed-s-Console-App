@@ -498,7 +498,8 @@ def _answers(record: str, answer: str) -> dict[str, str]:
         """Return the sources `origin` of `field` stands for: F's for a defined text of F."""
         if not origin.startswith("text:"):
             return [origin]
-        return held.get(origin.removeprefix("text:"), []) if field in AS_TEXT else []
+        # every text: names a field of its record (test_every_text_source_is_a_field_of_its_record)
+        return held[origin.removeprefix("text:")] if field in AS_TEXT else []
 
     return {
         field: s.removeprefix(answer)
