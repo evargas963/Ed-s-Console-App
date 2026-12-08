@@ -88,6 +88,30 @@ calc.liquidity_value_engine.OpeningRange,orb_low,derived:calc.liquidity_value_en
 calc.liquidity_value_engine.OpeningRange,orb_mid,derived:calc.liquidity_value_engine.compute_opening_range,The midpoint of the opening range's high and low
 calc.liquidity_value_engine.OvernightRange,overnight_high,derived:calc.liquidity_value_engine.get_overnight_levels,The highest high of the overnight window's bars
 calc.liquidity_value_engine.OvernightRange,overnight_low,derived:calc.liquidity_value_engine.get_overnight_levels,The lowest low of the overnight window's bars
+calc.liquidity_value_engine.PostedLevel,as_of_ts_utc,ours:calc.liquidity_value_engine.build_price_level_snapshot,The newest bar the level read; None before any
+calc.liquidity_value_engine.PostedLevel,evidence_tier,ours:calc.liquidity_value_engine.build_price_level_snapshot,What kind of value the level is: price_fact or derived
+calc.liquidity_value_engine.PostedLevel,family,ours:calc.liquidity_value_engine.build_price_level_snapshot,The level's family
+calc.liquidity_value_engine.PostedLevel,level_id,ours:calc.liquidity_value_engine.build_price_level_snapshot,The level's id
+calc.liquidity_value_engine.PostedLevel,producer,ours:calc.liquidity_value_engine.build_price_level_snapshot,The function that produced the level
+calc.liquidity_value_engine.PostedLevel,semantic_scope,ours:calc.liquidity_value_engine.build_price_level_snapshot,The hours the level is read over
+calc.liquidity_value_engine.PostedLevel,session_level_price,ours:calc.liquidity_value_engine.build_price_level_snapshot,"The level's price, every digit"
+calc.liquidity_value_engine.PostedLevel,vendor_basis,ours:calc.liquidity_value_engine.build_price_level_snapshot,Which of Schwab's data the level is read from
+calc.liquidity_value_engine.PostedLevel,window,ours:calc.liquidity_value_engine.build_price_level_snapshot,The dates or times the level is read over
+calc.liquidity_value_engine.PostedProfile,bars_read,derived:calc.liquidity_models.volume_profile,How many 1-minute bars the profile read
+calc.liquidity_value_engine.PostedProfile,bars_without_volume,derived:calc.liquidity_models.volume_profile,"The bars Schwab sent with no volume, which the profile could not place"
+calc.liquidity_value_engine.PostedProfile,bins,derived:calc.liquidity_models.volume_profile,"The profile's bins: each (price, volume), in price order"
+calc.liquidity_value_engine.PostedProfile,poc,derived:calc.liquidity_models.volume_profile,The point of control
+calc.liquidity_value_engine.PostedProfile,vah,derived:calc.liquidity_models.volume_profile,The value area's high
+calc.liquidity_value_engine.PostedProfile,val,derived:calc.liquidity_models.volume_profile,The value area's low
+calc.liquidity_value_engine.PostedSnapshot,as_of_ts_utc,ours:calc.liquidity_value_engine.build_price_level_snapshot,The newest bar the snapshot read; None before any
+calc.liquidity_value_engine.PostedSnapshot,bar_source,ours:calc.liquidity_value_engine.build_price_level_snapshot,Where the snapshot's bars came from
+calc.liquidity_value_engine.PostedSnapshot,bars_used,ours:calc.liquidity_value_engine.build_price_level_snapshot,How many 1-minute bars the snapshot read
+calc.liquidity_value_engine.PostedSnapshot,degraded,ours:calc.liquidity_value_engine.build_price_level_snapshot,"What the snapshot read less of than it needs, in words"
+calc.liquidity_value_engine.PostedSnapshot,families_absent,ours:calc.liquidity_value_engine.build_price_level_snapshot,"The level families the snapshot could not build, each with why"
+calc.liquidity_value_engine.PostedSnapshot,levels,ours:calc.liquidity_value_engine.posted_snapshot,"The snapshot's levels in their order, each as kept"
+calc.liquidity_value_engine.PostedSnapshot,session_date,ours:calc.liquidity_value_engine.posted_snapshot,"The session the snapshot is of, its ISO date"
+calc.liquidity_value_engine.PostedSnapshot,volume_profile,derived:calc.liquidity_value_engine.compute_volume_profile_levels,The session's volume profile as kept; None without one
+calc.liquidity_value_engine.PostedSnapshot,vwap_series,derived:calc.liquidity_value_engine.compute_session_vwap_series,"Each VWAP point of the session: (epoch seconds, vwap)"
 calc.liquidity_value_engine.PriorDayLevels,pdc,schwab:pricehistory.candles.*.close|derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's daily candle close as Schwab sent it
 calc.liquidity_value_engine.PriorDayLevels,pdh,schwab:pricehistory.candles.*.high|derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's daily candle high as Schwab sent it
 calc.liquidity_value_engine.PriorDayLevels,pdl,schwab:pricehistory.candles.*.low|derived:calc.liquidity_value_engine.get_previous_day_levels,The prior session's daily candle low as Schwab sent it

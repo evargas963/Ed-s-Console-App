@@ -785,10 +785,14 @@ class PriceLevelSnapshot:
 
 
 class PostedLevel(TypedDict):
-    """A PriceLevelValue as the Recorder keeps it (posted_snapshot): each of its slots."""
+    """A PriceLevelValue as the Recorder keeps it (posted_snapshot): each of its slots.
+
+    A level kept before its price took `session_level_price` holds it as `price`, read as written
+    (_kept_level).
+    """
 
     level_id: str
-    price: float
+    session_level_price: float
     family: str
     semantic_scope: str
     evidence_tier: str
@@ -799,13 +803,17 @@ class PostedLevel(TypedDict):
 
 
 class PostedProfile(TypedDict):
-    """A VolumeProfile as the Recorder keeps it: each bin (price, volume), in price order."""
+    """A VolumeProfile as the Recorder keeps it: each bin (price, volume), in price order.
+
+    A profile kept before its bar count took VolumeProfile's name holds it as `bars`, read as
+    written (_bars_read).
+    """
 
     bins: list[tuple[float, float]]
     poc: float
     vah: float
     val: float
-    bars: int
+    bars_read: int
     bars_without_volume: int
 
 
@@ -835,9 +843,31 @@ def _posted_profile(vp: VolumeProfile | None) -> PostedProfile | None:
         "poc": vp.poc,
         "vah": vp.vah,
         "val": vp.val,
-        "bars": vp.bars_read,
+        "bars_read": vp.bars_read,
         "bars_without_volume": vp.bars_without_volume,
     }
+
+
+def _kept_level(level: PostedLevel) -> PriceLevelValue:
+    """Return a kept level as built, its price by the name it was kept with (`price` before)."""
+    kept: Mapping[str, Any] = level
+    return PriceLevelValue(
+        level_id=level["level_id"],
+        price=kept["session_level_price"] if "session_level_price" in kept else kept["price"],
+        family=level["family"],
+        semantic_scope=level["semantic_scope"],
+        evidence_tier=level["evidence_tier"],
+        producer=level["producer"],
+        window=level["window"],
+        vendor_basis=level["vendor_basis"],
+        as_of_ts_utc=level["as_of_ts_utc"],
+    )
+
+
+def _bars_read(vp: PostedProfile) -> int:
+    """Return a kept profile's bar count by the name it was kept with (`bars` before bars_read)."""
+    kept: Mapping[str, Any] = vp
+    return kept["bars_read"] if "bars_read" in kept else kept["bars"]
 
 
 def posted_snapshot(snap: PriceLevelSnapshot) -> PostedSnapshot:
@@ -849,7 +879,7 @@ def posted_snapshot(snap: PriceLevelSnapshot) -> PostedSnapshot:
         "levels": [
             {
                 "level_id": v.level_id,
-                "price": v.price,
+                "session_level_price": v.price,
                 "family": v.family,
                 "semantic_scope": v.semantic_scope,
                 "evidence_tier": v.evidence_tier,
@@ -878,7 +908,7 @@ def snapshot_from_posted(posted: PostedSnapshot) -> PriceLevelSnapshot:
         session_date=date.fromisoformat(posted["session_date"]),
         bar_source=posted["bar_source"],
         as_of_ts_utc=posted["as_of_ts_utc"],
-        levels={v["level_id"]: PriceLevelValue(**v) for v in posted["levels"]},
+        levels={v["level_id"]: _kept_level(v) for v in posted["levels"]},
         vwap_series=[(t, v) for t, v in posted["vwap_series"]],
         families_absent=list(posted["families_absent"]),
         degraded=list(posted["degraded"]),
@@ -890,7 +920,7 @@ def snapshot_from_posted(posted: PostedSnapshot) -> PriceLevelSnapshot:
             poc=vp["poc"],
             vah=vp["vah"],
             val=vp["val"],
-            bars_read=vp["bars"],
+            bars_read=_bars_read(vp),
             bars_without_volume=vp["bars_without_volume"],
         ),
     )

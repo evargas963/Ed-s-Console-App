@@ -255,7 +255,7 @@ error_ct,Our clock when the error began as the screen shows it; in Central Time;
 errors_in_row,How many server errors (5xx) an endpoint answered in a row,ours:feed.schwab_client.OneRefreshSession._took
 estimate_note,The note that says what the tape's estimate is; shown on hover,ours:app.options.order_flow.live_payload.flow_block
 estimate_said,The word beside the kind of move that says it is an estimate; None with no kind of move,ours:push.confluence._headline
-evidence_tier,"What kind of value a level is: price_fact (read from bars) or derived (computed); every terrain level is DERIVED",ours:push.levels._carried_rows|ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
+evidence_tier,What kind of value a level is: price_fact (read from bars) or derived (computed); every terrain level is DERIVED,ours:push.levels._carried_rows|ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:calc.liquidity_value_engine.build_price_level_snapshot
 excess_points,"The level's bounce frequency less the baseline's, in percentage points",derived:calc.liquidity_value_engine.HoldCount.rates
 expirations,"The gamma heatmap's expiry columns: every one as projected, each with its totals; and the columns drawn, the selected expiry alone, else the nearest unexpired the page fits, each its StampedColumn",ours:push.surface._surface_view|ours:server.project_gamma_surface
 expired,Whether the column is before the front expiry: each of its contracts has settled,derived:calc.terrain_engine.front_expiry
@@ -409,7 +409,7 @@ level_price,"A book level's price as Schwab sent it: a bid level's BID_PRICE, an
 level_price_text,The book level's price as the screen shows it,text:level_price
 level_size,"A book level's size as Schwab sent it: its TOTAL_VOLUME, on the side of the list it is in",schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME|schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME|derived:calc.order_flow._book_pressure_curve
 level_size_text,The book level's size as the screen shows it,text:level_size
-levels,The session's price levels and the terrain's carried beside them; highest price first; each its row,derived:push.levels.levels_payload
+levels,The session's price levels and the terrain's carried beside them; highest price first; each its row,derived:push.levels.levels_payload|ours:calc.liquidity_value_engine.posted_snapshot
 levels_above,"The key levels priced above the matrix's top row; each its Level; empty with no matrix",derived:push.confluence._tags|ours:push.confluence._unavailable
 levels_age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels,derived:time_et.age_text
 levels_below,"The key levels priced below the matrix's bottom row; each its Level; empty with no matrix",derived:push.confluence._tags|ours:push.confluence._unavailable
@@ -687,7 +687,7 @@ schwab_socket_open,Whether a Schwab stream exists and Schwab sent a frame within
 scope,"A strike window's size the page asked for; by its name (one of push.strike_rows.SCOPES)",asked:scope
 scope_value,The token's scope as Schwab sent it; None when not sent,ours:feed.schwab_client.inspect_token_file
 seconds,The sparkline's window; in seconds,ours:calc.order_flow.readout_card
-semantic_scope,The hours the level is read over: prior_rth_session or overnight_window or session_rth,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
+semantic_scope,The hours the level is read over: prior_rth_session or overnight_window or session_rth,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:calc.liquidity_value_engine.build_price_level_snapshot
 sentence,How many more shares one side shows than the other at this depth; in words; the crossed-book sentence while the book is crossed; None when a side has no total,derived:calc.order_flow.readout_card
 series,A ladder row's contract-level fields; each once for its call and put,ours:push.chain._series
 server_received_ts,Our clock at the instant the panel is built for; in seconds since the epoch,clock:answer
@@ -967,3 +967,7 @@ levels_verdict,The published levels' state as the screen says it (terrain_stalen
 asked_contracts,"The asked expiry's contracts, each as the levels priced it with the newest values Schwab sent since; empty with a reason",ours:push.chain._newest
 gex_left_out,"The contracts a grid's GEX sums leave out, counted",derived:calc.terrain_engine.gex_left_out
 dex_left_out,"The contracts a grid's DEX sums leave out, counted",derived:calc.terrain_engine.dex_left_out
+level_id,"A price level's id: one of the session levels' fixed ids (PDH, PD_POC, VWAP, ...)",ours:calc.liquidity_value_engine.build_price_level_snapshot
+session_level_price,"A session price level's price (PDH, VWAP, ...): the value the level stands at, every digit",ours:calc.liquidity_value_engine.build_price_level_snapshot
+as_of_ts_utc,The time a price level or the snapshot holding it is as of: the newest bar it read; in seconds since the epoch; None before any,ours:calc.liquidity_value_engine.build_price_level_snapshot
+bars_used,How many 1-minute bars the price level snapshot read,ours:calc.liquidity_value_engine.build_price_level_snapshot
