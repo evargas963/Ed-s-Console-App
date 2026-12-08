@@ -64,6 +64,11 @@ DICTIONARY_HALVES = (
     "stored_columns.csv",
     "record_fields.csv",
 )
+#: Schwab's fields sent in milliseconds since the epoch (docs/schwab/): the streamer's *_MILLIS,
+#: BOOK_TIME and the frame's timestamp; /pricehistory's datetime; the chain's lastTradingDay
+MILLISECOND_FIELDS = ("MILLIS", "BOOK_TIME", "timestamp", "datetime", "lastTradingDay")
+#: the dictionary rows whose Schwab millisecond time is held in seconds
+SCHWAB_MILLISECONDS_IN_SECONDS = 20
 #: the fields of the product's typed records in neither dictionary
 RECORD_FIELDS_UNLISTED = 1
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
@@ -334,6 +339,24 @@ def test_the_register_and_the_dictionaries_name_the_same_producers() -> None:
     register = _register_producers()
     drift = sorted(used ^ register)
     assert len(drift) <= REGISTER_DRIFT, (len(drift), drift[:20])
+
+
+def test_the_rows_that_hold_a_schwab_millisecond_time_in_seconds_only_fall() -> None:
+    """Schwab's value as sent, its unit too (the first rule): a time Schwab sends in milliseconds
+    held in seconds is a second form of it. Each row of the four dictionaries whose source is such
+    a time and whose words say seconds is counted; the count falls (operator, message 66).
+    """
+    found = [
+        (half, r[next(iter(r))], r.get("field") or r.get("column") or r["name"])
+        for half in DICTIONARY_HALVES
+        for r in dictionary_rows(half)
+        if any(
+            o.startswith("schwab:") and _schwab_name(o).endswith(MILLISECOND_FIELDS)
+            for o in origins(r["source"])
+        )
+        and re.search(r"(?<!milli)seconds\b", r["holds"].lower())
+    ]
+    assert len(found) <= SCHWAB_MILLISECONDS_IN_SECONDS, (len(found), found[:20])
 
 
 def test_the_registered_rows_that_name_a_schwab_value_only_fall() -> None:
