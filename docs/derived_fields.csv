@@ -432,7 +432,10 @@ peaks,Each shaded column's largest size over the expiry: what a cell is shaded a
 pending,How many of them the daemon holds with no tick landed yet,derived:push.surface._stream_coverage
 pin_candidate,OI Pin: the strike with the most open interest within one expected move; of the expiry settling at today's close; None when not known,derived:calc.terrain_engine.pin_by_open_interest
 pin_candidate_text,OI Pin as the screen shows it,text:pin_candidate
+pin_expected_moves,"OI Pin's distance from the price in expected moves: ln(price/strike) / (sigma * sqrt(T)); None when OI Pin is not known",derived:calc.terrain_engine.pin_by_open_interest
+pin_minutes_to_close,The minutes from the read to the close OI Pin's expiry settles at; None when OI Pin is not known,derived:calc.terrain_engine.pin_by_open_interest
 pin_note,The OI Pin's hover note: what it is and the price's distance from it; None for every other level and without that strike,derived:push.levels.pin_note
+pin_strike_widths,OI Pin's distance from the price in strike widths; None when OI Pin is not known,derived:calc.terrain_engine.pin_by_open_interest
 poc,The point of control: the price with the most estimated volume,derived:calc.liquidity_value_engine.compute_volume_profile_levels
 poc_label,The point of control's mark on the chart: its short name and its price,text:poc
 posted_snapshot,A ticker's price-level snapshot as its producer posted it,ours:calc.liquidity_value_engine.posted_snapshot
@@ -496,7 +499,9 @@ rows_written,How many rows the writer has committed to the database since the pr
 running_commit,The commit the running program loaded; read once at its start; None when it could not be read,ours:server.checkout_head
 said,"A record as the screen says it whole, one sentence: an absent level family's name and why; a Gamma Total move with its ticker, level, strikes and time",text:reason|ours:push.terrain.total_gamma_text
 same_day,Each same-day (0DTE) level by its id: from the nearest listed expiry's contracts alone; None for one not known,derived:calc.terrain_engine.same_day_levels
+same_day_left_out,"Which contracts the same-day levels' gamma curve could not price, in words; None when it priced every one or they are absent",derived:calc.math_levels.unpriced_note
 same_day_note,"The same-day levels' hover note: that they are modeled from the next expiry when none expires today; and which contracts could not be priced; None with neither",ours:push.levels.same_day_note
+same_day_repriced_from,"The expiry the same-day levels were re-priced from to today's close; None when they are today's own expiry as held, or absent",derived:calc.terrain_engine.same_day_levels
 same_day_text,Each same-day level as the screen shows it,text:same_day
 scales,Each bar's full length: its BarScales,ours:push.option_book.option_book
 schema_version,"A served snapshot's layout version: the levels panel's and the terrain's",ours:calc.terrain_engine.compute_terrain|ours:push.levels.levels_payload

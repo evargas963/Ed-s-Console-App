@@ -9,6 +9,9 @@ calc.terrain_engine.PriceRelations,flip_relation,derived:calc.terrain_engine.pri
 calc.terrain_engine.PriceRelations,flip_relation_text,text:flip_relation,The price's side of Gamma Flip as the screen says it
 calc.terrain_engine.PriceRelations,put_wall_lean,derived:calc.terrain_engine.price_relations,Gamma Put's label on the chart when breached: where the price is from it; None while it contains and without both
 calc.terrain_engine.PriceRelations,put_wall_state,derived:calc.terrain_engine.price_relations,Whether Gamma Put is where its label claims: containing (below the live price) or breached (the price at or through it); None without both
+calc.terrain_engine.SameDayLevels,same_day,derived:calc.terrain_engine.same_day_levels,Each same-day (0DTE) level by its id: from the nearest listed expiry's contracts alone; None for one not known
+calc.terrain_engine.SameDayLevels,same_day_left_out,derived:calc.math_levels.unpriced_note,"Which contracts the same-day levels' gamma curve could not price, in words; None when it priced every one or they are absent"
+calc.terrain_engine.SameDayLevels,same_day_repriced_from,derived:calc.terrain_engine.same_day_levels,"The expiry the same-day levels were re-priced from to today's close; None when they are today's own expiry as held, or absent"
 calc.terrain_engine.TerrainSnapshot,absolute_gamma_strike,derived:calc.math_exposure_core.pick_absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known
 calc.terrain_engine.TerrainSnapshot,atm_iv_pct_by_expiry,derived:calc.terrain_engine.atm_by_expiry,Each expiry's at-the-money implied volatility in percent; None for one without both ATM legs priced
 calc.terrain_engine.TerrainSnapshot,call_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Call: the strike with the largest call charm; None when not known
@@ -35,11 +38,16 @@ calc.terrain_engine.TerrainSnapshot,net_gex_left_out,derived:calc.terrain_engine
 calc.terrain_engine.TerrainSnapshot,pcr_all,derived:calc.math_exposure_core.put_call_oi_ratio,The put/call open interest ratio over every expiry; None with a strike's open interest unknown or no call open interest
 calc.terrain_engine.TerrainSnapshot,pcr_by_expiry,derived:calc.math_exposure_core.put_call_oi_ratio,Each expiry's put/call open interest ratio; None for one with a strike's open interest unknown or no call open interest
 calc.terrain_engine.TerrainSnapshot,pin_candidate,derived:calc.terrain_engine.pin_by_open_interest,OI Pin: the strike with the most open interest within one expected move; of the expiry settling at today's close; None when not known
+calc.terrain_engine.TerrainSnapshot,pin_expected_moves,derived:calc.terrain_engine.pin_by_open_interest,"OI Pin's distance from the price in expected moves: ln(price/strike) / (sigma * sqrt(T)); None when OI Pin is not known"
+calc.terrain_engine.TerrainSnapshot,pin_minutes_to_close,derived:calc.terrain_engine.pin_by_open_interest,The minutes from the read to the close OI Pin's expiry settles at; None when OI Pin is not known
+calc.terrain_engine.TerrainSnapshot,pin_strike_widths,derived:calc.terrain_engine.pin_by_open_interest,OI Pin's distance from the price in strike widths; None when OI Pin is not known
 calc.terrain_engine.TerrainSnapshot,put_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Put: the strike with the largest put charm; None when not known
 calc.terrain_engine.TerrainSnapshot,put_delta_wall,derived:calc.math_exposure_core.pick_delta_wall_strikes,Delta Put: the strike with the largest put delta; None when not known
 calc.terrain_engine.TerrainSnapshot,put_wall,derived:calc.math_exposure_core.pick_gamma_wall_strikes,Gamma Put: the strike with the largest put gamma; None when not known
 calc.terrain_engine.TerrainSnapshot,regime,derived:calc.terrain_read.build_terrain_read,The gamma regime: the sign of net GEX at the price; unavailable when that is unknown or zero or there is no price
 calc.terrain_engine.TerrainSnapshot,same_day,derived:calc.terrain_engine.same_day_levels,Each same-day (0DTE) level by its id: from the nearest listed expiry's contracts alone; None for one not known
+calc.terrain_engine.TerrainSnapshot,same_day_left_out,derived:calc.math_levels.unpriced_note,"Which contracts the same-day levels' gamma curve could not price, in words; None when it priced every one or they are absent"
+calc.terrain_engine.TerrainSnapshot,same_day_repriced_from,derived:calc.terrain_engine.same_day_levels,"The expiry the same-day levels were re-priced from to today's close; None when they are today's own expiry as held, or absent"
 calc.terrain_engine.TerrainSnapshot,schema_version,ours:calc.terrain_engine.compute_terrain,The snapshot's layout version
 calc.terrain_engine.TerrainSnapshot,strikes_used,derived:calc.terrain_engine.compute_terrain,How many strikes the exposures cover
 calc.terrain_engine.TerrainSnapshot,ticker,watchlist:ticker|asked:ticker,The ticker the levels are computed for: one the operator listed or one the page asked for (SPX is $SPX)
