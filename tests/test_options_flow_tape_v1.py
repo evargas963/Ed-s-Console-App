@@ -103,12 +103,12 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     assert sent[0][1]["TRADE_TIME_MILLIS"] < sent[0][0] * 1000
     assert sent[0][1]["OPEN_INTEREST"] == 1888
     r = tape_row(CALL, rows[0], LISTED[CALL])
-    assert r["symbol"] == CALL
+    assert r["key"] == CALL
     assert r["expiry"] == "2026-10-23" and r["putCall"] == "CALL" and r["strikePrice"] == 761
     # the expiry as every screen names it, its year with it (time_et.expiry_text)
     assert r["expiry_text"] == "10/23/2026"
-    assert r["BID_PRICE"] == 2.03 and r["BID_SIZE"] == 56
-    assert r["ASK_PRICE"] == 2.04 and r["ASK_SIZE"] == 34
+    assert r["bid_in_force"] == 2.03 and r["bid_size_in_force"] == 56
+    assert r["ask_in_force"] == 2.04 and r["ask_size_in_force"] == 34
     assert r["LAST_PRICE"] == 2.03 and r["LAST_SIZE"] == 1
     assert r["premium"] == 2.03 * 1 * 100
     assert r["TOTAL_VOLUME"] == 4423 and r["openInterest"] == 843
@@ -118,26 +118,26 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     assert r["TRADE_TIME_MILLIS"] == sent[3][1]["TRADE_TIME_MILLIS"] == 1792762337329  # as sent
     # 13:32:17.329 UTC on 2026-10-23 is 08:32:17.329 in Chicago (CDT, UTC-5)
     assert r["trade_time_ct"] == "08:32:17.329 CT"
-    assert set(r) == {"TRADE_TIME_MILLIS", "symbol", "expiry", "putCall", "strikePrice"} | {
-        "BID_PRICE",
-        "BID_SIZE",
+    assert set(r) == {"TRADE_TIME_MILLIS", "key", "expiry", "putCall", "strikePrice"} | {
+        "bid_in_force",
+        "bid_size_in_force",
         "expiry_text",
         "landed_text",
         "trade_time_ct",
-        "ASK_PRICE",
-        "ASK_SIZE",
+        "ask_in_force",
+        "ask_size_in_force",
         "LAST_PRICE",
         "LAST_SIZE",
         "premium",
         "TOTAL_VOLUME",
         "strikePrice_text",
-        "BID_PRICE_text",
-        "ASK_PRICE_text",
+        "bid_in_force_text",
+        "ask_in_force_text",
         "LAST_PRICE_text",
         "DELTA_text",
         "premium_text",
-        "BID_SIZE_text",
-        "ASK_SIZE_text",
+        "bid_size_in_force_text",
+        "ask_size_in_force_text",
         "LAST_SIZE_text",
         "TOTAL_VOLUME_text",
         "openInterest_text",
@@ -154,11 +154,15 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
         "4,423",
         "27.03",
     )
-    assert (r["BID_SIZE_text"], r["ASK_SIZE_text"], r["LAST_SIZE_text"]) == ("56", "34", "1")
+    assert (r["bid_size_in_force_text"], r["ask_size_in_force_text"], r["LAST_SIZE_text"]) == (
+        "56",
+        "34",
+        "1",
+    )
     assert r["openInterest_text"] == "843"
     # the strike as listed, the prices two decimals, the delta with every digit Schwab sent, as
     # the chain shows the same contract's (AGENTS.md rule 13)
-    assert (r["strikePrice_text"], r["BID_PRICE_text"], r["ASK_PRICE_text"]) == (
+    assert (r["strikePrice_text"], r["bid_in_force_text"], r["ask_in_force_text"]) == (
         "761",
         "2.03",
         "2.04",
@@ -258,7 +262,9 @@ def test_the_tape_panel_and_the_flow_panel_show_the_chain_records_terms():
     state.clear_all_live_state()
     try:
         lmp.record_feed_heartbeat(
-            daemon_status(at, schwab_socket_open=True, held={"LEVELONE_OPTIONS": [CALL, PUT]})
+            daemon_status(
+                at, schwab_socket_open=True, held_symbols={"LEVELONE_OPTIONS": [CALL, PUT]}
+            )
         )
         for sym, rows in sent.items():
             for ts, item in rows:
@@ -299,18 +305,18 @@ def test_the_tape_panel_and_the_flow_panel_show_the_chain_records_terms():
     )
     assert [sym for sym, _ in newest_first] != [sym for _, sym in received_first]
     assert len(body["rows"]) == 6 and [
-        (r["symbol"], r["LAST_PRICE"], r["TRADE_TIME_MILLIS"]) for r in body["rows"]
+        (r["key"], r["LAST_PRICE"], r["TRADE_TIME_MILLIS"]) for r in body["rows"]
     ] == [(sym, item["LAST_PRICE"], item["TRADE_TIME_MILLIS"]) for sym, item in newest_first]
     assert all("ts_recv" not in r for r in body["rows"])
     terms = {
-        (r["symbol"], r["expiry"], r["putCall"], r["strikePrice"], r["openInterest"])
+        (r["key"], r["expiry"], r["putCall"], r["strikePrice"], r["openInterest"])
         for r in body["rows"]
     }
     assert terms == {
         (CALL, "2026-10-23", "CALL", 761.0, 843),
         (PUT, "2026-10-23", "PUT", 762.0, 8898),
     }
-    by_trade = {(r["symbol"], r["LAST_PRICE"]): r["premium"] for r in body["rows"]}
+    by_trade = {(r["key"], r["LAST_PRICE"]): r["premium"] for r in body["rows"]}
     # 2.07 came with no LAST_SIZE: on Change delivery its size is the record's, the first's 1
     assert by_trade[(CALL, 2.02)] == 2.02 * 10 * 100 and by_trade[(CALL, 2.07)] == 2.07 * 1 * 100
     assert by_trade[(PUT, 3.04)] == 3.04 * 1 * 100
@@ -492,7 +498,7 @@ def test_the_tape_panel_shows_its_newest_rows_and_a_print_with_no_trade_time_las
             captured,
         )
         lmp.record_feed_heartbeat(
-            daemon_status(at, schwab_socket_open=True, held={OPT: [fast, other]})
+            daemon_status(at, schwab_socket_open=True, held_symbols={OPT: [fast, other]})
         )
         for r in rows:
             sent = {**r["content"], "key": fast}
@@ -514,13 +520,13 @@ def test_the_tape_panel_shows_its_newest_rows_and_a_print_with_no_trade_time_las
             level_store._levels.pop("SPY", None)
         state.clear_all_live_state()
         forget_streamed()
-    assert [(r["symbol"], r["TRADE_TIME_MILLIS"]) for r in few] == [
+    assert [(r["key"], r["TRADE_TIME_MILLIS"]) for r in few] == [
         *((fast, t) for t in times[::-1]),
         (other, None),
     ]
     every = sorted((t + later for later in (0, 60_000, 120_000) for t in times), reverse=True)
     assert len(every) == 135 > push_tape.TAPE_ROWS == len(many)
-    assert [(r["symbol"], r["TRADE_TIME_MILLIS"]) for r in many] == [
+    assert [(r["key"], r["TRADE_TIME_MILLIS"]) for r in many] == [
         (fast, t) for t in every[: push_tape.TAPE_ROWS]
     ]
 

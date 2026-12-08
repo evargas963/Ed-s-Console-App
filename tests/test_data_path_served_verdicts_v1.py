@@ -77,7 +77,7 @@ def _publish(tk: str, chain, delivered: datetime) -> None:
         daemon_status(
             quote["ts_recv"],
             schwab_socket_open=True,
-            held={"LEVELONE_EQUITIES": [tk]},
+            held_symbols={"LEVELONE_EQUITIES": [tk]},
             chain_round_sec=ROUND_SEC,
         )
     )
@@ -368,7 +368,7 @@ def test_the_flow_panel_judges_a_contract_by_the_option_market_of_the_chain_that
         daemon_status(
             at.timestamp(),
             schwab_socket_open=True,
-            held={"LEVELONE_OPTIONS": [sym], "OPTIONS_BOOK": [sym]},
+            held_symbols={"LEVELONE_OPTIONS": [sym], "OPTIONS_BOOK": [sym]},
         )
     )
     body = push_contract.options_microstructure(sym, at.timestamp())
@@ -483,7 +483,7 @@ def test_a_page_is_told_to_read_again_only_while_its_price_or_its_levels_are_not
         daemon_status(
             later.timestamp(),
             schwab_socket_open=True,
-            held={"LEVELONE_EQUITIES": ["TSLA"]},
+            held_symbols={"LEVELONE_EQUITIES": ["TSLA"]},
             chain_round_sec=ROUND_SEC,
         )
     )

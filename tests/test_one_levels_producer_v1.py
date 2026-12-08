@@ -101,7 +101,7 @@ def _daemon(held=(), *, socket_open=True, price: float | None = _SPOT, at: float
         daemon_status(
             at,
             schwab_socket_open=socket_open,
-            held={"LEVELONE_EQUITIES": [TK], "LEVELONE_OPTIONS": list(held)},
+            held_symbols={"LEVELONE_EQUITIES": [TK], "LEVELONE_OPTIONS": list(held)},
         )
     )
     if price is None:

@@ -106,7 +106,7 @@ test.describe("Options Level II: the panel on the page's socket", () => {
     // the rows are around the price: no note says otherwise
     await expect(page.locator("#opbBody .gbs-allexp")).toHaveCount(0);
     // the summary: each split's served totals and shares, its track split at the served shares
-    const s = panel.summary;
+    const s = panel.book_summary;
     const splits = page.locator("#opbBody .ob-split");
     await expect(splits).toHaveCount(3);
     for (const [i, key] of ["calls_bar", "puts_bar", "volume_bar"].entries()) {
@@ -124,7 +124,7 @@ test.describe("Options Level II: the panel on the page's socket", () => {
       "rotate(" + lean.needle_deg.toFixed(2) + " 100 100)",
     );
     await expect(page.locator("#opbBody .olg-dial path[class^='z']")).toHaveCount(5);
-    await expect(page.locator("#opbBody .olg-v")).toHaveText(lean.value_text);
+    await expect(page.locator("#opbBody .olg-v")).toHaveText(lean.lean_value_text);
     await expect(page.locator("#opbBody .olg-z")).toHaveText(lean.zone);
     await expect(page.locator("#opbBody .olg-z")).toHaveClass("olg-z z" + lean.zone_index);
     await expect(page.locator("#opbBody .olg-parts")).toHaveText(
@@ -135,7 +135,9 @@ test.describe("Options Level II: the panel on the page's socket", () => {
         "Volume " +
         lean.volume_reading_text,
     );
-    await expect(page.locator("#opbBody .olg-ends")).toHaveText(panel.zones[0] + panel.zones[4]);
+    await expect(page.locator("#opbBody .olg-ends")).toHaveText(
+      panel.lean_zones[0] + panel.lean_zones[4],
+    );
     await page.locator(BOOK_PANE + " > .panel").screenshot({
       path: testInfo.outputPath("option-book.png"),
     });
@@ -170,7 +172,9 @@ test.describe("Options Level II: the panel on the page's socket", () => {
       ]);
       expect(r.cells[2][1]).not.toBeNull(); // the volume is still Schwab's, on its bar
     }
-    await expect(page.locator("#opbBody .ob-note")).toContainText(BOOK.wider.summary.left_out_text);
+    await expect(page.locator("#opbBody .ob-note")).toContainText(
+      BOOK.wider.book_summary.left_out_text,
+    );
     expect(errs).toEqual([]);
   });
 
@@ -316,7 +320,7 @@ test.describe("Trade Desk: the Options Positioning card's options lean", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const card = page.locator("#tdmCardOpt");
     const lean = OPTION_BOOK.options_lean;
-    await expect(card.locator(".olg.compact .olg-v")).toHaveText(lean.value_text);
+    await expect(card.locator(".olg.compact .olg-v")).toHaveText(lean.lean_value_text);
     await expect(card.locator(".olg-z")).toHaveText(lean.zone);
     expect(await card.locator(".olg-dial .needle").getAttribute("transform")).toBe(
       "rotate(" + lean.needle_deg.toFixed(2) + " 100 100)",

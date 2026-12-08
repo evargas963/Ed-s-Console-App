@@ -94,7 +94,7 @@ class Staged(TypedDict, total=False):
     """The keys of a daemon's status a test sets (daemon_status)."""
 
     schwab_socket_open: bool
-    held: dict[str, list[str]]
+    held_symbols: dict[str, list[str]]
     watchlist: list[str]
     chain_round_sec: float | None
     chains_began: float | None
@@ -385,7 +385,7 @@ def mark_feed_live(*tickers: str, now: float | None = None) -> None:
         daemon_status(
             time_et.now() if now is None else now,
             schwab_socket_open=True,
-            held={"LEVELONE_EQUITIES": list(tickers)},
+            held_symbols={"LEVELONE_EQUITIES": list(tickers)},
             chain_round_sec=ROUND_SEC,
         )
     )
@@ -401,7 +401,7 @@ def mark_feed_down() -> None:
     with lmp._lock:
         lmp._beats.clear()
     if last is not None:
-        lmp.record_feed_heartbeat({**last, "ts": 0.0})
+        lmp.record_feed_heartbeat({**last, "status_ts": 0.0})
 
 
 def repriced(levels: PublishedLevels) -> list[str | None]:

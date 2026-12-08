@@ -2031,7 +2031,7 @@ def project_gamma_surface(
                 "dex": dex_row,
                 "vanna": vanna_row,
                 "oi": oi_row,
-                "volume": vol_row,
+                "strike_volume": vol_row,
                 "contracts": contracts_row,
             }
         )

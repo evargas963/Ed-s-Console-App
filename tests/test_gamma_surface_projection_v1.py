@@ -365,7 +365,7 @@ def test_oi_and_volume_cells_equal_the_same_canonical_faucets_call_and_put_total
         # the cell carries the one readers' answers: Schwab's values as sent, 0 a real zero
         for key, legs in (
             ("oi", strike_oi_legs(bucket)),
-            ("volume", strike_volume_legs(bucket)),
+            ("strike_volume", strike_volume_legs(bucket)),
         ):
             if legs is None:  # no count Schwab sent: the cell is unknown
                 assert row[key][col] is None
@@ -398,7 +398,7 @@ def test_a_strike_absent_from_one_expirys_own_slice_reports_null_there_not_zero(
     assert row["dex"][e1_col] is None
     assert row["vanna"][e1_col] is None
     assert row["oi"][e1_col] is None
-    assert row["volume"][e1_col] is None
+    assert row["strike_volume"][e1_col] is None
 
 
 # ---- the exposure books every view is shaped from merge back to the one full book ----

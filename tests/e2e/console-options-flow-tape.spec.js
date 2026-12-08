@@ -25,15 +25,15 @@ const TAPE_ROW = {
   // trade_time_ct: history.tape_row's time_et.ct_clock of TRADE_TIME_MILLIS
   TRADE_TIME_MILLIS: 1789166557500,
   trade_time_ct: "17:42:37.500 CT",
-  symbol: "SPY   260918C00600000",
+  key: "SPY   260918C00600000",
   expiry: "2026-09-18",
   expiry_text: "09/18/2026", // history.tape_row's time_et.expiry_text of expiry
   putCall: "CALL",
   strikePrice: 600,
-  BID_PRICE: 1.17,
-  BID_SIZE: 187,
-  ASK_PRICE: 1.19,
-  ASK_SIZE: 180,
+  bid_in_force: 1.17,
+  bid_size_in_force: 187,
+  ask_in_force: 1.19,
+  ask_size_in_force: 180,
   LAST_PRICE: 1.18,
   LAST_SIZE: 1,
   premium: 118.0,
@@ -46,13 +46,13 @@ const TAPE_ROW = {
   premium_text: "$118",
   TOTAL_VOLUME_text: "70,984",
   VOLATILITY_text: "7.16",
-  BID_SIZE_text: "187",
-  ASK_SIZE_text: "180",
+  bid_size_in_force_text: "187",
+  ask_size_in_force_text: "180",
   LAST_SIZE_text: "1",
   openInterest_text: "901",
   strikePrice_text: "600",
-  BID_PRICE_text: "1.17",
-  ASK_PRICE_text: "1.19",
+  bid_in_force_text: "1.17",
+  ask_in_force_text: "1.19",
   LAST_PRICE_text: "1.18",
   DELTA_text: "0.357",
   // where it landed, and that place in the "vs Market" column's words (history.LANDED_TEXT)
@@ -111,7 +111,7 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
     await intercept(page, {
       ticker: "SPY",
       available: true,
-      symbols: [TAPE_ROW.symbol],
+      symbols: [TAPE_ROW.key],
       rows: [TAPE_ROW],
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -136,7 +136,7 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
     const row = of.locator("tbody tr").first();
     // Schwab's trade time (1789166557500 ms = 2026-09-11 17:42:37 Central), not a receive time
     await expect(row.locator("td").nth(0)).toHaveText("17:42:37.500 CT");
-    await expect(row.locator("td").nth(1)).toHaveText(TAPE_ROW.symbol); // exact vendor symbol, verbatim
+    await expect(row.locator("td").nth(1)).toHaveText(TAPE_ROW.key); // exact vendor symbol, verbatim
     await expect(row.locator("td").nth(2)).toHaveText(TAPE_ROW.expiry_text); // served, with its year
     await expect(row.locator("td").nth(3)).toHaveText("CALL");
     await expect(row.locator("td").nth(4)).toHaveText("600");
@@ -179,7 +179,7 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
     await intercept(page, {
       ticker: "SPY",
       available: true,
-      symbols: [TAPE_ROW.symbol],
+      symbols: [TAPE_ROW.key],
       rows: [atAsk, atBid],
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -207,7 +207,7 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
       landed: where,
       landed_text: words,
     }));
-    await intercept(page, { ticker: "SPY", available: true, symbols: [TAPE_ROW.symbol], rows });
+    await intercept(page, { ticker: "SPY", available: true, symbols: [TAPE_ROW.key], rows });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#ofBody tbody tr .of-cls")).toHaveText(landed.map((l) => l[2]));
   });

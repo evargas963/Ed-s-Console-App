@@ -558,7 +558,9 @@ def stopped_price_answers() -> dict:
     _publish_close()
     msg = SPY_PRINT_A_STRIKE_AWAY
     lmp.record_feed_heartbeat(
-        daemon_status(msg["ts_recv"], schwab_socket_open=True, held={"LEVELONE_EQUITIES": ["SPY"]})
+        daemon_status(
+            msg["ts_recv"], schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": ["SPY"]}
+        )
     )
     lmp.record_from_level_one_equity("SPY", msg["content"], received_ts=msg["ts_recv"])
     mark_feed_down()

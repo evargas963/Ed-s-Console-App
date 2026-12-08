@@ -56,7 +56,9 @@ def _price(spot):
     The price row is None with no price.
     """
     lmp.record_feed_heartbeat(
-        daemon_status(_AT.timestamp(), schwab_socket_open=True, held={"LEVELONE_EQUITIES": [TK]})
+        daemon_status(
+            _AT.timestamp(), schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [TK]}
+        )
     )
     lmp._by_ticker.pop(TK, None)
     if spot is not None:
@@ -227,7 +229,7 @@ def test_expired_columns_are_drawn_labelled_and_never_counted():
         ("2026-11-20", False, False),
     ]
     only = _heat(later, expiry="2026-10-14")  # the expired column alone
-    assert only["view"]["coverage"]["cells"] == 0
+    assert only["view"]["coverage"]["streamable"] == 0
     assert (only["view"]["coverage"]["state"], only["view"]["coverage"]["label"]) == (
         push_surface.COVERAGE_EXPIRED,
         "EXPIRED",

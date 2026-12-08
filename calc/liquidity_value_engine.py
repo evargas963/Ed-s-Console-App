@@ -459,7 +459,7 @@ def _zone(cluster: Cluster, zone_type: ZoneType, notes: str) -> Zone:
         zone_type=zone_type,
         zone_low=lo,
         zone_high=hi,
-        source_levels=[{"id": t, "value": p} for p, t in source_pairs],
+        source_levels=[{"id": t, "source_price": p} for p, t in source_pairs],
         confluence_score=len(tags),
         interpretation_notes=notes,
     )

@@ -95,7 +95,7 @@ def _beat(ts: float, *, socket_open: bool = True, options: list[str] | None = No
         daemon_status(
             ts,
             schwab_socket_open=socket_open,
-            held={
+            held_symbols={
                 "LEVELONE_EQUITIES": [TK],
                 "LEVELONE_OPTIONS": [SYM] if options is None else options,
             },
@@ -126,7 +126,7 @@ def _stamped_in_force(at: float) -> float:
     """Return the time stamped on the daemon's status in force at `at`, said to be one."""
     status = lmp.daemon_status(at)
     assert status is not None, f"no status in force at {at}"
-    return status["ts"]
+    return status["status_ts"]
 
 
 def _leg_states(body: push_surface.SurfacePanel | level_store.GammaSurface) -> list[str]:
@@ -344,7 +344,7 @@ def _all_held(now: float, *tickers: str) -> None:
         daemon_status(
             now,
             schwab_socket_open=True,
-            held={
+            held_symbols={
                 "LEVELONE_EQUITIES": list(tickers),
                 "NYSE_BOOK": list(tickers),
                 "LEVELONE_OPTIONS": [SYM],
@@ -561,7 +561,7 @@ def test_a_change_to_one_tickers_held_contracts_restamps_that_surface_alone():
 
     def beat(options: list[str]) -> None:
         lmp.record_feed_heartbeat(
-            daemon_status(at, schwab_socket_open=True, held={"LEVELONE_OPTIONS": options})
+            daemon_status(at, schwab_socket_open=True, held_symbols={"LEVELONE_OPTIONS": options})
         )
         server.restamp_open_surfaces(at)
 
@@ -596,7 +596,7 @@ def test_a_cell_says_one_stream_state_whichever_job_stamped_it_last():
     at = CRWD.now.timestamp()
     crwd = [c["symbol"] for c in CRWD.chain]
     lmp.record_feed_heartbeat(
-        daemon_status(at, schwab_socket_open=False, held={"LEVELONE_OPTIONS": crwd})
+        daemon_status(at, schwab_socket_open=False, held_symbols={"LEVELONE_OPTIONS": crwd})
     )
 
     def states() -> dict[str, str]:

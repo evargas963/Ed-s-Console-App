@@ -87,7 +87,7 @@ def test_a_last_price_of_zero_is_a_price_every_zone_is_above():
     """
     at = FRIDAY.timestamp()
     lmp.record_feed_heartbeat(
-        daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [TK]})
+        daemon_status(at, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [TK]})
     )
     lmp.record_from_level_one_equity(TK, {"LAST_PRICE": 0}, received_ts=at)
     body = push_liquidity.liquidity_snapshot(TK, FRIDAY)

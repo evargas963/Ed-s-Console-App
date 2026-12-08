@@ -48,6 +48,13 @@
    ],
    "strikePrice": 768.0,
    "strikePrice_text": "768",
+   "strike_volume": [
+    {
+     "call": 390153.0,
+     "put": 32223.0,
+     "total": 422376.0
+    }
+   ],
    "text": {
     "dex": [
      "-$455.11M"
@@ -58,19 +65,12 @@
     "oi": [
      "7,291"
     ],
-    "volume": [
+    "strike_volume": [
      "422,376"
     ]
    },
    "vanna": [
     null
-   ],
-   "volume": [
-    {
-     "call": 390153.0,
-     "put": 32223.0,
-     "total": 422376.0
-    }
    ]
   },
   {
@@ -120,6 +120,13 @@
    ],
    "strikePrice": 769.0,
    "strikePrice_text": "769",
+   "strike_volume": [
+    {
+     "call": 260993.0,
+     "put": 27670.0,
+     "total": 288663.0
+    }
+   ],
    "text": {
     "dex": [
      "-$381.20M"
@@ -130,19 +137,12 @@
     "oi": [
      "7,291"
     ],
-    "volume": [
+    "strike_volume": [
      "288,663"
     ]
    },
    "vanna": [
     null
-   ],
-   "volume": [
-    {
-     "call": 260993.0,
-     "put": 27670.0,
-     "total": 288663.0
-    }
    ]
   },
   {
@@ -192,6 +192,13 @@
    ],
    "strikePrice": 770.0,
    "strikePrice_text": "770",
+   "strike_volume": [
+    {
+     "call": 276212.0,
+     "put": 15229.0,
+     "total": 291441.0
+    }
+   ],
    "text": {
     "dex": [
      "-$602.48M"
@@ -202,19 +209,12 @@
     "oi": [
      "14,748"
     ],
-    "volume": [
+    "strike_volume": [
      "291,441"
     ]
    },
    "vanna": [
     null
-   ],
-   "volume": [
-    {
-     "call": 276212.0,
-     "put": 15229.0,
-     "total": 291441.0
-    }
    ]
   },
   {
@@ -264,6 +264,13 @@
    ],
    "strikePrice": 771.0,
    "strikePrice_text": "771",
+   "strike_volume": [
+    {
+     "call": 223721.0,
+     "put": 7105.0,
+     "total": 230826.0
+    }
+   ],
    "text": {
     "dex": [
      "-$419.48M"
@@ -274,19 +281,12 @@
     "oi": [
      "12,531"
     ],
-    "volume": [
+    "strike_volume": [
      "230,826"
     ]
    },
    "vanna": [
     null
-   ],
-   "volume": [
-    {
-     "call": 223721.0,
-     "put": 7105.0,
-     "total": 230826.0
-    }
    ]
   },
   {
@@ -336,6 +336,13 @@
    ],
    "strikePrice": 772.0,
    "strikePrice_text": "772",
+   "strike_volume": [
+    {
+     "call": 147462.0,
+     "put": 9270.0,
+     "total": 156732.0
+    }
+   ],
    "text": {
     "dex": [
      "-$630.07M"
@@ -346,19 +353,12 @@
     "oi": [
      "12,716"
     ],
-    "volume": [
+    "strike_volume": [
      "156,732"
     ]
    },
    "vanna": [
     null
-   ],
-   "volume": [
-    {
-     "call": 147462.0,
-     "put": 9270.0,
-     "total": 156732.0
-    }
    ]
   },
   {
@@ -408,6 +408,13 @@
    ],
    "strikePrice": 773.0,
    "strikePrice_text": "773",
+   "strike_volume": [
+    {
+     "call": 89971.0,
+     "put": 5242.0,
+     "total": 95213.0
+    }
+   ],
    "text": {
     "dex": [
      "-$387.31M"
@@ -418,19 +425,12 @@
     "oi": [
      "10,648"
     ],
-    "volume": [
+    "strike_volume": [
      "95,213"
     ]
    },
    "vanna": [
     null
-   ],
-   "volume": [
-    {
-     "call": 89971.0,
-     "put": 5242.0,
-     "total": 95213.0
-    }
    ]
   },
   {
@@ -480,6 +480,13 @@
    ],
    "strikePrice": 774.0,
    "strikePrice_text": "774",
+   "strike_volume": [
+    {
+     "call": 96206.0,
+     "put": 3640.0,
+     "total": 99846.0
+    }
+   ],
    "text": {
     "dex": [
      "-$281.82M"
@@ -490,19 +497,12 @@
     "oi": [
      "10,140"
     ],
-    "volume": [
+    "strike_volume": [
      "99,846"
     ]
    },
    "vanna": [
     null
-   ],
-   "volume": [
-    {
-     "call": 96206.0,
-     "put": 3640.0,
-     "total": 99846.0
-    }
    ]
   },
   {
@@ -552,6 +552,13 @@
    ],
    "strikePrice": 775.0,
    "strikePrice_text": "775",
+   "strike_volume": [
+    {
+     "call": 50795.0,
+     "put": 3636.0,
+     "total": 54431.0
+    }
+   ],
    "text": {
     "dex": [
      "-$215.56M"
@@ -562,19 +569,12 @@
     "oi": [
      "13,047"
     ],
-    "volume": [
+    "strike_volume": [
      "54,431"
     ]
    },
    "vanna": [
     null
-   ],
-   "volume": [
-    {
-     "call": 50795.0,
-     "put": 3636.0,
-     "total": 54431.0
-    }
    ]
   },
   {
@@ -624,6 +624,13 @@
    ],
    "strikePrice": 776.0,
    "strikePrice_text": "776",
+   "strike_volume": [
+    {
+     "call": 34217.0,
+     "put": 1323.0,
+     "total": 35540.0
+    }
+   ],
    "text": {
     "dex": [
      "-$80.66M"
@@ -634,19 +641,12 @@
     "oi": [
      "18,268"
     ],
-    "volume": [
+    "strike_volume": [
      "35,540"
     ]
    },
    "vanna": [
     null
-   ],
-   "volume": [
-    {
-     "call": 34217.0,
-     "put": 1323.0,
-     "total": 35540.0
-    }
    ]
   },
   {
@@ -696,6 +696,13 @@
    ],
    "strikePrice": 777.0,
    "strikePrice_text": "777",
+   "strike_volume": [
+    {
+     "call": 20099.0,
+     "put": 568.0,
+     "total": 20667.0
+    }
+   ],
    "text": {
     "dex": [
      "-$58.09M"
@@ -706,19 +713,12 @@
     "oi": [
      "5,714"
     ],
-    "volume": [
+    "strike_volume": [
      "20,667"
     ]
    },
    "vanna": [
     null
-   ],
-   "volume": [
-    {
-     "call": 20099.0,
-     "put": 568.0,
-     "total": 20667.0
-    }
    ]
   },
   {
@@ -768,6 +768,13 @@
    ],
    "strikePrice": 778.0,
    "strikePrice_text": "778",
+   "strike_volume": [
+    {
+     "call": 16611.0,
+     "put": 390.0,
+     "total": 17001.0
+    }
+   ],
    "text": {
     "dex": [
      "-$79.30M"
@@ -778,19 +785,12 @@
     "oi": [
      "7,113"
     ],
-    "volume": [
+    "strike_volume": [
      "17,001"
     ]
    },
    "vanna": [
     null
-   ],
-   "volume": [
-    {
-     "call": 16611.0,
-     "put": 390.0,
-     "total": 17001.0
-    }
    ]
   }
  ],
@@ -836,13 +836,13 @@
   "centre": 773.0,
   "centre_text": "773",
   "coverage": {
-   "cells": 0,
    "label": "EXPIRED",
-   "live": 0,
    "partial": 0,
    "pending": 0,
    "stale": 0,
    "state": "expired",
+   "streamable": 0,
+   "streaming": 0,
    "tooltip": "every column on screen has expired: none streams",
    "unavailable": 0
   },
@@ -850,7 +850,7 @@
    "dex": 630074459.6675255,
    "gex": 39931287.640042946,
    "oi": 18268.0,
-   "volume": 422376.0
+   "strike_volume": 422376.0
   },
   "missing_expiry": null,
   "note": null,

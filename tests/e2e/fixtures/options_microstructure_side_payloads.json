@@ -71,7 +71,41 @@
       "max_volume": null
     },
     "expiry": "2026-10-23",
-    "flow": {
+    "microprice": 2.021684210526316,
+    "microprice_text": "2.02",
+    "provenance": {
+      "BOOK_TIME": null,
+      "QUOTE_TIME_MILLIS": 1792762338021.0,
+      "book_source": "unavailable",
+      "n_ask_levels": 0,
+      "n_bid_levels": 0,
+      "server_received_ts": 1792762339.431057
+    },
+    "putCall": "CALL",
+    "putCall_text": "Call",
+    "quote_time_ct": "Fri 10/23 08:32 AM CT",
+    "quote_when_age_text": "Fri 10/23 08:32 AM CT \u00b7 1s",
+    "spread_pts": 0.009999999999999787,
+    "spread_pts_text": "0.01",
+    "streaming_plane": {
+      "feed_health": {
+        "book_feed": {
+          "state": "NOT LIVE",
+          "text": "NOT LIVE"
+        },
+        "l1": {
+          "state": "LIVE",
+          "text": "LIVE"
+        },
+        "replay": "not connected"
+      },
+      "subscription_active": true,
+      "subscription_state": "SUBSCRIBED",
+      "subscription_text": "ACTIVE"
+    },
+    "strikePrice": 761.0,
+    "strikePrice_text": "761",
+    "tape_flow": {
       "classification": {
         "cum_delta_proxy": "PROXY",
         "cum_delta_slope": "PROXY",
@@ -103,40 +137,6 @@
       "top_book_pressure": -0.6631578947368421,
       "top_book_pressure_text": "-0.663"
     },
-    "microprice": 2.021684210526316,
-    "microprice_text": "2.02",
-    "provenance": {
-      "BOOK_TIME": null,
-      "QUOTE_TIME_MILLIS": 1792762338021.0,
-      "book_source": "unavailable",
-      "n_ask_levels": 0,
-      "n_bid_levels": 0,
-      "server_received_ts": 1792762339.431057
-    },
-    "putCall": "CALL",
-    "putCall_text": "Call",
-    "quote_time_ct": "Fri 10/23 08:32 AM CT",
-    "quote_when_age_text": "Fri 10/23 08:32 AM CT \u00b7 1s",
-    "spread_pts": 0.009999999999999787,
-    "spread_pts_text": "0.01",
-    "streaming_plane": {
-      "feed_health": {
-        "book": {
-          "state": "NOT LIVE",
-          "text": "NOT LIVE"
-        },
-        "l1": {
-          "state": "LIVE",
-          "text": "LIVE"
-        },
-        "replay": "not connected"
-      },
-      "subscription_active": true,
-      "subscription_state": "SUBSCRIBED",
-      "subscription_text": "ACTIVE"
-    },
-    "strikePrice": 761.0,
-    "strikePrice_text": "761",
     "top_feed_label": "LIVE",
     "top_of_book": {
       "ASK_PRICE": 2.03,
@@ -222,7 +222,41 @@
       "max_volume": null
     },
     "expiry": "2026-10-23",
-    "flow": {
+    "microprice": 3.048,
+    "microprice_text": "3.05",
+    "provenance": {
+      "BOOK_TIME": null,
+      "QUOTE_TIME_MILLIS": 1792762338025.0,
+      "book_source": "unavailable",
+      "n_ask_levels": 0,
+      "n_bid_levels": 0,
+      "server_received_ts": 1792762339.4350789
+    },
+    "putCall": "PUT",
+    "putCall_text": "Put",
+    "quote_time_ct": "Fri 10/23 08:32 AM CT",
+    "quote_when_age_text": "Fri 10/23 08:32 AM CT \u00b7 1s",
+    "spread_pts": 0.020000000000000018,
+    "spread_pts_text": "0.02",
+    "streaming_plane": {
+      "feed_health": {
+        "book_feed": {
+          "state": "NOT LIVE",
+          "text": "NOT LIVE"
+        },
+        "l1": {
+          "state": "LIVE",
+          "text": "LIVE"
+        },
+        "replay": "not connected"
+      },
+      "subscription_active": true,
+      "subscription_state": "SUBSCRIBED",
+      "subscription_text": "ACTIVE"
+    },
+    "strikePrice": 762.0,
+    "strikePrice_text": "762",
+    "tape_flow": {
       "classification": {
         "cum_delta_proxy": "PROXY",
         "cum_delta_slope": "PROXY",
@@ -254,40 +288,6 @@
       "top_book_pressure": -0.2,
       "top_book_pressure_text": "-0.200"
     },
-    "microprice": 3.048,
-    "microprice_text": "3.05",
-    "provenance": {
-      "BOOK_TIME": null,
-      "QUOTE_TIME_MILLIS": 1792762338025.0,
-      "book_source": "unavailable",
-      "n_ask_levels": 0,
-      "n_bid_levels": 0,
-      "server_received_ts": 1792762339.4350789
-    },
-    "putCall": "PUT",
-    "putCall_text": "Put",
-    "quote_time_ct": "Fri 10/23 08:32 AM CT",
-    "quote_when_age_text": "Fri 10/23 08:32 AM CT \u00b7 1s",
-    "spread_pts": 0.020000000000000018,
-    "spread_pts_text": "0.02",
-    "streaming_plane": {
-      "feed_health": {
-        "book": {
-          "state": "NOT LIVE",
-          "text": "NOT LIVE"
-        },
-        "l1": {
-          "state": "LIVE",
-          "text": "LIVE"
-        },
-        "replay": "not connected"
-      },
-      "subscription_active": true,
-      "subscription_state": "SUBSCRIBED",
-      "subscription_text": "ACTIVE"
-    },
-    "strikePrice": 762.0,
-    "strikePrice_text": "762",
     "top_feed_label": "LIVE",
     "top_of_book": {
       "ASK_PRICE": 3.06,

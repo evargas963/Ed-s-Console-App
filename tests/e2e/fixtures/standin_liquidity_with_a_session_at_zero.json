@@ -19,45 +19,45 @@
       "source_levels": [
         {
           "id": "ORB_HIGH",
-          "value": 0.0,
+          "source_price": 0.0,
           "label": "Opening range (15 min) high",
-          "value_text": "0.00"
+          "source_price_text": "0.00"
         },
         {
           "id": "ORB_MID",
-          "value": 0.0,
+          "source_price": 0.0,
           "label": "Opening range (15 min) midpoint",
-          "value_text": "0.00"
+          "source_price_text": "0.00"
         },
         {
           "id": "ORB_LOW",
-          "value": 0.0,
+          "source_price": 0.0,
           "label": "Opening range (15 min) low",
-          "value_text": "0.00"
+          "source_price_text": "0.00"
         },
         {
           "id": "TODAY_VAH",
-          "value": 0.0,
+          "source_price": 0.0,
           "label": "Value area high (est. from 1-min bars)",
-          "value_text": "0.00"
+          "source_price_text": "0.00"
         },
         {
           "id": "TODAY_POC",
-          "value": 0.0,
+          "source_price": 0.0,
           "label": "Point of control (est. from 1-min bars)",
-          "value_text": "0.00"
+          "source_price_text": "0.00"
         },
         {
           "id": "TODAY_VAL",
-          "value": 0.0,
+          "source_price": 0.0,
           "label": "Value area low (est. from 1-min bars)",
-          "value_text": "0.00"
+          "source_price_text": "0.00"
         },
         {
           "id": "OVERNIGHT_LOW",
-          "value": 0.0,
+          "source_price": 0.0,
           "label": "Extended-hours low",
-          "value_text": "0.00"
+          "source_price_text": "0.00"
         }
       ],
       "confluence_score": 7,
@@ -73,9 +73,9 @@
       "source_levels": [
         {
           "id": "VWAP",
-          "value": 2.9153649326952222,
+          "source_price": 2.9153649326952222,
           "label": "VWAP",
-          "value_text": "2.92"
+          "source_price_text": "2.92"
         }
       ],
       "confluence_score": 1,
@@ -91,9 +91,9 @@
       "source_levels": [
         {
           "id": "PDL",
-          "value": 758.7901,
+          "source_price": 758.7901,
           "label": "Prior day low",
-          "value_text": "758.79"
+          "source_price_text": "758.79"
         }
       ],
       "confluence_score": 1,
@@ -109,9 +109,9 @@
       "source_levels": [
         {
           "id": "PD_VAL",
-          "value": 761.19,
+          "source_price": 761.19,
           "label": "Prior day VAL (est. from 1-min bars)",
-          "value_text": "761.19"
+          "source_price_text": "761.19"
         }
       ],
       "confluence_score": 1,
@@ -127,33 +127,33 @@
       "source_levels": [
         {
           "id": "PDC",
-          "value": 763.99,
+          "source_price": 763.99,
           "label": "Prior day close",
-          "value_text": "763.99"
+          "source_price_text": "763.99"
         },
         {
           "id": "PD_POC",
-          "value": 764.35,
+          "source_price": 764.35,
           "label": "Prior day POC (est. from 1-min bars)",
-          "value_text": "764.35"
+          "source_price_text": "764.35"
         },
         {
           "id": "OVERNIGHT_HIGH",
-          "value": 764.98,
+          "source_price": 764.98,
           "label": "Extended-hours high",
-          "value_text": "764.98"
+          "source_price_text": "764.98"
         },
         {
           "id": "PD_VAH",
-          "value": 765.34,
+          "source_price": 765.34,
           "label": "Prior day VAH (est. from 1-min bars)",
-          "value_text": "765.34"
+          "source_price_text": "765.34"
         },
         {
           "id": "PDH",
-          "value": 765.65,
+          "source_price": 765.65,
           "label": "Prior day high",
-          "value_text": "765.65"
+          "source_price_text": "765.65"
         }
       ],
       "confluence_score": 5,

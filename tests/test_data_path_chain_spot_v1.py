@@ -62,7 +62,7 @@ def test_the_chain_carries_its_spot_from_the_daemon_to_the_levels_and_the_captur
     try:
         lmp.record_from_level_one_equity(TK, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
         lmp.record_feed_heartbeat(
-            daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [TK]})
+            daemon_status(at, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [TK]})
         )
         sweep = cs.ChainSweep(
             tmp_path / "ed_console.db",

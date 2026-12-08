@@ -67,7 +67,7 @@ _HEADLINES = json.loads(
 )["messages"][:5]
 #: what the page's header and rail read of the daemon's status
 _HEADER_READS = (
-    "ts",
+    "status_ts",
     "clock_ct",
     "day_ct",
     "market_session",
@@ -91,7 +91,7 @@ def _rows_after(messages: list[dict], socket_open: bool = True) -> list[dict]:
             daemon_status(
                 at,
                 schwab_socket_open=socket_open,
-                held={"LEVELONE_EQUITIES": list(MARKET_CONTEXT)},
+                held_symbols={"LEVELONE_EQUITIES": list(MARKET_CONTEXT)},
             )
         )
         for m in messages:
@@ -122,7 +122,10 @@ def _recording(folder: Path) -> WriterStatus:
                 ),
             )
         async with asyncio.timeout(10):
-            while writer.status()["rows_written"] < len(_HEADLINES) or writer.status()["held"]:
+            while (
+                writer.status()["rows_written"] < len(_HEADLINES)
+                or writer.status()["messages_held"]
+            ):
                 await asyncio.sleep(0.02)
         status = writer.status()
         stop.set()

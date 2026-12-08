@@ -216,9 +216,9 @@
       "label": "Gamma Call",
       "price": null,
       "same_day_note": null,
-      "carried": null,
+      "whole_book_price": null,
       "price_text": null,
-      "carried_text": null,
+      "whole_book_price_text": null,
       "staleness": {
         "as_of_time_ct": null
       }
@@ -228,9 +228,9 @@
       "label": "Gamma Put",
       "price": null,
       "same_day_note": null,
-      "carried": null,
+      "whole_book_price": null,
       "price_text": null,
-      "carried_text": null,
+      "whole_book_price_text": null,
       "staleness": {
         "as_of_time_ct": null
       }
@@ -240,9 +240,9 @@
       "label": "Gamma Flip",
       "price": null,
       "same_day_note": null,
-      "carried": null,
+      "whole_book_price": null,
       "price_text": null,
-      "carried_text": null,
+      "whole_book_price_text": null,
       "staleness": {
         "as_of_time_ct": null
       }
@@ -252,9 +252,9 @@
       "label": "Gamma Total",
       "price": null,
       "same_day_note": null,
-      "carried": null,
+      "whole_book_price": null,
       "price_text": null,
-      "carried_text": null,
+      "whole_book_price_text": null,
       "staleness": {
         "as_of_time_ct": null
       }
@@ -264,9 +264,9 @@
       "label": "GSF",
       "price": null,
       "same_day_note": null,
-      "carried": null,
+      "whole_book_price": null,
       "price_text": null,
-      "carried_text": null,
+      "whole_book_price_text": null,
       "staleness": {
         "as_of_time_ct": null
       }
@@ -276,9 +276,9 @@
       "label": "GRC",
       "price": null,
       "same_day_note": null,
-      "carried": null,
+      "whole_book_price": null,
       "price_text": null,
-      "carried_text": null,
+      "whole_book_price_text": null,
       "staleness": {
         "as_of_time_ct": null
       }
@@ -288,9 +288,9 @@
       "label": "Gamma Net Negative",
       "price": null,
       "same_day_note": null,
-      "carried": null,
+      "whole_book_price": null,
       "price_text": null,
-      "carried_text": null,
+      "whole_book_price_text": null,
       "staleness": {
         "as_of_time_ct": null
       }
@@ -300,9 +300,9 @@
       "label": "Gamma Net Positive",
       "price": null,
       "same_day_note": null,
-      "carried": null,
+      "whole_book_price": null,
       "price_text": null,
-      "carried_text": null,
+      "whole_book_price_text": null,
       "staleness": {
         "as_of_time_ct": null
       }
@@ -312,9 +312,9 @@
       "label": "Delta Total",
       "price": null,
       "same_day_note": null,
-      "carried": null,
+      "whole_book_price": null,
       "price_text": null,
-      "carried_text": null,
+      "whole_book_price_text": null,
       "staleness": {
         "as_of_time_ct": null
       }
@@ -324,9 +324,9 @@
       "label": "Delta Call",
       "price": null,
       "same_day_note": null,
-      "carried": null,
+      "whole_book_price": null,
       "price_text": null,
-      "carried_text": null,
+      "whole_book_price_text": null,
       "staleness": {
         "as_of_time_ct": null
       }
@@ -336,9 +336,9 @@
       "label": "Delta Put",
       "price": null,
       "same_day_note": null,
-      "carried": null,
+      "whole_book_price": null,
       "price_text": null,
-      "carried_text": null,
+      "whole_book_price_text": null,
       "staleness": {
         "as_of_time_ct": null
       }
@@ -348,9 +348,9 @@
       "label": "Charm Call",
       "price": null,
       "same_day_note": null,
-      "carried": null,
+      "whole_book_price": null,
       "price_text": null,
-      "carried_text": null,
+      "whole_book_price_text": null,
       "staleness": {
         "as_of_time_ct": null
       }
@@ -360,9 +360,9 @@
       "label": "Charm Put",
       "price": null,
       "same_day_note": null,
-      "carried": null,
+      "whole_book_price": null,
       "price_text": null,
-      "carried_text": null,
+      "whole_book_price_text": null,
       "staleness": {
         "as_of_time_ct": null
       }

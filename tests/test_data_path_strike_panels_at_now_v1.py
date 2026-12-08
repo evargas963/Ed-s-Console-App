@@ -42,7 +42,7 @@ def test_every_per_strike_panel_answers_at_the_time_asked_around_the_price():
     try:
         lmp.record_from_level_one_equity(tk, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
         lmp.record_feed_heartbeat(
-            daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
+            daemon_status(at, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [tk]})
         )
         publish_capture(tk, CRWD.chain, at, CRWD.spot, CRWD.now.date().isoformat(), CRWD.now)
         last = _QUOTE["content"]["LAST_PRICE"]

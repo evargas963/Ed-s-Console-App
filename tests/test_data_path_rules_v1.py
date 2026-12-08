@@ -385,7 +385,7 @@ def _served_at(now: float, feed_live: bool) -> dict:
             daemon_status(
                 now,
                 schwab_socket_open=True,
-                held={
+                held_symbols={
                     "LEVELONE_EQUITIES": ["SPY"],
                     "NYSE_BOOK": ["SPY"],
                     "LEVELONE_OPTIONS": [_CONTRACT],
@@ -1112,7 +1112,9 @@ def test_d5_the_levels_spot_is_judged_at_the_time_they_are_served_for():
     for live in (True, False):
         if live:
             lmp.record_feed_heartbeat(
-                daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": ["SPY"]})
+                daemon_status(
+                    at, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": ["SPY"]}
+                )
             )
         lmp.record_from_level_one_equity(
             "SPY", {"LAST_PRICE": 767.39, "TRADE_TIME_MILLIS": int(at * 1000)}, received_ts=at

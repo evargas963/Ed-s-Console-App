@@ -45,7 +45,7 @@ def _daemon_holds(*services: str, now: float | None = None) -> None:
         daemon_status(
             time_et.now() if now is None else now,
             schwab_socket_open=True,
-            held={svc: [CONTRACT] for svc in services},
+            held_symbols={svc: [CONTRACT] for svc in services},
         )
     )
 
@@ -100,7 +100,9 @@ def test_the_flow_panel_says_whether_the_daemon_streams_the_contract():
 
     def holds(*services: str) -> None:
         lmp.record_feed_heartbeat(
-            daemon_status(at, schwab_socket_open=True, held={svc: [contract] for svc in services})
+            daemon_status(
+                at, schwab_socket_open=True, held_symbols={svc: [contract] for svc in services}
+            )
         )
 
     def served() -> push_contract.ContractPanel:
@@ -127,7 +129,7 @@ def test_the_flow_panel_says_whether_the_daemon_streams_the_contract():
         with level_store._lock:
             level_store._levels.pop("SPY", None)
     assert held["subscription_state"] == "SUBSCRIBED"
-    assert (held["feed_health"]["l1"]["state"], held["feed_health"]["book"]["state"]) == (
+    assert (held["feed_health"]["l1"]["state"], held["feed_health"]["book_feed"]["state"]) == (
         "LIVE",
         "LIVE",
     )

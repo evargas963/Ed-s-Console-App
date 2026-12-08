@@ -107,7 +107,41 @@
     "max_volume": 289.0
   },
   "expiry": null,
-  "flow": {
+  "microprice": 0.6039130434782608,
+  "microprice_text": "0.60",
+  "provenance": {
+    "BOOK_TIME": 1788202221430.0,
+    "QUOTE_TIME_MILLIS": 1788202221274.0,
+    "book_source": "OPTIONS_BOOK",
+    "n_ask_levels": 3,
+    "n_bid_levels": 2,
+    "server_received_ts": 1788202221.7171052
+  },
+  "putCall": null,
+  "putCall_text": null,
+  "quote_time_ct": "Mon 08/31 01:50 PM CT",
+  "quote_when_age_text": "Mon 08/31 01:50 PM CT \u00b7 0s",
+  "spread_pts": 0.030000000000000027,
+  "spread_pts_text": "0.03",
+  "streaming_plane": {
+    "feed_health": {
+      "book_feed": {
+        "state": "NOT LIVE",
+        "text": "NOT LIVE"
+      },
+      "l1": {
+        "state": "NOT LIVE",
+        "text": "NOT LIVE"
+      },
+      "replay": "not connected"
+    },
+    "subscription_active": false,
+    "subscription_state": "SUBSCRIBED",
+    "subscription_text": "NOT LIVE"
+  },
+  "strikePrice": null,
+  "strikePrice_text": null,
+  "tape_flow": {
     "classification": {
       "cum_delta_proxy": "PROXY",
       "cum_delta_slope": "PROXY",
@@ -139,40 +173,6 @@
     "top_book_pressure": 0.5942028985507246,
     "top_book_pressure_text": "0.594"
   },
-  "microprice": 0.6039130434782608,
-  "microprice_text": "0.60",
-  "provenance": {
-    "BOOK_TIME": 1788202221430.0,
-    "QUOTE_TIME_MILLIS": 1788202221274.0,
-    "book_source": "OPTIONS_BOOK",
-    "n_ask_levels": 3,
-    "n_bid_levels": 2,
-    "server_received_ts": 1788202221.7171052
-  },
-  "putCall": null,
-  "putCall_text": null,
-  "quote_time_ct": "Mon 08/31 01:50 PM CT",
-  "quote_when_age_text": "Mon 08/31 01:50 PM CT \u00b7 0s",
-  "spread_pts": 0.030000000000000027,
-  "spread_pts_text": "0.03",
-  "streaming_plane": {
-    "feed_health": {
-      "book": {
-        "state": "NOT LIVE",
-        "text": "NOT LIVE"
-      },
-      "l1": {
-        "state": "NOT LIVE",
-        "text": "NOT LIVE"
-      },
-      "replay": "not connected"
-    },
-    "subscription_active": false,
-    "subscription_state": "SUBSCRIBED",
-    "subscription_text": "NOT LIVE"
-  },
-  "strikePrice": null,
-  "strikePrice_text": null,
   "top_feed_label": "NOT LIVE",
   "top_of_book": {
     "ASK_PRICE": 0.61,

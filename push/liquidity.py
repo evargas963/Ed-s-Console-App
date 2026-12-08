@@ -48,7 +48,7 @@ class ShownSourceLevel(SourceLevel):
     """A level a zone is clustered from, with its name and its price as the screen shows them."""
 
     label: str
-    value_text: str | None
+    source_price_text: str | None
 
 
 class ZoneRow(TypedDict):
@@ -307,7 +307,11 @@ def liquidity_snapshot(ticker: str, now: datetime) -> LiquidityPanel | NoLiquidi
             "zone_low_text": price_text(z.zone_low),
             "zone_high_text": price_text(z.zone_high),
             "source_levels": [
-                {**s, "label": ZONE_LEVEL_NAMES[s["id"]], "value_text": price_text(s["value"])}
+                {
+                    **s,
+                    "label": ZONE_LEVEL_NAMES[s["id"]],
+                    "source_price_text": price_text(s["source_price"]),
+                }
                 for s in z.source_levels
             ],
             "confluence_score": z.confluence_score,

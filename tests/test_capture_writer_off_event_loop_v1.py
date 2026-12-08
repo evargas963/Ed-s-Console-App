@@ -135,7 +135,7 @@ def test_a_slow_commit_does_not_stall_the_event_loop(tmp_path):
     def handed_over() -> bool:
         """Every message is with the writer, none committed: its commit waits on the lock."""
         now = writer.status()
-        return now["held"] == 40 and now["rows_written"] == 0
+        return now["messages_held"] == 40 and now["rows_written"] == 0
 
     async def go():
         stop = asyncio.Event()

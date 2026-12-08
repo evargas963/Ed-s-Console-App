@@ -295,7 +295,7 @@ class DaemonStatus(TypedDict):
     counts of what it failed to apply.
     """
 
-    ts: float
+    status_ts: float
     clock_ct: str
     day_ct: str
     market_session: str
@@ -306,7 +306,7 @@ class DaemonStatus(TypedDict):
     chain_round_sec: float | None
     chains_began: float | None
     chains_waiting: str | None
-    held: dict[str, list[str]]
+    held_symbols: dict[str, list[str]]
     health: dict[str, ServiceAge]
     writer: WriterStatus | None
     sign_in: SignInLine | None
@@ -352,9 +352,10 @@ def record_feed_heartbeat(msg: Beat) -> None:
     live.
     """
     held = {
-        svc: frozenset(ticker_storage_key(s) for s in syms) for svc, syms in msg["held"].items()
+        svc: frozenset(ticker_storage_key(s) for s in syms)
+        for svc, syms in msg["held_symbols"].items()
     }
-    beat = _Beat(float(msg["ts"]), msg, held)
+    beat = _Beat(float(msg["status_ts"]), msg, held)
     with _lock:
         _beats.append(beat)
         while len(_beats) > 1 and _beats[1].rx <= beat.rx - FEED_HEARTBEAT_MAX_AGE_SEC:

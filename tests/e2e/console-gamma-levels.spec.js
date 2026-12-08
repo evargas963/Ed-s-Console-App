@@ -117,7 +117,7 @@ test.describe("D — Gamma Levels view", () => {
     await expect(lv.locator("th", { hasText: "Source" })).toHaveCount(0);
     await expect(lv.locator(".lv-row").first()).toContainText(SERVED.zero_dte[0].label);
     await expect(lv.locator(".lv-row").first().locator(".lv-px").nth(0)).toContainText(
-      SERVED.zero_dte[0].carried_text,
+      SERVED.zero_dte[0].whole_book_price_text,
     );
     await expect(lv.locator(".lv-row", { hasText: "VWAP" }).locator(".lv-px").nth(0)).toContainText(
       VWAP.price_text,
@@ -177,7 +177,7 @@ test.describe("D — Gamma Levels view", () => {
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const row = page.locator("#levelsBody .zd-row", { hasText: CALL_WALL.label });
-    await expect(row.locator(".lv-px").nth(0)).toContainText(CALL_WALL.carried_text);
+    await expect(row.locator(".lv-px").nth(0)).toContainText(CALL_WALL.whole_book_price_text);
     await expect(row.locator(".lv-px").nth(1)).toContainText(CALL_WALL.price_text);
     await expect(row.locator(".lv-px").nth(1).locator(".lv-age")).toHaveText(
       CALL_WALL.staleness.as_of_time_ct,
@@ -222,9 +222,9 @@ test.describe("D — Gamma Levels view", () => {
     const unknown = SERVED.zero_dte.map((r) =>
       Object.assign({}, r, {
         price: null,
-        carried: null,
+        whole_book_price: null,
         price_text: null,
-        carried_text: null,
+        whole_book_price_text: null,
         same_day_note: null,
         staleness: { as_of_time_ct: null },
       }),

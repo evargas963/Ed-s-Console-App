@@ -733,7 +733,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
   test("GEX-by-strike displays each row's own session volume, not just signed GEX$ (RC-UI-2 finding #5a)", async ({
     page,
   }) => {
-    // each row's served volume (terrain_engine.StrikeRow's volume and its text) reaches the DOM
+    // each row's served volume (terrain_engine.StrikeRow's strike_volume and its text) reaches the DOM
     await page.goto("/", { waitUntil: "domcontentloaded" });
     // AMZN's real rows: 32,975 contracts traded at 270, 2,260 at 257.5
     const rowK = page.locator('.gbs-row[data-strike="' + K + '"]');
@@ -2310,7 +2310,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const cell = page.locator(CELL);
     await expect(cell).toHaveText(CELL_K.text.gex[0]); // E1, the front expiry, is column 0
-    for (const m of ["oi", "volume"]) {
+    for (const m of ["oi", "strike_volume"]) {
       await page.locator("#measureSel").selectOption(m);
       await expect(cell).toHaveText(CELL_K.text[m][0]);
       await expect(cell).toHaveAttribute("data-gex", String(CELL_K[m][0].total));

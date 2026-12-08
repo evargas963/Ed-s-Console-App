@@ -24,7 +24,7 @@
   }
   // the selected measure's value per column: GEX/DEX a value, OI/volume the server's total
   function _measureRow(row, measure) {
-    if (measure === "oi" || measure === "volume") {
+    if (measure === "oi" || measure === "strike_volume") {
       return row[measure].map(function (cp) {
         return cp ? cp.total : null;
       });
@@ -277,11 +277,11 @@
     gex: ["High<br>Call<br>GEX", "High<br>Put<br>GEX"],
     dex: ["High<br>Call<br>DEX", "High<br>Put<br>DEX"],
     oi: ["High<br>Open<br>Interest", "Low<br>Open<br>Interest"],
-    volume: ["High<br>Volume", "Low<br>Volume"],
+    strike_volume: ["High<br>Volume", "Low<br>Volume"],
   };
   function measureLegend(measure) {
     var legendPair = MEASURE_LEGEND[measure] || MEASURE_LEGEND.gex;
-    var unsignedCls = measure === "oi" || measure === "volume" ? " unsigned" : "";
+    var unsignedCls = measure === "oi" || measure === "strike_volume" ? " unsigned" : "";
     return (
       '<div class="heat-vlegend' +
       unsignedCls +

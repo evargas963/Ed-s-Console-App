@@ -819,7 +819,7 @@ class Daemon:
         socket_open = self.connection.socket_open(now)
         session = session_label(datetime.fromtimestamp(now, ET))
         return {
-            "ts": now,
+            "status_ts": now,
             "clock_ct": time_et.ct_time(now),
             "day_ct": time_et.ct_day(now),
             "market_session": session,
@@ -830,7 +830,7 @@ class Daemon:
             "chain_round_sec": self.chains.round_sec if self.chains is not None else None,
             "chains_began": self.chains.began if self.chains is not None else None,
             "chains_waiting": self.chains.waiting if self.chains is not None else None,
-            "held": {k: sorted(v) for k, v in self.connection.held.items()},
+            "held_symbols": {k: sorted(v) for k, v in self.connection.held.items()},
             "health": self.health.report(now),
             "writer": self.writer.status() if self.writer is not None else None,
             "sign_in": None if self.chains is None else _sign_in(self.chains.wait),

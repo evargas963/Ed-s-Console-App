@@ -45,7 +45,7 @@
   function zoneRow(z) {
     var tags = z.source_levels
       .map(function (l) {
-        return esc(l.label) + " " + l.value_text;
+        return esc(l.label) + " " + l.source_price_text;
       })
       .join(" · ");
     return (

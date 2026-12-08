@@ -37,7 +37,7 @@ class ContractFlow(BookMicrostructure):
     for the state of its top of book.
     """
 
-    flow: FlowBlock
+    tape_flow: FlowBlock
     top_outage: str | None
     top_feed_label: str
 
@@ -80,7 +80,7 @@ def options_live_payload(contract: str, now: float) -> ContractFlow:
     )
     return {
         **compute_book_microstructure(data, now_ts=now),
-        "flow": flow_block(OrderFlowEngine().compute(data, now=now)),
+        "tape_flow": flow_block(OrderFlowEngine().compute(data, now=now)),
         "top_outage": top_outage,
         "top_feed_label": top_label,
     }

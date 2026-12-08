@@ -41,8 +41,8 @@ class Coverage(TypedDict):
     label and its tooltip.
     """
 
-    cells: int
-    live: int
+    streamable: int
+    streaming: int
     partial: int
     stale: int
     pending: int
@@ -189,8 +189,8 @@ def _stream_coverage(cells: list[ShownCell], cols: list[int], expired_only: bool
         label = f"{live_pct}% STREAMING" if live_pct or not counts["live"] else "<1% STREAMING"
         title = f"{count_text(counts['live'])} of {count_text(cells_n)} cells streaming · {rest}"
     return {
-        "cells": cells_n,
-        "live": counts["live"],
+        "streamable": cells_n,
+        "streaming": counts["live"],
         "partial": counts["partial"],
         "stale": counts["stale"],
         "pending": counts["pending"],
@@ -203,9 +203,14 @@ def _stream_coverage(cells: list[ShownCell], cols: list[int], expired_only: bool
 
 #: the heatmap's measures: GEX and DEX are a value per cell, OI and volume {call, put, total};
 #: each None where not known
-HEAT_MEASURES = ("gex", "dex", "oi", "volume")
+HEAT_MEASURES = ("gex", "dex", "oi", "strike_volume")
 #: each heatmap measure's text: GEX and DEX in dollars, open interest and volume counts
-HEAT_TEXT = {"gex": dollars_text, "dex": dollars_text, "oi": count_text, "volume": count_text}
+HEAT_TEXT = {
+    "gex": dollars_text,
+    "dex": dollars_text,
+    "oi": count_text,
+    "strike_volume": count_text,
+}
 
 
 def _totals(legs: list[CallPutTotal | None]) -> list[float | None]:
@@ -251,13 +256,13 @@ def _surface_view(
     cell: GridCell
     for cell in surf["cells"][lo : hi + 1]:
         oi = [cell["oi"][j] for j in picked]
-        volume = [cell["volume"][j] for j in picked]
+        volume = [cell["strike_volume"][j] for j in picked]
         # each measure's value per column: GEX and DEX as held, open interest and volume in total
         values: dict[str, list[float | None]] = {
             "gex": [cell["gex"][j] for j in picked],
             "dex": [cell["dex"][j] for j in picked],
             "oi": _totals(oi),
-            "volume": _totals(volume),
+            "strike_volume": _totals(volume),
         }
         for m in HEAT_MEASURES:
             drawn[m] += values[m]
@@ -268,7 +273,7 @@ def _surface_view(
                 "dex": values["dex"],
                 "vanna": [cell["vanna"][j] for j in picked],
                 "oi": oi,
-                "volume": volume,
+                "strike_volume": volume,
                 "contracts": [cell["contracts"][j] for j in picked],
                 "stream": [cell["stream"][j] for j in picked],
                 "spot": cell["strikePrice"] == spot_strike,

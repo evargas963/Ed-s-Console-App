@@ -11,12 +11,12 @@ from time_et import ct_dated
 
 
 class NewsItem(TypedDict):
-    """One story as the line draws it: each part a text, the source None when Schwab sent none."""
+    """One story as the line draws it: each part a text, its source None when Schwab sent none."""
 
     time_ct: str
     symbols_text: str
     headline: str
-    source: str | None
+    news_source: str | None
 
 
 class NewsLine(TypedDict):
@@ -42,7 +42,7 @@ def news(now: float) -> NewsLine:
                 "time_ct": ct_dated(s.story_ts, now),
                 "symbols_text": " · ".join(display_symbol(k) for k in s.symbols),
                 "headline": s.headline,
-                "source": s.source,
+                "news_source": s.source,
             }
             for s in news_store.stories()
         ],

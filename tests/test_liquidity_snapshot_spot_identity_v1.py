@@ -80,7 +80,7 @@ def test_with_a_live_spot_the_zones_are_measured_from_schwabs_last_price():
     """
     last, at = friday_bars()[-1]["close"], FRIDAY.timestamp()
     lmp.record_feed_heartbeat(
-        daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [TK]})
+        daemon_status(at, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [TK]})
     )
     lmp.record_from_level_one_equity(TK, {"LAST_PRICE": last}, received_ts=at)
     body = push_liquidity.liquidity_snapshot(TK, FRIDAY)
@@ -104,7 +104,7 @@ def _at_price(price: float) -> LiquidityPanel:
     """Return the panel with `price` as the LAST_PRICE Schwab sent at 15:00 ET (INDUCED)."""
     at = FRIDAY.timestamp()
     lmp.record_feed_heartbeat(
-        daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [TK]})
+        daemon_status(at, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [TK]})
     )
     lmp.record_from_level_one_equity(TK, {"LAST_PRICE": price}, received_ts=at)
     body = push_liquidity.liquidity_snapshot(TK, FRIDAY)

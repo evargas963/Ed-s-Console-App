@@ -81,7 +81,9 @@ def test_a_contract_is_overlaid_once_per_new_value_never_once_per_build():
     ]
     _hold("TSLA", _TSLA_CONTRACTS, _AT.timestamp(), 330.0, streamed)
     held = {"LEVELONE_EQUITIES": ["TSLA"], "LEVELONE_OPTIONS": [c["symbol"] for c in LIVE]}
-    lmp.record_feed_heartbeat(daemon_status(_OPEN.timestamp(), schwab_socket_open=True, held=held))
+    lmp.record_feed_heartbeat(
+        daemon_status(_OPEN.timestamp(), schwab_socket_open=True, held_symbols=held)
+    )
     for c in LIVE:
         _stream(c, c["bid"] + 0.07)
     built: dict[str, push_chain.ChainPanel | push_chain.NoChain] = {}

@@ -123,15 +123,18 @@ class CarriedLevelRow(Placement):
 
 
 class SameDayRow(TypedDict):
-    """A level on the 0DTE basis (`price`) beside the whole book's of the same name (`carried`)."""
+    """A level on the 0DTE basis (`price`) beside the whole book's of the same name.
+
+    The whole book's is `whole_book_price`.
+    """
 
     id: str
     label: str
     price: float | None
     same_day_note: str | None
-    carried: float | None
+    whole_book_price: float | None
     price_text: str | None
-    carried_text: str | None
+    whole_book_price_text: str | None
     staleness: LevelStamp
 
 
@@ -411,9 +414,9 @@ def _same_day_rows(published: PublishedLevels | None) -> list[SameDayRow]:
                 "label": label,
                 "price": None,
                 "same_day_note": None,
-                "carried": None,
+                "whole_book_price": None,
                 "price_text": None,
-                "carried_text": None,
+                "whole_book_price_text": None,
                 "staleness": _stamp(None),
             }
             for gid, label in SAME_DAY_LEVELS
@@ -425,9 +428,9 @@ def _same_day_rows(published: PublishedLevels | None) -> list[SameDayRow]:
             "label": label,
             "price": snap.same_day[gid],
             "same_day_note": same_day_note(snap),
-            "carried": snap.level(gid),
+            "whole_book_price": snap.level(gid),
             "price_text": price_text(snap.same_day[gid]),
-            "carried_text": price_text(snap.level(gid)),
+            "whole_book_price_text": price_text(snap.level(gid)),
             "staleness": stamp.copy(),
         }
         for gid, label in SAME_DAY_LEVELS

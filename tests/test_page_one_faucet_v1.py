@@ -95,7 +95,7 @@ def _daemon(at: float, held_options=()):
         daemon_status(
             at,
             schwab_socket_open=True,
-            held={"LEVELONE_EQUITIES": [TK], "LEVELONE_OPTIONS": list(held_options)},
+            held_symbols={"LEVELONE_EQUITIES": [TK], "LEVELONE_OPTIONS": list(held_options)},
         )
     )
 
@@ -234,7 +234,7 @@ def test_oi_and_volume_cells_carry_the_served_total(held):
         legs = {ct["putCall"]: ct for ct in _CONTRACTS if ct["strikePrice"] == c["strikePrice"]}
         if set(legs) != {"CALL", "PUT"}:
             continue
-        oi, volume = c["oi"][col], c["volume"][col]
+        oi, volume = c["oi"][col], c["strike_volume"][col]
         assert oi is not None and volume is not None, c["strikePrice"]  # the expiry lists both legs
         # Schwab's values as sent: a reported 0 is a real zero
         assert oi["total"] == legs["CALL"]["openInterest"] + legs["PUT"]["openInterest"]
@@ -342,7 +342,9 @@ def test_the_spot_row_is_served(route):
     )
     lmp.record_from_level_one_equity("SPY", print_["content"], received_ts=print_["ts_recv"])
     lmp.record_feed_heartbeat(
-        daemon_status(_SPY_NOW, schwab_socket_open=True, held={"LEVELONE_EQUITIES": ["SPY"]})
+        daemon_status(
+            _SPY_NOW, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": ["SPY"]}
+        )
     )
     try:
         marked = route()
@@ -445,7 +447,9 @@ def _spx_chain(contracts):
     """Return the chain panel of 2026-10-16 after the levels are published from `contracts`."""
     at = datetime.fromtimestamp(_SPX["ts_utc"], ET)
     lmp.record_feed_heartbeat(
-        daemon_status(_SPX["ts_utc"], schwab_socket_open=True, held={"LEVELONE_EQUITIES": ["$SPX"]})
+        daemon_status(
+            _SPX["ts_utc"], schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": ["$SPX"]}
+        )
     )
     lmp.record_from_level_one_equity(
         "$SPX",

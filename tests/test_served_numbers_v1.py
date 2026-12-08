@@ -265,9 +265,9 @@ def test_every_price_the_levels_panels_draw_is_served_with_two_decimals():
             for r in lv["levels"]:
                 assert r["price_text"] == price(r["price"]), (name, tf, r["id"])
             for r in lv["zero_dte"]:
-                assert (r["price_text"], r["carried_text"]) == (
+                assert (r["price_text"], r["whole_book_price_text"]) == (
                     price(r["price"]),
-                    price(r["carried"]),
+                    price(r["whole_book_price"]),
                 )
             vp = lv["volume_profile"]
             # the profile's POC is the TODAY_POC level, drawn with its served label
@@ -288,7 +288,7 @@ def test_every_price_the_levels_panels_draw_is_served_with_two_decimals():
                 price(z["zone_high"]),
             )
             for s in z["source_levels"]:
-                assert s["value_text"] == price(s["value"])
+                assert s["source_price_text"] == price(s["source_price"])
 
 
 def test_every_option_level_and_ratio_of_the_terrain_is_served():
@@ -428,11 +428,11 @@ def test_a_share_is_a_whole_percent_and_a_lean_is_signed_with_two_decimals():
     book = json.loads((E2E / "option_book_spy.json").read_text(encoding="utf-8"))["auto"]
     for kind in ("calls_bar", "puts_bar", "volume_bar"):
         for side in ("left", "right"):
-            share = book["summary"][kind][f"{side}_share"]
-            assert book["summary"][kind][f"{side}_share_text"] == f"{round(share * 100)}%"
+            share = book["book_summary"][kind][f"{side}_share"]
+            assert book["book_summary"][kind][f"{side}_share_text"] == f"{round(share * 100)}%"
             assert share_text(share) == f"{round(share * 100)}%"
     lean = book["options_lean"]
-    readings = ("value", "calls_reading", "puts_reading", "volume_reading")
+    readings = ("lean_value", "calls_reading", "puts_reading", "volume_reading")
     for key in readings:
         assert lean[f"{key}_text"] == signed_text(lean[key], 2)
     # every lean the book serves, and INDUCED: one of exactly 0 and one that rounds to zero, which

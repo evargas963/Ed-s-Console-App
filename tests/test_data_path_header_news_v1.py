@@ -184,9 +184,9 @@ def test_the_line_is_served_newest_first_by_each_storys_own_time_with_its_texts(
         "time_ct": "11:15 AM CT",
         "symbols_text": "TSLA",
         "headline": "Tesla proposes $3.1 bln Texas polysilicon plant for solar manufacturing",
-        "source": "Reuters",
+        "news_source": "Reuters",
     }
-    assert (items[-1]["symbols_text"], items[-1]["source"]) == (
+    assert (items[-1]["symbols_text"], items[-1]["news_source"]) == (
         "NVDA · SPCX · AMD",
         "Associated Press",
     )

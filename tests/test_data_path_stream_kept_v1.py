@@ -623,15 +623,15 @@ def test_every_message_a_round_has_taken_counts_as_held_until_it_is_written(tmp_
         return (
             sub.queue.empty()
             and writer.status()["queue_depth"] < sent
-            and writer.status()["held"] == sent
+            and writer.status()["messages_held"] == sent
         )
 
     during, sent = _status_while_locked(db, writer, taking)
     assert (during["state"], during["rows_written"]) == (WRITER_RECORDING, 0), (
         "the round was not still waiting"
     )
-    assert during["held"] == sent == 152, (
-        f"{during['held']} of {sent} taken messages counted as held"
+    assert during["messages_held"] == sent == 152, (
+        f"{during['messages_held']} of {sent} taken messages counted as held"
     )
     assert _rows(db, "SELECT COUNT(*) FROM stream_quotes_raw")[0][0] == sent
 
@@ -657,8 +657,12 @@ def test_messages_spilled_when_the_database_refuses_a_round_are_not_counted_as_h
     during, sent = _status_while_locked(db, writer, admitted)
     assert during["state"] == WRITER_BLOCKED
     assert during["spill"] is not None and during["spill"]["messages"] > 0
-    assert during["held"] == during["queue_depth"] + during["waiting"] == during["queue_depth"], (
-        f"held {during['held']}: {during['spill']['messages']} spilled, "
+    assert (
+        during["messages_held"]
+        == during["queue_depth"] + during["waiting"]
+        == during["queue_depth"]
+    ), (
+        f"held {during['messages_held']}: {during['spill']['messages']} spilled, "
         f"{during['queue_depth']} queued"
     )
     assert _rows(db, "SELECT COUNT(*) FROM stream_quotes_raw")[0][0] == sent
@@ -756,11 +760,11 @@ def test_a_keep_part_refused_after_a_commit_counts_none_of_the_committed_as_held
         for reader in readers:
             reader.close()
     assert _rows(db, "SELECT COUNT(*) FROM rest_quotes_raw")[0][0] == 1, "the refused part stayed"
-    assert (during["held"], during["waiting"], during["spill"]) == (
+    assert (during["messages_held"], during["waiting"], during["spill"]) == (
         during["queue_depth"],
         0,
         None,
-    ), f"held {during['held']} after the ten were committed"
+    ), f"held {during['messages_held']} after the ten were committed"
 
 
 def test_a_keep_part_the_database_refuses_as_it_runs_waits_and_removes_its_rows_after(tmp_path):
@@ -1062,15 +1066,19 @@ def test_a_refused_commit_holds_every_message_counted_once_and_writes_each_once_
     twice = [
         s
         for s in samples
-        if s["spill"] is not None and s["held"] + s["spill"]["messages"] + s["lost"] > sent
+        if s["spill"] is not None and s["messages_held"] + s["spill"]["messages"] + s["lost"] > sent
     ]
     assert not twice, f"{len(twice)} of {len(samples)} reads counted a message held and spilled"
     assert during["state"] == WRITER_BLOCKED
     assert during["error"] == "OperationalError: database is locked"
-    assert (during["rows_written"], during["held"], during["lost"]) == (0, during["waiting"], 0)
+    assert (during["rows_written"], during["messages_held"], during["lost"]) == (
+        0,
+        during["waiting"],
+        0,
+    )
     assert during["waiting"] > 0
     assert during["spill"] is not None and during["spill"]["messages"] > 0
-    assert (after["state"], after["held"], after["failures"], after["lost"]) == (
+    assert (after["state"], after["messages_held"], after["failures"], after["lost"]) == (
         WRITER_RECORDING,
         0,
         0,

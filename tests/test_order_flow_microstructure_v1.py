@@ -634,10 +634,14 @@ def test_an_option_contracts_top_is_what_schwab_sent_on_a_live_feed():
     listed = list_contract(sym)  # a TSLA option: its market is its chain's
     try:
         lmp.record_feed_heartbeat(
-            daemon_status(RTH_INSTANT, schwab_socket_open=True, held={"LEVELONE_OPTIONS": [sym]})
+            daemon_status(
+                RTH_INSTANT, schwab_socket_open=True, held_symbols={"LEVELONE_OPTIONS": [sym]}
+            )
         )
         payload = options_live_payload(sym, RTH_INSTANT)
-        assert payload["flow"]["top_book_pressure"] is not None and payload["top_outage"] is None
+        assert (
+            payload["tape_flow"]["top_book_pressure"] is not None and payload["top_outage"] is None
+        )
         # the option's price between bid and ask is Schwab's MARK as sent (LEVELONE_OPTIONS
         # field 37, the newest one sent); nothing computes a mid beside it
         sent = [ev["content"]["MARK"] for ev in c["events"][:4] if "MARK" in ev["content"]]

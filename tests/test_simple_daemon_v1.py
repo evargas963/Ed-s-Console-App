@@ -145,7 +145,11 @@ def test_one_live_rule_every_reader_agrees_fails_closed_at_one_limit_and_ages_at
         **daemon_status(
             now,
             schwab_socket_open=True,
-            held={"LEVELONE_EQUITIES": ["MU"], "LEVELONE_OPTIONS": [b, a], "OPTIONS_BOOK": [a]},
+            held_symbols={
+                "LEVELONE_EQUITIES": ["MU"],
+                "LEVELONE_OPTIONS": [b, a],
+                "OPTIONS_BOOK": [a],
+            },
         ),
         "health": {"OPTIONS_BOOK": {"age_sec": 45.0}},
     }
@@ -157,21 +161,21 @@ def test_one_live_rule_every_reader_agrees_fails_closed_at_one_limit_and_ages_at
         return (
             lmp.feed_live_for("MU", "LEVELONE_EQUITIES", now),
             lmp.feed_live_for(a, "LEVELONE_OPTIONS", now),
-            diag(a)["feed_health"]["book"]["state"],
+            diag(a)["feed_health"]["book_feed"]["state"],
             diag(b)["subscription_state"],
         )
 
     down = readers()
     limit = lmp.FEED_HEARTBEAT_MAX_AGE_SEC
-    lmp.record_feed_heartbeat({**status, "ts": now - limit - 0.5})
+    lmp.record_feed_heartbeat({**status, "status_ts": now - limit - 0.5})
     late = readers()
-    lmp.record_feed_heartbeat({**status, "ts": now - limit + 0.5})
+    lmp.record_feed_heartbeat({**status, "status_ts": now - limit + 0.5})
     live, book_text, b_book = (
         readers(),
-        diag(a)["feed_health"]["book"]["text"],
+        diag(a)["feed_health"]["book_feed"]["text"],
         lmp.feed_live_for(b, "OPTIONS_BOOK", now),
     )
-    lmp.record_feed_heartbeat({**status, "schwab_socket_open": False, "ts": now})
+    lmp.record_feed_heartbeat({**status, "schwab_socket_open": False, "status_ts": now})
     schwab_down = readers()
     assert down == (False, False, "OFFLINE", "NOT STREAMED")
     assert late == (False, False, "OFFLINE", "SUBSCRIBED")

@@ -20,7 +20,7 @@ async function programSocket(page) {
       JSON.stringify({
         type: "feed",
         feed: {
-          ts: Date.now() / 1000,
+          status_ts: Date.now() / 1000,
           watchlist: [],
           market_session: "Unknown",
           market_session_word: "UNKNOWN",

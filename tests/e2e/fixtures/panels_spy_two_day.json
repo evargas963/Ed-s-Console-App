@@ -1633,9 +1633,9 @@
         "label": "Gamma Call",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1645,9 +1645,9 @@
         "label": "Gamma Put",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1657,9 +1657,9 @@
         "label": "Gamma Flip",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1669,9 +1669,9 @@
         "label": "Gamma Total",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1681,9 +1681,9 @@
         "label": "GSF",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1693,9 +1693,9 @@
         "label": "GRC",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1705,9 +1705,9 @@
         "label": "Gamma Net Negative",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1717,9 +1717,9 @@
         "label": "Gamma Net Positive",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1729,9 +1729,9 @@
         "label": "Delta Total",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1741,9 +1741,9 @@
         "label": "Delta Call",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1753,9 +1753,9 @@
         "label": "Delta Put",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1765,9 +1765,9 @@
         "label": "Charm Call",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1777,9 +1777,9 @@
         "label": "Charm Put",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -2627,7 +2627,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 3753.0,
             "put": 54299.0,
@@ -3322,7 +3322,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "58,052",
             "5,172",
             "813",
@@ -3594,7 +3594,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 5276.0,
             "put": 60336.0,
@@ -4289,7 +4289,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "65,612",
             "5,964",
             "1,879",
@@ -4561,7 +4561,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 11320.0,
             "put": 73488.0,
@@ -5256,7 +5256,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "84,808",
             "9,400",
             "2,026",
@@ -5501,7 +5501,7 @@
             "total": 203.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 33965.0,
             "put": 114120.0,
@@ -6400,7 +6400,7 @@
             "1,996",
             "203"
           ],
-          "volume": [
+          "strike_volume": [
             "148,085",
             "19,444",
             "3,509",
@@ -6672,7 +6672,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 50236.0,
             "put": 100873.0,
@@ -7367,7 +7367,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "151,109",
             "22,133",
             "3,817",
@@ -7639,7 +7639,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 100904.0,
             "put": 84824.0,
@@ -8334,7 +8334,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "185,728",
             "21,506",
             "4,714",
@@ -8606,7 +8606,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 118001.0,
             "put": 36604.0,
@@ -9301,7 +9301,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "154,605",
             "16,713",
             "2,866",
@@ -9573,7 +9573,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 98017.0,
             "put": 15116.0,
@@ -10268,7 +10268,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "113,133",
             "8,873",
             "1,858",
@@ -10513,7 +10513,7 @@
             "total": 354.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 136249.0,
             "put": 12698.0,
@@ -11412,7 +11412,7 @@
             "3,714",
             "354"
           ],
-          "volume": [
+          "strike_volume": [
             "148,947",
             "19,638",
             "3,524",
@@ -11684,7 +11684,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 77891.0,
             "put": 4439.0,
@@ -12379,7 +12379,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "82,330",
             "10,296",
             "928",
@@ -12651,7 +12651,7 @@
           null,
           null
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 62540.0,
             "put": 3553.0,
@@ -13346,7 +13346,7 @@
             null,
             null
           ],
-          "volume": [
+          "strike_volume": [
             "66,093",
             "8,919",
             "884",
@@ -13429,8 +13429,8 @@
       "note": null,
       "scope": "auto",
       "coverage": {
-        "cells": 266,
-        "live": 0,
+        "streamable": 266,
+        "streaming": 0,
         "partial": 0,
         "stale": 0,
         "pending": 0,
@@ -13443,7 +13443,7 @@
         "gex": 805098646.2411408,
         "dex": 1290196071.4564922,
         "oi": 49792.0,
-        "volume": 185728.0
+        "strike_volume": 185728.0
       },
       "missing_expiry": null
     },
@@ -13469,7 +13469,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13478,7 +13478,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13487,7 +13487,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13496,7 +13496,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13505,7 +13505,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13514,7 +13514,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13523,7 +13523,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13532,7 +13532,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13541,7 +13541,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13550,7 +13550,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13559,7 +13559,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": true,
@@ -13568,7 +13568,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13577,7 +13577,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13586,7 +13586,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13595,7 +13595,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13604,7 +13604,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13613,7 +13613,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13622,7 +13622,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13631,7 +13631,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13640,7 +13640,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       },
       {
@@ -13649,7 +13649,7 @@
         "dex": [],
         "vanna": [],
         "oi": [],
-        "volume": [],
+        "strike_volume": [],
         "contracts": [],
         "stream": [],
         "spot": false,
@@ -13658,7 +13658,7 @@
           "gex": [],
           "dex": [],
           "oi": [],
-          "volume": []
+          "strike_volume": []
         }
       }
     ],
@@ -13706,8 +13706,8 @@
       "note": null,
       "scope": "auto",
       "coverage": {
-        "cells": 0,
-        "live": 0,
+        "streamable": 0,
+        "streaming": 0,
         "partial": 0,
         "stale": 0,
         "pending": 0,
@@ -13720,7 +13720,7 @@
         "gex": null,
         "dex": null,
         "oi": null,
-        "volume": null
+        "strike_volume": null
       },
       "missing_expiry": "2026-11-14"
     },
@@ -13762,7 +13762,7 @@
             "total": 5909.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 486.0,
             "put": 4686.0,
@@ -13797,7 +13797,7 @@
           "gex": ["-$47.56M"],
           "dex": ["$23.98M"],
           "oi": ["5,909"],
-          "volume": ["5,172"]
+          "strike_volume": ["5,172"]
         }
       },
       {
@@ -13812,7 +13812,7 @@
             "total": 10246.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 1015.0,
             "put": 4949.0,
@@ -13847,7 +13847,7 @@
           "gex": ["-$169.90M"],
           "dex": ["-$116.38M"],
           "oi": ["10,246"],
-          "volume": ["5,964"]
+          "strike_volume": ["5,964"]
         }
       },
       {
@@ -13862,7 +13862,7 @@
             "total": 7122.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 1851.0,
             "put": 7549.0,
@@ -13897,7 +13897,7 @@
           "gex": ["$47.01M"],
           "dex": ["$163.02M"],
           "oi": ["7,122"],
-          "volume": ["9,400"]
+          "strike_volume": ["9,400"]
         }
       },
       {
@@ -13912,7 +13912,7 @@
             "total": 28800.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 5610.0,
             "put": 13834.0,
@@ -13947,7 +13947,7 @@
           "gex": ["-$525.05M"],
           "dex": ["-$463.04M"],
           "oi": ["28,800"],
-          "volume": ["19,444"]
+          "strike_volume": ["19,444"]
         }
       },
       {
@@ -13962,7 +13962,7 @@
             "total": 8995.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 8353.0,
             "put": 13780.0,
@@ -13997,7 +13997,7 @@
           "gex": ["$7.10M"],
           "dex": ["$65.81M"],
           "oi": ["8,995"],
-          "volume": ["22,133"]
+          "strike_volume": ["22,133"]
         }
       },
       {
@@ -14012,7 +14012,7 @@
             "total": 7675.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 11871.0,
             "put": 9635.0,
@@ -14047,7 +14047,7 @@
           "gex": ["-$116.15M"],
           "dex": ["-$129.82M"],
           "oi": ["7,675"],
-          "volume": ["21,506"]
+          "strike_volume": ["21,506"]
         }
       },
       {
@@ -14062,7 +14062,7 @@
             "total": 9086.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 10575.0,
             "put": 6138.0,
@@ -14097,7 +14097,7 @@
           "gex": ["-$48.44M"],
           "dex": ["-$74.71M"],
           "oi": ["9,086"],
-          "volume": ["16,713"]
+          "strike_volume": ["16,713"]
         }
       },
       {
@@ -14112,7 +14112,7 @@
             "total": 7189.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 6147.0,
             "put": 2726.0,
@@ -14147,7 +14147,7 @@
           "gex": ["-$3.54M"],
           "dex": ["-$42.15M"],
           "oi": ["7,189"],
-          "volume": ["8,873"]
+          "strike_volume": ["8,873"]
         }
       },
       {
@@ -14162,7 +14162,7 @@
             "total": 47702.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 15619.0,
             "put": 4019.0,
@@ -14197,7 +14197,7 @@
           "gex": ["-$656.25M"],
           "dex": ["-$1.29B"],
           "oi": ["47,702"],
-          "volume": ["19,638"]
+          "strike_volume": ["19,638"]
         }
       },
       {
@@ -14212,7 +14212,7 @@
             "total": 12580.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 9031.0,
             "put": 1265.0,
@@ -14247,7 +14247,7 @@
           "gex": ["$62.96M"],
           "dex": ["-$81.29M"],
           "oi": ["12,580"],
-          "volume": ["10,296"]
+          "strike_volume": ["10,296"]
         }
       },
       {
@@ -14262,7 +14262,7 @@
             "total": 13623.0
           }
         ],
-        "volume": [
+        "strike_volume": [
           {
             "call": 8372.0,
             "put": 547.0,
@@ -14297,7 +14297,7 @@
           "gex": ["$119.13M"],
           "dex": ["-$63.04M"],
           "oi": ["13,623"],
-          "volume": ["8,919"]
+          "strike_volume": ["8,919"]
         }
       }
     ],
@@ -14345,8 +14345,8 @@
       "note": null,
       "scope": "auto",
       "coverage": {
-        "cells": 11,
-        "live": 0,
+        "streamable": 11,
+        "streaming": 0,
         "partial": 0,
         "stale": 0,
         "pending": 0,
@@ -14359,7 +14359,7 @@
         "gex": 656248588.0282998,
         "dex": 1290196071.4564922,
         "oi": 47702.0,
-        "volume": 22133.0
+        "strike_volume": 22133.0
       },
       "missing_expiry": null
     },
@@ -38085,27 +38085,27 @@
         "source_levels": [
           {
             "id": "max_pain",
-            "value": 757.0,
+            "source_price": 757.0,
             "label": "Max Pain",
-            "value_text": "757.00"
+            "source_price_text": "757.00"
           },
           {
             "id": "TODAY_VAH",
-            "value": 757.84,
+            "source_price": 757.84,
             "label": "Value area high (est. from 1-min bars)",
-            "value_text": "757.84"
+            "source_price_text": "757.84"
           },
           {
             "id": "ORB_HIGH",
-            "value": 757.88,
+            "source_price": 757.88,
             "label": "Opening range (15 min) high",
-            "value_text": "757.88"
+            "source_price_text": "757.88"
           },
           {
             "id": "PD_VAL",
-            "value": 758.01,
+            "source_price": 758.01,
             "label": "Prior day VAL (est. from 1-min bars)",
-            "value_text": "758.01"
+            "source_price_text": "758.01"
           }
         ],
         "confluence_score": 4,
@@ -38121,33 +38121,33 @@
         "source_levels": [
           {
             "id": "PDL",
-            "value": 754.9,
+            "source_price": 754.9,
             "label": "Prior day low",
-            "value_text": "754.90"
+            "source_price_text": "754.90"
           },
           {
             "id": "ORB_MID",
-            "value": 755.775,
+            "source_price": 755.775,
             "label": "Opening range (15 min) midpoint",
-            "value_text": "755.78"
+            "source_price_text": "755.78"
           },
           {
             "id": "TODAY_VAL",
-            "value": 756.0,
+            "source_price": 756.0,
             "label": "Value area low (est. from 1-min bars)",
-            "value_text": "756.00"
+            "source_price_text": "756.00"
           },
           {
             "id": "VWAP",
-            "value": 756.5850319372122,
+            "source_price": 756.5850319372122,
             "label": "VWAP",
-            "value_text": "756.59"
+            "source_price_text": "756.59"
           },
           {
             "id": "TODAY_POC",
-            "value": 756.7,
+            "source_price": 756.7,
             "label": "Point of control (est. from 1-min bars)",
-            "value_text": "756.70"
+            "source_price_text": "756.70"
           }
         ],
         "confluence_score": 5,
@@ -38163,51 +38163,51 @@
         "source_levels": [
           {
             "id": "PDC",
-            "value": 759.81,
+            "source_price": 759.81,
             "label": "Prior day close",
-            "value_text": "759.81"
+            "source_price_text": "759.81"
           },
           {
             "id": "put_wall",
-            "value": 760.0,
+            "source_price": 760.0,
             "label": "Gamma Put",
-            "value_text": "760.00"
+            "source_price_text": "760.00"
           },
           {
             "id": "put_delta_wall",
-            "value": 760.0,
+            "source_price": 760.0,
             "label": "Delta Put",
-            "value_text": "760.00"
+            "source_price_text": "760.00"
           },
           {
             "id": "absolute_gamma_strike",
-            "value": 760.0,
+            "source_price": 760.0,
             "label": "Gamma Total",
-            "value_text": "760.00"
+            "source_price_text": "760.00"
           },
           {
             "id": "PD_POC",
-            "value": 760.4,
+            "source_price": 760.4,
             "label": "Prior day POC (est. from 1-min bars)",
-            "value_text": "760.40"
+            "source_price_text": "760.40"
           },
           {
             "id": "OVERNIGHT_HIGH",
-            "value": 760.51,
+            "source_price": 760.51,
             "label": "Extended-hours high",
-            "value_text": "760.51"
+            "source_price_text": "760.51"
           },
           {
             "id": "gamma_flip",
-            "value": 761.2225055632189,
+            "source_price": 761.2225055632189,
             "label": "Gamma Flip",
-            "value_text": "761.22"
+            "source_price_text": "761.22"
           },
           {
             "id": "PD_VAH",
-            "value": 761.62,
+            "source_price": 761.62,
             "label": "Prior day VAH (est. from 1-min bars)",
-            "value_text": "761.62"
+            "source_price_text": "761.62"
           }
         ],
         "confluence_score": 8,
@@ -38223,15 +38223,15 @@
         "source_levels": [
           {
             "id": "OVERNIGHT_LOW",
-            "value": 752.82,
+            "source_price": 752.82,
             "label": "Extended-hours low",
-            "value_text": "752.82"
+            "source_price_text": "752.82"
           },
           {
             "id": "ORB_LOW",
-            "value": 753.67,
+            "source_price": 753.67,
             "label": "Opening range (15 min) low",
-            "value_text": "753.67"
+            "source_price_text": "753.67"
           }
         ],
         "confluence_score": 2,
@@ -38247,9 +38247,9 @@
         "source_levels": [
           {
             "id": "PDH",
-            "value": 762.51,
+            "source_price": 762.51,
             "label": "Prior day high",
-            "value_text": "762.51"
+            "source_price_text": "762.51"
           }
         ],
         "confluence_score": 1,
@@ -38265,9 +38265,9 @@
         "source_levels": [
           {
             "id": "hvp",
-            "value": 750.0,
+            "source_price": 750.0,
             "label": "Gamma Net Negative",
-            "value_text": "750.00"
+            "source_price_text": "750.00"
           }
         ],
         "confluence_score": 1,
@@ -38283,21 +38283,21 @@
         "source_levels": [
           {
             "id": "call_wall",
-            "value": 775.0,
+            "source_price": 775.0,
             "label": "Gamma Call",
-            "value_text": "775.00"
+            "source_price_text": "775.00"
           },
           {
             "id": "call_delta_wall",
-            "value": 775.0,
+            "source_price": 775.0,
             "label": "Delta Call",
-            "value_text": "775.00"
+            "source_price_text": "775.00"
           },
           {
             "id": "lvp",
-            "value": 775.0,
+            "source_price": 775.0,
             "label": "Gamma Net Positive",
-            "value_text": "775.00"
+            "source_price_text": "775.00"
           }
         ],
         "confluence_score": 3,
@@ -39036,9 +39036,9 @@
           "label": "Gamma Call",
           "price": 759.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "759.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39048,9 +39048,9 @@
           "label": "Gamma Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39060,9 +39060,9 @@
           "label": "Gamma Flip",
           "price": 759.8723887322883,
           "same_day_note": null,
-          "carried": 761.2225055632189,
+          "whole_book_price": 761.2225055632189,
           "price_text": "759.87",
-          "carried_text": "761.22",
+          "whole_book_price_text": "761.22",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39072,9 +39072,9 @@
           "label": "Gamma Total",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39084,9 +39084,9 @@
           "label": "GSF",
           "price": null,
           "same_day_note": null,
-          "carried": null,
+          "whole_book_price": null,
           "price_text": null,
-          "carried_text": null,
+          "whole_book_price_text": null,
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39096,9 +39096,9 @@
           "label": "GRC",
           "price": null,
           "same_day_note": null,
-          "carried": null,
+          "whole_book_price": null,
           "price_text": null,
-          "carried_text": null,
+          "whole_book_price_text": null,
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39108,9 +39108,9 @@
           "label": "Gamma Net Negative",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39120,9 +39120,9 @@
           "label": "Gamma Net Positive",
           "price": 761.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "761.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39132,9 +39132,9 @@
           "label": "Delta Total",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39144,9 +39144,9 @@
           "label": "Delta Call",
           "price": 754.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "754.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39156,9 +39156,9 @@
           "label": "Delta Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39168,9 +39168,9 @@
           "label": "Charm Call",
           "price": 765.0,
           "same_day_note": null,
-          "carried": 765.0,
+          "whole_book_price": 765.0,
           "price_text": "765.00",
-          "carried_text": "765.00",
+          "whole_book_price_text": "765.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39180,9 +39180,9 @@
           "label": "Charm Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40883,9 +40883,9 @@
           "label": "Gamma Call",
           "price": 759.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "759.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40895,9 +40895,9 @@
           "label": "Gamma Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40907,9 +40907,9 @@
           "label": "Gamma Flip",
           "price": 759.8723887322883,
           "same_day_note": null,
-          "carried": 761.2225055632189,
+          "whole_book_price": 761.2225055632189,
           "price_text": "759.87",
-          "carried_text": "761.22",
+          "whole_book_price_text": "761.22",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40919,9 +40919,9 @@
           "label": "Gamma Total",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40931,9 +40931,9 @@
           "label": "GSF",
           "price": null,
           "same_day_note": null,
-          "carried": null,
+          "whole_book_price": null,
           "price_text": null,
-          "carried_text": null,
+          "whole_book_price_text": null,
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40943,9 +40943,9 @@
           "label": "GRC",
           "price": null,
           "same_day_note": null,
-          "carried": null,
+          "whole_book_price": null,
           "price_text": null,
-          "carried_text": null,
+          "whole_book_price_text": null,
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40955,9 +40955,9 @@
           "label": "Gamma Net Negative",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40967,9 +40967,9 @@
           "label": "Gamma Net Positive",
           "price": 761.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "761.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40979,9 +40979,9 @@
           "label": "Delta Total",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40991,9 +40991,9 @@
           "label": "Delta Call",
           "price": 754.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "754.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -41003,9 +41003,9 @@
           "label": "Delta Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -41015,9 +41015,9 @@
           "label": "Charm Call",
           "price": 765.0,
           "same_day_note": null,
-          "carried": 765.0,
+          "whole_book_price": 765.0,
           "price_text": "765.00",
-          "carried_text": "765.00",
+          "whole_book_price_text": "765.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -41027,9 +41027,9 @@
           "label": "Charm Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42682,9 +42682,9 @@
           "label": "Gamma Call",
           "price": 759.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "759.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42694,9 +42694,9 @@
           "label": "Gamma Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42706,9 +42706,9 @@
           "label": "Gamma Flip",
           "price": 759.8723887322883,
           "same_day_note": null,
-          "carried": 761.2225055632189,
+          "whole_book_price": 761.2225055632189,
           "price_text": "759.87",
-          "carried_text": "761.22",
+          "whole_book_price_text": "761.22",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42718,9 +42718,9 @@
           "label": "Gamma Total",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42730,9 +42730,9 @@
           "label": "GSF",
           "price": null,
           "same_day_note": null,
-          "carried": null,
+          "whole_book_price": null,
           "price_text": null,
-          "carried_text": null,
+          "whole_book_price_text": null,
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42742,9 +42742,9 @@
           "label": "GRC",
           "price": null,
           "same_day_note": null,
-          "carried": null,
+          "whole_book_price": null,
           "price_text": null,
-          "carried_text": null,
+          "whole_book_price_text": null,
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42754,9 +42754,9 @@
           "label": "Gamma Net Negative",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42766,9 +42766,9 @@
           "label": "Gamma Net Positive",
           "price": 761.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "761.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42778,9 +42778,9 @@
           "label": "Delta Total",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42790,9 +42790,9 @@
           "label": "Delta Call",
           "price": 754.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "754.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42802,9 +42802,9 @@
           "label": "Delta Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42814,9 +42814,9 @@
           "label": "Charm Call",
           "price": 765.0,
           "same_day_note": null,
-          "carried": 765.0,
+          "whole_book_price": 765.0,
           "price_text": "765.00",
-          "carried_text": "765.00",
+          "whole_book_price_text": "765.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42826,9 +42826,9 @@
           "label": "Charm Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
