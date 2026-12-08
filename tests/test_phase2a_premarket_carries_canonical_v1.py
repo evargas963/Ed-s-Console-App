@@ -28,7 +28,7 @@ REPO = Path(__file__).resolve().parent.parent
 
 def _published(out) -> dict:
     """{canonical id: value} of every level the snapshot's zones carry."""
-    return {s["id"]: s["value"] for z in out.zones for s in z.source_levels}
+    return {s["id"]: s["source_price"] for z in out.zones for s in z.source_levels}
 
 
 def _bars(session: date, n: int = 120) -> list:

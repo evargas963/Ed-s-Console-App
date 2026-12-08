@@ -681,8 +681,8 @@ push.liquidity.NoLiquidity,ticker,asked:ticker,The ticker the page selected; as 
 push.liquidity.NoLiquidity,zones,ours:push.liquidity._no_liquidity,Always empty: no levels make no zone
 push.liquidity.ShownSourceLevel,id,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,The id of a level the zone is clustered from: a session level's or an option level's
 push.liquidity.ShownSourceLevel,label,ours:push.liquidity.liquidity_snapshot,The level's name as every screen names it
-push.liquidity.ShownSourceLevel,value,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,That level's own price: the levels panel's value of it; never moved to the zone
-push.liquidity.ShownSourceLevel,value_text,text:value,The level's price as the screen shows it
+push.liquidity.ShownSourceLevel,source_price,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones,That level's own price: the levels panel's value of it; never moved to the zone
+push.liquidity.ShownSourceLevel,source_price_text,text:source_price,The level's price as the screen shows it
 push.liquidity.ValueSummary,value_state,derived:calc.liquidity_value_engine.value_area_relation,Where today's value area sits against the prior day's; by its id; None when not known
 push.liquidity.ValueSummary,value_state_text,text:value_state,The value area's relation as the Desk's agreement strip says it
 push.liquidity.ValueSummary,vwap_relation,derived:calc.liquidity_value_engine.vwap_against_value,Where VWAP sits against today's value area: above or below or inside; by its id; None when not known

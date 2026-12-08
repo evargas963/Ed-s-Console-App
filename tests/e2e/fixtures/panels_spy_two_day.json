@@ -38085,27 +38085,27 @@
         "source_levels": [
           {
             "id": "max_pain",
-            "value": 757.0,
+            "source_price": 757.0,
             "label": "Max Pain",
-            "value_text": "757.00"
+            "source_price_text": "757.00"
           },
           {
             "id": "TODAY_VAH",
-            "value": 757.84,
+            "source_price": 757.84,
             "label": "Value area high (est. from 1-min bars)",
-            "value_text": "757.84"
+            "source_price_text": "757.84"
           },
           {
             "id": "ORB_HIGH",
-            "value": 757.88,
+            "source_price": 757.88,
             "label": "Opening range (15 min) high",
-            "value_text": "757.88"
+            "source_price_text": "757.88"
           },
           {
             "id": "PD_VAL",
-            "value": 758.01,
+            "source_price": 758.01,
             "label": "Prior day VAL (est. from 1-min bars)",
-            "value_text": "758.01"
+            "source_price_text": "758.01"
           }
         ],
         "confluence_score": 4,
@@ -38121,33 +38121,33 @@
         "source_levels": [
           {
             "id": "PDL",
-            "value": 754.9,
+            "source_price": 754.9,
             "label": "Prior day low",
-            "value_text": "754.90"
+            "source_price_text": "754.90"
           },
           {
             "id": "ORB_MID",
-            "value": 755.775,
+            "source_price": 755.775,
             "label": "Opening range (15 min) midpoint",
-            "value_text": "755.78"
+            "source_price_text": "755.78"
           },
           {
             "id": "TODAY_VAL",
-            "value": 756.0,
+            "source_price": 756.0,
             "label": "Value area low (est. from 1-min bars)",
-            "value_text": "756.00"
+            "source_price_text": "756.00"
           },
           {
             "id": "VWAP",
-            "value": 756.5850319372122,
+            "source_price": 756.5850319372122,
             "label": "VWAP",
-            "value_text": "756.59"
+            "source_price_text": "756.59"
           },
           {
             "id": "TODAY_POC",
-            "value": 756.7,
+            "source_price": 756.7,
             "label": "Point of control (est. from 1-min bars)",
-            "value_text": "756.70"
+            "source_price_text": "756.70"
           }
         ],
         "confluence_score": 5,
@@ -38163,51 +38163,51 @@
         "source_levels": [
           {
             "id": "PDC",
-            "value": 759.81,
+            "source_price": 759.81,
             "label": "Prior day close",
-            "value_text": "759.81"
+            "source_price_text": "759.81"
           },
           {
             "id": "put_wall",
-            "value": 760.0,
+            "source_price": 760.0,
             "label": "Gamma Put",
-            "value_text": "760.00"
+            "source_price_text": "760.00"
           },
           {
             "id": "put_delta_wall",
-            "value": 760.0,
+            "source_price": 760.0,
             "label": "Delta Put",
-            "value_text": "760.00"
+            "source_price_text": "760.00"
           },
           {
             "id": "absolute_gamma_strike",
-            "value": 760.0,
+            "source_price": 760.0,
             "label": "Gamma Total",
-            "value_text": "760.00"
+            "source_price_text": "760.00"
           },
           {
             "id": "PD_POC",
-            "value": 760.4,
+            "source_price": 760.4,
             "label": "Prior day POC (est. from 1-min bars)",
-            "value_text": "760.40"
+            "source_price_text": "760.40"
           },
           {
             "id": "OVERNIGHT_HIGH",
-            "value": 760.51,
+            "source_price": 760.51,
             "label": "Extended-hours high",
-            "value_text": "760.51"
+            "source_price_text": "760.51"
           },
           {
             "id": "gamma_flip",
-            "value": 761.2225055632189,
+            "source_price": 761.2225055632189,
             "label": "Gamma Flip",
-            "value_text": "761.22"
+            "source_price_text": "761.22"
           },
           {
             "id": "PD_VAH",
-            "value": 761.62,
+            "source_price": 761.62,
             "label": "Prior day VAH (est. from 1-min bars)",
-            "value_text": "761.62"
+            "source_price_text": "761.62"
           }
         ],
         "confluence_score": 8,
@@ -38223,15 +38223,15 @@
         "source_levels": [
           {
             "id": "OVERNIGHT_LOW",
-            "value": 752.82,
+            "source_price": 752.82,
             "label": "Extended-hours low",
-            "value_text": "752.82"
+            "source_price_text": "752.82"
           },
           {
             "id": "ORB_LOW",
-            "value": 753.67,
+            "source_price": 753.67,
             "label": "Opening range (15 min) low",
-            "value_text": "753.67"
+            "source_price_text": "753.67"
           }
         ],
         "confluence_score": 2,
@@ -38247,9 +38247,9 @@
         "source_levels": [
           {
             "id": "PDH",
-            "value": 762.51,
+            "source_price": 762.51,
             "label": "Prior day high",
-            "value_text": "762.51"
+            "source_price_text": "762.51"
           }
         ],
         "confluence_score": 1,
@@ -38265,9 +38265,9 @@
         "source_levels": [
           {
             "id": "hvp",
-            "value": 750.0,
+            "source_price": 750.0,
             "label": "Gamma Net Negative",
-            "value_text": "750.00"
+            "source_price_text": "750.00"
           }
         ],
         "confluence_score": 1,
@@ -38283,21 +38283,21 @@
         "source_levels": [
           {
             "id": "call_wall",
-            "value": 775.0,
+            "source_price": 775.0,
             "label": "Gamma Call",
-            "value_text": "775.00"
+            "source_price_text": "775.00"
           },
           {
             "id": "call_delta_wall",
-            "value": 775.0,
+            "source_price": 775.0,
             "label": "Delta Call",
-            "value_text": "775.00"
+            "source_price_text": "775.00"
           },
           {
             "id": "lvp",
-            "value": 775.0,
+            "source_price": 775.0,
             "label": "Gamma Net Positive",
-            "value_text": "775.00"
+            "source_price_text": "775.00"
           }
         ],
         "confluence_score": 3,

@@ -177,7 +177,7 @@ class SourceLevel(TypedDict):
     """One level a zone is clustered from: its id and its own price."""
 
     id: str
-    value: float
+    source_price: float
 
 
 @dataclass

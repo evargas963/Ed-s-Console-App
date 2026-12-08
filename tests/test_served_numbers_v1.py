@@ -288,7 +288,7 @@ def test_every_price_the_levels_panels_draw_is_served_with_two_decimals():
                 price(z["zone_high"]),
             )
             for s in z["source_levels"]:
-                assert s["value_text"] == price(s["value"])
+                assert s["source_price_text"] == price(s["source_price"])
 
 
 def test_every_option_level_and_ratio_of_the_terrain_is_served():

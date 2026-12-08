@@ -491,7 +491,7 @@ def test_one_builder_gives_the_premarket_and_the_live_zones_on_real_bars():
     pre, held = _real_zones(datetime(2026, 10, 2, 9, 0, tzinfo=ET), wall)
     overnight = [b for b in held if b["timestamp"] / 1000 >= overnight_from]
     assert overnight, "no overnight bar in the capture: the assertion would be vacuous"
-    got = {s["id"]: s["value"] for z in pre.zones for s in z.source_levels}
+    got = {s["id"]: s["source_price"] for z in pre.zones for s in z.source_levels}
     assert (pre.snapshot_type, pre.summary) == (SnapshotType.PREMARKET, None)
     assert set(got) == {"PDH", "PDL", "PDC", "PD_POC", "PD_VAH", "PD_VAL"} | {
         "OVERNIGHT_HIGH",
@@ -505,7 +505,7 @@ def test_one_builder_gives_the_premarket_and_the_live_zones_on_real_bars():
 
     live, held = _real_zones(FRIDAY, wall)
     first15 = [b for b in held if opening <= b["timestamp"] / 1000 < opening + 15 * 60]
-    got = {s["id"]: s["value"] for z in live.zones for s in z.source_levels}
+    got = {s["id"]: s["source_price"] for z in live.zones for s in z.source_levels}
     assert live.snapshot_type == SnapshotType.LIVE and live.summary is not None
     assert got["call_wall"] == 671.0
     assert (got["PDH"], got["PDL"]) == (prior.high, prior.low)
