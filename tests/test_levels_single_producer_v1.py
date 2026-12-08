@@ -177,7 +177,7 @@ def test_strikes_payload_serves_each_strikes_volume_at_the_live_spot():
     assert "today" in body, body
     drawn = body["today"]
     assert drawn, "the panel draws strikes of the real chain"
-    assert all(r["volume"] == strike_total_volume(book[r["strikePrice"]]) for r in drawn)
+    assert all(r["strike_volume"] == strike_total_volume(book[r["strikePrice"]]) for r in drawn)
     assert live == C.spot, "the rows are drawn at the one live spot"
 
 

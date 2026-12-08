@@ -117,9 +117,10 @@ def test_every_strike_row_of_both_tickers_carries_its_numbers_as_the_formats_mak
         rows = [r for key in ("strikes", "strikes_second_expiry") for r in panels[key]["today"]]
         assert rows, name
         for r in rows:
-            gex, volume = r["value"], r["volume"]
+            gex, volume = r["value"], r["strike_volume"]
             assert r["text"] == (None if gex is None else screen_text(gex, "dollars")), name
-            assert r["volume_text"] == (None if volume is None else screen_text(volume, "count"))
+            shown = None if volume is None else screen_text(volume, "count")
+            assert r["strike_volume_text"] == shown
         # the chart's DEX in dollars, its open interest a count
         for m, kind in (("dex", "dollars"), ("oi", "count")):
             for r in strikes["measures"][m]["rows"]:
@@ -129,9 +130,9 @@ def test_every_strike_row_of_both_tickers_carries_its_numbers_as_the_formats_mak
         "strikePrice": 775.0,
         "strikePrice_text": "775",
         "value": 1503567229.88173,
-        "volume": 9877.0,
+        "strike_volume": 9877.0,
         "text": "$1.50B",
-        "volume_text": "9,877",
+        "strike_volume_text": "9,877",
         # SPY's largest call gamma strike, 775
         "marks": [{"kind": "call", "label": "Gamma Call"}],
     }
@@ -140,7 +141,7 @@ def test_every_strike_row_of_both_tickers_carries_its_numbers_as_the_formats_mak
     first = spy["today"][0]
     assert first["text"] == "-$177.45M"
     # every contract shows: two decimals in thousands showed this as 65.58K
-    assert (first["volume"], first["volume_text"]) == (65582.0, "65,582")
+    assert (first["strike_volume"], first["strike_volume_text"]) == (65582.0, "65,582")
     for r in spy["today"]:
         change = r["net_gex_change"]
         want = (

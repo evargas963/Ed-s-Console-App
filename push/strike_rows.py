@@ -91,11 +91,11 @@ class ServedRow(TypedDict):
 
     strikePrice: float
     value: float | None
-    volume: float | None
+    strike_volume: float | None
     strikePrice_text: str
     text: str | None
     marks: list[Mark]
-    volume_text: str | None
+    strike_volume_text: str | None
 
 
 def window(
@@ -178,11 +178,11 @@ def served(row: BarRow, measure: str, marks: Mapping[str, float | None]) -> Serv
         return {
             "strikePrice": row.strike,
             "value": row.value,
-            "volume": row.volume,
+            "strike_volume": row.volume,
             "strikePrice_text": strike_text(row.strike),
             "text": text,
             "marks": on_row,
-            "volume_text": count_text(row.volume),
+            "strike_volume_text": count_text(row.volume),
         }
     return {
         "strikePrice": row.strike,

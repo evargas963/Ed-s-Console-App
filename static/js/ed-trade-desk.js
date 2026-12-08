@@ -474,7 +474,7 @@
         "</span>" +
         (_migGhost ? deltaHtml : "") +
         '<span class="gbs-vol" title="session volume">' +
-        esc(orDash(r.volume_text)) +
+        esc(orDash(r.strike_volume_text)) +
         "</span>" +
         r.marks
           .map(function (mk) {

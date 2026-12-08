@@ -7,11 +7,11 @@
       {
         "strikePrice": 257.5,
         "value": 1647572.833933196,
-        "volume": 2260.0,
+        "strike_volume": 2260.0,
         "strikePrice_text": "257.5",
         "text": "$1.65M",
         "marks": [],
-        "volume_text": "2,260",
+        "strike_volume_text": "2,260",
         "prior": 2836617.1356677124,
         "net_gex_change": -1189044.3017345164,
         "net_gex_change_text": "\u25bc$1.19M"
@@ -19,11 +19,11 @@
       {
         "strikePrice": 260.0,
         "value": 21972632.437745586,
-        "volume": 9101.0,
+        "strike_volume": 9101.0,
         "strikePrice_text": "260",
         "text": "$21.97M",
         "marks": [],
-        "volume_text": "9,101",
+        "strike_volume_text": "9,101",
         "prior": 33010656.40846418,
         "net_gex_change": -11038023.970718592,
         "net_gex_change_text": "\u25bc$11.04M"
@@ -31,11 +31,11 @@
       {
         "strikePrice": 262.5,
         "value": -8794574.626488551,
-        "volume": 5025.0,
+        "strike_volume": 5025.0,
         "strikePrice_text": "262.5",
         "text": "-$8.79M",
         "marks": [],
-        "volume_text": "5,025",
+        "strike_volume_text": "5,025",
         "prior": -8572605.698927633,
         "net_gex_change": -221968.92756091803,
         "net_gex_change_text": "\u25bc$221.97K"
@@ -43,11 +43,11 @@
       {
         "strikePrice": 265.0,
         "value": 61740003.829111256,
-        "volume": 10846.0,
+        "strike_volume": 10846.0,
         "strikePrice_text": "265",
         "text": "$61.74M",
         "marks": [],
-        "volume_text": "10,846",
+        "strike_volume_text": "10,846",
         "prior": 61596766.55821586,
         "net_gex_change": 143237.27089539915,
         "net_gex_change_text": "\u25b2$143.24K"
@@ -55,11 +55,11 @@
       {
         "strikePrice": 267.5,
         "value": 29509164.187938,
-        "volume": 9951.0,
+        "strike_volume": 9951.0,
         "strikePrice_text": "267.5",
         "text": "$29.51M",
         "marks": [],
-        "volume_text": "9,951",
+        "strike_volume_text": "9,951",
         "prior": 27420650.946829863,
         "net_gex_change": 2088513.241108138,
         "net_gex_change_text": "\u25b2$2.09M"
@@ -67,7 +67,7 @@
       {
         "strikePrice": 270.0,
         "value": 156773810.5848631,
-        "volume": 32975.0,
+        "strike_volume": 32975.0,
         "strikePrice_text": "270",
         "text": "$156.77M",
         "marks": [
@@ -84,7 +84,7 @@
             "label": "Gamma Put"
           }
         ],
-        "volume_text": "32,975",
+        "strike_volume_text": "32,975",
         "prior": 125151737.02337703,
         "net_gex_change": 31622073.561486065,
         "net_gex_change_text": "\u25b2$31.62M"
@@ -92,11 +92,11 @@
       {
         "strikePrice": 272.5,
         "value": 28887780.710223075,
-        "volume": 28020.0,
+        "strike_volume": 28020.0,
         "strikePrice_text": "272.5",
         "text": "$28.89M",
         "marks": [],
-        "volume_text": "28,020",
+        "strike_volume_text": "28,020",
         "prior": 16924590.611838706,
         "net_gex_change": 11963190.09838437,
         "net_gex_change_text": "\u25b2$11.96M"
@@ -104,11 +104,11 @@
       {
         "strikePrice": 275.0,
         "value": 207666055.09548968,
-        "volume": 44079.0,
+        "strike_volume": 44079.0,
         "strikePrice_text": "275",
         "text": "$207.67M",
         "marks": [],
-        "volume_text": "44,079",
+        "strike_volume_text": "44,079",
         "prior": 154750333.92834574,
         "net_gex_change": 52915721.16714394,
         "net_gex_change_text": "\u25b2$52.92M"
@@ -116,11 +116,11 @@
       {
         "strikePrice": 277.5,
         "value": 15195652.638662925,
-        "volume": 11370.0,
+        "strike_volume": 11370.0,
         "strikePrice_text": "277.5",
         "text": "$15.20M",
         "marks": [],
-        "volume_text": "11,370",
+        "strike_volume_text": "11,370",
         "prior": 8968309.25326285,
         "net_gex_change": 6227343.385400075,
         "net_gex_change_text": "\u25b2$6.23M"
@@ -128,11 +128,11 @@
       {
         "strikePrice": 280.0,
         "value": 108844205.13647665,
-        "volume": 35004.0,
+        "strike_volume": 35004.0,
         "strikePrice_text": "280",
         "text": "$108.84M",
         "marks": [],
-        "volume_text": "35,004",
+        "strike_volume_text": "35,004",
         "prior": 92139093.64182408,
         "net_gex_change": 16705111.49465257,
         "net_gex_change_text": "\u25b2$16.71M"
@@ -140,11 +140,11 @@
       {
         "strikePrice": 282.5,
         "value": 7218355.953587907,
-        "volume": 3380.0,
+        "strike_volume": 3380.0,
         "strikePrice_text": "282.5",
         "text": "$7.22M",
         "marks": [],
-        "volume_text": "3,380",
+        "strike_volume_text": "3,380",
         "prior": 5895842.691512182,
         "net_gex_change": 1322513.262075725,
         "net_gex_change_text": "\u25b2$1.32M"
@@ -379,11 +379,11 @@
     "max_abs_row": {
       "strikePrice": 275.0,
       "value": 207666055.09548968,
-      "volume": 44079.0,
+      "strike_volume": 44079.0,
       "strikePrice_text": "275",
       "text": "$207.67M",
       "marks": [],
-      "volume_text": "44,079"
+      "strike_volume_text": "44,079"
     },
     "migration": {
       "compared": true,
@@ -415,11 +415,11 @@
       {
         "strikePrice": 242.5,
         "value": -767671.6660269855,
-        "volume": 382.0,
+        "strike_volume": 382.0,
         "strikePrice_text": "242.5",
         "text": "-$767.67K",
         "marks": [],
-        "volume_text": "382",
+        "strike_volume_text": "382",
         "prior": -1086593.101627423,
         "net_gex_change": 318921.43560043746,
         "net_gex_change_text": "\u25b2$318.92K"
@@ -427,11 +427,11 @@
       {
         "strikePrice": 245.0,
         "value": -10230059.658060472,
-        "volume": 948.0,
+        "strike_volume": 948.0,
         "strikePrice_text": "245",
         "text": "-$10.23M",
         "marks": [],
-        "volume_text": "948",
+        "strike_volume_text": "948",
         "prior": -11917344.880607251,
         "net_gex_change": 1687285.2225467786,
         "net_gex_change_text": "\u25b2$1.69M"
@@ -439,11 +439,11 @@
       {
         "strikePrice": 247.5,
         "value": -1951926.9375745812,
-        "volume": 275.0,
+        "strike_volume": 275.0,
         "strikePrice_text": "247.5",
         "text": "-$1.95M",
         "marks": [],
-        "volume_text": "275",
+        "strike_volume_text": "275",
         "prior": -3464649.651368155,
         "net_gex_change": 1512722.713793574,
         "net_gex_change_text": "\u25b2$1.51M"
@@ -451,11 +451,11 @@
       {
         "strikePrice": 250.0,
         "value": 15925601.779155083,
-        "volume": 3458.0,
+        "strike_volume": 3458.0,
         "strikePrice_text": "250",
         "text": "$15.93M",
         "marks": [],
-        "volume_text": "3,458",
+        "strike_volume_text": "3,458",
         "prior": 15497904.511530146,
         "net_gex_change": 427697.267624937,
         "net_gex_change_text": "\u25b2$427.70K"
@@ -463,11 +463,11 @@
       {
         "strikePrice": 252.5,
         "value": -1509750.718348735,
-        "volume": 1174.0,
+        "strike_volume": 1174.0,
         "strikePrice_text": "252.5",
         "text": "-$1.51M",
         "marks": [],
-        "volume_text": "1,174",
+        "strike_volume_text": "1,174",
         "prior": -1756235.2348911604,
         "net_gex_change": 246484.51654242538,
         "net_gex_change_text": "\u25b2$246.48K"
@@ -475,11 +475,11 @@
       {
         "strikePrice": 255.0,
         "value": -84216.28897935152,
-        "volume": 4151.0,
+        "strike_volume": 4151.0,
         "strikePrice_text": "255",
         "text": "-$84.22K",
         "marks": [],
-        "volume_text": "4,151",
+        "strike_volume_text": "4,151",
         "prior": 4103321.405015588,
         "net_gex_change": -4187537.6939949393,
         "net_gex_change_text": "\u25bc$4.19M"
@@ -487,11 +487,11 @@
       {
         "strikePrice": 257.5,
         "value": 1647572.833933196,
-        "volume": 2260.0,
+        "strike_volume": 2260.0,
         "strikePrice_text": "257.5",
         "text": "$1.65M",
         "marks": [],
-        "volume_text": "2,260",
+        "strike_volume_text": "2,260",
         "prior": 2836617.1356677124,
         "net_gex_change": -1189044.3017345164,
         "net_gex_change_text": "\u25bc$1.19M"
@@ -499,11 +499,11 @@
       {
         "strikePrice": 260.0,
         "value": 21972632.437745586,
-        "volume": 9101.0,
+        "strike_volume": 9101.0,
         "strikePrice_text": "260",
         "text": "$21.97M",
         "marks": [],
-        "volume_text": "9,101",
+        "strike_volume_text": "9,101",
         "prior": 33010656.40846418,
         "net_gex_change": -11038023.970718592,
         "net_gex_change_text": "\u25bc$11.04M"
@@ -511,11 +511,11 @@
       {
         "strikePrice": 262.5,
         "value": -8794574.626488551,
-        "volume": 5025.0,
+        "strike_volume": 5025.0,
         "strikePrice_text": "262.5",
         "text": "-$8.79M",
         "marks": [],
-        "volume_text": "5,025",
+        "strike_volume_text": "5,025",
         "prior": -8572605.698927633,
         "net_gex_change": -221968.92756091803,
         "net_gex_change_text": "\u25bc$221.97K"
@@ -523,11 +523,11 @@
       {
         "strikePrice": 265.0,
         "value": 61740003.829111256,
-        "volume": 10846.0,
+        "strike_volume": 10846.0,
         "strikePrice_text": "265",
         "text": "$61.74M",
         "marks": [],
-        "volume_text": "10,846",
+        "strike_volume_text": "10,846",
         "prior": 61596766.55821586,
         "net_gex_change": 143237.27089539915,
         "net_gex_change_text": "\u25b2$143.24K"
@@ -535,11 +535,11 @@
       {
         "strikePrice": 267.5,
         "value": 29509164.187938,
-        "volume": 9951.0,
+        "strike_volume": 9951.0,
         "strikePrice_text": "267.5",
         "text": "$29.51M",
         "marks": [],
-        "volume_text": "9,951",
+        "strike_volume_text": "9,951",
         "prior": 27420650.946829863,
         "net_gex_change": 2088513.241108138,
         "net_gex_change_text": "\u25b2$2.09M"
@@ -547,7 +547,7 @@
       {
         "strikePrice": 270.0,
         "value": 156773810.5848631,
-        "volume": 32975.0,
+        "strike_volume": 32975.0,
         "strikePrice_text": "270",
         "text": "$156.77M",
         "marks": [
@@ -564,7 +564,7 @@
             "label": "Gamma Put"
           }
         ],
-        "volume_text": "32,975",
+        "strike_volume_text": "32,975",
         "prior": 125151737.02337703,
         "net_gex_change": 31622073.561486065,
         "net_gex_change_text": "\u25b2$31.62M"
@@ -572,11 +572,11 @@
       {
         "strikePrice": 272.5,
         "value": 28887780.710223075,
-        "volume": 28020.0,
+        "strike_volume": 28020.0,
         "strikePrice_text": "272.5",
         "text": "$28.89M",
         "marks": [],
-        "volume_text": "28,020",
+        "strike_volume_text": "28,020",
         "prior": 16924590.611838706,
         "net_gex_change": 11963190.09838437,
         "net_gex_change_text": "\u25b2$11.96M"
@@ -584,11 +584,11 @@
       {
         "strikePrice": 275.0,
         "value": 207666055.09548968,
-        "volume": 44079.0,
+        "strike_volume": 44079.0,
         "strikePrice_text": "275",
         "text": "$207.67M",
         "marks": [],
-        "volume_text": "44,079",
+        "strike_volume_text": "44,079",
         "prior": 154750333.92834574,
         "net_gex_change": 52915721.16714394,
         "net_gex_change_text": "\u25b2$52.92M"
@@ -596,11 +596,11 @@
       {
         "strikePrice": 277.5,
         "value": 15195652.638662925,
-        "volume": 11370.0,
+        "strike_volume": 11370.0,
         "strikePrice_text": "277.5",
         "text": "$15.20M",
         "marks": [],
-        "volume_text": "11,370",
+        "strike_volume_text": "11,370",
         "prior": 8968309.25326285,
         "net_gex_change": 6227343.385400075,
         "net_gex_change_text": "\u25b2$6.23M"
@@ -608,11 +608,11 @@
       {
         "strikePrice": 280.0,
         "value": 108844205.13647665,
-        "volume": 35004.0,
+        "strike_volume": 35004.0,
         "strikePrice_text": "280",
         "text": "$108.84M",
         "marks": [],
-        "volume_text": "35,004",
+        "strike_volume_text": "35,004",
         "prior": 92139093.64182408,
         "net_gex_change": 16705111.49465257,
         "net_gex_change_text": "\u25b2$16.71M"
@@ -620,11 +620,11 @@
       {
         "strikePrice": 282.5,
         "value": 7218355.953587907,
-        "volume": 3380.0,
+        "strike_volume": 3380.0,
         "strikePrice_text": "282.5",
         "text": "$7.22M",
         "marks": [],
-        "volume_text": "3,380",
+        "strike_volume_text": "3,380",
         "prior": 5895842.691512182,
         "net_gex_change": 1322513.262075725,
         "net_gex_change_text": "\u25b2$1.32M"
@@ -632,11 +632,11 @@
       {
         "strikePrice": 285.0,
         "value": 72619868.25666529,
-        "volume": 9362.0,
+        "strike_volume": 9362.0,
         "strikePrice_text": "285",
         "text": "$72.62M",
         "marks": [],
-        "volume_text": "9,362",
+        "strike_volume_text": "9,362",
         "prior": 64108297.65862757,
         "net_gex_change": 8511570.59803772,
         "net_gex_change_text": "\u25b2$8.51M"
@@ -644,11 +644,11 @@
       {
         "strikePrice": 287.5,
         "value": 4141592.594627971,
-        "volume": 1563.0,
+        "strike_volume": 1563.0,
         "strikePrice_text": "287.5",
         "text": "$4.14M",
         "marks": [],
-        "volume_text": "1,563",
+        "strike_volume_text": "1,563",
         "prior": 1005892.7446066788,
         "net_gex_change": 3135699.850021292,
         "net_gex_change_text": "\u25b2$3.14M"
@@ -656,11 +656,11 @@
       {
         "strikePrice": 290.0,
         "value": 71195923.21013968,
-        "volume": 5579.0,
+        "strike_volume": 5579.0,
         "strikePrice_text": "290",
         "text": "$71.20M",
         "marks": [],
-        "volume_text": "5,579",
+        "strike_volume_text": "5,579",
         "prior": 59748988.44858684,
         "net_gex_change": 11446934.76155284,
         "net_gex_change_text": "\u25b2$11.45M"
@@ -668,11 +668,11 @@
       {
         "strikePrice": 292.5,
         "value": 99006.99923144269,
-        "volume": 40.0,
+        "strike_volume": 40.0,
         "strikePrice_text": "292.5",
         "text": "$99.01K",
         "marks": [],
-        "volume_text": "40",
+        "strike_volume_text": "40",
         "prior": 153670.2003033146,
         "net_gex_change": -54663.20107187191,
         "net_gex_change_text": "\u25bc$54.66K"
@@ -680,11 +680,11 @@
       {
         "strikePrice": 295.0,
         "value": 32385432.80996315,
-        "volume": 3755.0,
+        "strike_volume": 3755.0,
         "strikePrice_text": "295",
         "text": "$32.39M",
         "marks": [],
-        "volume_text": "3,755",
+        "strike_volume_text": "3,755",
         "prior": 31974854.862894382,
         "net_gex_change": 410577.9470687695,
         "net_gex_change_text": "\u25b2$410.58K"
@@ -692,11 +692,11 @@
       {
         "strikePrice": 297.5,
         "value": 108403.07294366985,
-        "volume": 152.0,
+        "strike_volume": 152.0,
         "strikePrice_text": "297.5",
         "text": "$108.40K",
         "marks": [],
-        "volume_text": "152",
+        "strike_volume_text": "152",
         "prior": 127088.41409949597,
         "net_gex_change": -18685.34115582613,
         "net_gex_change_text": "\u25bc$18.69K"
@@ -1099,11 +1099,11 @@
     "max_abs_row": {
       "strikePrice": 275.0,
       "value": 207666055.09548968,
-      "volume": 44079.0,
+      "strike_volume": 44079.0,
       "strikePrice_text": "275",
       "text": "$207.67M",
       "marks": [],
-      "volume_text": "44,079"
+      "strike_volume_text": "44,079"
     },
     "migration": {
       "compared": true,
@@ -1135,11 +1135,11 @@
       {
         "strikePrice": 257.5,
         "value": -28645.48217695189,
-        "volume": 317.0,
+        "strike_volume": 317.0,
         "strikePrice_text": "257.5",
         "text": "-$28.65K",
         "marks": [],
-        "volume_text": "317",
+        "strike_volume_text": "317",
         "prior": -120306.22442534682,
         "net_gex_change": 91660.74224839493,
         "net_gex_change_text": "\u25b2$91.66K"
@@ -1147,11 +1147,11 @@
       {
         "strikePrice": 260.0,
         "value": -869329.6753048776,
-        "volume": 668.0,
+        "strike_volume": 668.0,
         "strikePrice_text": "260",
         "text": "-$869.33K",
         "marks": [],
-        "volume_text": "668",
+        "strike_volume_text": "668",
         "prior": -294026.1649719983,
         "net_gex_change": -575303.5103328793,
         "net_gex_change_text": "\u25bc$575.30K"
@@ -1159,11 +1159,11 @@
       {
         "strikePrice": 262.5,
         "value": -1003846.9094822544,
-        "volume": 895.0,
+        "strike_volume": 895.0,
         "strikePrice_text": "262.5",
         "text": "-$1.00M",
         "marks": [],
-        "volume_text": "895",
+        "strike_volume_text": "895",
         "prior": -718265.4879617637,
         "net_gex_change": -285581.42152049066,
         "net_gex_change_text": "\u25bc$285.58K"
@@ -1171,11 +1171,11 @@
       {
         "strikePrice": 265.0,
         "value": -332779.1789423856,
-        "volume": 403.0,
+        "strike_volume": 403.0,
         "strikePrice_text": "265",
         "text": "-$332.78K",
         "marks": [],
-        "volume_text": "403",
+        "strike_volume_text": "403",
         "prior": 777500.7681112812,
         "net_gex_change": -1110279.9470536667,
         "net_gex_change_text": "\u25bc$1.11M"
@@ -1183,11 +1183,11 @@
       {
         "strikePrice": 267.5,
         "value": -207875.72200756054,
-        "volume": 669.0,
+        "strike_volume": 669.0,
         "strikePrice_text": "267.5",
         "text": "-$207.88K",
         "marks": [],
-        "volume_text": "669",
+        "strike_volume_text": "669",
         "prior": -481890.9103942783,
         "net_gex_change": 274015.18838671775,
         "net_gex_change_text": "\u25b2$274.02K"
@@ -1195,7 +1195,7 @@
       {
         "strikePrice": 270.0,
         "value": 6035409.5949530825,
-        "volume": 3866.0,
+        "strike_volume": 3866.0,
         "strikePrice_text": "270",
         "text": "$6.04M",
         "marks": [
@@ -1212,7 +1212,7 @@
             "label": "Gamma Put"
           }
         ],
-        "volume_text": "3,866",
+        "strike_volume_text": "3,866",
         "prior": 243355.22295902343,
         "net_gex_change": 5792054.3719940595,
         "net_gex_change_text": "\u25b2$5.79M"
@@ -1220,11 +1220,11 @@
       {
         "strikePrice": 272.5,
         "value": -532350.0932423344,
-        "volume": 2135.0,
+        "strike_volume": 2135.0,
         "strikePrice_text": "272.5",
         "text": "-$532.35K",
         "marks": [],
-        "volume_text": "2,135",
+        "strike_volume_text": "2,135",
         "prior": 311184.16735661647,
         "net_gex_change": -843534.2605989509,
         "net_gex_change_text": "\u25bc$843.53K"
@@ -1232,11 +1232,11 @@
       {
         "strikePrice": 275.0,
         "value": 16294372.441557605,
-        "volume": 3146.0,
+        "strike_volume": 3146.0,
         "strikePrice_text": "275",
         "text": "$16.29M",
         "marks": [],
-        "volume_text": "3,146",
+        "strike_volume_text": "3,146",
         "prior": 2392815.064198525,
         "net_gex_change": 13901557.37735908,
         "net_gex_change_text": "\u25b2$13.90M"
@@ -1244,11 +1244,11 @@
       {
         "strikePrice": 277.5,
         "value": 1312464.2944370157,
-        "volume": 1041.0,
+        "strike_volume": 1041.0,
         "strikePrice_text": "277.5",
         "text": "$1.31M",
         "marks": [],
-        "volume_text": "1,041",
+        "strike_volume_text": "1,041",
         "prior": 673505.6119571526,
         "net_gex_change": 638958.682479863,
         "net_gex_change_text": "\u25b2$638.96K"
@@ -1256,11 +1256,11 @@
       {
         "strikePrice": 280.0,
         "value": 1759105.0207293353,
-        "volume": 2426.0,
+        "strike_volume": 2426.0,
         "strikePrice_text": "280",
         "text": "$1.76M",
         "marks": [],
-        "volume_text": "2,426",
+        "strike_volume_text": "2,426",
         "prior": 469740.46705120255,
         "net_gex_change": 1289364.5536781326,
         "net_gex_change_text": "\u25b2$1.29M"
@@ -1268,11 +1268,11 @@
       {
         "strikePrice": 282.5,
         "value": 403565.52705257287,
-        "volume": 375.0,
+        "strike_volume": 375.0,
         "strikePrice_text": "282.5",
         "text": "$403.57K",
         "marks": [],
-        "volume_text": "375",
+        "strike_volume_text": "375",
         "prior": 245475.22197089007,
         "net_gex_change": 158090.3050816828,
         "net_gex_change_text": "\u25b2$158.09K"
@@ -1507,11 +1507,11 @@
     "max_abs_row": {
       "strikePrice": 275.0,
       "value": 16294372.441557605,
-      "volume": 3146.0,
+      "strike_volume": 3146.0,
       "strikePrice_text": "275",
       "text": "$16.29M",
       "marks": [],
-      "volume_text": "3,146"
+      "strike_volume_text": "3,146"
     },
     "migration": {
       "compared": true,
@@ -127977,11 +127977,11 @@
       {
         "strikePrice": 257.5,
         "value": 1647572.833933196,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "257.5",
         "text": "$1.65M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -127989,11 +127989,11 @@
       {
         "strikePrice": 260.0,
         "value": 21972632.437745586,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "260",
         "text": "$21.97M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -128001,11 +128001,11 @@
       {
         "strikePrice": 262.5,
         "value": -8794574.626488551,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "262.5",
         "text": "-$8.79M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -128013,11 +128013,11 @@
       {
         "strikePrice": 265.0,
         "value": 61740003.829111256,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "265",
         "text": "$61.74M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -128025,11 +128025,11 @@
       {
         "strikePrice": 267.5,
         "value": 29509164.187938,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "267.5",
         "text": "$29.51M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -128037,7 +128037,7 @@
       {
         "strikePrice": 270.0,
         "value": 156773810.5848631,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "270",
         "text": "$156.77M",
         "marks": [
@@ -128054,7 +128054,7 @@
             "label": "Gamma Put"
           }
         ],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -128062,11 +128062,11 @@
       {
         "strikePrice": 272.5,
         "value": 28887780.710223075,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "272.5",
         "text": "$28.89M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -128074,11 +128074,11 @@
       {
         "strikePrice": 275.0,
         "value": 207666055.09548968,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "275",
         "text": "$207.67M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -128086,11 +128086,11 @@
       {
         "strikePrice": 277.5,
         "value": 15195652.638662925,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "277.5",
         "text": "$15.20M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -128098,11 +128098,11 @@
       {
         "strikePrice": 280.0,
         "value": 108844205.13647665,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "280",
         "text": "$108.84M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -128110,11 +128110,11 @@
       {
         "strikePrice": 282.5,
         "value": 7218355.953587907,
-        "volume": 0.0,
+        "strike_volume": 0.0,
         "strikePrice_text": "282.5",
         "text": "$7.22M",
         "marks": [],
-        "volume_text": "0",
+        "strike_volume_text": "0",
         "prior": null,
         "net_gex_change": null,
         "net_gex_change_text": null
@@ -128349,11 +128349,11 @@
     "max_abs_row": {
       "strikePrice": 275.0,
       "value": 207666055.09548968,
-      "volume": 0.0,
+      "strike_volume": 0.0,
       "strikePrice_text": "275",
       "text": "$207.67M",
       "marks": [],
-      "volume_text": "0"
+      "strike_volume_text": "0"
     },
     "migration": {
       "compared": false,

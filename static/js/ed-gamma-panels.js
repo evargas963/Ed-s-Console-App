@@ -370,12 +370,12 @@
       // a click selects the strike in the expiry these rows are (null: every expiry's)
       expiry: d.expiry,
       attrs: function (r) {
-        return ' data-volume="' + (r.volume == null ? "" : r.volume) + '"';
+        return ' data-volume="' + (r.strike_volume == null ? "" : r.strike_volume) + '"';
       },
       cells: function (r) {
         return (
           '<span class="gbs-vol" title="session volume">' +
-          esc(orDash(r.volume_text)) +
+          esc(orDash(r.strike_volume_text)) +
           "</span>" +
           '<span class="gbs-chg" title="net GEX change vs the previous session">' +
           esc(orDash(r.net_gex_change_text)) +

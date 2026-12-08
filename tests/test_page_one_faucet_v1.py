@@ -526,9 +526,9 @@ def test_the_largest_gex_strike_is_served(held):
         "strikePrice": top.strike,
         "strikePrice_text": strike_text(top.strike),
         "value": top.value,
-        "volume": top.volume,
+        "strike_volume": top.volume,
         "text": dollars_text(top.value),
-        "volume_text": count_text(top.volume),
+        "strike_volume_text": count_text(top.volume),
         "marks": _marks_at(top.strike, held.snap, [r.strike for r in rows]),
     }
 

@@ -799,8 +799,8 @@ push.strike_rows.ServedRow,strikePrice,schwab:chains.callExpDateMap.*.strikePric
 push.strike_rows.ServedRow,strikePrice_text,text:strikePrice,The strike as the screen shows it
 push.strike_rows.ServedRow,text,text:value,The net GEX as the screen shows it; in dollars; None when not known
 push.strike_rows.ServedRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure; in dollars per 1% move; None when not known
-push.strike_rows.ServedRow,volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session: its calls' and puts' as Schwab sent them summed; None when one is not known
-push.strike_rows.ServedRow,volume_text,text:volume,The volume as the screen shows it
+push.strike_rows.ServedRow,strike_volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session: its calls' and puts' as Schwab sent them summed; None when one is not known
+push.strike_rows.ServedRow,strike_volume_text,text:strike_volume,The volume as the screen shows it
 push.strike_rows.ServedValue,marks,ours:push.strike_rows.served,The marks the row carries: each kind whose strike is the row's; each its Mark
 push.strike_rows.ServedValue,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price as Schwab listed it
 push.strike_rows.ServedValue,strikePrice_text,text:strikePrice,The strike as the screen shows it
@@ -817,8 +817,8 @@ push.strikes.GexRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwa
 push.strikes.GexRow,strikePrice_text,text:strikePrice,The strike as the screen shows it
 push.strikes.GexRow,text,text:value,The net GEX as the screen shows it; in dollars; None when not known
 push.strikes.GexRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure; in dollars per 1% move; None when not known
-push.strikes.GexRow,volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session: its calls' and puts' as Schwab sent them summed; None when one is not known
-push.strikes.GexRow,volume_text,text:volume,The volume as the screen shows it
+push.strikes.GexRow,strike_volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session: its calls' and puts' as Schwab sent them summed; None when one is not known
+push.strikes.GexRow,strike_volume_text,text:strike_volume,The volume as the screen shows it
 push.strikes.GexView,centre,derived:calc.terrain_engine.strike_window,The strike the window's rows are centred on: the one the page panned to; else the listed strike nearest the live price; None with no strike
 push.strikes.GexView,centre_text,text:centre,The centre strike as the screen shows it
 push.strikes.GexView,max_abs,derived:push.strike_rows.windowed,The largest magnitude of net GEX in the window: the bar and colour scale; None when no value is known

@@ -501,6 +501,8 @@ stream,The cell's stream state in each column drawn; its CellStream; None where 
 stream_by_expiry,Each column's stream state from its cells'; by expiry,derived:server._stamp_gamma_surface_cell_stream_state
 streaming_plane,Whether the daemon streams the contract and is receiving it; with the Flow panel's badge and each feed's state,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics
 strikePrice_text,Schwab's strike of an option contract as the screen shows it,text:strikePrice
+strike_volume,The strike's option volume this session: its calls' and puts' as Schwab sent them summed; None when one is not known,derived:calc.math_exposure_core.strike_total_volume
+strike_volume_text,The strike's session volume as the screen shows it,text:strike_volume
 strikes,The strikes of the rows in the window; ascending,derived:calc.terrain_engine.strike_window
 strikes_used,How many strikes the exposures cover,derived:calc.terrain_engine.compute_terrain
 sub,The line beneath: the level's distance from the live price in dollars and implied moves with what it is; the minutes to the close on the pin; None when not known,derived:calc.confluence_composite.distance

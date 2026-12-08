@@ -1338,10 +1338,10 @@ def _per_strike(tk) -> list:
         {
             "strikePrice": r.strike,
             "value": r.value,
-            "volume": r.volume,
+            "strike_volume": r.volume,
             "strikePrice_text": strike_text(r.strike),
             "text": dollars_text(r.value),
-            "volume_text": count_text(r.volume),
+            "strike_volume_text": count_text(r.volume),
             "marks": marks(r.strike),
             "prior": None,
             "net_gex_change": None,
