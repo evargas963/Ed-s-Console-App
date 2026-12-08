@@ -164,7 +164,7 @@ chains_began,Our clock when this run's first chain round began; in seconds since
 chains_waiting,Why no chain is asked for: the daemon holds no Schwab sign-in to ask with; None while it asks,ours:feed.chain_sweep.ChainSweep.waits
 changed,"A LATEST reader's keys not yet taken, in the order each changed: a topic's key, or a message's own key with the message",ours:stream_spine.MessageBus.subscribe
 changes,The books one publication moved the largest total gamma strike in; each its TotalGammaChange,derived:calc.terrain_engine.total_gamma_record
-charm,"The strike's net charm of the expiry as its producer computed it; None when not known; a book's rows of it, one per strike",derived:calc.math_levels.compute_charm_by_strike|derived:calc.math_levels.charm_map
+charm,"The strike's net charm of the expiry as its producer computed it; None when not known; a book's rows of it, one per strike",derived:calc.math_levels.compute_charm_by_strike|derived:calc.math_levels.charm_map|derived:calc.confluence_composite.readings
 charm_by_expiry,"Each expiry's charm buckets by strike, one call per expiry; the matrix reads the expiry it shows",derived:calc.math_levels.compute_charm_by_strike
 charm_by_strike,Each strike's charm bucket over the whole book; the charm walls and the charm panel read it,derived:calc.math_levels.compute_charm_by_strike
 charm_reason,Why the charm is a dash; None when known,ours:calc.confluence_composite._row
@@ -231,7 +231,7 @@ delta_text,The delta as the screen shows it,text:delta
 depth,Each side's total size over the book's best 1 and 3 and 5 levels with their imbalance; by depth,derived:calc.order_flow._views
 depth_pressure,Each side's best five levels with the running sum of their sizes; and the largest size among them,derived:calc.order_flow._book_pressure_curve
 detail,"A Desk queue item's second line: the level's price and the price at the cross; the wall by name with its price; or why the levels are stale; None when there is nothing to add",ours:push.desk._cross_items|ours:push.desk._terrain_items
-dex,"The strike's net delta exposure of the expiry; in dollars; None when not known; a book's rows of it, one per strike",derived:calc.math_exposure_core.compute_exposures_by_strike
+dex,"The strike's net delta exposure of the expiry; in dollars; None when not known; a book's rows of it, one per strike",derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.confluence_composite.readings
 dex_reason,Why the delta exposure is a dash; None when known,ours:calc.confluence_composite._row
 dex_text,The delta exposure as the screen shows it,text:dex
 differ,Whether the two commits differ; None while either is unknown,ours:server.build_answer
@@ -269,7 +269,7 @@ failures,How many messages a write refused; each is kept as sent in stream_write
 families,Each family's card; each its Family,derived:calc.confluence_composite.family_votes
 families_absent,Each level family with no levels and why; each its AbsentFamily; with no snapshot published the one entry says so,ours:calc.liquidity_value_engine.build_price_level_snapshot|ours:push.levels.levels_payload
 families_said,What each level family the Desk chart switches holds in words; None for a family the panel holds none of,ours:push.levels._families_said
-family,"A level's family by its id: prior_day, extended_hours, opening_range, vwap, value_area or gamma (the terrain's)",ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:calc.liquidity_value_engine.absent_family|ours:push.levels._carried_rows|ours:calc.liquidity_value_engine.build_price_level_snapshot
+family,"A level's family by its id: prior_day, extended_hours, opening_range, vwap, value_area or gamma (the terrain's); a matrix vote's family: positioning, option trades, volatility or stock book",ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:calc.liquidity_value_engine.absent_family|ours:push.levels._carried_rows|ours:calc.liquidity_value_engine.build_price_level_snapshot|derived:calc.confluence_composite.family_votes
 feed,"One read of the daemon's heartbeat, the pricing's",ours:server._price_chain_values
 feed_health,The contract's three feeds; its FeedHealth,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics
 feed_service,The Schwab service a feed status row is about,asked:service
@@ -475,7 +475,7 @@ net_charm,A strike's net charm exposure in delta-shares per day: calls' plus put
 net_delta,"A strike's net delta exposure in shares: its calls' plus its puts', Schwab's signed deltas, no holder assumed",derived:calc.math_exposure_core._finish_bucket
 net_dex_dollars,A strike's net delta exposure in dollars: its calls' plus its puts'; None without a price,derived:calc.math_exposure_core._finish_bucket
 net_gamma,"A strike's net gamma exposure in shares per point: its calls' less its puts' (dealers long calls, short puts)",derived:calc.math_exposure_core._finish_bucket
-net_gex,The strike's net gamma exposure in this expiry as the levels priced it; in dollars per 1% move; None with no surface value at the strike,derived:calc.math_exposure_core.compute_exposures_by_strike
+net_gex,The strike's net gamma exposure in this expiry as the levels priced it; in dollars per 1% move; None with no surface value at the strike,derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.confluence_composite.readings
 net_gex_1pct,A strike's net gamma exposure in dollars per 1% move: its calls' less its puts'; None without a price,derived:calc.math_exposure_core._finish_bucket
 net_gex_at_spot,Net gamma exposure of the whole book at the price; in dollars per 1% move; None when not known,derived:calc.math_exposure_core.book_net_gex
 net_gex_at_spot_text,Net GEX at the price as the screen shows it,text:net_gex_at_spot
@@ -496,7 +496,7 @@ not_known,How many contracts a sum leaves out because Schwab did not send their 
 note,"Why a strike window's rows are not around the price: no live price and no pan; None when they are",ours:push.strike_rows.window
 notes,What the rows leave out in words: the window's note and the contracts the gamma could not price and those each exposure sum leaves out; none when nothing is,ours:push.confluence._matrix
 now,The time a page's ask for a panel was read; epoch seconds,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer._pump
-oi,"A strike's open interest, its calls' and puts' as Schwab sent them: their total; or in each column drawn, the call's, the put's and the total; None when not known; a book's rows of the total, one per strike",derived:calc.math_exposure_core.strike_total_oi|derived:calc.math_exposure_core.strike_oi_legs
+oi,"A strike's open interest, its calls' and puts' as Schwab sent them: their total; or in each column drawn, the call's, the put's and the total; None when not known; a book's rows of the total, one per strike",derived:calc.math_exposure_core.strike_total_oi|derived:calc.math_exposure_core.strike_oi_legs|derived:calc.confluence_composite.readings
 oi_change,The open interest less the prior day's at this strike; None when not known or the strike is new,derived:calc.confluence_composite.readings
 oi_change_hover,The change by leg: calls and puts; shown on hover,derived:calc.confluence_composite.readings
 oi_change_reason,Why the change is not known; None when it is or the strike is new,derived:calc.confluence_composite.readings
@@ -698,7 +698,7 @@ sessions_counted,How many completed sessions with regular-hours bars the hold co
 settled,"Of a strike's contracts, those with no time left at the valuation instant; they hold no vanna; a book's, summed over its strikes",derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.terrain_engine._strike_rows
 share_pct,Where a gap direction's share is marked on its bar: the share in percent of the bar's width,derived:open_gap.open_gap_record
 share_text,The share of that direction's opens whose first 5 minutes followed the gap as the screen shows it,derived:open_gap.open_gap_record
-short,"A level's short name as a chart marks it; a terrain level's is its name",ours:push.levels._carried_rows|ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
+short,A level's short name as a chart marks it; a terrain level's is its name,ours:push.levels._carried_rows|ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:push.confluence._confluence_markers
 shrank,The two strikes whose net GEX shrank most since the prior session,derived:calc.terrain_engine.positioning_migration
 side,"Which side of the live price a level is on: above or below or at; None with no live price",derived:calc.terrain_read.level_side
 side_word,The tilt as the card's headline says it: BUY-HEAVY or NEUTRAL or SELL-HEAVY; the book's state in words where that is why it has no tilt; None with neither,derived:calc.order_flow.readout_card
@@ -756,7 +756,7 @@ strike_below,The listed strike below the forward an expiry's at-the-money volati
 strike_change,"A Key Level's strike today less the prior session's (Gamma Call, Gamma Put, Gamma Flip); None without both",derived:calc.terrain_engine.level_moves
 strike_volume,"The strike's option volume this session, its calls' and puts' as Schwab sent them: their total; or in each column drawn, the call's, the put's and the total; None when not known",derived:calc.math_exposure_core.strike_total_volume|derived:calc.math_exposure_core.strike_volume_legs
 strike_volume_text,The strike's session volume as the screen shows it,text:strike_volume
-strikes,"The gamma heatmap's strikes: every row's as projected, and those of the rows in the window; ascending",derived:calc.terrain_engine.strike_window|ours:server.project_gamma_surface
+strikes,"The gamma heatmap's strikes: every row's as projected, and those of the rows in the window; ascending; the matrix's listed strikes of one expiry",derived:calc.terrain_engine.strike_window|ours:server.project_gamma_surface|derived:calc.confluence_composite.build_matrix
 strikes_used,How many strikes the exposures cover,derived:calc.terrain_engine.compute_terrain
 sub,The line beneath: the level's distance from the live price in dollars and implied moves with what it is; the minutes to the close on the pin; None when not known,derived:calc.confluence_composite.distance
 subscription_active,Whether the contract is held and its option quote feed is live by the one live rule,derived:live_market_plane.live_state
@@ -798,7 +798,7 @@ tilt,"The headline's tilt: BALANCED within the tilt threshold; else BID_HEAVY or
 tilt_text,The side word as running text says it: in lower case,text:side_word
 time_ct,"An item's time as the screen shows it, in Central Time: a cross's or a queue event's; a news story's own time as Schwab sent it",schwab:streaming.content.*.1|text:ts
 timeout_graceful_shutdown,uvicorn's setting of that name: seconds the console's web server waits for open requests at its stop,ours:app.market_data.schwab.streaming.capture.serve_console
-title,"A heading in words: a Desk queue item's (the direction and the levels crossed; a wall breached or stale levels), a matrix family card's (what it read), or the open-gap block's (the gap's direction and that the first 5 minutes went the same way)",ours:push.desk._cross_items|derived:calc.terrain_engine.price_relations|derived:push.verdict.terrain_staleness|ours:push.confluence._headline|ours:push.experimental._followed_served
+title,"A heading in words: a Desk queue item's (the direction and the levels crossed; a wall breached or stale levels), a matrix family card's (what it read), or the open-gap block's (the gap's direction and that the first 5 minutes went the same way); a chart marker's (its level's label)",ours:push.desk._cross_items|derived:calc.terrain_engine.price_relations|derived:push.verdict.terrain_staleness|ours:push.confluence._headline|ours:push.experimental._followed_served|ours:push.confluence._confluence_markers
 today,"The Strikes panel's GEX rows in the window; each with its strike's change since the prior session; each its GexRow",derived:calc.terrain_engine.strike_window
 today_open,"Today's open-gap card on the Experimental tab: today's gap; how it was followed; today's result once Schwab's open bar has closed; its TodayCard",ours:push.experimental._today_served
 today_strike,A Key Level's strike today; None when not known,derived:calc.terrain_engine.level_moves
@@ -840,7 +840,7 @@ value_state,Where today's value area sits against the prior day's; by its id; No
 value_state_text,The value area's relation as the Desk's agreement strip says it,text:value_state
 valued_at,The instant every time to expiry in the levels was taken at (compute_terrain's now); None: nothing priced,clock:valued
 values,The headline percentage standing at each step of the window; oldest first; None where none was known,derived:calc.order_flow.readout_card
-vanna,"The strike's net vanna of the expiry; in dollars at the book's price; None when not known; a book's rows of it, one per strike",derived:calc.math_exposure_core.compute_exposures_by_strike
+vanna,"The strike's net vanna of the expiry; in dollars at the book's price; None when not known; a book's rows of it, one per strike",derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.confluence_composite.readings
 vanna_left_out,"A strike's contracts with time left and open interest above 0 that vanna's sums leave out: no vanna priced from what Schwab sent; 0 without a price, when none is priced; a book's, counted with their open interest",derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.terrain_engine.vanna_left_out
 vanna_left_out_oi,The open interest of a strike's contracts vanna's sums leave out,derived:calc.math_exposure_core.compute_exposures_by_strike
 vanna_not_known,A strike's contracts with time left whose open interest Schwab did not send: vanna's sums cannot know them,derived:calc.math_exposure_core.compute_exposures_by_strike
@@ -980,3 +980,22 @@ venues_disagree,"Whether the two books' tilts are opposite at each depth the car
 charm_left_out,"The contracts a book's charm sums leave out, counted",derived:calc.terrain_engine.charm_left_out
 strike_rows_by_expiry,"Each listed expiry's own per-strike rows, from its own book and charm map; by expiry",derived:calc.terrain_engine.per_strike_view
 brought_trade,Whether the LEVELONE message that made a record's version took a field of the last trade,ours:stream_spine.MessageBus._merge
+measured,"The families measured at a strike, whose strengths its Composite's is the mean of",derived:calc.confluence_composite.composite
+strength,"A strike's Composite strength: 100 times the mean of its measured families' strengths, 0 to 100",derived:calc.confluence_composite.composite
+vote,"A family's vote on the kind of move: +1 wider and continuing, -1 calmer and reverting; None when it cast none",derived:calc.confluence_composite.family_votes
+reading,"The number a family votes on, by its sign; None when not known",derived:calc.confluence_composite.family_votes
+readings,"Every strike's readings of the expiry, by strike",derived:calc.confluence_composite.build_matrix
+composites,"Every strike's Composite of the expiry, by strike; None where it is not known",derived:calc.confluence_composite.build_matrix
+bought,"Contracts bought at the strike in the look-back, calls and puts; an estimate; None when not known",derived:calc.option_window.strike_look_back
+sold,"Contracts sold at the strike in the look-back, calls and puts; an estimate; None when not known",derived:calc.option_window.strike_look_back
+unknown,Contracts traded at the strike in the look-back whose side is not known; None when not known,derived:calc.option_window.strike_look_back
+unpriced,Contracts traded at the strike in the look-back whose hedging flow is not known; None when not known,derived:calc.option_window.strike_look_back
+look,A strike's readings over the look-back window,derived:calc.option_window.strike_look_back
+oi_legs,"A strike's open interest as Schwab sent it, (calls, puts); None when not known",derived:calc.math_exposure_core.strike_oi_legs
+volume_legs,"A strike's volume today as Schwab sent it, (calls, puts); None when not known",derived:calc.math_exposure_core.strike_volume_legs
+oi_change_legs,"A strike's open interest less the prior day's, (calls, puts); None when not known or the strike is new",derived:calc.confluence_composite.readings
+oi_new,Whether the prior day listed no contract at the strike,derived:calc.confluence_composite.readings
+oi_change_why,"Why a strike's change in open interest is not known, in words; None when it is known or the strike is new",derived:calc.confluence_composite.readings
+pc_vol,A strike's put volume over its call volume today; None when not known or no call traded,derived:calc.math_exposure_core.put_call_volume_ratio
+visits_why,"Why a strike's touches and holds are not counted, in words; None when they are",derived:calc.confluence_composite.readings
+hold_text,A marked level's hold rate in words; None while the counts are not counted,ours:push.confluence._hold_rate

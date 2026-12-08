@@ -121,14 +121,20 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   -> 69. Then a record built on a record was counted (the test had counted only a class built
   straight on TypedDict, NamedTuple or a dataclass, leaving 17 fields of six such records out), each
   of the 17 and the book's measure rows named, and an expiry's own per-strike rows took
-  `strike_rows_by_expiry`: 69 -> 66. Next: the last 14 served names (the key levels' `price`, the
-  matrix's own, a chain leg's chosen `delta` and `gamma`; /api/health's `status`, the health-check
-  format's own name), the 66 records' fields (the Confluence matrix's `StrikeReadings`, the level
-  crosses, the levels' `TerrainSnapshot` and `PublishedLevels`, a contract's `LookBack`), and
-  level_crosses after the operator's three decisions. Left: one name per meaning in the database,
-  which that dictionary counts (names with several meanings: `ts`, `ts_utc`, `body`, `spot`);
-  `stream_feed_status.schwab_last_frame_ts`, our clock under Schwab's name. The served half is
-  `docs/served_fields.csv`: each of the 1,141 fields of the 115 typed records the program serves
+  `strike_rows_by_expiry`: 69 -> 66. Then the Confluence matrix's records were named in the
+  dictionary alone, no file of the matrix changed: a strike's readings by the names their producers'
+  values carry (`oi`, `dex`, `net_gex`, `gamma_here`, ...) and names of their own (`oi_legs`,
+  `pc_vol`, `visits_why`, `look`, ...), the look-back's, the Composite's, a family's vote and a
+  chart marker's: 66 -> 27. Next: the last 14 served names (the key levels' `price`, the matrix's
+  own, a chain leg's chosen `delta` and `gamma`; /api/health's `status`, the health-check format's
+  own name); the 11 records' fields spelled as a Schwab field or held under a registered name of
+  another meaning, each in a file of the matrix (AGENTS.md rule 21): `Composite.gamma`,
+  `StrikeReadings.volume`, `StrikeLookBack.volume`, `Marker.price`, a contract's `LookBack`, the
+  levels' `TerrainSnapshot.books` and `spot` and `PublishedLevels.chain` and `contracts`; and the 16
+  of the level crosses after the operator's three decisions. Left: one name per meaning in the
+  database, which that dictionary counts (names with several meanings: `ts`, `ts_utc`, `body`,
+  `spot`); `stream_feed_status.schwab_last_frame_ts`, our clock under Schwab's name. The served half
+  is `docs/served_fields.csv`: each of the 1,141 fields of the 115 typed records the program serves
   (read from the producers of `server.PAGE_PANELS`, the price row, the beat and the news line, all
   sent to the page, and from /api/health and /api/build, which the launcher, the command guards and
   a deploy read and no page script does), held both ways by `tests/test_served_fields_v1.py`.

@@ -26,6 +26,41 @@ app.options.order_flow.streaming.WatchlistAnswer,request_id,asked:request_id,The
 app.options.order_flow.streaming.WatchlistAnswer,status_code,http:status,The HTTP status of Schwab's /quotes answer to an add's check
 app.options.order_flow.streaming.WatchlistAnswer,text,ours:app.market_data.schwab.streaming.capture.watchlist_message,The sentence the screen shows for it
 app.options.order_flow.streaming.WatchlistAnswer,ticker,asked:ticker,The ticker the request named
+calc.confluence_composite.Composite,measured,derived:calc.confluence_composite.composite,"The families measured at a strike, whose strengths its Composite's is the mean of"
+calc.confluence_composite.Composite,strength,derived:calc.confluence_composite.composite,"A strike's Composite strength: 100 times the mean of its measured families' strengths, 0 to 100"
+calc.confluence_composite.FamilyVote,family,derived:calc.confluence_composite.family_votes,"The family voting: positioning, option trades, volatility or stock book"
+calc.confluence_composite.FamilyVote,reading,derived:calc.confluence_composite.family_votes,"The number a family votes on, by its sign; None when not known"
+calc.confluence_composite.FamilyVote,text,derived:calc.confluence_composite.family_votes,"What the family read, as its card says it: its reading and its vote, or why it cast none"
+calc.confluence_composite.FamilyVote,vote,derived:calc.confluence_composite.family_votes,"A family's vote on the kind of move: +1 wider and continuing, -1 calmer and reverting; None when it cast none"
+calc.confluence_composite.Matrix,composites,derived:calc.confluence_composite.build_matrix,"Every strike's Composite of the expiry, by strike; None where it is not known"
+calc.confluence_composite.Matrix,peaks,derived:calc.confluence_composite.build_matrix,Each shaded column's largest size over the expiry
+calc.confluence_composite.Matrix,readings,derived:calc.confluence_composite.build_matrix,"Every strike's readings of the expiry, by strike"
+calc.confluence_composite.Matrix,strikes,derived:calc.confluence_composite.build_matrix,"The expiry's listed strikes, ascending"
+calc.confluence_composite.StrikeLookBack,bought,derived:calc.option_window.strike_look_back,"Contracts bought at the strike in the look-back, calls and puts; an estimate; None when not known"
+calc.confluence_composite.StrikeLookBack,flow,derived:calc.option_window.strike_look_back,The hedging flow in the window; in dollars; an estimate; None when not known
+calc.confluence_composite.StrikeLookBack,iv_change,derived:calc.option_window.strike_look_back,The strike's volatility blend now less at the window's start; in vol points; None when not known
+calc.confluence_composite.StrikeLookBack,sold,derived:calc.option_window.strike_look_back,"Contracts sold at the strike in the look-back, calls and puts; an estimate; None when not known"
+calc.confluence_composite.StrikeLookBack,unknown,derived:calc.option_window.strike_look_back,Contracts traded at the strike in the look-back whose side is not known; None when not known
+calc.confluence_composite.StrikeLookBack,unpriced,derived:calc.option_window.strike_look_back,Contracts traded at the strike in the look-back whose hedging flow is not known; None when not known
+calc.confluence_composite.StrikeReadings,charm,derived:calc.confluence_composite.readings,The strike's net charm of the expiry as its producer computed it; None when not known
+calc.confluence_composite.StrikeReadings,dex,derived:calc.confluence_composite.readings,The strike's net DEX of the expiry; in dollars; None when not known
+calc.confluence_composite.StrikeReadings,gamma_here,derived:calc.math_levels.expiry_gamma,The expiry's net gamma were the price at this strike; None when not priced
+calc.confluence_composite.StrikeReadings,holds,derived:calc.liquidity_value_engine.visits,How many of those touches held; None before the session has begun
+calc.confluence_composite.StrikeReadings,iv,derived:calc.confluence_composite.iv_by_strike,The strike's volatility blend; in vol points; None when not known
+calc.confluence_composite.StrikeReadings,look,derived:calc.option_window.strike_look_back,A strike's readings over the look-back window
+calc.confluence_composite.StrikeReadings,net_gex,derived:calc.confluence_composite.readings,The strike's net GEX of the expiry; in dollars per 1% move; None when not known
+calc.confluence_composite.StrikeReadings,oi,derived:calc.confluence_composite.readings,"The strike's open interest, calls' and puts' total; None when not known"
+calc.confluence_composite.StrikeReadings,oi_change,derived:calc.confluence_composite.readings,The open interest less the prior day's; None when not known or the strike is new
+calc.confluence_composite.StrikeReadings,oi_change_legs,derived:calc.confluence_composite.readings,"A strike's open interest less the prior day's, (calls, puts); None when not known or the strike is new"
+calc.confluence_composite.StrikeReadings,oi_change_why,derived:calc.confluence_composite.readings,"Why a strike's change in open interest is not known, in words; None when it is known or the strike is new"
+calc.confluence_composite.StrikeReadings,oi_legs,derived:calc.math_exposure_core.strike_oi_legs,"A strike's open interest as Schwab sent it, (calls, puts); None when not known"
+calc.confluence_composite.StrikeReadings,oi_new,derived:calc.confluence_composite.readings,Whether the prior day listed no contract at the strike
+calc.confluence_composite.StrikeReadings,pc_vol,derived:calc.math_exposure_core.put_call_volume_ratio,A strike's put volume over its call volume today; None when not known or no call traded
+calc.confluence_composite.StrikeReadings,touches,derived:calc.liquidity_value_engine.visits,The regular session's touches at the strike so far; None before it has begun
+calc.confluence_composite.StrikeReadings,vanna,derived:calc.confluence_composite.readings,The strike's net vanna of the expiry in dollars at the price; None when not known
+calc.confluence_composite.StrikeReadings,visits_why,derived:calc.confluence_composite.readings,"Why a strike's touches and holds are not counted, in words; None when they are"
+calc.confluence_composite.StrikeReadings,vol_oi,derived:calc.confluence_composite.readings,The day's volume over the open interest; None with no open interest or no volume
+calc.confluence_composite.StrikeReadings,volume_legs,derived:calc.math_exposure_core.strike_volume_legs,"A strike's volume today as Schwab sent it, (calls, puts); None when not known"
 calc.forming_bar.Built,bar_start_ts,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|derived:calc.forming_bar.next_built,"A bar's start in seconds since the epoch: Schwab's 1-minute chart bar's or price-history candle's time as sent, a rolled-up bar's step start, or the minute of the trades a forming bar is built from"
 calc.forming_bar.Built,built_minutes,derived:calc.forming_bar.next_built,"The newest minutes built, oldest first"
 calc.forming_bar.BuiltMinute,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The time of the newest trade the minute was built from; as Schwab sent it
@@ -567,6 +602,10 @@ push.chain.ExpiryAsked,expiry,asked:expiry|derived:calc.terrain_engine.front_exp
 push.chain.ExpiryAsked,levels_verdict,ours:push.verdict.terrain_cache_get,The published levels' state as the screen says it (terrain_staleness)
 push.chain.ExpiryAsked,published_levels,ours:push.verdict.terrain_cache_get,"The levels a panel reads, as last published for the ticker; None before the first"
 push.chain.ExpiryAsked,reason,ours:push.chain.expiry_asked,Why the asked expiry has no contracts; None when it has
+push.confluence.Marker,hold_text,ours:push.confluence._hold_rate,A marked level's hold rate in words; None while the counts are not counted
+push.confluence.Marker,lane,ours:push.confluence._confluence_markers,The level's lane: session or options
+push.confluence.Marker,short,ours:push.confluence._confluence_markers,The level's short name as the chart marks it
+push.confluence.Marker,title,ours:push.confluence._confluence_markers,The level's label
 server.FlowContract,contract,asked:contract,The contract the page selected; None for none
 server.Services,bar_writer,ours:server.start_bar_writer,The bar writer's thread
 server.Services,levels_stop,ours:server.start_terrain_loop,The levels loop's stop
