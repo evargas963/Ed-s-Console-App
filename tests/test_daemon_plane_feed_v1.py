@@ -94,7 +94,7 @@ def test_l1_message_lands_in_the_tape_and_the_console_keeps_no_price(tmp_path):
     }
     _push_l1("SPY", content, ts_recv=RTH_INSTANT)
 
-    assert any(item.price == 450.0 for item in ofls.prints("SPY"))
+    assert any(item.LAST_PRICE == 450.0 for item in ofls.prints("SPY"))
     assert lmp.get_quote("SPY") is lmp.NO_QUOTE  # the price is the daemon's row, not a copy here
 
 
@@ -203,7 +203,7 @@ def test_each_symbol_lands_in_its_own_state_only(tmp_path):
     _push_l1("QQQ", {"key": "QQQ", "LAST_PRICE": 380.0}, ts_recv=RTH_INSTANT)
 
     def prices(sym: str) -> list:
-        return [i.price for i in ofls.prints(sym)]
+        return [i.LAST_PRICE for i in ofls.prints(sym)]
 
     assert 380.0 not in prices("SPY")
     assert 380.0 in prices("QQQ")

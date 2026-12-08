@@ -37,7 +37,7 @@ def test_a_print_keeps_the_size_schwab_sent():
     the console takes it).
     """
     printed = l1.extract_vendor_print(_MSGS[2]["content"])
-    assert printed is not None and printed.size == 92
+    assert printed is not None and printed.LAST_SIZE == 92
     sent = _MSGS[2]["content"]
     assert sent["QUOTE_TIME_MILLIS"] - sent["TRADE_TIME_MILLIS"] == 6
     bus, state = MessageBus(), OrderFlowState()
@@ -102,6 +102,6 @@ def test_the_slope_is_not_known_when_nothing_was_signed_or_every_print_has_one_t
     assert (flow["cum_delta_proxy"], flow["cum_delta_slope"]) == (None, None)
     assert flow["cum_delta_slope_text"] is None
     prints = _tape(_MSGS)
-    one_time = [p._replace(time_millis=prints[0].time_millis) for p in prints]
+    one_time = [p._replace(TRADE_TIME_MILLIS=prints[0].TRADE_TIME_MILLIS) for p in prints]
     assert l1.compute_cum_delta_proxy(one_time) == -261.0
     assert compute_cum_delta_slope(one_time) is None

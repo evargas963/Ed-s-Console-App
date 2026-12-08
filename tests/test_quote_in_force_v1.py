@@ -275,7 +275,16 @@ def _taken_late(messages: list[dict]) -> int:
 def _kept(state: OrderFlowState, symbol: str) -> list[tuple]:
     """Return each print a tape kept: the trade, the quote in force with it, where it landed."""
     return [
-        (p.price, p.size, p.time_millis, p.bid, p.ask, p.bid_size, p.ask_size, p.landed)
+        (
+            p.LAST_PRICE,
+            p.LAST_SIZE,
+            p.TRADE_TIME_MILLIS,
+            p.BID_PRICE,
+            p.ASK_PRICE,
+            p.BID_SIZE,
+            p.ASK_SIZE,
+            p.landed,
+        )
         for p in state.prints(symbol)
     ]
 
@@ -311,7 +320,7 @@ def test_a_print_keeps_its_quote_in_force_however_late_the_console_takes_the_rec
     assert taken == _taken_late(_AMD) == 5  # the four trades and the whole record restating one
     whole = next(m["content"] for m in _AMD if "assetMainType" in m["content"])
     assert whole["TRADE_TIME_MILLIS"] == 1795002816236  # the third trade's, restated
-    assert [p.time_millis for p in late.prints("AMD")] == [
+    assert [p.TRADE_TIME_MILLIS for p in late.prints("AMD")] == [
         1795002799757,
         1795002815201,
         1795002816236,
@@ -450,7 +459,9 @@ def test_an_older_trade_put_on_the_bus_late_is_no_item_and_no_print():
     for record in taken:
         apply_record(state, EQ, record)
     assert len(taken) == 1
-    assert [p.time_millis for p in state.prints("PCG")] == [third["content"]["TRADE_TIME_MILLIS"]]
+    assert [p.TRADE_TIME_MILLIS for p in state.prints("PCG")] == [
+        third["content"]["TRADE_TIME_MILLIS"]
+    ]
 
 
 # ── the quote in force: the newest Schwab timed at or before the trade, on its ET date ───────

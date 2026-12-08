@@ -106,10 +106,12 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   registered names where the value is the newest of the stream's, /quotes' and /chains'
   (`contract_bid`, `contract_gamma`, ...); the sweep stores the stream's quote under
   `streamed_quote`, and a chain stored before is read by the names it was written with: 229 -> 178.
-  Next: the last 14 served names (the key levels' `price`, the matrix's own, a chain leg's chosen
-  `delta` and `gamma`; /api/health's `status`, the health-check format's own name), the 178 records'
-  fields (`contracts` and `chain` hold several meanings across records; the Confluence matrix's
-  `StrikeReadings`, the sweep's `_Chain`), and level_crosses after the operator's three decisions.
+  Then a print on the tape took the names of the stream fields it holds (`LAST_PRICE`, `BID_PRICE`,
+  `TOTAL_VOLUME`, ...) and `ts_recv` for our receive time: 178 -> 163. Next: the last 14 served
+  names (the key levels' `price`, the matrix's own, a chain leg's chosen `delta` and `gamma`;
+  /api/health's `status`, the health-check format's own name), the 163 records' fields (`contracts`
+  and `chain` hold several meanings across records; the Confluence matrix's `StrikeReadings`, the
+  sweep's `_Chain`, the order flow's books), and level_crosses after the operator's three decisions.
   Left: one name per meaning in the database, which that dictionary counts (names with several
   meanings: `ts`, `ts_utc`, `body`, `spot`); `stream_feed_status.schwab_last_frame_ts`, our clock
   under Schwab's name. The served half is `docs/served_fields.csv`: each of the 1,141 fields of the

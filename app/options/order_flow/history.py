@@ -160,24 +160,24 @@ def quoted(
     bid, ask = top.BID_PRICE, top.ASK_PRICE
     landed = NO_QUOTE
     if bid is not None and ask is not None and bid <= ask:
-        if trade.price <= bid:
-            landed = AT_BID if trade.price == bid else BELOW_BID
-        elif trade.price >= ask:
-            landed = AT_ASK if trade.price == ask else ABOVE_ASK
+        if bid >= trade.LAST_PRICE:
+            landed = AT_BID if bid == trade.LAST_PRICE else BELOW_BID
+        elif ask <= trade.LAST_PRICE:
+            landed = AT_ASK if ask == trade.LAST_PRICE else ABOVE_ASK
         else:
             landed = INSIDE_SPREAD
     return KeptPrint(
-        price=trade.price,
-        size=trade.size,
-        time_millis=trade.time_millis,
-        server_received_ts=received,
-        bid=bid,
-        bid_size=top.BID_SIZE,
-        ask=ask,
-        ask_size=top.ASK_SIZE,
-        volume=streamed.TOTAL_VOLUME.sent_value,
-        iv=streamed.VOLATILITY.sent_value,
-        delta=streamed.DELTA.sent_value,
+        LAST_PRICE=trade.LAST_PRICE,
+        LAST_SIZE=trade.LAST_SIZE,
+        TRADE_TIME_MILLIS=trade.TRADE_TIME_MILLIS,
+        ts_recv=received,
+        BID_PRICE=bid,
+        BID_SIZE=top.BID_SIZE,
+        ASK_PRICE=ask,
+        ASK_SIZE=top.ASK_SIZE,
+        TOTAL_VOLUME=streamed.TOTAL_VOLUME.sent_value,
+        VOLATILITY=streamed.VOLATILITY.sent_value,
+        DELTA=streamed.DELTA.sent_value,
         landed=landed,
     )
 
@@ -192,21 +192,21 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
     TRADE_TIME_MILLIS as sent (None: the message carried none), and `trade_time_ct` that time as
     the screen shows it (time_et.ct_clock); the receive time is not served.
     """
-    size, mult, ms = kept.size, contract.multiplier, kept.time_millis
-    premium = None if size is None or mult is None else kept.price * size * mult
+    size, mult, ms = kept.LAST_SIZE, contract.multiplier, kept.TRADE_TIME_MILLIS
+    premium = None if size is None or mult is None else kept.LAST_PRICE * size * mult
     return {
         "TRADE_TIME_MILLIS": ms,
         "trade_time_ct": None if ms is None else ct_clock(ms / 1000),
         "key": symbol,
-        "bid_in_force": kept.bid,
-        "bid_size_in_force": kept.bid_size,
-        "ask_in_force": kept.ask,
-        "ask_size_in_force": kept.ask_size,
-        "LAST_PRICE": kept.price,
+        "bid_in_force": kept.BID_PRICE,
+        "bid_size_in_force": kept.BID_SIZE,
+        "ask_in_force": kept.ASK_PRICE,
+        "ask_size_in_force": kept.ASK_SIZE,
+        "LAST_PRICE": kept.LAST_PRICE,
         "LAST_SIZE": size,
-        "TOTAL_VOLUME": kept.volume,
-        "VOLATILITY": kept.iv,
-        "DELTA": kept.delta,
+        "TOTAL_VOLUME": kept.TOTAL_VOLUME,
+        "VOLATILITY": kept.VOLATILITY,
+        "DELTA": kept.DELTA,
         "landed": kept.landed,
         "expiry": contract.expiry,
         "expiry_text": None if contract.expiry is None else expiry_text(contract.expiry),
@@ -217,17 +217,17 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
         # the strike, the prices, the premium, the sizes, the day's volume, open interest, IV and
         # delta as the screen shows them
         "strikePrice_text": strike_text(contract.strikePrice),
-        "bid_in_force_text": price_text(kept.bid),
-        "ask_in_force_text": price_text(kept.ask),
-        "LAST_PRICE_text": price_text(kept.price),
-        "DELTA_text": greek_text(kept.delta),
+        "bid_in_force_text": price_text(kept.BID_PRICE),
+        "ask_in_force_text": price_text(kept.ASK_PRICE),
+        "LAST_PRICE_text": price_text(kept.LAST_PRICE),
+        "DELTA_text": greek_text(kept.DELTA),
         "premium_text": dollars_text(premium),
-        "bid_size_in_force_text": count_text(kept.bid_size),
-        "ask_size_in_force_text": count_text(kept.ask_size),
+        "bid_size_in_force_text": count_text(kept.BID_SIZE),
+        "ask_size_in_force_text": count_text(kept.ASK_SIZE),
         "LAST_SIZE_text": count_text(size),
-        "TOTAL_VOLUME_text": count_text(kept.volume),
+        "TOTAL_VOLUME_text": count_text(kept.TOTAL_VOLUME),
         "openInterest_text": count_text(contract.openInterest),
-        "VOLATILITY_text": iv_text(kept.iv),
+        "VOLATILITY_text": iv_text(kept.VOLATILITY),
         "landed_text": LANDED_TEXT[kept.landed],
     }
 

@@ -280,7 +280,7 @@ class OrderFlowState:
                     float(max(rec["field_ts"][f][1] for f in PRINT_FIELDS if f in content)),
                     # the bid and ask in force when the trade was made, by Schwab's own quote and
                     # trade times (never a quote that followed it), and the version's Greeks
-                    quote_in_force(trade.time_millis, *quotes_at_trade(record)),
+                    quote_in_force(trade.TRADE_TIME_MILLIS, *quotes_at_trade(record)),
                     sent.greeks_sent,
                 )
             )
@@ -325,12 +325,12 @@ class OrderFlowState:
                 quote = (
                     NO_TOP
                     if trade is None
-                    else quote_in_force(trade.time_millis, *quotes_at_trade(record))
+                    else quote_in_force(trade.TRADE_TIME_MILLIS, *quotes_at_trade(record))
                 )
                 adds = list(
                     step_totals(
                         volume - held.volume,
-                        None if trade is None else trade.price,
+                        None if trade is None else trade.LAST_PRICE,
                         quote.BID_PRICE,
                         quote.ASK_PRICE,
                         own.greeks_sent.DELTA.sent_value,

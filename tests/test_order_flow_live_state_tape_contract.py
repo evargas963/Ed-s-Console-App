@@ -45,12 +45,14 @@ def test_live_state_preserves_missing_last_size_for_order_flow_consumers():
         content = live_state.prints(sym)
     finally:
         live_state.clear_all_live_state()
-    tape = [item for item in content if item.time_millis == first["content"]["TRADE_TIME_MILLIS"]]
+    tape = [
+        item for item in content if first["content"]["TRADE_TIME_MILLIS"] == item.TRADE_TIME_MILLIS
+    ]
 
     assert len(tape) == 1
-    assert tape[0].price == first["content"]["LAST_PRICE"]
-    assert tape[0].size is None
-    assert tape[0].time_millis == first["content"]["TRADE_TIME_MILLIS"]
+    assert first["content"]["LAST_PRICE"] == tape[0].LAST_PRICE
+    assert tape[0].LAST_SIZE is None
+    assert first["content"]["TRADE_TIME_MILLIS"] == tape[0].TRADE_TIME_MILLIS
     assert l1.compute_cum_delta_proxy(content) is None
 
 

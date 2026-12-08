@@ -16,7 +16,7 @@ docs/DATA_FLOW.md D3); an adjacent identical (time, price, size) is a
 restatement: a subscription's whole record restating the held trade
 (docs/derived_register.md, "A print on the tape").
 
-The receive time kept with a print (KeptPrint.server_received_ts) distinguishes
+The receive time kept with a print (KeptPrint.ts_recv) distinguishes
 received updates. It is not native trade identity.
 """
 
@@ -85,11 +85,14 @@ def last_print(item: dict[str, Any]) -> SentPrint:
 
 @dataclass(frozen=True)
 class TradePrint:
-    """A LEVELONE message's last print: its price, and its size and time (epoch ms) if sent."""
+    """A LEVELONE message's last print: its price, and its size and time (epoch ms) if sent.
 
-    price: float
-    size: float | None
-    time_millis: int | None
+    Each under Schwab's name, as last_print read it.
+    """
+
+    LAST_PRICE: float
+    LAST_SIZE: float | None
+    TRADE_TIME_MILLIS: int | None
 
 
 def extract_vendor_print(item: dict[str, Any]) -> TradePrint | None:
@@ -102,7 +105,9 @@ def extract_vendor_print(item: dict[str, Any]) -> TradePrint | None:
     if price is None:
         return None
     return TradePrint(
-        price=price, size=sent.get(VENDOR_LAST_SIZE), time_millis=sent.get(VENDOR_TRADE_TIME)
+        LAST_PRICE=price,
+        LAST_SIZE=sent.get(VENDOR_LAST_SIZE),
+        TRADE_TIME_MILLIS=sent.get(VENDOR_TRADE_TIME),
     )
 
 
@@ -115,17 +120,17 @@ class KeptPrint(NamedTuple):
     that bid and ask (history.quoted's own words: a comparison, never a buy or a sell).
     """
 
-    price: float
-    size: float | None
-    time_millis: int | None
-    server_received_ts: float
-    bid: float | None
-    bid_size: float | None
-    ask: float | None
-    ask_size: float | None
-    volume: float | None
-    iv: float | None
-    delta: float | None
+    LAST_PRICE: float
+    LAST_SIZE: float | None
+    TRADE_TIME_MILLIS: int | None
+    ts_recv: float
+    BID_PRICE: float | None
+    BID_SIZE: float | None
+    ASK_PRICE: float | None
+    ASK_SIZE: float | None
+    TOTAL_VOLUME: float | None
+    VOLATILITY: float | None
+    DELTA: float | None
     landed: str
 
 
@@ -134,10 +139,10 @@ def is_adjacent_restatement(prev: KeptPrint | None, trade: TradePrint) -> bool:
 
     The same time, price and size: Schwab's last-print values, not a native trade id.
     """
-    return prev is not None and (prev.time_millis, prev.price, prev.size) == (
-        trade.time_millis,
-        trade.price,
-        trade.size,
+    return prev is not None and (prev.TRADE_TIME_MILLIS, prev.LAST_PRICE, prev.LAST_SIZE) == (
+        trade.TRADE_TIME_MILLIS,
+        trade.LAST_PRICE,
+        trade.LAST_SIZE,
     )
 
 
@@ -215,14 +220,14 @@ def signed_walk(prints: list[KeptPrint], cutoff_ms: float | None) -> Iterator[_W
     prev_price: float | None = None
     last: int | None = None
     for p in prints:
-        t, size = p.time_millis, p.size
-        tick = tick_rule_sign(prev_price, p.price, last)
-        sign = trade_sign(p.price, p.bid, p.ask, tick)
+        t, size = p.TRADE_TIME_MILLIS, p.LAST_SIZE
+        tick = tick_rule_sign(prev_price, p.LAST_PRICE, last)
+        sign = trade_sign(p.LAST_PRICE, p.BID_PRICE, p.ASK_PRICE, tick)
         if t is not None and size is not None and (cutoff_ms is None or t >= cutoff_ms):
             yield t, size, None if sign is None else sign * float(size)
         if tick is not None:
             last = tick
-        prev_price = p.price
+        prev_price = p.LAST_PRICE
 
 
 def unsigned_share(prints: list[KeptPrint], cutoff_ms: float | None = None) -> float | None:
@@ -274,7 +279,9 @@ def cum_delta_window(prints: list[KeptPrint]) -> tuple[float | None, float | Non
     what the tape holds -- no clock resets it -- so it is served beside the number.
     """
     times = [
-        p.time_millis / 1000.0 for p in prints if p.size is not None and p.time_millis is not None
+        p.TRADE_TIME_MILLIS / 1000.0
+        for p in prints
+        if p.LAST_SIZE is not None and p.TRADE_TIME_MILLIS is not None
     ]
     return (min(times), max(times)) if times else (None, None)
 
