@@ -151,14 +151,10 @@ class LevelCrossEvent:
 
     ticker: str
     ts_utc: float
-    ts_et: str
     level_name: str  # its name in the one list (Gamma Call, Gamma Put, Gamma Flip, Gamma Total)
     level_value: float
     direction: str  # 'up', 'down'
-    spot_at_cross: float
-    zone_before: str | None
-    zone_after: str | None
-    timeframe: str
+    LAST_PRICE: float  # Schwab's LAST_PRICE, the price that crossed
 
 
 @dataclass
@@ -269,8 +265,8 @@ class EdDB:
             ).fetchone():
                 return []
             rows = conn.execute(
-                "SELECT cross_id, ticker, ts_utc, ts_et, level_name, level_value, direction, "
-                "spot_at_cross, zone_before, zone_after, timeframe FROM level_crosses "
+                "SELECT cross_id, ticker, ts_utc, level_name, level_value, direction, "
+                "LAST_PRICE FROM level_crosses "
                 "WHERE ticker = ? "
                 "AND ts_utc >= (SELECT MAX(ts_utc) FROM level_crosses WHERE ticker = ?) - ? "
                 "ORDER BY ts_utc DESC",

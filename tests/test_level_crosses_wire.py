@@ -70,6 +70,7 @@ from tests.real_chains import (
 )
 from tests.shared_helpers import decimals
 from tests.test_data_path_capture_whole_v1 import _running, _until_counted
+from tests.test_data_path_writer_failures_v1 import _as_before_the_changes
 from time_et import ET, age_text, ct_label
 
 ON_A_STRIKE = SPY_PRINT_ON_A_STRIKE["content"]["LAST_PRICE"]
@@ -88,14 +89,10 @@ def _cross(name: str = "Gamma Call", value: float | None = 765.0) -> LevelCrossE
     return LevelCrossEvent(
         ticker="SPY",
         ts_utc=SPY_PRINT_A_STRIKE_AWAY["ts_recv"],
-        ts_et="2026-10-22 16:39:03 ET",
         level_name=name,
         level_value=value,
         direction=CROSSED_UP,
-        spot_at_cross=STRIKE_AWAY,
-        zone_before=None,
-        zone_after=None,
-        timeframe="1m",
+        LAST_PRICE=STRIKE_AWAY,
     )
 
 
@@ -161,7 +158,7 @@ def _forget(tk: str = "SPY") -> None:
 
 
 def _named(rows: list) -> dict:
-    return {c.level_name: (c.direction, c.level_value, c.spot_at_cross) for c in rows}
+    return {c.level_name: (c.direction, c.level_value, c.LAST_PRICE) for c in rows}
 
 
 def test_each_cross_is_found_at_the_live_price_in_the_order_schwab_sent_the_prints():
@@ -654,7 +651,7 @@ def test_a_stored_cross_is_the_row_read_back(tmp_path: Path) -> None:
     writer = CaptureWriter(tmp_path / "level_crosses.db")
     edb = EdDB(tmp_path / "level_crosses.db")
     stored = stored_crosses(writer, [_cross()])
-    assert [(c.level_name, c.level_value, c.direction, c.spot_at_cross) for c in stored] == [
+    assert [(c.level_name, c.level_value, c.direction, c.LAST_PRICE) for c in stored] == [
         ("Gamma Call", 765.0, CROSSED_UP, STRIKE_AWAY)
     ]
     # a cross recorded live and the same cross loaded at startup are the same row, cross_id included
@@ -752,6 +749,127 @@ def test_a_prices_crosses_are_stored_with_the_recorders_batch_and_never_before_i
     assert told.outcome() == CAPTURE_STORED
     stored = edb.get_recent_crosses("SPY", within_sec=cross_store.CROSSES_HELD_SEC)
     assert [c.cross_id for c in stored] == list(cross_ids(told)) and len(stored) == 1
+
+
+def test_a_recorded_zone_is_kept_and_a_cross_written_now_leaves_the_retired_columns_empty(
+    tmp_path: Path,
+) -> None:
+    """The retired columns keep their history; a cross written now writes none of them.
+
+    The operator's decisions (messages 58 and 59): zone_before, zone_after and timeframe are
+    retired, the crosses recorded with them keep them. A database holding the last real cross
+    recorded with a zone (SPY's, 2026-09-25 17:25:31 ET, cross_id 14312, timeframe "1m",
+    tests/fixtures/real_spy_level_crosses.json), as the database holds it, takes the 16:39 print's
+    cross through the Recorder: the recorded row is unchanged, and the new row's retired columns
+    are empty.
+    """
+    rows = json.loads(
+        (Path(__file__).parent / "fixtures" / "real_spy_level_crosses.json").read_text(
+            encoding="utf-8"
+        )
+    )["rows"]
+    recorded = {k: v for k, v in rows[0].items() if k != "created_at"}
+    assert (recorded["cross_id"], recorded["zone_after"], recorded["timeframe"]) == (
+        14312,
+        "pin_bear",
+        "1m",
+    )
+    db = tmp_path / "level_crosses.db"
+    asyncio.run(_running(CaptureWriter(db), CaptureWriter.status))  # the Recorder makes its db
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute(
+            "INSERT INTO level_crosses(cross_id, ticker, ts_utc, ts_et, level_name, level_value, "
+            "direction, LAST_PRICE, zone_before, zone_after, timeframe) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            list(recorded.values()),
+        )
+    writer = CaptureWriter(db)
+    msg = {
+        "ticker": "SPY",
+        "ts_utc": SPY_PRINT_A_STRIKE_AWAY["ts_recv"],
+        "crosses": [asdict(_cross())],
+    }
+    told = asyncio.run(_running(writer, lambda w: w.store_crosses(msg)))
+    assert told.outcome() == CAPTURE_STORED
+    (new_id,) = cross_ids(told)
+    with closing(sqlite3.connect(db)) as conn:
+        ids = [r[0] for r in conn.execute("SELECT cross_id FROM level_crosses ORDER BY cross_id")]
+        kept = conn.execute("SELECT * FROM level_crosses WHERE cross_id = ?", (14312,)).fetchone()
+        written = conn.execute(
+            "SELECT ts_et, zone_before, zone_after, timeframe FROM level_crosses "
+            "WHERE cross_id = ?",
+            (new_id,),
+        ).fetchone()
+    assert kept == tuple(recorded.values())
+    assert written == (None, None, None, None)
+    assert ids == [14312, new_id]
+
+
+#: production's crosses id sequence on 2026-12-08 (data/ed.db's sqlite_sequence, read-only)
+_PRODUCTION_CROSS_SEQ = 74013
+
+
+def _old_database_with_recorded_crosses(db: Path) -> list[tuple[object, ...]]:
+    """Make `db` in production's form before the schema changes, holding real recorded crosses.
+
+    Its schema as captured (tests/fixtures/real_ed_db_schema_before_the_changes_2026_12_06.json),
+    the 400 real SPY crosses of tests/fixtures/real_spy_level_crosses.json under the columns they
+    were recorded in, and INDUCED: production's id sequence. Returns each row as recorded.
+    """
+    rows = json.loads(
+        (Path(__file__).parent / "fixtures" / "real_spy_level_crosses.json").read_text(
+            encoding="utf-8"
+        )
+    )["rows"]
+    recorded = [tuple(v for k, v in r.items() if k != "created_at") for r in rows]
+    _as_before_the_changes(db)
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.executemany(
+            "INSERT INTO level_crosses(cross_id, ticker, ts_utc, ts_et, level_name, level_value, "
+            "direction, spot_at_cross, zone_before, zone_after, timeframe) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            recorded,
+        )
+        conn.execute(
+            "UPDATE sqlite_sequence SET seq = ? WHERE name = 'level_crosses'",
+            (_PRODUCTION_CROSS_SEQ,),
+        )
+    return sorted(recorded, key=lambda r: int(str(r[0])))
+
+
+def _crosses_as_held(db: Path) -> list[tuple[object, ...]]:
+    """Return every row of `db`'s level_crosses, by cross_id."""
+    with closing(sqlite3.connect(db)) as conn:
+        return conn.execute("SELECT * FROM level_crosses ORDER BY cross_id").fetchall()
+
+
+def test_the_recorded_crosses_come_through_schema_changes_7_and_8_whole(tmp_path: Path) -> None:
+    """Every recorded cross is kept, value for value; its price reads as LAST_PRICE; ts_et retires.
+
+    The operator's decisions (messages 60 and 62 to 64). A database in production's form before
+    the schema changes, holding 400 real SPY crosses, is started once: change 7 renames
+    spot_at_cross to LAST_PRICE and change 8 drops ts_et's NOT NULL. Every row reads
+    back as it was recorded, ts_et and the retired columns included; the console's reader reads
+    the newest one's price as LAST_PRICE; the id sequence goes on from production's; and the next
+    cross the Recorder writes leaves ts_et empty.
+    """
+    db = tmp_path / "old" / "stream_capture.db"
+    recorded = _old_database_with_recorded_crosses(db)
+    writer = CaptureWriter(db)  # the start: each schema change the database lacks
+    assert _crosses_as_held(db) == recorded
+    newest = EdDB(db).get_recent_crosses("SPY", within_sec=0.0)
+    assert [(c.cross_id, c.LAST_PRICE, c.level_value) for c in newest] == [(14312, 771.5, 769.977)]
+    msg = {
+        "ticker": "SPY",
+        "ts_utc": SPY_PRINT_A_STRIKE_AWAY["ts_recv"],
+        "crosses": [asdict(_cross())],
+    }
+    told = asyncio.run(_running(writer, lambda w: w.store_crosses(msg)))
+    assert told.outcome() == CAPTURE_STORED
+    assert cross_ids(told) == (_PRODUCTION_CROSS_SEQ + 1,)
+    *kept, written = _crosses_as_held(db)
+    assert kept == recorded
+    assert written[3] is None, "a cross written since leaves ts_et empty"
 
 
 def test_levels_crossed_together_are_one_event_naming_every_level() -> None:

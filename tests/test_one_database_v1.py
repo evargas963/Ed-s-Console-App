@@ -42,14 +42,10 @@ def _cross() -> LevelCrossEvent:
     return LevelCrossEvent(
         ticker="SPY",
         ts_utc=SPY["capture_ts_utc"],
-        ts_et="2026-09-30 15:31:57 ET",
         level_name="Call wall",
         level_value=766.0,
         direction="up",
-        spot_at_cross=SPY["spot"],
-        zone_before=None,
-        zone_after=None,
-        timeframe="1m",
+        LAST_PRICE=SPY["spot"],
     )
 
 
@@ -126,6 +122,4 @@ def test_a_chain_history_written_while_the_stream_records_holds_no_message_back(
     }
     (got,) = last_capture_per_day(db, "SPY", 1)
     assert len(got.capture_contracts) == len(SPY["chain"])
-    assert (
-        edb.get_recent_crosses("SPY", within_sec=CROSSES_HELD_SEC)[0].spot_at_cross == SPY["spot"]
-    )
+    assert SPY["spot"] == edb.get_recent_crosses("SPY", within_sec=CROSSES_HELD_SEC)[0].LAST_PRICE

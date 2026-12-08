@@ -39,12 +39,12 @@ pytestmark = pytest.mark.rail
 
 ROOT = Path(__file__).resolve().parent.parent
 #: the database's columns named neither Schwab's way nor by a registered name
-STORED_UNNAMED = 7
+STORED_UNNAMED = 2
 #: the served fields named neither way; a name of one meaning is registered once, as AIP-140 asks
 #: (docs/SOURCES.md google-aip-field-names)
 SERVED_UNNAMED = 1
 #: the fields of the product's typed records in neither dictionary
-RECORD_FIELDS_UNLISTED = 7
+RECORD_FIELDS_UNLISTED = 1
 #: a typed record: a class made a dataclass, or built on TypedDict or NamedTuple
 RECORD_BASES = {"TypedDict", "NamedTuple"}
 
@@ -78,6 +78,10 @@ def named(name: str, source: str, registered: dict[str, str]) -> bool:
     # and its put map; a ticker's on LEVELONE_EQUITIES and a contract's on LEVELONE_OPTIONS) is one
     # field of Schwab's, named its own way
     held = origins(source)
+    if len(held) == 1 and held[0].startswith("retired:"):
+        # a column nothing writes since the day its row names, kept as history under the name it
+        # was recorded with (tests/test_stored_columns_v1.py): no row of ours registers it
+        return True
     own = {_schwab_name(o) for o in held}
     if all(o.startswith("schwab:") for o in held) and len(own) == 1:
         # a field served as the screen shows Schwab's (tests/test_served_fields_v1.py AS_TEXT) is
