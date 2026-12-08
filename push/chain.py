@@ -59,8 +59,8 @@ class ChainLeg(ChainRow):
     iv_text: str | None
     bid_text: str | None
     ask_text: str | None
-    delta_text: str | None
-    gamma_text: str | None
+    contract_delta_text: str | None
+    contract_gamma_text: str | None
 
 
 class Series(TypedDict):
@@ -203,8 +203,8 @@ def _shown(contracts: list[OptionContract]) -> list[ChainLeg]:
             "iv_text": iv_text(c.contract_volatility),
             "bid_text": price_text(c.contract_bid),
             "ask_text": price_text(c.contract_ask),
-            "delta_text": greek_text(c.contract_delta),
-            "gamma_text": greek_text(c.contract_gamma),
+            "contract_delta_text": greek_text(c.contract_delta),
+            "contract_gamma_text": greek_text(c.contract_gamma),
         }
         for c in contracts
     ]

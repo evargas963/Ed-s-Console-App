@@ -203,7 +203,7 @@
             "flips_2m": 51,
             "held_open": false,
             "held_sec": 3,
-            "held_text": "FOR 3s",
+            "held_sec_text": "FOR 3s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -319,7 +319,7 @@
             "tilt": "OFFER_HEAVY",
             "tilt_text": "sell-heavy",
             "total_depth": 1160.0,
-            "total_text": "1,160"
+            "total_depth_text": "1,160"
           },
           "3": {
             "ask_total": 2280.0,
@@ -331,7 +331,7 @@
             "flips_2m": 24,
             "held_open": false,
             "held_sec": 3,
-            "held_text": "FOR 3s",
+            "held_sec_text": "FOR 3s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -448,7 +448,7 @@
             "tilt": "OFFER_HEAVY",
             "tilt_text": "sell-heavy",
             "total_depth": 4000.0,
-            "total_text": "4,000"
+            "total_depth_text": "4,000"
           },
           "5": {
             "ask_total": 2360.0,
@@ -460,7 +460,7 @@
             "flips_2m": 16,
             "held_open": false,
             "held_sec": 4,
-            "held_text": "FOR 4s",
+            "held_sec_text": "FOR 4s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -577,7 +577,7 @@
             "tilt": "BALANCED",
             "tilt_text": "neutral",
             "total_depth": 4400.0,
-            "total_text": "4,400"
+            "total_depth_text": "4,400"
           }
         }
       },
@@ -612,7 +612,7 @@
             "flips_2m": 52,
             "held_open": false,
             "held_sec": 3,
-            "held_text": "FOR 3s",
+            "held_sec_text": "FOR 3s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -729,7 +729,7 @@
             "tilt": "BID_HEAVY",
             "tilt_text": "buy-heavy",
             "total_depth": 150.0,
-            "total_text": "150"
+            "total_depth_text": "150"
           },
           "3": {
             "ask_total": 120.0,
@@ -741,7 +741,7 @@
             "flips_2m": 38,
             "held_open": false,
             "held_sec": 3,
-            "held_text": "FOR 3s",
+            "held_sec_text": "FOR 3s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -857,7 +857,7 @@
             "tilt": "BID_HEAVY",
             "tilt_text": "buy-heavy",
             "total_depth": 310.0,
-            "total_text": "310"
+            "total_depth_text": "310"
           },
           "5": {
             "ask_total": 200.0,
@@ -869,7 +869,7 @@
             "flips_2m": 28,
             "held_open": false,
             "held_sec": 3,
-            "held_text": "FOR 3s",
+            "held_sec_text": "FOR 3s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -986,7 +986,7 @@
             "tilt": "BID_HEAVY",
             "tilt_text": "buy-heavy",
             "total_depth": 530.0,
-            "total_text": "530"
+            "total_depth_text": "530"
           }
         }
       },
@@ -1021,7 +1021,7 @@
             "flips_2m": 49,
             "held_open": false,
             "held_sec": 3,
-            "held_text": "FOR 3s",
+            "held_sec_text": "FOR 3s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -1135,7 +1135,7 @@
             "tilt": "OFFER_HEAVY",
             "tilt_text": "sell-heavy",
             "total_depth": 1160.0,
-            "total_text": "1,160"
+            "total_depth_text": "1,160"
           },
           "3": {
             "ask_total": 2280.0,
@@ -1147,7 +1147,7 @@
             "flips_2m": 22,
             "held_open": false,
             "held_sec": 3,
-            "held_text": "FOR 3s",
+            "held_sec_text": "FOR 3s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -1264,7 +1264,7 @@
             "tilt": "OFFER_HEAVY",
             "tilt_text": "sell-heavy",
             "total_depth": 4000.0,
-            "total_text": "4,000"
+            "total_depth_text": "4,000"
           },
           "5": {
             "ask_total": 2360.0,
@@ -1276,7 +1276,7 @@
             "flips_2m": 16,
             "held_open": false,
             "held_sec": 4,
-            "held_text": "FOR 4s",
+            "held_sec_text": "FOR 4s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -1393,7 +1393,7 @@
             "tilt": "BALANCED",
             "tilt_text": "neutral",
             "total_depth": 4400.0,
-            "total_text": "4,400"
+            "total_depth_text": "4,400"
           }
         }
       }

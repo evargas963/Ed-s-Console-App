@@ -28,8 +28,18 @@ const BARS = {
   last_bar: { bar_start: 1757000180, label: "Thu 09/04 10:36 AM CT" },
 };
 const CONTRACTS = [
-  { contract_gamma: 0.021, contract_delta: 0.52, gamma_text: "0.021", delta_text: "0.52" },
-  { contract_gamma: 0.019, contract_delta: -0.48, gamma_text: "0.019", delta_text: "-0.48" },
+  {
+    contract_gamma: 0.021,
+    contract_delta: 0.52,
+    contract_gamma_text: "0.021",
+    contract_delta_text: "0.52",
+  },
+  {
+    contract_gamma: 0.019,
+    contract_delta: -0.48,
+    contract_gamma_text: "0.019",
+    contract_delta_text: "-0.48",
+  },
 ];
 const CHAIN = {
   ticker: "SPY",
