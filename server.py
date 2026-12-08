@@ -2067,12 +2067,12 @@ async def _watchlist_change(action: str, ticker: str) -> JSONResponse:
         )
     return JSONResponse(
         {
-            "ok": rec.op in ("added", "removed"),
-            "op": rec.op,
+            "ok": rec.outcome in ("added", "removed"),
+            "op": rec.outcome,
             "ticker": rec.ticker,
             "on_list": rec.on_list,
-            "status": rec.status,
-            "answer": rec.answer,
+            "status": rec.status_code,
+            "answer": rec.quotes,
             "text": rec.text,
         }
     )

@@ -96,9 +96,12 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   and the pin's as served, and a sum's left-out contracts (`left_out_count`): 507 -> 403. Then the
   options book, a market date's /markets fields under Schwab's names (`date`, `isOpen`) and its
   windows under their own (`regular_hours`), the open-gap record's counts and Wilson interval, and a
-  bar's change: 403 -> 354. Next: the last 14 served names (the key levels' `price`, the matrix's
-  own, a chain leg's chosen `delta` and `gamma`; /api/health's `status`, the health-check format's
-  own name), the 354 records' fields (`contracts` and `chain` hold several meanings across records;
+  bar's change: 403 -> 354. Then the Recorder's own records (a subscription's `item_counter`, a
+  written row's `table_name` and `bound_values`, the keep's `rows_removed`), the news story's
+  `news_source`, the watchlist answer's `outcome`, the server-error waits and the database
+  inventory: 354 -> 254. Next: the last 14 served names (the key levels' `price`, the matrix's own,
+  a chain leg's chosen `delta` and `gamma`; /api/health's `status`, the health-check format's own
+  name), the 254 records' fields (`contracts` and `chain` hold several meanings across records;
   `option_contract`'s lowercase fields, like `ChainLeg`'s, carry the chain's spelling of values
   Schwab also streams), and level_crosses after the operator's three decisions. Left: one name per
   meaning in the database, which that dictionary counts (names with several meanings: `ts`,

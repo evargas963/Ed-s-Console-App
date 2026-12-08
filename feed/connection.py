@@ -174,9 +174,9 @@ def news_headline(item: dict[str, Any]) -> NewsHeadline:
     return NewsHeadline(
         story_ms=schwab_number(item.get("1")),
         headline_id=text("2"),
-        status=text("3"),
+        headline_status=text("3"),
         headline=text("4"),
-        source=text("9"),
+        news_source=text("9"),
         language=text("11"),
     )
 

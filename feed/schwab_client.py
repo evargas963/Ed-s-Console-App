@@ -196,14 +196,14 @@ class _ServerErrors:
     """An endpoint's server errors in a row.
 
     How many, the last wait's full length, and when its next request may leave (epoch seconds,
-    as request_sent stamps a request). `over` is set once the wait no longer holds: the
+    as request_sent stamps a request). `wait_over` is set once the wait no longer holds: the
     endpoint's first other answer, or the program's stop; a request waiting on it leaves then.
     """
 
-    count: int
-    full: float
-    leaves: float
-    over: threading.Event = field(default_factory=threading.Event)
+    errors_in_row: int
+    full_wait_sec: float
+    leaves_at: float
+    wait_over: threading.Event = field(default_factory=threading.Event)
 
 
 def shown_path(url: httpx2.URL) -> str:
@@ -303,7 +303,7 @@ class OneRefreshSession(OAuth2Client):
         with self._pace_lock:
             self._ending.set()
             for held in self._server_errors.values():
-                held.over.set()
+                held.wait_over.set()
 
     @property
     def ending(self) -> threading.Event:
@@ -315,16 +315,16 @@ class OneRefreshSession(OAuth2Client):
 
         The wait counts from that answer, so a request asked for later waits only what is left,
         and is stamped sent as it leaves; the endpoint's first other answer and the program's
-        stop end it (_ServerErrors.over).
+        stop end it (_ServerErrors.wait_over).
         """
         path = request.url.path
         with self._pace_lock:
             if path not in self._server_errors or self._ending.is_set():
                 return
             held = self._server_errors[path]
-        left = held.leaves - request.extensions["sent"]
+        left = held.leaves_at - request.extensions["sent"]
         if left > 0:
-            time_et.set_within_at_least(held.over, left)
+            time_et.set_within_at_least(held.wait_over, left)
             request_sent(request)  # stamped again as it leaves
 
     def _took(self, method: str, response: httpx2.Response) -> None:
@@ -339,7 +339,8 @@ class OneRefreshSession(OAuth2Client):
         with self._pace_lock:
             if path in self._server_errors:
                 held = self._server_errors.pop(path)
-                count, full = held.count + 1, min(SERVER_ERROR_MOST_WAIT_SEC, held.full * 2)
+                count = held.errors_in_row + 1
+                full = min(SERVER_ERROR_MOST_WAIT_SEC, held.full_wait_sec * 2)
             else:
                 held, count, full = None, 1, SERVER_ERROR_FIRST_WAIT_SEC
             if response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
@@ -356,13 +357,13 @@ class OneRefreshSession(OAuth2Client):
                     wait,
                 )
             elif held is not None:
-                held.over.set()  # a request waiting on these errors leaves now
+                held.wait_over.set()  # a request waiting on these errors leaves now
                 log.info(
                     "REQUEST %s %s: answered %d after %d server errors in a row; back to its pace",
                     method,
                     shown_path(req.url),
                     response.status_code,
-                    held.count,
+                    held.errors_in_row,
                 )
 
     @override

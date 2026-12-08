@@ -105,19 +105,24 @@ def test_feed_reads_each_item_once_as_sent_and_the_bus_carries_it_beside_schwabs
         assert msg["headline"] == news_store.NewsHeadline(
             story_ms=item["1"],
             headline_id=item["2"],
-            status=item["3"],
+            headline_status=item["3"],
             headline=item["4"],
-            source=item["9"],
+            news_source=item["9"],
             language=item["11"],
         )
     sent = _OPEN[0]
     bare = {k: v for k, v in sent["content"].items() if k in ("key", "seq")}
     assert _published({**sent, "content": bare})["headline"] == news_store.NewsHeadline(
-        story_ms=None, headline_id=None, status=None, headline=None, source=None, language=None
+        story_ms=None,
+        headline_id=None,
+        headline_status=None,
+        headline=None,
+        news_source=None,
+        language=None,
     )
     other = {**sent["content"], "1": str(sent["content"]["1"]), "4": 7, "9": ["Reuters"]}
     read = _published({**sent, "content": other})["headline"]
-    assert (read.story_ms, read.headline, read.source) == (None, None, None)
+    assert (read.story_ms, read.headline, read.news_source) == (None, None, None)
     assert (read.headline_id, read.language) == (sent["content"]["2"], _ENGLISH)
 
 
@@ -141,9 +146,9 @@ def test_each_story_is_held_once_with_its_newest_wording_and_every_symbol_it_cam
         == wordings[-1]
         == ("US stocks tumble, and the S&P 500 drops as the sell-off for AI stocks accelerates")
     )
-    assert ap.symbols == ("NVDA", "SPCX", "AMD")
+    assert ap.story_symbols == ("NVDA", "SPCX", "AMD")
     update = next(s for s in held if s.headline.startswith("UPDATE 4-Anthropic"))
-    assert update.symbols == ("META", "NVDA", "AMD", "SPCX", "AMZN")
+    assert update.story_symbols == ("META", "NVDA", "AMD", "SPCX", "AMZN")
 
 
 def test_the_line_is_served_newest_first_by_each_storys_own_time_with_its_texts():
@@ -252,7 +257,7 @@ def test_a_message_arriving_twice_changes_nothing_and_an_older_frame_never_rewor
     assert older["timestamp"] < newer["timestamp"] and older["key"] != newer["key"]
     assert _take([newer, older]) == [True, True]
     (held,) = news_store.stories()
-    assert held.headline == newer["content"]["4"] and held.symbols == ("AMD", "NVDA")
+    assert held.headline == newer["content"]["4"] and held.story_symbols == ("AMD", "NVDA")
 
 
 def test_the_line_holds_the_newest_fifteen_and_lets_the_oldest_go():
@@ -330,7 +335,7 @@ def test_every_headline_reaches_the_line_though_the_bus_holds_one_record_per_sym
 
     held = asyncio.run(go())
     assert sorted(s.headline for s in held) == sorted(m["content"]["4"] for m in _OPEN)
-    assert all(s.symbols == ("$SPX",) for s in held)
+    assert all(s.story_symbols == ("$SPX",) for s in held)
 
 
 def build() -> dict:

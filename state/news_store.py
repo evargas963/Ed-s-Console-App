@@ -38,9 +38,9 @@ class NewsHeadline:
     story_ms: float | None
     headline_id: str | None
     #: "A"; WITHDRAWN when Schwab withdraws the story
-    status: str | None
+    headline_status: str | None
     headline: str | None
-    source: str | None
+    news_source: str | None
     #: ENGLISH for an English story
     language: str | None
 
@@ -56,8 +56,8 @@ class Story:
     headline_id: str
     story_ts: float
     headline: str
-    source: str | None
-    symbols: tuple[str, ...]
+    news_source: str | None
+    story_symbols: tuple[str, ...]
     timestamp: int | None
 
 
@@ -91,7 +91,7 @@ def take(symbol: str, sent: NewsHeadline, timestamp: int | None) -> bool:
     older than every one held, when the line is full, is not taken.
     """
     story_id = sent.headline_id
-    if sent.status == WITHDRAWN:
+    if sent.headline_status == WITHDRAWN:
         return story_id is not None and _stories.pop(story_id, None) is not None
     if sent.language != ENGLISH:
         _left_out["other_languages"] += 1
@@ -103,15 +103,16 @@ def take(symbol: str, sent: NewsHeadline, timestamp: int | None) -> bool:
         headline_id=story_id,
         story_ts=sent.story_ms / 1000.0,
         headline=html.unescape(sent.headline),
-        source=sent.source,
-        symbols=(symbol,),
+        news_source=sent.news_source,
+        story_symbols=(symbol,),
         timestamp=timestamp,
     )
     if story_id in _stories:
         held = _stories[story_id]
-        symbols = held.symbols if symbol in held.symbols else (*held.symbols, symbol)
+        had = held.story_symbols
+        symbols = had if symbol in had else (*had, symbol)
         older = timestamp is not None and held.timestamp is not None and timestamp < held.timestamp
-        story = replace(held if older else story, symbols=symbols)
+        story = replace(held if older else story, story_symbols=symbols)
         if story == held:
             return False
     before = stories()

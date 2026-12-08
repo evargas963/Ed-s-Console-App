@@ -25,11 +25,11 @@ class Made(NamedTuple):
     """A contract overlaid with values newer than its pricing's."""
 
     #: the contract as the levels priced it
-    contract: OptionContract
+    priced_contract: OptionContract
     #: what it was overlaid from
-    source: OverlaySource | None
+    overlay_source: OverlaySource | None
     #: the record the overlay made
-    record: OptionContract
+    overlaid_contract: OptionContract
 
 
 #: ticker -> symbol -> each contract its chain screens' last build overlaid
@@ -57,10 +57,10 @@ def newest(
             out.append(c)
             continue
         prior = last.get(sym)
-        if prior is None or prior.contract is not c or prior.source is not source:
+        if prior is None or prior.priced_contract is not c or prior.overlay_source is not source:
             prior = Made(c, source, overlay_contract(c, source))
         made[sym] = prior
-        out.append(prior.record)
+        out.append(prior.overlaid_contract)
     with _lock:
         _MADE[ticker] = made
     return out
