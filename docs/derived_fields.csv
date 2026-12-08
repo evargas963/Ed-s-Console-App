@@ -548,6 +548,7 @@ subscription_state,Whether the contract is among the symbols the program holds o
 subscription_text,The Flow panel's badge: ACTIVE while held and live; the feed's state while held and not live; NOT STREAMED when not held,derived:live_market_plane.live_state
 summed,Whether the row is in the summary: its call and its put both have a book,derived:calc.option_book.summary
 summed_text,Which strikes the summary sums in words: those whose call and put both have a Schwab book,derived:calc.option_book.summary
+summary,Where today's value area sits against the prior day's and VWAP against today's; its ValueSummary; None when the snapshot reads none,derived:calc.liquidity_value_engine.value_area_relation|derived:calc.liquidity_value_engine.vwap_against_value
 surface_seq,The grid's revision: new with every publication and restamp,ours:server._publish_levels
 symbols_held,How many symbols a feed is subscribed to at the check,ours:app.market_data.schwab.streaming.capture.record_feed_status
 symbols_json,The symbols the request named; a JSON list,asked:keys
