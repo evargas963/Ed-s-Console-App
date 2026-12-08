@@ -227,7 +227,7 @@ deferred,The book measures not served; each with why,ours:calc.order_flow.comput
 degraded,What the snapshot was built without in words: a prior session or a session read from a partial tape; empty when whole; None with no snapshot,ours:calc.liquidity_value_engine.build_price_level_snapshot
 delta_left_out,A strike's contracts with open interest above 0 the delta sums leave out: no delta term from what Schwab sent (the Greek or the multiplier),derived:calc.math_exposure_core.compute_exposures_by_strike
 delta_left_out_oi,The open interest of a strike's contracts the delta sums leave out,derived:calc.math_exposure_core.compute_exposures_by_strike
-delta_text,The delta as the screen shows it,text:contract_delta
+contract_delta_text,The delta as the screen shows it,text:contract_delta
 depth,Each side's total size over the book's best 1 and 3 and 5 levels with their imbalance; by depth,derived:calc.order_flow._views
 depth_pressure,Each side's best five levels with the running sum of their sizes; and the largest size among them,derived:calc.order_flow._book_pressure_curve
 detail,"A Desk queue item's second line: the level's price and the price at the cross; the wall by name with its price; or why the levels are stale; None when there is nothing to add",ours:push.desk._cross_items|ours:push.desk._terrain_items
@@ -307,7 +307,7 @@ gamma_here_text,That gamma's sign in words,text:gamma_here
 gamma_left_out,A strike's contracts with open interest above 0 the gamma sums leave out: no gamma term from what Schwab sent (the Greek or the multiplier),derived:calc.math_exposure_core.compute_exposures_by_strike
 gamma_left_out_oi,The open interest of a strike's contracts the gamma sums leave out,derived:calc.math_exposure_core.compute_exposures_by_strike
 gamma_surface,A ticker's gamma heatmap grid as its levels were published; None without a price or a book,derived:server.project_gamma_surface
-gamma_text,The contract's gamma as the screen shows it: every digit Schwab sent; None with no gamma,text:contract_gamma
+contract_gamma_text,The contract's gamma as the screen shows it: every digit Schwab sent; None with no gamma,text:contract_gamma
 gap,"An open's overnight gap: the pre-market's last close less the prior session's close, over the prior close; a fraction",derived:open_gap._open
 gap_text,"An open's gap as the screen shows it: an arrow and its signed percent; a recorded open's or today's (before the open Schwab's NET_CHANGE_PERCENT)",derived:open_gap.open_gap_record|schwab:streaming.LevelOneEquity.NET_CHANGE_PERCENT|derived:open_gap.today_open
 gap_up,"Whether an open's gap is up: a recorded open's or today's; None with no gap and with a gap of 0",derived:open_gap.open_gap_record|schwab:streaming.LevelOneEquity.NET_CHANGE_PERCENT|derived:open_gap.today_open
