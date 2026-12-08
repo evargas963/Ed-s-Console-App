@@ -93,8 +93,6 @@ def _cross(name: str = "Gamma Call", value: float | None = 765.0) -> LevelCrossE
         level_value=value,
         direction=CROSSED_UP,
         spot_at_cross=STRIKE_AWAY,
-        zone_before=None,
-        zone_after=None,
         timeframe="1m",
     )
 
@@ -752,6 +750,53 @@ def test_a_prices_crosses_are_stored_with_the_recorders_batch_and_never_before_i
     assert told.outcome() == CAPTURE_STORED
     stored = edb.get_recent_crosses("SPY", within_sec=cross_store.CROSSES_HELD_SEC)
     assert [c.cross_id for c in stored] == list(cross_ids(told)) and len(stored) == 1
+
+
+def test_a_recorded_zone_is_kept_and_a_cross_written_now_leaves_the_zones_empty(
+    tmp_path: Path,
+) -> None:
+    """The retired zone columns keep their history; a cross written now writes no zone.
+
+    The operator's decision (message 58): zone_before and zone_after are retired, the crosses
+    recorded with a zone keep it. A database holding the last real cross recorded with one (SPY's,
+    2026-09-25 17:25:31 ET, cross_id 14312, tests/fixtures/real_spy_level_crosses.json), as the
+    database holds it, takes the 16:39 print's cross through the Recorder: the recorded row is
+    unchanged, and the new row's zone columns are empty.
+    """
+    rows = json.loads(
+        (Path(__file__).parent / "fixtures" / "real_spy_level_crosses.json").read_text(
+            encoding="utf-8"
+        )
+    )["rows"]
+    recorded = {k: v for k, v in rows[0].items() if k != "created_at"}
+    assert (recorded["cross_id"], recorded["zone_after"]) == (14312, "pin_bear")
+    db = tmp_path / "level_crosses.db"
+    asyncio.run(_running(CaptureWriter(db), CaptureWriter.status))  # the Recorder makes its db
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute(
+            "INSERT INTO level_crosses(cross_id, ticker, ts_utc, ts_et, level_name, level_value, "
+            "direction, spot_at_cross, zone_before, zone_after, timeframe) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            list(recorded.values()),
+        )
+    writer = CaptureWriter(db)
+    msg = {
+        "ticker": "SPY",
+        "ts_utc": SPY_PRINT_A_STRIKE_AWAY["ts_recv"],
+        "crosses": [asdict(_cross())],
+    }
+    told = asyncio.run(_running(writer, lambda w: w.store_crosses(msg)))
+    assert told.outcome() == CAPTURE_STORED
+    (new_id,) = cross_ids(told)
+    with closing(sqlite3.connect(db)) as conn:
+        ids = [r[0] for r in conn.execute("SELECT cross_id FROM level_crosses ORDER BY cross_id")]
+        kept = conn.execute("SELECT * FROM level_crosses WHERE cross_id = ?", (14312,)).fetchone()
+        written = conn.execute(
+            "SELECT zone_before, zone_after FROM level_crosses WHERE cross_id = ?", (new_id,)
+        ).fetchone()
+    assert kept == tuple(recorded.values())
+    assert written == (None, None)
+    assert ids == [14312, new_id]
 
 
 def test_levels_crossed_together_are_one_event_naming_every_level() -> None:

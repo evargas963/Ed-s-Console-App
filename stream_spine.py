@@ -217,7 +217,9 @@ CREATE TABLE IF NOT EXISTS stream_write_failures (
 );
 CREATE INDEX IF NOT EXISTS idx_swf_ts ON stream_write_failures(refused_ts);
 -- Every level a price reached or passed, one row per cross, each price's crosses written together
--- (store_first: the console holds a cross only once it is here).
+-- (store_first: the console holds a cross only once it is here). zone_before and zone_after are
+-- retired (operator, message 58): our zone labels, recorded 2026-05-26 to 2026-09-25 and kept as
+-- history; a cross written since leaves them empty.
 CREATE TABLE IF NOT EXISTS level_crosses (
     cross_id        INTEGER PRIMARY KEY AUTOINCREMENT,
     ticker          TEXT    NOT NULL,
@@ -1633,8 +1635,6 @@ CROSS_COLUMNS = (
     "level_value",
     "direction",
     "spot_at_cross",
-    "zone_before",
-    "zone_after",
     "timeframe",
 )
 _CROSS_INSERT = (

@@ -16,8 +16,8 @@ level_crosses,level_name,derived:server._level_crosses_at,The level's name in th
 level_crosses,level_value,derived:server._level_crosses_at,The level's price,server._log_level_crosses
 level_crosses,direction,derived:server._level_crosses_at,Which way the price crossed,server._log_level_crosses
 level_crosses,spot_at_cross,schwab:streaming.LevelOneEquity.LAST_PRICE,The price that crossed: Schwab's last price,server._log_level_crosses
-level_crosses,zone_before,ours:cross.unused,Always empty since the zones left,server._log_level_crosses
-level_crosses,zone_after,ours:cross.unused,Always empty since the zones left,server._log_level_crosses
+level_crosses,zone_before,ours:stream_spine._crosses_written,Retired: our zone label before the cross; recorded 2026-05-26 to 2026-09-25 and kept as history; empty in each cross written since,stream_spine._crosses_written
+level_crosses,zone_after,ours:stream_spine._crosses_written,Retired: our zone label after the cross; recorded 2026-05-26 to 2026-09-25 and kept as history; empty in each cross written since,stream_spine._crosses_written
 level_crosses,timeframe,ours:cross.timeframe,"Always ""1m""",server._log_level_crosses
 lookback_checkpoints,cut_ts,ours:app.options.order_flow.state.OrderFlowState.checkpoint,The cut: every option message received before it is in the checkpoint; none after,app.options.order_flow.state.OrderFlowState.checkpoint
 lookback_checkpoints,cut_et_date,ours:app.options.order_flow.state.OrderFlowState.checkpoint,The cut's Eastern Time date,app.options.order_flow.state.OrderFlowState.checkpoint
