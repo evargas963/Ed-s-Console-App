@@ -9,14 +9,13 @@ const TRANSPORT = ["fetch", "XMLHttpRequest", "EventSource", "WebSocket"].map((n
   name,
   message: "the page's one transport is ed-core.js (EdShell.request)",
 }));
-// AGENTS.md rule 4: the page reads no clock, and only its one formatter (ed-format.js) turns a
-// served value into text, with Date and Intl
+// AGENTS.md rule 4: only the page's one formatter (ed-format.js) turns a served value into text,
+// with Date and Intl; a clock read in any page file is refused by tests/test_one_clock_v1.py
 const FORMAT = "**/static/js/ed-format.js";
 const TIME = ["Date", "Intl"].map((name) => ({
   name,
   message: "a served value becomes text in ed-format.js, the page's one formatter",
 }));
-const CLOCK = [{ object: "Date", property: "now", message: "the page reads no clock (rule 11)" }];
 // AGENTS.md rule 4: the page computes no number it shows; its drawing math (where a value is
 // placed, how long or dark it is drawn) is the drawing module's (ed-draw.js) and the chart's
 // (ed-tv-chart.js), and every other page script draws what is served
@@ -60,7 +59,6 @@ export default [
     files: [FORMAT],
     rules: {
       "no-restricted-globals": ["error", ...TRANSPORT, ...MATH],
-      "no-restricted-properties": ["error", ...CLOCK],
       "no-restricted-syntax": ["error", ...ORDERS],
     },
   },
