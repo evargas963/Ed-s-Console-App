@@ -125,8 +125,8 @@ function strikeNotKnown(row) {
   return Object.assign({}, row, {
     value: null,
     text: null,
-    volume: null,
-    volume_text: null,
+    strike_volume: null,
+    strike_volume_text: null,
     net_gex_change: null,
     net_gex_change_text: null,
   });
