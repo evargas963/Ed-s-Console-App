@@ -431,7 +431,7 @@ def test_a_share_is_a_whole_percent_and_a_lean_is_signed_with_two_decimals():
             share = book["summary"][kind][f"{side}_share"]
             assert book["summary"][kind][f"{side}_share_text"] == f"{round(share * 100)}%"
             assert share_text(share) == f"{round(share * 100)}%"
-    lean = book["lean"]
+    lean = book["options_lean"]
     readings = ("value", "calls_reading", "puts_reading", "volume_reading")
     for key in readings:
         assert lean[f"{key}_text"] == signed_text(lean[key], 2)

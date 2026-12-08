@@ -366,7 +366,7 @@
         "right_share_text": "47%"
       }
     },
-    "lean": {
+    "options_lean": {
       "value": 0.09970850122626296,
       "value_text": "+0.10",
       "zone": "Neutral",
@@ -1091,7 +1091,7 @@
         "right_share_text": "49%"
       }
     },
-    "lean": {
+    "options_lean": {
       "value": 0.09277017994799024,
       "value_text": "+0.09",
       "zone": "Neutral",
@@ -1480,7 +1480,7 @@
         "right_share_text": "47%"
       }
     },
-    "lean": {
+    "options_lean": {
       "value": 0.09970850122626296,
       "value_text": "+0.10",
       "zone": "Neutral",
@@ -1864,7 +1864,7 @@
         "right_share_text": "41%"
       }
     },
-    "lean": {
+    "options_lean": {
       "value": 0.15713846538214438,
       "value_text": "+0.16",
       "zone": "Neutral",
@@ -2253,7 +2253,7 @@
         "right_share_text": null
       }
     },
-    "lean": {
+    "options_lean": {
       "value": null,
       "value_text": null,
       "zone": null,

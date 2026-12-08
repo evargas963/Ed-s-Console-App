@@ -721,12 +721,12 @@ push.option_book.OptionBookPanel,books_age_text,derived:push.option_book._book_s
 push.option_book.OptionBookPanel,books_held_text,derived:push.option_book._book_state,How many of the contracts shown have a Schwab book; in words
 push.option_book.OptionBookPanel,books_said,text:book_state,The books' state and their oldest book's time as their mark says them
 push.option_book.OptionBookPanel,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,The expiry answered: the one the page asked for; else the chain's front expiry
-push.option_book.OptionBookPanel,lean,ours:push.option_book._served_lean,The options lean of the summary: its ServedLean
 push.option_book.OptionBookPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
 push.option_book.OptionBookPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
 push.option_book.OptionBookPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.option_book.OptionBookPanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.option_book.OptionBookPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
+push.option_book.OptionBookPanel,options_lean,ours:push.option_book._served_lean,The options lean of the summary: its ServedLean
 push.option_book.OptionBookPanel,rows,ours:push.option_book._served_row,A row per strike of the window; strikes high to low; each its ServedBookRow
 push.option_book.OptionBookPanel,scales,ours:push.option_book.option_book,Each bar's full length: its BarScales
 push.option_book.OptionBookPanel,summary,ours:push.option_book.option_book,The summary of the rows whose call and put both have a book: its ServedSummary

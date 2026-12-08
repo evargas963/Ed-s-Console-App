@@ -383,6 +383,7 @@ oi_text,"An open interest as the screen shows it: whole; with separators; a cont
 on,Whether it is the one chosen,asked:lookback
 one_sided_text,Which side has no levels as the card says it; when only one side has any; None otherwise,derived:calc.order_flow._readout
 openInterest_text,Schwab's open interest of an option contract as the screen shows it,text:openInterest
+options_lean,"The options lean of Options Level II's summary: the plain average of its calls', puts' and volume readings, -1 to +1, with its zone, its needle's angle and each reading as the screen shows it",ours:push.option_book._served_lean
 others,The other direction for reference; each its GapFollowed; none when no open gapped that way,derived:open_gap.open_gap_record
 outage,"Why the row is not live, in words; None while it is live",derived:live_market_plane.live_state
 outcome,What happened to the ticker a watchlist request named (capture's ADDED and the rest),ours:app.market_data.schwab.streaming.capture.Daemon.watchlist_request

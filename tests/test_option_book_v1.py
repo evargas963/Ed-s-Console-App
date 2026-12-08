@@ -260,7 +260,7 @@ def test_the_summary_and_the_lean_are_the_books_worked_out_from_the_raw_messages
     )
     assert s["left_out_text"] is None
     c, p, v = _tilt(call_bid, call_ask), -_tilt(put_bid, put_ask), _tilt(call_vol, put_vol)
-    got = panel["lean"]
+    got = panel["options_lean"]
     readings = (got["calls_reading"], got["puts_reading"], got["volume_reading"])
     assert readings == pytest.approx((c, p, v))
     value = (c + p + v) / 3
