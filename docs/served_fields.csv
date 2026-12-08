@@ -885,7 +885,6 @@ push.surface.NoSurface,banner_said,ours:push.surface._no_surface,The heatmap's b
 push.surface.NoSurface,none_said,ours:push.surface._no_surface,The heatmap's heading with no surface
 push.surface.NoSurface,reason,ours:push.surface._no_surface,Why there is no live surface in words: the daemon not reporting; the ticker off the watchlist; or the levels' own reasons
 push.surface.NoSurface,requested,ours:push.surface._no_surface,Whether a page shows the ticker
-push.surface.NoSurface,source,ours:push.surface._no_surface,Always unavailable: nothing stands in for the live surface
 push.surface.NoSurface,ticker,asked:ticker,The ticker the page selected; as the levels' own key (SPX is $SPX)
 push.surface.NoSurface,warming,ours:push.surface._no_surface,Whether a page shows the ticker and its chain is coming: it is on the watchlist
 push.surface.ShownCell,contracts,schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol,The contracts behind the cell in each column drawn: every call's and every put's symbol as Schwab listed it; its CellContracts
@@ -919,7 +918,6 @@ push.surface.SurfacePanel,levels_time_ct,derived:server._publish_levels,The time
 push.surface.SurfacePanel,missing_said,ours:push.surface.gamma_surface_payload,What the heatmap says when the selected expiry is not in the surface; None while it is
 push.surface.SurfacePanel,no_expiry,ours:server.project_gamma_surface,How many contracts Schwab sent with a missing or malformed expiry: no column holds them
 push.surface.SurfacePanel,reason,ours:push.surface.gamma_surface_payload,Always None: nothing is missing
-push.surface.SurfacePanel,source,ours:push.surface.gamma_surface_payload,Always terrain_live_cache: the grid the published levels hold
 push.surface.SurfacePanel,stream_by_expiry,derived:server._stamp_gamma_surface_cell_stream_state,Each column's stream state from its cells'; by expiry
 push.surface.SurfacePanel,strikes,derived:calc.terrain_engine.strike_window,The strikes of the rows in the window; ascending
 push.surface.SurfacePanel,surface_seq,ours:server._publish_levels,The grid's revision: new with every publication and restamp

@@ -4958,7 +4958,6 @@
     "ticker": "CRWD",
     "available": true,
     "reason": null,
-    "source": "terrain_live_cache",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "10s",

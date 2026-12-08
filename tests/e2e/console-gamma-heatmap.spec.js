@@ -975,7 +975,6 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     panels.surface = {
       ticker: "SPY",
       available: false,
-      source: "unavailable",
       warming: false,
       requested: true,
       reason: "no live gamma surface for this ticker yet",
@@ -1861,7 +1860,6 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // the producer's answer (push.surface._no_surface; tests/test_gamma_surface_freshness_v1.py)
     const warming = {
       available: false,
-      source: "unavailable",
       warming: true,
       requested: true,
       reason: "no live gamma surface for this ticker yet",

@@ -107,7 +107,6 @@ class SurfacePanel(LevelsVerdict, SurfaceState):
     ticker: str
     available: Literal[True]
     reason: None
-    source: str
     chain_basis: str
     expirations: list[StampedColumn]
     strikes: list[float]
@@ -126,7 +125,6 @@ class NoSurface(TypedDict):
 
     ticker: str
     available: Literal[False]
-    source: str
     warming: bool
     requested: bool
     reason: str
@@ -390,7 +388,6 @@ def gamma_surface_payload(
         "ticker": tk,
         "available": True,
         "reason": None,
-        "source": "terrain_live_cache",
         **verdict,
         "chain_basis": live.chain_basis,
         "expirations": columns,
@@ -458,7 +455,6 @@ def _no_surface(
     return {
         "ticker": tk,
         "available": False,
-        "source": "unavailable",
         "warming": requested and warming,
         "requested": requested,
         "reason": " — ".join(r for r in why if r),
