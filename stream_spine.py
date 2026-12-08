@@ -1875,10 +1875,12 @@ class KeptFailure:
 class SpillStatus(TypedDict):
     """A spill file as the heartbeat carries it (_Spill.status).
 
-    Its path, bytes, messages and how many are written back.
+    Its path, its name (the record line's, read from the parsed path, so no beat parses the path
+    again), bytes, messages and how many are written back.
     """
 
     path: str
+    spill_file: str
     bytes: int
     messages: int
     written_back: int
@@ -1963,11 +1965,11 @@ def _record_line(s: Mapping[str, Any]) -> tuple[str, str, str]:
     if spill is not None:
         parts += [
             f"spilled to disk: {f['messages']} messages, {count_text(f['bytes'])} bytes in "
-            f"{Path(f['path']).name}, {f['written_back']} written back"
+            f"{f['spill_file']}, {f['written_back']} written back"
             for f in [spill, *s["spills_after"]]
         ]
     parts += [
-        f"left on disk: {Path(k['path']).name} ({k['messages']} messages, "
+        f"left on disk: {k['spill_file']} ({k['messages']} messages, "
         f"{count_text(k['bytes'])} bytes, {k['written_back']} written back)"
         for k in s["left_on_disk"]
     ]
@@ -2184,6 +2186,7 @@ class _Spill:
         """Return the spill file as the heartbeat carries it, and as listed when left on disk."""
         return {
             "path": str(self.path),
+            "spill_file": self.path.name,
             "bytes": self.size,
             "messages": self.messages,
             "written_back": self.written_back,
