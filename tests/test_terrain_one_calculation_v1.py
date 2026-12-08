@@ -132,7 +132,7 @@ def _dex_unread(v):
 #: added since the record was written: each strike's count of its contracts and of those settled
 #: (a settled contract holds no vanna), and each book's count of settled contracts; asserted on
 #: their own in test_every_value_is_what_it_was
-COUNTS = ("contracts", "settled")
+COUNTS = ("contract_count", "settled")
 #: added since too: each book's count of its contracts net GEX at spot prices, and the sentence
 #: saying which it leaves out (its strikes' own counts, gex_left_out); proved on a chain that
 #: leaves some out in tests/test_net_gex_every_contract_v1.py, asserted on their own here
@@ -233,7 +233,7 @@ def test_every_value_is_what_it_was():
     for tk, snap in terrains.items():
         buckets = [b for book, _diag in snap.books.values() for b in book.values()]
         sided = [c for c in chains[tk] if c.strike is not None and c.side is not None]
-        assert sum(b["contracts"] for b in buckets) == len(sided), tk
+        assert sum(b["contract_count"] for b in buckets) == len(sided), tk
         assert sum(b["settled"] for b in buckets) == snap.per_strike["settled"] == 0, tk
         diags = [diag for _book, diag in snap.books.values()]
         priced = [c for c in sided if None not in (c.open_interest, c.multiplier, c.gamma)]

@@ -474,7 +474,7 @@ def test_a_reprice_is_at_the_live_price_and_a_new_chain_at_its_own_spot():
     _daemon(price=_SPOT * 1.02)  # the live price moves
     _publish()
     moved = levels_of(TK)
-    assert (moved.snap.spot, moved.spot_source, moved.spot_as_of_ts_utc) == (
+    assert (moved.snap.spot, moved.priced_at[1], moved.priced_at[2]) == (
         _SPOT * 1.02,
         server.SPOT_SOURCE_PLANE,
         int(_T * 1000) / 1000,  # Schwab's TRADE_TIME_MILLIS
@@ -486,7 +486,7 @@ def test_a_reprice_is_at_the_live_price_and_a_new_chain_at_its_own_spot():
     )  # the next chain, at its spot
     after = levels_of(TK)
     assert after.snap.spot == _SPOT * 1.01
-    assert after.spot_as_of_ts_utc == _T + 55.0
+    assert after.priced_at[2] == _T + 55.0
     assert (
         surface_of(after)["surface_seq"] == before["surface_seq"] + 2
     )  # the reprice, then the chain
@@ -588,8 +588,8 @@ def test_the_route_serves_the_publication_and_a_chain_without_a_spot_publishes_n
     for k in ("call_wall_state", "call_wall_lean", "flip_relation", "pin_candidate"):
         assert out[k] is None, k
     # the price the levels were computed at stays with the publication; no panel carries it
-    assert levels_of(TK).snap.spot is not None and levels_of(TK).spot_as_of_ts_utc == _T
-    assert levels_of(TK).spot_source == server.SPOT_SOURCE_PLANE
+    assert levels_of(TK).snap.spot is not None and levels_of(TK).priced_at[2] == _T
+    assert levels_of(TK).priced_at[1] == server.SPOT_SOURCE_PLANE
     assert not {"spot", "spot_source", "spot_as_of_ts_utc"} & (published.keys() | out.keys())
     assert "spot_state" not in out
     _publish(_RECORDS, _T, chain_spot=(None, None))  # the next chain: no spot
@@ -742,7 +742,7 @@ def test_startup_prices_the_newest_capture_with_its_own_price_and_time():
         _forget(tk)
     assert loaded["computed_ts_utc"] == _T
     # priced at the capture's own price, which stays with the publication (no panel carries it)
-    assert published.snap.spot == _SPOT and published.spot_source == server.SPOT_SOURCE_PLANE
+    assert published.snap.spot == _SPOT and published.priced_at[1] == server.SPOT_SOURCE_PLANE
     expected = compute_terrain(tk, _RECORDS, _SPOT, now=_AT, sessions=time_et.sessions())
     assert expected.gamma_flip is not None, "the capture must price (valued at its own time)"
     for k in ("gamma_flip", "call_wall", "put_wall", "max_pain"):
