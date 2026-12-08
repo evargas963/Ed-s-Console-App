@@ -849,11 +849,16 @@ def _posted_profile(vp: VolumeProfile | None) -> PostedProfile | None:
 
 
 def _kept_level(level: PostedLevel) -> PriceLevelValue:
-    """Return a kept level as built, its price by the name it was kept with (`price` before)."""
+    """Return a kept level as built, its price by the name it was kept with.
+
+    One kept before its price took `session_level_price` holds PriceLevelValue's slots as named.
+    """
     kept: Mapping[str, Any] = level
+    if "session_level_price" not in kept:
+        return PriceLevelValue(**kept)
     return PriceLevelValue(
         level_id=level["level_id"],
-        price=kept["session_level_price"] if "session_level_price" in kept else kept["price"],
+        price=level["session_level_price"],
         family=level["family"],
         semantic_scope=level["semantic_scope"],
         evidence_tier=level["evidence_tier"],
