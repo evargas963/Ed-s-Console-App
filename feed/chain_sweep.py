@@ -498,6 +498,7 @@ class ChainSweep:
         self.fetch_markets(
             schwab_client,
             [(today - timedelta(days=n)).isoformat() for n in range(MARKETS_DAYS_BACK, -1, -1)],
+            stop,
         )
         now = datetime.fromtimestamp(self.clock(), ET)
         chains = [t for t in sorted(self.watchlist) if self.chain_due(t, now)]
@@ -587,11 +588,14 @@ class ChainSweep:
             ticker not in self._fetched or self._fetched[ticker] < closed.timestamp()
         )
 
-    def fetch_markets(self, schwab_client: _SchwabClient, days: list[str]) -> None:
+    def fetch_markets(
+        self, schwab_client: _SchwabClient, days: list[str], stop: threading.Event
+    ) -> None:
         """Schwab's GET /markets?markets=equity,option answer for each of `days` (YYYY-MM-DD).
 
         Each day not answered on this ET date and inside the year Schwab answers
-        (markets_last_day), one request each: a 200 is that date's sessions from here on
+        (markets_last_day), one request each, sent again while Schwab answers 429
+        (asked_again_if_refused): a 200 is that date's sessions from here on
         (time_et.record_markets), and every answer is published as sent (markets_message), for
         the daemon's writer to record and the console to take. An answer not in MARKETS_ANSWERED
         (log_request has it), or none, is asked again the next time.
@@ -603,7 +607,9 @@ class ChainSweep:
             if date.fromisoformat(day) > markets_last_day(today):
                 continue
             try:
-                resp = get_market_hours(schwab_client(), date.fromisoformat(day))
+                resp = asked_again_if_refused(
+                    partial(get_market_hours, schwab_client(), date.fromisoformat(day)), stop
+                )
                 answer = resp.json()
             except Exception as e:  # that date's answer is the failure; it is asked again
                 log.warning(
@@ -753,7 +759,7 @@ class ChainSweep:
             self.publish(*expirations_answer_message(ticker, resp, self.clock()))
             if listed is None:
                 return self.fail([chain], f"expiration chain returned HTTP {resp.status_code}")
-            self.fetch_markets(schwab_client, [expiry.isoformat() for expiry in listed])
+            self.fetch_markets(schwab_client, [expiry.isoformat() for expiry in listed], stop)
             # REQUESTS_AT_ONCE expiries asked together, their answers taken in expiry order
             answers = list(
                 self._asking.map(partial(self.ask_expiry, client, ticker, stop=stop), listed)
