@@ -576,7 +576,7 @@ push.experimental.TodayResult,label,ours:push.experimental._today_served,Today w
 push.expiries.Expiries,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,Schwab's daysToExpiration as sent to every contract of the expiry; by expiry; None where they differ or Schwab sent none
 push.expiries.Expiries,daysToExpiration_text,text:daysToExpiration,Each expiry's days to expiration as the dropdown shows it (18DTE); by expiry; None where Schwab sent none
 push.expiries.Expiries,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,Each expiry of the priced chain's contracts: the day of Schwab's expirationDate (YYYY-MM-DD); ascending; None before the ticker's first chain is priced
-push.expiries.Expiries,labels,text:expiries,Each expiry as every screen names it: MM/DD/YYYY; by expiry
+push.expiries.Expiries,expiries_text,text:expiries,Each expiry as every screen names it: MM/DD/YYYY; by expiry
 push.expiries.Expiries,reason,ours:push.expiries.expiries,Why no expiry is listed: the levels' own reason before the ticker's first chain is priced or that the chain lists none; None with expiries
 push.levels.CarriedLevelRow,distance,derived:push.levels.levels_payload,The level's price minus Schwab's last price; None with no live price
 push.levels.CarriedLevelRow,evidence_tier,ours:push.levels._carried_rows,Always DERIVED: every terrain level is computed

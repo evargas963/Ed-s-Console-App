@@ -933,7 +933,12 @@
     state.selStrike = null;
     state.selExpiry = null; // a new ticker clears the shared selection
     // this ticker's list is not received yet (the socket sends it on the subscribe below): '-'
-    paintExpiries({ expiries: null, labels: null, daysToExpiration_text: null, reason: "-" });
+    paintExpiries({
+      expiries: null,
+      expiries_text: null,
+      daysToExpiration_text: null,
+      reason: "-",
+    });
     _quoteShown = false; // the last ticker's price is not this one's
     // WAITING until the row the subscribe below asks lands (the program answers every subscribe
     // with each symbol's row, live_ui), or OFFLINE while the push is down: the push's own state
@@ -1002,7 +1007,7 @@
           e +
           '">' +
           esc(
-            d.labels[e] +
+            d.expiries_text[e] +
               " · " +
               (d.daysToExpiration_text[e] !== null ? d.daysToExpiration_text[e] : "-"),
           ) +
@@ -1501,7 +1506,7 @@
     else if (msg.failed != null)
       paintExpiries({
         expiries: null,
-        labels: null,
+        expiries_text: null,
         daysToExpiration_text: null,
         reason: msg.failed,
       });

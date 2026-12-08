@@ -468,7 +468,7 @@ test.describe("expiry dropdown (register P-03): the list on the page's socket", 
         SPY: {
           expiries: null,
           daysToExpiration: null,
-          labels: null,
+          expiries_text: null,
           daysToExpiration_text: null,
           reason: "market closed; no chain capture of this ticker yet",
         },

@@ -372,7 +372,7 @@ kind_text,The kind as the chain's badge says it: complete (ALL),text:kind
 known,Each Key Levels column's largest total gamma strike last known: the whole book's and the same-day book's,derived:calc.terrain_engine.total_gamma_record
 l1,Schwab's option quote service for the contract; its ServiceFeed,derived:live_market_plane.live_state
 label,"The words that name an item on screen (its display name): a level's or a mark's industry name; a card's or a chip's heading; today's result with its bar's times; a bar's time in Central Time",derived:push.surface._stream_coverage|ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:push.confluence._cards|ours:push.experimental._today_served|ours:push.levels._carried_rows|ours:push.levels._same_day_rows|ours:push.liquidity.liquidity_snapshot|ours:push.strike_rows.served|text:bar_start
-labels,Each expiry as every screen names it: MM/DD/YYYY; by expiry,text:expiries
+expiries_text,Each expiry as every screen names it: MM/DD/YYYY; by expiry,text:expiries
 ladder,"An expiry's chain ladder: a row per strike; strikes high to low; no rows when there is no chain",ours:push.chain._served_ladder|ours:push.chain.chain
 landed,"Where an option print landed against the bid and ask of the quote in force when it traded (the trade's location, not a buy or sell verdict): below the bid; at it; inside the spread; at the ask; above it; or no quote when none is known or it is crossed",derived:app.options.order_flow.history.quoted
 landed_text,Where the print landed in the words of the tape's vs Market column,text:landed
