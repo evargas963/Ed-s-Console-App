@@ -111,13 +111,13 @@ def bars_from_candles(candles: list[Candle]) -> list[Bar]:
     """
     return [
         {
-            "timestamp": int(c.ts * 1000),
-            "_dt": datetime.fromtimestamp(c.ts, tz=ET),
-            "open": c.open,
-            "high": c.high,
-            "low": c.low,
-            "close": c.close,
-            "volume": c.volume,
+            "timestamp": int(c.bar_start_ts * 1000),
+            "_dt": datetime.fromtimestamp(c.bar_start_ts, tz=ET),
+            "open": c.bar_open,
+            "high": c.bar_high,
+            "low": c.bar_low,
+            "close": c.bar_close,
+            "volume": c.bar_volume,
         }
         for c in candles
     ]
@@ -175,11 +175,11 @@ def prior_session(
     in Schwab's /markets answers (`sessions`) after its date and before `session_date`, whose
     candle is then the one not held: never an older session's candle labelled the prior one.
     """
-    before = [c for c in daily if et_date(c.ts) < session_date]
-    newest = max(before, key=lambda c: c.ts, default=None)
+    before = [c for c in daily if et_date(c.bar_start_ts) < session_date]
+    newest = max(before, key=lambda c: c.bar_start_ts, default=None)
     if newest is None:
         return None
-    since, day = et_date(newest.ts).isoformat(), session_date.isoformat()
+    since, day = et_date(newest.bar_start_ts).isoformat(), session_date.isoformat()
     missed = any(since < d < day and s.regular_hours for d, s in sessions.items())
     return None if missed else newest
 
@@ -195,7 +195,7 @@ def levels_start(
     its 00:00 ET.
     """
     prior = prior_session(daily, session_date, sessions)
-    regular = None if prior is None else _regular(sessions, et_date(prior.ts))
+    regular = None if prior is None else _regular(sessions, et_date(prior.bar_start_ts))
     if regular is not None:
         return regular[0]
     return datetime(session_date.year, session_date.month, session_date.day, tzinfo=ET)
@@ -213,16 +213,16 @@ def get_previous_day_levels(
     and its POC, VAH and VAL estimated from its RTH 1-minute bars (Schwab sends no volume
     profile), with the count of those bars.
     """
-    prior_date = et_date(prior.ts)
+    prior_date = et_date(prior.bar_start_ts)
     prev_bars = [
         b for b in bars_norm if b["_dt"].date() == prior_date and _in_rth(sessions, b["_dt"])
     ]
     return PriorDayLevels(
         prior_date=prior_date,
         rth_bars=len(prev_bars),
-        pdh=prior.high,
-        pdl=prior.low,
-        pdc=prior.close,
+        pdh=prior.bar_high,
+        pdl=prior.bar_low,
+        pdc=prior.bar_close,
         profile=volume_profile(prev_bars),
     )
 
@@ -926,10 +926,11 @@ def snapshot_input_fingerprint(
     present, absent = _BAR_PRESENT.pack, _BAR_ABSENT.pack
     packed = bytearray()
     for c in candles:
-        if c.volume is None:
-            packed += absent(c.ts, c.open, c.high, c.low, c.close, 0)
+        o, h, lo, cl = c.bar_open, c.bar_high, c.bar_low, c.bar_close
+        if c.bar_volume is None:
+            packed += absent(c.bar_start_ts, o, h, lo, cl, 0)
         else:
-            packed += present(c.ts, c.open, c.high, c.low, c.close, c.volume, 1)
+            packed += present(c.bar_start_ts, o, h, lo, cl, c.bar_volume, 1)
     h = hashlib.blake2b(digest_size=16)
     h.update(f"{ticker}\x1f{session_date.isoformat()}\x1f{bar_source}\x1f{len(candles)}".encode())
     h.update(repr(prior).encode())  # the prior session's Schwab daily candle (a dataclass), or None
@@ -1437,7 +1438,7 @@ def visits(
     hours = regular_open(sessions, now)
     if isinstance(hours, str):
         return hours
-    lo, hi = (bisect_left(candles, t.timestamp(), key=lambda c: c.ts) for t in hours)
+    lo, hi = (bisect_left(candles, t.timestamp(), key=lambda c: c.bar_start_ts) for t in hours)
     rth = bars_from_candles(candles[lo:hi])
     return {s: touch_outcomes(rth, s, hours[0], HOLD_MINUTES[0]) for s in strikes}
 
@@ -1454,11 +1455,11 @@ def hold_window(
     """
 
     def first_at(t: datetime) -> int:
-        return bisect_left(candles, t.timestamp(), key=lambda c: c.ts)
+        return bisect_left(candles, t.timestamp(), key=lambda c: c.bar_start_ts)
 
     def bar_held(hours: tuple[datetime, datetime]) -> bool:
         i = first_at(hours[0])
-        return i < len(candles) and candles[i].ts < hours[1].timestamp()
+        return i < len(candles) and candles[i].bar_start_ts < hours[1].timestamp()
 
     newest_first = (date.fromisoformat(day) for day in sorted(sessions, reverse=True))
     counted = list(

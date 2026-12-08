@@ -24,7 +24,11 @@ def compute_atr(candles: list[Candle], *, period: int = 14) -> float | None:
     Returns ATR in price points, or None with fewer than `period` TRs.
     """
     trs = [
-        max(c.high - c.low, abs(c.high - p.close), abs(c.low - p.close))
+        max(
+            c.bar_high - c.bar_low,
+            abs(c.bar_high - p.bar_close),
+            abs(c.bar_low - p.bar_close),
+        )
         for p, c in pairwise(candles)
     ]
     if len(trs) < period:

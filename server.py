@@ -236,7 +236,7 @@ def _write_price_history(msg: PriceHistory) -> str | None:
             return None
         return tk if bar_store.put_series(tk, series, candles) else None
     held_minutes = bar_store.held_minutes(tk)
-    taken = [b for b in candles if b.ts not in held_minutes]
+    taken = [b for b in candles if b.bar_start_ts not in held_minutes]
     return tk if bar_store.take_history(tk, taken) else None
 
 
@@ -251,7 +251,7 @@ def _once_each(tk: str, series: str, candles: list[Candle]) -> list[Candle]:
     """
     copies: dict[float, set[Candle]] = {}
     for b in candles:
-        copies.setdefault(b.ts, set()).add(b)
+        copies.setdefault(b.bar_start_ts, set()).add(b)
     unknown = sorted(ts for ts, alike in copies.items() if len(alike) > 1)
     if unknown:
         log.warning(

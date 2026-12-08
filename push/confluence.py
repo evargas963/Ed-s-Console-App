@@ -104,7 +104,7 @@ def _window_open(tk: str, start: int | None) -> float | None:
     if start is None:
         return None
     bars = bar_store.bars_1m(tk, bar_store.BARS_KEPT)
-    return next((c.open for c in bars if c.ts == start * 60.0), None)
+    return next((c.bar_open for c in bars if c.bar_start_ts == start * 60.0), None)
 
 
 def _looks(

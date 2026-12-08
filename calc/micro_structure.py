@@ -7,9 +7,9 @@ from dataclasses import dataclass
 class Candle:
     """Single OHLCV bar, as received: never changed in place, so a held one is the one sent."""
 
-    ts: float  # epoch seconds
-    open: float
-    high: float
-    low: float
-    close: float
-    volume: float | None = None
+    bar_start_ts: float  # epoch seconds
+    bar_open: float
+    bar_high: float
+    bar_low: float
+    bar_close: float
+    bar_volume: float | None = None

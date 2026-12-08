@@ -39,12 +39,12 @@ def _bars(session, high_of_interior: float = 105.0) -> list[Candle]:
                 hi = high_of_interior
             out.append(
                 Candle(
-                    ts=ts.timestamp(),
-                    open=px,
-                    high=hi,
-                    low=px - 0.05,
-                    close=px,
-                    volume=1000.0 + i,
+                    bar_start_ts=ts.timestamp(),
+                    bar_open=px,
+                    bar_high=hi,
+                    bar_low=px - 0.05,
+                    bar_close=px,
+                    bar_volume=1000.0 + i,
                 )
             )
     return out
@@ -62,15 +62,15 @@ def _daily(session, bars) -> list:
     It is made of its bars above.
     """
     prior = most_recent_trading_day_et(on_or_before=session - timedelta(days=1))
-    held = [b for b in bars if et_date(b.ts) == prior]
+    held = [b for b in bars if et_date(b.bar_start_ts) == prior]
     return [
         Candle(
-            ts=datetime(prior.year, prior.month, prior.day, tzinfo=ET).timestamp(),
-            open=held[0].open,
-            high=max(b.high for b in held),
-            low=min(b.low for b in held),
-            close=held[-1].close,
-            volume=sum(b.volume for b in held if b.volume is not None),
+            bar_start_ts=datetime(prior.year, prior.month, prior.day, tzinfo=ET).timestamp(),
+            bar_open=held[0].bar_open,
+            bar_high=max(b.bar_high for b in held),
+            bar_low=min(b.bar_low for b in held),
+            bar_close=held[-1].bar_close,
+            bar_volume=sum(b.bar_volume for b in held if b.bar_volume is not None),
         )
     ]
 
@@ -162,7 +162,7 @@ def test_the_fingerprint_covers_every_bar_field():
 
     fp = key(base, prior)
 
-    for field in ("open", "high", "low", "close", "volume"):
+    for field in ("bar_open", "bar_high", "bar_low", "bar_close", "bar_volume"):
         mutated = list(base)
         mutated[30] = replace(base[30], **{field: getattr(base[30], field) + 7.0})
         other = key(mutated, prior)
@@ -173,27 +173,28 @@ def test_the_fingerprint_covers_every_bar_field():
 
     # A timestamp change must also register.
     shifted = list(base)
-    shifted[30] = replace(base[30], ts=base[30].ts + 60)
+    shifted[30] = replace(base[30], bar_start_ts=base[30].bar_start_ts + 60)
     assert key(shifted, prior) != fp
 
     # INDUCED: a volume absent (not a number as sent) is not a reported 0, and a bar before it
     # still moves the key
     absent, zero = list(base), list(base)
-    absent[30], zero[30] = replace(base[30], volume=None), replace(base[30], volume=0.0)
+    absent[30] = replace(base[30], bar_volume=None)
+    zero[30] = replace(base[30], bar_volume=0.0)
     assert key(absent, prior) not in (fp, key(zero, prior))
     earlier = list(absent)
-    earlier[10] = replace(absent[10], high=absent[10].high + 7.0)
+    earlier[10] = replace(absent[10], bar_high=absent[10].bar_high + 7.0)
     assert key(earlier, prior) != key(absent, prior)
 
     # So must each field of the prior session's daily candle, and its absence.
-    for field in ("high", "low", "close"):
+    for field in ("bar_high", "bar_low", "bar_close"):
         moved = Candle(**{**prior.__dict__, field: getattr(prior, field) + 7.0})
         assert key(base, moved) != fp
     assert key(base, None) != fp
 
     # And Schwab's /markets answer for this session or the prior one, held or not: an answer
     # that arrives after the levels were built is a new input
-    prior_day = et_date(prior.ts).isoformat()
+    prior_day = et_date(prior.bar_start_ts).isoformat()
     for day in (session.isoformat(), prior_day):
         assert day in held, f"no /markets answer held for {day}: the check would be vacuous"
         assert key(base, prior, {d: s for d, s in held.items() if d != day}) != fp

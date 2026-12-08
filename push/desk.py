@@ -142,7 +142,7 @@ def desk_events_payload(tk: str, tf: str, now: datetime, limit: object) -> DeskQ
     cross_items = _cross_items(in_window)
     marked = [it for it in cross_items if it["marker"]]
     chart = chart_bars(tk, tf, held_minutes(tk, limit), now)
-    off_chart = [it for it in marked if not chart or it["ts"] < chart[0].ts]
+    off_chart = [it for it in marked if not chart or it["ts"] < chart[0].bar_start_ts]
     terrain_items = _terrain_items(tk, now)
     timed: list[tuple[float, CrossItem | QueueItem]] = [(it["ts"], it) for it in cross_items]
     timed += [(ts, it) for it in terrain_items if (ts := it["ts"]) is not None]
@@ -174,7 +174,7 @@ def _off_chart_text(off: int, marked: int, chart: list[Candle]) -> str:
     if not off:
         return ""
     where = (
-        f"their crosses are before the chart's first bar, {ct_label(chart[0].ts)}"
+        f"their crosses are before the chart's first bar, {ct_label(chart[0].bar_start_ts)}"
         if chart
         else "the chart holds no bars"
     )

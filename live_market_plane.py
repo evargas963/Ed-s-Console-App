@@ -260,7 +260,7 @@ def built_minutes(ticker: str) -> tuple[BuiltMinute, ...]:
     """Return the minutes built from the ticker's rows, oldest first (calc.forming_bar)."""
     t = ticker_storage_key(ticker)
     with _lock:
-        return _built[t].minutes if t in _built else ()
+        return _built[t].built_minutes if t in _built else ()
 
 
 #: The daemon sends its status every second; the daemon, and everything it streams, is live

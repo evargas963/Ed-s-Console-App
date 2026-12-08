@@ -21,26 +21,27 @@ KEPT = 2
 class BuiltMinute:
     """A minute's bar built from the trades Schwab streamed in it.
 
-    `ts` its start (epoch s); `TRADE_TIME_MILLIS` the newest trade's time, as Schwab sent it.
+    `bar_start_ts` its start (epoch s); `TRADE_TIME_MILLIS` the newest trade's time, as Schwab
+    sent it.
     """
 
-    ts: float
-    open: float
-    high: float
-    low: float
-    close: float
+    bar_start_ts: float
+    bar_open: float
+    bar_high: float
+    bar_low: float
+    bar_close: float
     TRADE_TIME_MILLIS: float
 
 
 @dataclass(frozen=True)
 class Built:
-    """A ticker's built minutes: its newest trade's minute `ts`.
+    """A ticker's built minutes: its newest trade's minute, starting at `bar_start_ts`.
 
-    `minutes`: the newest KEPT minutes seen from their first trade, oldest first.
+    `built_minutes`: the newest KEPT minutes seen from their first trade, oldest first.
     """
 
-    ts: float
-    minutes: tuple[BuiltMinute, ...]
+    bar_start_ts: float
+    built_minutes: tuple[BuiltMinute, ...]
 
 
 def next_built(prev: Built | None, price: float | None, traded: float | None) -> Built | None:
@@ -56,20 +57,20 @@ def next_built(prev: Built | None, price: float | None, traded: float | None) ->
     ts = traded // 60_000 * 60.0
     if prev is None:
         return Built(ts, ())
-    if ts < prev.ts:
+    if ts < prev.bar_start_ts:
         return prev
-    if ts > prev.ts:
+    if ts > prev.bar_start_ts:
         opened = BuiltMinute(ts, price, price, price, price, traded)
-        return Built(ts, (*prev.minutes, opened)[-KEPT:])
-    if not prev.minutes or prev.minutes[-1].ts != ts:
+        return Built(ts, (*prev.built_minutes, opened)[-KEPT:])
+    if not prev.built_minutes or prev.built_minutes[-1].bar_start_ts != ts:
         return prev
-    cur = prev.minutes[-1]
+    cur = prev.built_minutes[-1]
     newest = traded >= cur.TRADE_TIME_MILLIS
     moved = replace(
         cur,
-        high=max(cur.high, price),
-        low=min(cur.low, price),
-        close=price if newest else cur.close,
+        bar_high=max(cur.bar_high, price),
+        bar_low=min(cur.bar_low, price),
+        bar_close=price if newest else cur.bar_close,
         TRADE_TIME_MILLIS=traded if newest else cur.TRADE_TIME_MILLIS,
     )
-    return Built(ts, (*prev.minutes[:-1], moved))
+    return Built(ts, (*prev.built_minutes[:-1], moved))

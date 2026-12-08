@@ -1243,10 +1243,16 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
                 min(c["low"] for c in monday),
                 max(c["high"] for c in monday),
             ), tk
-            held = {b.ts: b for b in bar_store.bars_1m(tk, bar_store.BARS_KEPT)}
+            held = {b.bar_start_ts: b for b in bar_store.bars_1m(tk, bar_store.BARS_KEPT)}
             assert len(held) == len(candles), tk
             minute = held[r["bar_start_ms"] / 1000]
-            assert (minute.open, minute.high, minute.low, minute.close, minute.volume) == (
+            assert (
+                minute.bar_open,
+                minute.bar_high,
+                minute.bar_low,
+                minute.bar_close,
+                minute.bar_volume,
+            ) == (
                 r["open"],
                 r["high"],
                 r["low"],

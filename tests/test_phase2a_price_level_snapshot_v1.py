@@ -37,12 +37,12 @@ SESSION = datetime(2026, 10, 5, 12, 0, tzinfo=ET).date()
 def _bar(y, mo, d, h, mi, o, hi, lo, c, v=1000.0):
     # window selection needs bars placed in known sessions
     return Candle(
-        ts=datetime(y, mo, d, h, mi, tzinfo=ET).timestamp(),
-        open=o,
-        high=hi,
-        low=lo,
-        close=c,
-        volume=v,
+        bar_start_ts=datetime(y, mo, d, h, mi, tzinfo=ET).timestamp(),
+        bar_open=o,
+        bar_high=hi,
+        bar_low=lo,
+        bar_close=c,
+        bar_volume=v,
     )
 
 

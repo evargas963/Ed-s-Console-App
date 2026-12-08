@@ -41,8 +41,11 @@ def _period_candles(daily: list[Candle], key) -> list[tuple[float, float, float]
     """(high, low, close) of each period, by `key` of each candle's ET date, oldest first."""
     groups: dict = {}
     for c in daily:
-        groups.setdefault(key(et_date(c.ts)), []).append(c)
-    return [(max(c.high for c in g), min(c.low for c in g), g[-1].close) for g in groups.values()]
+        groups.setdefault(key(et_date(c.bar_start_ts)), []).append(c)
+    return [
+        (max(c.bar_high for c in g), min(c.bar_low for c in g), g[-1].bar_close)
+        for g in groups.values()
+    ]
 
 
 def _wilder_unrolled(hlc: list[tuple[float, float, float]], n: int = 14) -> float | None:
@@ -91,7 +94,7 @@ def test_weekly_and_monthly_atr_are_of_schwabs_weekly_and_monthly_candles(ticker
     atr = compute_atrs([], sent["1w"], sent["1mo"])
     assert (len(sent["1w"]), len(sent["1mo"]), atr.atr_daily) == (104, 24, None)
     for got, candles in ((atr.atr_weekly, sent["1w"]), (atr.atr_monthly, sent["1mo"])):
-        want = _wilder_unrolled([(c.high, c.low, c.close) for c in candles])
+        want = _wilder_unrolled([(c.bar_high, c.bar_low, c.bar_close) for c in candles])
         assert want is not None and got == pytest.approx(want, rel=1e-12)
 
 
