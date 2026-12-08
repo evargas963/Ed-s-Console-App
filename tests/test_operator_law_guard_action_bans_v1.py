@@ -8,7 +8,6 @@ tools.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import os
 import re
@@ -21,11 +20,8 @@ import psutil
 import pytest
 import yaml
 
-import server
 import time_et
-from tests.shared_helpers import serving_health, until
-from tests.test_live_push_channel_v1 import listener, program_web
-from tools import operator_law_guard
+from tests.shared_helpers import serving_health
 from tools.operator_law_guard import SECTIONS, bash_violations, body_faults
 
 pytestmark = pytest.mark.rail
@@ -641,33 +637,6 @@ def refused_in_session(
     return dict(zip(commands, json.loads(ran.stdout), strict=True))
 
 
-@pytest.mark.parametrize(
-    "session", [time_et.PRE_MARKET, time_et.RTH, time_et.AFTER_HOURS, time_et.UNKNOWN]
-)
-def test_a_parallel_or_whole_test_run_is_refused_while_the_market_is_not_closed(session):
-    """The program says a session is open, or does not know today's: each suite run is refused.
-
-    One test process at a time still runs.
-    """
-    with serving_health(session) as port:
-        said = refused_in_session(port, SUITES + ONE_PROCESS)
-    assert said == {**dict.fromkeys(SUITES, True), **dict.fromkeys(ONE_PROCESS, False)}, session
-
-
-@pytest.mark.parametrize("program", ["Closed", "not answering", "none running"])
-def test_a_suite_runs_when_the_market_is_closed_or_no_program_answers(program):
-    """The market closed, a program that does not answer, or none running: every suite runs.
-
-    None running is the tests' own port setting, 0 (tests/conftest.py), where nothing listens.
-    """
-    if program == "none running":
-        said = refused_in_session(0, SUITES)
-    else:
-        with serving_health(time_et.CLOSED if program == "Closed" else None) as port:
-            said = refused_in_session(port, SUITES)
-    assert said == dict.fromkeys(SUITES, False), program
-
-
 #: a push (its hooks run pyright over every file) and pyright, in each form a command runs it
 HEAVY = (
     "git push origin main",
@@ -690,66 +659,31 @@ LIGHT = (
     "python -m pytest tests/test_x.py",
     "ruff check .",
 )
-IN_HOURS = "push after the close"
-FAULT = "  # live fault: the Desk shows no prices since 10:02"
-
-
-@pytest.mark.parametrize(
-    ("status", "hours"), [(200, True), (200, None), (500, True)], ids=["in", "unknown", "500"]
-)
-def test_a_push_or_pyright_waits_for_the_close_but_for_a_live_fault(status, hours):
-    """No CPU-heavy work beside the program in market hours (the coordinating session, 2026-12-01).
-
-    The program's lock was 86-87% busy at the open, and a push's pyright, tests and a study beside
-    it put the stream reader 20.5 s behind Schwab and closed Schwab's connection. While the program
-    says market hours, cannot say, or answers an error page, every push and pyright run is
-    refused, and passes once it names a live fault; other work passes. INDUCED: a stand-in program.
-    """
-    with serving_health(time_et.RTH, status, market_hours=hours) as port:
-        said = refused_in_session(port, HEAVY + LIGHT, IN_HOURS)
-        faults = tuple(c + FAULT for c in HEAVY)
-        named = refused_in_session(port, faults, IN_HOURS)
-    assert said == {**dict.fromkeys(HEAVY, True), **dict.fromkeys(LIGHT, False)}
-    assert named == dict.fromkeys(faults, False)
+#: what any refusal of the guard says
+BLOCKED = "ACTION BLOCKED"
 
 
 @pytest.mark.parametrize(
     ("session", "fields"),
-    [(time_et.AFTER_HOURS, {"market_hours": False}), (time_et.RTH, {}), (None, {})],
-    ids=["after the close", "from before the key", "not running"],
+    [
+        (time_et.PRE_MARKET, {"market_hours": False}),
+        (time_et.RTH, {"market_hours": True}),
+        (time_et.RTH, {"market_hours": None}),
+        (time_et.AFTER_HOURS, {"market_hours": False}),
+        (time_et.UNKNOWN, {}),
+        (time_et.CLOSED, {"market_hours": False}),
+        (None, {}),
+    ],
+    ids=["pre-market", "in hours", "hours unknown", "after hours", "unknown", "closed", "none"],
 )
-def test_a_push_or_pyright_runs_outside_market_hours(session, fields):
-    """After the close, from a program that serves no `market_hours`, and with none running."""
-    with serving_health(session, **fields) as port:
-        said = refused_in_session(port, HEAVY, IN_HOURS)
-    assert said == dict.fromkeys(HEAVY, False)
+def test_a_suite_a_push_and_pyright_run_at_any_hour(session, fields):
+    """Operator, 2026-12-08, message 70: "we do all work at any time of the day".
 
-
-def test_the_guards_closed_word_is_the_programs():
-    """The guard's word for no session is the one time_et serves (operator_law_guard.CLOSED)."""
-    assert operator_law_guard.CLOSED == time_et.CLOSED
-
-
-def test_the_guard_reads_the_session_the_programs_own_web_server_serves():
-    """The program's web server (capture._PagesServer, its startup off) answers the guard.
-
-    The guard reads its /api/health whole and refuses a suite exactly when the session it serves
-    is not Closed (today's in this test's process: no /markets answer held, so Unknown, unless
-    another test held one).
+    Whatever session the running program serves, and with none answering, no suite, push or
+    pyright run is refused, and no single test process or light command. INDUCED: a stand-in
+    program.
     """
-    sock, _url = listener()
-    web = program_web()
-
-    async def go() -> tuple[str, dict[str, bool]]:
-        serving = asyncio.create_task(web.serve(sockets=[sock]))
-        try:
-            assert await until(lambda: web.started, 10)
-            port = sock.getsockname()[1]
-            said = await asyncio.to_thread(refused_in_session, port, ("npx playwright test",))
-            return server.health()["market_session"], said
-        finally:
-            web.should_exit = True
-            await serving
-
-    session, said = asyncio.run(go())
-    assert said == {"npx playwright test": session != time_et.CLOSED}, session
+    commands = SUITES + ONE_PROCESS + HEAVY + LIGHT
+    with serving_health(session, **fields) as port:
+        said = refused_in_session(port, commands, BLOCKED)
+    assert said == dict.fromkeys(commands, False), session
