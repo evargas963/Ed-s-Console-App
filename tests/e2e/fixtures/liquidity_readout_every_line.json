@@ -1,6 +1,8 @@
 {
+  "BOOK_TIME_text": "Mon 11/02 11:49 AM CT",
   "MARK": 760.18,
   "MARK_text": "760.18",
+  "QUOTE_TIME_MILLIS_text": "Fri 10/23 02:59 PM CT",
   "ages": {
     "book_age_sec": 11152.44000005722,
     "book_stale": true,
@@ -12,7 +14,6 @@
   "book_feed_label": "OFFLINE",
   "book_said": "OFFLINE \u00b7 Mon 11/02 11:49 AM CT",
   "book_status": "ok",
-  "BOOK_TIME_text": "Mon 11/02 11:49 AM CT",
   "book_when_age_text": "Mon 11/02 11:49 AM CT \u00b7 3h",
   "classification": {
     "MARK": "NATIVE",
@@ -155,7 +156,6 @@
     "n_bid_levels": 9,
     "server_received_ts": 1793652900.0
   },
-  "QUOTE_TIME_MILLIS_text": "Fri 10/23 02:59 PM CT",
   "quote_when_age_text": "Fri 10/23 02:59 PM CT \u00b7 10d",
   "readout": {
     "auction": "CLOSE",
@@ -174,9 +174,9 @@
     "venues": {
       "COMPOSITE": {
         "BOOK_TIME": 1793641747499.0,
+        "BOOK_TIME_text": "Mon 11/02 11:49 AM CT",
         "book_age_text": "3h",
         "book_status": "ok",
-        "BOOK_TIME_text": "Mon 11/02 11:49 AM CT",
         "books": ["NYSE_BOOK", "NASDAQ_BOOK"],
         "dedup_partial": true,
         "dedup_partial_text": "Dedup partial: a level came without per-exchange sizes (its total taken whole), or a quote in both books without its quote time (a timed copy counts over it)",
@@ -188,10 +188,10 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE book + Nasdaq book \u00b7 aggregate, newest quote of each exchange \u00b7 book Mon 11/02 11:49 AM CT \u00b7 3h old \u00b7 not live",
-        "touch_flag": "BOOK CROSSED",
         "touch_pct": 60.0,
+        "touch_pct_text": "+60%",
         "touch_state": "CROSSED",
-        "touch_text": "+60%",
+        "touch_state_text": "BOOK CROSSED",
         "views": {
           "1": {
             "ask_total": 80.0,
@@ -857,9 +857,9 @@
       },
       "NASDAQ_BOOK": {
         "BOOK_TIME": 1793641747499.0,
+        "BOOK_TIME_text": "Mon 11/02 11:49 AM CT",
         "book_age_text": "3h",
         "book_status": "ok",
-        "BOOK_TIME_text": "Mon 11/02 11:49 AM CT",
         "books": null,
         "dedup_partial": null,
         "dedup_partial_text": null,
@@ -871,10 +871,10 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab Nasdaq book \u00b7 book Mon 11/02 11:49 AM CT \u00b7 3h old \u00b7 not live",
-        "touch_flag": null,
         "touch_pct": -28.57142857142857,
+        "touch_pct_text": "-29%",
         "touch_state": null,
-        "touch_text": "-29%",
+        "touch_state_text": null,
         "views": {
           "1": {
             "ask_total": 90.0,
@@ -1540,9 +1540,9 @@
       },
       "NYSE_BOOK": {
         "BOOK_TIME": 1793641747560.0,
+        "BOOK_TIME_text": "Mon 11/02 11:49 AM CT",
         "book_age_text": "3h",
         "book_status": "ok",
-        "BOOK_TIME_text": "Mon 11/02 11:49 AM CT",
         "books": null,
         "dedup_partial": null,
         "dedup_partial_text": null,
@@ -1554,10 +1554,10 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE book \u00b7 book Mon 11/02 11:49 AM CT \u00b7 3h old \u00b7 not live",
-        "touch_flag": "BOOK CROSSED",
         "touch_pct": 60.0,
+        "touch_pct_text": "+60%",
         "touch_state": "CROSSED",
-        "touch_text": "+60%",
+        "touch_state_text": "BOOK CROSSED",
         "views": {
           "1": {
             "ask_total": 80.0,

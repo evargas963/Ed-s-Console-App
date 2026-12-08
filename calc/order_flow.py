@@ -882,8 +882,8 @@ class VenueCard(TypedDict):
     books: list[str] | None
     dedup_partial: bool | None
     touch_pct: float | None
-    touch_text: str | None
-    touch_flag: str | None
+    touch_pct_text: str | None
+    touch_state_text: str | None
     levels_text: str | None
     views: dict[str, CardView | NoView]
 
@@ -984,8 +984,8 @@ def readout_card(
             "books": r.books,
             "dedup_partial": r.dedup_partial,
             "touch_pct": touch,
-            "touch_text": percent_text(touch),
-            "touch_flag": None if r.touch_state is None else _TOUCH_FLAG[r.touch_state],
+            "touch_pct_text": percent_text(touch),
+            "touch_state_text": None if r.touch_state is None else _TOUCH_FLAG[r.touch_state],
             "levels_text": f"Levels available: bids {r.level_counts[0]} · asks {r.level_counts[1]}"
             if r.level_counts is not None and min(r.level_counts) < OF_BOOK_DEPTH_DEEP
             else None,
