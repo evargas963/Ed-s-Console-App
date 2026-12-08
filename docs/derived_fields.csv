@@ -114,7 +114,6 @@ calls_reading,The options lean's calls reading: resting bid less resting ask ove
 calls_reading_text,The calls' reading as the screen shows it: signed; to two decimals,text:calls_reading
 capabilities,Schwab's state as the daemon's heartbeat says it,ours:server.health
 cards,The summary's cards; each its Card,ours:push.confluence._cards
-carried_text,The whole book's level as the screen shows it,text:carried
 cells,"A heatmap's grid cells: the book heatmap's, one per time column and price with a size; the gamma heatmap's, the window's rows cut to the columns drawn",derived:app.options.order_flow.history.book_heatmap_for_ticker|derived:calc.terrain_engine.strike_window
 centre,"The strike a window's rows are centred on: the one the page panned to (the matrix's: the one it was last served, while the live price lies within its rows: push.confluence._held_window asks with it); else the listed strike nearest the live price; None with neither",derived:calc.terrain_engine.strike_window
 centre_text,The centre strike as the screen shows it,text:centre
@@ -649,6 +648,8 @@ warming_said,That the migration is warming up while it compares nothing; None wh
 warn,Whether a Desk queue item is a warning: true for stale levels; false for a cross or a wall breached,ours:push.desk._cross_items|ours:push.desk._terrain_items
 watchlist,The watchlist's tickers as the daemon holds them,ours:app.market_data.schwab.streaming.capture.Daemon.watchlist_request
 when_text,What the gap is against and from where in words; or why there is no gap yet,ours:push.experimental._today_served
+whole_book_price,The whole book's level of the same name beside a 0DTE level: every expiry's contracts; None when not known or before any levels,derived:calc.terrain_engine.compute_terrain
+whole_book_price_text,The whole book's level as the screen shows it,text:whole_book_price
 why,Why a header status line reads as it does in words: where the records it counts are said; or what Schwab answered the daemon's sign-in,ours:app.market_data.schwab.streaming.live_ui.left_out_line|ours:app.market_data.schwab.streaming.capture.sign_in_line
 window,The dates and hours the level was read over in words,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
 window_label,The window in words as the page shows it: last 15 min or this session and the like,ours:push.desk.desk_events_payload

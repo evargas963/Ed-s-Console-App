@@ -1633,9 +1633,9 @@
         "label": "Gamma Call",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1645,9 +1645,9 @@
         "label": "Gamma Put",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1657,9 +1657,9 @@
         "label": "Gamma Flip",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1669,9 +1669,9 @@
         "label": "Gamma Total",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1681,9 +1681,9 @@
         "label": "GSF",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1693,9 +1693,9 @@
         "label": "GRC",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1705,9 +1705,9 @@
         "label": "Gamma Net Negative",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1717,9 +1717,9 @@
         "label": "Gamma Net Positive",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1729,9 +1729,9 @@
         "label": "Delta Total",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1741,9 +1741,9 @@
         "label": "Delta Call",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1753,9 +1753,9 @@
         "label": "Delta Put",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1765,9 +1765,9 @@
         "label": "Charm Call",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1777,9 +1777,9 @@
         "label": "Charm Put",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -39036,9 +39036,9 @@
           "label": "Gamma Call",
           "price": 759.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "759.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39048,9 +39048,9 @@
           "label": "Gamma Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39060,9 +39060,9 @@
           "label": "Gamma Flip",
           "price": 759.8723887322883,
           "same_day_note": null,
-          "carried": 761.2225055632189,
+          "whole_book_price": 761.2225055632189,
           "price_text": "759.87",
-          "carried_text": "761.22",
+          "whole_book_price_text": "761.22",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39072,9 +39072,9 @@
           "label": "Gamma Total",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39084,9 +39084,9 @@
           "label": "GSF",
           "price": null,
           "same_day_note": null,
-          "carried": null,
+          "whole_book_price": null,
           "price_text": null,
-          "carried_text": null,
+          "whole_book_price_text": null,
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39096,9 +39096,9 @@
           "label": "GRC",
           "price": null,
           "same_day_note": null,
-          "carried": null,
+          "whole_book_price": null,
           "price_text": null,
-          "carried_text": null,
+          "whole_book_price_text": null,
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39108,9 +39108,9 @@
           "label": "Gamma Net Negative",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39120,9 +39120,9 @@
           "label": "Gamma Net Positive",
           "price": 761.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "761.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39132,9 +39132,9 @@
           "label": "Delta Total",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39144,9 +39144,9 @@
           "label": "Delta Call",
           "price": 754.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "754.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39156,9 +39156,9 @@
           "label": "Delta Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39168,9 +39168,9 @@
           "label": "Charm Call",
           "price": 765.0,
           "same_day_note": null,
-          "carried": 765.0,
+          "whole_book_price": 765.0,
           "price_text": "765.00",
-          "carried_text": "765.00",
+          "whole_book_price_text": "765.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -39180,9 +39180,9 @@
           "label": "Charm Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40883,9 +40883,9 @@
           "label": "Gamma Call",
           "price": 759.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "759.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40895,9 +40895,9 @@
           "label": "Gamma Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40907,9 +40907,9 @@
           "label": "Gamma Flip",
           "price": 759.8723887322883,
           "same_day_note": null,
-          "carried": 761.2225055632189,
+          "whole_book_price": 761.2225055632189,
           "price_text": "759.87",
-          "carried_text": "761.22",
+          "whole_book_price_text": "761.22",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40919,9 +40919,9 @@
           "label": "Gamma Total",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40931,9 +40931,9 @@
           "label": "GSF",
           "price": null,
           "same_day_note": null,
-          "carried": null,
+          "whole_book_price": null,
           "price_text": null,
-          "carried_text": null,
+          "whole_book_price_text": null,
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40943,9 +40943,9 @@
           "label": "GRC",
           "price": null,
           "same_day_note": null,
-          "carried": null,
+          "whole_book_price": null,
           "price_text": null,
-          "carried_text": null,
+          "whole_book_price_text": null,
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40955,9 +40955,9 @@
           "label": "Gamma Net Negative",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40967,9 +40967,9 @@
           "label": "Gamma Net Positive",
           "price": 761.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "761.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40979,9 +40979,9 @@
           "label": "Delta Total",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -40991,9 +40991,9 @@
           "label": "Delta Call",
           "price": 754.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "754.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -41003,9 +41003,9 @@
           "label": "Delta Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -41015,9 +41015,9 @@
           "label": "Charm Call",
           "price": 765.0,
           "same_day_note": null,
-          "carried": 765.0,
+          "whole_book_price": 765.0,
           "price_text": "765.00",
-          "carried_text": "765.00",
+          "whole_book_price_text": "765.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -41027,9 +41027,9 @@
           "label": "Charm Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42682,9 +42682,9 @@
           "label": "Gamma Call",
           "price": 759.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "759.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42694,9 +42694,9 @@
           "label": "Gamma Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42706,9 +42706,9 @@
           "label": "Gamma Flip",
           "price": 759.8723887322883,
           "same_day_note": null,
-          "carried": 761.2225055632189,
+          "whole_book_price": 761.2225055632189,
           "price_text": "759.87",
-          "carried_text": "761.22",
+          "whole_book_price_text": "761.22",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42718,9 +42718,9 @@
           "label": "Gamma Total",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42730,9 +42730,9 @@
           "label": "GSF",
           "price": null,
           "same_day_note": null,
-          "carried": null,
+          "whole_book_price": null,
           "price_text": null,
-          "carried_text": null,
+          "whole_book_price_text": null,
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42742,9 +42742,9 @@
           "label": "GRC",
           "price": null,
           "same_day_note": null,
-          "carried": null,
+          "whole_book_price": null,
           "price_text": null,
-          "carried_text": null,
+          "whole_book_price_text": null,
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42754,9 +42754,9 @@
           "label": "Gamma Net Negative",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42766,9 +42766,9 @@
           "label": "Gamma Net Positive",
           "price": 761.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "761.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42778,9 +42778,9 @@
           "label": "Delta Total",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42790,9 +42790,9 @@
           "label": "Delta Call",
           "price": 754.0,
           "same_day_note": null,
-          "carried": 775.0,
+          "whole_book_price": 775.0,
           "price_text": "754.00",
-          "carried_text": "775.00",
+          "whole_book_price_text": "775.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42802,9 +42802,9 @@
           "label": "Delta Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 760.0,
+          "whole_book_price": 760.0,
           "price_text": "756.00",
-          "carried_text": "760.00",
+          "whole_book_price_text": "760.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42814,9 +42814,9 @@
           "label": "Charm Call",
           "price": 765.0,
           "same_day_note": null,
-          "carried": 765.0,
+          "whole_book_price": 765.0,
           "price_text": "765.00",
-          "carried_text": "765.00",
+          "whole_book_price_text": "765.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }
@@ -42826,9 +42826,9 @@
           "label": "Charm Put",
           "price": 756.0,
           "same_day_note": null,
-          "carried": 750.0,
+          "whole_book_price": 750.0,
           "price_text": "756.00",
-          "carried_text": "750.00",
+          "whole_book_price_text": "750.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:31 AM CT"
           }

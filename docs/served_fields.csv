@@ -636,14 +636,14 @@ push.levels.ProfileFields,poc,derived:calc.liquidity_value_engine.compute_volume
 push.levels.ProfileFields,poc_label,text:poc,The point of control's mark on the chart: its short name and its price
 push.levels.ProfileFields,vah,derived:calc.liquidity_value_engine.compute_volume_profile_levels,The value area's high
 push.levels.ProfileFields,val,derived:calc.liquidity_value_engine.compute_volume_profile_levels,The value area's low
-push.levels.SameDayRow,carried,derived:calc.terrain_engine.compute_terrain,The whole book's level of the same name; None when not known or before any levels
-push.levels.SameDayRow,carried_text,text:carried,The whole book's level as the screen shows it
 push.levels.SameDayRow,id,ours:push.levels._same_day_rows,The level's id among the same-day levels
 push.levels.SameDayRow,label,ours:push.levels._same_day_rows,The level's industry name as the screen shows it
-push.levels.SameDayRow,same_day_note,ours:push.levels.same_day_note,The same-day levels' hover note: that they are modeled from the next expiry when none expires today; and which contracts could not be priced; None with neither
 push.levels.SameDayRow,price,derived:calc.terrain_engine.same_day_levels,The level on the 0DTE basis: from the nearest listed expiry's contracts alone; None when not known or before any levels
 push.levels.SameDayRow,price_text,text:price,The 0DTE level as the screen shows it
+push.levels.SameDayRow,same_day_note,ours:push.levels.same_day_note,The same-day levels' hover note: that they are modeled from the next expiry when none expires today; and which contracts could not be priced; None with neither
 push.levels.SameDayRow,staleness,ours:push.levels._stamp,The terrain's own time; its LevelStamp
+push.levels.SameDayRow,whole_book_price,derived:calc.terrain_engine.compute_terrain,The whole book's level of the same name; None when not known or before any levels
+push.levels.SameDayRow,whole_book_price_text,text:whole_book_price,The whole book's level as the screen shows it
 push.levels.SessionLevelRow,distance,derived:push.levels.levels_payload,The level's price minus Schwab's last price; None with no live price
 push.levels.SessionLevelRow,evidence_tier,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict,What kind of value the level is: price_fact (a high or low or close read from bars) or derived_certified (computed from them)
 push.levels.SessionLevelRow,family,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict,The level's family: prior_day or extended_hours or opening_range or vwap or value_area

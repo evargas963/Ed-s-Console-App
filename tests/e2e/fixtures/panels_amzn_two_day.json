@@ -1630,9 +1630,9 @@
         "label": "Gamma Call",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1642,9 +1642,9 @@
         "label": "Gamma Put",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1654,9 +1654,9 @@
         "label": "Gamma Flip",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1666,9 +1666,9 @@
         "label": "Gamma Total",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1678,9 +1678,9 @@
         "label": "GSF",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1690,9 +1690,9 @@
         "label": "GRC",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1702,9 +1702,9 @@
         "label": "Gamma Net Negative",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1714,9 +1714,9 @@
         "label": "Gamma Net Positive",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1726,9 +1726,9 @@
         "label": "Delta Total",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1738,9 +1738,9 @@
         "label": "Delta Call",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1750,9 +1750,9 @@
         "label": "Delta Put",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1762,9 +1762,9 @@
         "label": "Charm Call",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -1774,9 +1774,9 @@
         "label": "Charm Put",
         "price": null,
         "same_day_note": null,
-        "carried": null,
+        "whole_book_price": null,
         "price_text": null,
-        "carried_text": null,
+        "whole_book_price_text": null,
         "staleness": {
           "as_of_time_ct": null
         }
@@ -79832,9 +79832,9 @@
           "label": "Gamma Call",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 270.0,
+          "whole_book_price": 270.0,
           "price_text": "270.00",
-          "carried_text": "270.00",
+          "whole_book_price_text": "270.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -79844,9 +79844,9 @@
           "label": "Gamma Put",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 270.0,
+          "whole_book_price": 270.0,
           "price_text": "270.00",
-          "carried_text": "270.00",
+          "whole_book_price_text": "270.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -79856,9 +79856,9 @@
           "label": "Gamma Flip",
           "price": 258.54662635929026,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 243.91411813739333,
+          "whole_book_price": 243.91411813739333,
           "price_text": "258.55",
-          "carried_text": "243.91",
+          "whole_book_price_text": "243.91",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -79868,9 +79868,9 @@
           "label": "Gamma Total",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 270.0,
+          "whole_book_price": 270.0,
           "price_text": "270.00",
-          "carried_text": "270.00",
+          "whole_book_price_text": "270.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -79880,9 +79880,9 @@
           "label": "GSF",
           "price": 265.4466874835757,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 259.325308455338,
+          "whole_book_price": 259.325308455338,
           "price_text": "265.45",
-          "carried_text": "259.33",
+          "whole_book_price_text": "259.33",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -79892,9 +79892,9 @@
           "label": "GRC",
           "price": 292.6345962144246,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 380.60114725715437,
+          "whole_book_price": 380.60114725715437,
           "price_text": "292.63",
-          "carried_text": "380.60",
+          "whole_book_price_text": "380.60",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -79904,9 +79904,9 @@
           "label": "Gamma Net Negative",
           "price": 262.5,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 240.0,
+          "whole_book_price": 240.0,
           "price_text": "262.50",
-          "carried_text": "240.00",
+          "whole_book_price_text": "240.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -79916,9 +79916,9 @@
           "label": "Gamma Net Positive",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 275.0,
+          "whole_book_price": 275.0,
           "price_text": "270.00",
-          "carried_text": "275.00",
+          "whole_book_price_text": "275.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -79928,9 +79928,9 @@
           "label": "Delta Total",
           "price": 260.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 250.0,
+          "whole_book_price": 250.0,
           "price_text": "260.00",
-          "carried_text": "250.00",
+          "whole_book_price_text": "250.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -79940,9 +79940,9 @@
           "label": "Delta Call",
           "price": 260.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 250.0,
+          "whole_book_price": 250.0,
           "price_text": "260.00",
-          "carried_text": "250.00",
+          "whole_book_price_text": "250.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -79952,9 +79952,9 @@
           "label": "Delta Put",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 270.0,
+          "whole_book_price": 270.0,
           "price_text": "270.00",
-          "carried_text": "270.00",
+          "whole_book_price_text": "270.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -79964,9 +79964,9 @@
           "label": "Charm Call",
           "price": 265.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 275.0,
+          "whole_book_price": 275.0,
           "price_text": "265.00",
-          "carried_text": "275.00",
+          "whole_book_price_text": "275.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -79976,9 +79976,9 @@
           "label": "Charm Put",
           "price": 265.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 260.0,
+          "whole_book_price": 260.0,
           "price_text": "265.00",
-          "carried_text": "260.00",
+          "whole_book_price_text": "260.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -81751,9 +81751,9 @@
           "label": "Gamma Call",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 270.0,
+          "whole_book_price": 270.0,
           "price_text": "270.00",
-          "carried_text": "270.00",
+          "whole_book_price_text": "270.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -81763,9 +81763,9 @@
           "label": "Gamma Put",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 270.0,
+          "whole_book_price": 270.0,
           "price_text": "270.00",
-          "carried_text": "270.00",
+          "whole_book_price_text": "270.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -81775,9 +81775,9 @@
           "label": "Gamma Flip",
           "price": 258.54662635929026,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 243.91411813739333,
+          "whole_book_price": 243.91411813739333,
           "price_text": "258.55",
-          "carried_text": "243.91",
+          "whole_book_price_text": "243.91",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -81787,9 +81787,9 @@
           "label": "Gamma Total",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 270.0,
+          "whole_book_price": 270.0,
           "price_text": "270.00",
-          "carried_text": "270.00",
+          "whole_book_price_text": "270.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -81799,9 +81799,9 @@
           "label": "GSF",
           "price": 265.4466874835757,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 259.325308455338,
+          "whole_book_price": 259.325308455338,
           "price_text": "265.45",
-          "carried_text": "259.33",
+          "whole_book_price_text": "259.33",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -81811,9 +81811,9 @@
           "label": "GRC",
           "price": 292.6345962144246,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 380.60114725715437,
+          "whole_book_price": 380.60114725715437,
           "price_text": "292.63",
-          "carried_text": "380.60",
+          "whole_book_price_text": "380.60",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -81823,9 +81823,9 @@
           "label": "Gamma Net Negative",
           "price": 262.5,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 240.0,
+          "whole_book_price": 240.0,
           "price_text": "262.50",
-          "carried_text": "240.00",
+          "whole_book_price_text": "240.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -81835,9 +81835,9 @@
           "label": "Gamma Net Positive",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 275.0,
+          "whole_book_price": 275.0,
           "price_text": "270.00",
-          "carried_text": "275.00",
+          "whole_book_price_text": "275.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -81847,9 +81847,9 @@
           "label": "Delta Total",
           "price": 260.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 250.0,
+          "whole_book_price": 250.0,
           "price_text": "260.00",
-          "carried_text": "250.00",
+          "whole_book_price_text": "250.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -81859,9 +81859,9 @@
           "label": "Delta Call",
           "price": 260.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 250.0,
+          "whole_book_price": 250.0,
           "price_text": "260.00",
-          "carried_text": "250.00",
+          "whole_book_price_text": "250.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -81871,9 +81871,9 @@
           "label": "Delta Put",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 270.0,
+          "whole_book_price": 270.0,
           "price_text": "270.00",
-          "carried_text": "270.00",
+          "whole_book_price_text": "270.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -81883,9 +81883,9 @@
           "label": "Charm Call",
           "price": 265.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 275.0,
+          "whole_book_price": 275.0,
           "price_text": "265.00",
-          "carried_text": "275.00",
+          "whole_book_price_text": "275.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -81895,9 +81895,9 @@
           "label": "Charm Put",
           "price": 265.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 260.0,
+          "whole_book_price": 260.0,
           "price_text": "265.00",
-          "carried_text": "260.00",
+          "whole_book_price_text": "260.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -83615,9 +83615,9 @@
           "label": "Gamma Call",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 270.0,
+          "whole_book_price": 270.0,
           "price_text": "270.00",
-          "carried_text": "270.00",
+          "whole_book_price_text": "270.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -83627,9 +83627,9 @@
           "label": "Gamma Put",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 270.0,
+          "whole_book_price": 270.0,
           "price_text": "270.00",
-          "carried_text": "270.00",
+          "whole_book_price_text": "270.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -83639,9 +83639,9 @@
           "label": "Gamma Flip",
           "price": 258.54662635929026,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 243.91411813739333,
+          "whole_book_price": 243.91411813739333,
           "price_text": "258.55",
-          "carried_text": "243.91",
+          "whole_book_price_text": "243.91",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -83651,9 +83651,9 @@
           "label": "Gamma Total",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 270.0,
+          "whole_book_price": 270.0,
           "price_text": "270.00",
-          "carried_text": "270.00",
+          "whole_book_price_text": "270.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -83663,9 +83663,9 @@
           "label": "GSF",
           "price": 265.4466874835757,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 259.325308455338,
+          "whole_book_price": 259.325308455338,
           "price_text": "265.45",
-          "carried_text": "259.33",
+          "whole_book_price_text": "259.33",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -83675,9 +83675,9 @@
           "label": "GRC",
           "price": 292.6345962144246,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 380.60114725715437,
+          "whole_book_price": 380.60114725715437,
           "price_text": "292.63",
-          "carried_text": "380.60",
+          "whole_book_price_text": "380.60",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -83687,9 +83687,9 @@
           "label": "Gamma Net Negative",
           "price": 262.5,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 240.0,
+          "whole_book_price": 240.0,
           "price_text": "262.50",
-          "carried_text": "240.00",
+          "whole_book_price_text": "240.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -83699,9 +83699,9 @@
           "label": "Gamma Net Positive",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 275.0,
+          "whole_book_price": 275.0,
           "price_text": "270.00",
-          "carried_text": "275.00",
+          "whole_book_price_text": "275.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -83711,9 +83711,9 @@
           "label": "Delta Total",
           "price": 260.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 250.0,
+          "whole_book_price": 250.0,
           "price_text": "260.00",
-          "carried_text": "250.00",
+          "whole_book_price_text": "250.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -83723,9 +83723,9 @@
           "label": "Delta Call",
           "price": 260.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 250.0,
+          "whole_book_price": 250.0,
           "price_text": "260.00",
-          "carried_text": "250.00",
+          "whole_book_price_text": "250.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -83735,9 +83735,9 @@
           "label": "Delta Put",
           "price": 270.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 270.0,
+          "whole_book_price": 270.0,
           "price_text": "270.00",
-          "carried_text": "270.00",
+          "whole_book_price_text": "270.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -83747,9 +83747,9 @@
           "label": "Charm Call",
           "price": 265.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 275.0,
+          "whole_book_price": 275.0,
           "price_text": "265.00",
-          "carried_text": "275.00",
+          "whole_book_price_text": "275.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }
@@ -83759,9 +83759,9 @@
           "label": "Charm Put",
           "price": 265.0,
           "same_day_note": "Modeled: the 2026-11-13 expiry re-priced as if it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per contract).",
-          "carried": 260.0,
+          "whole_book_price": 260.0,
           "price_text": "265.00",
-          "carried_text": "260.00",
+          "whole_book_price_text": "260.00",
           "staleness": {
             "as_of_time_ct": "Thu 11/12 09:39 AM CT"
           }

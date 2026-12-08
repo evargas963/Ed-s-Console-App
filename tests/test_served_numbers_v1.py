@@ -265,9 +265,9 @@ def test_every_price_the_levels_panels_draw_is_served_with_two_decimals():
             for r in lv["levels"]:
                 assert r["price_text"] == price(r["price"]), (name, tf, r["id"])
             for r in lv["zero_dte"]:
-                assert (r["price_text"], r["carried_text"]) == (
+                assert (r["price_text"], r["whole_book_price_text"]) == (
                     price(r["price"]),
-                    price(r["carried"]),
+                    price(r["whole_book_price"]),
                 )
             vp = lv["volume_profile"]
             # the profile's POC is the TODAY_POC level, drawn with its served label
