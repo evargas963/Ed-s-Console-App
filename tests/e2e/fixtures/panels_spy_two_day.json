@@ -33763,8 +33763,8 @@
             "books": null,
             "dedup_partial": null,
             "touch_pct": -16.666666666666664,
-            "touch_text": "-17%",
-            "touch_flag": null,
+            "touch_pct_text": "-17%",
+            "touch_state_text": null,
             "levels_text": null,
             "views": {
               "1": {
@@ -34446,8 +34446,8 @@
             "books": null,
             "dedup_partial": null,
             "touch_pct": 19.047619047619047,
-            "touch_text": "+19%",
-            "touch_flag": null,
+            "touch_pct_text": "+19%",
+            "touch_state_text": null,
             "levels_text": null,
             "views": {
               "1": {
@@ -35129,8 +35129,8 @@
             "books": ["NYSE_BOOK", "NASDAQ_BOOK"],
             "dedup_partial": false,
             "touch_pct": -16.666666666666664,
-            "touch_text": "-17%",
-            "touch_flag": null,
+            "touch_pct_text": "-17%",
+            "touch_state_text": null,
             "levels_text": null,
             "views": {
               "1": {
@@ -36006,8 +36006,8 @@
             "books": null,
             "dedup_partial": null,
             "touch_pct": -16.666666666666664,
-            "touch_text": "-17%",
-            "touch_flag": null,
+            "touch_pct_text": "-17%",
+            "touch_state_text": null,
             "levels_text": null,
             "views": {
               "1": {
@@ -36689,8 +36689,8 @@
             "books": null,
             "dedup_partial": null,
             "touch_pct": 19.047619047619047,
-            "touch_text": "+19%",
-            "touch_flag": null,
+            "touch_pct_text": "+19%",
+            "touch_state_text": null,
             "levels_text": null,
             "views": {
               "1": {
@@ -37372,8 +37372,8 @@
             "books": ["NYSE_BOOK", "NASDAQ_BOOK"],
             "dedup_partial": false,
             "touch_pct": -16.666666666666664,
-            "touch_text": "-17%",
-            "touch_flag": null,
+            "touch_pct_text": "-17%",
+            "touch_state_text": null,
             "levels_text": null,
             "views": {
               "1": {

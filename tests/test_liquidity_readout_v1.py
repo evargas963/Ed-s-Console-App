@@ -543,7 +543,7 @@ def test_crossed_withholds_the_sentence_and_locked_keeps_it():
         card = e.readout_card(readout, [(1.0, readout)], dict.fromkeys(readout, 1.0))
         for venue in ("NYSE_BOOK", e.COMPOSITE):
             got = card["venues"][venue]
-            assert (got["touch_state"], got["touch_flag"]) == (state, flag), venue
+            assert (got["touch_state"], got["touch_state_text"]) == (state, flag), venue
             for shown in got["views"].values():
                 v = _shown(shown)
                 assert v["pct"] is not None and v["bid_total"] is not None
@@ -562,7 +562,7 @@ def test_crossed_withholds_the_sentence_and_locked_keeps_it():
                         if diff == 0
                         else f"{counted(diff)} more shares {more}."
                     )
-        assert card["venues"]["NASDAQ_BOOK"]["touch_flag"] is None
+        assert card["venues"]["NASDAQ_BOOK"]["touch_state_text"] is None
 
 
 # ── spans and thin ladders ───────────────────────────────────────────────────────────────────

@@ -704,7 +704,7 @@
   function lastTable(rec) {
     return (
       '<div style="margin-top:14px"><div class="xp-lab">' +
-      esc(rec.last_opens_title) +
+      esc(rec.last_opens_text) +
       '</div><table class="xp-last"><tr><th>Day</th><th>Gap</th><th>First 5 min</th>' +
       '<th class="r">Called</th></tr>' +
       rec.last_opens
