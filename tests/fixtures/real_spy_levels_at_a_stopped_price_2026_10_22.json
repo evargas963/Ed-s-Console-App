@@ -7,9 +7,9 @@
    "family": "gamma",
    "from_spot_text": "2.13 below spot",
    "id": "max_pain",
+   "key_level_price": 771.0,
    "label": "Max Pain",
    "pin_note": null,
-   "price": 771.0,
    "price_text": "771.00",
    "provenance": {
     "producer": "calc.terrain_engine.compute_terrain"
@@ -66,9 +66,9 @@
    "family": "gamma",
    "from_spot_text": "2.87 above spot",
    "id": "lvp",
+   "key_level_price": 776.0,
    "label": "Gamma Net Positive",
    "pin_note": null,
-   "price": 776.0,
    "price_text": "776.00",
    "provenance": {
     "producer": "calc.terrain_engine.compute_terrain"
@@ -86,9 +86,9 @@
    "family": "gamma",
    "from_spot_text": "1.13 below spot",
    "id": "key_delta_strike",
+   "key_level_price": 772.0,
    "label": "Delta Total",
    "pin_note": null,
-   "price": 772.0,
    "price_text": "772.00",
    "provenance": {
     "producer": "calc.terrain_engine.compute_terrain"
@@ -106,9 +106,9 @@
    "family": "gamma",
    "from_spot_text": "1.13 below spot",
    "id": "put_delta_wall",
+   "key_level_price": 772.0,
    "label": "Delta Put",
    "pin_note": null,
-   "price": 772.0,
    "price_text": "772.00",
    "provenance": {
     "producer": "calc.terrain_engine.compute_terrain"
@@ -126,9 +126,9 @@
    "family": "gamma",
    "from_spot_text": "2.13 below spot",
    "id": "max_pain",
+   "key_level_price": 771.0,
    "label": "Max Pain",
    "pin_note": null,
-   "price": 771.0,
    "price_text": "771.00",
    "provenance": {
     "producer": "calc.terrain_engine.compute_terrain"
@@ -146,9 +146,9 @@
    "family": "gamma",
    "from_spot_text": "8.13 below spot",
    "id": "call_wall",
+   "key_level_price": 765.0,
    "label": "Gamma Call",
    "pin_note": null,
-   "price": 765.0,
    "price_text": "765.00",
    "provenance": {
     "producer": "calc.terrain_engine.compute_terrain"
@@ -166,9 +166,9 @@
    "family": "gamma",
    "from_spot_text": "8.13 below spot",
    "id": "absolute_gamma_strike",
+   "key_level_price": 765.0,
    "label": "Gamma Total",
    "pin_note": null,
-   "price": 765.0,
    "price_text": "765.00",
    "provenance": {
     "producer": "calc.terrain_engine.compute_terrain"
@@ -186,9 +186,9 @@
    "family": "gamma",
    "from_spot_text": "9.13 below spot",
    "id": "put_wall",
+   "key_level_price": 764.0,
    "label": "Gamma Put",
    "pin_note": null,
-   "price": 764.0,
    "price_text": "764.00",
    "provenance": {
     "producer": "calc.terrain_engine.compute_terrain"
@@ -206,9 +206,9 @@
    "family": "gamma",
    "from_spot_text": "9.13 below spot",
    "id": "hvp",
+   "key_level_price": 764.0,
    "label": "Gamma Net Negative",
    "pin_note": null,
-   "price": 764.0,
    "price_text": "764.00",
    "provenance": {
     "producer": "calc.terrain_engine.compute_terrain"
@@ -226,9 +226,9 @@
    "family": "gamma",
    "from_spot_text": "10.13 below spot",
    "id": "call_delta_wall",
+   "key_level_price": 763.0,
    "label": "Delta Call",
    "pin_note": null,
-   "price": 763.0,
    "price_text": "763.00",
    "provenance": {
     "producer": "calc.terrain_engine.compute_terrain"
@@ -264,8 +264,8 @@
  "zero_dte": [
   {
    "id": "call_wall",
+   "key_level_price": 765.0,
    "label": "Gamma Call",
-   "price": 765.0,
    "price_text": "765.00",
    "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
@@ -276,8 +276,8 @@
   },
   {
    "id": "put_wall",
+   "key_level_price": 764.0,
    "label": "Gamma Put",
-   "price": 764.0,
    "price_text": "764.00",
    "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
@@ -288,8 +288,8 @@
   },
   {
    "id": "gamma_flip",
+   "key_level_price": null,
    "label": "Gamma Flip",
-   "price": null,
    "price_text": null,
    "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
@@ -300,8 +300,8 @@
   },
   {
    "id": "absolute_gamma_strike",
+   "key_level_price": 765.0,
    "label": "Gamma Total",
-   "price": 765.0,
    "price_text": "765.00",
    "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
@@ -312,8 +312,8 @@
   },
   {
    "id": "gsf",
+   "key_level_price": null,
    "label": "GSF",
-   "price": null,
    "price_text": null,
    "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
@@ -324,8 +324,8 @@
   },
   {
    "id": "grc",
+   "key_level_price": null,
    "label": "GRC",
-   "price": null,
    "price_text": null,
    "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
@@ -336,8 +336,8 @@
   },
   {
    "id": "hvp",
+   "key_level_price": 764.0,
    "label": "Gamma Net Negative",
-   "price": 764.0,
    "price_text": "764.00",
    "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
@@ -348,8 +348,8 @@
   },
   {
    "id": "lvp",
+   "key_level_price": 776.0,
    "label": "Gamma Net Positive",
-   "price": 776.0,
    "price_text": "776.00",
    "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
@@ -360,8 +360,8 @@
   },
   {
    "id": "key_delta_strike",
+   "key_level_price": 772.0,
    "label": "Delta Total",
-   "price": 772.0,
    "price_text": "772.00",
    "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
@@ -372,8 +372,8 @@
   },
   {
    "id": "call_delta_wall",
+   "key_level_price": 763.0,
    "label": "Delta Call",
-   "price": 763.0,
    "price_text": "763.00",
    "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
@@ -384,8 +384,8 @@
   },
   {
    "id": "put_delta_wall",
+   "key_level_price": 772.0,
    "label": "Delta Put",
-   "price": 772.0,
    "price_text": "772.00",
    "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
@@ -396,8 +396,8 @@
   },
   {
    "id": "call_charm_wall",
+   "key_level_price": null,
    "label": "Charm Call",
-   "price": null,
    "price_text": null,
    "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {
@@ -408,8 +408,8 @@
   },
   {
    "id": "put_charm_wall",
+   "key_level_price": null,
    "label": "Charm Put",
-   "price": null,
    "price_text": null,
    "same_day_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
    "staleness": {

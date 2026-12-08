@@ -451,7 +451,7 @@ def test_the_levels_side_of_a_print_on_a_level_is_at():
     finally:
         _forget()
     put = next(r for r in body["levels"] if r["id"] == "put_wall")
-    assert (put["price"], put["distance"], put["side"]) == (ON_A_STRIKE, 0.0, LEVEL_AT)
+    assert (put["key_level_price"], put["distance"], put["side"]) == (ON_A_STRIKE, 0.0, LEVEL_AT)
 
 
 def test_relations_from_a_stopped_price_stand_marked_not_live_with_its_time_and_age():

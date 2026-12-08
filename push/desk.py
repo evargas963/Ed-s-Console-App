@@ -79,7 +79,7 @@ class CrossItem(TypedDict):
     detail: str
     item_source: str
     badge: str | None
-    price: float
+    level_value: float
     marker: bool
     marker_said: str
     time_ct: str
@@ -227,14 +227,14 @@ def _cross_items(in_window: list[MergedCross]) -> list[CrossItem]:
                 f"{price_text(c.spot_at_cross)} at the cross",
                 "item_source": "level_crosses",
                 "badge": count_text(i + 1),
-                "price": c.level_value,
+                "level_value": c.level_value,
                 "marker": False,
                 "marker_said": f"Crossed {_CROSS_WORD[c.direction]}",
                 "time_ct": ct_label(c.ts_utc),
             }
         )
     # the chart's few: the newest cross at each level, for the newest DESK_MARKERS levels
-    newest_at = {it["price"]: it for it in items}
+    newest_at = {it["level_value"]: it for it in items}
     for it in sorted(newest_at.values(), key=lambda it: it["ts"])[-DESK_MARKERS:]:
         it["marker"] = True
     return items

@@ -163,7 +163,7 @@ test.describe("D — Gamma Levels view", () => {
     await expect(page.locator("#levelsBody .lv-row.lv-sel")).toHaveCount(1); // local highlight only
     const after = await page.evaluate(() => window.EdShell.getState().selStrike);
     expect(after).toBe(before); // selStrike unchanged
-    expect(after).not.toBe(PDH.price); // never the level price
+    expect(after).not.toBe(PDH.key_level_price); // never the level price
     // another level's click moves the highlight to it: one row highlighted, the last clicked
     const maxPain = SERVED.levels.find((r) => r.id === "max_pain").label;
     await page.locator("#levelsBody .lv-row", { hasText: maxPain }).click();
@@ -195,7 +195,7 @@ test.describe("D — Gamma Levels view", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const row = page.locator("#levelsBody .lv-row", { hasText: "OI Pin" });
     await expect(row).toHaveAttribute("title", pin.pin_note);
-    await expect(row.locator(".lv-px").nth(0)).toContainText(decimals(pin.price, 2));
+    await expect(row.locator(".lv-px").nth(0)).toContainText(decimals(pin.key_level_price, 2));
   });
 
   test("the 0DTE table still shows when the canonical list is empty", async ({ page }) => {
@@ -221,7 +221,7 @@ test.describe("D — Gamma Levels view", () => {
     expect(SERVED.zero_dte.length).toBeGreaterThan(0);
     const unknown = SERVED.zero_dte.map((r) =>
       Object.assign({}, r, {
-        price: null,
+        key_level_price: null,
         whole_book_price: null,
         price_text: null,
         whole_book_price_text: null,
@@ -256,7 +256,9 @@ test.describe("D — Gamma Levels view", () => {
     // INDUCED: the prior day's high served again a quarter higher
     const moved = (rows) =>
       rows.map((r) =>
-        r.id === "PDH" ? Object.assign({}, r, { price: 762.76, price_text: "762.76" }) : r,
+        r.id === "PDH"
+          ? Object.assign({}, r, { key_level_price: 762.76, price_text: "762.76" })
+          : r,
       );
     panels.levels = Object.assign({}, SERVED, {
       levels: moved(SERVED.levels),

@@ -135,14 +135,15 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   `delta` and `gamma` (the newest Schwab timed of three sources) took the record's `contract_delta`
   and `contract_gamma`, and the matrix's (AGENTS.md rule 21) names of one meaning: a key level's
   `key_level_price`, a card's `value_text`, the headline's `composite_headline` and `move_note`, a
-  look-back choice's `choice_key`, the look-back's shaded `look_volume`: 13 -> 5. Next: the levels
-  ladder's and the cross queue's level `price` (four records, read across the chart, the liquidity
-  map and the trade desk), and /api/health's `status`, the health-check format's own name, which the
-  operator decides; and the 7 of the level crosses, each a stored column, after the operator's
-  decisions: `ts_et`, `timeframe` (always "1m") and `zone_before`/`zone_after` (always empty) kept
-  or dropped, and `spot_at_cross` and `ts_utc`, Schwab's LAST_PRICE and trade time under names of
-  ours, renamed in the table or kept. Left: one name per meaning in the database, which that
-  dictionary counts (names with several meanings: `ts`, `ts_utc`, `body`, `spot`);
+  look-back choice's `choice_key`, the look-back's shaded `look_volume`: 13 -> 5. The levels
+  ladder's rows (a session level, a carried level, a 0DTE level) took `key_level_price` and the
+  cross queue's item the crossed level's `level_value`, read by the liquidity map and the trade
+  desk: 5 -> 1. Next: /api/health's `status`, the health-check format's own name, which the operator
+  decides; and the 7 of the level crosses, each a stored column, after the operator's decisions:
+  `ts_et`, `timeframe` (always "1m") and `zone_before`/`zone_after` (always empty) kept or dropped,
+  and `spot_at_cross` and `ts_utc`, Schwab's LAST_PRICE and trade time under names of ours, renamed
+  in the table or kept. Left: one name per meaning in the database, which that dictionary counts
+  (names with several meanings: `ts`, `ts_utc`, `body`, `spot`);
   `stream_feed_status.schwab_last_frame_ts`, our clock under Schwab's name. The served half is
   `docs/served_fields.csv`: each of the 1,141 fields of the 115 typed records the program serves
   (read from the producers of `server.PAGE_PANELS`, the price row, the beat and the news line, all

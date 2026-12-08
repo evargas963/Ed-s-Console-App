@@ -240,7 +240,7 @@ def _confluence_markers(
                         "short": row["short"],
                         "title": row["label"],
                         "lane": "session",
-                        "key_level_price": row["price"],
+                        "key_level_price": row["key_level_price"],
                         "hold_text": _hold_rate(tk, now) if lid == HOLD_MEASURED else None,
                     }
                 )

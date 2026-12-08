@@ -63,7 +63,7 @@ const NO_PRICE_LEVELS = {
 // a level far above the candles' range: the GRC as the levels panel serves one
 const FAR_GRC = {
   id: "grc",
-  price: 837.58,
+  key_level_price: 837.58,
   price_text: "837.58",
   family: "gamma",
   label: "GRC",
@@ -202,7 +202,7 @@ test("Liquidity map: the levels are drawn nearest the price first, as served (by
   const L = REAL.levels["1"]; // SPY's levels as the map's panel serves them
   const nearest = L.by_distance
     .map((id) => L.levels.find((l) => l.id === id))
-    .find((l) => l && l.reference_line && l.price != null);
+    .find((l) => l && l.reference_line && l.key_level_price != null);
   await intercept(page, [priceRow("SPY", SPOT)]);
   await openView(page, "liquidity", "map");
   const first = () => page.evaluate(() => window.EdLiquidityMap.state()?.levels[0]?.split(" +")[0]);
@@ -2632,7 +2632,7 @@ test.describe("Trade Desk renders served values", () => {
     const far = FAR_GRC;
     const wall = {
       id: "call_wall",
-      price: 772,
+      key_level_price: 772,
       price_text: "772.00",
       family: "gamma",
       label: "Gamma Call",

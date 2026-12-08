@@ -1675,7 +1675,7 @@ def test_a_chain_producer_that_raises_fails_its_panel_alone_in_words():
 
 def _levels_of(frame) -> dict:
     """Return the gamma levels a levels panel carries, by id."""
-    return {r["id"]: r["price"] for r in frame["levels"] if r["family"] == "gamma"}
+    return {r["id"]: r["key_level_price"] for r in frame["levels"] if r["family"] == "gamma"}
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1746,8 +1746,8 @@ def test_each_price_row_of_the_ticker_sends_its_levels_again_from_that_price():
             )
             frame = await _next(ws, "levels:desk")
             # its levels' distances are from that price (the price itself is the price row's)
-            priced = [r for r in frame["levels"] if r["price"] is not None]
-            assert priced and all(r["distance"] == r["price"] - moved for r in priced)
+            priced = [r for r in frame["levels"] if r["key_level_price"] is not None]
+            assert priced and all(r["distance"] == r["key_level_price"] - moved for r in priced)
             lmp.record_from_level_one_equity(  # another ticker's price is not this panel's
                 B,
                 {"LAST_PRICE": MRVL.spot, "TRADE_TIME_MILLIS": int(at * 1000)},

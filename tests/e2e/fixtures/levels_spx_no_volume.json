@@ -14,7 +14,7 @@
   "levels": [
     {
       "id": "ORB_HIGH",
-      "price": 7737.16,
+      "key_level_price": 7737.16,
       "family": "opening_range",
       "label": "Opening range (15 min) high",
       "short": "ORH",
@@ -38,7 +38,7 @@
     },
     {
       "id": "ORB_MID",
-      "price": 7731.04,
+      "key_level_price": 7731.04,
       "family": "opening_range",
       "label": "Opening range (15 min) midpoint",
       "short": "ORM",
@@ -62,7 +62,7 @@
     },
     {
       "id": "ORB_LOW",
-      "price": 7724.92,
+      "key_level_price": 7724.92,
       "family": "opening_range",
       "label": "Opening range (15 min) low",
       "short": "ORL",
@@ -86,7 +86,7 @@
     },
     {
       "id": "PDH",
-      "price": 7684.75,
+      "key_level_price": 7684.75,
       "family": "prior_day",
       "label": "Prior day high",
       "short": "PDH",
@@ -110,7 +110,7 @@
     },
     {
       "id": "OVERNIGHT_HIGH",
-      "price": 7667.96,
+      "key_level_price": 7667.96,
       "family": "extended_hours",
       "label": "Extended-hours high",
       "short": "Ext high",
@@ -134,7 +134,7 @@
     },
     {
       "id": "PDC",
-      "price": 7666.45,
+      "key_level_price": 7666.45,
       "family": "prior_day",
       "label": "Prior day close",
       "short": "PDC",
@@ -158,7 +158,7 @@
     },
     {
       "id": "OVERNIGHT_LOW",
-      "price": 7666.42,
+      "key_level_price": 7666.42,
       "family": "extended_hours",
       "label": "Extended-hours low",
       "short": "Ext low",
@@ -182,7 +182,7 @@
     },
     {
       "id": "PDL",
-      "price": 7616.78,
+      "key_level_price": 7616.78,
       "family": "prior_day",
       "label": "Prior day low",
       "short": "PDL",
@@ -214,7 +214,7 @@
     {
       "id": "call_wall",
       "label": "Gamma Call",
-      "price": null,
+      "key_level_price": null,
       "same_day_note": null,
       "whole_book_price": null,
       "price_text": null,
@@ -226,7 +226,7 @@
     {
       "id": "put_wall",
       "label": "Gamma Put",
-      "price": null,
+      "key_level_price": null,
       "same_day_note": null,
       "whole_book_price": null,
       "price_text": null,
@@ -238,7 +238,7 @@
     {
       "id": "gamma_flip",
       "label": "Gamma Flip",
-      "price": null,
+      "key_level_price": null,
       "same_day_note": null,
       "whole_book_price": null,
       "price_text": null,
@@ -250,7 +250,7 @@
     {
       "id": "absolute_gamma_strike",
       "label": "Gamma Total",
-      "price": null,
+      "key_level_price": null,
       "same_day_note": null,
       "whole_book_price": null,
       "price_text": null,
@@ -262,7 +262,7 @@
     {
       "id": "gsf",
       "label": "GSF",
-      "price": null,
+      "key_level_price": null,
       "same_day_note": null,
       "whole_book_price": null,
       "price_text": null,
@@ -274,7 +274,7 @@
     {
       "id": "grc",
       "label": "GRC",
-      "price": null,
+      "key_level_price": null,
       "same_day_note": null,
       "whole_book_price": null,
       "price_text": null,
@@ -286,7 +286,7 @@
     {
       "id": "hvp",
       "label": "Gamma Net Negative",
-      "price": null,
+      "key_level_price": null,
       "same_day_note": null,
       "whole_book_price": null,
       "price_text": null,
@@ -298,7 +298,7 @@
     {
       "id": "lvp",
       "label": "Gamma Net Positive",
-      "price": null,
+      "key_level_price": null,
       "same_day_note": null,
       "whole_book_price": null,
       "price_text": null,
@@ -310,7 +310,7 @@
     {
       "id": "key_delta_strike",
       "label": "Delta Total",
-      "price": null,
+      "key_level_price": null,
       "same_day_note": null,
       "whole_book_price": null,
       "price_text": null,
@@ -322,7 +322,7 @@
     {
       "id": "call_delta_wall",
       "label": "Delta Call",
-      "price": null,
+      "key_level_price": null,
       "same_day_note": null,
       "whole_book_price": null,
       "price_text": null,
@@ -334,7 +334,7 @@
     {
       "id": "put_delta_wall",
       "label": "Delta Put",
-      "price": null,
+      "key_level_price": null,
       "same_day_note": null,
       "whole_book_price": null,
       "price_text": null,
@@ -346,7 +346,7 @@
     {
       "id": "call_charm_wall",
       "label": "Charm Call",
-      "price": null,
+      "key_level_price": null,
       "same_day_note": null,
       "whole_book_price": null,
       "price_text": null,
@@ -358,7 +358,7 @@
     {
       "id": "put_charm_wall",
       "label": "Charm Put",
-      "price": null,
+      "key_level_price": null,
       "same_day_note": null,
       "whole_book_price": null,
       "price_text": null,
@@ -371,7 +371,7 @@
   "beside_zero_dte": [
     {
       "id": "ORB_HIGH",
-      "price": 7737.16,
+      "key_level_price": 7737.16,
       "family": "opening_range",
       "label": "Opening range (15 min) high",
       "short": "ORH",
@@ -395,7 +395,7 @@
     },
     {
       "id": "ORB_MID",
-      "price": 7731.04,
+      "key_level_price": 7731.04,
       "family": "opening_range",
       "label": "Opening range (15 min) midpoint",
       "short": "ORM",
@@ -419,7 +419,7 @@
     },
     {
       "id": "ORB_LOW",
-      "price": 7724.92,
+      "key_level_price": 7724.92,
       "family": "opening_range",
       "label": "Opening range (15 min) low",
       "short": "ORL",
@@ -443,7 +443,7 @@
     },
     {
       "id": "PDH",
-      "price": 7684.75,
+      "key_level_price": 7684.75,
       "family": "prior_day",
       "label": "Prior day high",
       "short": "PDH",
@@ -467,7 +467,7 @@
     },
     {
       "id": "OVERNIGHT_HIGH",
-      "price": 7667.96,
+      "key_level_price": 7667.96,
       "family": "extended_hours",
       "label": "Extended-hours high",
       "short": "Ext high",
@@ -491,7 +491,7 @@
     },
     {
       "id": "PDC",
-      "price": 7666.45,
+      "key_level_price": 7666.45,
       "family": "prior_day",
       "label": "Prior day close",
       "short": "PDC",
@@ -515,7 +515,7 @@
     },
     {
       "id": "OVERNIGHT_LOW",
-      "price": 7666.42,
+      "key_level_price": 7666.42,
       "family": "extended_hours",
       "label": "Extended-hours low",
       "short": "Ext low",
@@ -539,7 +539,7 @@
     },
     {
       "id": "PDL",
-      "price": 7616.78,
+      "key_level_price": 7616.78,
       "family": "prior_day",
       "label": "Prior day low",
       "short": "PDL",

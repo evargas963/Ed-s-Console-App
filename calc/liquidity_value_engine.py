@@ -641,7 +641,7 @@ class PriceLevelFields(TypedDict):
     """
 
     id: str
-    price: float
+    key_level_price: float
     family: str
     label: str
     short: str
@@ -715,7 +715,7 @@ class PriceLevelValue:
         label, short = LEVEL_NAMES[self.level_id]
         return {
             "id": self.level_id,
-            "price": self.price,
+            "key_level_price": self.price,
             "family": self.family,
             "label": label,
             "short": short,

@@ -357,13 +357,13 @@
     // served order: nearest the live price first (by_distance); the chart keeps the first N on screen
     (S.levels ? S.levels.by_distance : []).forEach(function (id) {
       var l = byId[id];
-      if (!l || l.price == null || S.fam[l.family] === 0) return;
+      if (!l || l.key_level_price == null || S.fam[l.family] === 0) return;
       var s = l.family === "gamma" && gamma[l.id] ? gamma[l.id] : style[l.family];
       if (!s) return;
       var lean = S.terrain && S.terrain[l.id + "_lean"]; // served: call_wall_lean / put_wall_lean
       out.push({
         id: l.id,
-        price: Number(l.price),
+        price: Number(l.key_level_price),
         price_text: l.price_text,
         // the level's served name; the lean is from the live price: its mark, the price row's
         // words (the shell's)
@@ -424,7 +424,7 @@
           return {
             id: q.item_key,
             time: q.ts,
-            price: q.price,
+            price: q.level_value,
             num: q.badge, // served: the cross's number (push.desk)
             text: q.marker_said, // served: the marker's words (push.desk)
             color: q.dir === "up" ? P.up : P.down,

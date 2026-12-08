@@ -1003,13 +1003,13 @@ look_volume_legs,"Contracts traded at a strike in the look-back, (calls, puts); 
 volume_ends,A contract's volume as Schwab sent it at the window's start and now; each None when not known,derived:app.options.order_flow.state._Record.look_back
 iv_ends,A contract's volatility as Schwab sent it at the window's start and now; each None when not known,derived:app.options.order_flow.state._Record.look_back
 window_totals,"What a contract's trades added in the window: bought, sold, side unknown, hedging flow per share and unpriced",derived:app.options.order_flow.state._Record.look_back
-key_level_price,"A key level's price: a session level's as published, an options level's as the levels computed it",ours:push.confluence._confluence_markers|derived:calc.terrain_engine.compute_terrain|derived:calc.terrain_engine.same_day_levels|derived:calc.liquidity_value_engine.compute_session_vwap_series|schwab:pricehistory.candles.*.close
+key_level_price,"A key level's price: a session level's as published, an options level's as the levels computed it",ours:push.confluence._confluence_markers|derived:calc.terrain_engine.compute_terrain|derived:calc.terrain_engine.same_day_levels|derived:calc.liquidity_value_engine.compute_session_vwap_series|schwab:pricehistory.candles.*.close|schwab:pricehistory.candles.*.high|schwab:pricehistory.candles.*.low|derived:calc.liquidity_value_engine.get_previous_day_levels|derived:calc.liquidity_value_engine.get_overnight_levels|derived:calc.liquidity_value_engine.compute_opening_range|derived:calc.liquidity_value_engine.compute_volume_profile_levels
 computed_spot,The price a ticker's levels were computed at; None when no price was held,ours:server._priced_at|derived:calc.terrain_engine.compute_terrain
 exposure_books,"A chain's exposure books, one per (expiry, days to expiry), each with its diagnostics: what every level and per-strike row was priced from",derived:calc.math_exposure_core.exposure_books
 sent_chain,"A ticker's chain as Schwab sent it, its contracts read once",schwab:chains|ours:server._publish_levels
 contracts_by_symbol,"The contracts Schwab listed in a ticker's newest chain, each by its symbol",schwab:chains|ours:server._publish_levels
 level_name,"The crossed level's name in the one list (Gamma Call, Gamma Put, Gamma Flip, Gamma Total)",derived:server._level_crosses_at|ours:server._log_level_crosses
-level_value,The crossed level's price,derived:server._level_crosses_at|ours:server._log_level_crosses
+level_value,The crossed level's price,derived:server._level_crosses_at|ours:server._log_level_crosses|derived:calc.terrain_read.crossed
 direction,Which way the price crossed the level: up or down,derived:server._level_crosses_at|ours:server._log_level_crosses
 cross_id,"A stored cross's row number, given by the database",ours:stream_spine.cross_ids
 found_crosses,"A price's crosses as found, (level price, level name, direction) each, for the log",derived:server._level_crosses_at

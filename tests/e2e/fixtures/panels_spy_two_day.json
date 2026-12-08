@@ -1631,7 +1631,7 @@
       {
         "id": "call_wall",
         "label": "Gamma Call",
-        "price": null,
+        "key_level_price": null,
         "same_day_note": null,
         "whole_book_price": null,
         "price_text": null,
@@ -1643,7 +1643,7 @@
       {
         "id": "put_wall",
         "label": "Gamma Put",
-        "price": null,
+        "key_level_price": null,
         "same_day_note": null,
         "whole_book_price": null,
         "price_text": null,
@@ -1655,7 +1655,7 @@
       {
         "id": "gamma_flip",
         "label": "Gamma Flip",
-        "price": null,
+        "key_level_price": null,
         "same_day_note": null,
         "whole_book_price": null,
         "price_text": null,
@@ -1667,7 +1667,7 @@
       {
         "id": "absolute_gamma_strike",
         "label": "Gamma Total",
-        "price": null,
+        "key_level_price": null,
         "same_day_note": null,
         "whole_book_price": null,
         "price_text": null,
@@ -1679,7 +1679,7 @@
       {
         "id": "gsf",
         "label": "GSF",
-        "price": null,
+        "key_level_price": null,
         "same_day_note": null,
         "whole_book_price": null,
         "price_text": null,
@@ -1691,7 +1691,7 @@
       {
         "id": "grc",
         "label": "GRC",
-        "price": null,
+        "key_level_price": null,
         "same_day_note": null,
         "whole_book_price": null,
         "price_text": null,
@@ -1703,7 +1703,7 @@
       {
         "id": "hvp",
         "label": "Gamma Net Negative",
-        "price": null,
+        "key_level_price": null,
         "same_day_note": null,
         "whole_book_price": null,
         "price_text": null,
@@ -1715,7 +1715,7 @@
       {
         "id": "lvp",
         "label": "Gamma Net Positive",
-        "price": null,
+        "key_level_price": null,
         "same_day_note": null,
         "whole_book_price": null,
         "price_text": null,
@@ -1727,7 +1727,7 @@
       {
         "id": "key_delta_strike",
         "label": "Delta Total",
-        "price": null,
+        "key_level_price": null,
         "same_day_note": null,
         "whole_book_price": null,
         "price_text": null,
@@ -1739,7 +1739,7 @@
       {
         "id": "call_delta_wall",
         "label": "Delta Call",
-        "price": null,
+        "key_level_price": null,
         "same_day_note": null,
         "whole_book_price": null,
         "price_text": null,
@@ -1751,7 +1751,7 @@
       {
         "id": "put_delta_wall",
         "label": "Delta Put",
-        "price": null,
+        "key_level_price": null,
         "same_day_note": null,
         "whole_book_price": null,
         "price_text": null,
@@ -1763,7 +1763,7 @@
       {
         "id": "call_charm_wall",
         "label": "Charm Call",
-        "price": null,
+        "key_level_price": null,
         "same_day_note": null,
         "whole_book_price": null,
         "price_text": null,
@@ -1775,7 +1775,7 @@
       {
         "id": "put_charm_wall",
         "label": "Charm Put",
-        "price": null,
+        "key_level_price": null,
         "same_day_note": null,
         "whole_book_price": null,
         "price_text": null,
@@ -38377,7 +38377,7 @@
       "levels": [
         {
           "id": "call_wall",
-          "price": 775.0,
+          "key_level_price": 775.0,
           "family": "gamma",
           "label": "Gamma Call",
           "short": "Gamma Call",
@@ -38397,7 +38397,7 @@
         },
         {
           "id": "lvp",
-          "price": 775.0,
+          "key_level_price": 775.0,
           "family": "gamma",
           "label": "Gamma Net Positive",
           "short": "Gamma Net Positive",
@@ -38417,7 +38417,7 @@
         },
         {
           "id": "call_delta_wall",
-          "price": 775.0,
+          "key_level_price": 775.0,
           "family": "gamma",
           "label": "Delta Call",
           "short": "Delta Call",
@@ -38437,7 +38437,7 @@
         },
         {
           "id": "call_charm_wall",
-          "price": 765.0,
+          "key_level_price": 765.0,
           "family": "gamma",
           "label": "Charm Call",
           "short": "Charm Call",
@@ -38457,7 +38457,7 @@
         },
         {
           "id": "PDH",
-          "price": 762.51,
+          "key_level_price": 762.51,
           "family": "prior_day",
           "label": "Prior day high",
           "short": "PDH",
@@ -38481,7 +38481,7 @@
         },
         {
           "id": "PD_VAH",
-          "price": 761.62,
+          "key_level_price": 761.62,
           "family": "prior_day",
           "label": "Prior day VAH (est. from 1-min bars)",
           "short": "Prior VAH est",
@@ -38505,7 +38505,7 @@
         },
         {
           "id": "gamma_flip",
-          "price": 761.2225055632189,
+          "key_level_price": 761.2225055632189,
           "family": "gamma",
           "label": "Gamma Flip",
           "short": "Gamma Flip",
@@ -38525,7 +38525,7 @@
         },
         {
           "id": "OVERNIGHT_HIGH",
-          "price": 760.51,
+          "key_level_price": 760.51,
           "family": "extended_hours",
           "label": "Extended-hours high",
           "short": "Ext high",
@@ -38549,7 +38549,7 @@
         },
         {
           "id": "PD_POC",
-          "price": 760.4,
+          "key_level_price": 760.4,
           "family": "prior_day",
           "label": "Prior day POC (est. from 1-min bars)",
           "short": "Prior POC est",
@@ -38573,7 +38573,7 @@
         },
         {
           "id": "put_wall",
-          "price": 760.0,
+          "key_level_price": 760.0,
           "family": "gamma",
           "label": "Gamma Put",
           "short": "Gamma Put",
@@ -38593,7 +38593,7 @@
         },
         {
           "id": "absolute_gamma_strike",
-          "price": 760.0,
+          "key_level_price": 760.0,
           "family": "gamma",
           "label": "Gamma Total",
           "short": "Gamma Total",
@@ -38613,7 +38613,7 @@
         },
         {
           "id": "put_delta_wall",
-          "price": 760.0,
+          "key_level_price": 760.0,
           "family": "gamma",
           "label": "Delta Put",
           "short": "Delta Put",
@@ -38633,7 +38633,7 @@
         },
         {
           "id": "PDC",
-          "price": 759.81,
+          "key_level_price": 759.81,
           "family": "prior_day",
           "label": "Prior day close",
           "short": "PDC",
@@ -38657,7 +38657,7 @@
         },
         {
           "id": "PD_VAL",
-          "price": 758.01,
+          "key_level_price": 758.01,
           "family": "prior_day",
           "label": "Prior day VAL (est. from 1-min bars)",
           "short": "Prior VAL est",
@@ -38681,7 +38681,7 @@
         },
         {
           "id": "ORB_HIGH",
-          "price": 757.88,
+          "key_level_price": 757.88,
           "family": "opening_range",
           "label": "Opening range (15 min) high",
           "short": "ORH",
@@ -38705,7 +38705,7 @@
         },
         {
           "id": "TODAY_VAH",
-          "price": 757.84,
+          "key_level_price": 757.84,
           "family": "value_area",
           "label": "Value area high (est. from 1-min bars)",
           "short": "VAH est",
@@ -38729,7 +38729,7 @@
         },
         {
           "id": "max_pain",
-          "price": 757.0,
+          "key_level_price": 757.0,
           "family": "gamma",
           "label": "Max Pain",
           "short": "Max Pain",
@@ -38749,7 +38749,7 @@
         },
         {
           "id": "TODAY_POC",
-          "price": 756.7,
+          "key_level_price": 756.7,
           "family": "value_area",
           "label": "Point of control (est. from 1-min bars)",
           "short": "POC est",
@@ -38773,7 +38773,7 @@
         },
         {
           "id": "VWAP",
-          "price": 756.5850319372122,
+          "key_level_price": 756.5850319372122,
           "family": "vwap",
           "label": "VWAP",
           "short": "VWAP",
@@ -38797,7 +38797,7 @@
         },
         {
           "id": "TODAY_VAL",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "family": "value_area",
           "label": "Value area low (est. from 1-min bars)",
           "short": "VAL est",
@@ -38821,7 +38821,7 @@
         },
         {
           "id": "pin_candidate",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "family": "gamma",
           "label": "OI Pin",
           "short": "OI Pin",
@@ -38841,7 +38841,7 @@
         },
         {
           "id": "ORB_MID",
-          "price": 755.775,
+          "key_level_price": 755.775,
           "family": "opening_range",
           "label": "Opening range (15 min) midpoint",
           "short": "ORM",
@@ -38865,7 +38865,7 @@
         },
         {
           "id": "PDL",
-          "price": 754.9,
+          "key_level_price": 754.9,
           "family": "prior_day",
           "label": "Prior day low",
           "short": "PDL",
@@ -38889,7 +38889,7 @@
         },
         {
           "id": "ORB_LOW",
-          "price": 753.67,
+          "key_level_price": 753.67,
           "family": "opening_range",
           "label": "Opening range (15 min) low",
           "short": "ORL",
@@ -38913,7 +38913,7 @@
         },
         {
           "id": "OVERNIGHT_LOW",
-          "price": 752.82,
+          "key_level_price": 752.82,
           "family": "extended_hours",
           "label": "Extended-hours low",
           "short": "Ext low",
@@ -38937,7 +38937,7 @@
         },
         {
           "id": "hvp",
-          "price": 750.0,
+          "key_level_price": 750.0,
           "family": "gamma",
           "label": "Gamma Net Negative",
           "short": "Gamma Net Negative",
@@ -38957,7 +38957,7 @@
         },
         {
           "id": "key_delta_strike",
-          "price": 750.0,
+          "key_level_price": 750.0,
           "family": "gamma",
           "label": "Delta Total",
           "short": "Delta Total",
@@ -38977,7 +38977,7 @@
         },
         {
           "id": "put_charm_wall",
-          "price": 750.0,
+          "key_level_price": 750.0,
           "family": "gamma",
           "label": "Charm Put",
           "short": "Charm Put",
@@ -39034,7 +39034,7 @@
         {
           "id": "call_wall",
           "label": "Gamma Call",
-          "price": 759.0,
+          "key_level_price": 759.0,
           "same_day_note": null,
           "whole_book_price": 775.0,
           "price_text": "759.00",
@@ -39046,7 +39046,7 @@
         {
           "id": "put_wall",
           "label": "Gamma Put",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 760.0,
           "price_text": "756.00",
@@ -39058,7 +39058,7 @@
         {
           "id": "gamma_flip",
           "label": "Gamma Flip",
-          "price": 759.8723887322883,
+          "key_level_price": 759.8723887322883,
           "same_day_note": null,
           "whole_book_price": 761.2225055632189,
           "price_text": "759.87",
@@ -39070,7 +39070,7 @@
         {
           "id": "absolute_gamma_strike",
           "label": "Gamma Total",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 760.0,
           "price_text": "756.00",
@@ -39082,7 +39082,7 @@
         {
           "id": "gsf",
           "label": "GSF",
-          "price": null,
+          "key_level_price": null,
           "same_day_note": null,
           "whole_book_price": null,
           "price_text": null,
@@ -39094,7 +39094,7 @@
         {
           "id": "grc",
           "label": "GRC",
-          "price": null,
+          "key_level_price": null,
           "same_day_note": null,
           "whole_book_price": null,
           "price_text": null,
@@ -39106,7 +39106,7 @@
         {
           "id": "hvp",
           "label": "Gamma Net Negative",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 750.0,
           "price_text": "756.00",
@@ -39118,7 +39118,7 @@
         {
           "id": "lvp",
           "label": "Gamma Net Positive",
-          "price": 761.0,
+          "key_level_price": 761.0,
           "same_day_note": null,
           "whole_book_price": 775.0,
           "price_text": "761.00",
@@ -39130,7 +39130,7 @@
         {
           "id": "key_delta_strike",
           "label": "Delta Total",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 750.0,
           "price_text": "756.00",
@@ -39142,7 +39142,7 @@
         {
           "id": "call_delta_wall",
           "label": "Delta Call",
-          "price": 754.0,
+          "key_level_price": 754.0,
           "same_day_note": null,
           "whole_book_price": 775.0,
           "price_text": "754.00",
@@ -39154,7 +39154,7 @@
         {
           "id": "put_delta_wall",
           "label": "Delta Put",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 760.0,
           "price_text": "756.00",
@@ -39166,7 +39166,7 @@
         {
           "id": "call_charm_wall",
           "label": "Charm Call",
-          "price": 765.0,
+          "key_level_price": 765.0,
           "same_day_note": null,
           "whole_book_price": 765.0,
           "price_text": "765.00",
@@ -39178,7 +39178,7 @@
         {
           "id": "put_charm_wall",
           "label": "Charm Put",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 750.0,
           "price_text": "756.00",
@@ -39191,7 +39191,7 @@
       "beside_zero_dte": [
         {
           "id": "PDH",
-          "price": 762.51,
+          "key_level_price": 762.51,
           "family": "prior_day",
           "label": "Prior day high",
           "short": "PDH",
@@ -39215,7 +39215,7 @@
         },
         {
           "id": "PD_VAH",
-          "price": 761.62,
+          "key_level_price": 761.62,
           "family": "prior_day",
           "label": "Prior day VAH (est. from 1-min bars)",
           "short": "Prior VAH est",
@@ -39239,7 +39239,7 @@
         },
         {
           "id": "OVERNIGHT_HIGH",
-          "price": 760.51,
+          "key_level_price": 760.51,
           "family": "extended_hours",
           "label": "Extended-hours high",
           "short": "Ext high",
@@ -39263,7 +39263,7 @@
         },
         {
           "id": "PD_POC",
-          "price": 760.4,
+          "key_level_price": 760.4,
           "family": "prior_day",
           "label": "Prior day POC (est. from 1-min bars)",
           "short": "Prior POC est",
@@ -39287,7 +39287,7 @@
         },
         {
           "id": "PDC",
-          "price": 759.81,
+          "key_level_price": 759.81,
           "family": "prior_day",
           "label": "Prior day close",
           "short": "PDC",
@@ -39311,7 +39311,7 @@
         },
         {
           "id": "PD_VAL",
-          "price": 758.01,
+          "key_level_price": 758.01,
           "family": "prior_day",
           "label": "Prior day VAL (est. from 1-min bars)",
           "short": "Prior VAL est",
@@ -39335,7 +39335,7 @@
         },
         {
           "id": "ORB_HIGH",
-          "price": 757.88,
+          "key_level_price": 757.88,
           "family": "opening_range",
           "label": "Opening range (15 min) high",
           "short": "ORH",
@@ -39359,7 +39359,7 @@
         },
         {
           "id": "TODAY_VAH",
-          "price": 757.84,
+          "key_level_price": 757.84,
           "family": "value_area",
           "label": "Value area high (est. from 1-min bars)",
           "short": "VAH est",
@@ -39383,7 +39383,7 @@
         },
         {
           "id": "max_pain",
-          "price": 757.0,
+          "key_level_price": 757.0,
           "family": "gamma",
           "label": "Max Pain",
           "short": "Max Pain",
@@ -39403,7 +39403,7 @@
         },
         {
           "id": "TODAY_POC",
-          "price": 756.7,
+          "key_level_price": 756.7,
           "family": "value_area",
           "label": "Point of control (est. from 1-min bars)",
           "short": "POC est",
@@ -39427,7 +39427,7 @@
         },
         {
           "id": "VWAP",
-          "price": 756.5850319372122,
+          "key_level_price": 756.5850319372122,
           "family": "vwap",
           "label": "VWAP",
           "short": "VWAP",
@@ -39451,7 +39451,7 @@
         },
         {
           "id": "TODAY_VAL",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "family": "value_area",
           "label": "Value area low (est. from 1-min bars)",
           "short": "VAL est",
@@ -39475,7 +39475,7 @@
         },
         {
           "id": "pin_candidate",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "family": "gamma",
           "label": "OI Pin",
           "short": "OI Pin",
@@ -39495,7 +39495,7 @@
         },
         {
           "id": "ORB_MID",
-          "price": 755.775,
+          "key_level_price": 755.775,
           "family": "opening_range",
           "label": "Opening range (15 min) midpoint",
           "short": "ORM",
@@ -39519,7 +39519,7 @@
         },
         {
           "id": "PDL",
-          "price": 754.9,
+          "key_level_price": 754.9,
           "family": "prior_day",
           "label": "Prior day low",
           "short": "PDL",
@@ -39543,7 +39543,7 @@
         },
         {
           "id": "ORB_LOW",
-          "price": 753.67,
+          "key_level_price": 753.67,
           "family": "opening_range",
           "label": "Opening range (15 min) low",
           "short": "ORL",
@@ -39567,7 +39567,7 @@
         },
         {
           "id": "OVERNIGHT_LOW",
-          "price": 752.82,
+          "key_level_price": 752.82,
           "family": "extended_hours",
           "label": "Extended-hours low",
           "short": "Ext low",
@@ -40224,7 +40224,7 @@
       "levels": [
         {
           "id": "call_wall",
-          "price": 775.0,
+          "key_level_price": 775.0,
           "family": "gamma",
           "label": "Gamma Call",
           "short": "Gamma Call",
@@ -40244,7 +40244,7 @@
         },
         {
           "id": "lvp",
-          "price": 775.0,
+          "key_level_price": 775.0,
           "family": "gamma",
           "label": "Gamma Net Positive",
           "short": "Gamma Net Positive",
@@ -40264,7 +40264,7 @@
         },
         {
           "id": "call_delta_wall",
-          "price": 775.0,
+          "key_level_price": 775.0,
           "family": "gamma",
           "label": "Delta Call",
           "short": "Delta Call",
@@ -40284,7 +40284,7 @@
         },
         {
           "id": "call_charm_wall",
-          "price": 765.0,
+          "key_level_price": 765.0,
           "family": "gamma",
           "label": "Charm Call",
           "short": "Charm Call",
@@ -40304,7 +40304,7 @@
         },
         {
           "id": "PDH",
-          "price": 762.51,
+          "key_level_price": 762.51,
           "family": "prior_day",
           "label": "Prior day high",
           "short": "PDH",
@@ -40328,7 +40328,7 @@
         },
         {
           "id": "PD_VAH",
-          "price": 761.62,
+          "key_level_price": 761.62,
           "family": "prior_day",
           "label": "Prior day VAH (est. from 1-min bars)",
           "short": "Prior VAH est",
@@ -40352,7 +40352,7 @@
         },
         {
           "id": "gamma_flip",
-          "price": 761.2225055632189,
+          "key_level_price": 761.2225055632189,
           "family": "gamma",
           "label": "Gamma Flip",
           "short": "Gamma Flip",
@@ -40372,7 +40372,7 @@
         },
         {
           "id": "OVERNIGHT_HIGH",
-          "price": 760.51,
+          "key_level_price": 760.51,
           "family": "extended_hours",
           "label": "Extended-hours high",
           "short": "Ext high",
@@ -40396,7 +40396,7 @@
         },
         {
           "id": "PD_POC",
-          "price": 760.4,
+          "key_level_price": 760.4,
           "family": "prior_day",
           "label": "Prior day POC (est. from 1-min bars)",
           "short": "Prior POC est",
@@ -40420,7 +40420,7 @@
         },
         {
           "id": "put_wall",
-          "price": 760.0,
+          "key_level_price": 760.0,
           "family": "gamma",
           "label": "Gamma Put",
           "short": "Gamma Put",
@@ -40440,7 +40440,7 @@
         },
         {
           "id": "absolute_gamma_strike",
-          "price": 760.0,
+          "key_level_price": 760.0,
           "family": "gamma",
           "label": "Gamma Total",
           "short": "Gamma Total",
@@ -40460,7 +40460,7 @@
         },
         {
           "id": "put_delta_wall",
-          "price": 760.0,
+          "key_level_price": 760.0,
           "family": "gamma",
           "label": "Delta Put",
           "short": "Delta Put",
@@ -40480,7 +40480,7 @@
         },
         {
           "id": "PDC",
-          "price": 759.81,
+          "key_level_price": 759.81,
           "family": "prior_day",
           "label": "Prior day close",
           "short": "PDC",
@@ -40504,7 +40504,7 @@
         },
         {
           "id": "PD_VAL",
-          "price": 758.01,
+          "key_level_price": 758.01,
           "family": "prior_day",
           "label": "Prior day VAL (est. from 1-min bars)",
           "short": "Prior VAL est",
@@ -40528,7 +40528,7 @@
         },
         {
           "id": "ORB_HIGH",
-          "price": 757.88,
+          "key_level_price": 757.88,
           "family": "opening_range",
           "label": "Opening range (15 min) high",
           "short": "ORH",
@@ -40552,7 +40552,7 @@
         },
         {
           "id": "TODAY_VAH",
-          "price": 757.84,
+          "key_level_price": 757.84,
           "family": "value_area",
           "label": "Value area high (est. from 1-min bars)",
           "short": "VAH est",
@@ -40576,7 +40576,7 @@
         },
         {
           "id": "max_pain",
-          "price": 757.0,
+          "key_level_price": 757.0,
           "family": "gamma",
           "label": "Max Pain",
           "short": "Max Pain",
@@ -40596,7 +40596,7 @@
         },
         {
           "id": "TODAY_POC",
-          "price": 756.7,
+          "key_level_price": 756.7,
           "family": "value_area",
           "label": "Point of control (est. from 1-min bars)",
           "short": "POC est",
@@ -40620,7 +40620,7 @@
         },
         {
           "id": "VWAP",
-          "price": 756.5850319372122,
+          "key_level_price": 756.5850319372122,
           "family": "vwap",
           "label": "VWAP",
           "short": "VWAP",
@@ -40644,7 +40644,7 @@
         },
         {
           "id": "TODAY_VAL",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "family": "value_area",
           "label": "Value area low (est. from 1-min bars)",
           "short": "VAL est",
@@ -40668,7 +40668,7 @@
         },
         {
           "id": "pin_candidate",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "family": "gamma",
           "label": "OI Pin",
           "short": "OI Pin",
@@ -40688,7 +40688,7 @@
         },
         {
           "id": "ORB_MID",
-          "price": 755.775,
+          "key_level_price": 755.775,
           "family": "opening_range",
           "label": "Opening range (15 min) midpoint",
           "short": "ORM",
@@ -40712,7 +40712,7 @@
         },
         {
           "id": "PDL",
-          "price": 754.9,
+          "key_level_price": 754.9,
           "family": "prior_day",
           "label": "Prior day low",
           "short": "PDL",
@@ -40736,7 +40736,7 @@
         },
         {
           "id": "ORB_LOW",
-          "price": 753.67,
+          "key_level_price": 753.67,
           "family": "opening_range",
           "label": "Opening range (15 min) low",
           "short": "ORL",
@@ -40760,7 +40760,7 @@
         },
         {
           "id": "OVERNIGHT_LOW",
-          "price": 752.82,
+          "key_level_price": 752.82,
           "family": "extended_hours",
           "label": "Extended-hours low",
           "short": "Ext low",
@@ -40784,7 +40784,7 @@
         },
         {
           "id": "hvp",
-          "price": 750.0,
+          "key_level_price": 750.0,
           "family": "gamma",
           "label": "Gamma Net Negative",
           "short": "Gamma Net Negative",
@@ -40804,7 +40804,7 @@
         },
         {
           "id": "key_delta_strike",
-          "price": 750.0,
+          "key_level_price": 750.0,
           "family": "gamma",
           "label": "Delta Total",
           "short": "Delta Total",
@@ -40824,7 +40824,7 @@
         },
         {
           "id": "put_charm_wall",
-          "price": 750.0,
+          "key_level_price": 750.0,
           "family": "gamma",
           "label": "Charm Put",
           "short": "Charm Put",
@@ -40881,7 +40881,7 @@
         {
           "id": "call_wall",
           "label": "Gamma Call",
-          "price": 759.0,
+          "key_level_price": 759.0,
           "same_day_note": null,
           "whole_book_price": 775.0,
           "price_text": "759.00",
@@ -40893,7 +40893,7 @@
         {
           "id": "put_wall",
           "label": "Gamma Put",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 760.0,
           "price_text": "756.00",
@@ -40905,7 +40905,7 @@
         {
           "id": "gamma_flip",
           "label": "Gamma Flip",
-          "price": 759.8723887322883,
+          "key_level_price": 759.8723887322883,
           "same_day_note": null,
           "whole_book_price": 761.2225055632189,
           "price_text": "759.87",
@@ -40917,7 +40917,7 @@
         {
           "id": "absolute_gamma_strike",
           "label": "Gamma Total",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 760.0,
           "price_text": "756.00",
@@ -40929,7 +40929,7 @@
         {
           "id": "gsf",
           "label": "GSF",
-          "price": null,
+          "key_level_price": null,
           "same_day_note": null,
           "whole_book_price": null,
           "price_text": null,
@@ -40941,7 +40941,7 @@
         {
           "id": "grc",
           "label": "GRC",
-          "price": null,
+          "key_level_price": null,
           "same_day_note": null,
           "whole_book_price": null,
           "price_text": null,
@@ -40953,7 +40953,7 @@
         {
           "id": "hvp",
           "label": "Gamma Net Negative",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 750.0,
           "price_text": "756.00",
@@ -40965,7 +40965,7 @@
         {
           "id": "lvp",
           "label": "Gamma Net Positive",
-          "price": 761.0,
+          "key_level_price": 761.0,
           "same_day_note": null,
           "whole_book_price": 775.0,
           "price_text": "761.00",
@@ -40977,7 +40977,7 @@
         {
           "id": "key_delta_strike",
           "label": "Delta Total",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 750.0,
           "price_text": "756.00",
@@ -40989,7 +40989,7 @@
         {
           "id": "call_delta_wall",
           "label": "Delta Call",
-          "price": 754.0,
+          "key_level_price": 754.0,
           "same_day_note": null,
           "whole_book_price": 775.0,
           "price_text": "754.00",
@@ -41001,7 +41001,7 @@
         {
           "id": "put_delta_wall",
           "label": "Delta Put",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 760.0,
           "price_text": "756.00",
@@ -41013,7 +41013,7 @@
         {
           "id": "call_charm_wall",
           "label": "Charm Call",
-          "price": 765.0,
+          "key_level_price": 765.0,
           "same_day_note": null,
           "whole_book_price": 765.0,
           "price_text": "765.00",
@@ -41025,7 +41025,7 @@
         {
           "id": "put_charm_wall",
           "label": "Charm Put",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 750.0,
           "price_text": "756.00",
@@ -41038,7 +41038,7 @@
       "beside_zero_dte": [
         {
           "id": "PDH",
-          "price": 762.51,
+          "key_level_price": 762.51,
           "family": "prior_day",
           "label": "Prior day high",
           "short": "PDH",
@@ -41062,7 +41062,7 @@
         },
         {
           "id": "PD_VAH",
-          "price": 761.62,
+          "key_level_price": 761.62,
           "family": "prior_day",
           "label": "Prior day VAH (est. from 1-min bars)",
           "short": "Prior VAH est",
@@ -41086,7 +41086,7 @@
         },
         {
           "id": "OVERNIGHT_HIGH",
-          "price": 760.51,
+          "key_level_price": 760.51,
           "family": "extended_hours",
           "label": "Extended-hours high",
           "short": "Ext high",
@@ -41110,7 +41110,7 @@
         },
         {
           "id": "PD_POC",
-          "price": 760.4,
+          "key_level_price": 760.4,
           "family": "prior_day",
           "label": "Prior day POC (est. from 1-min bars)",
           "short": "Prior POC est",
@@ -41134,7 +41134,7 @@
         },
         {
           "id": "PDC",
-          "price": 759.81,
+          "key_level_price": 759.81,
           "family": "prior_day",
           "label": "Prior day close",
           "short": "PDC",
@@ -41158,7 +41158,7 @@
         },
         {
           "id": "PD_VAL",
-          "price": 758.01,
+          "key_level_price": 758.01,
           "family": "prior_day",
           "label": "Prior day VAL (est. from 1-min bars)",
           "short": "Prior VAL est",
@@ -41182,7 +41182,7 @@
         },
         {
           "id": "ORB_HIGH",
-          "price": 757.88,
+          "key_level_price": 757.88,
           "family": "opening_range",
           "label": "Opening range (15 min) high",
           "short": "ORH",
@@ -41206,7 +41206,7 @@
         },
         {
           "id": "TODAY_VAH",
-          "price": 757.84,
+          "key_level_price": 757.84,
           "family": "value_area",
           "label": "Value area high (est. from 1-min bars)",
           "short": "VAH est",
@@ -41230,7 +41230,7 @@
         },
         {
           "id": "max_pain",
-          "price": 757.0,
+          "key_level_price": 757.0,
           "family": "gamma",
           "label": "Max Pain",
           "short": "Max Pain",
@@ -41250,7 +41250,7 @@
         },
         {
           "id": "TODAY_POC",
-          "price": 756.7,
+          "key_level_price": 756.7,
           "family": "value_area",
           "label": "Point of control (est. from 1-min bars)",
           "short": "POC est",
@@ -41274,7 +41274,7 @@
         },
         {
           "id": "VWAP",
-          "price": 756.5850319372122,
+          "key_level_price": 756.5850319372122,
           "family": "vwap",
           "label": "VWAP",
           "short": "VWAP",
@@ -41298,7 +41298,7 @@
         },
         {
           "id": "TODAY_VAL",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "family": "value_area",
           "label": "Value area low (est. from 1-min bars)",
           "short": "VAL est",
@@ -41322,7 +41322,7 @@
         },
         {
           "id": "pin_candidate",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "family": "gamma",
           "label": "OI Pin",
           "short": "OI Pin",
@@ -41342,7 +41342,7 @@
         },
         {
           "id": "ORB_MID",
-          "price": 755.775,
+          "key_level_price": 755.775,
           "family": "opening_range",
           "label": "Opening range (15 min) midpoint",
           "short": "ORM",
@@ -41366,7 +41366,7 @@
         },
         {
           "id": "PDL",
-          "price": 754.9,
+          "key_level_price": 754.9,
           "family": "prior_day",
           "label": "Prior day low",
           "short": "PDL",
@@ -41390,7 +41390,7 @@
         },
         {
           "id": "ORB_LOW",
-          "price": 753.67,
+          "key_level_price": 753.67,
           "family": "opening_range",
           "label": "Opening range (15 min) low",
           "short": "ORL",
@@ -41414,7 +41414,7 @@
         },
         {
           "id": "OVERNIGHT_LOW",
-          "price": 752.82,
+          "key_level_price": 752.82,
           "family": "extended_hours",
           "label": "Extended-hours low",
           "short": "Ext low",
@@ -42023,7 +42023,7 @@
       "levels": [
         {
           "id": "call_wall",
-          "price": 775.0,
+          "key_level_price": 775.0,
           "family": "gamma",
           "label": "Gamma Call",
           "short": "Gamma Call",
@@ -42043,7 +42043,7 @@
         },
         {
           "id": "lvp",
-          "price": 775.0,
+          "key_level_price": 775.0,
           "family": "gamma",
           "label": "Gamma Net Positive",
           "short": "Gamma Net Positive",
@@ -42063,7 +42063,7 @@
         },
         {
           "id": "call_delta_wall",
-          "price": 775.0,
+          "key_level_price": 775.0,
           "family": "gamma",
           "label": "Delta Call",
           "short": "Delta Call",
@@ -42083,7 +42083,7 @@
         },
         {
           "id": "call_charm_wall",
-          "price": 765.0,
+          "key_level_price": 765.0,
           "family": "gamma",
           "label": "Charm Call",
           "short": "Charm Call",
@@ -42103,7 +42103,7 @@
         },
         {
           "id": "PDH",
-          "price": 762.51,
+          "key_level_price": 762.51,
           "family": "prior_day",
           "label": "Prior day high",
           "short": "PDH",
@@ -42127,7 +42127,7 @@
         },
         {
           "id": "PD_VAH",
-          "price": 761.62,
+          "key_level_price": 761.62,
           "family": "prior_day",
           "label": "Prior day VAH (est. from 1-min bars)",
           "short": "Prior VAH est",
@@ -42151,7 +42151,7 @@
         },
         {
           "id": "gamma_flip",
-          "price": 761.2225055632189,
+          "key_level_price": 761.2225055632189,
           "family": "gamma",
           "label": "Gamma Flip",
           "short": "Gamma Flip",
@@ -42171,7 +42171,7 @@
         },
         {
           "id": "OVERNIGHT_HIGH",
-          "price": 760.51,
+          "key_level_price": 760.51,
           "family": "extended_hours",
           "label": "Extended-hours high",
           "short": "Ext high",
@@ -42195,7 +42195,7 @@
         },
         {
           "id": "PD_POC",
-          "price": 760.4,
+          "key_level_price": 760.4,
           "family": "prior_day",
           "label": "Prior day POC (est. from 1-min bars)",
           "short": "Prior POC est",
@@ -42219,7 +42219,7 @@
         },
         {
           "id": "put_wall",
-          "price": 760.0,
+          "key_level_price": 760.0,
           "family": "gamma",
           "label": "Gamma Put",
           "short": "Gamma Put",
@@ -42239,7 +42239,7 @@
         },
         {
           "id": "absolute_gamma_strike",
-          "price": 760.0,
+          "key_level_price": 760.0,
           "family": "gamma",
           "label": "Gamma Total",
           "short": "Gamma Total",
@@ -42259,7 +42259,7 @@
         },
         {
           "id": "put_delta_wall",
-          "price": 760.0,
+          "key_level_price": 760.0,
           "family": "gamma",
           "label": "Delta Put",
           "short": "Delta Put",
@@ -42279,7 +42279,7 @@
         },
         {
           "id": "PDC",
-          "price": 759.81,
+          "key_level_price": 759.81,
           "family": "prior_day",
           "label": "Prior day close",
           "short": "PDC",
@@ -42303,7 +42303,7 @@
         },
         {
           "id": "PD_VAL",
-          "price": 758.01,
+          "key_level_price": 758.01,
           "family": "prior_day",
           "label": "Prior day VAL (est. from 1-min bars)",
           "short": "Prior VAL est",
@@ -42327,7 +42327,7 @@
         },
         {
           "id": "ORB_HIGH",
-          "price": 757.88,
+          "key_level_price": 757.88,
           "family": "opening_range",
           "label": "Opening range (15 min) high",
           "short": "ORH",
@@ -42351,7 +42351,7 @@
         },
         {
           "id": "TODAY_VAH",
-          "price": 757.84,
+          "key_level_price": 757.84,
           "family": "value_area",
           "label": "Value area high (est. from 1-min bars)",
           "short": "VAH est",
@@ -42375,7 +42375,7 @@
         },
         {
           "id": "max_pain",
-          "price": 757.0,
+          "key_level_price": 757.0,
           "family": "gamma",
           "label": "Max Pain",
           "short": "Max Pain",
@@ -42395,7 +42395,7 @@
         },
         {
           "id": "TODAY_POC",
-          "price": 756.7,
+          "key_level_price": 756.7,
           "family": "value_area",
           "label": "Point of control (est. from 1-min bars)",
           "short": "POC est",
@@ -42419,7 +42419,7 @@
         },
         {
           "id": "VWAP",
-          "price": 756.5850319372122,
+          "key_level_price": 756.5850319372122,
           "family": "vwap",
           "label": "VWAP",
           "short": "VWAP",
@@ -42443,7 +42443,7 @@
         },
         {
           "id": "TODAY_VAL",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "family": "value_area",
           "label": "Value area low (est. from 1-min bars)",
           "short": "VAL est",
@@ -42467,7 +42467,7 @@
         },
         {
           "id": "pin_candidate",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "family": "gamma",
           "label": "OI Pin",
           "short": "OI Pin",
@@ -42487,7 +42487,7 @@
         },
         {
           "id": "ORB_MID",
-          "price": 755.775,
+          "key_level_price": 755.775,
           "family": "opening_range",
           "label": "Opening range (15 min) midpoint",
           "short": "ORM",
@@ -42511,7 +42511,7 @@
         },
         {
           "id": "PDL",
-          "price": 754.9,
+          "key_level_price": 754.9,
           "family": "prior_day",
           "label": "Prior day low",
           "short": "PDL",
@@ -42535,7 +42535,7 @@
         },
         {
           "id": "ORB_LOW",
-          "price": 753.67,
+          "key_level_price": 753.67,
           "family": "opening_range",
           "label": "Opening range (15 min) low",
           "short": "ORL",
@@ -42559,7 +42559,7 @@
         },
         {
           "id": "OVERNIGHT_LOW",
-          "price": 752.82,
+          "key_level_price": 752.82,
           "family": "extended_hours",
           "label": "Extended-hours low",
           "short": "Ext low",
@@ -42583,7 +42583,7 @@
         },
         {
           "id": "hvp",
-          "price": 750.0,
+          "key_level_price": 750.0,
           "family": "gamma",
           "label": "Gamma Net Negative",
           "short": "Gamma Net Negative",
@@ -42603,7 +42603,7 @@
         },
         {
           "id": "key_delta_strike",
-          "price": 750.0,
+          "key_level_price": 750.0,
           "family": "gamma",
           "label": "Delta Total",
           "short": "Delta Total",
@@ -42623,7 +42623,7 @@
         },
         {
           "id": "put_charm_wall",
-          "price": 750.0,
+          "key_level_price": 750.0,
           "family": "gamma",
           "label": "Charm Put",
           "short": "Charm Put",
@@ -42680,7 +42680,7 @@
         {
           "id": "call_wall",
           "label": "Gamma Call",
-          "price": 759.0,
+          "key_level_price": 759.0,
           "same_day_note": null,
           "whole_book_price": 775.0,
           "price_text": "759.00",
@@ -42692,7 +42692,7 @@
         {
           "id": "put_wall",
           "label": "Gamma Put",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 760.0,
           "price_text": "756.00",
@@ -42704,7 +42704,7 @@
         {
           "id": "gamma_flip",
           "label": "Gamma Flip",
-          "price": 759.8723887322883,
+          "key_level_price": 759.8723887322883,
           "same_day_note": null,
           "whole_book_price": 761.2225055632189,
           "price_text": "759.87",
@@ -42716,7 +42716,7 @@
         {
           "id": "absolute_gamma_strike",
           "label": "Gamma Total",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 760.0,
           "price_text": "756.00",
@@ -42728,7 +42728,7 @@
         {
           "id": "gsf",
           "label": "GSF",
-          "price": null,
+          "key_level_price": null,
           "same_day_note": null,
           "whole_book_price": null,
           "price_text": null,
@@ -42740,7 +42740,7 @@
         {
           "id": "grc",
           "label": "GRC",
-          "price": null,
+          "key_level_price": null,
           "same_day_note": null,
           "whole_book_price": null,
           "price_text": null,
@@ -42752,7 +42752,7 @@
         {
           "id": "hvp",
           "label": "Gamma Net Negative",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 750.0,
           "price_text": "756.00",
@@ -42764,7 +42764,7 @@
         {
           "id": "lvp",
           "label": "Gamma Net Positive",
-          "price": 761.0,
+          "key_level_price": 761.0,
           "same_day_note": null,
           "whole_book_price": 775.0,
           "price_text": "761.00",
@@ -42776,7 +42776,7 @@
         {
           "id": "key_delta_strike",
           "label": "Delta Total",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 750.0,
           "price_text": "756.00",
@@ -42788,7 +42788,7 @@
         {
           "id": "call_delta_wall",
           "label": "Delta Call",
-          "price": 754.0,
+          "key_level_price": 754.0,
           "same_day_note": null,
           "whole_book_price": 775.0,
           "price_text": "754.00",
@@ -42800,7 +42800,7 @@
         {
           "id": "put_delta_wall",
           "label": "Delta Put",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 760.0,
           "price_text": "756.00",
@@ -42812,7 +42812,7 @@
         {
           "id": "call_charm_wall",
           "label": "Charm Call",
-          "price": 765.0,
+          "key_level_price": 765.0,
           "same_day_note": null,
           "whole_book_price": 765.0,
           "price_text": "765.00",
@@ -42824,7 +42824,7 @@
         {
           "id": "put_charm_wall",
           "label": "Charm Put",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "same_day_note": null,
           "whole_book_price": 750.0,
           "price_text": "756.00",
@@ -42837,7 +42837,7 @@
       "beside_zero_dte": [
         {
           "id": "PDH",
-          "price": 762.51,
+          "key_level_price": 762.51,
           "family": "prior_day",
           "label": "Prior day high",
           "short": "PDH",
@@ -42861,7 +42861,7 @@
         },
         {
           "id": "PD_VAH",
-          "price": 761.62,
+          "key_level_price": 761.62,
           "family": "prior_day",
           "label": "Prior day VAH (est. from 1-min bars)",
           "short": "Prior VAH est",
@@ -42885,7 +42885,7 @@
         },
         {
           "id": "OVERNIGHT_HIGH",
-          "price": 760.51,
+          "key_level_price": 760.51,
           "family": "extended_hours",
           "label": "Extended-hours high",
           "short": "Ext high",
@@ -42909,7 +42909,7 @@
         },
         {
           "id": "PD_POC",
-          "price": 760.4,
+          "key_level_price": 760.4,
           "family": "prior_day",
           "label": "Prior day POC (est. from 1-min bars)",
           "short": "Prior POC est",
@@ -42933,7 +42933,7 @@
         },
         {
           "id": "PDC",
-          "price": 759.81,
+          "key_level_price": 759.81,
           "family": "prior_day",
           "label": "Prior day close",
           "short": "PDC",
@@ -42957,7 +42957,7 @@
         },
         {
           "id": "PD_VAL",
-          "price": 758.01,
+          "key_level_price": 758.01,
           "family": "prior_day",
           "label": "Prior day VAL (est. from 1-min bars)",
           "short": "Prior VAL est",
@@ -42981,7 +42981,7 @@
         },
         {
           "id": "ORB_HIGH",
-          "price": 757.88,
+          "key_level_price": 757.88,
           "family": "opening_range",
           "label": "Opening range (15 min) high",
           "short": "ORH",
@@ -43005,7 +43005,7 @@
         },
         {
           "id": "TODAY_VAH",
-          "price": 757.84,
+          "key_level_price": 757.84,
           "family": "value_area",
           "label": "Value area high (est. from 1-min bars)",
           "short": "VAH est",
@@ -43029,7 +43029,7 @@
         },
         {
           "id": "max_pain",
-          "price": 757.0,
+          "key_level_price": 757.0,
           "family": "gamma",
           "label": "Max Pain",
           "short": "Max Pain",
@@ -43049,7 +43049,7 @@
         },
         {
           "id": "TODAY_POC",
-          "price": 756.7,
+          "key_level_price": 756.7,
           "family": "value_area",
           "label": "Point of control (est. from 1-min bars)",
           "short": "POC est",
@@ -43073,7 +43073,7 @@
         },
         {
           "id": "VWAP",
-          "price": 756.5850319372122,
+          "key_level_price": 756.5850319372122,
           "family": "vwap",
           "label": "VWAP",
           "short": "VWAP",
@@ -43097,7 +43097,7 @@
         },
         {
           "id": "TODAY_VAL",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "family": "value_area",
           "label": "Value area low (est. from 1-min bars)",
           "short": "VAL est",
@@ -43121,7 +43121,7 @@
         },
         {
           "id": "pin_candidate",
-          "price": 756.0,
+          "key_level_price": 756.0,
           "family": "gamma",
           "label": "OI Pin",
           "short": "OI Pin",
@@ -43141,7 +43141,7 @@
         },
         {
           "id": "ORB_MID",
-          "price": 755.775,
+          "key_level_price": 755.775,
           "family": "opening_range",
           "label": "Opening range (15 min) midpoint",
           "short": "ORM",
@@ -43165,7 +43165,7 @@
         },
         {
           "id": "PDL",
-          "price": 754.9,
+          "key_level_price": 754.9,
           "family": "prior_day",
           "label": "Prior day low",
           "short": "PDL",
@@ -43189,7 +43189,7 @@
         },
         {
           "id": "ORB_LOW",
-          "price": 753.67,
+          "key_level_price": 753.67,
           "family": "opening_range",
           "label": "Opening range (15 min) low",
           "short": "ORL",
@@ -43213,7 +43213,7 @@
         },
         {
           "id": "OVERNIGHT_LOW",
-          "price": 752.82,
+          "key_level_price": 752.82,
           "family": "extended_hours",
           "label": "Extended-hours low",
           "short": "Ext low",
@@ -43852,7 +43852,7 @@
           "detail": "757.00 \u00b7 spot 757.08 at the cross",
           "item_source": "level_crosses",
           "badge": "27",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": true,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:30 AM CT"
@@ -43867,7 +43867,7 @@
           "detail": "757.00 \u00b7 spot 756.94 at the cross",
           "item_source": "level_crosses",
           "badge": "26",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:30 AM CT"
@@ -43882,7 +43882,7 @@
           "detail": "757.00 \u00b7 spot 757.02 at the cross",
           "item_source": "level_crosses",
           "badge": "25",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:28 AM CT"
@@ -43897,7 +43897,7 @@
           "detail": "757.00 \u00b7 spot 756.90 at the cross",
           "item_source": "level_crosses",
           "badge": "24",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:27 AM CT"
@@ -43912,7 +43912,7 @@
           "detail": "757.00 \u00b7 spot 757.02 at the cross",
           "item_source": "level_crosses",
           "badge": "23",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:27 AM CT"
@@ -43927,7 +43927,7 @@
           "detail": "757.00 \u00b7 spot 756.88 at the cross",
           "item_source": "level_crosses",
           "badge": "22",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:25 AM CT"
@@ -43942,7 +43942,7 @@
           "detail": "757.00 \u00b7 spot 757.05 at the cross",
           "item_source": "level_crosses",
           "badge": "21",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:25 AM CT"
@@ -43957,7 +43957,7 @@
           "detail": "757.00 \u00b7 spot 756.96 at the cross",
           "item_source": "level_crosses",
           "badge": "20",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:22 AM CT"
@@ -43972,7 +43972,7 @@
           "detail": "757.00 \u00b7 spot 757.02 at the cross",
           "item_source": "level_crosses",
           "badge": "19",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:21 AM CT"
@@ -43987,7 +43987,7 @@
           "detail": "757.00 \u00b7 spot 757.00 at the cross",
           "item_source": "level_crosses",
           "badge": "18",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:20 AM CT"
@@ -44002,7 +44002,7 @@
           "detail": "757.00 \u00b7 spot 757.04 at the cross",
           "item_source": "level_crosses",
           "badge": "17",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:19 AM CT"
@@ -44017,7 +44017,7 @@
           "detail": "757.00 \u00b7 spot 756.90 at the cross",
           "item_source": "level_crosses",
           "badge": "16",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:16 AM CT"
@@ -44032,7 +44032,7 @@
           "detail": "757.00 \u00b7 spot 757.00 at the cross",
           "item_source": "level_crosses",
           "badge": "15",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:16 AM CT"
@@ -44047,7 +44047,7 @@
           "detail": "757.00 \u00b7 spot 756.89 at the cross",
           "item_source": "level_crosses",
           "badge": "14",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:11 AM CT"
@@ -44062,7 +44062,7 @@
           "detail": "757.00 \u00b7 spot 757.08 at the cross",
           "item_source": "level_crosses",
           "badge": "13",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:11 AM CT"
@@ -44077,7 +44077,7 @@
           "detail": "757.00 \u00b7 spot 757.01 at the cross",
           "item_source": "level_crosses",
           "badge": "12",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:01 AM CT"
@@ -44092,7 +44092,7 @@
           "detail": "757.00 \u00b7 spot 756.89 at the cross",
           "item_source": "level_crosses",
           "badge": "11",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:00 AM CT"
@@ -44107,7 +44107,7 @@
           "detail": "757.00 \u00b7 spot 757.00 at the cross",
           "item_source": "level_crosses",
           "badge": "10",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 08:45 AM CT"
@@ -44122,7 +44122,7 @@
           "detail": "757.00 \u00b7 spot 756.99 at the cross",
           "item_source": "level_crosses",
           "badge": "9",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 08:45 AM CT"
@@ -44137,7 +44137,7 @@
           "detail": "757.00 \u00b7 spot 756.96 at the cross",
           "item_source": "level_crosses",
           "badge": "8",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 08:40 AM CT"
@@ -44152,7 +44152,7 @@
           "detail": "757.00 \u00b7 spot 757.01 at the cross",
           "item_source": "level_crosses",
           "badge": "7",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 08:40 AM CT"
@@ -44167,7 +44167,7 @@
           "detail": "757.00 \u00b7 spot 757.03 at the cross",
           "item_source": "level_crosses",
           "badge": "6",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 08:39 AM CT"
@@ -44182,7 +44182,7 @@
           "detail": "757.00 \u00b7 spot 756.95 at the cross",
           "item_source": "level_crosses",
           "badge": "5",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 08:39 AM CT"
@@ -44197,7 +44197,7 @@
           "detail": "757.00 \u00b7 spot 756.98 at the cross",
           "item_source": "level_crosses",
           "badge": "4",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 08:38 AM CT"
@@ -44212,7 +44212,7 @@
           "detail": "757.00 \u00b7 spot 757.03 at the cross",
           "item_source": "level_crosses",
           "badge": "3",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 08:38 AM CT"
@@ -44227,7 +44227,7 @@
           "detail": "757.00 \u00b7 spot 756.99 at the cross",
           "item_source": "level_crosses",
           "badge": "2",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 08:37 AM CT"
@@ -44242,7 +44242,7 @@
           "detail": "757.00 \u00b7 spot 757.07 at the cross",
           "item_source": "level_crosses",
           "badge": "1",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 08:36 AM CT"
@@ -44285,7 +44285,7 @@
           "detail": "757.00 \u00b7 spot 757.08 at the cross",
           "item_source": "level_crosses",
           "badge": "64",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": true,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:30 AM CT"
@@ -44300,7 +44300,7 @@
           "detail": "757.00 \u00b7 spot 756.94 at the cross",
           "item_source": "level_crosses",
           "badge": "63",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:30 AM CT"
@@ -44315,7 +44315,7 @@
           "detail": "757.00 \u00b7 spot 757.02 at the cross",
           "item_source": "level_crosses",
           "badge": "62",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:28 AM CT"
@@ -44330,7 +44330,7 @@
           "detail": "757.00 \u00b7 spot 756.90 at the cross",
           "item_source": "level_crosses",
           "badge": "61",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:27 AM CT"
@@ -44345,7 +44345,7 @@
           "detail": "757.00 \u00b7 spot 757.02 at the cross",
           "item_source": "level_crosses",
           "badge": "60",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:27 AM CT"
@@ -44360,7 +44360,7 @@
           "detail": "757.00 \u00b7 spot 756.88 at the cross",
           "item_source": "level_crosses",
           "badge": "59",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:25 AM CT"
@@ -44375,7 +44375,7 @@
           "detail": "757.00 \u00b7 spot 757.05 at the cross",
           "item_source": "level_crosses",
           "badge": "58",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:25 AM CT"
@@ -44390,7 +44390,7 @@
           "detail": "757.00 \u00b7 spot 756.96 at the cross",
           "item_source": "level_crosses",
           "badge": "57",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:22 AM CT"
@@ -44405,7 +44405,7 @@
           "detail": "757.00 \u00b7 spot 757.02 at the cross",
           "item_source": "level_crosses",
           "badge": "56",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:21 AM CT"
@@ -44420,7 +44420,7 @@
           "detail": "757.00 \u00b7 spot 757.00 at the cross",
           "item_source": "level_crosses",
           "badge": "55",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:20 AM CT"
@@ -44435,7 +44435,7 @@
           "detail": "757.00 \u00b7 spot 757.04 at the cross",
           "item_source": "level_crosses",
           "badge": "54",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:19 AM CT"
@@ -44450,7 +44450,7 @@
           "detail": "757.00 \u00b7 spot 756.90 at the cross",
           "item_source": "level_crosses",
           "badge": "53",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:16 AM CT"
@@ -44465,7 +44465,7 @@
           "detail": "757.00 \u00b7 spot 757.00 at the cross",
           "item_source": "level_crosses",
           "badge": "52",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:16 AM CT"
@@ -44480,7 +44480,7 @@
           "detail": "757.00 \u00b7 spot 756.89 at the cross",
           "item_source": "level_crosses",
           "badge": "51",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:11 AM CT"
@@ -44495,7 +44495,7 @@
           "detail": "757.00 \u00b7 spot 757.08 at the cross",
           "item_source": "level_crosses",
           "badge": "50",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:11 AM CT"
@@ -44510,7 +44510,7 @@
           "detail": "757.00 \u00b7 spot 757.01 at the cross",
           "item_source": "level_crosses",
           "badge": "49",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 09:01 AM CT"
@@ -44525,7 +44525,7 @@
           "detail": "757.00 \u00b7 spot 756.89 at the cross",
           "item_source": "level_crosses",
           "badge": "48",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 09:00 AM CT"
@@ -44540,7 +44540,7 @@
           "detail": "757.00 \u00b7 spot 757.00 at the cross",
           "item_source": "level_crosses",
           "badge": "47",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 08:45 AM CT"
@@ -44555,7 +44555,7 @@
           "detail": "757.00 \u00b7 spot 756.99 at the cross",
           "item_source": "level_crosses",
           "badge": "46",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 08:45 AM CT"
@@ -44570,7 +44570,7 @@
           "detail": "757.00 \u00b7 spot 756.96 at the cross",
           "item_source": "level_crosses",
           "badge": "45",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 08:40 AM CT"
@@ -44585,7 +44585,7 @@
           "detail": "757.00 \u00b7 spot 757.01 at the cross",
           "item_source": "level_crosses",
           "badge": "44",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 08:40 AM CT"
@@ -44600,7 +44600,7 @@
           "detail": "757.00 \u00b7 spot 757.03 at the cross",
           "item_source": "level_crosses",
           "badge": "43",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 08:39 AM CT"
@@ -44615,7 +44615,7 @@
           "detail": "757.00 \u00b7 spot 756.95 at the cross",
           "item_source": "level_crosses",
           "badge": "42",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 08:39 AM CT"
@@ -44630,7 +44630,7 @@
           "detail": "757.00 \u00b7 spot 756.98 at the cross",
           "item_source": "level_crosses",
           "badge": "41",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 08:38 AM CT"
@@ -44645,7 +44645,7 @@
           "detail": "757.00 \u00b7 spot 757.03 at the cross",
           "item_source": "level_crosses",
           "badge": "40",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 08:38 AM CT"
@@ -44660,7 +44660,7 @@
           "detail": "757.00 \u00b7 spot 756.99 at the cross",
           "item_source": "level_crosses",
           "badge": "39",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 08:37 AM CT"
@@ -44675,7 +44675,7 @@
           "detail": "757.00 \u00b7 spot 757.07 at the cross",
           "item_source": "level_crosses",
           "badge": "38",
-          "price": 757.0,
+          "level_value": 757.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 08:36 AM CT"
@@ -44690,7 +44690,7 @@
           "detail": "756.23 \u00b7 spot 755.63 at the cross",
           "item_source": "level_crosses",
           "badge": "37",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": true,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 07:07 AM CT"
@@ -44705,7 +44705,7 @@
           "detail": "756.23 \u00b7 spot 759.81 at the cross",
           "item_source": "level_crosses",
           "badge": "36",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 07:07 AM CT"
@@ -44720,7 +44720,7 @@
           "detail": "756.23 \u00b7 spot 756.02 at the cross",
           "item_source": "level_crosses",
           "badge": "35",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 07:04 AM CT"
@@ -44735,7 +44735,7 @@
           "detail": "756.23 \u00b7 spot 759.81 at the cross",
           "item_source": "level_crosses",
           "badge": "34",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 07:04 AM CT"
@@ -44750,7 +44750,7 @@
           "detail": "756.23 \u00b7 spot 756.15 at the cross",
           "item_source": "level_crosses",
           "badge": "33",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 07:02 AM CT"
@@ -44765,7 +44765,7 @@
           "detail": "756.23 \u00b7 spot 759.81 at the cross",
           "item_source": "level_crosses",
           "badge": "32",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 07:02 AM CT"
@@ -44780,7 +44780,7 @@
           "detail": "756.23 \u00b7 spot 756.21 at the cross",
           "item_source": "level_crosses",
           "badge": "31",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 06:58 AM CT"
@@ -44795,7 +44795,7 @@
           "detail": "756.23 \u00b7 spot 756.24 at the cross",
           "item_source": "level_crosses",
           "badge": "30",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 06:34 AM CT"
@@ -44810,7 +44810,7 @@
           "detail": "756.23 \u00b7 spot 756.22 at the cross",
           "item_source": "level_crosses",
           "badge": "29",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 06:34 AM CT"
@@ -44825,7 +44825,7 @@
           "detail": "756.23 \u00b7 spot 756.21 at the cross",
           "item_source": "level_crosses",
           "badge": "28",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 06:29 AM CT"
@@ -44840,7 +44840,7 @@
           "detail": "756.23 \u00b7 spot 756.27 at the cross",
           "item_source": "level_crosses",
           "badge": "27",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 06:29 AM CT"
@@ -44855,7 +44855,7 @@
           "detail": "756.23 \u00b7 spot 756.26 at the cross",
           "item_source": "level_crosses",
           "badge": "26",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 06:28 AM CT"
@@ -44870,7 +44870,7 @@
           "detail": "756.23 \u00b7 spot 756.17 at the cross",
           "item_source": "level_crosses",
           "badge": "25",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 06:28 AM CT"
@@ -44885,7 +44885,7 @@
           "detail": "756.23 \u00b7 spot 756.26 at the cross",
           "item_source": "level_crosses",
           "badge": "24",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 06:06 AM CT"
@@ -44900,7 +44900,7 @@
           "detail": "756.23 \u00b7 spot 756.22 at the cross",
           "item_source": "level_crosses",
           "badge": "23",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 06:06 AM CT"
@@ -44915,7 +44915,7 @@
           "detail": "750.00 \u00b7 spot 756.64 at the cross",
           "item_source": "level_crosses",
           "badge": "21",
-          "price": 750.0,
+          "level_value": 750.0,
           "marker": true,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 06:03 AM CT"
@@ -44930,7 +44930,7 @@
           "detail": "756.23 \u00b7 spot 756.64 at the cross",
           "item_source": "level_crosses",
           "badge": "22",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 06:03 AM CT"
@@ -44945,7 +44945,7 @@
           "detail": "750.00 \u00b7 spot 749.92 at the cross",
           "item_source": "level_crosses",
           "badge": "19",
-          "price": 750.0,
+          "level_value": 750.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 06:03 AM CT"
@@ -44960,7 +44960,7 @@
           "detail": "756.23 \u00b7 spot 749.92 at the cross",
           "item_source": "level_crosses",
           "badge": "20",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 06:03 AM CT"
@@ -44975,7 +44975,7 @@
           "detail": "750.00 \u00b7 spot 756.42 at the cross",
           "item_source": "level_crosses",
           "badge": "17",
-          "price": 750.0,
+          "level_value": 750.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 06:02 AM CT"
@@ -44990,7 +44990,7 @@
           "detail": "756.23 \u00b7 spot 756.42 at the cross",
           "item_source": "level_crosses",
           "badge": "18",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 06:02 AM CT"
@@ -45005,7 +45005,7 @@
           "detail": "750.00 \u00b7 spot 749.92 at the cross",
           "item_source": "level_crosses",
           "badge": "15",
-          "price": 750.0,
+          "level_value": 750.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 06:02 AM CT"
@@ -45020,7 +45020,7 @@
           "detail": "756.23 \u00b7 spot 749.92 at the cross",
           "item_source": "level_crosses",
           "badge": "16",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 06:02 AM CT"
@@ -45035,7 +45035,7 @@
           "detail": "750.00 \u00b7 spot 756.36 at the cross",
           "item_source": "level_crosses",
           "badge": "13",
-          "price": 750.0,
+          "level_value": 750.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 06:01 AM CT"
@@ -45050,7 +45050,7 @@
           "detail": "756.23 \u00b7 spot 756.36 at the cross",
           "item_source": "level_crosses",
           "badge": "14",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 06:01 AM CT"
@@ -45065,7 +45065,7 @@
           "detail": "750.00 \u00b7 spot 749.92 at the cross",
           "item_source": "level_crosses",
           "badge": "11",
-          "price": 750.0,
+          "level_value": 750.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 06:01 AM CT"
@@ -45080,7 +45080,7 @@
           "detail": "756.23 \u00b7 spot 749.92 at the cross",
           "item_source": "level_crosses",
           "badge": "12",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 06:01 AM CT"
@@ -45095,7 +45095,7 @@
           "detail": "750.00 \u00b7 spot 756.32 at the cross",
           "item_source": "level_crosses",
           "badge": "10",
-          "price": 750.0,
+          "level_value": 750.0,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 06:00 AM CT"
@@ -45110,7 +45110,7 @@
           "detail": "750.00 \u00b7 spot 749.92 at the cross",
           "item_source": "level_crosses",
           "badge": "9",
-          "price": 750.0,
+          "level_value": 750.0,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 06:00 AM CT"
@@ -45125,7 +45125,7 @@
           "detail": "756.23 \u00b7 spot 756.28 at the cross",
           "item_source": "level_crosses",
           "badge": "8",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 06:00 AM CT"
@@ -45140,7 +45140,7 @@
           "detail": "756.23 \u00b7 spot 756.18 at the cross",
           "item_source": "level_crosses",
           "badge": "7",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 06:00 AM CT"
@@ -45155,7 +45155,7 @@
           "detail": "756.23 \u00b7 spot 756.29 at the cross",
           "item_source": "level_crosses",
           "badge": "6",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 05:58 AM CT"
@@ -45170,7 +45170,7 @@
           "detail": "756.23 \u00b7 spot 756.21 at the cross",
           "item_source": "level_crosses",
           "badge": "5",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 05:57 AM CT"
@@ -45185,7 +45185,7 @@
           "detail": "756.23 \u00b7 spot 756.23 at the cross",
           "item_source": "level_crosses",
           "badge": "4",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 05:56 AM CT"
@@ -45200,7 +45200,7 @@
           "detail": "756.23 \u00b7 spot 756.19 at the cross",
           "item_source": "level_crosses",
           "badge": "3",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 05:56 AM CT"
@@ -45215,7 +45215,7 @@
           "detail": "756.23 \u00b7 spot 756.24 at the cross",
           "item_source": "level_crosses",
           "badge": "2",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed above",
           "time_ct": "Thu 11/12 05:55 AM CT"
@@ -45230,7 +45230,7 @@
           "detail": "756.23 \u00b7 spot 756.20 at the cross",
           "item_source": "level_crosses",
           "badge": "1",
-          "price": 756.2299737692855,
+          "level_value": 756.2299737692855,
           "marker": false,
           "marker_said": "Crossed below",
           "time_ct": "Thu 11/12 05:55 AM CT"
@@ -85521,7 +85521,7 @@
         "detail": "757.00 \u00b7 spot 757.08 at the cross",
         "item_source": "level_crosses",
         "badge": "64",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": true,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 09:30 AM CT"
@@ -85536,7 +85536,7 @@
         "detail": "757.00 \u00b7 spot 756.94 at the cross",
         "item_source": "level_crosses",
         "badge": "63",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 09:30 AM CT"
@@ -85551,7 +85551,7 @@
         "detail": "757.00 \u00b7 spot 757.02 at the cross",
         "item_source": "level_crosses",
         "badge": "62",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 09:28 AM CT"
@@ -85566,7 +85566,7 @@
         "detail": "757.00 \u00b7 spot 756.90 at the cross",
         "item_source": "level_crosses",
         "badge": "61",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 09:27 AM CT"
@@ -85581,7 +85581,7 @@
         "detail": "757.00 \u00b7 spot 757.02 at the cross",
         "item_source": "level_crosses",
         "badge": "60",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 09:27 AM CT"
@@ -85596,7 +85596,7 @@
         "detail": "757.00 \u00b7 spot 756.88 at the cross",
         "item_source": "level_crosses",
         "badge": "59",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 09:25 AM CT"
@@ -85611,7 +85611,7 @@
         "detail": "757.00 \u00b7 spot 757.05 at the cross",
         "item_source": "level_crosses",
         "badge": "58",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 09:25 AM CT"
@@ -85626,7 +85626,7 @@
         "detail": "757.00 \u00b7 spot 756.96 at the cross",
         "item_source": "level_crosses",
         "badge": "57",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 09:22 AM CT"
@@ -85641,7 +85641,7 @@
         "detail": "757.00 \u00b7 spot 757.02 at the cross",
         "item_source": "level_crosses",
         "badge": "56",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 09:21 AM CT"
@@ -85656,7 +85656,7 @@
         "detail": "757.00 \u00b7 spot 757.00 at the cross",
         "item_source": "level_crosses",
         "badge": "55",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 09:20 AM CT"
@@ -85671,7 +85671,7 @@
         "detail": "757.00 \u00b7 spot 757.04 at the cross",
         "item_source": "level_crosses",
         "badge": "54",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 09:19 AM CT"
@@ -85686,7 +85686,7 @@
         "detail": "757.00 \u00b7 spot 756.90 at the cross",
         "item_source": "level_crosses",
         "badge": "53",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 09:16 AM CT"
@@ -85701,7 +85701,7 @@
         "detail": "757.00 \u00b7 spot 757.00 at the cross",
         "item_source": "level_crosses",
         "badge": "52",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 09:16 AM CT"
@@ -85716,7 +85716,7 @@
         "detail": "757.00 \u00b7 spot 756.89 at the cross",
         "item_source": "level_crosses",
         "badge": "51",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 09:11 AM CT"
@@ -85731,7 +85731,7 @@
         "detail": "757.00 \u00b7 spot 757.08 at the cross",
         "item_source": "level_crosses",
         "badge": "50",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 09:11 AM CT"
@@ -85746,7 +85746,7 @@
         "detail": "757.00 \u00b7 spot 757.01 at the cross",
         "item_source": "level_crosses",
         "badge": "49",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 09:01 AM CT"
@@ -85761,7 +85761,7 @@
         "detail": "757.00 \u00b7 spot 756.89 at the cross",
         "item_source": "level_crosses",
         "badge": "48",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 09:00 AM CT"
@@ -85776,7 +85776,7 @@
         "detail": "757.00 \u00b7 spot 757.00 at the cross",
         "item_source": "level_crosses",
         "badge": "47",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 08:45 AM CT"
@@ -85791,7 +85791,7 @@
         "detail": "757.00 \u00b7 spot 756.99 at the cross",
         "item_source": "level_crosses",
         "badge": "46",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 08:45 AM CT"
@@ -85806,7 +85806,7 @@
         "detail": "757.00 \u00b7 spot 756.96 at the cross",
         "item_source": "level_crosses",
         "badge": "45",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 08:40 AM CT"
@@ -85821,7 +85821,7 @@
         "detail": "757.00 \u00b7 spot 757.01 at the cross",
         "item_source": "level_crosses",
         "badge": "44",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 08:40 AM CT"
@@ -85836,7 +85836,7 @@
         "detail": "757.00 \u00b7 spot 757.03 at the cross",
         "item_source": "level_crosses",
         "badge": "43",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 08:39 AM CT"
@@ -85851,7 +85851,7 @@
         "detail": "757.00 \u00b7 spot 756.95 at the cross",
         "item_source": "level_crosses",
         "badge": "42",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 08:39 AM CT"
@@ -85866,7 +85866,7 @@
         "detail": "757.00 \u00b7 spot 756.98 at the cross",
         "item_source": "level_crosses",
         "badge": "41",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 08:38 AM CT"
@@ -85881,7 +85881,7 @@
         "detail": "757.00 \u00b7 spot 757.03 at the cross",
         "item_source": "level_crosses",
         "badge": "40",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 08:38 AM CT"
@@ -85896,7 +85896,7 @@
         "detail": "757.00 \u00b7 spot 756.99 at the cross",
         "item_source": "level_crosses",
         "badge": "39",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 08:37 AM CT"
@@ -85911,7 +85911,7 @@
         "detail": "757.00 \u00b7 spot 757.07 at the cross",
         "item_source": "level_crosses",
         "badge": "38",
-        "price": 757.0,
+        "level_value": 757.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 08:36 AM CT"
@@ -85926,7 +85926,7 @@
         "detail": "756.23 \u00b7 spot 755.63 at the cross",
         "item_source": "level_crosses",
         "badge": "37",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": true,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 07:07 AM CT"
@@ -85941,7 +85941,7 @@
         "detail": "756.23 \u00b7 spot 759.81 at the cross",
         "item_source": "level_crosses",
         "badge": "36",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 07:07 AM CT"
@@ -85956,7 +85956,7 @@
         "detail": "756.23 \u00b7 spot 756.02 at the cross",
         "item_source": "level_crosses",
         "badge": "35",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 07:04 AM CT"
@@ -85971,7 +85971,7 @@
         "detail": "756.23 \u00b7 spot 759.81 at the cross",
         "item_source": "level_crosses",
         "badge": "34",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 07:04 AM CT"
@@ -85986,7 +85986,7 @@
         "detail": "756.23 \u00b7 spot 756.15 at the cross",
         "item_source": "level_crosses",
         "badge": "33",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 07:02 AM CT"
@@ -86001,7 +86001,7 @@
         "detail": "756.23 \u00b7 spot 759.81 at the cross",
         "item_source": "level_crosses",
         "badge": "32",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 07:02 AM CT"
@@ -86016,7 +86016,7 @@
         "detail": "756.23 \u00b7 spot 756.21 at the cross",
         "item_source": "level_crosses",
         "badge": "31",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 06:58 AM CT"
@@ -86031,7 +86031,7 @@
         "detail": "756.23 \u00b7 spot 756.24 at the cross",
         "item_source": "level_crosses",
         "badge": "30",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 06:34 AM CT"
@@ -86046,7 +86046,7 @@
         "detail": "756.23 \u00b7 spot 756.22 at the cross",
         "item_source": "level_crosses",
         "badge": "29",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 06:34 AM CT"
@@ -86061,7 +86061,7 @@
         "detail": "756.23 \u00b7 spot 756.21 at the cross",
         "item_source": "level_crosses",
         "badge": "28",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 06:29 AM CT"
@@ -86076,7 +86076,7 @@
         "detail": "756.23 \u00b7 spot 756.27 at the cross",
         "item_source": "level_crosses",
         "badge": "27",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 06:29 AM CT"
@@ -86091,7 +86091,7 @@
         "detail": "756.23 \u00b7 spot 756.26 at the cross",
         "item_source": "level_crosses",
         "badge": "26",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 06:28 AM CT"
@@ -86106,7 +86106,7 @@
         "detail": "756.23 \u00b7 spot 756.17 at the cross",
         "item_source": "level_crosses",
         "badge": "25",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 06:28 AM CT"
@@ -86121,7 +86121,7 @@
         "detail": "756.23 \u00b7 spot 756.26 at the cross",
         "item_source": "level_crosses",
         "badge": "24",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 06:06 AM CT"
@@ -86136,7 +86136,7 @@
         "detail": "756.23 \u00b7 spot 756.22 at the cross",
         "item_source": "level_crosses",
         "badge": "23",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 06:06 AM CT"
@@ -86151,7 +86151,7 @@
         "detail": "750.00 \u00b7 spot 756.64 at the cross",
         "item_source": "level_crosses",
         "badge": "21",
-        "price": 750.0,
+        "level_value": 750.0,
         "marker": true,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 06:03 AM CT"
@@ -86166,7 +86166,7 @@
         "detail": "756.23 \u00b7 spot 756.64 at the cross",
         "item_source": "level_crosses",
         "badge": "22",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 06:03 AM CT"
@@ -86181,7 +86181,7 @@
         "detail": "750.00 \u00b7 spot 749.92 at the cross",
         "item_source": "level_crosses",
         "badge": "19",
-        "price": 750.0,
+        "level_value": 750.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 06:03 AM CT"
@@ -86196,7 +86196,7 @@
         "detail": "756.23 \u00b7 spot 749.92 at the cross",
         "item_source": "level_crosses",
         "badge": "20",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 06:03 AM CT"
@@ -86211,7 +86211,7 @@
         "detail": "750.00 \u00b7 spot 756.42 at the cross",
         "item_source": "level_crosses",
         "badge": "17",
-        "price": 750.0,
+        "level_value": 750.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 06:02 AM CT"
@@ -86226,7 +86226,7 @@
         "detail": "756.23 \u00b7 spot 756.42 at the cross",
         "item_source": "level_crosses",
         "badge": "18",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 06:02 AM CT"
@@ -86241,7 +86241,7 @@
         "detail": "750.00 \u00b7 spot 749.92 at the cross",
         "item_source": "level_crosses",
         "badge": "15",
-        "price": 750.0,
+        "level_value": 750.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 06:02 AM CT"
@@ -86256,7 +86256,7 @@
         "detail": "756.23 \u00b7 spot 749.92 at the cross",
         "item_source": "level_crosses",
         "badge": "16",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 06:02 AM CT"
@@ -86271,7 +86271,7 @@
         "detail": "750.00 \u00b7 spot 756.36 at the cross",
         "item_source": "level_crosses",
         "badge": "13",
-        "price": 750.0,
+        "level_value": 750.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 06:01 AM CT"
@@ -86286,7 +86286,7 @@
         "detail": "756.23 \u00b7 spot 756.36 at the cross",
         "item_source": "level_crosses",
         "badge": "14",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 06:01 AM CT"
@@ -86301,7 +86301,7 @@
         "detail": "750.00 \u00b7 spot 749.92 at the cross",
         "item_source": "level_crosses",
         "badge": "11",
-        "price": 750.0,
+        "level_value": 750.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 06:01 AM CT"
@@ -86316,7 +86316,7 @@
         "detail": "756.23 \u00b7 spot 749.92 at the cross",
         "item_source": "level_crosses",
         "badge": "12",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 06:01 AM CT"
@@ -86331,7 +86331,7 @@
         "detail": "750.00 \u00b7 spot 756.32 at the cross",
         "item_source": "level_crosses",
         "badge": "10",
-        "price": 750.0,
+        "level_value": 750.0,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 06:00 AM CT"
@@ -86346,7 +86346,7 @@
         "detail": "750.00 \u00b7 spot 749.92 at the cross",
         "item_source": "level_crosses",
         "badge": "9",
-        "price": 750.0,
+        "level_value": 750.0,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 06:00 AM CT"
@@ -86361,7 +86361,7 @@
         "detail": "756.23 \u00b7 spot 756.28 at the cross",
         "item_source": "level_crosses",
         "badge": "8",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 06:00 AM CT"
@@ -86376,7 +86376,7 @@
         "detail": "756.23 \u00b7 spot 756.18 at the cross",
         "item_source": "level_crosses",
         "badge": "7",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 06:00 AM CT"
@@ -86391,7 +86391,7 @@
         "detail": "756.23 \u00b7 spot 756.29 at the cross",
         "item_source": "level_crosses",
         "badge": "6",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 05:58 AM CT"
@@ -86406,7 +86406,7 @@
         "detail": "756.23 \u00b7 spot 756.21 at the cross",
         "item_source": "level_crosses",
         "badge": "5",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 05:57 AM CT"
@@ -86421,7 +86421,7 @@
         "detail": "756.23 \u00b7 spot 756.23 at the cross",
         "item_source": "level_crosses",
         "badge": "4",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 05:56 AM CT"
@@ -86436,7 +86436,7 @@
         "detail": "756.23 \u00b7 spot 756.19 at the cross",
         "item_source": "level_crosses",
         "badge": "3",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 05:56 AM CT"
@@ -86451,7 +86451,7 @@
         "detail": "756.23 \u00b7 spot 756.24 at the cross",
         "item_source": "level_crosses",
         "badge": "2",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed above",
         "time_ct": "Thu 11/12 05:55 AM CT"
@@ -86466,7 +86466,7 @@
         "detail": "756.23 \u00b7 spot 756.20 at the cross",
         "item_source": "level_crosses",
         "badge": "1",
-        "price": 756.2299737692855,
+        "level_value": 756.2299737692855,
         "marker": false,
         "marker_said": "Crossed below",
         "time_ct": "Thu 11/12 05:55 AM CT"

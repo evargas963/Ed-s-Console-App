@@ -513,9 +513,9 @@ push.desk.CrossItem,dir,derived:calc.terrain_read.crossed,The cross's direction:
 push.desk.CrossItem,dom,ours:push.desk._cross_items,Always LEVELS: the item's domain
 push.desk.CrossItem,item_key,ours:push.desk._cross_items,What tells the item from every other: its cross's id
 push.desk.CrossItem,item_source,ours:push.desk._cross_items,Always level_crosses: where the item comes from
+push.desk.CrossItem,level_value,derived:calc.terrain_read.crossed,The price of the level crossed
 push.desk.CrossItem,marker,derived:push.desk.desk_events_payload,Whether the chart marks the cross: the newest cross at each level; for the newest six levels
 push.desk.CrossItem,marker_said,ours:push.desk._cross_items,The marker's words: the direction crossed
-push.desk.CrossItem,price,derived:calc.terrain_read.crossed,The price of the level crossed
 push.desk.CrossItem,time_ct,text:ts,The cross's time as the screen shows it; in Central Time
 push.desk.CrossItem,title,ours:push.desk._cross_items,The item's words: the direction and the names of the levels crossed at that price
 push.desk.CrossItem,ts,derived:calc.terrain_read.crossed,The cross's time as recorded; in seconds since the epoch
@@ -583,10 +583,10 @@ push.levels.CarriedLevelRow,evidence_tier,ours:push.levels._carried_rows,Always 
 push.levels.CarriedLevelRow,family,ours:push.levels._carried_rows,Always gamma: the terrain's family on the ladder
 push.levels.CarriedLevelRow,from_spot_text,text:distance,The distance and side in words as the screen shows them; None with no live price
 push.levels.CarriedLevelRow,id,ours:push.levels._carried_rows,The level's id among the terrain's option levels (call_wall; put_wall; gamma_flip and the rest)
+push.levels.CarriedLevelRow,key_level_price,derived:calc.terrain_engine.compute_terrain,The level's price as the terrain computed it from Schwab's option values; a level not known has no row
 push.levels.CarriedLevelRow,label,ours:push.levels._carried_rows,The level's industry name as the screen shows it
 push.levels.CarriedLevelRow,pin_note,derived:push.levels.pin_note,The OI Pin's hover note: what it is and the price's distance from it; None for every other level and without that strike
-push.levels.CarriedLevelRow,price,derived:calc.terrain_engine.compute_terrain,The level's price as the terrain computed it from Schwab's option values; a level not known has no row
-push.levels.CarriedLevelRow,price_text,text:price,The level's price as the screen shows it
+push.levels.CarriedLevelRow,price_text,text:key_level_price,The level's price as the screen shows it
 push.levels.CarriedLevelRow,provenance,ours:push.levels._carried_rows,Where the level comes from; its CarriedProvenance
 push.levels.CarriedLevelRow,reference_line,ours:push.levels._placed,Always false: the terrain's levels are not reference lines on the liquidity map
 push.levels.CarriedLevelRow,short,ours:push.levels._carried_rows,The same name: the terrain's levels have no shorter one
@@ -637,9 +637,9 @@ push.levels.ProfileFields,poc_label,text:poc,The point of control's mark on the 
 push.levels.ProfileFields,vah,derived:calc.liquidity_value_engine.compute_volume_profile_levels,The value area's high
 push.levels.ProfileFields,val,derived:calc.liquidity_value_engine.compute_volume_profile_levels,The value area's low
 push.levels.SameDayRow,id,ours:push.levels._same_day_rows,The level's id among the same-day levels
+push.levels.SameDayRow,key_level_price,derived:calc.terrain_engine.same_day_levels,The level on the 0DTE basis: from the nearest listed expiry's contracts alone; None when not known or before any levels
 push.levels.SameDayRow,label,ours:push.levels._same_day_rows,The level's industry name as the screen shows it
-push.levels.SameDayRow,price,derived:calc.terrain_engine.same_day_levels,The level on the 0DTE basis: from the nearest listed expiry's contracts alone; None when not known or before any levels
-push.levels.SameDayRow,price_text,text:price,The 0DTE level as the screen shows it
+push.levels.SameDayRow,price_text,text:key_level_price,The 0DTE level as the screen shows it
 push.levels.SameDayRow,same_day_note,ours:push.levels.same_day_note,The same-day levels' hover note: that they are modeled from the next expiry when none expires today; and which contracts could not be priced; None with neither
 push.levels.SameDayRow,staleness,ours:push.levels._stamp,The terrain's own time; its LevelStamp
 push.levels.SameDayRow,whole_book_price,derived:calc.terrain_engine.compute_terrain,The whole book's level of the same name; None when not known or before any levels
@@ -649,9 +649,9 @@ push.levels.SessionLevelRow,evidence_tier,ours:calc.liquidity_value_engine.Price
 push.levels.SessionLevelRow,family,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict,The level's family: prior_day or extended_hours or opening_range or vwap or value_area
 push.levels.SessionLevelRow,from_spot_text,text:distance,The distance and side in words as the screen shows them; None with no live price
 push.levels.SessionLevelRow,id,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict,The level's id: one of the fifteen session levels (PDH; PDL; PDC; PD_POC; PD_VAH; PD_VAL; OVERNIGHT_HIGH; OVERNIGHT_LOW; ORB_HIGH; ORB_LOW; ORB_MID; VWAP; TODAY_POC; TODAY_VAH; TODAY_VAL)
+push.levels.SessionLevelRow,key_level_price,schwab:pricehistory.candles.*.high|schwab:pricehistory.candles.*.low|schwab:pricehistory.candles.*.close|derived:calc.liquidity_value_engine.get_previous_day_levels|derived:calc.liquidity_value_engine.get_overnight_levels|derived:calc.liquidity_value_engine.compute_opening_range|derived:calc.liquidity_value_engine.compute_session_vwap_series|derived:calc.liquidity_value_engine.compute_volume_profile_levels,The level's price: the prior day's high and low and close are Schwab's daily candle as sent; every other level is its producer's from the 1-minute bars (provenance names it)
 push.levels.SessionLevelRow,label,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict,The level's name as the screen shows it
-push.levels.SessionLevelRow,price,schwab:pricehistory.candles.*.high|schwab:pricehistory.candles.*.low|schwab:pricehistory.candles.*.close|derived:calc.liquidity_value_engine.get_previous_day_levels|derived:calc.liquidity_value_engine.get_overnight_levels|derived:calc.liquidity_value_engine.compute_opening_range|derived:calc.liquidity_value_engine.compute_session_vwap_series|derived:calc.liquidity_value_engine.compute_volume_profile_levels,The level's price: the prior day's high and low and close are Schwab's daily candle as sent; every other level is its producer's from the 1-minute bars (provenance names it)
-push.levels.SessionLevelRow,price_text,text:price,The level's price as the screen shows it
+push.levels.SessionLevelRow,price_text,text:key_level_price,The level's price as the screen shows it
 push.levels.SessionLevelRow,provenance,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict,Where the level comes from; its LevelProvenance
 push.levels.SessionLevelRow,reference_line,ours:push.levels._placed,Whether the liquidity map draws the level as a reference line: true for the prior day's and the extended hours'
 push.levels.SessionLevelRow,semantic_scope,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict,The hours the level is read over: prior_rth_session or overnight_window or session_rth

@@ -118,12 +118,12 @@
           return byId[id];
         })
         .filter(function (l) {
-          return l && l.reference_line && l.price != null;
+          return l && l.reference_line && l.key_level_price != null;
         })
         .map(function (l) {
           return {
             id: l.id,
-            price: Number(l.price),
+            price: Number(l.key_level_price),
             price_text: l.price_text,
             label: l.short,
             color: P.stale,
