@@ -26,12 +26,12 @@
     "feed_label": "LIVE",
     "feed_live": true,
     "outage": null,
-    "quote_time_ct": "Mon 10/19 08:30 AM CT",
+    "QUOTE_TIME_MILLIS_text": "Mon 10/19 08:30 AM CT",
     "spot_source": "streaming_plane",
     "ticker": "$SPX",
     "trade_age_text": "30m",
     "trade_said": "last trade Mon 10/19 08:30 AM CT",
-    "trade_time_ct": "Mon 10/19 08:30 AM CT",
+    "TRADE_TIME_MILLIS_text": "Mon 10/19 08:30 AM CT",
     "ts_recv": 1792416601.4951808
   },
   "SPY": {
@@ -61,12 +61,12 @@
     "feed_label": "LIVE",
     "feed_live": true,
     "outage": null,
-    "quote_time_ct": "Fri 10/23 02:59 PM CT",
+    "QUOTE_TIME_MILLIS_text": "Fri 10/23 02:59 PM CT",
     "spot_source": "streaming_plane",
     "ticker": "SPY",
     "trade_age_text": "1s",
     "trade_said": "last trade Fri 10/23 02:59 PM CT",
-    "trade_time_ct": "Fri 10/23 02:59 PM CT",
+    "TRADE_TIME_MILLIS_text": "Fri 10/23 02:59 PM CT",
     "ts_recv": 1792785544.6394625
   }
 }

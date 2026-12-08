@@ -1150,8 +1150,10 @@
   // A served row's trade time as the header's cells show it, "<CT>", with its served age while
   // the push delivers one (`aged`); no trade time sent: null.
   function tradeWhen(q, aged) {
-    if (q.trade_time_ct == null) return null;
-    return q.trade_time_ct + (aged && q.trade_age_text != null ? " · " + q.trade_age_text : "");
+    if (q.TRADE_TIME_MILLIS_text == null) return null;
+    return (
+      q.TRADE_TIME_MILLIS_text + (aged && q.trade_age_text != null ? " · " + q.trade_age_text : "")
+    );
   }
   // Row 2's market context, on every page: one cell for each symbol the server names (the meta
   // ed-market-context, live_push.MARKET_CONTEXT), the volatility index's drawn first, each from
@@ -1191,7 +1193,7 @@
             why: down != null ? down : q.outage != null ? q.outage : "",
             when: tradeWhen(q, down == null),
             said:
-              q.trade_time_ct != null
+              q.TRADE_TIME_MILLIS_text != null
                 ? [q.trade_said, down == null ? q.trade_age_text : null].filter(Boolean).join(" · ")
                 : null,
           };
@@ -1623,7 +1625,7 @@
         chgPctExt: q.NET_CHANGE_PERCENT,
         chgPctText: q.REGULAR_MARKET_CHANGE_PERCENT_text,
         chgPctExtText: q.NET_CHANGE_PERCENT_text,
-        quoteTime: q.quote_time_ct,
+        quoteTime: q.QUOTE_TIME_MILLIS_text,
         feedCls: q.feed_live ? "" : "stale",
         feedLabel: q.feed_label,
         ageLabel: trade || q.outage || q.trade_said,

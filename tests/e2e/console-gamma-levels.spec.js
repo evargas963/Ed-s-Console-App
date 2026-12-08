@@ -76,7 +76,7 @@ test.describe("D — Gamma Levels view", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const spot = page.locator("#levelsBody .lv-spot");
     await expect(spot).toContainText("spot -"); // drawn, before the price's first row
-    sock.quotes([priceRow("SPY", 100, { trade_time_ct: "Fri 10/02 10:00 AM CT" })]);
+    sock.quotes([priceRow("SPY", 100, { TRADE_TIME_MILLIS_text: "Fri 10/02 10:00 AM CT" })]);
     await expect(spot).toHaveText("spot 100.00 · last trade Fri 10/02 10:00 AM CT · 1s");
     await expect(page.locator("#hPx")).toHaveText("100.00");
   });
@@ -297,7 +297,7 @@ test.describe("D — Gamma Levels view", () => {
       expect(SERVED.levels_state).toBe("LIVE");
       await expect(asof).toHaveText(badges(SERVED));
       await expect(asof.nth(1)).toHaveClass("asof live");
-      sock.quotes([priceRow("SPY", 757.075, { trade_time_ct: TRADE })]);
+      sock.quotes([priceRow("SPY", 757.075, { TRADE_TIME_MILLIS_text: TRADE })]);
       await expect(spot).toHaveText(`spot 757.08 · last trade ${TRADE} · 1s`);
       const drawn = await rows.allTextContents();
       expect(drawn.length).toBeGreaterThan(SERVED.zero_dte.length);
@@ -309,7 +309,7 @@ test.describe("D — Gamma Levels view", () => {
       sock.changed("levels");
       sock.quotes([
         priceRow("SPY", 757.075, {
-          trade_time_ct: TRADE,
+          TRADE_TIME_MILLIS_text: TRADE,
           trade_age_text: "10m",
           feed_live: false,
           feed_label: "OFFLINE",

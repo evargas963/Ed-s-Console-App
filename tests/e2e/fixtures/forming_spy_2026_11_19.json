@@ -68,7 +68,7 @@
         }
       ],
       "TRADE_TIME_MILLIS": 1795100669264,
-      "trade_time_ct": "Thu 11/19 09:04 AM CT"
+      "TRADE_TIME_MILLIS_text": "Thu 11/19 09:04 AM CT"
     }
   },
   "forming_early": {
@@ -94,7 +94,7 @@
       }
     ],
     "TRADE_TIME_MILLIS": 1795100669264,
-    "trade_time_ct": "Thu 11/19 09:04 AM CT"
+    "TRADE_TIME_MILLIS_text": "Thu 11/19 09:04 AM CT"
   },
   "forming_late": {
     "tf": "5",
@@ -119,7 +119,7 @@
       }
     ],
     "TRADE_TIME_MILLIS": 1795100698161,
-    "trade_time_ct": "Thu 11/19 09:04 AM CT"
+    "TRADE_TIME_MILLIS_text": "Thu 11/19 09:04 AM CT"
   },
   "bars_after": {
     "bars": [
@@ -190,7 +190,7 @@
         }
       ],
       "TRADE_TIME_MILLIS": 1795100708291,
-      "trade_time_ct": "Thu 11/19 09:05 AM CT"
+      "TRADE_TIME_MILLIS_text": "Thu 11/19 09:05 AM CT"
     }
   },
   "forming_after": {
@@ -216,6 +216,6 @@
       }
     ],
     "TRADE_TIME_MILLIS": 1795100708291,
-    "trade_time_ct": "Thu 11/19 09:05 AM CT"
+    "TRADE_TIME_MILLIS_text": "Thu 11/19 09:05 AM CT"
   }
 }
