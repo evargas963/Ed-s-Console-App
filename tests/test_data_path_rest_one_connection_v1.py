@@ -129,30 +129,54 @@ def test_market_hours_are_not_asked_for_a_date_beyond_the_year_schwab_answers(tm
     schwab = LocalSchwab()
     _daemon, sweep, client, published = _setup(tmp_path, schwab, et_ts("2026-10-01 10:15"))
     try:
-        sweep.fetch_markets(client, ["2026-10-09", "2027-10-08"])
+        sweep.fetch_markets(client, ["2026-10-09", "2027-10-08"], threading.Event())
     finally:
         schwab.close()
     assert [q["date"] for path, q, *_ in schwab.requests if path == MARKETS] == ["2026-10-09"]
     assert [topic for topic, _msg in published] == ["markets.2026-10-09"]
 
 
-def test_a_markets_answer_schwab_throttled_is_published_and_the_date_asked_again(tmp_path):
-    """A date's /markets answered 429 (INDUCED: its body an empty JSON object).
+def test_a_markets_request_schwab_throttled_is_sent_again_and_its_200_published(tmp_path):
+    """A date's /markets answered 429 once (INDUCED: when; its body Schwab's, blank lines).
 
-    It is published as Schwab sent it, and the date is not taken as answered: the next pass
-    asks it again, and its 200 is published.
+    It is sent again at once (asked_again_if_refused, REFUSED_WAITS_SEC), as every other request
+    Schwab answers 429 (AGENTS.md rule 19), and its 200 is that pass's answer: published, and
+    the date taken as answered, so the next pass asks nothing.
     """
     schwab = LocalSchwab()
     schwab.throttle_markets = 1
     _daemon, sweep, client, published = _setup(tmp_path, schwab, et_ts("2026-10-01 10:15"))
     try:
-        sweep.fetch_markets(client, ["2026-10-09"])
-        sweep.fetch_markets(client, ["2026-10-09"])
+        sweep.fetch_markets(client, ["2026-10-09"], threading.Event())
+        first = [(topic, msg["status_code"]) for topic, msg in published]
+        sweep.fetch_markets(client, ["2026-10-09"], threading.Event())
     finally:
         schwab.close()
     assert [q["date"] for path, q, *_ in schwab.requests if path == MARKETS] == ["2026-10-09"] * 2
+    assert first == [("markets.2026-10-09", 200)], "the first pass's answer"
+    assert len(published) == 1, "the next pass asks nothing"
+
+
+def test_a_markets_request_schwab_throttled_past_its_waits_is_asked_on_the_next_pass(tmp_path):
+    """A date's /markets answered 429 every time it is sent in one pass (INDUCED: when).
+
+    Schwab's 429 body is blank lines (MARKETS_REFUSED_BODY), no answer to read: nothing is
+    published, the date is not taken as answered, and the next pass asks it again and publishes
+    its 200. One pass sends it once and again after each of REFUSED_WAITS_SEC.
+    """
+    sends = len(REFUSED_WAITS_SEC) + 1
+    schwab = LocalSchwab()
+    schwab.throttle_markets = sends
+    _daemon, sweep, client, published = _setup(tmp_path, schwab, et_ts("2026-10-01 10:15"))
+    try:
+        sweep.fetch_markets(client, ["2026-10-09"], threading.Event())
+        first = list(published)
+        sweep.fetch_markets(client, ["2026-10-09"], threading.Event())
+    finally:
+        schwab.close()
+    asked = [q["date"] for path, q, *_ in schwab.requests if path == MARKETS]
+    assert (first, asked) == ([], ["2026-10-09"] * (sends + 1))
     assert [(topic, msg["status_code"]) for topic, msg in published] == [
-        ("markets.2026-10-09", 429),
         ("markets.2026-10-09", 200),
     ]
 
@@ -166,7 +190,7 @@ def test_market_hours_are_asked_to_the_last_day_schwab_answered(tmp_path):
     schwab = LocalSchwab()
     _daemon, sweep, client, published = _setup(tmp_path, schwab, et_ts("2026-10-07 22:16"))
     try:
-        sweep.fetch_markets(client, ["2027-10-07", "2027-10-08"])
+        sweep.fetch_markets(client, ["2027-10-07", "2027-10-08"], threading.Event())
     finally:
         schwab.close()
     assert [q["date"] for path, q, *_ in schwab.requests if path == MARKETS] == ["2027-10-07"]
