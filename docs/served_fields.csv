@@ -18,10 +18,10 @@ app.options.order_flow.history.BookHeatmap,until_ct,text:until_ts,The window's e
 app.options.order_flow.history.BookHeatmap,until_ts,schwab:streaming.Book.BOOK_TIME|derived:app.options.order_flow.history.book_heatmap_for_ticker,Schwab's time of the newest book the console holds of the venue; in seconds since the epoch; the window ends there; never at the wall clock
 app.options.order_flow.history.BookHeatmap,venue,asked:venue,The Schwab book the page asked for: NYSE_BOOK or NASDAQ_BOOK; the two are never merged
 app.options.order_flow.history.BookHeatmap,window_said,derived:app.options.order_flow.history.book_heatmap_for_ticker,The grid's caption whole: how many books; the window in Schwab's book times; and that no cell is interpolated
-app.options.order_flow.history.Cell,ask,schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME,The last ask size Schwab sent at the price within the time column; never a sum; None when no ask rested there
-app.options.order_flow.history.Cell,ask_text,text:ask,The ask size as the screen shows it
-app.options.order_flow.history.Cell,bid,schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME,The last bid size Schwab sent at the price within the time column; never a sum; None when no bid rested there
-app.options.order_flow.history.Cell,bid_text,text:bid,The bid size as the screen shows it
+app.options.order_flow.history.Cell,ask_size,schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME,The last ask size Schwab sent at the price within the time column; never a sum; None when no ask rested there
+app.options.order_flow.history.Cell,ask_size_text,text:ask_size,The ask size as the screen shows it
+app.options.order_flow.history.Cell,bid_size,schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME,The last bid size Schwab sent at the price within the time column; never a sum; None when no bid rested there
+app.options.order_flow.history.Cell,bid_size_text,text:bid_size,The bid size as the screen shows it
 app.options.order_flow.history.Cell,price,schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE,The price the cell's sizes rest at: a book level's price as Schwab sent it
 app.options.order_flow.history.Cell,price_text,text:price,The price as the screen shows it
 app.options.order_flow.history.Cell,dominant_side,derived:app.options.order_flow.history.book_heatmap_for_ticker,The side the cell is drawn as: the one with the larger size

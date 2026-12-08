@@ -473,7 +473,10 @@
             if (x == null || y1 == null || y2 == null) return;
             // the served side: BID green, ASK red, EVEN (equal sizes) neutral
             var side = cell.dominant_side;
-            var a = window.EdDraw.strength(side === "ASK" ? cell.ask : cell.bid, h.max_size);
+            var a = window.EdDraw.strength(
+              side === "ASK" ? cell.ask_size : cell.bid_size,
+              h.max_size,
+            );
             if (a == null) return; // an unknown size, or a book with no size: nothing to draw
             c.fillStyle = side === "BID" ? self.up : side === "ASK" ? self.down : self.even;
             c.globalAlpha = a;
@@ -992,9 +995,9 @@
           '<div class="tvc-pin-g"><span>Price</span><b>' +
           esc(orDash(cell ? cell.price_text : null)) +
           "</b><span>Bid size</span><b>" +
-          esc(orDash(cell ? cell.bid_text : null)) +
+          esc(orDash(cell ? cell.bid_size_text : null)) +
           "</b><span>Ask size</span><b>" +
-          esc(orDash(cell ? cell.ask_text : null)) +
+          esc(orDash(cell ? cell.ask_size_text : null)) +
           "</b></div>";
         pinBox.querySelector(".tvc-pin-x").addEventListener("click", function () {
           unpin();

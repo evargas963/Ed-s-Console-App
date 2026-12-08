@@ -95,7 +95,8 @@ def _sizes(sent: dict, side: str) -> dict:
 
 def _shown(d: BookHeatmap, side: Literal["bid", "ask"]) -> dict:
     """Return the sizes the grid shows on one side: (column, price) -> size."""
-    return {(c["t"], c["price"]): c[side] for c in d["cells"] if c[side] is not None}
+    size = f"{side}_size"
+    return {(c["t"], c["price"]): c[size] for c in d["cells"] if c[size] is not None}
 
 
 def test_repeated_unchanged_levels_do_not_inflate_the_cell():
@@ -132,7 +133,9 @@ def test_books_whose_every_size_is_zero_are_drawn_over_every_price_they_list():
     ]
     d = book_heatmap_for_ticker(SYM, NYSE, minutes=60, books=_books(zeroed))
     prices = {lv[p] for _t, _s, sent in zeroed for s, p in price_of.items() for lv in sent[s]}
-    assert d["available"] is True and {c["bid"] for c in d["cells"] if c["bid"] is not None} == {0}
+    assert d["available"] is True and {
+        c["bid_size"] for c in d["cells"] if c["bid_size"] is not None
+    } == {0}
     assert (d["display_lo"], d["display_hi"]) == (min(prices), max(prices))
 
 
@@ -216,11 +219,13 @@ def test_a_changed_level_in_the_same_bucket_reads_as_its_latest_observed_size():
     # "we use what schwab gives us and we display it")
     assert (
         (2, 760.24) in cells
-        and cells[(2, 760.24)]["bid"] == 400
-        and cells[(2, 760.24)]["ask"] is None
+        and cells[(2, 760.24)]["bid_size"] == 400
+        and cells[(2, 760.24)]["ask_size"] is None
     )
     assert (
-        (2, 760.8) in cells and cells[(2, 760.8)]["ask"] == 120 and cells[(2, 760.8)]["bid"] is None
+        (2, 760.8) in cells
+        and cells[(2, 760.8)]["ask_size"] == 120
+        and cells[(2, 760.8)]["bid_size"] is None
     )
 
 

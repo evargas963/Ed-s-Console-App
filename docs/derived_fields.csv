@@ -22,6 +22,7 @@ apply_failures,How many bus records the console failed to apply since the progra
 archive_block,The rows an archive block moved; a JSON list per row; compressed and lossless,ours:stream_spine.archive_block
 archived_table,The table an archive block's rows were moved from,ours:stream_spine.CaptureWriter._archive_part
 as_of_time_ct,The level's own time as the screen shows it; in Central Time: a session level's is Schwab's time of the newest bar its snapshot read; a terrain level's the levels' time; None when unknown,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime|derived:server._publish_levels
+ask_size,"A book heatmap cell's ask size: the TOTAL_VOLUME of the last ask level Schwab sent at the cell's price within its time column, as sent; never a sum; None when no ask rested there",schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME|derived:app.options.order_flow.history.book_heatmap_for_ticker
 ask_size_text,The ask size as the screen shows it,text:ask_size
 ask_total,The sum of the sizes of the book's best ask levels to this view's depth; None with no ask level,derived:calc.order_flow._views
 ask_total_text,The ask total as the screen shows it,text:ask_total
@@ -47,6 +48,7 @@ bars,"The chart's bars, oldest first: Schwab's own bar where Schwab sends that t
 bars_without_volume,How many of those bars sent no volume and are in neither the profile nor the VWAP,derived:calc.liquidity_value_engine.compute_volume_profile_levels
 basis,How the profile is estimated in words: each RTH 1-minute bar's volume spread evenly over its range; not trades observed at a price,ours:push.levels._profile
 beside_zero_dte,The levels the Levels view lists under the 0DTE rows: every level not among them,derived:push.levels.levels_payload
+bid_size,"A book heatmap cell's bid size: the TOTAL_VOLUME of the last bid level Schwab sent at the cell's price within its time column, as sent; never a sum; None when no bid rested there",schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME|derived:app.options.order_flow.history.book_heatmap_for_ticker
 bid_size_text,The bid size as the screen shows it,text:bid_size
 bid_total,The sum of the sizes of the book's best bid levels to this view's depth; None with no bid level,derived:calc.order_flow._views
 bid_total_text,The bid total as the screen shows it,text:bid_total
