@@ -215,7 +215,7 @@ def most_recent_trading_day_et(*, on_or_before: date) -> date:
     day = on_or_before
     for _ in range(14):  # the longest market closure gap is far under two weeks
         s = session(day.isoformat())
-        if s is not None and s.is_open:
+        if s is not None and s.isOpen:
             return day
         day -= timedelta(days=1)
     raise AssertionError(

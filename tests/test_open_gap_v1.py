@@ -89,17 +89,18 @@ def _session(day: str) -> Session:
 
 def test_the_record_splits_the_opens_by_the_gaps_direction():
     record = _record(TSLA["regular"], TSLA["extended"])
-    up, down = record.up, record.down
+    up, down = record.up_gaps, record.down_gaps
     assert up is not None and down is not None
     assert (len(record.opens), sum(o.called for o in record.opens)) == (139, 85)
-    assert (record.opens[0].day, record.opens[-1].day) == (date(2026, 4, 29), date(2026, 11, 13))
-    assert (up.opens, up.matched) == (74, 43)
-    assert (down.opens, down.matched) == (65, 42)
+    first, last = record.opens[0].open_date, record.opens[-1].open_date
+    assert (first, last) == (date(2026, 4, 29), date(2026, 11, 13))
+    assert (up.opens_counted, up.opens_followed) == (74, 43)
+    assert (down.opens_counted, down.opens_followed) == (65, 42)
     p, n, z = 43 / 74, 74, 1.959963984540054  # the two-sided 95% normal quantile
     centre = (p + z * z / (2 * n)) / (1 + z * z / n)
     half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
-    assert (up.low, up.high) == (centre - half, centre + half)
-    assert wilson_interval(42, 65) == (down.low, down.high)
+    assert (up.wilson_low, up.wilson_high) == (centre - half, centre + half)
+    assert wilson_interval(42, 65) == (down.wilson_low, down.wilson_high)
 
 
 def test_a_direction_with_no_open_counted_is_none_never_a_rate_of_nothing():
@@ -112,9 +113,10 @@ def test_a_direction_with_no_open_counted_is_none_never_a_rate_of_nothing():
     cut = {k: [c for c in TSLA[k] if lo <= c.ts < hi] for k in ("regular", "extended")}
     record = open_gap_record(cut["regular"], cut["extended"])
     assert record is not None
-    assert [o.day for o in record.opens] == [date(2026, 11, 4), date(2026, 11, 5)]
-    down = record.down
-    assert record.up is None and down is not None and (down.opens, down.matched) == (2, 2)
+    assert [o.open_date for o in record.opens] == [date(2026, 11, 4), date(2026, 11, 5)]
+    down = record.down_gaps
+    assert record.up_gaps is None and down is not None
+    assert (down.opens_counted, down.opens_followed) == (2, 2)
 
 
 def test_no_counted_open_is_no_record():
@@ -152,19 +154,21 @@ def test_today_s_open_is_the_record_s_own_once_its_bar_has_closed_else_why_there
     candles = TSLA["extended"]
     today, prior = _session("2026-10-07"), _session("2026-10-06")
     (recorded,) = [
-        o for o in _record(TSLA["regular"], TSLA["extended"]).opens if o.day == date(2026, 10, 7)
+        o
+        for o in _record(TSLA["regular"], TSLA["extended"]).opens
+        if o.open_date == date(2026, 10, 7)
     ]
     assert today_open(candles, today, prior, et_ts("2026-10-07 09:40")) == recorded
     at = et_ts("2026-10-07 09:33")
     assert today_open(candles, today, prior, at) == OPEN_BAR_NOT_CLOSED, "bar not closed"
     # INDUCED: the open's bar closed where it opened, so its first five minutes did not move and
     # the open has no direction to count
-    opened = today.regular[0][0].timestamp()
+    opened = today.regular_hours[0][0].timestamp()
     flat = [replace(c, close=c.open) if c.ts == opened else c for c in candles]
     assert flat != candles
     assert today_open(flat, today, prior, et_ts("2026-10-07 09:40")) == FLAT_OPEN
     # INDUCED: the day's bars before the open taken out: no pre-market, so no gap is known
-    day = today.regular[0][0].date()
+    day = today.regular_hours[0][0].date()
     pre = [c for c in candles if c.ts < opened and time_et.et_date(c.ts) == day]
     assert pre
     rest = [c for c in candles if c not in pre]
@@ -207,7 +211,7 @@ def test_a_candle_schwab_sent_without_a_price_is_not_read_as_one():
     finally:
         _forget_tsla()
     assert record is not None
-    (nov5_open,) = [o for o in record.opens if o.day == date(2026, 11, 5)]
+    (nov5_open,) = [o for o in record.opens if o.open_date == date(2026, 11, 5)]
     assert nov5_open.gap == pre[-2]["close"] / nov4["close"] - 1
 
 
@@ -414,7 +418,7 @@ def test_today_s_card_with_an_open_bar_that_did_not_move_says_so_never_that_it_w
     The bar has closed, so the card says it did not move (no direction to count), never that it
     still waits for the bar to close.
     """
-    opened = _session("2026-10-07").regular[0][0].timestamp()
+    opened = _session("2026-10-07").regular_hours[0][0].timestamp()
     flat = [replace(c, close=c.open) if c.ts == opened else c for c in TSLA["extended"]]
     try:
         bar_store.put_series("TSLA", "5m", flat)

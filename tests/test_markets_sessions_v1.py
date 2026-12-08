@@ -157,8 +157,8 @@ def test_the_sweep_holds_each_200_answer_never_a_400_and_the_console_writes_none
         ("markets.2026-10-07", 200),
     ]
     assert before is None
-    assert recorded is not None and recorded.is_open
-    assert recorded.regular == ((_et("2026-10-07 09:30"), _et("2026-10-07 16:00")),)
+    assert recorded is not None and recorded.isOpen
+    assert recorded.regular_hours == ((_et("2026-10-07 09:30"), _et("2026-10-07 16:00")),)
     assert again is None, "the console writes no session again"
 
 
@@ -167,17 +167,19 @@ def test_the_sweep_holds_each_200_answer_never_a_400_and_the_console_writes_none
 
 def test_the_sessions_are_the_windows_schwab_sent_on_a_normal_day_a_holiday_and_an_early_close():
     normal, holiday, early = (_session(d) for d in ("2026-10-07", "2026-11-26", "2026-11-27"))
-    assert (normal.pre, normal.post) == (
+    assert (normal.pre_hours, normal.post_hours) == (
         ((_et("2026-10-07 07:00"), _et("2026-10-07 09:30")),),
         ((_et("2026-10-07 16:00"), _et("2026-10-07 20:00")),),
     )
     assert normal.option_windows("EQO") == ((_et("2026-10-07 09:30"), _et("2026-10-07 16:00")),)
     assert normal.option_windows("IND") == ((_et("2026-10-07 09:30"), _et("2026-10-07 16:15")),)
     assert (
-        holiday.is_open is False and holiday.regular == () and holiday.option_windows("EQO") == ()
+        holiday.isOpen is False
+        and holiday.regular_hours == ()
+        and holiday.option_windows("EQO") == ()
     )
-    assert early.regular == ((_et("2026-11-27 09:30"), _et("2026-11-27 13:00")),)
-    assert early.post == ((_et("2026-11-27 13:00"), _et("2026-11-27 17:00")),)
+    assert early.regular_hours == ((_et("2026-11-27 09:30"), _et("2026-11-27 13:00")),)
+    assert early.post_hours == ((_et("2026-11-27 13:00"), _et("2026-11-27 17:00")),)
     assert early.option_windows("IND") == ((_et("2026-11-27 09:30"), _et("2026-11-27 13:15")),)
 
 

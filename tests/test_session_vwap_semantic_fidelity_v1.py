@@ -25,7 +25,7 @@ def _rth_bar(
 ) -> Candle:
     held = session(day.isoformat())
     assert held is not None, day
-    dt = held.regular[0][0] + timedelta(minutes=minutes_after_open)
+    dt = held.regular_hours[0][0] + timedelta(minutes=minutes_after_open)
     return Candle(
         ts=dt.timestamp(),
         open=close - 0.05,

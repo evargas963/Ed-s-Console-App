@@ -1368,7 +1368,7 @@ def test_the_look_back_since_the_open_starts_at_schwabs_open_and_before_it_says_
         )
     finally:
         _forget(tk)
-    opened = sessions()["2026-10-08"].regular[0][0]
+    opened = sessions()["2026-10-08"].regular_hours[0][0]
     assert opened == datetime(2026, 10, 8, 9, 30, tzinfo=ET)
     assert (after["lookback"]["start_text"], after["lookback"]["reason"]) == (
         f"since {ct_label(opened.timestamp())}",
@@ -1393,7 +1393,7 @@ def test_a_day_with_no_regular_session_says_so_never_that_it_has_not_opened():
         datetime(2026, 10, 10, 12, 0, tzinfo=ET),
         datetime(2026, 10, 8, 9, 0, tzinfo=ET),
     )
-    assert not sessions()["2026-10-10"].regular, "as Schwab sent it: no regular session"
+    assert not sessions()["2026-10-10"].regular_hours, "as Schwab sent it: no regular session"
     try:
         publish_capture("NFLX", NFLX.chain, at.timestamp(), NFLX.spot, at.date().isoformat(), at)
         said = {

@@ -87,14 +87,16 @@ def todays_candles(tk: str, now: datetime) -> list[Candle]:
     """
     s = session(et_date(now).isoformat())
     row = lmp.get_quote(tk)
-    if s is None or not s.regular or now < s.regular[0][0]:
+    if s is None or not s.regular_hours or now < s.regular_hours[0][0]:
         return []
-    if not _traded_since(row, s.regular[0][0].timestamp()):  # the day values are an earlier day's
+    if not _traded_since(
+        row, s.regular_hours[0][0].timestamp()
+    ):  # the day values are an earlier day's
         return []
     o, h, lo, c = row.OPEN_PRICE, row.HIGH_PRICE, row.LOW_PRICE, row.REGULAR_MARKET_LAST_PRICE
     if o is None or h is None or lo is None or c is None or o == 0:
         return []
-    return [Candle(s.regular[0][0].timestamp(), o, h, lo, c, row.TOTAL_VOLUME)]
+    return [Candle(s.regular_hours[0][0].timestamp(), o, h, lo, c, row.TOTAL_VOLUME)]
 
 
 def daily_candles(tk: str, now: datetime) -> list[Candle]:
@@ -106,7 +108,7 @@ def daily_candles(tk: str, now: datetime) -> list[Candle]:
     """
     today = et_date(now)
     s = session(today.isoformat())
-    ended = s is not None and bool(s.regular) and now >= s.regular[-1][1]
+    ended = s is not None and bool(s.regular_hours) and now >= s.regular_hours[-1][1]
     sent = bar_store.series(tk, "1d")
     daily = [
         c

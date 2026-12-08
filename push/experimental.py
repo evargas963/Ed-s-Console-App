@@ -112,27 +112,28 @@ def _moved_text(fraction: float | None) -> str | None:
 
 def _followed_served(direction: str, f: Followed) -> GapFollowed:
     """How one gap direction was followed, as the tab shows it."""
-    share = f.matched / f.opens
+    share = f.opens_followed / f.opens_counted
+    followed, counted = count_text(f.opens_followed), count_text(f.opens_counted)
+    low, high = share_text(f.wilson_low), share_text(f.wilson_high)
     return {
         "title": f"When the gap was {direction}, the first 5 minutes went {direction}",
         "share_text": share_text(share),
-        "count_text": f"{count_text(f.matched)} of {count_text(f.opens)} opens",
-        "range_text": f"95% range {share_text(f.low)}-{share_text(f.high)}",
+        "count_text": f"{followed} of {counted} opens",
+        "range_text": f"95% range {low}-{high}",
         "reference_said": (
-            f"{direction.capitalize()} gaps, for reference: {direction} {count_text(f.matched)} "
-            f"of {count_text(f.opens)} ({share_text(share)}, range {share_text(f.low)}-"
-            f"{share_text(f.high)})"
+            f"{direction.capitalize()} gaps, for reference: {direction} {followed} "
+            f"of {counted} ({share_text(share)}, range {low}-{high})"
         ),
         # the bar's band and where its share is marked, in percent of its width
-        "band_left": f.low * 100,
-        "band_width": (f.high - f.low) * 100,
+        "band_left": f.wilson_low * 100,
+        "band_width": (f.wilson_high - f.wilson_low) * 100,
         "share_pct": share * 100,
     }
 
 
 def _open_served(o: Open) -> OpenRow:
     return {
-        "day_text": day_text(o.day),
+        "day_text": day_text(o.open_date),
         "gap_text": _moved_text(o.gap),
         "gap_up": o.gap > 0,
         "five_text": _moved_text(o.first_five),
@@ -145,7 +146,7 @@ def _open_served(o: Open) -> OpenRow:
 def _prior_session(day: str) -> Session | None:
     """Return the newest regular session before `day` (YYYY-MM-DD) Schwab's /markets answered."""
     held = sessions()
-    before = [held[d] for d in sorted(held) if d < day and held[d].regular]
+    before = [held[d] for d in sorted(held) if d < day and held[d].regular_hours]
     return before[-1] if before else None
 
 
@@ -169,10 +170,10 @@ def _today_served(tk: str, now: float) -> TodayCard:
     """
     day = et_date(now).isoformat()
     held = sessions()
-    if day not in held or not held[day].regular:
+    if day not in held or not held[day].regular_hours:
         return _today_card("Today", None, "no regular session today in Schwab's market hours", [])
     today = held[day]
-    if now < today.regular[0][0].timestamp():
+    if now < today.regular_hours[0][0].timestamp():
         label = "Today's gap · before the open"
         row = price_row(tk, now)
         # before the open the day's change still holds the last session's; the gap is the last
@@ -195,7 +196,7 @@ def _today_served(tk: str, now: float) -> TodayCard:
     if isinstance(o, str):  # why there is no open to count yet
         return _today_card(label, None, o, [])
     went = "up" if o.first_five > 0 else "down"
-    bar_start = today.regular[0][0].timestamp()
+    bar_start = today.regular_hours[0][0].timestamp()
     return _today_card(
         label,
         o.gap,
@@ -242,7 +243,7 @@ def experimental(tk: str, now: float) -> ExperimentalTab:
 
 def _record_served(record: OpenGapRecord, *, down_first: bool) -> GapRecord:
     """Return the record as the tab shows it: today's direction first (up before any today)."""
-    sides = [("down", record.down), ("up", record.up)]
+    sides = [("down", record.down_gaps), ("up", record.up_gaps)]
     if not down_first:
         sides.reverse()
     blocks = [_followed_served(d, f) for d, f in sides if f is not None]
@@ -256,8 +257,8 @@ def _record_served(record: OpenGapRecord, *, down_first: bool) -> GapRecord:
             f"{count_text(sum(o.called for o in last))} of {count_text(len(last))}"
         ),
         "footer": (
-            f"Schwab's 5-minute bars, {day_text(record.opens[0].day)} – "
-            f"{day_text(record.opens[-1].day)} ({count_text(len(record.opens))} opens). Says how "
-            "often the gap called the open, not where today's will go."
+            f"Schwab's 5-minute bars, {day_text(record.opens[0].open_date)} – "
+            f"{day_text(record.opens[-1].open_date)} ({count_text(len(record.opens))} opens). "
+            "Says how often the gap called the open, not where today's will go."
         ),
     }
