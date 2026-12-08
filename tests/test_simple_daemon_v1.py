@@ -175,7 +175,7 @@ def test_one_live_rule_every_reader_agrees_fails_closed_at_one_limit_and_ages_at
         diag(a)["feed_health"]["book_feed"]["text"],
         lmp.feed_live_for(b, "OPTIONS_BOOK", now),
     )
-    lmp.record_feed_heartbeat({**status, "schwab_socket_open": False, "ts": now})
+    lmp.record_feed_heartbeat({**status, "schwab_socket_open": False, "status_ts": now})
     schwab_down = readers()
     assert down == (False, False, "OFFLINE", "NOT STREAMED")
     assert late == (False, False, "OFFLINE", "SUBSCRIBED")
