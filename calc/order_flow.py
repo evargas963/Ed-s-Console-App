@@ -536,8 +536,8 @@ READOUT_DETAIL = {
     "spans": "Top 5 covers different price ranges on the two venues — the percentages are over"
     " different prices, so compare directions, not magnitudes. The top of book is the only"
     " like-for-like comparison across venues.",
-    "books": "NYSE_BOOK is each exchange's best quote grouped by price, not order depth."
-    " NASDAQ_BOOK carries Nasdaq's own quote and market makers' quotes.",
+    "books": "The NYSE book is each exchange's best quote grouped by price, not order depth."
+    " The Nasdaq book carries Nasdaq's own quote and its market makers' quotes.",
 }
 _CROSSED_SENTENCE = "Book crossed — the best bid is above the best offer."
 _TOUCH_FLAG = {"CROSSED": "BOOK CROSSED", "LOCKED": "BOOK LOCKED"}
