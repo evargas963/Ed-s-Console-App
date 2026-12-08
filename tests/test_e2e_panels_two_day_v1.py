@@ -199,7 +199,7 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
             daemon_status(
                 at,
                 schwab_socket_open=True,
-                held={"LEVELONE_EQUITIES": [tk], **{venue: [tk] for venue in real.venues}},
+                held_symbols={"LEVELONE_EQUITIES": [tk], **{venue: [tk] for venue in real.venues}},
                 chain_round_sec=ROUND_SEC,
             )
         )

@@ -28,7 +28,7 @@ def test_a_missing_heartbeat_keeps_the_last_subscription():
     held = {"LEVELONE_OPTIONS": [_SYM], "OPTIONS_BOOK": [_SYM]}
     listed = list_contract(_SYM)  # a stock option: its market is its chain's
     try:
-        lmp.record_feed_heartbeat(daemon_status(now, schwab_socket_open=True, held=held))
+        lmp.record_feed_heartbeat(daemon_status(now, schwab_socket_open=True, held_symbols=held))
         live = ofs.get_option_contract_streaming_diagnostics(_SYM, now)
         mark_feed_down()
         down = ofs.get_option_contract_streaming_diagnostics(_SYM, now)

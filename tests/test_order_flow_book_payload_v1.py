@@ -74,7 +74,7 @@ def build_book_closed_payload(
             daemon_status(
                 when,
                 schwab_socket_open=True,
-                held={"LEVELONE_EQUITIES": ["SPY"], "NYSE_BOOK": ["SPY"]},
+                held_symbols={"LEVELONE_EQUITIES": ["SPY"], "NYSE_BOOK": ["SPY"]},
             )
         )
         for m in sorted(
@@ -118,7 +118,7 @@ def _row_after(ticker: str, messages: list, at: float) -> dict:
     """
     try:
         lmp.record_feed_heartbeat(
-            daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [ticker]})
+            daemon_status(at, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [ticker]})
         )
         for m in sorted(messages, key=lambda m: m["ts_recv"]):
             quote_on_the_bus(m["content"], m["ts_recv"])

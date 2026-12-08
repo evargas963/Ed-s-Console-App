@@ -124,7 +124,7 @@ def test_a_contract_the_daemon_stops_streaming_keeps_its_last_bid():
             daemon_status(
                 time_et.now(),
                 schwab_socket_open=True,
-                held={"LEVELONE_OPTIONS": [sym], "OPTIONS_BOOK": []},
+                held_symbols={"LEVELONE_OPTIONS": [sym], "OPTIONS_BOOK": []},
             )
         )
         bus = MessageBus()
@@ -135,7 +135,7 @@ def test_a_contract_the_daemon_stops_streaming_keeps_its_last_bid():
             daemon_status(
                 time_et.now(),
                 schwab_socket_open=True,
-                held={"LEVELONE_OPTIONS": [], "OPTIONS_BOOK": []},
+                held_symbols={"LEVELONE_OPTIONS": [], "OPTIONS_BOOK": []},
             )
         )
         released = ofls.option_top(sym)

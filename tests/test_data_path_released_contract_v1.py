@@ -42,7 +42,7 @@ def test_a_released_contract_keeps_its_last_bid_and_is_not_streamed():
             daemon_status(
                 _AT - 0.5,
                 schwab_socket_open=True,
-                held={"LEVELONE_OPTIONS": [_SYM], "OPTIONS_BOOK": []},
+                held_symbols={"LEVELONE_OPTIONS": [_SYM], "OPTIONS_BOOK": []},
             )
         )
         pushed(
@@ -55,7 +55,7 @@ def test_a_released_contract_keeps_its_last_bid_and_is_not_streamed():
             daemon_status(
                 _AT - 0.5,
                 schwab_socket_open=True,
-                held={"LEVELONE_OPTIONS": [], "OPTIONS_BOOK": []},
+                held_symbols={"LEVELONE_OPTIONS": [], "OPTIONS_BOOK": []},
             )
         )
         body = push_contract.options_microstructure(_SYM, _AT)

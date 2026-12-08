@@ -111,7 +111,7 @@ def _daemon(at: float, held=()) -> None:
         daemon_status(
             at,
             schwab_socket_open=True,
-            held={"LEVELONE_EQUITIES": [TK], "LEVELONE_OPTIONS": list(held)},
+            held_symbols={"LEVELONE_EQUITIES": [TK], "LEVELONE_OPTIONS": list(held)},
         )
     )
 

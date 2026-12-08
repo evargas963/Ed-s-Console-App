@@ -326,7 +326,9 @@ def _pre_open_card(
         for m in taken:
             quote_on_the_bus(m["content"], m["ts_recv"])
         lmp.record_feed_heartbeat(
-            daemon_status(at, schwab_socket_open=socket_open, held={"LEVELONE_EQUITIES": ["TSLA"]})
+            daemon_status(
+                at, schwab_socket_open=socket_open, held_symbols={"LEVELONE_EQUITIES": ["TSLA"]}
+            )
         )
         return taken, push_experimental.experimental("TSLA", at)["today_open"]
     finally:

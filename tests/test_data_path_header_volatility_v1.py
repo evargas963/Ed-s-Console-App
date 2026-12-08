@@ -91,7 +91,7 @@ def _rows_after(messages: list[dict], socket_open: bool = True) -> list[dict]:
             daemon_status(
                 at,
                 schwab_socket_open=socket_open,
-                held={"LEVELONE_EQUITIES": list(MARKET_CONTEXT)},
+                held_symbols={"LEVELONE_EQUITIES": list(MARKET_CONTEXT)},
             )
         )
         for m in messages:

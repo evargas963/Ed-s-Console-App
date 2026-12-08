@@ -74,7 +74,7 @@ def _publish(held, ticked, *, at=_AT, socket_open=True):
         daemon_status(
             at.timestamp(),
             schwab_socket_open=socket_open,
-            held={"LEVELONE_EQUITIES": [TK], "LEVELONE_OPTIONS": list(held)},
+            held_symbols={"LEVELONE_EQUITIES": [TK], "LEVELONE_OPTIONS": list(held)},
         )
     )
     lmp.record_from_level_one_equity(
@@ -219,7 +219,7 @@ def test_a_cell_whose_side_two_contracts_share_names_both_and_is_live_only_with_
         daemon_status(
             _AT.timestamp(),
             schwab_socket_open=True,
-            held={"LEVELONE_EQUITIES": [tk], "LEVELONE_OPTIONS": [spxw]},
+            held_symbols={"LEVELONE_EQUITIES": [tk], "LEVELONE_OPTIONS": [spxw]},
         )
     )
     pushed(

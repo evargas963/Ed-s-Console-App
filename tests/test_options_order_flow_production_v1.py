@@ -89,7 +89,7 @@ def build_flow_e2e_fixture_response() -> push_contract.ContractPanel:
             daemon_status(
                 at,
                 schwab_socket_open=True,
-                held={"LEVELONE_OPTIONS": [FLOW_CONTRACT], "OPTIONS_BOOK": [FLOW_CONTRACT]},
+                held_symbols={"LEVELONE_OPTIONS": [FLOW_CONTRACT], "OPTIONS_BOOK": [FLOW_CONTRACT]},
             )
         )
         for e in events:
@@ -143,7 +143,9 @@ def build_side_e2e_fixture_response() -> dict:
                 # the daemon's status as each message arrives
                 lmp.record_feed_heartbeat(
                     daemon_status(
-                        m["ts_recv"], schwab_socket_open=True, held={"LEVELONE_OPTIONS": [sym]}
+                        m["ts_recv"],
+                        schwab_socket_open=True,
+                        held_symbols={"LEVELONE_OPTIONS": [sym]},
                     )
                 )
                 pushed(

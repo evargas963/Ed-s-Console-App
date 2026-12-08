@@ -336,7 +336,7 @@ def test_an_expirys_held_contracts_are_found_by_lookup_not_by_walking_every_held
     asked = Searched(c["symbol"] for c in SPY_FULL.chain if c["expirationDate"][:10] == front)
     now = RTH_INSTANT
     lmp.record_feed_heartbeat(
-        daemon_status(now, schwab_socket_open=True, held={"LEVELONE_OPTIONS": held})
+        daemon_status(now, schwab_socket_open=True, held_symbols={"LEVELONE_OPTIONS": held})
     )
     found = lmp.held_option_symbols(asked, now, lmp.feed_now(now))
     assert asked.searches == 0  # was once for each of the 12,904 held

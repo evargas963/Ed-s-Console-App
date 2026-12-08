@@ -443,7 +443,7 @@ def _live_price(tk, last):
     """
     at = FRIDAY_CLOSE.timestamp()
     lmp.record_feed_heartbeat(
-        daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
+        daemon_status(at, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [tk]})
     )
     lmp.record_from_level_one_equity(tk, {"LAST_PRICE": last}, received_ts=at)
 
@@ -896,7 +896,7 @@ def test_after_the_close_the_levels_are_measured_from_schwabs_last_trade():
     """
     at = FRIDAY_CLOSE.timestamp()
     lmp.record_feed_heartbeat(
-        daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [DESK]})
+        daemon_status(at, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [DESK]})
     )
     lmp.record_from_level_one_equity(
         DESK, {"LAST_PRICE": 769.5, "TRADE_TIME_MILLIS": 1790983830151}, received_ts=at

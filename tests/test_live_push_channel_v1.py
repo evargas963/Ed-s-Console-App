@@ -141,7 +141,7 @@ def _daemon_heartbeat(socket_open=True, held=("SPY",), clock=time_et.now):
     (daemon_status).
     """
     return lambda _now: daemon_status(
-        clock(), schwab_socket_open=socket_open, held={"LEVELONE_EQUITIES": list(held)}
+        clock(), schwab_socket_open=socket_open, held_symbols={"LEVELONE_EQUITIES": list(held)}
     )
 
 

@@ -262,7 +262,9 @@ def test_the_tape_panel_and_the_flow_panel_show_the_chain_records_terms():
     state.clear_all_live_state()
     try:
         lmp.record_feed_heartbeat(
-            daemon_status(at, schwab_socket_open=True, held={"LEVELONE_OPTIONS": [CALL, PUT]})
+            daemon_status(
+                at, schwab_socket_open=True, held_symbols={"LEVELONE_OPTIONS": [CALL, PUT]}
+            )
         )
         for sym, rows in sent.items():
             for ts, item in rows:
@@ -496,7 +498,7 @@ def test_the_tape_panel_shows_its_newest_rows_and_a_print_with_no_trade_time_las
             captured,
         )
         lmp.record_feed_heartbeat(
-            daemon_status(at, schwab_socket_open=True, held={OPT: [fast, other]})
+            daemon_status(at, schwab_socket_open=True, held_symbols={OPT: [fast, other]})
         )
         for r in rows:
             sent = {**r["content"], "key": fast}

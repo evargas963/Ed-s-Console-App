@@ -145,7 +145,11 @@ def test_one_live_rule_every_reader_agrees_fails_closed_at_one_limit_and_ages_at
         **daemon_status(
             now,
             schwab_socket_open=True,
-            held={"LEVELONE_EQUITIES": ["MU"], "LEVELONE_OPTIONS": [b, a], "OPTIONS_BOOK": [a]},
+            held_symbols={
+                "LEVELONE_EQUITIES": ["MU"],
+                "LEVELONE_OPTIONS": [b, a],
+                "OPTIONS_BOOK": [a],
+            },
         ),
         "health": {"OPTIONS_BOOK": {"age_sec": 45.0}},
     }

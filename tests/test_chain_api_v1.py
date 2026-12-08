@@ -69,7 +69,9 @@ def _hold(tk, contracts, fetched_ts, price, streamed=()):
     at _AT, the publication's time and the routes' (_get).
     """
     held = {"LEVELONE_EQUITIES": [tk], "LEVELONE_OPTIONS": [s for s, _f, _t in streamed]}
-    lmp.record_feed_heartbeat(daemon_status(_AT.timestamp(), schwab_socket_open=True, held=held))
+    lmp.record_feed_heartbeat(
+        daemon_status(_AT.timestamp(), schwab_socket_open=True, held_symbols=held)
+    )
     lmp.record_from_level_one_equity(
         tk,
         {"LAST_PRICE": price, "TRADE_TIME_MILLIS": int(fetched_ts * 1000)},
@@ -353,7 +355,7 @@ def _stream_after_pricing(contract, fields, socket_open=True):
     first = {"BID_PRICE": contract["bid"], "ASK_PRICE": contract["ask"], "TOTAL_VOLUME": 1}
     _hold("TSLA", _TSLA_CONTRACTS, _AT.timestamp(), 330.0, [(sym, first, _AT.timestamp())])
     held = {"LEVELONE_EQUITIES": ["TSLA"], "LEVELONE_OPTIONS": [sym]}
-    status = daemon_status(_OPEN.timestamp(), schwab_socket_open=socket_open, held=held)
+    status = daemon_status(_OPEN.timestamp(), schwab_socket_open=socket_open, held_symbols=held)
     lmp.record_feed_heartbeat(status)
     pushed(
         f"optquote.{sym}",
@@ -435,7 +437,7 @@ def _shown_not_live(contract, when, socket_open):
     """Return `contract` as the chain panel shows it at `when`, held by the daemon and not live."""
     sym, at = contract["symbol"], when.timestamp()
     held = {"LEVELONE_EQUITIES": ["TSLA"], "LEVELONE_OPTIONS": [sym]}
-    lmp.record_feed_heartbeat(daemon_status(at, schwab_socket_open=socket_open, held=held))
+    lmp.record_feed_heartbeat(daemon_status(at, schwab_socket_open=socket_open, held_symbols=held))
     assert lmp.live_state(sym, "LEVELONE_OPTIONS", at)[0] != lmp.LIVE
     expiry = str(contract["expirationDate"])[:10]
     return _served(push_chain.chain("TSLA", at, {"expiry": expiry}))[sym]

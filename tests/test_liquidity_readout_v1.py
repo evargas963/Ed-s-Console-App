@@ -105,7 +105,7 @@ def build_readout_payload(
     ]
     ofls.clear_all_live_state()
     try:
-        lmp.record_feed_heartbeat(daemon_status(now, schwab_socket_open=True, held=_HELD))
+        lmp.record_feed_heartbeat(daemon_status(now, schwab_socket_open=True, held_symbols=_HELD))
         for m in sorted(quotes, key=lambda m: m["ts_recv"]):
             quote_on_the_bus(m["content"], m["ts_recv"])
         for ts, svc, content in _ROWS if rows is None else rows:
@@ -114,7 +114,9 @@ def build_readout_payload(
                 book_msg(key="SPY", service=svc, content=content, src="schwab_book", ts_recv=ts),
             )
         if held_after is not None:
-            lmp.record_feed_heartbeat(daemon_status(now, schwab_socket_open=True, held=held_after))
+            lmp.record_feed_heartbeat(
+                daemon_status(now, schwab_socket_open=True, held_symbols=held_after)
+            )
         if feed_down:
             mark_feed_down()
         return json.loads(json.dumps(push_book.order_flow_microstructure("SPY", "NYSE_BOOK", now)))

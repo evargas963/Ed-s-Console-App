@@ -165,7 +165,7 @@ live_market_plane.Beat,chains_waiting,ours:feed.chain_sweep.ChainSweep.waits,Why
 live_market_plane.Beat,clock_ct,text:status_ts,The status's time to the second as the header's clock shows it; in Central Time
 live_market_plane.Beat,day_ct,text:status_ts,The status's Central Time day as the header shows it
 live_market_plane.Beat,health,ours:stream_spine.HealthRegistry.report,How long ago each Schwab service last carried data; by Schwab service
-live_market_plane.Beat,held,ours:feed.connection.Connection.answered,The symbols Schwab confirmed it holds; by Schwab service
+live_market_plane.Beat,held_symbols,ours:feed.connection.Connection.answered,The symbols Schwab confirmed it holds; by Schwab service
 live_market_plane.Beat,left_out,ours:app.market_data.schwab.streaming.live_ui.left_out_line,The header's count of what the program left out; None when nothing was
 live_market_plane.Beat,market_session,derived:time_et.session_label,"The stock market's session at the status: Pre-Market, RTH, After-Hours, Closed or Unknown"
 live_market_plane.Beat,market_session_word,text:market_session,"The session as the header words it: PRE-MARKET, REGULAR, POST-MARKET, CLOSED or UNKNOWN"

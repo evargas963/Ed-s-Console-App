@@ -101,7 +101,7 @@ def held(
             daemon_status(
                 AT,
                 schwab_socket_open=True,
-                held={
+                held_symbols={
                     "LEVELONE_EQUITIES": [TK],
                     "LEVELONE_OPTIONS": sorted(QUOTES),
                     "OPTIONS_BOOK": sorted(BOOKS) if books_held else [],

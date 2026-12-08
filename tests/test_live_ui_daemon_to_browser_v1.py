@@ -106,7 +106,7 @@ class _Feed:
 
     def __call__(self, now: float) -> lmp.Beat:
         return daemon_status(
-            now, schwab_socket_open=self.open, held={"LEVELONE_EQUITIES": self.held}
+            now, schwab_socket_open=self.open, held_symbols={"LEVELONE_EQUITIES": self.held}
         )
 
 

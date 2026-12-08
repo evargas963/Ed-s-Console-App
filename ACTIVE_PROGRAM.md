@@ -82,14 +82,14 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   several meanings (#1696, #1697 and the change after them): served named neither way, on the
   judge's count that reads a Schwab-only field against the register, 285 -> 25; then a heatmap
   cell's `strike_volume`, a story's `news_source`, the tape's quote in force (`bid_in_force` and its
-  kin) and the coverage chip's `streamable` and `streaming`, 25 -> 17. Next: the last 17 served
-  names (the key levels' `price`, the matrix's own, a chain leg's chosen `delta` and `gamma`, the
-  heartbeat's `held` and `ts` and the writer's `held`, not stored, read under those names by about
-  90 test lines; /api/health's `status`, the health-check format's own name), the records' fields,
-  and level_crosses after the operator's three decisions. Left: one name per meaning in the
-  database, which that dictionary counts (names with several meanings: `ts`, `ts_utc`, `body`,
-  `spot`); `stream_feed_status.schwab_last_frame_ts`, our clock under Schwab's name. The served half
-  is `docs/served_fields.csv`: each of the 1,141 fields of the 115 typed records the program serves
+  kin) and the coverage chip's `streamable` and `streaming`, 25 -> 17; the writer's `messages_held`,
+  the heartbeat's `status_ts` and `held_symbols`, 17 -> 14. Next: the last 14 served names (the key
+  levels' `price`, the matrix's own, a chain leg's chosen `delta` and `gamma`; /api/health's
+  `status`, the health-check format's own name), the records' fields, and level_crosses after the
+  operator's three decisions. Left: one name per meaning in the database, which that dictionary
+  counts (names with several meanings: `ts`, `ts_utc`, `body`, `spot`);
+  `stream_feed_status.schwab_last_frame_ts`, our clock under Schwab's name. The served half is
+  `docs/served_fields.csv`: each of the 1,141 fields of the 115 typed records the program serves
   (read from the producers of `server.PAGE_PANELS`, the price row, the beat and the news line, all
   sent to the page, and from /api/health and /api/build, which the launcher, the command guards and
   a deploy read and no page script does), held both ways by `tests/test_served_fields_v1.py`.

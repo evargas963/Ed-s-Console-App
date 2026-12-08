@@ -260,6 +260,7 @@ health,How long ago each Schwab service last carried data; by Schwab service,our
 held_bytes,The memory the waiting messages take; in bytes,ours:stream_spine.CaptureWriter.status
 held_open,Whether the tilt has stood since the first value known; so it has held at least held_sec,derived:calc.order_flow.readout_card
 held_sec,The seconds the tilt has held to the view's end second; None with no tilt known,derived:calc.order_flow.readout_card
+held_symbols,The symbols Schwab confirmed it holds; by Schwab service,ours:feed.connection.Connection.answered
 held_text,The held seconds as the card says them; with its at-least mark while held_open,text:held_sec
 history_series,Which series of a ticker's price history Schwab was asked for (feed.chain_sweep's series names),asked:series
 hold_note,What the bounce frequencies are and how many sessions were counted; shown on hover; that they are not counted yet while a start reads back the recorded bars,ours:push.liquidity.hold_note

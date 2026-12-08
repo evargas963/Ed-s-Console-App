@@ -186,7 +186,7 @@ def test_a_book_is_live_by_the_one_rule_on_its_venue_not_by_its_book_time(tmp_pa
 
     held: Staged = {
         "schwab_socket_open": True,
-        "held": {"LEVELONE_EQUITIES": ["SPY"], "NASDAQ_BOOK": ["SPY"], "NYSE_BOOK": []},
+        "held_symbols": {"LEVELONE_EQUITIES": ["SPY"], "NASDAQ_BOOK": ["SPY"], "NYSE_BOOK": []},
     }
     lmp.record_feed_heartbeat(daemon_status(RTH_INSTANT, **held))
     assert (stale("NASDAQ_BOOK"), stale("NYSE_BOOK")) == (False, True)

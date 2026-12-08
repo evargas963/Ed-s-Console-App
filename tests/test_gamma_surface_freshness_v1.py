@@ -61,7 +61,7 @@ def _daemon(price: float, at: float, *tickers) -> None:
             at,
             schwab_socket_open=True,
             watchlist=[_ON],
-            held={"LEVELONE_EQUITIES": list(tickers)},
+            held_symbols={"LEVELONE_EQUITIES": list(tickers)},
         )
     )
     for tk in tickers:

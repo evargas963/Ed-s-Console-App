@@ -154,7 +154,7 @@ def test_strikes_payload_serves_each_strikes_volume_at_the_live_spot():
     at = C.now.timestamp()  # the panel is read at the chain's capture, the feed live then
     srv._publish_levels(C.ticker, read_chain(C.chain), at, chain_spot=(C.spot, 1.0), now=C.now)
     lmp.record_feed_heartbeat(
-        daemon_status(at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [C.ticker]})
+        daemon_status(at, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [C.ticker]})
     )
     lmp.record_from_level_one_equity(
         C.ticker, {"LAST_PRICE": C.spot, "TRADE_TIME_MILLIS": 1000}, received_ts=at

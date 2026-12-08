@@ -306,7 +306,7 @@ class DaemonStatus(TypedDict):
     chain_round_sec: float | None
     chains_began: float | None
     chains_waiting: str | None
-    held: dict[str, list[str]]
+    held_symbols: dict[str, list[str]]
     health: dict[str, ServiceAge]
     writer: WriterStatus | None
     sign_in: SignInLine | None
@@ -352,7 +352,8 @@ def record_feed_heartbeat(msg: Beat) -> None:
     live.
     """
     held = {
-        svc: frozenset(ticker_storage_key(s) for s in syms) for svc, syms in msg["held"].items()
+        svc: frozenset(ticker_storage_key(s) for s in syms)
+        for svc, syms in msg["held_symbols"].items()
     }
     beat = _Beat(float(msg["status_ts"]), msg, held)
     with _lock:

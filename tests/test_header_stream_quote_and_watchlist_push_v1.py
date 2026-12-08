@@ -24,7 +24,9 @@ def test_a_symbol_the_daemon_does_not_hold_keeps_the_last_price_and_is_not_live(
     """
     for now in (1790780400.0, 1790820000.0):  # 11:00 ET, 22:00 ET
         lmp.record_feed_heartbeat(
-            daemon_status(now, schwab_socket_open=True, held={"LEVELONE_EQUITIES": ["ZZHELD"]})
+            daemon_status(
+                now, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": ["ZZHELD"]}
+            )
         )
         lmp.record_from_level_one_equity(
             "ZZNOTHELD", {"LAST_PRICE": 9.0, "BID_PRICE": 8.9}, received_ts=now
@@ -47,7 +49,7 @@ def test_the_console_spot_is_the_daemons_price_row_and_the_console_keeps_no_copy
     tk, native, now = fx["ticker"], fx["quote"]["content"], fx["quote"]["ts_recv"]
     lmp._by_ticker.pop(tk, None)
     lmp.record_feed_heartbeat(
-        daemon_status(now, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
+        daemon_status(now, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [tk]})
     )
     try:
         # the console receives Schwab's message (its order-flow tape) and keeps no price of its own

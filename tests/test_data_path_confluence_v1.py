@@ -110,7 +110,7 @@ def _chain_spot(tk: str, quote: dict) -> tuple:
         daemon_status(
             at,
             schwab_socket_open=True,
-            held={"LEVELONE_EQUITIES": [tk]},
+            held_symbols={"LEVELONE_EQUITIES": [tk]},
             chain_round_sec=ROUND_SEC,  # a running daemon reports its round of the watchlist
         )
     )
@@ -1739,7 +1739,7 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
             daemon_status(
                 after.timestamp(),
                 schwab_socket_open=True,
-                held={"LEVELONE_EQUITIES": [tk], "LEVELONE_OPTIONS": symbols},
+                held_symbols={"LEVELONE_EQUITIES": [tk], "LEVELONE_OPTIONS": symbols},
             )
         )
         for m in messages:
@@ -1934,7 +1934,9 @@ def test_an_after_hours_print_keeps_the_close_book():
         assert close_texts[0] is not None and close_texts[1:] == (None, None)
         lmp.record_from_level_one_equity(tk, print_["content"], received_ts=print_["ts_recv"])
         lmp.record_feed_heartbeat(
-            daemon_status(at.timestamp(), schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
+            daemon_status(
+                at.timestamp(), schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [tk]}
+            )
         )
         second_snap = server._publish_levels(tk, now=at)
         second = _matrix_answer(push_confluence.confluence_payload(tk, expiry, at))
@@ -1985,7 +1987,9 @@ def test_the_matrix_shows_the_live_price():
     live = _QUOTE["content"]["LAST_PRICE"]
     lmp.record_from_level_one_equity(tk, _QUOTE["content"], received_ts=_QUOTE["ts_recv"])
     lmp.record_feed_heartbeat(
-        daemon_status(at.timestamp(), schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
+        daemon_status(
+            at.timestamp(), schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [tk]}
+        )
     )
     try:
         publish_capture(tk, CRWD.chain, at.timestamp(), CRWD.spot, at.date().isoformat(), at)
@@ -2035,7 +2039,9 @@ def test_the_rows_hold_while_the_price_moves_among_them_and_follow_it_out():
 
     live = _QUOTE["content"]["LAST_PRICE"]
     lmp.record_feed_heartbeat(
-        daemon_status(at.timestamp(), schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]})
+        daemon_status(
+            at.timestamp(), schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [tk]}
+        )
     )
     try:
         publish_capture(tk, CRWD.chain, at.timestamp(), CRWD.spot, at.date().isoformat(), at)
@@ -2090,7 +2096,7 @@ def test_the_headline_says_the_live_prices_side_of_the_flip_as_the_terrain_panel
                 daemon_status(
                     ts,
                     schwab_socket_open=True,
-                    held={"LEVELONE_EQUITIES": [tk]},
+                    held_symbols={"LEVELONE_EQUITIES": [tk]},
                     chain_round_sec=ROUND_SEC,
                 )
             )

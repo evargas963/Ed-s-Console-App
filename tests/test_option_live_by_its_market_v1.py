@@ -37,7 +37,7 @@ def _state(symbol: str, hh: int, mm: int) -> tuple[str, str | None]:
     """Return the contract's state by the one live rule at hh:mm ET on 2026-11-27, it streamed."""
     now = datetime(2026, 11, 27, hh, mm, tzinfo=ET).timestamp()
     lmp.record_feed_heartbeat(
-        daemon_status(now, schwab_socket_open=True, held={"LEVELONE_OPTIONS": [symbol]})
+        daemon_status(now, schwab_socket_open=True, held_symbols={"LEVELONE_OPTIONS": [symbol]})
     )
     return lmp.live_state(symbol, "LEVELONE_OPTIONS", now)
 
@@ -79,7 +79,9 @@ def test_a_stock_option_is_live_in_its_own_post_market_as_schwab_sent_it():
         for (hh, mm), state in when.items():
             now = datetime(2026, 11, 2, hh, mm, tzinfo=ET).timestamp()
             lmp.record_feed_heartbeat(
-                daemon_status(now, schwab_socket_open=True, held={"LEVELONE_OPTIONS": [symbol]})
+                daemon_status(
+                    now, schwab_socket_open=True, held_symbols={"LEVELONE_OPTIONS": [symbol]}
+                )
             )
             assert lmp.live_state(symbol, "LEVELONE_OPTIONS", now) == state, (hh, mm)
     finally:

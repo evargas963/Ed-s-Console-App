@@ -95,7 +95,7 @@ def _daemon(at: float, held_options=()):
         daemon_status(
             at,
             schwab_socket_open=True,
-            held={"LEVELONE_EQUITIES": [TK], "LEVELONE_OPTIONS": list(held_options)},
+            held_symbols={"LEVELONE_EQUITIES": [TK], "LEVELONE_OPTIONS": list(held_options)},
         )
     )
 
@@ -342,7 +342,9 @@ def test_the_spot_row_is_served(route):
     )
     lmp.record_from_level_one_equity("SPY", print_["content"], received_ts=print_["ts_recv"])
     lmp.record_feed_heartbeat(
-        daemon_status(_SPY_NOW, schwab_socket_open=True, held={"LEVELONE_EQUITIES": ["SPY"]})
+        daemon_status(
+            _SPY_NOW, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": ["SPY"]}
+        )
     )
     try:
         marked = route()
@@ -445,7 +447,9 @@ def _spx_chain(contracts):
     """Return the chain panel of 2026-10-16 after the levels are published from `contracts`."""
     at = datetime.fromtimestamp(_SPX["ts_utc"], ET)
     lmp.record_feed_heartbeat(
-        daemon_status(_SPX["ts_utc"], schwab_socket_open=True, held={"LEVELONE_EQUITIES": ["$SPX"]})
+        daemon_status(
+            _SPX["ts_utc"], schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": ["$SPX"]}
+        )
     )
     lmp.record_from_level_one_equity(
         "$SPX",

@@ -634,7 +634,9 @@ def test_an_option_contracts_top_is_what_schwab_sent_on_a_live_feed():
     listed = list_contract(sym)  # a TSLA option: its market is its chain's
     try:
         lmp.record_feed_heartbeat(
-            daemon_status(RTH_INSTANT, schwab_socket_open=True, held={"LEVELONE_OPTIONS": [sym]})
+            daemon_status(
+                RTH_INSTANT, schwab_socket_open=True, held_symbols={"LEVELONE_OPTIONS": [sym]}
+            )
         )
         payload = options_live_payload(sym, RTH_INSTANT)
         assert (

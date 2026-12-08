@@ -56,7 +56,9 @@ def _price(spot):
     The price row is None with no price.
     """
     lmp.record_feed_heartbeat(
-        daemon_status(_AT.timestamp(), schwab_socket_open=True, held={"LEVELONE_EQUITIES": [TK]})
+        daemon_status(
+            _AT.timestamp(), schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [TK]}
+        )
     )
     lmp._by_ticker.pop(TK, None)
     if spot is not None:

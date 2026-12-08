@@ -396,7 +396,7 @@ def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
             item, at = message["content"], message["ts_recv"]
             lmp.record_feed_heartbeat(
                 daemon_status(
-                    at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [item["key"]]}
+                    at, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [item["key"]]}
                 )
             )
             quote_on_the_bus(item, at)
@@ -701,7 +701,7 @@ def test_a_streamed_legs_six_values_are_the_newest_the_stream_sent() -> None:
     try:
         _publish_nov20()
         lmp.record_feed_heartbeat(
-            daemon_status(at, schwab_socket_open=True, held={"LEVELONE_OPTIONS": [put]})
+            daemon_status(at, schwab_socket_open=True, held_symbols={"LEVELONE_OPTIONS": [put]})
         )
         for message in PUT_MESSAGES:
             newest.update(message["content"])
@@ -804,7 +804,7 @@ def test_a_tickers_book_panel_serves_schwabs_quote_clocks_and_levels_as_sent() -
             daemon_status(
                 at,
                 schwab_socket_open=True,
-                held={"LEVELONE_EQUITIES": ["SPY"]} | {venue: ["SPY"] for venue in books},
+                held_symbols={"LEVELONE_EQUITIES": ["SPY"]} | {venue: ["SPY"] for venue in books},
             )
         )
         for m in quotes:
@@ -902,7 +902,9 @@ def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record()
     at_close = datetime.fromtimestamp(close["ts_utc"], ET)
     try:
         lmp.record_feed_heartbeat(
-            daemon_status(at, schwab_socket_open=True, held={"LEVELONE_OPTIONS": list(listed)})
+            daemon_status(
+                at, schwab_socket_open=True, held_symbols={"LEVELONE_OPTIONS": list(listed)}
+            )
         )
         for symbol in listed:
             for r in capture[symbol]:

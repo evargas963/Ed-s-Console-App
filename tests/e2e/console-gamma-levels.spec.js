@@ -222,7 +222,7 @@ test.describe("D — Gamma Levels view", () => {
     const unknown = SERVED.zero_dte.map((r) =>
       Object.assign({}, r, {
         price: null,
-        carried: null,
+        whole_book_price: null,
         price_text: null,
         whole_book_price_text: null,
         same_day_note: null,

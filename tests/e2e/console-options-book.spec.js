@@ -135,7 +135,9 @@ test.describe("Options Level II: the panel on the page's socket", () => {
         "Volume " +
         lean.volume_reading_text,
     );
-    await expect(page.locator("#opbBody .olg-ends")).toHaveText(panel.lean_zones[0] + panel.lean_zones[4]);
+    await expect(page.locator("#opbBody .olg-ends")).toHaveText(
+      panel.lean_zones[0] + panel.lean_zones[4],
+    );
     await page.locator(BOOK_PANE + " > .panel").screenshot({
       path: testInfo.outputPath("option-book.png"),
     });
@@ -170,7 +172,9 @@ test.describe("Options Level II: the panel on the page's socket", () => {
       ]);
       expect(r.cells[2][1]).not.toBeNull(); // the volume is still Schwab's, on its bar
     }
-    await expect(page.locator("#opbBody .ob-note")).toContainText(BOOK.wider.book_summary.left_out_text);
+    await expect(page.locator("#opbBody .ob-note")).toContainText(
+      BOOK.wider.book_summary.left_out_text,
+    );
     expect(errs).toEqual([]);
   });
 

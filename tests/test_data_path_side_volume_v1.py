@@ -24,7 +24,9 @@ def _published(tk: str, chain: list, spot: float, now, read_at: float, **beat) -
     """
     srv._publish_levels(tk, read_chain(chain), now.timestamp(), chain_spot=(spot, 1.0), now=now)
     lmp.record_feed_heartbeat(
-        daemon_status(read_at, schwab_socket_open=True, held={"LEVELONE_EQUITIES": [tk]}, **beat)
+        daemon_status(
+            read_at, schwab_socket_open=True, held_symbols={"LEVELONE_EQUITIES": [tk]}, **beat
+        )
     )
     lmp.record_from_level_one_equity(
         tk, {"LAST_PRICE": spot, "TRADE_TIME_MILLIS": 1000}, received_ts=1.0

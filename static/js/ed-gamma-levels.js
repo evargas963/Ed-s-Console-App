@@ -84,7 +84,15 @@
     // the 0DTE rows, each with both prices, then the levels served beside them (beside_zero_dte)
     d.zero_dte.forEach(function (r) {
       var when = r.staleness.as_of_time_ct;
-      body += pairRow(r.label, r.whole_book_price_text, when, r.price_text, when, true, r.same_day_note);
+      body += pairRow(
+        r.label,
+        r.whole_book_price_text,
+        when,
+        r.price_text,
+        when,
+        true,
+        r.same_day_note,
+      );
     });
     d.beside_zero_dte.forEach(function (r) {
       var when = r.staleness.as_of_time_ct;
