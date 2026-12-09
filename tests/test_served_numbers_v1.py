@@ -355,7 +355,7 @@ def test_the_strikes_and_their_moves_are_served_as_listed():
             # a quoted contract's bid and ask are its quote's; one Schwab streams shows the
             # stream's, which the capture does not hold: read by their form
             quote = sent[c["symbol"]].get("quote")
-            shown = (c["bid_text"], c["ask_text"])
+            shown = (c["BID_PRICE_text"], c["ASK_PRICE_text"])
             if quote:
                 quoted += 1
                 assert shown == (price(quote["bidPrice"]), price(quote["askPrice"]))
