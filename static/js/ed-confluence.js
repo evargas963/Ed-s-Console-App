@@ -270,9 +270,11 @@
     },
   ];
 
-  // each column's width in pixels, the approved design's (mock-up version 4, decision 63)
+  // each column's width in pixels, one per column of COLUMNS in its order: the approved design's
+  // (mock-up version 4, decision 63), with the three pressure columns that took the Composite's
+  // place (decision 66) and room for a call's and a put's value side by side
   var WIDTHS = [
-    96, 62, 54, 46, 190, 88, 58, 82, 62, 66, 82, 74, 70, 50, 58, 72, 54, 50, 54, 64, 72,
+    64, 56, 96, 62, 54, 46, 190, 88, 58, 82, 62, 66, 82, 74, 70, 96, 88, 72, 54, 50, 54, 64, 72,
   ];
 
   function state() {

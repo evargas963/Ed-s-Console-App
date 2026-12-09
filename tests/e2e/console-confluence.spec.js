@@ -79,6 +79,21 @@ test("the groups and columns read left to right by importance, the pressure firs
   for (let k = 0; k < HEADS.length; k++) {
     await expect(heads.nth(k)).toContainText(HEADS[k]);
   }
+  // each column has its own width, and what a cell says stays inside it: a key-level tag never
+  // lies over the next column
+  await expect(page.locator("#cmFrame colgroup col")).toHaveCount(HEADS.length);
+  const spills = await page
+    .locator("#cmRows td")
+    .evaluateAll((cells) =>
+      cells
+        .filter((td) =>
+          [...td.children].some(
+            (c) => c.getBoundingClientRect().right > td.getBoundingClientRect().right + 0.5,
+          ),
+        )
+        .map((td) => td.textContent),
+    );
+  expect(spills).toEqual([]);
 });
 
 test("a cell shades by its value against its column peak, in the theme heat colours", async ({
