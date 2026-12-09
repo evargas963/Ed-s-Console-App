@@ -34,10 +34,10 @@ ServedBar = dict[str, float | str | list[str] | None]
 
 
 class LastBar(TypedDict):
-    """The newest completed minute a `bars` panel holds: its start and its label."""
+    """The newest completed minute a `bars` panel holds: its start and its start as text."""
 
     bar_start: float
-    label: str
+    bar_start_text: str
 
 
 class FormingPanel(TypedDict):
@@ -46,7 +46,7 @@ class FormingPanel(TypedDict):
     tf: str
     bars: list[ServedBar]
     TRADE_TIME_MILLIS: float | None
-    trade_time_ct: str | None
+    TRADE_TIME_MILLIS_text: str | None
 
 
 class BarsPanel(TypedDict):
@@ -128,7 +128,7 @@ def bars(ticker: str, now: float, params: dict[str, Any]) -> BarsPanel:
     newest `limit` 1-minute bars, from the bars the console holds (state.bar_store): no database, no
     Schwab call; each bar with its start as the screen shows it (`time_ct`, the chart's readout
     and crosshair) and as its time axis marks it (`ticks`, time_et.ct_ticks).
-    `last_bar`: the newest completed minute and its label. `forming`: the bars Schwab has not
+    `last_bar`: the newest completed minute and its start's text. `forming`: the bars Schwab has not
     sent whole at `now` (forming), carried with these, so a chart never draws a new answer's bars
     without the newest bar as it stands. A `tf` not in LEVEL_TIMEFRAMES or a `limit` not a count
     up to BARS_LIMIT_MAX raises: the socket sends that panel's words. `ticker` is the levels' own
@@ -142,7 +142,7 @@ def bars(ticker: str, now: float, params: dict[str, Any]) -> BarsPanel:
         "tf": tf,
         "last_bar": {
             "bar_start": float(held[-1].bar_start_ts),
-            "label": ct_label(held[-1].bar_start_ts),
+            "bar_start_text": ct_label(held[-1].bar_start_ts),
         }
         if held
         else None,
@@ -193,7 +193,7 @@ def forming(ticker: str, now: float, params: dict[str, Any]) -> FormingPanel:
     first, none when every minute is Schwab's. A built minute's volume is unknown (None) until
     Schwab's bar brings it, so is a bar holding one (aggregate_bars). The daily bar is today's
     daily candle (daily_candles), none before Schwab sends it. `TRADE_TIME_MILLIS`: the newest
-    built trade's time as Schwab sent it, and `trade_time_ct` as the screen shows it.
+    built trade's time as Schwab sent it, and `TRADE_TIME_MILLIS_text` as the screen shows it.
     """
     tf = tf_asked(params)
     at = datetime.fromtimestamp(now, ET)
@@ -201,7 +201,7 @@ def forming(ticker: str, now: float, params: dict[str, Any]) -> FormingPanel:
         daily = daily_candles(ticker, at)
         today = [c for c in daily[-1:] if et_date(c.bar_start_ts) == at.date()]
         bars = [_served(c) for c in today]
-        return {"tf": tf, "bars": bars, "TRADE_TIME_MILLIS": None, "trade_time_ct": None}
+        return {"tf": tf, "bars": bars, "TRADE_TIME_MILLIS": None, "TRADE_TIME_MILLIS_text": None}
     newest = bar_store.bars_1m(ticker, int(tf))
     built = [
         m
@@ -209,7 +209,7 @@ def forming(ticker: str, now: float, params: dict[str, Any]) -> FormingPanel:
         if not newest or m.bar_start_ts > newest[-1].bar_start_ts
     ]
     if not built:
-        return {"tf": tf, "bars": [], "TRADE_TIME_MILLIS": None, "trade_time_ct": None}
+        return {"tf": tf, "bars": [], "TRADE_TIME_MILLIS": None, "TRADE_TIME_MILLIS_text": None}
     first = _tf_bucket_key(built[0].bar_start_ts, tf)
     minutes = [c for c in newest if _tf_bucket_key(c.bar_start_ts, tf) == first] + [
         Candle(m.bar_start_ts, m.bar_open, m.bar_high, m.bar_low, m.bar_close) for m in built
@@ -218,7 +218,7 @@ def forming(ticker: str, now: float, params: dict[str, Any]) -> FormingPanel:
         "tf": tf,
         "bars": [_served(b) for b in chart_bars(ticker, tf, minutes, at)],
         "TRADE_TIME_MILLIS": built[-1].TRADE_TIME_MILLIS,
-        "trade_time_ct": ct_label(built[-1].TRADE_TIME_MILLIS / 1000.0),
+        "TRADE_TIME_MILLIS_text": ct_label(built[-1].TRADE_TIME_MILLIS / 1000.0),
     }
 
 

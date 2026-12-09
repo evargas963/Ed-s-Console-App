@@ -117,13 +117,13 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     assert sent[3][1]["QUOTE_TIME_MILLIS"] > sent[3][1]["TRADE_TIME_MILLIS"]
     assert r["TRADE_TIME_MILLIS"] == sent[3][1]["TRADE_TIME_MILLIS"] == 1792762337329  # as sent
     # 13:32:17.329 UTC on 2026-10-23 is 08:32:17.329 in Chicago (CDT, UTC-5)
-    assert r["trade_time_ct"] == "08:32:17.329 CT"
+    assert r["TRADE_TIME_MILLIS_text"] == "08:32:17.329 CT"
     assert set(r) == {"TRADE_TIME_MILLIS", "key", "expiry", "putCall", "strikePrice"} | {
         "bid_in_force",
         "bid_size_in_force",
         "expiry_text",
         "landed_text",
-        "trade_time_ct",
+        "TRADE_TIME_MILLIS_text",
         "ask_in_force",
         "ask_size_in_force",
         "LAST_PRICE",

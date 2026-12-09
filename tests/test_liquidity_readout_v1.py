@@ -543,7 +543,7 @@ def test_crossed_withholds_the_sentence_and_locked_keeps_it():
         card = e.readout_card(readout, [(1.0, readout)], dict.fromkeys(readout, 1.0))
         for venue in ("NYSE_BOOK", e.COMPOSITE):
             got = card["venues"][venue]
-            assert (got["touch_state"], got["touch_flag"]) == (state, flag), venue
+            assert (got["touch_state"], got["touch_state_text"]) == (state, flag), venue
             for shown in got["views"].values():
                 v = _shown(shown)
                 assert v["pct"] is not None and v["bid_total"] is not None
@@ -562,7 +562,7 @@ def test_crossed_withholds_the_sentence_and_locked_keeps_it():
                         if diff == 0
                         else f"{counted(diff)} more shares {more}."
                     )
-        assert card["venues"]["NASDAQ_BOOK"]["touch_flag"] is None
+        assert card["venues"]["NASDAQ_BOOK"]["touch_state_text"] is None
 
 
 # ── spans and thin ladders ───────────────────────────────────────────────────────────────────
@@ -659,7 +659,7 @@ def test_the_tilt_turns_at_10_percent(row, venue, view, bid, ask, tilt):
     assert (w["tilt"], w["side_word"]) == (tilt, e.TILT_WORDS[tilt])
     # the tilt as the headline says it and as running text says it, each served: the Desk's
     # strip and Right Now's unit draw the second and change no case
-    assert (w["side_word"], w["tilt_text"]) == {
+    assert (w["side_word"], w["side_word_text"]) == {
         "BALANCED": ("NEUTRAL", "neutral"),
         "BID_HEAVY": ("BUY-HEAVY", "buy-heavy"),
         "OFFER_HEAVY": ("SELL-HEAVY", "sell-heavy"),
@@ -701,11 +701,11 @@ def test_no_value_has_no_tilt():
     """
     w = _steady(_NO_BOOK, "NYSE_BOOK", "5")
     assert (w["pct"], w["tilt"]) == (None, None)
-    assert (w["side_word"], w["tilt_text"]) == ("NO BOOK", "no book")
+    assert (w["side_word"], w["side_word_text"]) == ("NO BOOK", "no book")
 
 
 def test_a_book_with_no_tilt_serves_the_state_that_is_why_as_the_card_says_it():
-    """The Desk's strip draws `tilt_text`; with no tilt it is the book's state, as on the card.
+    """The Desk's strip draws `side_word_text`; with no tilt it is the book's state, as on the card.
 
     INDUCED: Schwab's NYSE_BOOK of SPY with a side, then both sides, as Schwab sends a side it
     has no level for (an empty list). One-sided: ONE-SIDED (the card's headline), "one-sided"
@@ -720,12 +720,12 @@ def test_a_book_with_no_tilt_serves_the_state_that_is_why_as_the_card_says_it():
         readout = _readout({"NYSE_BOOK": content, "NASDAQ_BOOK": None})
         for view in e.READOUT_VIEWS:
             w = _steady(readout, "NYSE_BOOK", view)
-            assert w["tilt"] is None and (w["side_word"], w["tilt_text"]) == words
+            assert w["tilt"] is None and (w["side_word"], w["side_word_text"]) == words
     pair = _pair_readout()
     for v, venue in e.readout_card(pair, [], _NO_END)["venues"].items():
         assert venue["book_status"] == "ok", v
         assert all(
-            (w["side_word"], w["tilt_text"]) == (None, None) for w in venue["views"].values()
+            (w["side_word"], w["side_word_text"]) == (None, None) for w in venue["views"].values()
         )
 
 
@@ -852,7 +852,7 @@ def test_held_is_at_least_when_the_values_began_inside_the_window():
         held = w["held_sec"]
         assert held is not None, v
         assert w["held_open"] is (end - held == known), v
-        assert w["held_text"] == f"FOR {'≥' if w['held_open'] else ''}{w['held_sec']}s"
+        assert w["held_sec_text"] == f"FOR {'≥' if w['held_open'] else ''}{w['held_sec']}s"
 
 
 def test_the_headline_is_the_value_standing_at_the_last_second():
@@ -991,10 +991,10 @@ def test_a_book_that_stops_keeps_its_last_numbers_marked_not_live():
         assert (got["live"], got["feed_label"]) == (False, "OFFLINE"), v
         age = age_text(_END - got["BOOK_TIME"] / 1000.0)
         assert got["book_age_text"] == age
-        assert got["book_time_ct"] == ct_label(got["BOOK_TIME"] / 1000.0)
+        assert got["BOOK_TIME_text"] == ct_label(got["BOOK_TIME"] / 1000.0)
         assert got["views"]["5"]["pct"] is not None
         assert got["views"]["5"]["bid_total"] is not None
-        assert got["source_text"].endswith(f"book {got['book_time_ct']} · {age} old · not live")
+        assert got["source_text"].endswith(f"book {got['BOOK_TIME_text']} · {age} old · not live")
         # said once, on the source line, as every other card says it
         words = [t for k, t in got.items() if k.endswith("_text") and isinstance(t, str)]
         assert sum("not live" in t.lower() for t in words) == 1, words

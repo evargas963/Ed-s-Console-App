@@ -7,7 +7,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "10s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
-    "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
+    "levels_state_text": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
     "rows": [
       {
         "strikePrice": 257.5,
@@ -111,7 +111,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "10s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
-    "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
+    "levels_state_text": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
     "rows": [
       {
         "strikePrice": 257.5,
@@ -215,7 +215,7 @@
     "levels_stale_reason": "levels are 610s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
     "levels_age_text": "10m",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
-    "levels_said": "STALE \u00b7 Wed 10/07 09:38 AM CT",
+    "levels_state_text": "STALE \u00b7 Wed 10/07 09:38 AM CT",
     "rows": [
       {
         "strikePrice": 257.5,
@@ -319,7 +319,7 @@
     "levels_stale_reason": "levels are 610s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
     "levels_age_text": "10m",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
-    "levels_said": "STALE \u00b7 Wed 10/07 09:38 AM CT",
+    "levels_state_text": "STALE \u00b7 Wed 10/07 09:38 AM CT",
     "rows": [
       {
         "strikePrice": 257.5,
@@ -801,8 +801,8 @@
       "volume_total": 6615.0,
       "warming_said": "Migration view warming up",
       "moved_said": null,
-      "busiest_said": "Heaviest option trading at 275\u2013300",
-      "busiest_where_said": "That is ABOVE Gamma Call.",
+      "busiest_text": "Heaviest option trading at 275\u2013300",
+      "busiest_vs_walls_text": "That is ABOVE Gamma Call.",
       "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": null
     },
@@ -812,7 +812,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "10s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
-    "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT"
+    "levels_state_text": "LIVE \u00b7 Wed 10/07 09:38 AM CT"
   },
   "strikes_wider": {
     "ticker": "CRWD",
@@ -1527,8 +1527,8 @@
       "volume_total": 6615.0,
       "warming_said": "Migration view warming up",
       "moved_said": null,
-      "busiest_said": "Heaviest option trading at 275\u2013300",
-      "busiest_where_said": "That is ABOVE Gamma Call.",
+      "busiest_text": "Heaviest option trading at 275\u2013300",
+      "busiest_vs_walls_text": "That is ABOVE Gamma Call.",
       "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": null
     },
@@ -1538,7 +1538,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "10s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
-    "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT"
+    "levels_state_text": "LIVE \u00b7 Wed 10/07 09:38 AM CT"
   },
   "strikes_all": {
     "ticker": "CRWD",
@@ -4827,8 +4827,8 @@
       "volume_total": 6615.0,
       "warming_said": "Migration view warming up",
       "moved_said": null,
-      "busiest_said": "Heaviest option trading at 275\u2013300",
-      "busiest_where_said": "That is ABOVE Gamma Call.",
+      "busiest_text": "Heaviest option trading at 275\u2013300",
+      "busiest_vs_walls_text": "That is ABOVE Gamma Call.",
       "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": null
     },
@@ -4838,7 +4838,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "10s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
-    "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT"
+    "levels_state_text": "LIVE \u00b7 Wed 10/07 09:38 AM CT"
   },
   "terrain": {
     "ticker": "CRWD",
@@ -4899,7 +4899,7 @@
     "put_wall_text": "250.00",
     "gamma_flip_text": "238.12",
     "max_pain_text": "215.00",
-    "max_pain_label": "Max Pain (9DTE)",
+    "max_pain_dte_text": "Max Pain (9DTE)",
     "absolute_gamma_strike_text": "260.00",
     "pin_candidate_text": null,
     "gsf_text": "255.17",
@@ -4932,7 +4932,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "10s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
-    "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
+    "levels_state_text": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
     "call_wall_state": "breached",
     "put_wall_state": "contains",
     "call_wall_lean": "BREACHED \u2014 spot above",
@@ -4962,7 +4962,7 @@
     "levels_stale_reason": "",
     "levels_age_text": "10s",
     "levels_time_ct": "Wed 10/07 09:38 AM CT",
-    "levels_said": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
+    "levels_state_text": "LIVE \u00b7 Wed 10/07 09:38 AM CT",
     "chain_basis": "every_expiry_strike_range_ALL",
     "expirations": [
       {

@@ -156,7 +156,7 @@ class OptionBookPanel(LevelsVerdict):
     book_oldest_text: str | None
     books_age_text: str | None
     #: the books' state and their oldest book's time as their mark says them (verdict.state_said)
-    books_said: str
+    book_state_text: str
 
 
 class NoOptionBook(LevelsVerdict):
@@ -362,5 +362,5 @@ def option_book(
         "book_outage": outage,
         "book_oldest_text": oldest,
         "books_age_text": age,
-        "books_said": state_said(state, oldest),
+        "book_state_text": state_said(state, oldest),
     }

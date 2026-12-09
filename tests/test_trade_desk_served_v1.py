@@ -269,7 +269,7 @@ def test_the_desk_event_feed_numbers_orders_and_counts_the_real_crosses():
     assert {it["dir"] for it in crosses} == {"up", "down"}
     assert all(it["marker_said"] == said[it["dir"]] for it in crosses)
     assert body["none_said"] is None  # the queue has items: no sentence for an empty one
-    assert body["count_text"] == f"{len(body['items']):,}"  # the heading's count, as served
+    assert body["items_text"] == f"{len(body['items']):,}"  # the heading's count, as served
 
 
 @pytest.mark.usefixtures("spy_levels")
@@ -284,7 +284,7 @@ def test_a_window_with_nothing_in_it_says_so_in_one_sentence():
     cross_store._crosses.pop(DESK, None)
     body = push_desk.desk_events_payload(DESK, "1", FRIDAY_CLOSE, 12000)
     assert body["items"] == []
-    assert body["count_text"] == "0"  # none is a count: 0, never left blank
+    assert body["items_text"] == "0"  # none is a count: 0, never left blank
     assert body["none_said"] == (
         f"Nothing in the {body['window_label']}. Level crosses and wall breaches land here."
     )
@@ -789,7 +789,7 @@ def test_the_chart_reads_the_prior_value_area_and_the_poc_label_as_served(spy_le
     }
     assert body["vwap_text"] == _price(by_id["VWAP"])
     vp = body["volume_profile"]
-    assert vp["poc"] == by_id["TODAY_POC"] and vp["poc_label"] == f"POC est {_price(vp['poc'])}"
+    assert vp["poc"] == by_id["TODAY_POC"] and vp["poc_text"] == f"POC est {_price(vp['poc'])}"
     assert "prior_value_area" not in {f["family"] for f in body["families_absent"]}
 
 
@@ -908,7 +908,7 @@ def test_after_the_close_the_levels_are_measured_from_schwabs_last_trade():
     row = live_price_rows.price_row(DESK, at)
     priced = [r for r in body["levels"] if r["key_level_price"] is not None]
     assert len(priced) > 5 and row["LAST_PRICE"] == 769.5
-    assert row["trade_time_ct"] == "Fri 10/02 06:30 PM CT"  # Schwab's TRADE_TIME_MILLIS
+    assert row["TRADE_TIME_MILLIS_text"] == "Fri 10/02 06:30 PM CT"  # Schwab's TRADE_TIME_MILLIS
     assert body["by_distance"] == [
         r["id"] for r in sorted(priced, key=lambda r: abs(r["key_level_price"] - 769.5))
     ]

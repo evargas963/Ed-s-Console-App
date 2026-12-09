@@ -260,7 +260,7 @@ def test_days_to_expiry_are_schwabs_as_sent():
     assert body["daysToExpiration"] == {EXPIRY: _CONTRACTS[0]["daysToExpiration"]}
     # the dropdown's texts are served (the page reformatted the date itself)
     y, m, d = EXPIRY.split("-")
-    assert body["labels"] == {EXPIRY: f"{m}/{d}/{y}"}
+    assert body["expiries_text"] == {EXPIRY: f"{m}/{d}/{y}"}
     assert body["daysToExpiration_text"] == {EXPIRY: f"{_CONTRACTS[0]['daysToExpiration']:g}DTE"}
 
 
@@ -597,7 +597,7 @@ def test_at_any_hour_the_price_is_schwabs_last_trade_with_schwabs_trade_time():
         spot = server.resolve_spot("SPY", now=sunday)
     finally:
         lmp._by_ticker.pop("SPY", None)
-    assert (row["LAST_PRICE"], row["LAST_PRICE_text"], row["trade_time_ct"]) == (
+    assert (row["LAST_PRICE"], row["LAST_PRICE_text"], row["TRADE_TIME_MILLIS_text"]) == (
         772.04,
         "772.04",
         "Fri 09/25 06:59 PM CT",

@@ -223,7 +223,7 @@ const STOPPED_ROW = priceRow("SPY", 601.23, {
   feed_live: false,
   feed_label: "OFFLINE",
   outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
-  trade_time_ct: "14:00:01 CT",
+  TRADE_TIME_MILLIS_text: "14:00:01 CT",
   trade_age_text: "4s",
 });
 const STOPPED_MARK =
@@ -555,7 +555,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     const words = "the program could not produce this panel: RuntimeError: chain lock timed out";
     panels.terrain = Object.assign({}, TERRAIN, {
       levels_state: "STALE",
-      levels_said: "STALE · " + TERRAIN.levels_time_ct,
+      levels_state_text: "STALE · " + TERRAIN.levels_time_ct,
       levels_stale_reason: "chain 12m old",
     });
     await socketWith(page, [priceRow("SPY", 601.23)]); // the pushed price
@@ -1163,7 +1163,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     panels.terrain = Object.assign({}, TERRAIN, {
       levels_age_text: "4s",
       levels_time_ct: CHAIN_TIME,
-      levels_said: "LIVE · " + CHAIN_TIME,
+      levels_state_text: "LIVE · " + CHAIN_TIME,
     });
     await socketWith(page, [STOPPED_ROW]);
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -1330,7 +1330,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // profile's strikes, 257.5 to 282.5; the chart draws only the levels inside it), far enough
     // from the walls at 270 that it keeps its own label
     panels.terrain = Object.assign({}, TERRAIN, { gamma_flip: 262.5, gamma_flip_text: "262.50" });
-    await socketWith(page, [priceRow("SPY", 269.43, { trade_time_ct: "14:00:01 CT" })]);
+    await socketWith(page, [priceRow("SPY", 269.43, { TRADE_TIME_MILLIS_text: "14:00:01 CT" })]);
     await holdClock(page); // the page's timers run when the test moves its time
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.locator('.vtab[data-view="chart"]').click();
@@ -1384,7 +1384,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     const errs = [];
     page.on("pageerror", (e) => errs.push(e.message));
     panels.bars = () => undefined; // INDUCED: the bars' panel not answered yet
-    await socketWith(page, [priceRow("SPY", 269.43, { trade_time_ct: "14:00:01 CT" })]);
+    await socketWith(page, [priceRow("SPY", 269.43, { TRADE_TIME_MILLIS_text: "14:00:01 CT" })]);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.locator('.vtab[data-view="chart"]').click();
     await expect(page.locator("#view-chart")).toHaveClass(/on/);
@@ -1458,9 +1458,9 @@ test.describe("Ed Console shell + gamma heatmap", () => {
   test("a price that stops arriving stays, and the chip says OFFLINE", async ({ page }) => {
     await socketWith(page, [
       priceRow("SPY", 601.23, {
-        trade_time_ct: "14:00:01 CT",
+        TRADE_TIME_MILLIS_text: "14:00:01 CT",
         trade_age_text: "4s",
-        quote_time_ct: "14:00:02 CT",
+        QUOTE_TIME_MILLIS_text: "14:00:02 CT",
       }),
     ]);
     await holdClock(page); // the silence watch fires only when the test moves the page's time
@@ -1489,7 +1489,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
   }) => {
     await socketWith(page, [
       priceRow("SPY", 601.23, {
-        trade_time_ct: "14:00:01 CT",
+        TRADE_TIME_MILLIS_text: "14:00:01 CT",
         trade_age_text: "4s",
         feed_live: false,
         feed_label: "NOT LIVE",
@@ -1523,7 +1523,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       priceRow("AMD", 150.5, {
         REGULAR_MARKET_CHANGE_PERCENT: -1.25,
         REGULAR_MARKET_CHANGE_PERCENT_text: "-1.25%",
-        trade_time_ct: "14:00:01 CT",
+        TRADE_TIME_MILLIS_text: "14:00:01 CT",
       }),
     ]);
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -1769,7 +1769,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     const live = (age, stale) =>
       Object.assign(oneCell(958600, "$958.60K", 1), {
         levels_state: stale ? "STALE" : "LIVE",
-        levels_said: (stale ? "STALE" : "LIVE") + " · " + SURFACE.levels_time_ct,
+        levels_state_text: (stale ? "STALE" : "LIVE") + " · " + SURFACE.levels_time_ct,
         levels_age_text: age + "s",
         levels_stale_reason: stale ? "chain overdue" : "",
         view: view({ coverage: served.cov }),

@@ -349,7 +349,7 @@ def test_an_expiry_with_no_value_known_has_no_bar_and_says_so():
             "levels_stale_reason",
             "levels_age_text",
             "levels_time_ct",
-            "levels_said",
+            "levels_state_text",
         }
         for key, method in push_strike_bars.STRIKE_BAR_METHODS.items():
             body = push_strike_bars.strike_bars(key, TK, at, {**EVERY, "expiry": blank})

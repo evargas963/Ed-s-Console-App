@@ -159,7 +159,7 @@
       bars,
       okBars ? barsD.tf : _tf,
       window.EdShell.getState().display || ticker(),
-      okBars && barsD.last_bar && barsD.last_bar.label,
+      okBars && barsD.last_bar && barsD.last_bar.bar_start_text,
       okBars && barsD.forming, // the bars forming at the same instant (push.bars.bars)
     );
     c.setProfile(
@@ -230,7 +230,7 @@
     var n = prof.name;
     var asof =
       (lastBar
-        ? '<span class="asof">price ' + tfLabel() + " · " + esc(lastBar.label) + "</span>"
+        ? '<span class="asof">price ' + tfLabel() + " · " + esc(lastBar.bar_start_text) + "</span>"
         : "") + window.EdShell.verdictBadge(window.EdShell.served(sd), n + " terrain");
     var top = prof.max_abs_row; // served: the largest-magnitude row
     var shown = top ? orDash(top.text) + (prof.signed ? "" : " contracts") : "";

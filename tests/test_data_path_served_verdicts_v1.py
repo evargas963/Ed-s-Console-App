@@ -149,7 +149,7 @@ def test_the_levels_are_judged_by_the_tickers_own_option_market(
     assert body["levels_age_text"] == age_text(at.timestamp() - delivered.timestamp())
     assert body["levels_time_ct"] is not None
     # every as-of mark's phrase (operator 2026-12-01): the state word, then the time
-    assert body["levels_said"] == f"{state} · {body['levels_time_ct']}"
+    assert body["levels_state_text"] == f"{state} · {body['levels_time_ct']}"
 
 
 @pytest.mark.parametrize(

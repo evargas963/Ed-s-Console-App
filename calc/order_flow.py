@@ -497,7 +497,7 @@ OF_LEAN_WINDOWS: tuple[tuple[str, int, int], ...] = (
 #: the one-second values kept: the longest window
 OF_LEAN_KEPT_SEC: int = int(OF_TAPE_WINDOW_5M_SEC)
 #: a tilt as the card's headline says it (`side_word`); the same words in lower case are how
-#: running text says it (`tilt_text`), each served so the page changes no case
+#: running text says it (`side_word_text`), each served so the page changes no case
 TILT_WORDS = {"BID_HEAVY": "BUY-HEAVY", "BALANCED": "NEUTRAL", "OFFER_HEAVY": "SELL-HEAVY"}
 #: a book's state as the card's headline says it when that state is why it has no tilt; served in
 #: the tilt's place, so the Desk's strip says what the card says
@@ -848,16 +848,16 @@ class CardView(TypedDict):
     pct_text: str | None
     tilt: str | None
     side_word: str | None
-    tilt_text: str | None
+    side_word_text: str | None
     held_sec: int | None
     held_open: bool
-    held_text: str | None
+    held_sec_text: str | None
     sentence: str | None
     flips_2m: int
     bid_total_text: str | None
     ask_total_text: str | None
     difference_text: str | None
-    total_text: str | None
+    total_depth_text: str | None
     span_bid_text: str | None
     span_ask_text: str | None
     lean_series: dict[str, LeanSeries]
@@ -869,7 +869,7 @@ class NoView(TypedDict):
     pct: None
     tilt: None
     side_word: str | None
-    tilt_text: str | None
+    side_word_text: str | None
 
 
 class VenueCard(TypedDict):
@@ -882,8 +882,8 @@ class VenueCard(TypedDict):
     books: list[str] | None
     dedup_partial: bool | None
     touch_pct: float | None
-    touch_text: str | None
-    touch_flag: str | None
+    touch_pct_text: str | None
+    touch_state_text: str | None
     levels_text: str | None
     views: dict[str, CardView | NoView]
 
@@ -906,7 +906,7 @@ def _card_view(r: Readout, points: Points, v: str, view: str, last: int) -> Card
     snap = r.views[view]
     bid, ask = snap.bid_total, snap.ask_total
     held = None if since is None else last - since
-    side_word, tilt_text = _lean_words(tilt, r.book_status)
+    side_word, side_word_text = _lean_words(tilt, r.book_status)
     return {
         "bid_total": bid,
         "ask_total": ask,
@@ -917,16 +917,18 @@ def _card_view(r: Readout, points: Points, v: str, view: str, last: int) -> Card
         "tilt": tilt,
         "side_word": side_word,
         # the same words as running text says them (the Desk's strip, Right Now's unit)
-        "tilt_text": tilt_text,
+        "side_word_text": side_word_text,
         "held_sec": held,
         "held_open": since is not None and since == known_from,
-        "held_text": None if held is None else f"FOR {'≥' if since == known_from else ''}{held}s",
+        "held_sec_text": None
+        if held is None
+        else f"FOR {'≥' if since == known_from else ''}{held}s",
         "sentence": _CROSSED_SENTENCE if r.touch_state == "CROSSED" else _sentence(bid, ask),
         "flips_2m": _flips(shown, first, last),
         "bid_total_text": count_text(bid),
         "ask_total_text": count_text(ask),
         "difference_text": count_text(snap.difference),
-        "total_text": count_text(snap.total_depth),
+        "total_depth_text": count_text(snap.total_depth),
         # how far the book's levels reach in price
         "span_bid_text": price_text(snap.span_bid),
         "span_ask_text": price_text(snap.span_ask),
@@ -962,14 +964,14 @@ def readout_card(
     for v, r in readout.items():
         end = ends[v]
         views: dict[str, CardView | NoView] = {}
-        side_word, tilt_text = _lean_words(None, r.book_status)
+        side_word, side_word_text = _lean_words(None, r.book_status)
         for view in READOUT_VIEWS:
             if end is None:
                 views[view] = {
                     "pct": None,
                     "tilt": None,
                     "side_word": side_word,
-                    "tilt_text": tilt_text,
+                    "side_word_text": side_word_text,
                 }
                 continue
             views[view] = _card_view(r, points, v, view, int(end))
@@ -982,8 +984,8 @@ def readout_card(
             "books": r.books,
             "dedup_partial": r.dedup_partial,
             "touch_pct": touch,
-            "touch_text": percent_text(touch),
-            "touch_flag": None if r.touch_state is None else _TOUCH_FLAG[r.touch_state],
+            "touch_pct_text": percent_text(touch),
+            "touch_state_text": None if r.touch_state is None else _TOUCH_FLAG[r.touch_state],
             "levels_text": f"Levels available: bids {r.level_counts[0]} · asks {r.level_counts[1]}"
             if r.level_counts is not None and min(r.level_counts) < OF_BOOK_DEPTH_DEEP
             else None,

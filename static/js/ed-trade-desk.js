@@ -124,7 +124,7 @@
       cls = d.classification, // always served (engine.compute_book_microstructure)
       down = window.EdShell.priceDown(); // the header's word while the price's push is down
     // Schwab's book time and its age as served, its time alone while the push is down; none "-"
-    var bookAge = orDash(down ? d.book_time_ct : d.book_when_age_text);
+    var bookAge = orDash(down ? d.BOOK_TIME_text : d.book_when_age_text);
     var rows = [
       [
         "Bid × Ask",
@@ -140,7 +140,7 @@
       ["Book age", bookAge, classOf(cls, "ages.book_age_sec")],
     ];
     // the Liquidity readout's served headline and tilt for this book at depth 5, the tilt in the
-    // words served for running text (tilt_text): the one producer of a book's lean (the Desk card
+    // words served for running text (side_word_text): the one producer of a book's lean (the Desk card
     // shows the same)
     var vr = d.readout && d.readout.venues[d.venue],
       r5 = vr && vr.views["5"];
@@ -148,7 +148,8 @@
     var heroVal = r5 && r5.pct_text != null ? r5.pct_text : "-";
     // its lean (the tilt, or the book's state that is why it has none) and the venue's served name,
     // escaped once, where stage() draws the unit
-    var heroUnit = r5 && r5.tilt_text != null ? r5.tilt_text + " (" + vr.name + ", top 5)" : "";
+    var heroUnit =
+      r5 && r5.side_word_text != null ? r5.side_word_text + " (" + vr.name + ", top 5)" : "";
     // the served words: the top of book's while it is not live, else the book's (book_feed_label);
     // no book age served reads "-" (AGENTS.md rule 5), never live
     var bs = d.ages.book_stale;
@@ -251,7 +252,7 @@
       [names.call_wall, orDash(d.call_wall_text)],
       [names.put_wall, orDash(d.put_wall_text)],
       [names.gamma_flip, orDash(d.gamma_flip_text)],
-      [d.max_pain_label, orDash(d.max_pain_text)],
+      [d.max_pain_dte_text, orDash(d.max_pain_text)],
       ["Net GEX @ spot", orDash(d.net_gex_at_spot_text)],
     ];
     if (d.net_gex_left_out != null) rows.push(["Net GEX @ spot note", d.net_gex_left_out]); // served
@@ -342,12 +343,12 @@
         esc(m.moved_said) +
         "</div>";
     }
-    if (m.busiest_said != null) {
+    if (m.busiest_text != null) {
       out +=
         '<div class="mig-coach"><b>' +
-        esc(m.busiest_said) +
+        esc(m.busiest_text) +
         "</b>" +
-        (m.busiest_where_said == null ? "" : esc(m.busiest_where_said)) +
+        (m.busiest_vs_walls_text == null ? "" : esc(m.busiest_vs_walls_text)) +
         "</div>";
     }
     return out;
@@ -703,7 +704,7 @@
   function lastTable(rec) {
     return (
       '<div style="margin-top:14px"><div class="xp-lab">' +
-      esc(rec.last_opens_title) +
+      esc(rec.last_opens_text) +
       '</div><table class="xp-last"><tr><th>Day</th><th>Gap</th><th>First 5 min</th>' +
       '<th class="r">Called</th></tr>' +
       rec.last_opens

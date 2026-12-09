@@ -97,8 +97,8 @@ test("the Desk's Options card and chart name each level as served", async ({ pag
     served(list.gamma_flip) + " " + TERRAIN.gamma_flip_text,
   );
   // max pain's served name carries the day count of the one expiry it is on
-  await expect(card(TERRAIN.max_pain_label)).toHaveText(
-    TERRAIN.max_pain_label + " " + TERRAIN.max_pain_text,
+  await expect(card(TERRAIN.max_pain_dte_text)).toHaveText(
+    TERRAIN.max_pain_dte_text + " " + TERRAIN.max_pain_text,
   );
   await expect
     .poll(() => page.evaluate(() => window.EdTradeDeskMap.state().chart.levelsShown))
@@ -123,6 +123,6 @@ test("Right Now's Confirm stage names each level as served", async ({ page }) =>
     ["gamma_flip", TERRAIN.gamma_flip_text],
   ])
     await expect(confirm).toContainText(served(list[key]) + text);
-  await expect(confirm).toContainText(TERRAIN.max_pain_label + TERRAIN.max_pain_text);
+  await expect(confirm).toContainText(TERRAIN.max_pain_dte_text + TERRAIN.max_pain_text);
   expect(errs).toEqual([]);
 });

@@ -160,7 +160,7 @@ def test_a_schwab_trade_reaches_the_browser_as_a_finished_live_row():
         now = clock()
         bus.publish("quote.SPY", _trade("SPY", 583.41, now))
         msg, row = await _next_row(ws, "SPY", lambda r: r["LAST_PRICE"] == 583.41)
-        assert row["LAST_PRICE_text"] == "583.41" and row["trade_time_ct"] is not None
+        assert row["LAST_PRICE_text"] == "583.41" and row["TRADE_TIME_MILLIS_text"] is not None
         assert row["feed_live"] is True and row["spot_source"] == "streaming_plane"
         assert row["BID_PRICE"] == pytest.approx(583.40)
         assert row["ASK_PRICE"] == pytest.approx(583.42)
@@ -170,7 +170,7 @@ def test_a_schwab_trade_reaches_the_browser_as_a_finished_live_row():
         assert row["TRADE_TIME_MILLIS"] == int(now * 1000)
         assert row["trade_age_text"] in ("0s", "1s")
         # the trade's state as every surface says it, one phrase from the producer
-        assert row["trade_said"] == "last trade " + row["trade_time_ct"]
+        assert row["trade_said"] == "last trade " + row["TRADE_TIME_MILLIS_text"]
         assert "forming_1m" not in row
         # the next trade moves it, pushed on its own: a "quotes" frame, never left to the beat
         then = clock()
@@ -528,7 +528,7 @@ def test_a_page_before_the_first_schwab_quote_reads_no_price_until_one_comes():
         await ws.send(json.dumps({"op": "subscribe", "symbols": ["SPY"]}))
         assert json.loads(await asyncio.wait_for(ws.recv(), 2))["type"] == "symbols"
         _, row = await _next_row(ws, "SPY", kind="quotes")  # the subscribe's own row
-        assert (row["TRADE_TIME_MILLIS"], row["trade_time_ct"], row["trade_age_text"]) == (
+        assert (row["TRADE_TIME_MILLIS"], row["TRADE_TIME_MILLIS_text"], row["trade_age_text"]) == (
             None,
             None,
             None,
@@ -825,7 +825,7 @@ def _assert_list(frame, ticker, real) -> None:
     )
     for e in exps:
         y, m, d = e.split("-")
-        assert frame["labels"][e] == f"{m}/{d}/{y}"
+        assert frame["expiries_text"][e] == f"{m}/{d}/{y}"
         assert frame["daysToExpiration_text"][e] == f"{dte[e]:g}DTE"
 
 
@@ -851,7 +851,11 @@ def test_a_ticker_with_no_chain_yet_reads_unknown_with_the_levels_reason():
             reason = push_verdict.terrain_staleness(None, A, now=time_et.now(), levels_ts_utc=None)[
                 "levels_stale_reason"
             ]
-            assert frame["ticker"] == A and frame["expiries"] is None and frame["labels"] is None
+            assert (
+                frame["ticker"] == A
+                and frame["expiries"] is None
+                and frame["expiries_text"] is None
+            )
             assert frame["daysToExpiration"] is None and frame["daysToExpiration_text"] is None
             assert frame["reason"] == reason and reason
 

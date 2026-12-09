@@ -57,5 +57,5 @@ def test_a_down_feed_keeps_the_contracts_quote_time_and_book_time():
         of_state.clear_all_live_state()
     assert body["top_of_book"]["BID_PRICE"] == 0.58
     assert body["top_outage"] is not None
-    assert body["quote_time_ct"] == "Mon 08/31 01:50 PM CT"
-    assert body["book_time_ct"] == "Mon 08/31 01:50 PM CT"
+    assert body["QUOTE_TIME_MILLIS_text"] == "Mon 08/31 01:50 PM CT"
+    assert body["BOOK_TIME_text"] == "Mon 08/31 01:50 PM CT"

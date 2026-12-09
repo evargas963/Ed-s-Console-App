@@ -712,7 +712,7 @@
   function ageHtml(age) {
     return age ? '<span class="asof-age"> · ' + esc(age) + "</span>" : "";
   }
-  // The levels verdict a panel is served with (levels_said: its state word and time; its age; why
+  // The levels verdict a panel is served with (levels_state_text: its state word and time; its age; why
   // on hover, `title` when there is no why), as its badge under `label`; '' with no panel to read
   // it from. Every screen that draws the levels' values draws it.
   function verdictBadge(d, label, title) {
@@ -720,7 +720,7 @@
     return asOfBadge({
       label: label,
       state: d.levels_state,
-      said: d.levels_said,
+      said: d.levels_state_text,
       age: d.levels_age_text,
       reason: d.levels_stale_reason,
       title: title,
@@ -933,7 +933,12 @@
     state.selStrike = null;
     state.selExpiry = null; // a new ticker clears the shared selection
     // this ticker's list is not received yet (the socket sends it on the subscribe below): '-'
-    paintExpiries({ expiries: null, labels: null, daysToExpiration_text: null, reason: "-" });
+    paintExpiries({
+      expiries: null,
+      expiries_text: null,
+      daysToExpiration_text: null,
+      reason: "-",
+    });
     _quoteShown = false; // the last ticker's price is not this one's
     // WAITING until the row the subscribe below asks lands (the program answers every subscribe
     // with each symbol's row, live_ui), or OFFLINE while the push is down: the push's own state
@@ -1002,7 +1007,7 @@
           e +
           '">' +
           esc(
-            d.labels[e] +
+            d.expiries_text[e] +
               " · " +
               (d.daysToExpiration_text[e] !== null ? d.daysToExpiration_text[e] : "-"),
           ) +
@@ -1150,8 +1155,10 @@
   // A served row's trade time as the header's cells show it, "<CT>", with its served age while
   // the push delivers one (`aged`); no trade time sent: null.
   function tradeWhen(q, aged) {
-    if (q.trade_time_ct == null) return null;
-    return q.trade_time_ct + (aged && q.trade_age_text != null ? " · " + q.trade_age_text : "");
+    if (q.TRADE_TIME_MILLIS_text == null) return null;
+    return (
+      q.TRADE_TIME_MILLIS_text + (aged && q.trade_age_text != null ? " · " + q.trade_age_text : "")
+    );
   }
   // Row 2's market context, on every page: one cell for each symbol the server names (the meta
   // ed-market-context, live_push.MARKET_CONTEXT), the volatility index's drawn first, each from
@@ -1191,7 +1198,7 @@
             why: down != null ? down : q.outage != null ? q.outage : "",
             when: tradeWhen(q, down == null),
             said:
-              q.trade_time_ct != null
+              q.TRADE_TIME_MILLIS_text != null
                 ? [q.trade_said, down == null ? q.trade_age_text : null].filter(Boolean).join(" · ")
                 : null,
           };
@@ -1499,7 +1506,7 @@
     else if (msg.failed != null)
       paintExpiries({
         expiries: null,
-        labels: null,
+        expiries_text: null,
         daysToExpiration_text: null,
         reason: msg.failed,
       });
@@ -1548,7 +1555,7 @@
     paintRecord(msg.feed && msg.feed.writer);
     paintSignIn(msg.feed && msg.feed.sign_in);
     paintLeftOut(msg.feed && msg.feed.left_out);
-    if (msg.feed) paintSession(msg.feed.market_session, msg.feed.market_session_word, "");
+    if (msg.feed) paintSession(msg.feed.market_session, msg.feed.market_session_text, "");
     else paintSession(null, null, PAGE_WORDS.session_no_status);
     ingestWatchlist(msg.feed);
     if (msg.feed) tickClock(msg.feed);
@@ -1623,7 +1630,7 @@
         chgPctExt: q.NET_CHANGE_PERCENT,
         chgPctText: q.REGULAR_MARKET_CHANGE_PERCENT_text,
         chgPctExtText: q.NET_CHANGE_PERCENT_text,
-        quoteTime: q.quote_time_ct,
+        quoteTime: q.QUOTE_TIME_MILLIS_text,
         feedCls: q.feed_live ? "" : "stale",
         feedLabel: q.feed_label,
         ageLabel: trade || q.outage || q.trade_said,

@@ -46,9 +46,9 @@
   var esc = window.EdShell.esc,
     orDash = window.EdShell.orDash;
   // the gamma levels' mark as every as-of mark reads: their state word and time as served
-  // (levels_said), then their age, which the stylesheet hides while the push is down
+  // (levels_state_text), then their age, which the stylesheet hides while the push is down
   function chainMark(t) {
-    return esc(t.levels_said) + window.EdShell.ageHtml(t.levels_age_text);
+    return esc(t.levels_state_text) + window.EdShell.ageHtml(t.levels_age_text);
   }
   function onDesk() {
     var s = window.EdShell.getState();
@@ -235,7 +235,7 @@
     S.bars = bars;
     S.barsSource = d.failed == null ? d.source_said : null;
     // with the bars forming at the same instant, carried in the answer (push.bars.bars)
-    S.chart.setBars(bars, S.tf, shown(), d.last_bar && d.last_bar.label, d.forming);
+    S.chart.setBars(bars, S.tf, shown(), d.last_bar && d.last_bar.bar_start_text, d.forming);
     $("tdmChartEmpty").hidden = bars.length > 0;
     // with no bar to draw: the panel's words (it could not be produced) or its own sentence
     $("tdmChartEmpty").textContent = bars.length ? "" : d.failed != null ? d.failed : d.none_said;
@@ -404,7 +404,7 @@
           })
         : [],
       vp ? vp.max_volume : null,
-      vp && vp.poc != null ? { price: vp.poc, label: vp.poc_label, color: P.warn } : null,
+      vp && vp.poc != null ? { price: vp.poc, label: vp.poc_text, color: P.warn } : null,
     );
     var vwap = S.fam.vwap && S.levels && S.levels.vwap_series;
     S.chart.setVwap(vwap ? vwap : []);
@@ -447,7 +447,7 @@
     var items = queueItems();
     S.queue = items;
     // the served count (none is 0); not sent yet, "-"
-    $("tdmQueueCount").textContent = S.events ? orDash(S.events.count_text) : "-";
+    $("tdmQueueCount").textContent = S.events ? orDash(S.events.items_text) : "-";
     // the chart's markers with no bar to stand on, counted and worded by the desk panel
     $("tdmQueueOff").textContent = S.events ? S.events.markers_off_chart_text : "";
     if (S.events === undefined) {
@@ -609,7 +609,7 @@
           : "";
       // Schwab's trade time stands when the feed is down; OFFLINE is the card's state, and the
       // outage stays beside the time instead of replacing it.
-      var tradeWhen = q && q.trade_time_ct != null ? esc(q.trade_said) : null;
+      var tradeWhen = q && q.TRADE_TIME_MILLIS_text != null ? esc(q.trade_said) : null;
       var tradeWhy = !q
         ? window.EdShell.pageWords.no_row_yet
         : q.outage
@@ -668,7 +668,7 @@
           row(names.gamma_flip, orDash(t.gamma_flip_text)) +
           (t.flip_note != null ? row(names.gamma_flip + " note", esc(t.flip_note)) : "") +
           row("Put/call OI", orDash(t.pcr_text)) + // every expiry's, as asked
-          row(t.max_pain_label, orDash(t.max_pain_text)) +
+          row(t.max_pain_dte_text, orDash(t.max_pain_text)) +
           row("Option series", orDash(t.contracts_used_text));
       }
       paintLean(c);
@@ -902,7 +902,7 @@
       "ORDER BOOK IMBALANCE · TOP " +
       view +
       "</span>" +
-      (r.touch_flag ? '<span class="liq-pill">' + esc(r.touch_flag) + "</span>" : "") +
+      (r.touch_state_text ? '<span class="liq-pill">' + esc(r.touch_state_text) + "</span>" : "") +
       (r.live ? "" : '<span class="liq-pill">BOOK ' + esc(r.feed_label) + "</span>") +
       "</div>" +
       (one
@@ -938,7 +938,7 @@
         : ' <span class="liq-line">Difference: ' +
           esc(orDash(v.difference_text)) +
           " shares · Total depth: " +
-          esc(orDash(v.total_text)) +
+          esc(orDash(v.total_depth_text)) +
           " shares</span>") +
       "</figcaption></figure>"
     );
@@ -972,13 +972,13 @@
         : "") +
       "</div>" +
       '<div><div class="liq-lbl"><span>TOP OF BOOK</span><b>' +
-      esc(orDash(r.touch_text)) +
+      esc(orDash(r.touch_pct_text)) +
       "</b></div>" +
       '<div class="liq-gauge">' +
       (r.touch_pct == null ? "" : '<i style="left:' + liqLeft(r.touch_pct) + '"></i>') +
       "</div></div>" +
       '<div><div class="liq-lbl"><span>IMBALANCE</span><span class="liq-pill plain">◷ ' +
-      esc(orDash(v.held_text)) + // served: how long the side has stood; none known, "-"
+      esc(orDash(v.held_sec_text)) + // served: how long the side has stood; none known, "-"
       "</span></div>" +
       (v.lean_series
         ? '<div class="liq-lean"><span>2m</span>' +
@@ -1006,7 +1006,7 @@
       liqSpans(rd, view) +
       "</span>" +
       '<span class="tdm-r">NYSE + Nasdaq only — not the whole market · Book ' +
-      esc(orDash(r.book_time_ct)) +
+      esc(orDash(r.BOOK_TIME_text)) +
       "</span></div>"
     );
   }
@@ -1100,7 +1100,7 @@
       t = S.terrain,
       l = S.liq;
     // the Liquidity card's lean for its venue and depth, in the words served for running text
-    // (tilt_text: its tilt, or the book's state that is why it has none, as the card says it):
+    // (side_word_text: its tilt, or the book's state that is why it has none, as the card says it):
     // the page changes no case and adds no word
     var lv = m && m.readout && m.readout.venues[liqKey()],
       lw = lv && lv.views[S.liqView],
@@ -1110,7 +1110,7 @@
     var cells = [
       [
         "LIQUIDITY",
-        orDash(lw && lw.tilt_text) + (lvStopped ? " · " + lv.feed_label : ""),
+        orDash(lw && lw.side_word_text) + (lvStopped ? " · " + lv.feed_label : ""),
         (lt ? TILT_ARROW[lt] : "") + (lvStopped ? " stale" : ""),
       ],
       [
@@ -1183,7 +1183,7 @@
       // each value the push carried stands with its time and no age, not live (AGENTS.md rule 5)
       host.innerHTML =
         pill("PRICE", down, "bad", "daemon price socket") +
-        pill("BOOK", orDash(m && m.book_time_ct), "bad") +
+        pill("BOOK", orDash(m && m.BOOK_TIME_text), "bad") +
         pill("LEVELS", orDash(L && L.snapshot_time_ct), "bad", "reference levels snapshot time") +
         pill("GAMMA", orDash(t && t.levels_time_ct), "bad");
       return;
@@ -1231,7 +1231,7 @@
           ? pill("GAMMA", window.EdShell.pageWords.unavailable, "bad", why(t))
           : pill(
               "GAMMA",
-              t.levels_said,
+              t.levels_state_text,
               t.levels_state === "LIVE" ? "ok" : "warn",
               gammaWhy,
               t.levels_age_text,
@@ -1267,7 +1267,11 @@
   // its row is still waited for, why it is stopped, or its last trade's time. A value not
   // received reads "-".
   function idxTail(m) {
-    var said = m.mark ? m.mark.said : m.row.trade_time_ct != null ? m.row.trade_said : null;
+    var said = m.mark
+      ? m.mark.said
+      : m.row.TRADE_TIME_MILLIS_text != null
+        ? m.row.trade_said
+        : null;
     return (m.mark ? " · " + m.mark.word : "") + (said != null ? " · " + said : "");
   }
   function idxTitle(m, name) {

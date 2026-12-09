@@ -81,7 +81,7 @@ class GapRecord(TypedDict):
     main: GapFollowed
     others: list[GapFollowed]
     last_opens: list[OpenRow]
-    last_opens_title: str
+    last_opens_text: str
     footer: str
 
 
@@ -183,8 +183,8 @@ def _today_served(tk: str, now: float) -> TodayCard:
             return _today_card(label, None, "no trade from Schwab yet", [])
         # the price row's own state and its trade time, left out when Schwab sent none
         said = [f"vs. prior close · Schwab, {row['feed_label'].lower()}"]
-        if row["trade_time_ct"] is not None:
-            said.append(row["trade_time_ct"])
+        if row["TRADE_TIME_MILLIS_text"] is not None:
+            said.append(row["TRADE_TIME_MILLIS_text"])
         return _today_card(label, live / 100, " · ".join(said), [])
     label = "Today's gap · at the open"
     prior = _prior_session(day)
@@ -252,7 +252,7 @@ def _record_served(record: OpenGapRecord, *, down_first: bool) -> GapRecord:
         "main": blocks[0],
         "others": blocks[1:],
         "last_opens": [_open_served(o) for o in last],
-        "last_opens_title": (
+        "last_opens_text": (
             f"Last {count_text(len(last))} opens · the gap called "
             f"{count_text(sum(o.called for o in last))} of {count_text(len(last))}"
         ),

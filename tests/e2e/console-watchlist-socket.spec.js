@@ -16,7 +16,7 @@ function feed(list, ts = Date.now() / 1000, session = "Unknown", word = "UNKNOWN
     feed:
       list === null
         ? null
-        : { status_ts: ts, watchlist: list, market_session: session, market_session_word: word },
+        : { status_ts: ts, watchlist: list, market_session: session, market_session_text: word },
   });
 }
 
@@ -74,7 +74,7 @@ test("the header clock is the beat time the program sends, drawn as sent", async
     status_ts: 1790380803.232,
     watchlist: ["SPY"],
     market_session: "Closed",
-    market_session_word: "CLOSED",
+    market_session_text: "CLOSED",
   };
   await page.routeWebSocket(/\/ws$/, (ws) => {
     socket = ws;
@@ -90,7 +90,7 @@ test("the header clock is the beat time the program sends, drawn as sent", async
       feed: {
         watchlist: ["SPY"],
         market_session: "Closed",
-        market_session_word: "CLOSED",
+        market_session_text: "CLOSED",
       },
     }),
   );

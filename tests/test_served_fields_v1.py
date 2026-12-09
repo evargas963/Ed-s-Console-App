@@ -174,10 +174,10 @@ AS_TEXT: dict[str, Callable[[Any], str]] = {
     "bid_text": lambda sent: decimals(sent, 2),
     "ask_text": lambda sent: decimals(sent, 2),
     "expiry": lambda sent: sent[:10],
-    "quote_time_ct": _ct,
-    "book_time_ct": _ct,
+    "QUOTE_TIME_MILLIS_text": _ct,
+    "BOOK_TIME_text": _ct,
     # a trade's time, to the millisecond (time_et.ct_clock)
-    "trade_time_ct": lambda ms: (
+    "TRADE_TIME_MILLIS_text": lambda ms: (
         f"{datetime.fromtimestamp(ms // 1000, CT):%H:%M:%S}.{ms % 1000:03d} CT"
     ),
 }
@@ -487,13 +487,26 @@ def _contract_fields(record: str, *, alone: bool = True) -> dict[str, dict[str, 
 
 
 def _answers(record: str, answer: str) -> dict[str, str]:
-    """Return `record`'s fields that name a field of Schwab's `answer`: field -> that field."""
+    """Return `record`'s fields that name a field of Schwab's `answer`: field -> that field.
+
+    A field's text (`text:F`) that AS_TEXT defines names the Schwab field its record's field F
+    names, so the text is proved by value against what Schwab sent, by that definition.
+    """
+    held = {r["field"]: origins(r["source"]) for r in _rows() if r["record"] == record}
+
+    def schwabs(field: str, origin: str) -> list[str]:
+        """Return the sources `origin` of `field` stands for: F's for a defined text of F."""
+        if not origin.startswith("text:"):
+            return [origin]
+        # every text: names a field of its record (test_every_text_source_is_a_field_of_its_record)
+        return held[origin.removeprefix("text:")] if field in AS_TEXT else []
+
     return {
-        r["field"]: o.removeprefix(answer)
-        for r in _rows()
-        if r["record"] == record
-        for o in origins(r["source"])
-        if o.startswith(answer)
+        field: s.removeprefix(answer)
+        for field, sources in held.items()
+        for o in sources
+        for s in schwabs(field, o)
+        if s.startswith(answer)
     }
 
 
@@ -919,7 +932,7 @@ def test_the_liquidity_cards_book_times_are_schwabs() -> None:
     finally:
         ofls.clear_all_live_state()
     tied = _answers(VENUE, BOOK)
-    assert set(tied) == {"BOOK_TIME", "book_time_ct"}, tied
+    assert set(tied) == {"BOOK_TIME", "BOOK_TIME_text"}, tied
     (aggregate,) = set(venues) - set(books)
     for field, name in tied.items():
         times = {venue: content[name] for venue, content in sent.items()}
@@ -1173,7 +1186,7 @@ def test_a_one_minute_chart_bar_is_schwabs_bar_as_sent() -> None:
     )
     assert set(origins(stamp)) == BAR_TIMES, stamp
     assert panel["bars"][-1]["t"] == panel["last_bar"]["bar_start"] == max(sent)
-    assert panel["last_bar"]["label"] == _ct(newest["bar_start_ms"])
+    assert panel["last_bar"]["bar_start_text"] == _ct(newest["bar_start_ms"])
 
 
 def test_the_terrains_expiries_and_max_pains_day_count_are_schwabs() -> None:
@@ -1209,7 +1222,7 @@ def test_the_terrains_expiries_and_max_pains_day_count_are_schwabs() -> None:
     (front,) = sent[min(sent)]
     assert isinstance(front, int) and front == min(d for days in sent.values() for d in days)
     assert panel["max_pain_dte"] == front and panel["max_pain"] is not None
-    assert panel["max_pain_label"] == f"Max Pain ({front}DTE)"
+    assert panel["max_pain_dte_text"] == f"Max Pain ({front}DTE)"
 
 
 def test_a_per_strike_rows_strike_is_schwabs_strike_price() -> None:

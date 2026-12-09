@@ -83,7 +83,7 @@ class TapeRow(TypedDict):
     """
 
     TRADE_TIME_MILLIS: int | None
-    trade_time_ct: str | None
+    TRADE_TIME_MILLIS_text: str | None
     key: str
     bid_in_force: float | None
     bid_size_in_force: float | None
@@ -125,8 +125,8 @@ class BookHeatmap(TypedDict):
     available: Literal[True]
     since_ts: float
     until_ts: float
-    since_ct: str
-    until_ct: str
+    since_ts_text: str
+    until_ts_text: str
     n_buckets: int
     bucket_sec: float
     #: each time bucket's start, by the cells' `bucket`: its time, as the screen shows it, and as
@@ -189,14 +189,14 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
     (option_contract.read_contract, the one reader of them); premium = LAST_PRICE x LAST_SIZE x
     that record's multiplier, unknown without a size or a multiplier. Each Schwab value is served
     under Schwab's name, its text under that name and `_text`. Its time is Schwab's
-    TRADE_TIME_MILLIS as sent (None: the message carried none), and `trade_time_ct` that time as
-    the screen shows it (time_et.ct_clock); the receive time is not served.
+    TRADE_TIME_MILLIS as sent (None: the message carried none), and `TRADE_TIME_MILLIS_text`
+    that time as the screen shows it (time_et.ct_clock); the receive time is not served.
     """
     size, mult, ms = kept.LAST_SIZE, contract.multiplier, kept.TRADE_TIME_MILLIS
     premium = None if size is None or mult is None else kept.LAST_PRICE * size * mult
     return {
         "TRADE_TIME_MILLIS": ms,
-        "trade_time_ct": None if ms is None else ct_clock(ms / 1000),
+        "TRADE_TIME_MILLIS_text": None if ms is None else ct_clock(ms / 1000),
         "key": symbol,
         "bid_in_force": kept.BID_PRICE,
         "bid_size_in_force": kept.BID_SIZE,
@@ -455,8 +455,8 @@ def book_heatmap_for_ticker(
         "since_ts": t0,
         "until_ts": rows[-1][0],
         # the window as the screen shows it
-        "since_ct": ct_label(t0),
-        "until_ct": ct_label(rows[-1][0]),
+        "since_ts_text": ct_label(t0),
+        "until_ts_text": ct_label(rows[-1][0]),
         "n_buckets": n_buckets,
         "bucket_sec": bucket_sec,
         "bucket_ts": starts,

@@ -12,7 +12,7 @@
   "book_feed_label": "LIVE",
   "book_said": "LIVE \u00b7 Mon 11/02 09:02 AM CT",
   "book_status": "ok",
-  "book_time_ct": "Mon 11/02 09:02 AM CT",
+  "BOOK_TIME_text": "Mon 11/02 09:02 AM CT",
   "book_when_age_text": "Mon 11/02 09:02 AM CT \u00b7 1s",
   "classification": {
     "MARK": "NATIVE",
@@ -155,7 +155,7 @@
     "n_bid_levels": 8,
     "server_received_ts": 1793631750.0
   },
-  "quote_time_ct": "Fri 10/23 02:59 PM CT",
+  "QUOTE_TIME_MILLIS_text": "Fri 10/23 02:59 PM CT",
   "quote_when_age_text": "Fri 10/23 02:59 PM CT \u00b7 10d",
   "readout": {
     "auction": "NONE",
@@ -176,7 +176,7 @@
         "BOOK_TIME": 1793631748694.0,
         "book_age_text": "1s",
         "book_status": "ok",
-        "book_time_ct": "Mon 11/02 09:02 AM CT",
+        "BOOK_TIME_text": "Mon 11/02 09:02 AM CT",
         "books": ["NYSE_BOOK", "NASDAQ_BOOK"],
         "dedup_partial": false,
         "dedup_partial_text": null,
@@ -188,10 +188,10 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK + NASDAQ_BOOK \u00b7 aggregate, newest quote of each exchange",
-        "touch_flag": null,
+        "touch_state_text": null,
         "touch_pct": -37.93103448275862,
         "touch_state": null,
-        "touch_text": "-38%",
+        "touch_pct_text": "-38%",
         "views": {
           "1": {
             "ask_total": 800.0,
@@ -203,7 +203,7 @@
             "flips_2m": 51,
             "held_open": false,
             "held_sec": 3,
-            "held_text": "FOR 3s",
+            "held_sec_text": "FOR 3s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -317,9 +317,9 @@
             "span_ask_text": "0.00",
             "span_bid_text": "0.00",
             "tilt": "OFFER_HEAVY",
-            "tilt_text": "sell-heavy",
+            "side_word_text": "sell-heavy",
             "total_depth": 1160.0,
-            "total_text": "1,160"
+            "total_depth_text": "1,160"
           },
           "3": {
             "ask_total": 2280.0,
@@ -331,7 +331,7 @@
             "flips_2m": 24,
             "held_open": false,
             "held_sec": 3,
-            "held_text": "FOR 3s",
+            "held_sec_text": "FOR 3s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -446,9 +446,9 @@
             "span_ask_text": "0.03",
             "span_bid_text": "0.03",
             "tilt": "OFFER_HEAVY",
-            "tilt_text": "sell-heavy",
+            "side_word_text": "sell-heavy",
             "total_depth": 4000.0,
-            "total_text": "4,000"
+            "total_depth_text": "4,000"
           },
           "5": {
             "ask_total": 2360.0,
@@ -460,7 +460,7 @@
             "flips_2m": 16,
             "held_open": false,
             "held_sec": 4,
-            "held_text": "FOR 4s",
+            "held_sec_text": "FOR 4s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -575,9 +575,9 @@
             "span_ask_text": "0.30",
             "span_bid_text": "0.42",
             "tilt": "BALANCED",
-            "tilt_text": "neutral",
+            "side_word_text": "neutral",
             "total_depth": 4400.0,
-            "total_text": "4,400"
+            "total_depth_text": "4,400"
           }
         }
       },
@@ -585,7 +585,7 @@
         "BOOK_TIME": 1793631748694.0,
         "book_age_text": "1s",
         "book_status": "ok",
-        "book_time_ct": "Mon 11/02 09:02 AM CT",
+        "BOOK_TIME_text": "Mon 11/02 09:02 AM CT",
         "books": null,
         "dedup_partial": null,
         "dedup_partial_text": null,
@@ -597,10 +597,10 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NASDAQ_BOOK \u00b7 live book",
-        "touch_flag": null,
+        "touch_state_text": null,
         "touch_pct": 46.666666666666664,
         "touch_state": null,
-        "touch_text": "+47%",
+        "touch_pct_text": "+47%",
         "views": {
           "1": {
             "ask_total": 40.0,
@@ -612,7 +612,7 @@
             "flips_2m": 52,
             "held_open": false,
             "held_sec": 3,
-            "held_text": "FOR 3s",
+            "held_sec_text": "FOR 3s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -727,9 +727,9 @@
             "span_ask_text": "0.00",
             "span_bid_text": "0.00",
             "tilt": "BID_HEAVY",
-            "tilt_text": "buy-heavy",
+            "side_word_text": "buy-heavy",
             "total_depth": 150.0,
-            "total_text": "150"
+            "total_depth_text": "150"
           },
           "3": {
             "ask_total": 120.0,
@@ -741,7 +741,7 @@
             "flips_2m": 38,
             "held_open": false,
             "held_sec": 3,
-            "held_text": "FOR 3s",
+            "held_sec_text": "FOR 3s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -855,9 +855,9 @@
             "span_ask_text": "6.86",
             "span_bid_text": "6.81",
             "tilt": "BID_HEAVY",
-            "tilt_text": "buy-heavy",
+            "side_word_text": "buy-heavy",
             "total_depth": 310.0,
-            "total_text": "310"
+            "total_depth_text": "310"
           },
           "5": {
             "ask_total": 200.0,
@@ -869,7 +869,7 @@
             "flips_2m": 28,
             "held_open": false,
             "held_sec": 3,
-            "held_text": "FOR 3s",
+            "held_sec_text": "FOR 3s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -984,9 +984,9 @@
             "span_ask_text": "14.87",
             "span_bid_text": "15.05",
             "tilt": "BID_HEAVY",
-            "tilt_text": "buy-heavy",
+            "side_word_text": "buy-heavy",
             "total_depth": 530.0,
-            "total_text": "530"
+            "total_depth_text": "530"
           }
         }
       },
@@ -994,7 +994,7 @@
         "BOOK_TIME": 1793631748738.0,
         "book_age_text": "1s",
         "book_status": "ok",
-        "book_time_ct": "Mon 11/02 09:02 AM CT",
+        "BOOK_TIME_text": "Mon 11/02 09:02 AM CT",
         "books": null,
         "dedup_partial": null,
         "dedup_partial_text": null,
@@ -1006,10 +1006,10 @@
         "no_number_text": null,
         "one_sided_text": null,
         "source_text": "Schwab NYSE_BOOK \u00b7 live book",
-        "touch_flag": null,
+        "touch_state_text": null,
         "touch_pct": -37.93103448275862,
         "touch_state": null,
-        "touch_text": "-38%",
+        "touch_pct_text": "-38%",
         "views": {
           "1": {
             "ask_total": 800.0,
@@ -1021,7 +1021,7 @@
             "flips_2m": 49,
             "held_open": false,
             "held_sec": 3,
-            "held_text": "FOR 3s",
+            "held_sec_text": "FOR 3s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -1133,9 +1133,9 @@
             "span_ask_text": "0.00",
             "span_bid_text": "0.00",
             "tilt": "OFFER_HEAVY",
-            "tilt_text": "sell-heavy",
+            "side_word_text": "sell-heavy",
             "total_depth": 1160.0,
-            "total_text": "1,160"
+            "total_depth_text": "1,160"
           },
           "3": {
             "ask_total": 2280.0,
@@ -1147,7 +1147,7 @@
             "flips_2m": 22,
             "held_open": false,
             "held_sec": 3,
-            "held_text": "FOR 3s",
+            "held_sec_text": "FOR 3s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -1262,9 +1262,9 @@
             "span_ask_text": "0.03",
             "span_bid_text": "0.03",
             "tilt": "OFFER_HEAVY",
-            "tilt_text": "sell-heavy",
+            "side_word_text": "sell-heavy",
             "total_depth": 4000.0,
-            "total_text": "4,000"
+            "total_depth_text": "4,000"
           },
           "5": {
             "ask_total": 2360.0,
@@ -1276,7 +1276,7 @@
             "flips_2m": 16,
             "held_open": false,
             "held_sec": 4,
-            "held_text": "FOR 4s",
+            "held_sec_text": "FOR 4s",
             "lean_series": {
               "2m": {
                 "lean": "MIXED",
@@ -1391,9 +1391,9 @@
             "span_ask_text": "0.30",
             "span_bid_text": "0.42",
             "tilt": "BALANCED",
-            "tilt_text": "neutral",
+            "side_word_text": "neutral",
             "total_depth": 4400.0,
-            "total_text": "4,400"
+            "total_depth_text": "4,400"
           }
         }
       }
