@@ -356,3 +356,48 @@ def test_a_broken_test_file_is_the_checks_failure_not_a_pass(repo):
         text=True,
     )
     assert run.returncode == 2 and "tests/test_a.py" in run.stderr
+
+
+#: a description that names no moved expectation
+NO_TEST_CHANGES = "## Test changes\n\nnone\n"
+
+
+def _declared(repo: Path, body: str) -> list[str]:
+    """Return what the check refuses with `body` as the description, the change committed."""
+    return ci.unsourced(repo, "main", body)
+
+
+def test_a_changed_expectation_with_no_source_is_refused_and_with_one_passes(repo):
+    """INDUCED: the shape of the ts_et swap, a test's expectation moved to make it pass.
+
+    A surviving test's assertion changed, an expected count raised and a kept fixture changed are
+    each refused until the description names the file with its source (AGENTS.md rule 22).
+    """
+    _git(repo, "checkout", "-q", "main")
+    write(repo, "tests/test_a.py", "COUNT = 2\n\n\n" + SURVIVES)
+    write(repo, "tests/fixtures/capture.json", '{"bid": 1}\n')
+    _commit(repo)
+    _git(repo, "checkout", "-q", "change")
+    _git(repo, "merge", "-q", "--ff-only", "main")
+    write(repo, "tests/test_a.py", "COUNT = 3\n\n\n" + SURVIVES.replace("2 == 2", "2 == 3"))
+    write(repo, "tests/fixtures/capture.json", '{"bid": 2}\n')
+    _commit(repo)
+    refused = _declared(repo, NO_TEST_CHANGES)
+    assert {v.split(":")[0] for v in refused} == {"tests/test_a.py", "tests/fixtures/capture.json"}
+    unsourced = "## Test changes\n\n- tests/test_a.py: made it pass\n"
+    assert len(_declared(repo, unsourced)) == 2
+    sourced = (
+        "## Test changes\n\n- tests/test_a.py: the count Schwab's answer gives (message 70)\n"
+        "- tests/fixtures/capture.json: recaptured, https://developer.schwab.com\n"
+    )
+    assert _declared(repo, sourced) == []
+
+
+def test_a_new_test_or_assertion_moves_no_expectation(repo):
+    """Adding a test, an assertion or a new fixture moves nothing a test held: no source needed."""
+    write(repo, "tests/test_a.py", SURVIVES + "\n\ndef test_y():\n    assert 4 == 4\n")
+    write(repo, "tests/test_new.py", "def test_new():\n    assert 5 == 5\n")
+    write(repo, "tests/fixtures/new.json", "{}\n")
+    _commit(repo)
+    assert _declared(repo, NO_TEST_CHANGES) == []
+    assert ci.violations(repo, "main") == []

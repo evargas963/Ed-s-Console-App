@@ -144,6 +144,15 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
     `static/js/ed-confluence.js`, `calc/confluence_composite.py`, `push/confluence.py` or their
     tests says so in its pull request and shows the matrix whole after. Enforced by:
     `tests/e2e/console-confluence.spec.js`, the builder's audit (rule 14).
+22. **A check is never satisfied by changing what it measures.** When a test, a lock or a count
+    fails, the code is fixed where the defect is produced; the test's expectation, a count, a
+    fixture, or which code or data the test reads is never changed to make it pass, and no
+    workaround stands in for the correct fix (operator 2026-12-08, message 70). An expectation moves
+    only when a source says the new one is right: Schwab's document, a capture, or the operator's
+    decision. Enforced by: `tools/check_integrity.py` (`locks`): each test file and fixture whose
+    expectation a change moves is named in its description's `## Test changes` with that source, and
+    every description has the section (`tools/operator_law_guard.py` `body_faults`); that the source
+    is the real reason — the builder's audit (rule 14) and `review`.
 
 ## Fix what you find
 

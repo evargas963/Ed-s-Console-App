@@ -41,7 +41,10 @@ jobs:
       - name: the change, against the base
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BODY: ${{ github.event.pull_request.body }}
         run: |
+          # the description, read as data: each moved expectation is named with its source there
+          printf '%s' "$BODY" > "$RUNNER_TEMP/pr-body.md"
           # the base judged is the judge's own commit, the head merged into it here; a head that
           # does not merge cleanly is refused, as GitHub refuses to merge it
           git -C judge fetch -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$HEAD_SHA"
@@ -58,7 +61,7 @@ jobs:
             -r requirements-dev.txt
           python ../judge/tools/check_locks.py --base "$base" --head-libraries "$libraries"
           python ../judge/tools/check_end_to_end.py --base "$base"
-          python ../judge/tools/check_integrity.py --base "$base"
+          python ../judge/tools/check_integrity.py --base "$base" --body-file "$RUNNER_TEMP/pr-body.md"
           cd ..
           lint-imports --config judge/locks.imports.toml --no-cache
       # Each checker below is the base's, with the base's settings named outright, so no setting,
