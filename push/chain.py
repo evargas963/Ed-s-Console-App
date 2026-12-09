@@ -54,9 +54,9 @@ class ChainLeg(ChainRow):
     IV, bid, ask, delta and gamma as the screen shows them: None where Schwab sent no value.
     """
 
-    oi_text: str | None
-    volume_text: str | None
-    iv_text: str | None
+    openInterest_text: str | None
+    TOTAL_VOLUME_text: str | None
+    VOLATILITY_text: str | None
     BID_PRICE_text: str | None
     ASK_PRICE_text: str | None
     DELTA_text: str | None
@@ -198,9 +198,9 @@ def _shown(contracts: list[OptionContract]) -> list[ChainLeg]:
     return [
         {
             **chain_row(c),
-            "oi_text": count_text(c.openInterest),
-            "volume_text": count_text(c.TOTAL_VOLUME),
-            "iv_text": iv_text(c.VOLATILITY),
+            "openInterest_text": count_text(c.openInterest),
+            "TOTAL_VOLUME_text": count_text(c.TOTAL_VOLUME),
+            "VOLATILITY_text": iv_text(c.VOLATILITY),
             "BID_PRICE_text": price_text(c.BID_PRICE),
             "ASK_PRICE_text": price_text(c.ASK_PRICE),
             "DELTA_text": greek_text(c.DELTA),

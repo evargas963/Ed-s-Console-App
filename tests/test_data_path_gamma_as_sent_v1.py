@@ -169,7 +169,7 @@ def test_the_chain_shows_greeks_on_a_no_value_volatility_as_sent():
     served = {_symbol(c): c for c in _on_ladder(body)}
     assert any(c["gamma"] != -999 for c in no_value.values())
     for s, sent in no_value.items():
-        assert (served[s]["iv_text"], _gamma(served[s]), _delta(served[s])) == (
+        assert (served[s]["VOLATILITY_text"], _gamma(served[s]), _delta(served[s])) == (
             None,
             None if sent["gamma"] == -999 else sent["gamma"],
             None if sent["delta"] == -999 else sent["delta"],
