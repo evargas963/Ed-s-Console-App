@@ -23,9 +23,12 @@ from state import bar_store
 from tests.feed_live_helper import RTH_INSTANT
 from tests.shared_helpers import decimals
 
+#: a served bar's open, high, low, close and volume: Schwab's CHART_EQUITY names
+OHLCV = ("OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE", "VOLUME")
+
 
 def test_the_bars_panel_serves_canonical_bars_shape():
-    """The `bars` panel is newest-last {t,o,h,l,c,v} rows.
+    """The `bars` panel is newest-last rows: `t` and Schwab's OPEN_PRICE ... VOLUME.
 
     The rows come from the console's 1-minute bars in memory (state.bar_store: price_bars_1m loaded
     at startup, then each streamed bar).
@@ -64,17 +67,17 @@ def test_the_bars_panel_serves_canonical_bars_shape():
         # served, the page computes nothing), its served times (time_et.ct_label, ct_ticks) and
         # its volume and prices as the screen shows them
         assert set(row) == {
-            *("t", "o", "h", "l", "c", "v", "chg", "chg_pct", "chg_text"),
-            *("time_ct", "ticks", "v_text", "o_text", "h_text", "l_text", "c_text"),
+            *("t", *OHLCV, "chg", "chg_pct", "chg_text", "time_ct", "ticks"),
+            *(f"{k}_text" for k in OHLCV),
         }
-        assert row["v_text"] == count_text(row["v"])
-        assert row["c_text"] == decimals(rows[-1][4], 2)
-        assert (row["t"], row["c"]) == (rows[-1][0], rows[-1][4])
+        assert row["VOLUME_text"] == count_text(row["VOLUME"])
+        assert row["CLOSE_PRICE_text"] == decimals(rows[-1][4], 2)
+        assert (row["t"], row["CLOSE_PRICE"]) == (rows[-1][0], rows[-1][4])
         ts = [b["t"] for b in body["bars"]]
         assert ts == sorted(ts), "bars must be newest-last (ascending time)"
         # the chart's candles are Schwab's completed bars exactly as stored, never altered
         full = push_bars.bars("SPY", at, {"tf": "1", "limit": len(rows)})["bars"]
-        assert [(b["t"], b["o"], b["h"], b["l"], b["c"], b["v"]) for b in full] == rows
+        assert [(b["t"], *(b[k] for k in OHLCV)) for b in full] == rows
     finally:
         bar_store._bars.pop("SPY", None)
 

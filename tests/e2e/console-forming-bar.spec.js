@@ -11,7 +11,13 @@ const { REAL, intercept, openView, watchErrors, deskPanels } = require("./fixtur
 const F = require("./fixtures/forming_spy_2026_11_19.json");
 
 // a served bar as the chart's candle series holds it
-const candle = (b) => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c });
+const candle = (b) => ({
+  time: b.t,
+  open: b.OPEN_PRICE,
+  high: b.HIGH_PRICE,
+  low: b.LOW_PRICE,
+  close: b.CLOSE_PRICE,
+});
 
 test("the desk chart's newest candle redraws from each forming bar, and Schwab's bar replaces it", async ({
   page,
@@ -36,10 +42,10 @@ test("the desk chart's newest candle redraws from each forming bar, and Schwab's
     "Forming · last trade " + F.forming_early.TRADE_TIME_MILLIS_text,
   );
   await expect(page.locator("#tdmChart .tvc-legend")).toContainText(
-    "C " + F.forming_early.bars[0].c_text,
+    "C " + F.forming_early.bars[0].CLOSE_PRICE_text,
   );
   // its volume is not built: "-", and no volume bar, until Schwab's bar brings it
-  expect(F.forming_early.bars[0].v).toBeNull();
+  expect(F.forming_early.bars[0].VOLUME).toBeNull();
   await expect(page.locator("#tdmChart .tvc-legend")).toContainText("Vol -");
   // (the volume series' newest bar is an earlier candle's: none is drawn at the forming one)
   expect((await chart()).lastVolume.time).toBeLessThan(F.forming_early.bars[0].t);
@@ -61,7 +67,7 @@ test("the desk chart's newest candle redraws from each forming bar, and Schwab's
     crosshair: F.forming_after.bars[0].time_ct,
   });
   // Schwab's minutes brought the 10:00 bar's volume; the new candle's is "-"
-  expect(F.bars_after.bars[F.bars_after.bars.length - 1].v).toBeGreaterThan(0);
+  expect(F.bars_after.bars[F.bars_after.bars.length - 1].VOLUME).toBeGreaterThan(0);
   expect((await chart()).lastVolume.time).toBe(F.bars_after.bars[F.bars_after.bars.length - 1].t);
   await page
     .locator("#tdmChart")

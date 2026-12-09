@@ -80,11 +80,11 @@ def _expected(until: float) -> dict[float, dict[str, Any]]:
         prices = [rows[i]["LAST_PRICE"] for i in idx]
         out[minute] = {
             "t": minute,
-            "o": prices[0],
-            "h": max(prices),
-            "l": min(prices),
-            "c": prices[-1],
-            "v": None,  # not built: Schwab's bar brings it
+            "OPEN_PRICE": prices[0],
+            "HIGH_PRICE": max(prices),
+            "LOW_PRICE": min(prices),
+            "CLOSE_PRICE": prices[-1],
+            "VOLUME": None,  # not built: Schwab's bar brings it
         }
     return out
 
@@ -98,11 +98,7 @@ def _schwab(minute: float) -> dict[str, Any]:
     )
     return {
         "t": minute,
-        "o": n["OPEN_PRICE"],
-        "h": n["HIGH_PRICE"],
-        "l": n["LOW_PRICE"],
-        "c": n["CLOSE_PRICE"],
-        "v": n["VOLUME"],
+        **{k: n[k] for k in ("OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE", "VOLUME")},
     }
 
 
@@ -127,7 +123,7 @@ def _first_trade_in(minute: float) -> float:
 
 
 def _ohlcv(b: dict[str, Any]) -> tuple:
-    return (b["t"], b["o"], b["h"], b["l"], b["c"], b["v"])
+    return (b["t"], b["OPEN_PRICE"], b["HIGH_PRICE"], b["LOW_PRICE"], b["CLOSE_PRICE"], b["VOLUME"])
 
 
 def _forming(now: float, tf: str = "1") -> push_bars.FormingPanel:
@@ -166,9 +162,9 @@ def test_each_trade_inside_the_minute_moves_its_close_high_and_low():
         want = _expected(msg["ts_recv"]).get(M4)
         assert (bar and _ohlcv(bar)) == (want and _ohlcv(want))
         if before is not None and bar is not None:
-            moved |= {k for k in "hlc" if bar[k] != before[k]}
+            moved |= {k for k in ("HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE") if bar[k] != before[k]}
         before = bar
-    assert moved == {"h", "l", "c"}
+    assert moved == {"HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE"}
 
 
 def test_the_first_trade_of_a_new_minute_opens_a_new_bar_and_a_late_bar_replaces_its_own():
@@ -184,7 +180,8 @@ def test_the_first_trade_of_a_new_minute_opens_a_new_bar_and_a_late_bar_replaces
     want = _expected(first_1002)
     served = _forming(first_1002)["bars"]
     assert [_ohlcv(b) for b in served] == [_ohlcv(want[M1]), _ohlcv(want[M2])]
-    assert want[M2]["o"] == want[M2]["h"] == want[M2]["l"] == want[M2]["c"]
+    w = want[M2]
+    assert w["OPEN_PRICE"] == w["HIGH_PRICE"] == w["LOW_PRICE"] == w["CLOSE_PRICE"]
     _replay(arrived, first_1002)
     assert [_ohlcv(b) for b in _forming(arrived)["bars"]] == [_ohlcv(_expected(arrived)[M2])]
     newest = push_bars.bars(TK, arrived, {"tf": "1", "limit": 390})["bars"][-1]
@@ -201,7 +198,7 @@ def test_schwabs_bar_is_the_bar_once_it_arrives():
     _replay(arrived - 1e-6)
     built = {b["t"]: b for b in _forming(arrived)["bars"]}
     assert _ohlcv(built[M3]) == _ohlcv(_expected(arrived)[M3])
-    assert built[M3]["v"] is None and built[M3]["v_text"] is None
+    assert built[M3]["VOLUME"] is None and built[M3]["VOLUME_text"] is None
     _replay(arrived, arrived - 1e-6)
     assert M3 not in [b["t"] for b in _forming(arrived)["bars"]]
     bars = push_bars.bars(TK, arrived, {"tf": "1", "limit": 390})["bars"]
@@ -251,16 +248,17 @@ def test_a_five_minute_chart_s_forming_bar_is_its_minutes_rolled_up():
     (bar,) = _forming(now, "5")["bars"]
     assert _ohlcv(bar) == (
         _at(10, 0),
-        minutes[0]["o"],
-        max(m["h"] for m in minutes),
-        min(m["l"] for m in minutes),
-        minutes[-1]["c"],
+        minutes[0]["OPEN_PRICE"],
+        max(m["HIGH_PRICE"] for m in minutes),
+        min(m["LOW_PRICE"] for m in minutes),
+        minutes[-1]["CLOSE_PRICE"],
         None,
     )
-    assert bar["v_text"] is None
+    assert bar["VOLUME_text"] is None
     # the bars panel's 10:00 bar, without the built minute, is drawn over by it
     held = push_bars.bars(TK, now, {"tf": "5", "limit": 390})["bars"]
-    assert held[-1]["t"] == bar["t"] and held[-1]["v"] == sum(m["v"] for m in minutes[:3])
+    assert held[-1]["t"] == bar["t"]
+    assert held[-1]["VOLUME"] == sum(m["VOLUME"] for m in minutes[:3])
 
 
 _DAY = json.loads(
@@ -281,7 +279,7 @@ def test_the_daily_chart_s_forming_bar_is_today_s_pushed_candle():
             held.update(q["content"])
     assert _forming(early.timestamp(), "D")["bars"] == []
     (bar,) = _forming(now.timestamp(), "D")["bars"]
-    assert (bar["o"], bar["h"], bar["l"], bar["c"]) == (
+    assert (bar["OPEN_PRICE"], bar["HIGH_PRICE"], bar["LOW_PRICE"], bar["CLOSE_PRICE"]) == (
         held["OPEN_PRICE"],
         held["HIGH_PRICE"],
         held["LOW_PRICE"],
@@ -343,6 +341,6 @@ def test_the_browser_test_s_frames_are_the_server_s_own():
     # what the set is for: one bar redrawn as its trades come, then a new bar after Schwab's
     early, late = frames["forming_early"]["bars"][-1], frames["forming_late"]["bars"][-1]
     assert early["t"] == late["t"] == frames["bars"]["bars"][-1]["t"]
-    assert early["c"] != late["c"]
+    assert early["CLOSE_PRICE"] != late["CLOSE_PRICE"]
     after = frames["forming_after"]["bars"]
     assert len(after) == 1 and after[0]["t"] > frames["bars_after"]["bars"][-1]["t"]

@@ -1655,7 +1655,7 @@ test.describe("Trade Desk renders served values", () => {
     await openView(page, "trade-desk", "desk");
     const close = page
       .locator("#tdmChart .tvc-legend b")
-      .filter({ hasText: BARS.bars[flat].c_text });
+      .filter({ hasText: BARS.bars[flat].CLOSE_PRICE_text });
     await expect(close.first()).toHaveAttribute("class", "");
     expect(errs).toEqual([]);
   });
