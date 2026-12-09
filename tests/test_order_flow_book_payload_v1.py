@@ -296,7 +296,7 @@ def test_the_book_serves_its_levels_and_no_size_outlier_label():
     assert "wall_candidates" not in live
     assert "wall_candidates" not in live["classification"]
     levels = live["depth_pressure"]["bid_levels"] + live["depth_pressure"]["ask_levels"]
-    assert levels and live["depth_pressure"]["max_volume"] == max(r["level_size"] for r in levels)
+    assert levels and live["depth_pressure"]["max_volume"] == max(r["TOTAL_VOLUME"] for r in levels)
 
 
 def test_the_feed_down_book_fixture_is_the_route_contract():

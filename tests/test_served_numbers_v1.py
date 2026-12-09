@@ -219,7 +219,7 @@ def test_the_books_sizes_are_served_whole():
     levels = book["depth_pressure"]["bid_levels"] + book["depth_pressure"]["ask_levels"]
     assert levels
     for row in levels:
-        assert row["level_size_text"] == screen_text(row["level_size"], "count")
+        assert row["TOTAL_VOLUME_text"] == screen_text(row["TOTAL_VOLUME"], "count")
 
 
 def price(value: float | None) -> str | None:
@@ -336,8 +336,10 @@ def test_the_charts_bars_and_the_books_prices_are_served_with_two_decimals():
                 im = d["imbalance"]
                 assert d["imbalance_text"] == (None if im is None else decimals(im, 3))
             pressure = book["depth_pressure"]
-            for r in pressure["bid_levels"] + pressure["ask_levels"]:
-                assert r["level_price_text"] == price(r["level_price"])
+            for r in pressure["bid_levels"]:
+                assert r["BID_PRICE_text"] == price(r["BID_PRICE"])
+            for r in pressure["ask_levels"]:
+                assert r["ASK_PRICE_text"] == price(r["ASK_PRICE"])
 
 
 def test_the_strikes_and_their_moves_are_served_as_listed():

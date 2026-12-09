@@ -71,76 +71,76 @@
   "depth_pressure": {
     "ask_levels": [
       {
-        "cum": 80.0,
-        "level_price": 757.57,
-        "level_price_text": "757.57",
-        "level_size": 80.0,
-        "level_size_text": "80"
+        "ASK_PRICE": 757.57,
+        "ASK_PRICE_text": "757.57",
+        "TOTAL_VOLUME": 80.0,
+        "TOTAL_VOLUME_text": "80",
+        "cum": 80.0
       },
       {
-        "cum": 320.0,
-        "level_price": 757.6,
-        "level_price_text": "757.60",
-        "level_size": 240.0,
-        "level_size_text": "240"
+        "ASK_PRICE": 757.6,
+        "ASK_PRICE_text": "757.60",
+        "TOTAL_VOLUME": 240.0,
+        "TOTAL_VOLUME_text": "240",
+        "cum": 320.0
       },
       {
-        "cum": 440.0,
-        "level_price": 757.61,
-        "level_price_text": "757.61",
-        "level_size": 120.0,
-        "level_size_text": "120"
+        "ASK_PRICE": 757.61,
+        "ASK_PRICE_text": "757.61",
+        "TOTAL_VOLUME": 120.0,
+        "TOTAL_VOLUME_text": "120",
+        "cum": 440.0
       },
       {
-        "cum": 480.0,
-        "level_price": 757.62,
-        "level_price_text": "757.62",
-        "level_size": 40.0,
-        "level_size_text": "40"
+        "ASK_PRICE": 757.62,
+        "ASK_PRICE_text": "757.62",
+        "TOTAL_VOLUME": 40.0,
+        "TOTAL_VOLUME_text": "40",
+        "cum": 480.0
       },
       {
-        "cum": 680.0,
-        "level_price": 757.65,
-        "level_price_text": "757.65",
-        "level_size": 200.0,
-        "level_size_text": "200"
+        "ASK_PRICE": 757.65,
+        "ASK_PRICE_text": "757.65",
+        "TOTAL_VOLUME": 200.0,
+        "TOTAL_VOLUME_text": "200",
+        "cum": 680.0
       }
     ],
     "bid_levels": [
       {
-        "cum": 320.0,
-        "level_price": 757.58,
-        "level_price_text": "757.58",
-        "level_size": 320.0,
-        "level_size_text": "320"
+        "BID_PRICE": 757.58,
+        "BID_PRICE_text": "757.58",
+        "TOTAL_VOLUME": 320.0,
+        "TOTAL_VOLUME_text": "320",
+        "cum": 320.0
       },
       {
-        "cum": 840.0,
-        "level_price": 757.57,
-        "level_price_text": "757.57",
-        "level_size": 520.0,
-        "level_size_text": "520"
+        "BID_PRICE": 757.57,
+        "BID_PRICE_text": "757.57",
+        "TOTAL_VOLUME": 520.0,
+        "TOTAL_VOLUME_text": "520",
+        "cum": 840.0
       },
       {
-        "cum": 880.0,
-        "level_price": 757.55,
-        "level_price_text": "757.55",
-        "level_size": 40.0,
-        "level_size_text": "40"
+        "BID_PRICE": 757.55,
+        "BID_PRICE_text": "757.55",
+        "TOTAL_VOLUME": 40.0,
+        "TOTAL_VOLUME_text": "40",
+        "cum": 880.0
       },
       {
-        "cum": 1160.0,
-        "level_price": 757.54,
-        "level_price_text": "757.54",
-        "level_size": 280.0,
-        "level_size_text": "280"
+        "BID_PRICE": 757.54,
+        "BID_PRICE_text": "757.54",
+        "TOTAL_VOLUME": 280.0,
+        "TOTAL_VOLUME_text": "280",
+        "cum": 1160.0
       },
       {
-        "cum": 1440.0,
-        "level_price": 757.53,
-        "level_price_text": "757.53",
-        "level_size": 280.0,
-        "level_size_text": "280"
+        "BID_PRICE": 757.53,
+        "BID_PRICE_text": "757.53",
+        "TOTAL_VOLUME": 280.0,
+        "TOTAL_VOLUME_text": "280",
+        "cum": 1440.0
       }
     ],
     "max_volume": 520.0
@@ -284,10 +284,10 @@
             "pct_text": "-23%",
             "sentence": "Book crossed \u2014 the best bid is above the best offer.",
             "side_word": "SELL-HEAVY",
+            "side_word_text": "sell-heavy",
             "span_ask_text": "0.00",
             "span_bid_text": "0.00",
             "tilt": "OFFER_HEAVY",
-            "side_word_text": "sell-heavy",
             "total_depth": 130.0,
             "total_depth_text": "130"
           },
@@ -369,10 +369,10 @@
             "pct_text": "+27%",
             "sentence": "Book crossed \u2014 the best bid is above the best offer.",
             "side_word": "BUY-HEAVY",
+            "side_word_text": "buy-heavy",
             "span_ask_text": "0.04",
             "span_bid_text": "0.07",
             "tilt": "BID_HEAVY",
-            "side_word_text": "buy-heavy",
             "total_depth": 1210.0,
             "total_depth_text": "1,210"
           },
@@ -454,10 +454,10 @@
             "pct_text": "+23%",
             "sentence": "Book crossed \u2014 the best bid is above the best offer.",
             "side_word": "BUY-HEAVY",
+            "side_word_text": "buy-heavy",
             "span_ask_text": "0.08",
             "span_bid_text": "0.10",
             "tilt": "BID_HEAVY",
-            "side_word_text": "buy-heavy",
             "total_depth": 1770.0,
             "total_depth_text": "1,770"
           }
@@ -562,10 +562,10 @@
             "pct_text": "-29%",
             "sentence": "40 more shares offered than bid.",
             "side_word": "SELL-HEAVY",
+            "side_word_text": "sell-heavy",
             "span_ask_text": "0.00",
             "span_bid_text": "0.00",
             "tilt": "OFFER_HEAVY",
-            "side_word_text": "sell-heavy",
             "total_depth": 140.0,
             "total_depth_text": "140"
           },
@@ -660,10 +660,10 @@
             "pct_text": "-13%",
             "sentence": "40 more shares offered than bid.",
             "side_word": "SELL-HEAVY",
+            "side_word_text": "sell-heavy",
             "span_ask_text": "6.66",
             "span_bid_text": "6.93",
             "tilt": "OFFER_HEAVY",
-            "side_word_text": "sell-heavy",
             "total_depth": 300.0,
             "total_depth_text": "300"
           },
@@ -758,10 +758,10 @@
             "pct_text": "-19%",
             "sentence": "100 more shares offered than bid.",
             "side_word": "SELL-HEAVY",
+            "side_word_text": "sell-heavy",
             "span_ask_text": "15.10",
             "span_bid_text": "13.14",
             "tilt": "OFFER_HEAVY",
-            "side_word_text": "sell-heavy",
             "total_depth": 520.0,
             "total_depth_text": "520"
           }
@@ -834,10 +834,10 @@
             "pct_text": "+60%",
             "sentence": "Book crossed \u2014 the best bid is above the best offer.",
             "side_word": "BUY-HEAVY",
+            "side_word_text": "buy-heavy",
             "span_ask_text": "0.00",
             "span_bid_text": "0.00",
             "tilt": "BID_HEAVY",
-            "side_word_text": "buy-heavy",
             "total_depth": 400.0,
             "total_depth_text": "400"
           },
@@ -919,10 +919,10 @@
             "pct_text": "+33%",
             "sentence": "Book crossed \u2014 the best bid is above the best offer.",
             "side_word": "BUY-HEAVY",
+            "side_word_text": "buy-heavy",
             "span_ask_text": "0.04",
             "span_bid_text": "0.03",
             "tilt": "BID_HEAVY",
-            "side_word_text": "buy-heavy",
             "total_depth": 1320.0,
             "total_depth_text": "1,320"
           },
@@ -1004,10 +1004,10 @@
             "pct_text": "+36%",
             "sentence": "Book crossed \u2014 the best bid is above the best offer.",
             "side_word": "BUY-HEAVY",
+            "side_word_text": "buy-heavy",
             "span_ask_text": "0.08",
             "span_bid_text": "0.05",
             "tilt": "BID_HEAVY",
-            "side_word_text": "buy-heavy",
             "total_depth": 2120.0,
             "total_depth_text": "2,120"
           }

@@ -110,7 +110,8 @@ BOOK = "schwab:streaming.Book."
 #: panel both carry: the top of book, a level of the depth ladder, and Schwab's two clocks
 BOOK_PANEL = "push.book.BookPanel"
 TOP = "calc.order_flow.TopOfBook"
-LEVEL = "calc.order_flow.PressureLevel"
+#: a depth-pressure level of each side, under Schwab's book names
+LEVEL = {"bid": "calc.order_flow.BidLevel", "ask": "calc.order_flow.AskLevel"}
 CLOCKS = "calc.order_flow.BookProvenance"
 #: a venue of the Liquidity card: one of Schwab's two books of a ticker, or their aggregate
 VENUE = "push.book.ServedVenue"
@@ -901,17 +902,21 @@ def test_a_tickers_book_panel_serves_schwabs_quote_clocks_and_levels_as_sent() -
         for field, name in _answers(BOOK_PANEL, BOOK).items():
             assert panel[field] == _as_served(field, content[name]), (venue, field)
         for prefix, side in LEVELS.items():
-            tied = _answers(LEVEL, prefix)
-            assert set(tied) == {"level_price", "level_size"}, (prefix, tied)
+            tied = _answers(LEVEL[side], prefix)
+            price = f"{side.upper()}_PRICE"
+            sizes = ("TOTAL_VOLUME", "TOTAL_VOLUME_text")
+            assert set(tied) == {price, f"{price}_text", *sizes}, (prefix, tied)
             best_first = sorted(
-                content[prefix.split(".")[-3]], key=lambda level: level[tied["level_price"]]
+                content[prefix.split(".")[-3]], key=lambda level: level[tied[price]]
             )
             if side == "bid":
                 best_first.reverse()
             drawn = panel["depth_pressure"][f"{side}_levels"]
             assert len(drawn) > 1, (venue, side)
             for level, was_sent in zip(drawn, best_first, strict=False):
-                assert {f: level[f] for f in tied} == {f: was_sent[n] for f, n in tied.items()}
+                assert {f: level[f] for f in tied} == {
+                    f: _as_served(f, was_sent[n]) for f, n in tied.items()
+                }
 
 
 def test_the_liquidity_cards_book_times_are_schwabs() -> None:

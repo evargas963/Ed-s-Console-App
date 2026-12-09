@@ -67,15 +67,16 @@
     );
   }
 
-  // Per-level DOM ladder from d.depth_pressure.{bid_levels,ask_levels} -- [{level_price,
-  // level_size,cum}], best-first, up to OF_BOOK_DEPTH_DEEP (5) levels of the displayed book, as served, each bar against the
+  // Per-level DOM ladder from d.depth_pressure.{bid_levels,ask_levels} -- Schwab's book names,
+  // [{BID_PRICE,TOTAL_VOLUME,cum}] and [{ASK_PRICE,TOTAL_VOLUME,cum}], best-first, up to
+  // OF_BOOK_DEPTH_DEEP (5) levels of the displayed book, as served, each bar against the
   // served largest size (depth_pressure.max_volume); a side with none says the served words.
   function noneHtml(said) {
     return said == null ? "" : '<div class="sm" style="padding:4px 8px;">' + esc(said) + "</div>";
   }
   function ladderHtml(d, bidLevels, askLevels, maxVol) {
-    function row(l, side) {
-      var w = window.EdDraw.barWidth(l.level_size, maxVol);
+    function row(l, side, priceText) {
+      var w = window.EdDraw.barWidth(l.TOTAL_VOLUME, maxVol);
       return (
         '<div class="dom-row ' +
         side +
@@ -84,9 +85,9 @@
         w +
         '%"></i></div>' +
         '<span class="dom-px">' +
-        l.level_price_text +
+        priceText +
         '</span><span class="dom-sz">' +
-        esc(orDash(l.level_size_text)) +
+        esc(orDash(l.TOTAL_VOLUME_text)) +
         "</span></div>"
       );
     }
@@ -94,12 +95,12 @@
       .slice()
       .reverse()
       .map(function (l) {
-        return row(l, "ask");
+        return row(l, "ask", l.ASK_PRICE_text);
       })
       .join("");
     var bidsHtml = bidLevels
       .map(function (l) {
-        return row(l, "bid");
+        return row(l, "bid", l.BID_PRICE_text);
       })
       .join("");
     return (

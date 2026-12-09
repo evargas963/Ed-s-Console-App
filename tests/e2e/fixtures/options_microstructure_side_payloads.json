@@ -1,7 +1,9 @@
 {
   "SPY   261023C00761000": {
+    "BOOK_TIME_text": null,
     "MARK": 2.025,
     "MARK_text": "2.03",
+    "QUOTE_TIME_MILLIS_text": "Fri 10/23 08:32 AM CT",
     "ages": {
       "book_age_sec": null,
       "book_stale": null,
@@ -9,7 +11,6 @@
     },
     "book_age_text": null,
     "book_status": "no_book",
-    "BOOK_TIME_text": null,
     "book_when_age_text": null,
     "classification": {
       "MARK": "NATIVE",
@@ -83,7 +84,6 @@
     },
     "putCall": "CALL",
     "putCall_text": "Call",
-    "QUOTE_TIME_MILLIS_text": "Fri 10/23 08:32 AM CT",
     "quote_when_age_text": "Fri 10/23 08:32 AM CT \u00b7 1s",
     "spread_pts": 0.009999999999999787,
     "spread_pts_text": "0.01",
@@ -151,8 +151,10 @@
     "top_outage": null
   },
   "SPY   261023P00762000": {
+    "BOOK_TIME_text": null,
     "MARK": 3.05,
     "MARK_text": "3.05",
+    "QUOTE_TIME_MILLIS_text": "Fri 10/23 08:32 AM CT",
     "ages": {
       "book_age_sec": null,
       "book_stale": null,
@@ -160,7 +162,6 @@
     },
     "book_age_text": null,
     "book_status": "no_book",
-    "BOOK_TIME_text": null,
     "book_when_age_text": null,
     "classification": {
       "MARK": "NATIVE",
@@ -234,7 +235,6 @@
     },
     "putCall": "PUT",
     "putCall_text": "Put",
-    "QUOTE_TIME_MILLIS_text": "Fri 10/23 08:32 AM CT",
     "quote_when_age_text": "Fri 10/23 08:32 AM CT \u00b7 1s",
     "spread_pts": 0.020000000000000018,
     "spread_pts_text": "0.02",
