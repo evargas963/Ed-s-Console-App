@@ -60,9 +60,7 @@ def _strike_sigma(chain: list, expiry: str, strike: float) -> float:
     The mean of its call's and its put's Schwab volatility (a percent), as a fraction.
     """
     legs = {
-        c.putCall: c.contract_volatility
-        for c in chain
-        if c.expiry == expiry and c.strikePrice == strike
+        c.putCall: c.VOLATILITY for c in chain if c.expiry == expiry and c.strikePrice == strike
     }
     return (legs["CALL"] + legs["PUT"]) / 200.0
 
@@ -73,7 +71,7 @@ def _mid_gap(chain: list, expiry: str, strike: float) -> float:
     Each mid the midpoint of the contract's bid and ask as its quote sent them.
     """
     mids = {
-        c.putCall: (c.contract_bid + c.contract_ask) / 2.0
+        c.putCall: (c.BID_PRICE + c.ASK_PRICE) / 2.0
         for c in chain
         if c.expiry == expiry and c.strikePrice == strike
     }
@@ -311,7 +309,7 @@ def test_on_the_expirys_own_day_no_step_is_looked_for() -> None:
 
     def jumped(expiry: str) -> list[OptionContract]:
         return [
-            replace(c, contract_volatility=_known(c.contract_volatility) + 5.0)
+            replace(c, VOLATILITY=_known(c.VOLATILITY) + 5.0)
             if c.expiry == expiry and c.strikePrice == 759.0
             else c
             for c in chain
@@ -345,7 +343,7 @@ def test_a_chain_kept_without_its_quotes_has_no_atm_iv() -> None:
     options: every expiry's value is unknown, never the strike nearest the price's.
     """
     chain = read_chain(NFLX.chain)
-    assert all(c.contract_bid is None and c.contract_ask is None for c in chain)
+    assert all(c.BID_PRICE is None and c.ASK_PRICE is None for c in chain)
     assert set(atm_by_expiry(chain, NFLX.spot).values()) == {None}
 
 
@@ -363,11 +361,9 @@ def test_the_atm_iv_is_unknown_without_a_rate_days_a_quote_or_a_volatility_at_th
     withheld = {
         "the rate": lambda c: replace(c, interestRate=None),
         "the days": lambda c: replace(c, daysToExpiration=None),
-        "a call's bid": lambda c: replace(c, contract_bid=0.0) if c.putCall == "CALL" else c,
+        "a call's bid": lambda c: replace(c, BID_PRICE=0.0) if c.putCall == "CALL" else c,
         "a volatility": lambda c: (
-            replace(c, contract_volatility=None)
-            if (c.putCall, c.strikePrice) == ("CALL", 760.0)
-            else c
+            replace(c, VOLATILITY=None) if (c.putCall, c.strikePrice) == ("CALL", 760.0) else c
         ),
     }
     for name, withhold in withheld.items():
@@ -432,7 +428,7 @@ def test_an_atm_contract_with_no_iv_is_never_replaced_by_the_next_strikes() -> N
         ]
     )
     assert atm_by_expiry(chain, 700.0) == {"2026-10-02": None}
-    sent = [replace(chain[0], contract_volatility=26.0), *chain[1:]]
+    sent = [replace(chain[0], VOLATILITY=26.0), *chain[1:]]
     read = atm_by_expiry(sent, 700.0)["2026-10-02"]
     assert read is not None and (read.strike_below, read.strike_above) == (700.0, 705.0)
     assert read.atm_iv == pytest.approx((0.25 + 0.30) / 2.0)

@@ -192,9 +192,9 @@ def test_a_greek_is_served_as_a_plain_decimal_with_every_digit_schwab_sent():
     assert sides
     for c in sides:
         for k in ("delta", "gamma"):
-            held = c[f"contract_{k}"]  # the record's: the newest Schwab timed of three sources
+            held = c[k.upper()]  # the record's: the newest Schwab timed of three sources
             want = None if held is None else np.format_float_positional(held, trim="-")
-            assert c[f"contract_{k}_text"] == want, (c["symbol"], k)
+            assert c[f"{k.upper()}_text"] == want, (c["symbol"], k)
 
 
 def test_vanna_and_charm_are_compact_with_no_dollar_sign():

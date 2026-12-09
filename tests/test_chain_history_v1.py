@@ -292,7 +292,7 @@ def test_the_history_is_written_once_a_day_at_the_close_and_never_in_the_session
         "Schwab's /quotes answer is stored as sent, its gamma in it"
     )
     read = {c.symbol: c for c in read_chain(stored.values())}
-    assert all(read[s].contract_gamma == q["gamma"] for s, q in _QUOTED.items()), (
+    assert all(q["gamma"] == read[s].GAMMA for s, q in _QUOTED.items()), (
         "the history's reader takes the quote's gamma"
     )
 
@@ -328,7 +328,7 @@ def test_every_chain_in_the_session_asks_schwabs_chains_answers_and_its_quotes(t
     first, again, later = by_time.values()
     assert len(first) == 442 and set(first) == set(again) == set(later)
     assert all(first[s].openInterest == again[s].openInterest for s in first)
-    assert all(again[s].contract_gamma == q["gamma"] for s, q in _QUOTED.items())
+    assert all(q["gamma"] == again[s].GAMMA for s, q in _QUOTED.items())
     with closing(sqlite3.connect(tmp_path / "ed_console.db")) as c, c:
         written = c.execute(
             "SELECT DISTINCT ts_utc FROM complete_chain_captures ORDER BY ts_utc"

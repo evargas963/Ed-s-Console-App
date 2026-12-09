@@ -76,7 +76,7 @@ def _blend(looks: list[tuple[OptionContract, LookBack]], end: int) -> float | No
     At one end of the window (`end`: 0 its start, 1 now); None when a contract's is not known.
     """
     priced = [
-        replace(c, contract_volume=look.volume_ends[end], contract_volatility=look.iv_ends[end])
+        replace(c, TOTAL_VOLUME=look.volume_ends[end], VOLATILITY=look.iv_ends[end])
         for c, look in looks
         if look.volume_ends[end] is not None and look.iv_ends[end] is not None
     ]

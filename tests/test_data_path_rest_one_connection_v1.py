@@ -280,25 +280,21 @@ def test_a_rotation_asks_schwab_as_documented_one_request_at_a_time_with_exact_g
             quote = SPY_QUOTES[sym]["quote"]
             assert {f: greeks_of(ct)[f] for f in GREEKS} == {f: quote[f] for f in GREEKS}, sym
             assert sent[sym] == quote, sym
-    assert any(rounded[s] != spy[s].contract_gamma for s in spy), (
-        "the chain's rounded Greeks are not kept"
-    )
+    assert any(rounded[s] != spy[s].GAMMA for s in spy), "the chain's rounded Greeks are not kept"
     # bid, ask and volume are the quote's as sent; the chain's are not used, and the held
     # contract, not asked on /quotes, carries the stream's as the stream held them when its
     # chain was complete, so the chain as delivered and as stored has a quote for every contract
     for sym, ct in spy.items():
         if sym != HELD:
             quote = SPY_QUOTES[sym]["quote"]
-            assert (ct.contract_bid, ct.contract_ask) == (quote["bidPrice"], quote["askPrice"]), sym
-            assert ct.contract_volume == quote["totalVolume"], sym
+            assert (quote["bidPrice"], quote["askPrice"]) == (ct.BID_PRICE, ct.ASK_PRICE), sym
+            assert quote["totalVolume"] == ct.TOTAL_VOLUME, sym
             assert ct.listing.get("quote") is None, "the answer is read, not listed"
     # (these twelve records carry TOTAL_VOLUME and no BID_PRICE or ASK_PRICE: Change delivery)
     assert content["TOTAL_VOLUME"] == 486836 and not {"BID_PRICE", "ASK_PRICE"} & set(content)
     kept = spy[HELD]
-    assert (kept.contract_bid, kept.contract_ask, kept.contract_volume) == (None, None, 486836)
-    assert all(ct.contract_volume is not None for ct in spy.values()), (
-        "no contract without a volume"
-    )
+    assert (kept.BID_PRICE, kept.ASK_PRICE, kept.TOTAL_VOLUME) == (None, None, 486836)
+    assert all(ct.TOTAL_VOLUME is not None for ct in spy.values()), "no contract without a volume"
     # 10:15 ET is in the session: the chains are live and none is stored (the close capture only)
     assert last_capture_per_day(tmp_path / "ed_console.db", "SPY", 1) == []
     # so the chain as delivered, with nothing laid over it (the close values), has a put/call
@@ -312,7 +308,7 @@ def test_a_rotation_asks_schwab_as_documented_one_request_at_a_time_with_exact_g
     )
     assert put_call_volume_ratio(book.values()) is not None
     unknown, _diag = compute_exposures_by_strike(
-        [replace(ct, contract_volume=None) if sym == HELD else ct for sym, ct in spy.items()],
+        [replace(ct, TOTAL_VOLUME=None) if sym == HELD else ct for sym, ct in spy.items()],
         spot=SPY["spot"],
         now=datetime.fromtimestamp(et_ts("2026-10-01 10:15"), ET),
         sessions=held,
@@ -501,7 +497,7 @@ def test_a_streamed_no_value_code_does_not_block_the_quote(tmp_path):
     quote = SPY_QUOTES[HELD]["quote"]
     got = delivered(published, "SPY")[HELD]
     assert {f: greeks_of(got)[f] for f in GREEKS} == {f: quote[f] for f in GREEKS}
-    assert got.contract_gamma is not None, "Schwab's quote, never its no-value"
+    assert got.GAMMA is not None, "Schwab's quote, never its no-value"
 
 
 def test_a_streamed_no_value_volatility_keeps_the_streams_greeks(tmp_path):
@@ -526,7 +522,7 @@ def test_a_streamed_no_value_volatility_keeps_the_streams_greeks(tmp_path):
     streamed = GREEKS[:5]
     assert all(isinstance(content[f.upper()], float) for f in streamed)
     assert {f: greeks_of(got)[f] for f in streamed} == {f: content[f.upper()] for f in streamed}
-    assert got.contract_volatility == SPY_QUOTES[HELD]["quote"]["volatility"] != -999
+    assert got.VOLATILITY == SPY_QUOTES[HELD]["quote"]["volatility"] != -999
     assert isinstance(got.greeks_time, dict), "the stream's Greeks carry their times by field"
     assert set(got.greeks_time) == set(streamed)
 
@@ -550,7 +546,7 @@ def test_a_contract_no_quote_came_back_for_keeps_the_volume_chains_sent(tmp_path
     finally:
         schwab.close()
     got = delivered(published, "SPY")[left_out["symbol"]]
-    assert got.contract_volume == 0 and got.contract_bid is None and got.contract_gamma is None
+    assert got.TOTAL_VOLUME == 0 and got.BID_PRICE is None and got.GAMMA is None
 
 
 def test_a_contract_schwab_sent_with_no_symbol_stays_in_the_chain_unasked(tmp_path, caplog):
@@ -572,8 +568,8 @@ def test_a_contract_schwab_sent_with_no_symbol_stays_in_the_chain_unasked(tmp_pa
     finally:
         schwab.close()
     got = delivered(published, "SPY")
-    assert got[None].openInterest == named["openInterest"] and got[None].contract_gamma is None
-    assert got[named["symbol"]].contract_gamma is not None, "the named contract is quoted as ever"
+    assert got[None].openInterest == named["openInterest"] and got[None].GAMMA is None
+    assert got[named["symbol"]].GAMMA is not None, "the named contract is quoted as ever"
     asked = [s for q in schwab.asked(QUOTES) for s in q["symbols"].split(",")]
     assert asked and "" not in asked and "None" not in asked
     said = [r.getMessage() for r in caplog.records if "came with no symbol" in r.getMessage()]
