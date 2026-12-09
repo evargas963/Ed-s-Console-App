@@ -128,7 +128,7 @@ def _as_shown(contracts):
             "volume_text": text(c.get("totalVolume"), counted),
             "iv_text": text(c.get("volatility"), lambda v: decimals(v, 2)),
             "bid_text": None,
-            "ask_text": None,
+            "ASK_PRICE_text": None,
             "contract_delta_text": greek(c.get("delta")),
             "contract_gamma_text": greek(c.get("gamma")),
         }
@@ -312,8 +312,8 @@ def test_a_streamed_contracts_bid_and_ask_are_the_streams_never_the_chains():
     )
     shown = _served(_get(ticker="TSLA"))
     sent, quiet = shown[pushed["symbol"]], shown[silent["symbol"]]
-    assert (sent["bid_text"], sent["ask_text"]) == (decimals(bid, 2), decimals(ask, 2))
-    assert (quiet["bid_text"], quiet["ask_text"]) == (None, None)
+    assert (sent["bid_text"], sent["ASK_PRICE_text"]) == (decimals(bid, 2), decimals(ask, 2))
+    assert (quiet["bid_text"], quiet["ASK_PRICE_text"]) == (None, None)
 
 
 def test_a_later_streamed_gamma_is_the_streams():
@@ -387,7 +387,7 @@ def test_a_quote_streamed_after_the_last_pricing_is_shown_when_it_arrives():
     shown = _stream_after_pricing(
         target, {"BID_PRICE": bid, "ASK_PRICE": ask, "TOTAL_VOLUME": volume}
     )
-    assert (shown["bid_text"], shown["ask_text"]) == (decimals(bid, 2), decimals(ask, 2))
+    assert (shown["bid_text"], shown["ASK_PRICE_text"]) == (decimals(bid, 2), decimals(ask, 2))
     assert shown["volume_text"] == counted(volume)
     assert shown["oi_text"] == counted(target["openInterest"])  # the chain's (rule 3)
 
@@ -398,7 +398,7 @@ def test_a_contract_not_live_keeps_the_values_last_priced():
     shown = _stream_after_pricing(
         target, {"BID_PRICE": target["bid"] + 0.07, "TOTAL_VOLUME": 5}, socket_open=False
     )
-    assert (shown["bid_text"], shown["ask_text"], shown["volume_text"]) == (
+    assert (shown["bid_text"], shown["ASK_PRICE_text"], shown["volume_text"]) == (
         decimals(target["bid"], 2),
         decimals(target["ask"], 2),
         "1",
@@ -462,7 +462,7 @@ def test_a_contract_not_live_keeps_its_streamed_values_over_an_older_quotes_answ
     _answered(target, _AT.timestamp() - 600)
     _priced_from_its_stream(target)
     shown = _shown_not_live(target, when, socket_open)
-    assert (shown["bid_text"], shown["ask_text"], shown["volume_text"]) == (
+    assert (shown["bid_text"], shown["ASK_PRICE_text"], shown["volume_text"]) == (
         decimals(target["bid"], 2),
         decimals(target["ask"], 2),
         "1",
@@ -479,7 +479,7 @@ def test_a_contract_not_live_shows_a_quotes_answer_newer_than_its_stream():
     _priced_from_its_stream(target)
     _answered(target, _AT.timestamp() + 60)
     shown = _shown_not_live(target, _OPEN, socket_open=False)
-    assert (shown["bid_text"], shown["ask_text"], shown["volume_text"]) == (
+    assert (shown["bid_text"], shown["ASK_PRICE_text"], shown["volume_text"]) == (
         decimals(target["bid"] - 1.0, 2),
         decimals(target["ask"] - 1.0, 2),
         "0",

@@ -32,7 +32,6 @@ ask_size,"A book heatmap cell's ask size: the TOTAL_VOLUME of the last ask level
 ask_size_in_force,"The ask size of the quote in force when an option print traded: Schwab's ASK_SIZE as sent, of the quote Schwab timed newest at or before the trade; None when none is known",schwab:streaming.LevelOneOption.ASK_SIZE|derived:calc.l1_trade_observation.quote_in_force
 ask_size_in_force_text,The ask size in force as the screen shows it,text:ask_size_in_force
 ask_size_text,The ask size as the screen shows it,text:ask_size
-ask_text,"A contract's ask as the screen shows it: two decimals; the stream's or its /quotes answer's, whichever Schwab timed newest; None with no ask",schwab:quotes.quote.askPrice|schwab:streaming.LevelOneOption.ASK_PRICE|ours:push.chain._newest
 ask_total,The sum of the sizes of the book's best ask levels to this view's depth; None with no ask level,derived:calc.order_flow._views
 ask_total_text,The ask total as the screen shows it,text:ask_total
 asks_none_said,What the Book's ladder says for its ask side with no displayed level; None while it shows one,ours:push.book.order_flow_microstructure
