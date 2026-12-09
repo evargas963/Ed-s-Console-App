@@ -10,10 +10,11 @@ A module reads a field raw when its code takes it out of a mapping by that name:
 module-level constant holding it (`K = "LAST_PRICE"` ... `x.get(K)`), the module's own or one it
 imports by name from a module of the repository, or as a loop's name over a tuple, list or set of
 names, written out or a constant (`for k in ("BID_PRICE", "ASK_PRICE"): x[k]` reads both). A
-write (`x["NAME"] = v`) and a type (`Literal["NAME"]`) are not reads, and neither is `m["NAME"]`
-where `m` is a parameter or a name annotated in the function as a TypedDict the same module
-declares or imports by name from a module of the repository that declares it, a class built on
-one, a union of them (`A | None`) or a `type` alias of such a union: our record, whose field
+write (`x["NAME"] = v`) and a type (`Literal["NAME"]`) are not reads, and neither is `m["NAME"]`,
+`m.get("NAME")`, `m.pop("NAME")` or `"NAME" in m` where `m` is a parameter or a name annotated in
+the function as a TypedDict the same module declares or imports by name from a module of the
+repository that declares it, a class built on one, a union of them (`A | None`) or a `type` alias
+of such a union: our record, whose field
 carries Schwab's name (rule 3), not Schwab's message (a record imported from a module the
 repository does not hold is not seen as one). For each field, the Python modules of every folder
 but `tests/` that read it are found at the merge base and on the pull request, and the pull
@@ -285,14 +286,24 @@ def _record_reads(tree: ast.Module, declared: Mapping[str, set[str]]) -> set[int
             and n.iter.id in lists
             and isinstance(n.target, ast.Name)
         }
-        out |= {
-            id(n)
-            for n in ast.walk(f)
-            if isinstance(n, ast.Subscript)
-            and isinstance(n.value, ast.Name)
-            and n.value.id in names
-        }
+        out |= {id(n) for n in ast.walk(f) if _read_of(n) in names}
     return out
+
+
+def _read_of(node: ast.AST) -> str | None:
+    """Return the name whose mapping `node` reads a key of, else None.
+
+    `m["NAME"]`, `m.get("NAME")`, `m.pop("NAME")` and `"NAME" in m` / `not in m` each read `m`.
+    """
+    if isinstance(node, ast.Subscript):
+        over = node.value
+    elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+        over = node.func.value if node.func.attr in ("get", "pop") else None
+    elif isinstance(node, ast.Compare) and len(node.ops) == 1:
+        over = node.comparators[0] if isinstance(node.ops[0], (ast.In, ast.NotIn)) else None
+    else:
+        over = None
+    return over.id if isinstance(over, ast.Name) else None
 
 
 def fields_read(
@@ -340,9 +351,9 @@ def keys_read(
     ours = _record_reads(tree, declared)
     found: set[str] = set()
     for n in ast.walk(tree):
+        if id(n) in ours:
+            continue
         if isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Load) and not literal(n.value):
-            if id(n) in ours:
-                continue
             k = key(n.slice)
         elif (
             isinstance(n, ast.Call)
