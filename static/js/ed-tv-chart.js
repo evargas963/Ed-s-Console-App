@@ -773,26 +773,32 @@
     function barOf(b) {
       return {
         t: Number(b.t),
-        o: b.o,
-        h: b.h,
-        l: b.l,
-        c: b.c,
-        v: b.v,
+        OPEN_PRICE: b.OPEN_PRICE,
+        HIGH_PRICE: b.HIGH_PRICE,
+        LOW_PRICE: b.LOW_PRICE,
+        CLOSE_PRICE: b.CLOSE_PRICE,
+        VOLUME: b.VOLUME,
         chg: b.chg,
         chg_text: b.chg_text,
         time_ct: b.time_ct,
-        v_text: b.v_text,
-        o_text: b.o_text,
-        h_text: b.h_text,
-        l_text: b.l_text,
-        c_text: b.c_text,
+        VOLUME_text: b.VOLUME_text,
+        OPEN_PRICE_text: b.OPEN_PRICE_text,
+        HIGH_PRICE_text: b.HIGH_PRICE_text,
+        LOW_PRICE_text: b.LOW_PRICE_text,
+        CLOSE_PRICE_text: b.CLOSE_PRICE_text,
       };
     }
     function candleOf(b) {
-      return { time: b.t, open: b.o, high: b.h, low: b.l, close: b.c };
+      return {
+        time: b.t,
+        open: b.OPEN_PRICE,
+        high: b.HIGH_PRICE,
+        low: b.LOW_PRICE,
+        close: b.CLOSE_PRICE,
+      };
     }
     function closeOf(b) {
-      return { time: b.t, value: b.c };
+      return { time: b.t, value: b.CLOSE_PRICE };
     }
 
     // ---- time <-> logical (bars are sorted, time = bar start in epoch seconds) ----
@@ -945,21 +951,21 @@
         '<span>O <b class="' +
         cls +
         '">' +
-        b.o_text +
+        b.OPEN_PRICE_text +
         '</b></span><span>H <b class="' +
         cls +
         '">' +
-        b.h_text +
+        b.HIGH_PRICE_text +
         '</b></span><span>L <b class="' +
         cls +
         '">' +
-        b.l_text +
+        b.LOW_PRICE_text +
         '</b></span><span>C <b class="' +
         cls +
         '">' +
-        b.c_text +
+        b.CLOSE_PRICE_text +
         "</b></span><span>Vol <b>" +
-        esc(orDash(b.v_text)) +
+        esc(orDash(b.VOLUME_text)) +
         "</b></span>"
       );
     }
@@ -1017,19 +1023,19 @@
         "</span>" +
         '<button type="button" class="tvc-pin-x" title="Close (Esc)">&#215;</button></div>' +
         '<div class="tvc-pin-g"><span>Open</span><b>' +
-        b.o_text +
+        b.OPEN_PRICE_text +
         "</b><span>High</span><b>" +
-        b.h_text +
+        b.HIGH_PRICE_text +
         "</b><span>Low</span><b>" +
-        b.l_text +
+        b.LOW_PRICE_text +
         "</b><span>Close</span><b>" +
-        b.c_text +
+        b.CLOSE_PRICE_text +
         '</b><span>Bar change</span><b class="' +
         window.EdDraw.bySign(chg, "up", "dn", "") +
         '">' +
         esc(orDash(b.chg_text)) + // served: "+1.25 (+0.18%)"
         "</b><span>Volume</span><b>" +
-        esc(orDash(b.v_text)) +
+        esc(orDash(b.VOLUME_text)) +
         "</b>" +
         (S.pinned.price != null
           ? "<span>Price at click</span><b>" + cursorPrice(S.pinned.price) + "</b>"
@@ -1258,7 +1264,7 @@
       var h = plot.clientHeight,
         top = candles.coordinateToPrice(0),
         bot = candles.coordinateToPrice(Math.max(1, h - 30));
-      var ref = S.bars.length ? S.bars[S.bars.length - 1].c : null;
+      var ref = S.bars.length ? S.bars[S.bars.length - 1].CLOSE_PRICE : null;
       var key = [top, bot, ref, S.levels.length, S.nearestN].join("|");
       if (!force && key === _lastRange) return;
       _lastRange = key;
@@ -1469,11 +1475,11 @@
         paintLegend();
       },
       _volPoint: function (b) {
-        return b.v == null
+        return b.VOLUME == null
           ? { time: b.t }
           : {
               time: b.t,
-              value: b.v,
+              value: b.VOLUME,
               color: alpha(window.EdDraw.bySign(b.chg, P.up, P.down, P.ink3), 0.7),
             };
       },

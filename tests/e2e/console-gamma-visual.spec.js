@@ -28,7 +28,14 @@ const BARS = {
   ticker: "AMZN",
   bars: Array.from({ length: 80 }, function (_v, i) {
     const c = SPOT - 1.2 + Math.sin(i / 6) * 0.9 + i * 0.012;
-    return { t: 1757000000 + i * 60, o: c - 0.1, h: c + 0.2, l: c - 0.2, c: c, v: 1000 + i };
+    return {
+      t: 1757000000 + i * 60,
+      OPEN_PRICE: c - 0.1,
+      HIGH_PRICE: c + 0.2,
+      LOW_PRICE: c - 0.2,
+      CLOSE_PRICE: c,
+      VOLUME: 1000 + i,
+    };
   }),
 };
 

@@ -1333,7 +1333,13 @@ def test_d6_only_schwabs_recorded_bars_reach_the_chart_and_the_levels_never_the_
                 "the captured day must hold built rows and old-store-only minutes",
             )
             served = {
-                b["t"]: (b["o"], b["h"], b["l"], b["c"], b["v"])
+                b["t"]: (
+                    b["OPEN_PRICE"],
+                    b["HIGH_PRICE"],
+                    b["LOW_PRICE"],
+                    b["CLOSE_PRICE"],
+                    b["VOLUME"],
+                )
                 for b in _chart_bars(tk)
                 if b["t"] in recorded or b["t"] in old
             }

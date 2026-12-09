@@ -22,7 +22,14 @@ const SURFACE = REAL.surface,
 const BARS = {
   ticker: "SPY",
   bars: [99.6, 99.9, 100.1, 100.0].map(function (c, i) {
-    return { t: 1757000000 + i * 60, o: c - 0.1, h: c + 0.2, l: c - 0.2, c: c, v: 1000 + i };
+    return {
+      t: 1757000000 + i * 60,
+      OPEN_PRICE: c - 0.1,
+      HIGH_PRICE: c + 0.2,
+      LOW_PRICE: c - 0.2,
+      CLOSE_PRICE: c,
+      VOLUME: 1000 + i,
+    };
   }),
   // push.bars' newest minute, labelled by time_et.ct_label
   last_bar: { bar_start: 1757000180, bar_start_text: "Thu 09/04 10:36 AM CT" },

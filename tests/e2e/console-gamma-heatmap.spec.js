@@ -192,7 +192,14 @@ const BARS = {
   n: 8,
   bars: [-0.8, -0.5, -0.3, -0.6, -0.1, 0.1, -0.2, 0].map(function (d, i) {
     const c = REAL.price_row.LAST_PRICE + d;
-    return { t: 1757000000 + i * 60, o: c - 0.1, h: c + 0.2, l: c - 0.2, c: c, v: 1000 + i };
+    return {
+      t: 1757000000 + i * 60,
+      OPEN_PRICE: c - 0.1,
+      HIGH_PRICE: c + 0.2,
+      LOW_PRICE: c - 0.2,
+      CLOSE_PRICE: c,
+      VOLUME: 1000 + i,
+    };
   }),
 };
 // the call at the price in the front expiry's chain, as Schwab sent it

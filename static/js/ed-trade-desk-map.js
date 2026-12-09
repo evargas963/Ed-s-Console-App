@@ -1040,7 +1040,7 @@
           ? [
               {
                 ys: fb.map(function (b) {
-                  return b.v;
+                  return b.VOLUME;
                 }),
                 kind: "bars",
                 color: P.ink3,

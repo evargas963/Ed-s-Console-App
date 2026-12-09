@@ -26,10 +26,11 @@ BARS_LIMIT_MAX = 12000
 #: PRICE_HISTORY): chart timeframe -> series
 SCHWAB_SERIES = {"5": "5m", "15": "15m", "30": "30m", "D": "1d"}
 
-#: a chart bar as served (_served), by the chart's own keys: its start `t` (epoch seconds), its
-#: open, high, low, close and volume (`o`, `h`, `l`, `c`, `v`), its change (live_price_rows
-#: BarChange), and each as the screen shows it. A mapping by those keys, built once at the frame:
-#: a record cannot declare a field named `l` (pycodestyle E741). A bar is a Candle until then.
+#: a chart bar as served (_served): its start `t` (epoch seconds), its open, high, low, close and
+#: volume by Schwab's CHART_EQUITY names (OPEN_PRICE, HIGH_PRICE, LOW_PRICE, CLOSE_PRICE, VOLUME;
+#: a /pricehistory candle's open, high, low, close, volume), its change (live_price_rows
+#: BarChange), and each as the screen shows it (`<field>_text`). A mapping by those keys, built
+#: once at the frame. A bar is a Candle until then.
 ServedBar = dict[str, float | str | list[str] | None]
 
 
@@ -163,21 +164,21 @@ def _served(bar: Candle) -> ServedBar:
     change = bar_change(bar.bar_open, bar.bar_close)
     return {
         "t": float(bar.bar_start_ts),
-        "o": bar.bar_open,
-        "h": bar.bar_high,
-        "l": bar.bar_low,
-        "c": bar.bar_close,
-        "v": bar.bar_volume,
+        "OPEN_PRICE": bar.bar_open,
+        "HIGH_PRICE": bar.bar_high,
+        "LOW_PRICE": bar.bar_low,
+        "CLOSE_PRICE": bar.bar_close,
+        "VOLUME": bar.bar_volume,
         "chg": change["chg"],
         "chg_pct": change["chg_pct"],
         "chg_text": change["chg_text"],
         "time_ct": ct_label(bar.bar_start_ts),
         "ticks": ct_ticks(bar.bar_start_ts),
-        "v_text": count_text(bar.bar_volume),
-        "o_text": price_text(bar.bar_open),
-        "h_text": price_text(bar.bar_high),
-        "l_text": price_text(bar.bar_low),
-        "c_text": price_text(bar.bar_close),
+        "VOLUME_text": count_text(bar.bar_volume),
+        "OPEN_PRICE_text": price_text(bar.bar_open),
+        "HIGH_PRICE_text": price_text(bar.bar_high),
+        "LOW_PRICE_text": price_text(bar.bar_low),
+        "CLOSE_PRICE_text": price_text(bar.bar_close),
     }
 
 
