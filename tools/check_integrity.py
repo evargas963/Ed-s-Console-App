@@ -15,9 +15,14 @@ Test integrity, every pull request:
    - no test is another test again: the same code, arguments and decorators, in a file whose
      other top-level code (its imports, constants, fixtures and helpers; its docstring aside) is
      the same (every test file at the head);
-   - no line added to code skips a test or leaves a deferred-work marker.
+   - no line added to code skips a test or leaves a deferred-work marker;
+   - with the pull request's description (`--body-file`), each file whose change moves what a test
+     expects (a surviving test's assertion changed or gone, an expected value or count changed,
+     a kept fixture changed or deleted) is named in its `## Test changes` with the source that
+     says the new expectation is right: a check is never satisfied by changing what it measures
+     (AGENTS.md rule 22, operator 2026-12-08, message 70).
 
-    python tools/check_integrity.py --base <rev>
+    python tools/check_integrity.py --base <rev> [--body-file <description>]
 
 Exit 0: clean. Exit 1: each violation on its own line. Exit 2: the check itself failed.
 """
@@ -49,6 +54,12 @@ ID_ATTR = re.compile(r"""\bid=["']([\w-]+)["']""")
 JS_TEST = re.compile(r"""\btest(?:\.\w+)?\(\s*(['"`])(.*?)(?<!\\)\1""", re.S)
 JS_EXPECT = re.compile(r"\bexpect(?:\s*\.\w+)?\s*\([^;]*;")
 TRAILING_COMMA = re.compile(r",([)\]}])")
+#: the files a test reads as captured or written data
+FIXTURES = re.compile(r"^tests/(?:e2e/)?fixtures/")
+#: the description's section naming each moved expectation with its source (AGENTS.md rule 22)
+TEST_CHANGES = "## Test changes"
+#: a source a line of that section may give
+SOURCED = re.compile(r"\bmessages? \d+|https?://|\bdocs/[\w./-]+|\btests/fixtures/[\w./-]+")
 #: the head's own attributes and drivers do not decide what the diff shows
 DIFF = ("diff", "-U0", "--text", "--no-ext-diff", "--no-textconv")
 
@@ -282,6 +293,72 @@ def duplicate_tests(root: Path) -> list[str]:
     return [f"a test duplicated: {', '.join(same)}" for same in seen.values() if len(same) > 1]
 
 
+def _constants(source: str) -> dict[str, str]:
+    """{name: its value as written} of each module-level UPPERCASE name a Python test binds."""
+    out = {}
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets, value = [node.target], node.value
+        else:
+            continue
+        for target in targets:
+            if isinstance(target, ast.Name) and target.id.isupper():
+                out[target.id] = ast.unparse(value)
+    return out
+
+
+def changed_expectations(root: Path, base: str, files: list[str]) -> list[str]:
+    """Return each file whose change moves what a test expects (AGENTS.md rule 22).
+
+    A test file kept at both ends in which a surviving test's assertion changed or went, or a
+    module-level UPPERCASE name (an expected value, a count) changed or went; and a fixture kept
+    at the base and changed or deleted (`tests/fixtures/`, `tests/e2e/fixtures/`). A new file, a
+    new test and a new assertion move nothing a test held.
+    """
+    out = []
+    for name in files:
+        before, after = _at(root, base, name), _at(root, "HEAD", name)
+        if FIXTURES.match(name):
+            if before is not None and before != after:
+                out.append(name)
+            continue
+        if (
+            before is None
+            or after is None
+            or not (PYTHON_TESTS.match(name) or JS_TESTS.match(name))
+        ):
+            continue
+        reader = js_assertions if JS_TESTS.match(name) else python_assertions
+        held, holds = reader(before), reader(after)
+        moved = any(held[t] - holds[t] for t in held.keys() & holds.keys())
+        if PYTHON_TESTS.match(name):
+            was, now = _constants(before), _constants(after)
+            moved = moved or any(k not in now or now[k] != v for k, v in was.items())
+        if moved:
+            out.append(name)
+    return out
+
+
+def undeclared(changes: list[str], body: str) -> list[str]:
+    """Return each change `body`'s `## Test changes` does not name with its source.
+
+    A line of the section names the file and its source: the operator's message (`message 70`), a
+    link, a document of `docs/`, or a captured fixture of `tests/fixtures/`.
+    """
+    lines = body.replace("\r", "").split("\n")
+    after = lines[lines.index(TEST_CHANGES) + 1 :] if TEST_CHANGES in lines else []
+    section = after[: next((i for i, ln in enumerate(after) if ln.startswith("## ")), len(after))]
+    return [
+        f"{name}: what a test expects changed; '{TEST_CHANGES}' names this file with the source "
+        "that says the new expectation is right (message N, a link, docs/..., tests/fixtures/...): "
+        "a check is never satisfied by changing what it measures (AGENTS.md rule 22)"
+        for name in changes
+        if not any(name in ln and SOURCED.search(ln.replace(name, "")) for ln in section)
+    ]
+
+
 def violations(root: Path, base: str) -> list[str]:
     files = changed(root, base)
     return [
@@ -291,12 +368,20 @@ def violations(root: Path, base: str) -> list[str]:
     ]
 
 
+def unsourced(root: Path, base: str, body: str) -> list[str]:
+    """Return each test expectation the change moved that its description `body` leaves bare."""
+    return undeclared(changed_expectations(root, base, changed(root, base)), body)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--base", required=True)
+    ap.add_argument("--body-file", type=Path, help="the pull request's description")
     a = ap.parse_args(argv)
     try:
         found = violations(Path.cwd(), a.base)
+        if a.body_file is not None:  # a pull request's run; a push has no description
+            found += unsourced(Path.cwd(), a.base, a.body_file.read_text(encoding="utf-8"))
     except (ToolError, OSError, SyntaxError) as e:  # a test file that does not parse: exit 2
         print(f"the check failed: {e}", file=sys.stderr)
         return 2

@@ -53,6 +53,13 @@ commit listed NOT_PROVEN -->
 app, live market); a check shown failing on the old code; for what no test checks, how to check
 it by hand: what to run, what to look at, what correct looks like (AGENTS.md, Testability) -->
 
+## Test changes
+
+<!-- each test file and fixture whose expectation this change moves (an assertion changed or gone,
+an expected value or count changed, a kept fixture changed), one line each, with the source that
+says the new expectation is right: the operator's message N, a link, docs/..., tests/fixtures/...;
+or "none". A check is never satisfied by changing what it measures (AGENTS.md rule 22) -->
+
 ## Screen check
 
 <!-- after deploy: production commit, restart, what was looked at on real data -->

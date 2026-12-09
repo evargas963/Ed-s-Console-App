@@ -369,6 +369,13 @@ SECTIONS = (
     ),
     ("## Proof", r"\S", "'## Proof' shows each proof with its tier"),
     (
+        "## Test changes",
+        r"\S",
+        "'## Test changes' names each test file and fixture whose expectation the change moves, "
+        "each with the source that says the new one is right, or says none: a check is never "
+        "satisfied by changing what it measures (AGENTS.md rule 22)",
+    ),
+    (
         "## Census before and after",
         r"[0-9][0-9,]* -> [0-9]",
         "'## Census before and after' gives each count that moved as N -> M",
