@@ -290,7 +290,7 @@ def shown_first(
     """
     at = datetime.fromtimestamp(now, ET)
     listed = [
-        (c.expires_at, c.strikePrice, c.putCall, c.symbol, c.contract_gamma)
+        (c.expires_at, c.strikePrice, c.putCall, c.symbol, c.GAMMA)
         for c in contracts
         if c.symbol
         and c.strikePrice is not None

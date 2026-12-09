@@ -114,10 +114,10 @@ test.describe("D — Gamma Chain subview", () => {
     // each Greek drawn as served (every digit Schwab sent, never in exponent form): the call's
     // delta and gamma, then the put's gamma and delta, either side of the strike
     const cells = page.locator("#chainBody tbody tr.spot td");
-    await expect(cells.nth(3)).toHaveText(AT_SPOT.call.contract_delta_text);
-    await expect(cells.nth(4)).toHaveText(AT_SPOT.call.contract_gamma_text);
-    await expect(cells.nth(10)).toHaveText(AT_SPOT.put.contract_gamma_text);
-    await expect(cells.nth(11)).toHaveText(AT_SPOT.put.contract_delta_text);
+    await expect(cells.nth(3)).toHaveText(AT_SPOT.call.DELTA_text);
+    await expect(cells.nth(4)).toHaveText(AT_SPOT.call.GAMMA_text);
+    await expect(cells.nth(10)).toHaveText(AT_SPOT.put.GAMMA_text);
+    await expect(cells.nth(11)).toHaveText(AT_SPOT.put.DELTA_text);
     // B: single-expiry truth — the null filter is "Default Expiry", the ladder says SINGLE EXPIRY
     await expect(page.locator("#chainBody .chn-head")).toContainText(
       "SINGLE EXPIRY · " + FRONT.expiry,

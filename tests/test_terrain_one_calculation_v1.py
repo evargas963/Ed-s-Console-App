@@ -248,7 +248,7 @@ def test_every_value_is_what_it_was():
         assert sum(b["contract_count"] for b in buckets) == len(sided), tk
         assert sum(b["settled"] for b in buckets) == snap.per_strike["settled"] == 0, tk
         diags = [diag for _book, diag in snap.exposure_books.values()]
-        priced = [c for c in sided if None not in (c.openInterest, c.multiplier, c.contract_gamma)]
+        priced = [c for c in sided if None not in (c.openInterest, c.multiplier, c.GAMMA)]
         assert sum(d.gex_priced for d in diags) == len(priced), tk
         assert [
             terrain_engine.gex_left_out(b.values()) for b, _d in snap.exposure_books.values()
@@ -260,8 +260,8 @@ def test_every_value_is_what_it_was():
         unpriced = [
             c
             for c in held
-            if None in (c.contract_volatility, c.interestRate, c.dividendYield, c.multiplier)
-            or (c.contract_volatility is not None and c.contract_volatility <= 0)
+            if None in (c.VOLATILITY, c.interestRate, c.dividendYield, c.multiplier)
+            or (c.VOLATILITY is not None and c.VOLATILITY <= 0)
         ]
         no_oi = sum(c.openInterest is None for c in sided)
         oi = sum(c.openInterest for c in unpriced if c.openInterest is not None)
@@ -269,8 +269,8 @@ def test_every_value_is_what_it_was():
         assert snap.per_strike["vanna_left_out"] == snap.per_strike["charm_left_out"] == left, tk
         # with open interest and no gamma, or no delta, or no multiplier to scale either by
         for key, greek_of in (
-            ("gex_left_out", lambda c: c.contract_gamma),
-            ("dex_left_out", lambda c: c.contract_delta),
+            ("gex_left_out", lambda c: c.GAMMA),
+            ("dex_left_out", lambda c: c.DELTA),
         ):
             out = [c for c in held if None in (greek_of(c), c.multiplier)]
             sent_oi = sum(c.openInterest for c in out if c.openInterest is not None)

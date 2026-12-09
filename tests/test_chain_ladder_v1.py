@@ -122,9 +122,9 @@ def test_a_streamed_contract_takes_the_streams_money_intrinsic_value():
     assert content["MONEY_INTRINSIC_VALUE"] == -1.645
     raw = dict(SPY["chain"][0], quote=SPY_QUOTES[SPY["chain"][0]["symbol"]])
     (contract,) = read_chain([raw])
-    assert contract.contract_intrinsic_value == 462.63
+    assert contract.MONEY_INTRINSIC_VALUE == 462.63
     streamed = overlay_contract(contract, Streamed(streamed_top(content), NO_GREEKS))
-    assert streamed.contract_intrinsic_value == -1.645
+    assert streamed.MONEY_INTRINSIC_VALUE == -1.645
     rows, _ = _chain_ladder([streamed], SPY["spot"], [chain_row(streamed)])
     assert rows[0]["call_itm"] is False
     # the flag is the value's one use on the screen: the row carries no copy of the number
@@ -143,12 +143,12 @@ def test_a_streamed_record_keeps_the_chains_values_of_the_fields_it_has_not_sent
     assert "ASK_PRICE" in content and not {"BID_PRICE", "TOTAL_VOLUME"} & set(content)
     raw = dict(SPY["chain"][0], quote=SPY_QUOTES[SPY["chain"][0]["symbol"]])
     (contract,) = read_chain([raw])
-    assert contract.contract_bid is not None and contract.contract_volume is not None, "not vacuous"
+    assert contract.BID_PRICE is not None and contract.TOTAL_VOLUME is not None, "not vacuous"
     streamed = overlay_contract(contract, Streamed(streamed_top(content), NO_GREEKS))
-    assert streamed.contract_ask == content["ASK_PRICE"]
-    assert (streamed.contract_bid, streamed.contract_volume) == (
-        contract.contract_bid,
-        contract.contract_volume,
+    assert content["ASK_PRICE"] == streamed.ASK_PRICE
+    assert (streamed.BID_PRICE, streamed.TOTAL_VOLUME) == (
+        contract.BID_PRICE,
+        contract.TOTAL_VOLUME,
     )
 
 
@@ -179,8 +179,6 @@ def test_a_number_schwab_did_not_send_is_absent_and_an_unknown_side_is_not_a_cal
         if leg is not None and leg.get("symbol") == first["symbol"]
     )
     assert (
-        "contract_delta" in shown
-        and shown["contract_delta"] is None
-        and row["strikePrice"] == first["strikePrice"]
+        "DELTA" in shown and shown["DELTA"] is None and row["strikePrice"] == first["strikePrice"]
     )
     assert unplaced == 1 and all(leg.get("symbol") != "CRWD-ODD" for leg in placed(rows))

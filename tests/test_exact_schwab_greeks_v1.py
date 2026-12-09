@@ -137,7 +137,7 @@ def test_no_cell_with_open_interest_and_greeks_reads_zero_unless_its_exact_gamma
     assert len(rounded_zero) >= 40, len(rounded_zero)  # the defect, on the chain's values
     cells, exact_zero = zero_cells(fetched())
     for k in exact_zero:
-        assert all(c.contract_gamma * c.openInterest == 0 for c in cells[k][1]), k
+        assert all(c.GAMMA * c.openInterest == 0 for c in cells[k][1]), k
     assert len(exact_zero) < len(rounded_zero)
     with_oi = [k for k, (_g, cts) in cells.items() if any(c.openInterest > 0 for c in cts)]
     assert all(cells[k][0] is not None for k in with_oi), (
@@ -155,7 +155,7 @@ def test_a_contract_whose_quote_did_not_come_back_keeps_the_volume_chains_sent(f
     assert sent == 0
     contracts = fetched(withheld={_CALL_875})
     call = next(c for c in contracts if c.symbol == _CALL_875)
-    assert call.contract_volume == 0
+    assert call.TOTAL_VOLUME == 0
 
 
 def test_a_contract_whose_quote_did_not_come_back_has_no_greek_never_the_chains(fetched):
