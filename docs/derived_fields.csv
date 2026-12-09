@@ -425,7 +425,6 @@ marker_said,The marker's words: the direction crossed,ours:push.desk._cross_item
 markers_off_chart,How many of the chart's markers have no bar to stand on: their crosses are before the chart's first bar,derived:push.desk.desk_events_payload
 markers_off_chart_text,The markers not drawn in words with why; empty when every marker has a bar,text:markers_off_chart
 market_date,The market date Schwab's /markets was asked for; a date,asked:date
-market_hours,"Whether now is in market hours, when production is not restarted; None while Schwab's answer for today is not held",derived:time_et.market_hours
 market_session,"The stock market's session: Pre-Market, RTH, After-Hours, Closed or Unknown (not Schwab's session, an order's)",derived:time_et.session_label
 market_session_text,"The market session as the header words it: PRE-MARKET, REGULAR, POST-MARKET, CLOSED or UNKNOWN",text:market_session
 marks,"The marks a strike row carries: each kind whose strike is the row's (the spot mark; the levels' Gamma Call and Gamma Put); each its Mark",ours:push.option_book._served_row|ours:push.strike_rows.served

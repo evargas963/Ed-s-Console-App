@@ -12,12 +12,11 @@ conflicts with, or nothing>` or `MESSAGE n READ: NOT AN ORDER - <why>`, put to h
 order is answered with `ORDER n DONE: <evidence>` or `ORDER n PUSHBACK: <reason>`. A reading and
 an answer are kept, so each is given once. The ledger is the session's, outside the repository.
 
-Production runs, and runs what main holds outside market hours: a stop is refused while nothing
-answers on the console's port, or while the production checkout (this file's own, where the hooks
-run) is not at its `origin/main` and the program's /api/health says it is outside market hours (the
-day's product merges deploy after the close), unless the final message begins
-`WAITING ON OPERATOR:` (he may stop it himself). `origin/main` is as last fetched. Wired by
-`.claude/settings.json` (Stop).
+Production runs, and runs what main holds, at any hour: a stop is refused while nothing answers on
+the console's port, or while the production checkout (this file's own, where the hooks run) is not
+at its `origin/main` (a merge deploys when it lands: operator 2026-12-08, message 70), unless the
+final message begins `WAITING ON OPERATOR:` (he may stop it himself). `origin/main` is as last
+fetched. Wired by `.claude/settings.json` (Stop).
 
     python tools/keep_going.py < payload.json
 Prints Claude Code's `{"decision": "block", "reason": ...}` to refuse the stop; prints nothing to
@@ -190,81 +189,29 @@ def open_messages(payload: dict, last: str, orders: Path = ORDERS) -> list[tuple
 
 #: the console's port, as launch.py reads it
 CONSOLE_PORT = int(os.environ.get("ED_CONSOLE_PORT", "8000"))
-#: what names a fix for something broken on the operator's screen on a command line, the one
-#: exception to what market hours hold (in_market_hours): its restart and its push go at once
-LIVE_FAULT = re.compile(r"#\s*live fault:\s*\S", re.I)
 
 
-def program_health(port: int = CONSOLE_PORT) -> dict | str | None:
-    """Return the running program's /api/health answer, the one read of it the hooks make.
-
-    The answer's JSON object; its status line when the answer is not one (an error page, a
-    program starting), logged; None when nothing answers on 127.0.0.1 `port`, logged with why.
-    """
+def program_listens(port: int = CONSOLE_PORT) -> bool:
+    """Return whether anything accepts a connection on 127.0.0.1 `port`; why not is logged."""
     try:
-        with socket.create_connection(("127.0.0.1", port), timeout=2.0) as conn:
-            conn.sendall(b"GET /api/health HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n")
-            answer = b""
-            while chunk := conn.recv(65536):
-                answer += chunk
+        with socket.create_connection(("127.0.0.1", port), timeout=2.0):
+            return True
     except OSError as e:
-        log.info("the program's /api/health did not answer: %s", e)
-        return None
-    status = answer.partition(b"\r\n")[0].decode("latin-1")
-    try:
-        health = json.loads(answer.partition(b"\r\n\r\n")[2])
-    except ValueError as e:
-        log.warning("the program's /api/health answer is not JSON (%s): %s", status, e)
-        return status
-    if not isinstance(health, dict):
-        log.warning("the program's /api/health answer is not an object (%s)", status)
-        return status
-    return health
-
-
-def restart_held(health: dict) -> str | None:
-    """Return why the program's /api/health answer `health` holds production's restarts, or None.
-
-    Held while it says market hours (`market_hours` true) or cannot say (null). A program from
-    before the key serves none: it says nothing of the hours and restarts as every program did
-    before the rule (docs/decisions.md 2026-12-01), so the deploy that brings the key is not held.
-    """
-    if "market_hours" not in health or health["market_hours"] is False:
-        return None
-    return f"its /api/health says market_hours {health['market_hours']}"
-
-
-def in_market_hours(port: int = CONSOLE_PORT) -> str | None:
-    """Return why the running program holds what market hours hold (restart_held), or None.
-
-    The guards' one reading of it: a restart, a push and a pyright run wait while it holds. None
-    when nothing answers (a program that is down holds nothing); an answer that is not a JSON
-    object (an error page, a program starting) cannot say, so it holds.
-    """
-    health = program_health(port)
-    if health is None:
-        return None
-    if not isinstance(health, dict):
-        return f"its /api/health answered {health}"
-    return restart_held(health)
+        log.info("nothing answers on 127.0.0.1:%s: %s", port, e)
+        return False
 
 
 def production_wrong(repo: Path = REPO, port: int = CONSOLE_PORT) -> str | None:
     """Return why production is not running main, or None when it is.
 
-    The reasons are nothing answering on 127.0.0.1 `port`, or, unless its restarts are held, the
-    checkout at `repo` beside its `origin/main`. While they are held (restart_held: market hours,
-    or the program cannot say), production is not restarted for a change and the day's merges
-    deploy after the close, so a checkout behind main is no reason.
+    The reasons are nothing answering on 127.0.0.1 `port`, or the checkout at `repo` beside its
+    `origin/main`, at any hour: a merge deploys when it lands (operator 2026-12-08, message 70).
     """
-    health = program_health(port)
-    if health is None:
+    if not program_listens(port):
         return (
             f"nothing listens on 127.0.0.1:{port}: Ed Console is not running. Find why "
             "(its log, the machine's boot time), then start it (the deploy skill)."
         )
-    if not isinstance(health, dict) or restart_held(health) is not None:
-        return None
     head, main = (
         subprocess.run(
             ["git", "-C", str(repo), "rev-parse", "--short", ref],

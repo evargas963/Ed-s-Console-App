@@ -21,11 +21,8 @@ both stopped, Ed runs `icacls <file> /remove:d evarg`, moves it with its `-wal` 
 `icacls <file> /deny "evarg:(DE)"` on the moved file and its replacement and
 `icacls <new folder> /deny "evarg:(DC)"`.
 
-1. Post a notice in chat that production restarts now; no yes is needed. In market hours
-   (`time_et.market_hours`, served on `/api/health`) production is not restarted: the day's product
-   merges deploy after the close in one restart. The one exception is a fix for something broken on
-   Ed's screen, deployed at once: end the stop and the start commands with
-   `# live fault: <what is broken>`, which `tools/operator_yes_guard.py` reads (docs/decisions.md).
+1. Post a notice in chat that production restarts now; no yes is needed, at any hour (operator
+   2026-12-08, message 70: "we do all work at any time of the day until this project is done").
 2. Before: `git -C <production> log --oneline -1` and
    `git -C <production> fetch -q && git -C <production> log --oneline -1 origin/main` — what will
    deploy. Then `git -C <production> diff --quiet HEAD origin/main -- "requirements*.txt"`: a

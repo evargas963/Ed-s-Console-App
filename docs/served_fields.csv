@@ -1092,8 +1092,6 @@ server.BuildAnswer,differ,ours:server.build_answer,Whether the two commits diffe
 server.BuildAnswer,python_version,ours:server.build_answer,The version of Python the process runs
 server.BuildAnswer,running_commit,ours:server.checkout_head,The commit the running program loaded; read once at its start; None when it could not be read
 server.HealthAnswer,capabilities,ours:server.health,Schwab's state as the daemon's heartbeat says it
-server.HealthAnswer,market_hours,derived:time_et.market_hours,"Whether now is in market hours, when production is not restarted; None while Schwab's answer for today is not held"
-server.HealthAnswer,market_session,derived:time_et.session_label,"The stock market's session now: Pre-Market, RTH, After-Hours, Closed or Unknown"
 server.SchwabCapability,schwab,ours:server.health,AVAILABLE while the daemon's heartbeat is current and its Schwab socket is open; UNAVAILABLE otherwise
 server.SchwabCapability,schwab_reason,ours:server.health,Why Schwab is UNAVAILABLE: no current heartbeat or the daemon's own reason; absent while AVAILABLE
 state.level_store.CallPutTotal,call,derived:calc.math_exposure_core.strike_oi_legs|derived:calc.math_exposure_core.strike_volume_legs,The measure's value over the cell's calls: their open interest or their session volume as Schwab sent them summed
