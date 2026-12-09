@@ -402,10 +402,10 @@ def test_a_missing_heartbeat_keeps_the_last_watchlist():
         with lmp._lock:
             lmp._beats.clear()
     assert live["feed"]["watchlist"] == ["SPY", "TSLA"] and live["feed"]["status_ts"] is not None
-    # the header's time and day: the beat's own instant, in Central Time
-    at = datetime.fromtimestamp(live["feed"]["status_ts"], ZoneInfo("America/Chicago"))
-    assert live["feed"]["clock_ct"] == f"{at:%H:%M:%S} CT"
-    assert live["feed"]["day_ct"] == f"{at:%a, %b %d}"
+    # the header's time and day are the beat's own instant, its one number: the page's formatter
+    # makes their text (static/js/ed-format.js, message 83), so the program serves no text of it
+    assert isinstance(live["feed"]["status_ts"], float)
+    assert not {"clock_ct", "day_ct"} & live["feed"].keys()
     assert down["feed"] is None
 
 

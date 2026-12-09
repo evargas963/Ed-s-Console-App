@@ -1377,7 +1377,7 @@
   // the page reads no clock: its one timer is the push's silence watch (AGENTS.md rule 11). The
   // push is heard from each socket attempt and each frame of rows for PRICE_SILENCE_MS
   // (_priceFresh); it is silent once that passes with nothing newer, and at once when the socket
-  // ends. Its time of day is the program's (feed.clock_ct).
+  // ends. Its time of day is the program's (feed.status_ts, shown by ed-format.js).
   var _priceWs = null,
     _priceFresh = false,
     _priceSilence = null,
@@ -1731,8 +1731,8 @@
   function tickClock(feed) {
     var c = document.getElementById("hClock"),
       cd = document.getElementById("hClockDate");
-    if (c) c.textContent = orDash(feed.clock_ct);
-    if (cd) cd.textContent = orDash(feed.day_ct);
+    if (c) c.textContent = orDash(window.EdFormat.clock(feed.status_ts));
+    if (cd) cd.textContent = orDash(window.EdFormat.day(feed.status_ts));
   }
 
   // ================= wire up =================

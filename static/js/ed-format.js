@@ -1,0 +1,35 @@
+/* The page's one formatter (AGENTS.md rule 4, operator 2026-12-08 message 83): a served value
+   becomes its screen text here, the industry's way, with the browser's Intl (ECMA-402) in Central
+   Time. It reads no clock (ESLint refuses Date.now here) and makes no value: each function takes
+   one served value and returns its text, or null for a value never received. */
+(function () {
+  "use strict";
+
+  var CT = "America/Chicago";
+  var CLOCK = new Intl.DateTimeFormat("en-US", {
+    timeZone: CT,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  var DAY = new Intl.DateTimeFormat("en-US", {
+    timeZone: CT,
+    weekday: "short",
+    month: "short",
+    day: "2-digit",
+  });
+
+  // an instant (seconds since the epoch) to the second, as the header's clock shows it:
+  // "14:01:02 CT"
+  function clock(seconds) {
+    return seconds == null ? null : CLOCK.format(new Date(seconds * 1000)) + " CT";
+  }
+
+  // an instant's Central Time day, as the header shows it: "Sat, Nov 14"
+  function day(seconds) {
+    return seconds == null ? null : DAY.format(new Date(seconds * 1000));
+  }
+
+  window.EdFormat = { clock: clock, day: day };
+})();
