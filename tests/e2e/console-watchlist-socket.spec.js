@@ -17,6 +17,7 @@ function feed(list, ts = Date.now() / 1000, session = "Unknown", word = "UNKNOWN
       list === null
         ? null
         : { status_ts: ts, watchlist: list, market_session: session, market_session_text: word },
+    rows: [],
   });
 }
 
@@ -78,7 +79,7 @@ test("the header clock is the beat time the program sends, drawn as sent", async
   };
   await page.routeWebSocket(/\/ws$/, (ws) => {
     socket = ws;
-    ws.send(JSON.stringify({ type: "feed", feed: beat }));
+    ws.send(JSON.stringify({ type: "feed", feed: beat, rows: [] }));
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#hClock")).toHaveText("19:00:03 CT");
@@ -92,6 +93,7 @@ test("the header clock is the beat time the program sends, drawn as sent", async
         market_session: "Closed",
         market_session_text: "CLOSED",
       },
+      rows: [],
     }),
   );
   await expect(page.locator("#hClock")).toHaveText("-");
