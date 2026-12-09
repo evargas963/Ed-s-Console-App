@@ -1005,6 +1005,13 @@ def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record()
                 before = {m[name] for m in sent[: last + 1] if name in m}
                 assert row[field] is None or row[field] in before, (symbol, last, field)
                 quoted |= set() if row[field] is None else {field}
+            elif field.removesuffix("_text") in in_force:  # the text of the quote in force
+                held = row[field.removesuffix("_text")]
+                assert row[field] == (None if held is None else _as_served(field, held)), (
+                    symbol,
+                    last,
+                    field,
+                )
             else:
                 assert row[field] == _as_served(field, newest[name]), (symbol, last, field)
         contract = listed[symbol]
