@@ -8,13 +8,14 @@ entry point (`requested`).
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal, TypedDict
+from typing import Literal, TypedDict
 
 import live_market_plane as lmp
 from calc.math_exposure_core import contracts_text
 from calc.terrain_engine import front_expiry, nearest_strike
 from numeric_contract import count_text, dollars_text, dte_text, strike_text
 from push.answers import NotAvailable, not_available
+from push.asked import PanelAsk
 from push.spot import resolve_spot
 from push.strike_rows import (
     WindowView,
@@ -323,7 +324,7 @@ def _stamp_column(e: SurfaceColumn, front: str | None) -> StampedColumn:
 
 
 def gamma_surface(
-    ticker: str, now: float, params: dict[str, Any], *, requested: bool
+    ticker: str, now: float, params: PanelAsk, *, requested: bool
 ) -> SurfacePanel | NoSurface | NotAvailable:
     """Return the heatmap: the strike x expiration surface the levels producer projected.
 
@@ -349,7 +350,7 @@ def gamma_surface(
         ticker,
         *asked,
         cols,
-        params["expirationDate"],
+        params.get("expirationDate"),
         datetime.fromtimestamp(now, ET),
         requested=requested,
     )

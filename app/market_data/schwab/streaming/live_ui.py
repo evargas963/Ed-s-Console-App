@@ -73,6 +73,7 @@ import live_price_rows
 import time_et
 from instrument_identity import display_symbol, ticker_storage_key
 from push import news as push_news
+from push.asked import PanelAsk
 
 log = logging.getLogger(__name__)
 
@@ -151,7 +152,7 @@ class Asked:
 
     ticker: str
     now: float
-    params: dict[str, Any]
+    params: PanelAsk
 
     @property
     def at(self) -> datetime:
@@ -196,7 +197,7 @@ class _Client:
         self.news_sent: int | None = None
         #: the page's selected ticker (its key) and each panel it shows, with its parameters;
         #: None: no ticker selected, so no panel
-        self.view: tuple[str, dict[str, dict[str, Any]]] | None = None
+        self.view: tuple[str, dict[str, PanelAsk]] | None = None
         self.panels: set[str] = set()  # the selected ticker's panels changed since the last send
         self.wake = asyncio.Event()
 
@@ -404,15 +405,19 @@ class LiveUiServer:
         self.stats["page_refused"] += 1
         log.warning(what, *arrived)
 
-    def _shown(self, shown: Any) -> dict[str, dict[str, Any]]:
-        """Return the panels a subscribe names that the program has, each with its parameters."""
+    def _shown(self, shown: Any) -> dict[str, PanelAsk]:
+        """Return the panels a subscribe names that the program has, each with its parameters.
+
+        Each panel's parameters are the page's JSON object as sent (PanelAsk), each value read and
+        checked by the panel that asks for it.
+        """
         if not isinstance(shown, dict):
             self._refused("live ui: a subscribe's panels not an object: %.200r", shown)
             return {}
-        out: dict[str, dict[str, Any]] = {}
+        out: dict[str, PanelAsk] = {}
         for name, params in cast(dict[str, object], shown).items():
             if kind_of(name) in self.panels and isinstance(params, dict):
-                out[name] = cast(dict[str, Any], params)
+                out[name] = cast(PanelAsk, params)
             else:
                 self._refused(
                     "live ui: a subscribed panel unknown, or its parameters not an object: "

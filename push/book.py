@@ -7,7 +7,7 @@ the intake kept (history.LEAN).
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, TypedDict
+from typing import TypedDict
 
 import live_market_plane as lmp
 from app.options.order_flow.history import LEAN
@@ -31,7 +31,7 @@ from calc.order_flow import (
 from instrument_identity import ticker_storage_key
 from live_price_rows import price_row
 from option_contract import StreamedTop
-from push.asked import venue_asked
+from push.asked import PanelAsk, venue_asked
 from push.verdict import state_said
 from time_et import (
     CLOSE_AUCTION,
@@ -112,7 +112,7 @@ class BookPanel(BookMicrostructure, BookTimes):
 NO_ASKS, NO_BIDS = "no displayed asks", "no displayed bids"
 
 
-def book(ticker: str, now: float, params: dict[str, Any]) -> BookPanel:
+def book(ticker: str, now: float, params: PanelAsk) -> BookPanel:
     """Return the `book` panel at `now`: the ticker's quote and Schwab book `venue`."""
     return order_flow_microstructure(ticker, venue_asked(params), now)
 

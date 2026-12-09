@@ -8,7 +8,7 @@ the live price.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any, Literal, TypedDict
+from typing import Literal, TypedDict
 
 from calc.terrain_engine import (
     ABOVE_CALL_WALL,
@@ -31,6 +31,7 @@ from calc.terrain_engine import (
 )
 from numeric_contract import dollars_text, strike_text
 from push.answers import NotAvailable, not_available
+from push.asked import PanelAsk
 from push.spot import resolve_spot
 from push.strike_rows import (
     BarView,
@@ -281,9 +282,7 @@ def _shown_migration(
     }
 
 
-def strikes(
-    ticker: str, now: float, params: dict[str, Any]
-) -> StrikesPanel | NotListed | NotAvailable:
+def strikes(ticker: str, now: float, params: PanelAsk) -> StrikesPanel | NotListed | NotAvailable:
     """Return the per-strike rows at `now` in the window and expiry `params` ask for.
 
     The `strikes` panel. `ticker` is the levels' own key; `params` the reader's window
@@ -297,7 +296,7 @@ def strikes(
     unreadable = expiry_unreadable(params)
     if unreadable is not None:
         return not_available(ticker, unreadable)
-    return terrain_strikes_payload(ticker, *asked, params["expirationDate"], now)
+    return terrain_strikes_payload(ticker, *asked, params.get("expirationDate"), now)
 
 
 def _not_compared(

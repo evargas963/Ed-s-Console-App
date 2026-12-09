@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Literal, TypedDict
+from typing import Literal, TypedDict
 
 import live_market_plane as lmp
 from app.options.order_flow.state import rest_quotes, streamed_values
@@ -27,6 +27,7 @@ from numeric_contract import (
     strike_text,
 )
 from option_contract import ChainRow, OptionContract, Streamed, chain_row
+from push.asked import PanelAsk
 from push.spot import resolve_spot
 from push.strike_rows import expiry_unreadable
 from push.verdict import LevelsVerdict, terrain_cache_get
@@ -305,7 +306,7 @@ class ExpiryAsked:
     reason: str | None
 
 
-def expiry_asked(t: str, now: float, params: dict[str, Any]) -> ExpiryAsked:
+def expiry_asked(t: str, now: float, params: PanelAsk) -> ExpiryAsked:
     """Return the expiry `params` ask for of ticker `t`'s chain at `now`, with its contracts.
 
     `params["expirationDate"]`: the selected expirationDate, or None for the front one at `now`
@@ -315,7 +316,7 @@ def expiry_asked(t: str, now: float, params: dict[str, Any]) -> ExpiryAsked:
     """
     unreadable = expiry_unreadable(params)
     # the expirationDate the page chose, or None for the front one (and where it names none)
-    requested: str | None = None if unreadable is not None else params["expirationDate"]
+    requested: str | None = None if unreadable is not None else params.get("expirationDate")
     # the chain's state is its levels' (terrain_staleness), the one verdict the screen shows
     held, verdict = terrain_cache_get(t, now)
     # levels that could not be priced list no expiry, and so no front: the panel says why
@@ -350,7 +351,7 @@ def expiry_asked(t: str, now: float, params: dict[str, Any]) -> ExpiryAsked:
     return ExpiryAsked(held, verdict, resolved, _newest(t, held, priced, now), None)
 
 
-def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoChain:
+def chain(ticker: str, now: float, params: PanelAsk) -> ChainPanel | NoChain:
     """Return one expiry of the ticker's full chain at `now`, from the chain the daemon delivered.
 
     The `chain` panel: the Chain ladder, Strike Detail and Structures, each its own reader with

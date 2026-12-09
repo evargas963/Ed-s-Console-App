@@ -11,7 +11,7 @@ Desk's Options Positioning card at the front one.
 
 from __future__ import annotations
 
-from typing import Any, Literal, TypedDict
+from typing import Literal, TypedDict
 
 import live_market_plane as lmp
 from app.options.order_flow.state import newest_book
@@ -33,6 +33,7 @@ from calc.order_flow import STATE_WORDS, Book, book_age_sec
 from calc.terrain_engine import nearest_strike
 from numeric_contract import count_text, share_text, signed_text, strike_text
 from push.answers import NotAvailable, not_available
+from push.asked import PanelAsk
 from push.chain import expiry_asked
 from push.spot import resolve_spot
 from push.strike_rows import MARK_LABELS, Mark, WindowView, window, window_asked
@@ -291,7 +292,7 @@ def _book_state(
 
 
 def option_book(
-    ticker: str, now: float, params: dict[str, Any]
+    ticker: str, now: float, params: PanelAsk
 ) -> OptionBookPanel | NoOptionBook | NotAvailable:
     """Return Options Level II of `ticker` at `now` in the window and expiry `params` ask for.
 

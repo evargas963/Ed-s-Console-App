@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Literal
 
 from calc.terrain_engine import nearest_strike
 from push.answers import NotAvailable, not_available
+from push.asked import PanelAsk
 from push.spot import resolve_spot
 from push.strike_rows import (
     BarView,
@@ -94,7 +95,7 @@ def strike_bar_payload(
 
 
 def strike_bars(
-    key: BarKey, tk: str, now: float, params: dict[str, Any]
+    key: BarKey, tk: str, now: float, params: PanelAsk
 ) -> StrikeBarPanel | NotAvailable:
     """Return the per-strike bar panel `key` of `tk` at `now` in the window `params` ask for.
 
@@ -109,4 +110,4 @@ def strike_bars(
     unreadable = expiry_unreadable(params)
     if unreadable is not None:
         return not_available(tk, unreadable)
-    return strike_bar_payload(tk, key, *asked, params["expirationDate"], now)
+    return strike_bar_payload(tk, key, *asked, params.get("expirationDate"), now)

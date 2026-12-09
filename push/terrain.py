@@ -9,7 +9,7 @@ the panel carries none of them.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, TypedDict
+from typing import TypedDict
 
 from calc.terrain_atr import Atr, compute_atrs
 from calc.terrain_engine import (
@@ -25,6 +25,7 @@ from calibration.complete_chain_capture import BASIS_TEXT
 from instrument_identity import ticker_storage_key
 from numeric_contract import count_text, price_text
 from push.answers import NotAvailable, not_available
+from push.asked import PanelAsk
 from push.bars import daily_candles
 from push.spot import resolve_spot
 from push.strike_rows import expiry_unreadable
@@ -154,7 +155,7 @@ def chain_said(served: ServedLevels) -> str:
 
 
 def terrain_asked(
-    tk: str, now: float, params: dict[str, Any]
+    tk: str, now: float, params: PanelAsk
 ) -> TerrainPanel | TerrainNotReady | NotAvailable:
     """Return the `terrain` panel a reader asks: `params` its `expirationDate` (expiry_unreadable).
 
@@ -165,7 +166,7 @@ def terrain_asked(
     unreadable = expiry_unreadable(params)
     if unreadable is not None:
         return not_available(tk, unreadable)
-    return terrain(tk, now, params["expirationDate"])
+    return terrain(tk, now, params.get("expirationDate"))
 
 
 def terrain(tk: str, now: float, expiry: str | None = None) -> TerrainPanel | TerrainNotReady:

@@ -9,13 +9,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import date, datetime
 from itertools import groupby
-from typing import Any, TypedDict
+from typing import TypedDict
 
 import live_market_plane as lmp
 from calc.micro_structure import Candle
 from live_price_rows import bar_change
 from numeric_contract import count_text, price_text
-from push.asked import tf_asked
+from push.asked import PanelAsk, tf_asked
 from state import bar_store
 from time_et import ET, ct_label, ct_ticks, et_date, session
 
@@ -121,7 +121,7 @@ def daily_candles(tk: str, now: datetime) -> list[Candle]:
     return daily + todays_candles(tk, now)
 
 
-def bars(ticker: str, now: float, params: dict[str, Any]) -> BarsPanel:
+def bars(ticker: str, now: float, params: PanelAsk) -> BarsPanel:
     """Return the `bars` panel at `now`: the ticker's bars at chart timeframe `tf`, newest-last.
 
     The page's socket sends it (live_ui, PAGE_PANELS) to every chart, at once and with each new
@@ -182,7 +182,7 @@ def _served(bar: Candle) -> ServedBar:
     }
 
 
-def forming(ticker: str, now: float, params: dict[str, Any]) -> FormingPanel:
+def forming(ticker: str, now: float, params: PanelAsk) -> FormingPanel:
     """Return the `forming` panel at `now`: the chart bars at `tf` Schwab has not sent whole yet.
 
     Sent with each price row (server.PRICED_PANELS), and carried in each `bars` answer (bars), for

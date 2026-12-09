@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
-from typing import Any, TypedDict, overload
+from typing import TypedDict, overload
 
 from calc.math_exposure_core import contracts_text, strike_of_largest
 from calc.terrain_engine import (
@@ -17,6 +17,7 @@ from calc.terrain_engine import (
     strike_window,
 )
 from numeric_contract import compact_text, count_text, dollars_text, strike_text
+from push.asked import PanelAsk
 from time_et import expiration_text
 
 #: why a strike window is not around the price
@@ -222,7 +223,7 @@ def left_out_said(term: str, settled: int, left: LeftOut) -> str | None:
     return " ".join(said) if said else None
 
 
-def expiry_unreadable(params: dict[str, Any]) -> str | None:
+def expiry_unreadable(params: PanelAsk) -> str | None:
     """Return why `params` name no expiry choice; None when they do.
 
     The page sends `expirationDate`: one of Schwab's expirationDate instants as served, or None
@@ -252,7 +253,7 @@ def rows_of(view: PerStrikeView, expiration: str | None) -> StrikeRows | None:
     return view if expiration is None else view["strike_rows_by_expiry"].get(expiration)
 
 
-def window_asked(params: dict[str, Any]) -> tuple[str, float | None, int] | str:
+def window_asked(params: PanelAsk) -> tuple[str, float | None, int] | str:
     """Return the window a page's panel parameters ask for: (scope, centre, shift).
 
     The page sends all three: the scope, one of SCOPES; the centre, a strike or None (follow the
@@ -270,7 +271,7 @@ def window_asked(params: dict[str, Any]) -> tuple[str, float | None, int] | str:
     return scope, centre, shift
 
 
-def centre_asked(params: dict[str, Any]) -> float | None | str:
+def centre_asked(params: PanelAsk) -> float | None | str:
     """Return the strike a page's panel parameters centre its rows on: a strike, or None.
 
     None: around the price. The words saying why when they name none: a centre not sent is not

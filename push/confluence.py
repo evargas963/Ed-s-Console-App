@@ -53,6 +53,7 @@ from calc.terrain_read import (
 from numeric_contract import fixed_text, iv_text, price_text
 from option_contract import OptionContract
 from push.answers import NotAvailable, not_available
+from push.asked import PanelAsk
 from push.levels import pin_note
 from push.liquidity import held_counts, level_hold_text
 from push.spot import resolve_spot
@@ -602,7 +603,7 @@ def _cards(
     ]
 
 
-def confluence(tk: str, now: datetime, params: dict[str, Any]) -> MatrixAnswer | MatrixUnavailable:
+def confluence(tk: str, now: datetime, params: PanelAsk) -> MatrixAnswer | MatrixUnavailable:
     """Return the `confluence` panel at the page's one expiry choice (`params["expirationDate"]`).
 
     Over the look-back the page chose (`params["lookback"]`, one of LOOKBACKS; none or another:
@@ -617,7 +618,7 @@ def confluence(tk: str, now: datetime, params: dict[str, Any]) -> MatrixAnswer |
         return _unavailable(tk, centre)
     chosen = params.get("lookback")
     lookback = chosen if isinstance(chosen, str) and chosen in LOOKBACKS else DEFAULT_LOOKBACK
-    return confluence_payload(tk, params["expirationDate"], now, lookback, centre)
+    return confluence_payload(tk, params.get("expirationDate"), now, lookback, centre)
 
 
 def _held_window(

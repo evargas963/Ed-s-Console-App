@@ -6,8 +6,6 @@ Read from State: the contract's book and prints (the order-flow state), its chai
 
 from __future__ import annotations
 
-from typing import Any
-
 from app.options.order_flow.live_payload import ContractFlow, options_live_payload
 from app.options.order_flow.streaming import (
     StreamingPlane,
@@ -15,6 +13,7 @@ from app.options.order_flow.streaming import (
 )
 from instrument_identity import ticker_storage_key
 from numeric_contract import strike_text
+from push.asked import PanelAsk
 from push.book import BookTimes, book_times
 from state import level_store
 from state.level_store import published_levels
@@ -46,7 +45,7 @@ class ContractPanel(ContractFlow, BookTimes):
 SIDE_TEXT: dict[str | None, str | None] = {"CALL": "Call", "PUT": "Put", None: None}
 
 
-def contract_asked(params: dict[str, Any]) -> str:
+def contract_asked(params: PanelAsk) -> str:
     """Return the option contract a panel's `params` name; none named raises.
 
     `contract` is a chain answer's own "symbol" (OSI, e.g. "SPY   260820C00767000"), served as the
