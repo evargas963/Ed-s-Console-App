@@ -324,7 +324,8 @@ def test_the_charts_bars_and_the_books_prices_are_served_with_two_decimals():
         for tf, bars in p["bars"].items():
             assert bars["bars"], (name, tf)
             for b in bars["bars"]:
-                assert [b[f"{k}_text"] for k in "ohlc"] == [price(b[k]) for k in "ohlc"]
+                ohlc = ("OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE")
+                assert [b[f"{k}_text"] for k in ohlc] == [price(b[k]) for k in ohlc]
         for venue, book in p["book"].items():
             tob = book["top_of_book"]
             for k in ("BID_PRICE", "ASK_PRICE"):
