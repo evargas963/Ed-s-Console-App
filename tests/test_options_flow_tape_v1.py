@@ -107,8 +107,8 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     assert r["expiry"] == "2026-10-23" and r["putCall"] == "CALL" and r["strikePrice"] == 761
     # the expiry as every screen names it, its year with it (time_et.expiry_text)
     assert r["expiry_text"] == "10/23/2026"
-    assert r["bid_in_force"] == 2.03 and r["bid_size_in_force"] == 56
-    assert r["ask_in_force"] == 2.04 and r["ask_size_in_force"] == 34
+    assert r["BID_PRICE"] == 2.03 and r["BID_SIZE"] == 56
+    assert r["ASK_PRICE"] == 2.04 and r["ASK_SIZE"] == 34
     assert r["LAST_PRICE"] == 2.03 and r["LAST_SIZE"] == 1
     assert r["premium"] == 2.03 * 1 * 100
     assert r["TOTAL_VOLUME"] == 4423 and r["openInterest"] == 843
@@ -119,25 +119,25 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     # 13:32:17.329 UTC on 2026-10-23 is 08:32:17.329 in Chicago (CDT, UTC-5)
     assert r["TRADE_TIME_MILLIS_text"] == "08:32:17.329 CT"
     assert set(r) == {"TRADE_TIME_MILLIS", "key", "expiry", "putCall", "strikePrice"} | {
-        "bid_in_force",
-        "bid_size_in_force",
+        "BID_PRICE",
+        "BID_SIZE",
         "expiry_text",
         "landed_text",
         "TRADE_TIME_MILLIS_text",
-        "ask_in_force",
-        "ask_size_in_force",
+        "ASK_PRICE",
+        "ASK_SIZE",
         "LAST_PRICE",
         "LAST_SIZE",
         "premium",
         "TOTAL_VOLUME",
         "strikePrice_text",
-        "bid_in_force_text",
-        "ask_in_force_text",
+        "BID_PRICE_text",
+        "ASK_PRICE_text",
         "LAST_PRICE_text",
         "DELTA_text",
         "premium_text",
-        "bid_size_in_force_text",
-        "ask_size_in_force_text",
+        "BID_SIZE_text",
+        "ASK_SIZE_text",
         "LAST_SIZE_text",
         "TOTAL_VOLUME_text",
         "openInterest_text",
@@ -154,7 +154,7 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
         "4,423",
         "27.03",
     )
-    assert (r["bid_size_in_force_text"], r["ask_size_in_force_text"], r["LAST_SIZE_text"]) == (
+    assert (r["BID_SIZE_text"], r["ASK_SIZE_text"], r["LAST_SIZE_text"]) == (
         "56",
         "34",
         "1",
@@ -162,7 +162,7 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     assert r["openInterest_text"] == "843"
     # the strike as listed, the prices two decimals, the delta with every digit Schwab sent, as
     # the chain shows the same contract's (AGENTS.md rule 13)
-    assert (r["strikePrice_text"], r["bid_in_force_text"], r["ask_in_force_text"]) == (
+    assert (r["strikePrice_text"], r["BID_PRICE_text"], r["ASK_PRICE_text"]) == (
         "761",
         "2.03",
         "2.04",
