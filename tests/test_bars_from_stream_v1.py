@@ -113,7 +113,7 @@ def test_a_streamed_bar_is_written_and_read_back_exactly():
     assert server._write_streamed_bar(TK, _bar(T0))
     (b,) = bar_store.bars_1m(TK)
     # Schwab's 06:00 CT bar: 765.635 / 765.71 / 765.44 / 765.45, 4,629 shares
-    assert (b.bar_start_ts, b.bar_open, b.bar_high, b.bar_low, b.bar_close, b.bar_volume) == (
+    assert (b.bar_start_ts, b.OPEN_PRICE, b.HIGH_PRICE, b.LOW_PRICE, b.CLOSE_PRICE, b.VOLUME) == (
         T0,
         765.635,
         765.71,
@@ -144,7 +144,7 @@ def test_a_bar_without_its_volume_is_written_with_its_volume_absent():
     """A missing volume is absent, never 0; the price levels take the bar as written."""
     assert server._write_streamed_bar(TK, _bar(T0, VOLUME=None))  # INDUCED: no volume sent
     (b,) = bar_store.bars_1m(TK)
-    assert b.bar_volume is None and (b.bar_open, b.bar_close) == (765.635, 765.45)
+    assert b.VOLUME is None and (b.OPEN_PRICE, b.CLOSE_PRICE) == (765.635, 765.45)
 
 
 def test_a_price_that_is_not_a_number_is_not_written():
@@ -158,7 +158,7 @@ def test_a_reported_zero_is_written_as_sent():
     """Operator ruling 2026-09-27: take what Schwab sends; a 0 price or volume is 0."""
     assert server._write_streamed_bar(TK, _bar(T0, LOW_PRICE=0.0, VOLUME=0.0))  # INDUCED: 0 sent
     (b,) = bar_store.bars_1m(TK)
-    assert (b.bar_low, b.bar_volume) == (0.0, 0.0)
+    assert (b.LOW_PRICE, b.VOLUME) == (0.0, 0.0)
 
 
 def test_a_minute_the_stream_did_not_deliver_stays_missing():
@@ -225,7 +225,7 @@ def test_the_price_history_is_taken_promptly_and_exactly_while_options_are_price
     for _took, _work, read in samples:
         for tk, a in answers.items():
             got = [
-                (b.bar_start_ts, b.bar_open, b.bar_high, b.bar_low, b.bar_close, b.bar_volume)
+                (b.bar_start_ts, b.OPEN_PRICE, b.HIGH_PRICE, b.LOW_PRICE, b.CLOSE_PRICE, b.VOLUME)
                 for b in read[tk]
             ]
             want = [

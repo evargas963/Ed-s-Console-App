@@ -42,11 +42,11 @@ def _bars(session: date, n: int = 120) -> list:
             out.append(
                 Candle(
                     bar_start_ts=ts.timestamp(),
-                    bar_open=px,
-                    bar_high=px + 0.08,
-                    bar_low=px - 0.08,
-                    bar_close=px,
-                    bar_volume=1000.0 + i,
+                    OPEN_PRICE=px,
+                    HIGH_PRICE=px + 0.08,
+                    LOW_PRICE=px - 0.08,
+                    CLOSE_PRICE=px,
+                    VOLUME=1000.0 + i,
                 )
             )
     return out
@@ -60,11 +60,11 @@ def _canonical(session: date, bars: list):
         bar_start_ts=datetime(
             prior_day.year, prior_day.month, prior_day.day, tzinfo=ET
         ).timestamp(),
-        bar_open=held[0].bar_open,
-        bar_high=max(b.bar_high for b in held),
-        bar_low=min(b.bar_low for b in held),
-        bar_close=held[-1].bar_close,
-        bar_volume=sum(b.bar_volume for b in held),
+        OPEN_PRICE=held[0].OPEN_PRICE,
+        HIGH_PRICE=max(b.HIGH_PRICE for b in held),
+        LOW_PRICE=min(b.LOW_PRICE for b in held),
+        CLOSE_PRICE=held[-1].CLOSE_PRICE,
+        VOLUME=sum(b.VOLUME for b in held),
     )
     return build_price_level_snapshot(
         session,

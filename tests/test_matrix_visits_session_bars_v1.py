@@ -52,7 +52,7 @@ def test_the_visits_read_only_the_sessions_bars_and_count_them_as_before():
     class Counted(Candle):
         def __getattribute__(self, name: str) -> object:
             if (
-                name == "bar_high"
+                name == "HIGH_PRICE"
             ):  # read once for each bar put in the bars' form, and by nothing else
                 reads[0] += 1
             return super().__getattribute__(name)
@@ -81,7 +81,7 @@ def test_a_matrix_build_reads_the_sessions_bars_not_every_bar_held():
 
     class Counted(Candle):
         def __getattribute__(self, name: str) -> object:
-            if name == "bar_high":
+            if name == "HIGH_PRICE":
                 reads[0] += 1
             return super().__getattribute__(name)
 

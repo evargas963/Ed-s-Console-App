@@ -161,24 +161,24 @@ def _no_bars_said(tf: str) -> str:
 
 def _served(bar: Candle) -> ServedBar:
     """Return a chart bar as served: with its change, its start's labels and its texts."""
-    change = bar_change(bar.bar_open, bar.bar_close)
+    change = bar_change(bar.OPEN_PRICE, bar.CLOSE_PRICE)
     return {
         "t": float(bar.bar_start_ts),
-        "OPEN_PRICE": bar.bar_open,
-        "HIGH_PRICE": bar.bar_high,
-        "LOW_PRICE": bar.bar_low,
-        "CLOSE_PRICE": bar.bar_close,
-        "VOLUME": bar.bar_volume,
+        "OPEN_PRICE": bar.OPEN_PRICE,
+        "HIGH_PRICE": bar.HIGH_PRICE,
+        "LOW_PRICE": bar.LOW_PRICE,
+        "CLOSE_PRICE": bar.CLOSE_PRICE,
+        "VOLUME": bar.VOLUME,
         "chg": change["chg"],
         "chg_pct": change["chg_pct"],
         "chg_text": change["chg_text"],
         "time_ct": ct_label(bar.bar_start_ts),
         "ticks": ct_ticks(bar.bar_start_ts),
-        "VOLUME_text": count_text(bar.bar_volume),
-        "OPEN_PRICE_text": price_text(bar.bar_open),
-        "HIGH_PRICE_text": price_text(bar.bar_high),
-        "LOW_PRICE_text": price_text(bar.bar_low),
-        "CLOSE_PRICE_text": price_text(bar.bar_close),
+        "VOLUME_text": count_text(bar.VOLUME),
+        "OPEN_PRICE_text": price_text(bar.OPEN_PRICE),
+        "HIGH_PRICE_text": price_text(bar.HIGH_PRICE),
+        "LOW_PRICE_text": price_text(bar.LOW_PRICE),
+        "CLOSE_PRICE_text": price_text(bar.CLOSE_PRICE),
     }
 
 
@@ -213,7 +213,8 @@ def forming(ticker: str, now: float, params: dict[str, Any]) -> FormingPanel:
         return {"tf": tf, "bars": [], "TRADE_TIME_MILLIS": None, "TRADE_TIME_MILLIS_text": None}
     first = _tf_bucket_key(built[0].bar_start_ts, tf)
     minutes = [c for c in newest if _tf_bucket_key(c.bar_start_ts, tf) == first] + [
-        Candle(m.bar_start_ts, m.bar_open, m.bar_high, m.bar_low, m.bar_close) for m in built
+        Candle(m.bar_start_ts, m.OPEN_PRICE, m.HIGH_PRICE, m.LOW_PRICE, m.CLOSE_PRICE)
+        for m in built
     ]
     return {
         "tf": tf,
@@ -305,19 +306,19 @@ def aggregate_bars(bars: list[Candle], tf: str) -> list[Candle]:
     out: list[Candle] = []
     for k, group in groupby(bars, key=lambda b: _tf_bucket_key(float(b.bar_start_ts), tf)):
         first, *rest = group
-        high, low, close = first.bar_high, first.bar_low, first.bar_close
-        volume = first.bar_volume
+        high, low, close = first.HIGH_PRICE, first.LOW_PRICE, first.CLOSE_PRICE
+        volume = first.VOLUME
         for b in rest:
-            high, low, close = max(high, b.bar_high), min(low, b.bar_low), b.bar_close
-            volume = None if (volume is None or b.bar_volume is None) else volume + b.bar_volume
+            high, low, close = max(high, b.HIGH_PRICE), min(low, b.LOW_PRICE), b.CLOSE_PRICE
+            volume = None if (volume is None or b.VOLUME is None) else volume + b.VOLUME
         out.append(
             Candle(
                 bar_start_ts=k if isinstance(k, float) else first.bar_start_ts,
-                bar_open=first.bar_open,
-                bar_high=high,
-                bar_low=low,
-                bar_close=close,
-                bar_volume=volume,
+                OPEN_PRICE=first.OPEN_PRICE,
+                HIGH_PRICE=high,
+                LOW_PRICE=low,
+                CLOSE_PRICE=close,
+                VOLUME=volume,
             )
         )
     return out

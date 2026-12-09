@@ -92,6 +92,6 @@ def test_an_older_price_history_answer_never_replaces_a_newer_one():
         earlier = candles[:-1]  # INDUCED: the same answer a day shorter, arriving after it
         assert not bar_store.put_series(*key, earlier)
         assert bar_store._series[key] == candles
-        assert bar_store.put_series(*key, [*candles[:-1], replace(candles[-1], bar_close=1.0)])
+        assert bar_store.put_series(*key, [*candles[:-1], replace(candles[-1], CLOSE_PRICE=1.0)])
     finally:
         bar_store._series.pop(key, None)

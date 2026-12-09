@@ -97,10 +97,10 @@ def open_gap_record(regular: Iterable[Candle], extended: Iterable[Candle]) -> Op
         opening = sessions[day][0]
         pre = [c for c in hours[day] if c.bar_start_ts < opening.bar_start_ts]  # a day none: []
         if prior is not None and pre:
-            counted = _open(day, prior, pre[-1].bar_close, opening)
+            counted = _open(day, prior, pre[-1].CLOSE_PRICE, opening)
             if isinstance(counted, Open):
                 opens.append(counted)
-        prior = sessions[day][-1].bar_close
+        prior = sessions[day][-1].CLOSE_PRICE
     if not opens:
         return None
     return OpenGapRecord(
@@ -153,7 +153,7 @@ def today_open(candles: Sequence[Candle], today: Session, prior: Session, now: f
     why = next((why for lacks, why in missing if lacks), None)
     if why is not None:
         return why
-    return _open(opened_at.date(), before[-1].bar_close, pre[-1].bar_close, first[0])
+    return _open(opened_at.date(), before[-1].CLOSE_PRICE, pre[-1].CLOSE_PRICE, first[0])
 
 
 def _open(day: date, prior_close: float, pre_close: float, opening: Candle) -> Open | str:
@@ -164,7 +164,7 @@ def _open(day: date, prior_close: float, pre_close: float, opening: Candle) -> O
     (NO_GAP) or the open bar did not move (FLAT_OPEN): such an open is not counted.
     """
     gap = pre_close / prior_close - 1
-    move = opening.bar_close / opening.bar_open - 1
+    move = opening.CLOSE_PRICE / opening.OPEN_PRICE - 1
     if gap == 0:
         return NO_GAP
     if move == 0:

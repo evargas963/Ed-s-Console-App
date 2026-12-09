@@ -25,9 +25,9 @@ def compute_atr(candles: list[Candle], *, period: int = 14) -> float | None:
     """
     trs = [
         max(
-            c.bar_high - c.bar_low,
-            abs(c.bar_high - p.bar_close),
-            abs(c.bar_low - p.bar_close),
+            c.HIGH_PRICE - c.LOW_PRICE,
+            abs(c.HIGH_PRICE - p.CLOSE_PRICE),
+            abs(c.LOW_PRICE - p.CLOSE_PRICE),
         )
         for p, c in pairwise(candles)
     ]

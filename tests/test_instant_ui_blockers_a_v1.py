@@ -124,38 +124,38 @@ def test_the_client_never_sends_more_requests_at_once_than_its_setting(tmp_path)
 
 def _volume(minute: Candle) -> float:
     """Return a recorded minute's volume as sent: every minute of the capture carries one."""
-    assert minute.bar_volume is not None, minute.bar_start_ts
-    return minute.bar_volume
+    assert minute.VOLUME is not None, minute.bar_start_ts
+    return minute.VOLUME
 
 
 def test_bars_roll_up_server_side_and_unknown_volume_stays_unknown():
     m = spy_minutes()[-10:]
     sent = [replace(b) for b in m]  # the minutes as Schwab sent them, apart from the roll-up's
-    assert m[-1].bar_volume is None and all(b.bar_volume is not None for b in m[:-1])
+    assert m[-1].VOLUME is None and all(b.VOLUME is not None for b in m[:-1])
     out = push_bars.aggregate_bars(m, "5")
     assert [b.bar_start_ts for b in out] == [m[0].bar_start_ts, m[5].bar_start_ts]
     first, second = out
     head, tail = m[:5], m[5:]
     assert (
-        first.bar_open,
-        first.bar_high,
-        first.bar_low,
-        first.bar_close,
-        first.bar_volume,
-    ) == (
-        head[0].bar_open,
-        max(b.bar_high for b in head),
-        min(b.bar_low for b in head),
-        head[-1].bar_close,
+        head[0].OPEN_PRICE,
+        max(b.HIGH_PRICE for b in head),
+        min(b.LOW_PRICE for b in head),
+        head[-1].CLOSE_PRICE,
         sum(_volume(b) for b in head),
+    ) == (
+        first.OPEN_PRICE,
+        first.HIGH_PRICE,
+        first.LOW_PRICE,
+        first.CLOSE_PRICE,
+        first.VOLUME,
     )
-    assert (second.bar_open, second.bar_high, second.bar_low, second.bar_close) == (
-        tail[0].bar_open,
-        max(b.bar_high for b in tail),
-        min(b.bar_low for b in tail),
-        tail[-1].bar_close,
-    )
-    assert second.bar_volume is None, (
+    assert (
+        tail[0].OPEN_PRICE,
+        max(b.HIGH_PRICE for b in tail),
+        min(b.LOW_PRICE for b in tail),
+        tail[-1].CLOSE_PRICE,
+    ) == (second.OPEN_PRICE, second.HIGH_PRICE, second.LOW_PRICE, second.CLOSE_PRICE)
+    assert second.VOLUME is None, (
         "a bucket with an unreported minute has unknown volume, not a partial sum"
     )
     assert push_bars.aggregate_bars(m, "1") == m == sent, "a rolled-up minute stands as sent"
@@ -165,12 +165,12 @@ def test_daily_roll_up_is_keyed_on_the_et_trading_date():
     m = spy_minutes()
     thursday, friday = m[:390], m[390:]
     out = push_bars.aggregate_bars(m, "D")
-    assert len(out) == 2 and out[0].bar_high == max(b.bar_high for b in thursday)
-    assert out[0].bar_volume == sum(_volume(b) for b in thursday)
+    assert len(out) == 2 and max(b.HIGH_PRICE for b in thursday) == out[0].HIGH_PRICE
+    assert sum(_volume(b) for b in thursday) == out[0].VOLUME
     assert [b.bar_start_ts for b in out] == [thursday[0].bar_start_ts, friday[0].bar_start_ts]
-    assert (out[1].bar_open, out[1].bar_close, out[1].bar_volume) == (
-        friday[0].bar_open,
-        friday[-1].bar_close,
+    assert (out[1].OPEN_PRICE, out[1].CLOSE_PRICE, out[1].VOLUME) == (
+        friday[0].OPEN_PRICE,
+        friday[-1].CLOSE_PRICE,
         None,
     )
 

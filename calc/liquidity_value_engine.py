@@ -113,11 +113,11 @@ def bars_from_candles(candles: list[Candle]) -> list[Bar]:
         {
             "timestamp": int(c.bar_start_ts * 1000),
             "_dt": datetime.fromtimestamp(c.bar_start_ts, tz=ET),
-            "open": c.bar_open,
-            "high": c.bar_high,
-            "low": c.bar_low,
-            "close": c.bar_close,
-            "volume": c.bar_volume,
+            "open": c.OPEN_PRICE,
+            "high": c.HIGH_PRICE,
+            "low": c.LOW_PRICE,
+            "close": c.CLOSE_PRICE,
+            "volume": c.VOLUME,
         }
         for c in candles
     ]
@@ -220,9 +220,9 @@ def get_previous_day_levels(
     return PriorDayLevels(
         prior_date=prior_date,
         rth_bars=len(prev_bars),
-        pdh=prior.bar_high,
-        pdl=prior.bar_low,
-        pdc=prior.bar_close,
+        pdh=prior.HIGH_PRICE,
+        pdl=prior.LOW_PRICE,
+        pdc=prior.CLOSE_PRICE,
         profile=volume_profile(prev_bars),
     )
 
@@ -961,11 +961,11 @@ def snapshot_input_fingerprint(
     present, absent = _BAR_PRESENT.pack, _BAR_ABSENT.pack
     packed = bytearray()
     for c in candles:
-        o, h, lo, cl = c.bar_open, c.bar_high, c.bar_low, c.bar_close
-        if c.bar_volume is None:
+        o, h, lo, cl = c.OPEN_PRICE, c.HIGH_PRICE, c.LOW_PRICE, c.CLOSE_PRICE
+        if c.VOLUME is None:
             packed += absent(c.bar_start_ts, o, h, lo, cl, 0)
         else:
-            packed += present(c.bar_start_ts, o, h, lo, cl, c.bar_volume, 1)
+            packed += present(c.bar_start_ts, o, h, lo, cl, c.VOLUME, 1)
     h = hashlib.blake2b(digest_size=16)
     h.update(f"{ticker}\x1f{session_date.isoformat()}\x1f{bar_source}\x1f{len(candles)}".encode())
     h.update(repr(prior).encode())  # the prior session's Schwab daily candle (a dataclass), or None

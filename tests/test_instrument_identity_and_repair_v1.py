@@ -42,7 +42,8 @@ def test_recorded_index_bars_are_held_and_served_under_the_index_key():
         for ms, r in sorted(newest.items())
     ]
     assert [
-        (b.bar_start_ts, b.bar_open, b.bar_high, b.bar_low, b.bar_close, b.bar_volume) for b in held
+        (b.bar_start_ts, b.OPEN_PRICE, b.HIGH_PRICE, b.LOW_PRICE, b.CLOSE_PRICE, b.VOLUME)
+        for b in held
     ] == want
     assert asked_bare == held
 

@@ -40,11 +40,11 @@ def _bars(session, high_of_interior: float = 105.0) -> list[Candle]:
             out.append(
                 Candle(
                     bar_start_ts=ts.timestamp(),
-                    bar_open=px,
-                    bar_high=hi,
-                    bar_low=px - 0.05,
-                    bar_close=px,
-                    bar_volume=1000.0 + i,
+                    OPEN_PRICE=px,
+                    HIGH_PRICE=hi,
+                    LOW_PRICE=px - 0.05,
+                    CLOSE_PRICE=px,
+                    VOLUME=1000.0 + i,
                 )
             )
     return out
@@ -66,11 +66,11 @@ def _daily(session, bars) -> list:
     return [
         Candle(
             bar_start_ts=datetime(prior.year, prior.month, prior.day, tzinfo=ET).timestamp(),
-            bar_open=held[0].bar_open,
-            bar_high=max(b.bar_high for b in held),
-            bar_low=min(b.bar_low for b in held),
-            bar_close=held[-1].bar_close,
-            bar_volume=sum(b.bar_volume for b in held if b.bar_volume is not None),
+            OPEN_PRICE=held[0].OPEN_PRICE,
+            HIGH_PRICE=max(b.HIGH_PRICE for b in held),
+            LOW_PRICE=min(b.LOW_PRICE for b in held),
+            CLOSE_PRICE=held[-1].CLOSE_PRICE,
+            VOLUME=sum(b.VOLUME for b in held if b.VOLUME is not None),
         )
     ]
 
@@ -162,7 +162,7 @@ def test_the_fingerprint_covers_every_bar_field():
 
     fp = key(base, prior)
 
-    for field in ("bar_open", "bar_high", "bar_low", "bar_close", "bar_volume"):
+    for field in ("OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE", "VOLUME"):
         mutated = list(base)
         mutated[30] = replace(base[30], **{field: getattr(base[30], field) + 7.0})
         other = key(mutated, prior)
@@ -179,15 +179,15 @@ def test_the_fingerprint_covers_every_bar_field():
     # INDUCED: a volume absent (not a number as sent) is not a reported 0, and a bar before it
     # still moves the key
     absent, zero = list(base), list(base)
-    absent[30] = replace(base[30], bar_volume=None)
-    zero[30] = replace(base[30], bar_volume=0.0)
+    absent[30] = replace(base[30], VOLUME=None)
+    zero[30] = replace(base[30], VOLUME=0.0)
     assert key(absent, prior) not in (fp, key(zero, prior))
     earlier = list(absent)
-    earlier[10] = replace(absent[10], bar_high=absent[10].bar_high + 7.0)
+    earlier[10] = replace(absent[10], HIGH_PRICE=absent[10].HIGH_PRICE + 7.0)
     assert key(earlier, prior) != key(absent, prior)
 
     # So must each field of the prior session's daily candle, and its absence.
-    for field in ("bar_high", "bar_low", "bar_close"):
+    for field in ("HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE"):
         moved = Candle(**{**prior.__dict__, field: getattr(prior, field) + 7.0})
         assert key(base, moved) != fp
     assert key(base, None) != fp

@@ -1247,17 +1247,17 @@ def test_d6_the_price_history_and_a_pushed_bar_build_levels_on_the_whole_history
             assert len(held) == len(candles), tk
             minute = held[r["bar_start_ms"] / 1000]
             assert (
-                minute.bar_open,
-                minute.bar_high,
-                minute.bar_low,
-                minute.bar_close,
-                minute.bar_volume,
-            ) == (
                 r["open"],
                 r["high"],
                 r["low"],
                 r["close"],
                 r["volume"],
+            ) == (
+                minute.OPEN_PRICE,
+                minute.HIGH_PRICE,
+                minute.LOW_PRICE,
+                minute.CLOSE_PRICE,
+                minute.VOLUME,
             ), (tk, "the streamed minute stands")
     finally:
         forget_bars(*_PAIR)
