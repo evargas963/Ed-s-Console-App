@@ -48,7 +48,7 @@ def heat():
 
 
 def _sizes(c):
-    return [v for v in (c["bid_size"], c["ask_size"]) if v is not None]
+    return [v for v in (c["BIDS_TOTAL_VOLUME"], c["ASKS_TOTAL_VOLUME"]) if v is not None]
 
 
 def test_each_cell_carries_its_dominant_side_and_the_scale_top(heat):
@@ -58,7 +58,7 @@ def test_each_cell_carries_its_dominant_side_and_the_scale_top(heat):
     """
     one_sided = 0
     for c in heat["cells"]:
-        b, a = c["bid_size"], c["ask_size"]
+        b, a = c["BIDS_TOTAL_VOLUME"], c["ASKS_TOTAL_VOLUME"]
         assert _sizes(c), c
         one_sided += b is None or a is None
         sent = {side: v for side, v in (("BID", b), ("ASK", a)) if v is not None}
@@ -101,7 +101,8 @@ def test_a_wall_at_either_end_stays_in_the_default_window():
 
     def cells(sizes: dict[float, float]) -> list:
         return [
-            {"level_price": px, "bid_size": size, "ask_size": None} for px, size in sizes.items()
+            {"level_price": px, "BIDS_TOTAL_VOLUME": size, "ASKS_TOTAL_VOLUME": None}
+            for px, size in sizes.items()
         ]
 
     top = cells({100.0: 1.0, 100.01: 1.0, 100.02: 98.0})
