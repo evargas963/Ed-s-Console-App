@@ -14,6 +14,7 @@ from datetime import datetime
 
 import pytest
 
+import app.options.order_flow.state as live_state
 from app.options.order_flow.state import OrderFlowState
 from calc.confluence_composite import (
     LOOK_REASON,
@@ -35,8 +36,16 @@ from calc.terrain_engine import compute_terrain
 from calc.terrain_read import build_terrain_read
 from numeric_contract import dollars_text
 from option_contract import read_chain
+from push import confluence as push_confluence
+from state import level_store
 from stream_spine import LATEST, MessageBus
-from tests.feed_live_helper import apply_record, on_the_bus, replay_options
+from tests.feed_live_helper import (
+    apply_record,
+    levels_of,
+    on_the_bus,
+    publish_capture,
+    replay_options,
+)
 from tests.real_chains import quoted, strike_of, symbol_of
 from tests.shared_helpers import expiration_of, fixture_json
 from time_et import ET, et_date, sessions
@@ -390,6 +399,42 @@ def test_the_at_the_money_iv_change_is_read_where_the_levels_read_the_at_the_mon
     looks = {s: replace(NOT_HELD, iv_change_legs=(s / 1000.0, s / 1000.0)) for s in book}
     matrix = build_matrix(book, {}, side_volatility(contracts), real.spot, {}, None, {}, looks)
     assert atm_iv_change(matrix, pair) == pytest.approx((0.820 + 0.825) / 2.0, rel=1e-12)
+
+
+def test_the_matrix_reads_one_bid_for_a_sides_volatility_and_its_change():
+    """The request's matrix reads each side's bid once, on the chain as priced with what was pushed.
+
+    INDUCED on the 721 and 722 strikes over the window from 10:04 ET: the chain as Schwab sent it
+    with every bid 0, and as priced since with each contract's bid and the volatility the stream
+    last sent. Each side's volatility shows, so its change shows: never a level beside a "-"
+    change, which the chain as sent (bid 0) would give.
+    """
+    now = datetime(2026, 11, 23, 10, 10, tzinfo=ET)
+    spot = _underlying(None)
+    live_state.clear_all_live_state()
+    bus = MessageBus()
+    live_state.bind_bus(bus.current)
+    try:
+        for m in FX["messages"]:
+            record = on_the_bus(bus, "LEVELONE_OPTIONS", m["content"], m["ts_recv"], m["timestamp"])
+            apply_record(live_state._LIVE_STATE, "LEVELONE_OPTIONS", record)
+        looks = live_state.look_back(FX["symbols"], DAY, START)
+        publish_capture("SPY", FX["chain_rows"], FX["chain_capture_ts_utc"], spot, DAY, now)
+        held = levels_of("SPY")
+        priced = [replace(c, VOLATILITY=looks[symbol_of(c)].iv_ends[1]) for c in held.priced_chain]
+        assert all(c.BID_PRICE and c.VOLATILITY is not None for c in priced), "not vacuous"
+        unbid = [replace(c, BID_PRICE=0.0) for c in held.sent_chain]
+        published = replace(held, sent_chain=unbid, priced_chain=priced)
+        expiry = expiration_of(FX["chain_rows"], DAY)
+        matrix, _notes = push_confluence._matrix("SPY", published, (spot, now), expiry, now, START)
+    finally:
+        live_state.clear_all_live_state()
+        with level_store._lock:
+            level_store._levels.pop("SPY", None)
+    for strike in (721.0, 722.0):
+        r = matrix.readings[strike]
+        assert None not in r.iv_legs, strike
+        assert None not in r.look.iv_change_legs, strike
 
 
 def _underlying(before_ts: float | None) -> float:

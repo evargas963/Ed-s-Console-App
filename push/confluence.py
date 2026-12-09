@@ -347,9 +347,11 @@ def _matrix(
     snap, prior_day = published.snap, published.prior_day
     exposures = expiry_book(snap.exposure_books, chosen)
     prior = None if prior_day is None else expiry_book(prior_day.exposure_books, chosen)
-    contracts = published.chain_by_expiry[chosen]
+    # one reading of the expiry's contracts, as priced with the values pushed since, for the
+    # gamma, each side's volatility and the look-back: a side's bid is one value in all three
+    contracts = published.priced_by_expiry[chosen]
     gamma, unpriced = expiry_gamma(
-        published.priced_by_expiry[chosen],
+        contracts,
         priced[1],
         sessions=sessions(),
         product=option_close_product(tk),
@@ -358,7 +360,7 @@ def _matrix(
     matrix = build_matrix(
         exposures,
         charms,
-        side_volatility(published.priced_by_expiry[chosen]),
+        side_volatility(contracts),
         priced[0],
         gamma,
         prior,
