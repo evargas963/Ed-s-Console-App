@@ -37,8 +37,8 @@ from push.strike_rows import (
     BarView,
     ServedRow,
     ServedValue,
+    expiry_chosen,
     expiry_named,
-    expiry_unreadable,
     left_out_said,
     max_abs_served,
     rows_of,
@@ -293,10 +293,10 @@ def strikes(ticker: str, now: float, params: PanelAsk) -> StrikesPanel | NotList
     asked = window_asked(params)
     if isinstance(asked, str):
         return not_available(ticker, asked)
-    unreadable = expiry_unreadable(params)
-    if unreadable is not None:
-        return not_available(ticker, unreadable)
-    return terrain_strikes_payload(ticker, *asked, params.get("expirationDate"), now)
+    chosen = expiry_chosen(params)
+    if isinstance(chosen, str):
+        return not_available(ticker, chosen)
+    return terrain_strikes_payload(ticker, *asked, chosen.expirationDate, now)
 
 
 def _not_compared(

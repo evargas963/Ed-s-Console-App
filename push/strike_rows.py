@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass
 from typing import TypedDict, overload
 
 from calc.math_exposure_core import contracts_text, strike_of_largest
@@ -223,20 +224,27 @@ def left_out_said(term: str, settled: int, left: LeftOut) -> str | None:
     return " ".join(said) if said else None
 
 
-def expiry_unreadable(params: PanelAsk) -> str | None:
-    """Return why `params` name no expiry choice; None when they do.
+@dataclass(frozen=True)
+class ExpiryChoice:
+    """The expiry a panel's `params` choose: Schwab's expirationDate, or None for no one expiry."""
+
+    expirationDate: str | None
+
+
+def expiry_chosen(params: PanelAsk) -> ExpiryChoice | str:
+    """Return the expiry `params` choose; the words saying why when they name none.
 
     The page sends `expirationDate`: one of Schwab's expirationDate instants as served, or None
     (null) for the panel's own choice of no one expiry (All Expirations; the chain's front one).
     One not sent is not one of None: the request names none. Every panel that takes an expiry
-    reads it by this one rule.
+    reads it by this one rule, and only here.
     """
     if "expirationDate" not in params:
         return "the request names no expirationDate"
     expiration = params["expirationDate"]
     if not (expiration is None or isinstance(expiration, str)):
         return f"expirationDate {expiration!r} is not an expirationDate or null"
-    return None
+    return ExpiryChoice(expiration)
 
 
 #: the expiry choice of every expiry (None), as the expiry dropdown names it

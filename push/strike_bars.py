@@ -11,8 +11,8 @@ from push.spot import resolve_spot
 from push.strike_rows import (
     BarView,
     ServedValue,
+    expiry_chosen,
     expiry_named,
-    expiry_unreadable,
     left_out_said,
     rows_of,
     served,
@@ -107,7 +107,7 @@ def strike_bars(
     asked = window_asked(params)
     if isinstance(asked, str):
         return not_available(tk, asked)
-    unreadable = expiry_unreadable(params)
-    if unreadable is not None:
-        return not_available(tk, unreadable)
-    return strike_bar_payload(tk, key, *asked, params.get("expirationDate"), now)
+    chosen = expiry_chosen(params)
+    if isinstance(chosen, str):
+        return not_available(tk, chosen)
+    return strike_bar_payload(tk, key, *asked, chosen.expirationDate, now)

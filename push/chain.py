@@ -29,10 +29,10 @@ from numeric_contract import (
 from option_contract import ChainRow, OptionContract, Streamed, chain_row
 from push.asked import PanelAsk
 from push.spot import resolve_spot
-from push.strike_rows import expiry_unreadable
+from push.strike_rows import expiry_chosen
 from push.verdict import LevelsVerdict, terrain_cache_get
 from state import level_store, overlay_store
-from state.level_store import GammaSurface, ProjectedCell, PublishedLevels
+from state.level_store import GammaSurface, ProjectedCell, PublishedLevels, SurfaceColumn
 from time_et import ET, et_date, expiration_text, option_close_product, sessions
 
 # the program's one log (capture._start_log: the day's file and the window)
@@ -157,7 +157,8 @@ def _net_gex_column(surf: GammaSurface | None, expiration: str) -> dict[float, f
     """
     if surf is None:
         return None
-    col = [e["expirationDate"] for e in surf["expirations"]].index(expiration)
+    columns: list[SurfaceColumn] = surf["expirations"]
+    col = [e["expirationDate"] for e in columns].index(expiration)
     column: dict[float, float | None] = {}
     cell: ProjectedCell
     for cell in surf["cells"]:
@@ -314,9 +315,9 @@ def expiry_asked(t: str, now: float, params: PanelAsk) -> ExpiryAsked:
     values Schwab sent since: the screen shows Schwab's value when it arrives, not at the next
     pricing.
     """
-    unreadable = expiry_unreadable(params)
+    chosen = expiry_chosen(params)
     # the expirationDate the page chose, or None for the front one (and where it names none)
-    requested: str | None = None if unreadable is not None else params.get("expirationDate")
+    requested = None if isinstance(chosen, str) else chosen.expirationDate
     # the chain's state is its levels' (terrain_staleness), the one verdict the screen shows
     held, verdict = terrain_cache_get(t, now)
     # levels that could not be priced list no expiry, and so no front: the panel says why
@@ -335,8 +336,8 @@ def expiry_asked(t: str, now: float, params: PanelAsk) -> ExpiryAsked:
     def why(reason: str) -> ExpiryAsked:
         return ExpiryAsked(held, verdict, resolved, [], reason)
 
-    if unreadable is not None:
-        return why(unreadable)
+    if isinstance(chosen, str):
+        return why(chosen)
     if held is None:
         return why(level_store.chain_failure(t) or NO_CHAIN_YET)
     if not held.priced_chain:

@@ -161,12 +161,12 @@ def test_a_window_that_names_no_centre_is_said_never_read_as_following_the_price
 
 
 def test_a_request_that_names_no_expiry_is_said_by_every_panel_in_the_same_words():
-    """One rule reads the expiry a request asks for (strike_rows.expiry_unreadable).
+    """One rule reads the expiry a request asks for (strike_rows.expiry_chosen).
 
-    The page sends `expiry` with every such request, null for the panel's own choice of no one
-    expiry (ed-core.js windowAtExpiry). The strikes panel, both bar panels, the heatmap and the
-    chain's reader each answer a request without it with the rule's words, and an expiry that is
-    no date with its other words; a null expiry is read as before. The heatmap's `cols` is its
+    The page sends `expirationDate` with every such request, null for the panel's own choice of
+    no one expiry (ed-core.js windowAtExpiry). The strikes panel, both bar panels, the heatmap and
+    the chain's reader each answer a request without it with the rule's words, and an expiry that
+    is no date with its other words; a null expiry is read as before. The heatmap's `cols` is its
     own key: without it the heatmap says so.
     """
     _put_live_chain()

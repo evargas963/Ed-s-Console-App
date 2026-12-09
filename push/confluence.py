@@ -9,7 +9,7 @@ live price.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from app.options.order_flow.state import look_back
 from calc.confluence_composite import (
@@ -57,7 +57,7 @@ from push.asked import PanelAsk
 from push.levels import pin_note
 from push.liquidity import held_counts, level_hold_text
 from push.spot import resolve_spot
-from push.strike_rows import WindowView, centre_asked, expiry_unreadable, left_out_said, window
+from push.strike_rows import WindowView, centre_asked, expiry_chosen, left_out_said, window
 from push.verdict import LevelsVerdict, terrain_staleness
 from state import bar_store
 from state.level_store import PublishedLevels, published_levels
@@ -132,7 +132,14 @@ def _expiry_order(item: tuple[str, float | None]) -> tuple[int, float, str]:
     return (1, 0.0, item[0])
 
 
-def _confluence_expiries(snap: TerrainSnapshot) -> list[dict[str, Any]]:
+class ListedExpiry(TypedDict):
+    """One expiry the chain lists: Schwab's expirationDate, and its days to expiration."""
+
+    expirationDate: str
+    daysToExpiration: float | None
+
+
+def _confluence_expiries(snap: TerrainSnapshot) -> list[ListedExpiry]:
     """Each listed expiry of the chain with its days to expiration, as the terrain says them.
 
     Schwab's daysToExpiration of its contracts (terrain_engine's daysToExpiration): None where the
@@ -610,15 +617,15 @@ def confluence(tk: str, now: datetime, params: PanelAsk) -> MatrixAnswer | Matri
     DEFAULT_LOOKBACK), its rows held at the centre the page was last served (`params["centre"]`,
     a strike, or None: around the price; read as every panel reads one, centre_asked).
     """
-    unreadable = expiry_unreadable(params)
-    if unreadable is not None:
-        return _unavailable(tk, unreadable)
+    expiry = expiry_chosen(params)
+    if isinstance(expiry, str):
+        return _unavailable(tk, expiry)
     centre = centre_asked(params)
     if isinstance(centre, str):
         return _unavailable(tk, centre)
     chosen = params.get("lookback")
     lookback = chosen if isinstance(chosen, str) and chosen in LOOKBACKS else DEFAULT_LOOKBACK
-    return confluence_payload(tk, params.get("expirationDate"), now, lookback, centre)
+    return confluence_payload(tk, expiry.expirationDate, now, lookback, centre)
 
 
 def _held_window(
@@ -720,7 +727,8 @@ def confluence_payload(
         return _unavailable(tk, "no priced chain is held for this ticker")
     live = published.snap
     today = et_date(now)
-    listed = [e for e in _confluence_expiries(live) if expiration_day(e["expirationDate"]) >= today]
+    every: list[ListedExpiry] = _confluence_expiries(live)
+    listed: list[ListedExpiry] = [e for e in every if expiration_day(e["expirationDate"]) >= today]
     if not listed:
         return _unavailable(tk, "no expiry on this chain is still open")
     # All Expirations: the matrix reads one expiry, the front one at `now`, a settled one passed

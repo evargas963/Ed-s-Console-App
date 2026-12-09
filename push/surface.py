@@ -19,7 +19,7 @@ from push.asked import PanelAsk
 from push.spot import resolve_spot
 from push.strike_rows import (
     WindowView,
-    expiry_unreadable,
+    expiry_chosen,
     left_out_said,
     window,
     window_asked,
@@ -243,7 +243,8 @@ def _surface_view(
     every = list(range(len(exps)))
     unexpired = [j for j in every if not exps[j]["expired"]]
     if expiry:
-        picked = [j for j in every if exps[j]["expirationDate"] == expiry]
+        dates = [e["expirationDate"] for e in exps]
+        picked = [j for j in every if dates[j] == expiry]
     elif scope == "all" or cols is None:
         picked = every
     elif scope == "wider":
@@ -343,14 +344,14 @@ def gamma_surface(
     cols = params["cols"]
     if cols is not None and (isinstance(cols, bool) or not isinstance(cols, int) or cols < 1):
         return not_available(ticker, f"cols {cols!r} is not a whole number of columns")
-    unreadable = expiry_unreadable(params)
-    if unreadable is not None:
-        return not_available(ticker, unreadable)
+    chosen = expiry_chosen(params)
+    if isinstance(chosen, str):
+        return not_available(ticker, chosen)
     return gamma_surface_payload(
         ticker,
         *asked,
         cols,
-        params.get("expirationDate"),
+        chosen.expirationDate,
         datetime.fromtimestamp(now, ET),
         requested=requested,
     )

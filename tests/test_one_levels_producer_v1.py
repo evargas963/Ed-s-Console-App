@@ -220,7 +220,7 @@ def test_the_terrain_panel_serves_the_put_call_ratios_of_the_expiry_asked_and_on
     """CRWD's real chain: the ratios of the expiry a reader asks, every expiry's with none.
 
     An expiry the chain lists no ratio for has none, never another expiry's; an ask that names no
-    expiry, or names one in no form, is answered with why (push.strike_rows.expiry_unreadable).
+    expiry, or names one in no form, is answered with why (push.strike_rows.expiry_chosen).
     """
     _daemon()
     snap = _put_chain()

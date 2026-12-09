@@ -1207,7 +1207,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(page.locator("#klPcrScope")).toContainText("all exp");
     await page.locator("#expSel").selectOption(E2);
     await expect(page.locator("#klPcr")).toHaveText("0.45");
-    await expect(page.locator("#klPcrScope")).toContainText(E2);
+    await expect(page.locator("#klPcrScope")).toContainText(expiryLabel(E2));
     await page.locator("#expSel").selectOption(E1);
     await expect(page.locator("#klPcr")).toHaveText("0.73");
   });
@@ -1943,7 +1943,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
 
     // induced: the date is listed in the socket's expiries, and the surface does not have it
     await page.locator("#expSel").selectOption(MISSING);
-    await expect(page.locator("#heatBody")).toContainText("Expiry " + MISSING + " unavailable");
+    await expect(page.locator("#heatBody")).toContainText(MISSING_SURFACE.missing_said);
     await expect(page.locator("#heatBody .hexp")).toHaveCount(0); // NOT a silent substitute grid
   });
 
@@ -1999,7 +1999,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       "SERVED PAN " + to.strikePrice_text,
     );
     await page.locator("#expSel").selectOption(MISSING);
-    await expect(page.locator("#heatBody")).toContainText("Expiry " + MISSING + " unavailable");
+    await expect(page.locator("#heatBody")).toContainText(MISSING_SURFACE.missing_said);
     await expect(page.locator("#heatBody .sm")).toHaveText("SERVED HINT");
   });
 
@@ -2030,7 +2030,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(page.locator("#view-heatmap .hcell").first()).toBeVisible();
 
     await page.locator("#expSel").selectOption(MISSING);
-    await expect(page.locator("#heatBody")).toContainText("Expiry " + MISSING + " unavailable");
+    await expect(page.locator("#heatBody")).toContainText(MISSING_SURFACE.missing_said);
 
     // induced: the surface now includes the requested expiry: its one column, each real cell cut
     // to one column

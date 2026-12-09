@@ -28,7 +28,7 @@ from push.answers import NotAvailable, not_available
 from push.asked import PanelAsk
 from push.bars import daily_candles
 from push.spot import resolve_spot
-from push.strike_rows import expiry_unreadable
+from push.strike_rows import expiry_chosen
 from push.verdict import LevelsVerdict, terrain_cache_get
 from state import bar_store, level_store
 from state.level_store import ServedLevels
@@ -157,16 +157,16 @@ def chain_said(served: ServedLevels) -> str:
 def terrain_asked(
     tk: str, now: float, params: PanelAsk
 ) -> TerrainPanel | TerrainNotReady | NotAvailable:
-    """Return the `terrain` panel a reader asks: `params` its `expirationDate` (expiry_unreadable).
+    """Return the `terrain` panel a reader asks: `params` its `expirationDate` (expiry_chosen).
 
     The expiry whose put/call ratios it shows, or None for every expiry's. The page's socket
     sends it to Key Levels, the Gamma chart, the Trade Desk's Right Now and its map (live_ui,
     PAGE_PANELS), at once and each time the levels change (server._levels_changed).
     """
-    unreadable = expiry_unreadable(params)
-    if unreadable is not None:
-        return not_available(tk, unreadable)
-    return terrain(tk, now, params.get("expirationDate"))
+    chosen = expiry_chosen(params)
+    if isinstance(chosen, str):
+        return not_available(tk, chosen)
+    return terrain(tk, now, chosen.expirationDate)
 
 
 def terrain(tk: str, now: float, expiry: str | None = None) -> TerrainPanel | TerrainNotReady:

@@ -671,10 +671,8 @@ def _stamp_gamma_surface_cell_stream_state(
             state_row.append({**legs, "state": state, "tooltip": title})
             by_column[j].append(state)
         cells.append({**cell, "stream": state_row})
-    return cells, {
-        e["expirationDate"]: _stream_state_of(states)
-        for e, states in zip(expirations, by_column, strict=True)
-    }
+    dates = [e["expirationDate"] for e in expirations]
+    return cells, dict(zip(dates, map(_stream_state_of, by_column), strict=True))
 
 
 #: The words for each streaming state (_stream_state_of): a heatmap cell's tooltip, served as its

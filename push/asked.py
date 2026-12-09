@@ -18,7 +18,7 @@ class PanelAsk(TypedDict, total=False):
     """A panel's `params` as the page's socket sent them (live_ui.Asked): each key it may name.
 
     Each value is the page's JSON as sent, read and checked by the one function of the panel that
-    asks for it (venue_asked, expiry_unreadable, window_asked, ...), which says why when it is not
+    asks for it (venue_asked, expiry_chosen, window_asked, ...), which says why when it is not
     one the program serves. `expirationDate` is one of Schwab's /chains expirationDates the page
     was served (push.expiries), or None for the front one.
     """
