@@ -470,7 +470,7 @@ def test_an_expiry_whose_contracts_carry_two_dtes_is_one_expiry() -> None:
     pcr = _known(snap.pcr_by_expiry[expiry])
     assert calls > 0 and math.isclose(pcr, puts / calls, rel_tol=1e-12)
     assert snap.atm_iv_pct_by_expiry[expiry] == as_sent.atm_iv_pct_by_expiry[expiry] is not None
-    assert snap.expiry_dte[expiry] is None
+    assert snap.daysToExpiration[expiry] is None
     assert snap.expiries == as_sent.expiries
 
 

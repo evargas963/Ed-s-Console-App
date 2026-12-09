@@ -132,10 +132,10 @@ def _expiry_order(item: tuple[str, float | None]) -> tuple[int, float, str]:
 def _confluence_expiries(snap: TerrainSnapshot) -> list[dict[str, Any]]:
     """Each listed expiry of the chain with its days to expiration, as the terrain says them.
 
-    Schwab's daysToExpiration of its contracts (terrain_engine's expiry_dte): None where the
+    Schwab's daysToExpiration of its contracts (terrain_engine's daysToExpiration): None where the
     expiry's contracts were sent different counts, never one of them picked.
     """
-    found = {exp: snap.expiry_dte[exp] for exp in snap.expiries}
+    found = {exp: snap.daysToExpiration[exp] for exp in snap.expiries}
     return [
         {"expiry": exp, "daysToExpiration": dte}
         for exp, dte in sorted(found.items(), key=_expiry_order)

@@ -364,10 +364,10 @@ calc.terrain_engine.TerrainSnapshot,charm_by_strike,derived:calc.math_levels.com
 calc.terrain_engine.TerrainSnapshot,computed_spot,ours:server._priced_at|derived:calc.terrain_engine.compute_terrain,The price a ticker's levels were computed at; None when no price was held
 calc.terrain_engine.TerrainSnapshot,computed_ts_utc,clock:chain-received,Our clock when the chain the levels were computed from was received; in seconds since the epoch; a reprice on a kept chain does not move it; None before any levels
 calc.terrain_engine.TerrainSnapshot,contracts_used,derived:calc.math_exposure_core.compute_exposures_by_strike,How many contracts the exposures were computed from
+calc.terrain_engine.TerrainSnapshot,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration|ours:calc.terrain_engine.compute_terrain,Each expiry's day count as Schwab sent it
 calc.terrain_engine.TerrainSnapshot,dollarized,ours:calc.terrain_engine.compute_terrain,Whether the exposures are in dollars: true when the levels were computed with a price
 calc.terrain_engine.TerrainSnapshot,error,ours:calc.terrain_engine.compute_terrain,Why the levels could not be computed in words; empty when they were
 calc.terrain_engine.TerrainSnapshot,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The expiries Schwab's chain lists; in date order
-calc.terrain_engine.TerrainSnapshot,expiry_dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration|ours:calc.terrain_engine.compute_terrain,Each expiry's day count as Schwab sent it
 calc.terrain_engine.TerrainSnapshot,exposure_books,derived:calc.math_exposure_core.exposure_books,"A chain's exposure books, one per (expiry, days to expiry), each with its diagnostics: what every level and per-strike row was priced from"
 calc.terrain_engine.TerrainSnapshot,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"
 calc.terrain_engine.TerrainSnapshot,gamma_flip,derived:calc.math_levels.gamma_flip_from_profile,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known
@@ -415,8 +415,8 @@ calc.terrain_engine._ByExpiry,charm_by_expiry,derived:calc.math_levels.compute_c
 calc.terrain_engine._ByExpiry,charm_by_strike,derived:calc.math_levels.compute_charm_by_strike,Each strike's charm bucket over the whole book
 calc.terrain_engine._ByExpiry,iv_by_expiry,derived:calc.confluence_composite.iv_by_strike,Each expiry's implied volatility by strike
 calc.terrain_engine._ByExpiry,put_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Put
+calc.terrain_engine._ExpiryFields,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration|ours:calc.terrain_engine.compute_terrain,Each expiry's day count as Schwab sent it
 calc.terrain_engine._ExpiryFields,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate|ours:calc.terrain_engine.compute_terrain,"The expiries the chain lists, ascending"
-calc.terrain_engine._ExpiryFields,expiry_dte,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration|ours:calc.terrain_engine.compute_terrain,Each expiry's day count as Schwab sent it
 calc.terrain_engine._ExpiryFields,pcr_by_expiry,derived:calc.math_exposure_core.put_call_oi_ratio,Each expiry's put/call open interest ratio
 calc.terrain_engine._ExpiryFields,pcr_volume_by_expiry,derived:calc.math_exposure_core.put_call_volume_ratio,Each expiry's put/call volume ratio
 calc.terrain_engine._Flip,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"

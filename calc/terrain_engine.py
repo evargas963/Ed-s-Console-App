@@ -382,7 +382,7 @@ class TerrainSnapshot:
     #: every expiry the chain lists, ascending
     expiries: list[str] = field(default_factory=list[str])
     #: {expiry: Schwab's daysToExpiration as sent with this chain}
-    expiry_dte: dict[str, float | None] = field(default_factory=dict[str, float | None])
+    daysToExpiration: dict[str, float | None] = field(default_factory=dict[str, float | None])
     #: Wall-clock the chain behind per_strike was fetched — every consumer must be able to render
     #: an age on its face rather than implying "now".
     computed_ts_utc: float | None = None
@@ -1685,7 +1685,7 @@ class _ExpiryFields(TypedDict):
     pcr_by_expiry: dict[str, float | None]
     pcr_volume_by_expiry: dict[str, float | None]
     expiries: list[str]
-    expiry_dte: dict[str, float | None]
+    daysToExpiration: dict[str, float | None]
 
 
 def expiry_days(books: Iterable[ExpiryKey]) -> dict[str, float | None]:
@@ -1714,5 +1714,5 @@ def _expiry_fields(books: dict[ExpiryKey, Book]) -> _ExpiryFields:
         "pcr_by_expiry": {e: put_call_oi_ratio(buckets[e]) for e in sorted(buckets)},
         "pcr_volume_by_expiry": {e: put_call_volume_ratio(b) for e, b in buckets.items()},
         "expiries": sorted(buckets),
-        "expiry_dte": expiry_days(books),
+        "daysToExpiration": expiry_days(books),
     }
