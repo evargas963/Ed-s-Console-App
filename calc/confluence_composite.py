@@ -676,30 +676,35 @@ IV_REASON = (
 
 def _sides_text(
     legs: tuple[float | None, ...], text: Callable[[float | None], str | None]
-) -> str | None:
-    """Return a (call, put) pair as the cell says it: `call / put`, a side not known "-".
+) -> list[str | None] | None:
+    """Return a (call, put) pair's texts, the call's then the put's; a side not known is None.
 
-    None when neither side is known: the cell is "-" with its reason.
+    The page draws them side by side and a None as "-". None when neither side is known: the
+    cell is "-" with its reason.
     """
     if all(v is None for v in legs):
         return None
-    return " / ".join(text(v) or "-" for v in legs)
+    return [text(v) for v in legs]
 
 
 def _skew_text(legs: tuple[float | None, ...], at_the_money: float | None) -> str | None:
     """Return each side's volatility less the at-the-money volatility, in vol points, on hover.
 
     The industry's skew (docs/SOURCES.md xing-zhang-zhao-2010): None when the at-the-money
-    volatility is not known; a side not known "-".
+    volatility is not known; a side not known is said so, with why.
     """
     if at_the_money is None:
         return None
-    call, put = (None if v is None else signed_text(v - at_the_money, 2) for v in legs)
+    call, put = (
+        f"{name} not known"
+        if v is None
+        else f"{name} {iv_text(v)} ({signed_text(v - at_the_money, 2)})"
+        for name, v in zip(("call", "put"), legs, strict=True)
+    )
     why = f" {IV_REASON}." if None in legs else ""
     return (
-        f"Call {iv_text(legs[0]) or '-'} · put {iv_text(legs[1]) or '-'}, Schwab's. "
-        f"Against the at-the-money {iv_text(at_the_money)}: call {call or '-'} · "
-        f"put {put or '-'} vol pts.{why}"
+        f"Schwab's volatility, and in brackets each less the at-the-money "
+        f"{iv_text(at_the_money)}, in vol points: {call} · {put}.{why}"
     )
 
 
@@ -807,7 +812,7 @@ class LookCells(TypedDict):
     volume_reason: str | None
     volume_hover: str | None
     iv_change_legs: list[float | None]
-    iv_change_legs_text: str | None
+    iv_change_legs_text: list[str | None] | None
     iv_change_reason: str | None
     iv_change_hover: str | None
     bought_sold_text: str | None
@@ -852,7 +857,7 @@ class MatrixRow(Shades, CompositeCells, GammaCells, LookCells, VisitsCells):
     vanna_text: str | None
     vanna_reason: str | None
     iv_legs: list[float | None]
-    iv_legs_text: str | None
+    iv_legs_text: list[str | None] | None
     iv_reason: str | None
     iv_hover: str | None
     pc_vol_text: str | None

@@ -348,7 +348,7 @@ iv_change_reason,Why the volatility change is a dash; None when known,ours:calc.
 iv_change_legs_text,"The volatility change as the screen shows it: the call's and the put's, signed",text:iv_change_legs
 iv_hover,"A strike's call and put volatility as Schwab sent them, each against the at-the-money volatility (skew, Xing-Zhang-Zhao 2010); shown on hover",ours:calc.confluence_composite._skew_text
 iv_legs,"A strike's call's and put's volatility, (call, put), each Schwab's VOLATILITY as sent; None where its bid is 0 or not sent (Cboe's VIX method) or two contracts of the side differ",derived:calc.confluence_composite.side_volatility
-iv_legs_text,"The call's and the put's volatility as the screen shows them: two decimals each, a side not known ""-""",text:iv_legs
+iv_legs_text,"The call's and the put's volatility as the screen shows them: two decimals each, a side not known null, which the page draws ""-""",text:iv_legs
 iv_reason,Why the volatility is a dash; None when known,ours:calc.confluence_composite._row
 iv_text,"An implied volatility (a percent) as the screen shows it: two decimals; a contract's as Schwab sent it or a strike's reading",schwab:chains.callExpDateMap.*.volatility|schwab:chains.putExpDateMap.*.volatility|schwab:quotes.quote.volatility|schwab:streaming.LevelOneOption.VOLATILITY|text:iv
 json_valid,Whether the token file reads as JSON,ours:feed.schwab_client.inspect_token_file

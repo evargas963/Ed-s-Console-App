@@ -253,6 +253,12 @@
   var esc = window.EdShell.esc,
     orDash = window.EdShell.orDash;
 
+  // A cell's served text: one text, or a call's and a put's drawn side by side, a side not
+  // known as "-".
+  function said(text) {
+    return Array.isArray(text) ? text.map(orDash).join(" / ") : text;
+  }
+
   function isMatrix() {
     var st = state();
     return st.workspace === "trade-desk" && st.subview === "confluence";
@@ -382,7 +388,7 @@
 
   function cell(col, row, peaks, heat) {
     if (col.tags) return tagsCell(col, row);
-    var shown = row[col.text];
+    var shown = said(row[col.text]);
     var missing = shown == null || shown === "";
     var cls = [col.cls, missing ? "missing" : null].filter(Boolean).join(" ");
     var title = missing ? row[col.reason] : col.hover ? row[col.hover] : null;
@@ -418,8 +424,8 @@
       ["Open interest", row.oi_text, row.oi_hover || row.oi_reason],
       ["ΔOI 1d", row.oi_change_text, row.oi_change_hover || row.oi_change_reason],
       ["Volume", row.volume_text, row.volume_hover || row.volume_reason],
-      ["IV", row.iv_legs_text, row.iv_hover || row.iv_reason],
-      ["IV chg", row.iv_change_legs_text, row.iv_change_hover || row.iv_change_reason],
+      ["IV", said(row.iv_legs_text), row.iv_hover || row.iv_reason],
+      ["IV chg", said(row.iv_change_legs_text), row.iv_change_hover || row.iv_change_reason],
       ["Bought−sold", row.bought_sold_text, row.bought_sold_hover || row.bought_sold_reason],
       ["Flow", row.flow_text, row.flow_hover || row.flow_reason],
     ];

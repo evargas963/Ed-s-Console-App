@@ -1209,12 +1209,12 @@ def test_the_hover_reads_each_side_against_the_cards_at_the_money_volatility():
         return window_rows(matrix, [45.0], at_the_money)[0]["iv_hover"]
 
     assert hover(legs, 40.0) == (
-        "Call 55.33 · put 37.14, Schwab's. Against the at-the-money 40.00: call +15.33 · "
-        "put -2.86 vol pts."
+        "Schwab's volatility, and in brackets each less the at-the-money 40.00, in vol points: "
+        "call 55.33 (+15.33) · put 37.14 (-2.86)."
     )
     unbid = [replace(c, BID_PRICE=0.0) if c.putCall == "PUT" else c for c in legs]
     said = hover(unbid, 40.0)
-    assert said is not None and "put - vol pts." in said and said.endswith(f"{IV_REASON}.")
+    assert said is not None and said.endswith(f"call 55.33 (+15.33) · put not known. {IV_REASON}.")
     assert hover(legs, None) is None
 
 
