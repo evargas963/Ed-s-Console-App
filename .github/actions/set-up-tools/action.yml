@@ -43,8 +43,8 @@ runs:
         curl -fsSL --retry 3 -o "$got/${url##*/}" "$url"
         python -c "import hashlib, sys; d = hashlib.sha3_256(open(sys.argv[1], 'rb').read()).hexdigest(); sys.exit(0 if d == sys.argv[2] else f'{sys.argv[1]}: SHA3-256 {d}, not {sys.argv[2]}')" "$got/${url##*/}" "$sha3"
         if [ "$RUNNER_OS" = "Windows" ]; then
-          unzip -q -o "$got/${url##*/}" sqlite3.dll -d "$got"
-          cp "$got/sqlite3.dll" "$(python -c 'import sys; print(sys.base_prefix)')/DLLs/sqlite3.dll"
+          # Python's own zipfile, as the hash check above: the runner images do not all ship unzip
+          python -c "import sys, zipfile, pathlib; pathlib.Path(sys.base_prefix, 'DLLs', 'sqlite3.dll').write_bytes(zipfile.ZipFile(sys.argv[1]).read('sqlite3.dll'))" "$got/${url##*/}"
         else
           tar -xzf "$got/${url##*/}" -C "$got"
           # the release's own folder, named as its tarball is; built ahead of setup-python's
