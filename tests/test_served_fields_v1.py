@@ -171,7 +171,7 @@ AS_TEXT: dict[str, Callable[[Any], str]] = {
     "oi_text": counted,
     "volume_text": counted,
     "iv_text": lambda sent: decimals(sent, 2),
-    "bid_text": lambda sent: decimals(sent, 2),
+    "BID_PRICE_text": lambda sent: decimals(sent, 2),
     "ASK_PRICE_text": lambda sent: decimals(sent, 2),
     "expiry": lambda sent: sent[:10],
     "QUOTE_TIME_MILLIS_text": _ct,

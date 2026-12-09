@@ -16449,7 +16449,7 @@
           "oi_text": "101",
           "volume_text": "0",
           "iv_text": "126.91",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00075928",
           "contract_gamma_text": "0.00010645"
@@ -16468,7 +16468,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "126.87",
-          "bid_text": "81.09",
+          "BID_PRICE_text": "81.09",
           "ASK_PRICE_text": "83.79",
           "contract_delta_text": "-0.99919528",
           "contract_gamma_text": "0.00010634"
@@ -16506,7 +16506,7 @@
           "oi_text": "209",
           "volume_text": "50",
           "iv_text": "120.12",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00079879",
           "contract_gamma_text": "0.00011783"
@@ -16525,7 +16525,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "120.12",
-          "bid_text": "76.11",
+          "BID_PRICE_text": "76.11",
           "ASK_PRICE_text": "78.79",
           "contract_delta_text": "-0.99915603",
           "contract_gamma_text": "0.00011766"
@@ -16563,7 +16563,7 @@
           "oi_text": "428",
           "volume_text": "0",
           "iv_text": "113.30",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00084279",
           "contract_gamma_text": "0.00013123"
@@ -16582,7 +16582,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "113.30",
-          "bid_text": "71.09",
+          "BID_PRICE_text": "71.09",
           "ASK_PRICE_text": "73.79",
           "contract_delta_text": "-0.9991121",
           "contract_gamma_text": "0.00013106"
@@ -16620,7 +16620,7 @@
           "oi_text": "353",
           "volume_text": "55",
           "iv_text": "106.41",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00089291",
           "contract_gamma_text": "0.00014734"
@@ -16639,7 +16639,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "106.44",
-          "bid_text": "67.30",
+          "BID_PRICE_text": "67.30",
           "ASK_PRICE_text": "67.71",
           "contract_delta_text": "-0.99906232",
           "contract_gamma_text": "0.00014708"
@@ -16677,7 +16677,7 @@
           "oi_text": "431",
           "volume_text": "0",
           "iv_text": "99.47",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00095085",
           "contract_gamma_text": "0.00016696"
@@ -16696,7 +16696,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "99.47",
-          "bid_text": "62.30",
+          "BID_PRICE_text": "62.30",
           "ASK_PRICE_text": "62.88",
           "contract_delta_text": "-0.99900419",
           "contract_gamma_text": "0.00016679"
@@ -16734,7 +16734,7 @@
           "oi_text": "341",
           "volume_text": "1",
           "iv_text": "92.42",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00101774",
           "contract_gamma_text": "0.00019127"
@@ -16753,7 +16753,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "92.42",
-          "bid_text": "57.30",
+          "BID_PRICE_text": "57.30",
           "ASK_PRICE_text": "57.70",
           "contract_delta_text": "-0.99893738",
           "contract_gamma_text": "0.00019109"
@@ -16791,7 +16791,7 @@
           "oi_text": "450",
           "volume_text": "0",
           "iv_text": "85.27",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00109623",
           "contract_gamma_text": "0.00022189"
@@ -16810,7 +16810,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "85.27",
-          "bid_text": "52.26",
+          "BID_PRICE_text": "52.26",
           "ASK_PRICE_text": "52.66",
           "contract_delta_text": "-0.99885898",
           "contract_gamma_text": "0.00022171"
@@ -16848,7 +16848,7 @@
           "oi_text": "1,383",
           "volume_text": "0",
           "iv_text": "78.03",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00118982",
           "contract_gamma_text": "0.00026135"
@@ -16867,7 +16867,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "78.03",
-          "bid_text": "47.30",
+          "BID_PRICE_text": "47.30",
           "ASK_PRICE_text": "47.74",
           "contract_delta_text": "-0.99876547",
           "contract_gamma_text": "0.00026118"
@@ -16905,7 +16905,7 @@
           "oi_text": "512",
           "volume_text": "1",
           "iv_text": "70.69",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00130346",
           "contract_gamma_text": "0.00031358"
@@ -16924,7 +16924,7 @@
           "oi_text": "2",
           "volume_text": "1",
           "iv_text": "70.69",
-          "bid_text": "42.24",
+          "BID_PRICE_text": "42.24",
           "ASK_PRICE_text": "42.75",
           "contract_delta_text": "-0.99865193",
           "contract_gamma_text": "0.00031341"
@@ -16962,7 +16962,7 @@
           "oi_text": "286",
           "volume_text": "0",
           "iv_text": "69.21",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00132919",
           "contract_gamma_text": "0.00032605"
@@ -16981,7 +16981,7 @@
           "oi_text": "0",
           "volume_text": "2",
           "iv_text": "69.21",
-          "bid_text": "41.26",
+          "BID_PRICE_text": "41.26",
           "ASK_PRICE_text": "41.64",
           "contract_delta_text": "-0.99862622",
           "contract_gamma_text": "0.0003259"
@@ -17019,7 +17019,7 @@
           "oi_text": "155",
           "volume_text": "7",
           "iv_text": "67.73",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00135609",
           "contract_gamma_text": "0.00033935"
@@ -17038,7 +17038,7 @@
           "oi_text": "0",
           "volume_text": "4",
           "iv_text": "67.73",
-          "bid_text": "40.30",
+          "BID_PRICE_text": "40.30",
           "ASK_PRICE_text": "40.75",
           "contract_delta_text": "-0.99859934",
           "contract_gamma_text": "0.0003392"
@@ -17076,7 +17076,7 @@
           "oi_text": "1,379",
           "volume_text": "28",
           "iv_text": "66.24",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00138423",
           "contract_gamma_text": "0.00035356"
@@ -17095,7 +17095,7 @@
           "oi_text": "0",
           "volume_text": "3",
           "iv_text": "66.24",
-          "bid_text": "39.26",
+          "BID_PRICE_text": "39.26",
           "ASK_PRICE_text": "39.64",
           "contract_delta_text": "-0.99857122",
           "contract_gamma_text": "0.00035341"
@@ -17133,7 +17133,7 @@
           "oi_text": "1,347",
           "volume_text": "11",
           "iv_text": "64.74",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.0014137",
           "contract_gamma_text": "0.00036875"
@@ -17152,7 +17152,7 @@
           "oi_text": "0",
           "volume_text": "7",
           "iv_text": "64.74",
-          "bid_text": "38.23",
+          "BID_PRICE_text": "38.23",
           "ASK_PRICE_text": "38.64",
           "contract_delta_text": "-0.99854176",
           "contract_gamma_text": "0.0003686"
@@ -17190,7 +17190,7 @@
           "oi_text": "743",
           "volume_text": "14",
           "iv_text": "63.24",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00144462",
           "contract_gamma_text": "0.00038502"
@@ -17209,7 +17209,7 @@
           "oi_text": "0",
           "volume_text": "7",
           "iv_text": "63.24",
-          "bid_text": "37.30",
+          "BID_PRICE_text": "37.30",
           "ASK_PRICE_text": "37.79",
           "contract_delta_text": "-0.99851087",
           "contract_gamma_text": "0.00038488"
@@ -17247,7 +17247,7 @@
           "oi_text": "849",
           "volume_text": "0",
           "iv_text": "61.74",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00147708",
           "contract_gamma_text": "0.00040248"
@@ -17266,7 +17266,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "61.74",
-          "bid_text": "36.24",
+          "BID_PRICE_text": "36.24",
           "ASK_PRICE_text": "36.67",
           "contract_delta_text": "-0.99847843",
           "contract_gamma_text": "0.00040234"
@@ -17304,7 +17304,7 @@
           "oi_text": "1,025",
           "volume_text": "0",
           "iv_text": "60.23",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00151121",
           "contract_gamma_text": "0.00042125"
@@ -17323,7 +17323,7 @@
           "oi_text": "0",
           "volume_text": "1",
           "iv_text": "60.23",
-          "bid_text": "35.30",
+          "BID_PRICE_text": "35.30",
           "ASK_PRICE_text": "35.76",
           "contract_delta_text": "-0.99844431",
           "contract_gamma_text": "0.00042112"
@@ -17361,7 +17361,7 @@
           "oi_text": "547",
           "volume_text": "0",
           "iv_text": "58.71",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00154715",
           "contract_gamma_text": "0.00044147"
@@ -17380,7 +17380,7 @@
           "oi_text": "0",
           "volume_text": "1",
           "iv_text": "58.71",
-          "bid_text": "34.30",
+          "BID_PRICE_text": "34.30",
           "ASK_PRICE_text": "34.71",
           "contract_delta_text": "-0.99840839",
           "contract_gamma_text": "0.00044136"
@@ -17418,7 +17418,7 @@
           "oi_text": "2,082",
           "volume_text": "0",
           "iv_text": "57.19",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00158203",
           "contract_gamma_text": "0.00046089"
@@ -17437,7 +17437,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "57.19",
-          "bid_text": "33.30",
+          "BID_PRICE_text": "33.30",
           "ASK_PRICE_text": "33.61",
           "contract_delta_text": "-0.9983705",
           "contract_gamma_text": "0.00046321"
@@ -17475,7 +17475,7 @@
           "oi_text": "2,411",
           "volume_text": "0",
           "iv_text": "55.67",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00162505",
           "contract_gamma_text": "0.00048692"
@@ -17494,7 +17494,7 @@
           "oi_text": "4",
           "volume_text": "10",
           "iv_text": "55.67",
-          "bid_text": "32.30",
+          "BID_PRICE_text": "32.30",
           "ASK_PRICE_text": "32.66",
           "contract_delta_text": "-0.99833044",
           "contract_gamma_text": "0.00048686"
@@ -17532,7 +17532,7 @@
           "oi_text": "2,599",
           "volume_text": "0",
           "iv_text": "54.14",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00167083",
           "contract_gamma_text": "0.00051546"
@@ -17551,7 +17551,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "54.14",
-          "bid_text": "31.30",
+          "BID_PRICE_text": "31.30",
           "ASK_PRICE_text": "31.70",
           "contract_delta_text": "-0.99828814",
           "contract_gamma_text": "0.00051251"
@@ -17589,7 +17589,7 @@
           "oi_text": "1,120",
           "volume_text": "0",
           "iv_text": "52.60",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00171229",
           "contract_gamma_text": "0.00054046"
@@ -17608,7 +17608,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "52.60",
-          "bid_text": "30.24",
+          "BID_PRICE_text": "30.24",
           "ASK_PRICE_text": "30.62",
           "contract_delta_text": "-0.99824333",
           "contract_gamma_text": "0.00054039"
@@ -17646,7 +17646,7 @@
           "oi_text": "1,682",
           "volume_text": "1",
           "iv_text": "51.06",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00175994",
           "contract_gamma_text": "0.00057086"
@@ -17665,7 +17665,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "51.06",
-          "bid_text": "29.30",
+          "BID_PRICE_text": "29.30",
           "ASK_PRICE_text": "29.62",
           "contract_delta_text": "-0.9981957",
           "contract_gamma_text": "0.00057081"
@@ -17703,7 +17703,7 @@
           "oi_text": "965",
           "volume_text": "5",
           "iv_text": "49.51",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00181063",
           "contract_gamma_text": "0.00060412"
@@ -17722,7 +17722,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "49.47",
-          "bid_text": "28.30",
+          "BID_PRICE_text": "28.30",
           "ASK_PRICE_text": "28.62",
           "contract_delta_text": "-0.99814372",
           "contract_gamma_text": "0.00060496"
@@ -17760,7 +17760,7 @@
           "oi_text": "1,982",
           "volume_text": "51",
           "iv_text": "47.95",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00186467",
           "contract_gamma_text": "0.0006406"
@@ -17779,7 +17779,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "47.91",
-          "bid_text": "27.30",
+          "BID_PRICE_text": "27.30",
           "ASK_PRICE_text": "27.64",
           "contract_delta_text": "-0.9980896",
           "contract_gamma_text": "0.00064155"
@@ -17817,7 +17817,7 @@
           "oi_text": "775",
           "volume_text": "0",
           "iv_text": "46.39",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00192243",
           "contract_gamma_text": "0.00068077"
@@ -17836,7 +17836,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "46.35",
-          "bid_text": "26.30",
+          "BID_PRICE_text": "26.30",
           "ASK_PRICE_text": "26.71",
           "contract_delta_text": "-0.99803177",
           "contract_gamma_text": "0.00068183"
@@ -17874,7 +17874,7 @@
           "oi_text": "812",
           "volume_text": "0",
           "iv_text": "44.82",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.0019843",
           "contract_gamma_text": "0.00072514"
@@ -17893,7 +17893,7 @@
           "oi_text": "0",
           "volume_text": "1",
           "iv_text": "44.78",
-          "bid_text": "25.30",
+          "BID_PRICE_text": "25.30",
           "ASK_PRICE_text": "25.77",
           "contract_delta_text": "-0.9979698",
           "contract_gamma_text": "0.00072634"
@@ -17931,7 +17931,7 @@
           "oi_text": "619",
           "volume_text": "10",
           "iv_text": "43.25",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00205076",
           "contract_gamma_text": "0.00077435"
@@ -17950,7 +17950,7 @@
           "oi_text": "0",
           "volume_text": "2",
           "iv_text": "43.21",
-          "bid_text": "24.30",
+          "BID_PRICE_text": "24.30",
           "ASK_PRICE_text": "24.62",
           "contract_delta_text": "-0.99790324",
           "contract_gamma_text": "0.00077571"
@@ -17988,7 +17988,7 @@
           "oi_text": "787",
           "volume_text": "0",
           "iv_text": "41.67",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00212235",
           "contract_gamma_text": "0.00082915"
@@ -18007,7 +18007,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "41.63",
-          "bid_text": "23.33",
+          "BID_PRICE_text": "23.33",
           "ASK_PRICE_text": "23.59",
           "contract_delta_text": "-0.99783152",
           "contract_gamma_text": "0.0008307"
@@ -18045,7 +18045,7 @@
           "oi_text": "2,627",
           "volume_text": "8",
           "iv_text": "40.08",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00219971",
           "contract_gamma_text": "0.00089046"
@@ -18064,7 +18064,7 @@
           "oi_text": "0",
           "volume_text": "1",
           "iv_text": "40.04",
-          "bid_text": "22.33",
+          "BID_PRICE_text": "22.33",
           "ASK_PRICE_text": "22.59",
           "contract_delta_text": "-0.99775402",
           "contract_gamma_text": "0.00089223"
@@ -18102,7 +18102,7 @@
           "oi_text": "3,023",
           "volume_text": "154",
           "iv_text": "38.44",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00228579",
           "contract_gamma_text": "0.00096123"
@@ -18121,7 +18121,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "38.44",
-          "bid_text": "21.33",
+          "BID_PRICE_text": "21.33",
           "ASK_PRICE_text": "21.59",
           "contract_delta_text": "-0.99766997",
           "contract_gamma_text": "0.00096141"
@@ -18159,7 +18159,7 @@
           "oi_text": "708",
           "volume_text": "458",
           "iv_text": "36.84",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00237728",
           "contract_gamma_text": "0.0010394"
@@ -18178,7 +18178,7 @@
           "oi_text": "0",
           "volume_text": "20",
           "iv_text": "36.84",
-          "bid_text": "20.33",
+          "BID_PRICE_text": "20.33",
           "ASK_PRICE_text": "20.59",
           "contract_delta_text": "-0.99757849",
           "contract_gamma_text": "0.00103962"
@@ -18216,7 +18216,7 @@
           "oi_text": "1,329",
           "volume_text": "41",
           "iv_text": "35.22",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00247728",
           "contract_gamma_text": "0.00112829"
@@ -18235,7 +18235,7 @@
           "oi_text": "0",
           "volume_text": "1",
           "iv_text": "35.22",
-          "bid_text": "19.33",
+          "BID_PRICE_text": "19.33",
           "ASK_PRICE_text": "19.59",
           "contract_delta_text": "-0.9974785",
           "contract_gamma_text": "0.00112857"
@@ -18273,7 +18273,7 @@
           "oi_text": "1,206",
           "volume_text": "7",
           "iv_text": "33.60",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00258706",
           "contract_gamma_text": "0.00123004"
@@ -18292,7 +18292,7 @@
           "oi_text": "0",
           "volume_text": "129",
           "iv_text": "33.60",
-          "bid_text": "18.35",
+          "BID_PRICE_text": "18.35",
           "ASK_PRICE_text": "18.59",
           "contract_delta_text": "-0.99736873",
           "contract_gamma_text": "0.00123039"
@@ -18330,7 +18330,7 @@
           "oi_text": "8,107",
           "volume_text": "2,742",
           "iv_text": "31.97",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00270818",
           "contract_gamma_text": "0.00134736"
@@ -18349,7 +18349,7 @@
           "oi_text": "0",
           "volume_text": "193",
           "iv_text": "31.97",
-          "bid_text": "17.35",
+          "BID_PRICE_text": "17.35",
           "ASK_PRICE_text": "17.59",
           "contract_delta_text": "-0.99724761",
           "contract_gamma_text": "0.00134779"
@@ -18387,7 +18387,7 @@
           "oi_text": "1,591",
           "volume_text": "2,185",
           "iv_text": "30.32",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00283569",
           "contract_gamma_text": "0.00148091"
@@ -18406,7 +18406,7 @@
           "oi_text": "0",
           "volume_text": "36",
           "iv_text": "30.32",
-          "bid_text": "16.35",
+          "BID_PRICE_text": "16.35",
           "ASK_PRICE_text": "16.59",
           "contract_delta_text": "-0.99712012",
           "contract_gamma_text": "0.00148142"
@@ -18444,7 +18444,7 @@
           "oi_text": "2,318",
           "volume_text": "2,735",
           "iv_text": "28.67",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00298613",
           "contract_gamma_text": "0.00164088"
@@ -18463,7 +18463,7 @@
           "oi_text": "0",
           "volume_text": "42",
           "iv_text": "28.67",
-          "bid_text": "15.35",
+          "BID_PRICE_text": "15.35",
           "ASK_PRICE_text": "15.59",
           "contract_delta_text": "-0.99696968",
           "contract_gamma_text": "0.00164149"
@@ -18501,7 +18501,7 @@
           "oi_text": "2,364",
           "volume_text": "3,846",
           "iv_text": "30.47",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "0.00774994",
           "contract_gamma_text": "0.00361446"
@@ -18520,7 +18520,7 @@
           "oi_text": "0",
           "volume_text": "53",
           "iv_text": "30.47",
-          "bid_text": "14.35",
+          "BID_PRICE_text": "14.35",
           "ASK_PRICE_text": "14.59",
           "contract_delta_text": "-0.99220428",
           "contract_gamma_text": "0.00361597"
@@ -18558,7 +18558,7 @@
           "oi_text": "3,210",
           "volume_text": "2,245",
           "iv_text": "28.89",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "0.00813017",
           "contract_gamma_text": "0.00397835"
@@ -18577,7 +18577,7 @@
           "oi_text": "0",
           "volume_text": "95",
           "iv_text": "28.89",
-          "bid_text": "13.35",
+          "BID_PRICE_text": "13.35",
           "ASK_PRICE_text": "13.60",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -18615,7 +18615,7 @@
           "oi_text": "11,444",
           "volume_text": "11,716",
           "iv_text": "27.03",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "0.00863025",
           "contract_gamma_text": "0.00448134"
@@ -18634,7 +18634,7 @@
           "oi_text": "67",
           "volume_text": "175",
           "iv_text": "27.03",
-          "bid_text": "12.35",
+          "BID_PRICE_text": "12.35",
           "ASK_PRICE_text": "12.60",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -18672,7 +18672,7 @@
           "oi_text": "4,508",
           "volume_text": "12,134",
           "iv_text": "25.15",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "0.00920664",
           "contract_gamma_text": "0.00509691"
@@ -18691,7 +18691,7 @@
           "oi_text": "37",
           "volume_text": "481",
           "iv_text": "25.15",
-          "bid_text": "11.36",
+          "BID_PRICE_text": "11.36",
           "ASK_PRICE_text": "11.60",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -18729,7 +18729,7 @@
           "oi_text": "5,866",
           "volume_text": "14,195",
           "iv_text": "24.85",
-          "bid_text": "0.02",
+          "BID_PRICE_text": "0.02",
           "ASK_PRICE_text": "0.03",
           "contract_delta_text": "0.01460894",
           "contract_gamma_text": "0.00770135"
@@ -18748,7 +18748,7 @@
           "oi_text": "115",
           "volume_text": "163",
           "iv_text": "24.85",
-          "bid_text": "10.40",
+          "BID_PRICE_text": "10.40",
           "ASK_PRICE_text": "10.61",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -18786,7 +18786,7 @@
           "oi_text": "7,330",
           "volume_text": "20,230",
           "iv_text": "24.06",
-          "bid_text": "0.03",
+          "BID_PRICE_text": "0.03",
           "ASK_PRICE_text": "0.04",
           "contract_delta_text": "0.02063324",
           "contract_gamma_text": "0.01068474"
@@ -18805,7 +18805,7 @@
           "oi_text": "203",
           "volume_text": "123",
           "iv_text": "24.06",
-          "bid_text": "9.38",
+          "BID_PRICE_text": "9.38",
           "ASK_PRICE_text": "9.61",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -18843,7 +18843,7 @@
           "oi_text": "6,449",
           "volume_text": "30,243",
           "iv_text": "22.80",
-          "bid_text": "0.04",
+          "BID_PRICE_text": "0.04",
           "ASK_PRICE_text": "0.05",
           "contract_delta_text": "0.02681887",
           "contract_gamma_text": "0.01405686"
@@ -18862,7 +18862,7 @@
           "oi_text": "287",
           "volume_text": "120",
           "iv_text": "22.80",
-          "bid_text": "8.40",
+          "BID_PRICE_text": "8.40",
           "ASK_PRICE_text": "8.63",
           "contract_delta_text": "-0.95544881",
           "contract_gamma_text": "0.00349837"
@@ -18900,7 +18900,7 @@
           "oi_text": "11,212",
           "volume_text": "58,802",
           "iv_text": "21.95",
-          "bid_text": "0.06",
+          "BID_PRICE_text": "0.06",
           "ASK_PRICE_text": "0.07",
           "contract_delta_text": "0.03825981",
           "contract_gamma_text": "0.01957415"
@@ -18919,7 +18919,7 @@
           "oi_text": "771",
           "volume_text": "619",
           "iv_text": "21.95",
-          "bid_text": "7.42",
+          "BID_PRICE_text": "7.42",
           "ASK_PRICE_text": "7.65",
           "contract_delta_text": "-0.95034351",
           "contract_gamma_text": "0.01194178"
@@ -18957,7 +18957,7 @@
           "oi_text": "4,585",
           "volume_text": "48,677",
           "iv_text": "21.56",
-          "bid_text": "0.10",
+          "BID_PRICE_text": "0.10",
           "ASK_PRICE_text": "0.11",
           "contract_delta_text": "0.05869299",
           "contract_gamma_text": "0.02807497"
@@ -18976,7 +18976,7 @@
           "oi_text": "996",
           "volume_text": "593",
           "iv_text": "21.56",
-          "bid_text": "6.47",
+          "BID_PRICE_text": "6.47",
           "ASK_PRICE_text": "6.65",
           "contract_delta_text": "-0.93518184",
           "contract_gamma_text": "0.02342891"
@@ -19014,7 +19014,7 @@
           "oi_text": "6,344",
           "volume_text": "50,385",
           "iv_text": "20.80",
-          "bid_text": "0.17",
+          "BID_PRICE_text": "0.17",
           "ASK_PRICE_text": "0.18",
           "contract_delta_text": "0.08432647",
           "contract_gamma_text": "0.03844216"
@@ -19033,7 +19033,7 @@
           "oi_text": "1,317",
           "volume_text": "1,862",
           "iv_text": "20.80",
-          "bid_text": "5.56",
+          "BID_PRICE_text": "5.56",
           "ASK_PRICE_text": "5.59",
           "contract_delta_text": "-0.91247175",
           "contract_gamma_text": "0.03561078"
@@ -19071,7 +19071,7 @@
           "oi_text": "4,306",
           "volume_text": "62,540",
           "iv_text": "20.94",
-          "bid_text": "0.28",
+          "BID_PRICE_text": "0.28",
           "ASK_PRICE_text": "0.29",
           "contract_delta_text": "0.13084539",
           "contract_gamma_text": "0.05247138"
@@ -19090,7 +19090,7 @@
           "oi_text": "6,020",
           "volume_text": "3,553",
           "iv_text": "20.94",
-          "bid_text": "4.67",
+          "BID_PRICE_text": "4.67",
           "ASK_PRICE_text": "4.70",
           "contract_delta_text": "-0.86795736",
           "contract_gamma_text": "0.05119612"
@@ -19128,7 +19128,7 @@
           "oi_text": "6,201",
           "volume_text": "77,891",
           "iv_text": "20.97",
-          "bid_text": "0.45",
+          "BID_PRICE_text": "0.45",
           "ASK_PRICE_text": "0.46",
           "contract_delta_text": "0.19071336",
           "contract_gamma_text": "0.06704623"
@@ -19147,7 +19147,7 @@
           "oi_text": "2,745",
           "volume_text": "4,439",
           "iv_text": "20.97",
-          "bid_text": "3.85",
+          "BID_PRICE_text": "3.85",
           "ASK_PRICE_text": "3.87",
           "contract_delta_text": "-0.80893352",
           "contract_gamma_text": "0.06653195"
@@ -19185,7 +19185,7 @@
           "oi_text": "5,141",
           "volume_text": "136,249",
           "iv_text": "21.37",
-          "bid_text": "0.71",
+          "BID_PRICE_text": "0.71",
           "ASK_PRICE_text": "0.72",
           "contract_delta_text": "0.26827363",
           "contract_gamma_text": "0.07974344"
@@ -19204,7 +19204,7 @@
           "oi_text": "5,012",
           "volume_text": "12,698",
           "iv_text": "21.37",
-          "bid_text": "3.10",
+          "BID_PRICE_text": "3.10",
           "ASK_PRICE_text": "3.12",
           "contract_delta_text": "-0.7316794",
           "contract_gamma_text": "0.07959481"
@@ -19242,7 +19242,7 @@
           "oi_text": "6,217",
           "volume_text": "98,017",
           "iv_text": "21.68",
-          "bid_text": "1.06",
+          "BID_PRICE_text": "1.06",
           "ASK_PRICE_text": "1.07",
           "contract_delta_text": "0.35521282",
           "contract_gamma_text": "0.08880742"
@@ -19261,7 +19261,7 @@
           "oi_text": "4,784",
           "volume_text": "15,116",
           "iv_text": "21.68",
-          "bid_text": "2.46",
+          "BID_PRICE_text": "2.46",
           "ASK_PRICE_text": "2.47",
           "contract_delta_text": "-0.64480746",
           "contract_gamma_text": "0.08878081"
@@ -19299,7 +19299,7 @@
           "oi_text": "4,040",
           "volume_text": "118,001",
           "iv_text": "22.22",
-          "bid_text": "1.51",
+          "BID_PRICE_text": "1.51",
           "ASK_PRICE_text": "1.52",
           "contract_delta_text": "0.44838403",
           "contract_gamma_text": "0.0920447"
@@ -19318,7 +19318,7 @@
           "oi_text": "4,766",
           "volume_text": "36,604",
           "iv_text": "22.22",
-          "bid_text": "1.91",
+          "BID_PRICE_text": "1.91",
           "ASK_PRICE_text": "1.93",
           "contract_delta_text": "-0.5516597",
           "contract_gamma_text": "0.09199838"
@@ -19356,7 +19356,7 @@
           "oi_text": "3,443",
           "volume_text": "100,904",
           "iv_text": "22.58",
-          "bid_text": "2.06",
+          "BID_PRICE_text": "2.06",
           "ASK_PRICE_text": "2.07",
           "contract_delta_text": "0.5403651",
           "contract_gamma_text": "0.09087571"
@@ -19375,7 +19375,7 @@
           "oi_text": "6,541",
           "volume_text": "84,824",
           "iv_text": "22.58",
-          "bid_text": "1.46",
+          "BID_PRICE_text": "1.46",
           "ASK_PRICE_text": "1.47",
           "contract_delta_text": "-0.45962875",
           "contract_gamma_text": "0.09082489"
@@ -19413,7 +19413,7 @@
           "oi_text": "1,692",
           "volume_text": "50,236",
           "iv_text": "23.22",
-          "bid_text": "2.71",
+          "BID_PRICE_text": "2.71",
           "ASK_PRICE_text": "2.72",
           "contract_delta_text": "0.62616399",
           "contract_gamma_text": "0.08436359"
@@ -19432,7 +19432,7 @@
           "oi_text": "18,325",
           "volume_text": "100,873",
           "iv_text": "23.22",
-          "bid_text": "1.12",
+          "BID_PRICE_text": "1.12",
           "ASK_PRICE_text": "1.13",
           "contract_delta_text": "-0.37384883",
           "contract_gamma_text": "0.08437037"
@@ -19470,7 +19470,7 @@
           "oi_text": "1,960",
           "volume_text": "33,965",
           "iv_text": "23.89",
-          "bid_text": "3.43",
+          "BID_PRICE_text": "3.43",
           "ASK_PRICE_text": "3.44",
           "contract_delta_text": "0.70187776",
           "contract_gamma_text": "0.07503811"
@@ -19489,7 +19489,7 @@
           "oi_text": "8,836",
           "volume_text": "114,120",
           "iv_text": "23.89",
-          "bid_text": "0.84",
+          "BID_PRICE_text": "0.84",
           "ASK_PRICE_text": "0.85",
           "contract_delta_text": "-0.29812322",
           "contract_gamma_text": "0.07505631"
@@ -19527,7 +19527,7 @@
           "oi_text": "3,431",
           "volume_text": "11,320",
           "iv_text": "24.64",
-          "bid_text": "4.22",
+          "BID_PRICE_text": "4.22",
           "ASK_PRICE_text": "4.23",
           "contract_delta_text": "0.7656459",
           "contract_gamma_text": "0.06439311"
@@ -19546,7 +19546,7 @@
           "oi_text": "4,105",
           "volume_text": "73,488",
           "iv_text": "24.64",
-          "bid_text": "0.63",
+          "BID_PRICE_text": "0.63",
           "ASK_PRICE_text": "0.64",
           "contract_delta_text": "-0.23434562",
           "contract_gamma_text": "0.06440203"
@@ -19584,7 +19584,7 @@
           "oi_text": "753",
           "volume_text": "5,276",
           "iv_text": "25.54",
-          "bid_text": "5.06",
+          "BID_PRICE_text": "5.06",
           "ASK_PRICE_text": "5.09",
           "contract_delta_text": "0.81664887",
           "contract_gamma_text": "0.05373719"
@@ -19603,7 +19603,7 @@
           "oi_text": "6,488",
           "volume_text": "60,336",
           "iv_text": "25.54",
-          "bid_text": "0.47",
+          "BID_PRICE_text": "0.47",
           "ASK_PRICE_text": "0.48",
           "contract_delta_text": "-0.18334295",
           "contract_gamma_text": "0.05373716"
@@ -19641,7 +19641,7 @@
           "oi_text": "1,171",
           "volume_text": "3,753",
           "iv_text": "26.23",
-          "bid_text": "5.94",
+          "BID_PRICE_text": "5.94",
           "ASK_PRICE_text": "5.97",
           "contract_delta_text": "0.85935048",
           "contract_gamma_text": "0.04400828"
@@ -19660,7 +19660,7 @@
           "oi_text": "3,820",
           "volume_text": "54,299",
           "iv_text": "26.23",
-          "bid_text": "0.35",
+          "BID_PRICE_text": "0.35",
           "ASK_PRICE_text": "0.36",
           "contract_delta_text": "-0.1406468",
           "contract_gamma_text": "0.04400495"
@@ -19698,7 +19698,7 @@
           "oi_text": "916",
           "volume_text": "1,693",
           "iv_text": "27.13",
-          "bid_text": "6.85",
+          "BID_PRICE_text": "6.85",
           "ASK_PRICE_text": "6.88",
           "contract_delta_text": "0.89138921",
           "contract_gamma_text": "0.03550754"
@@ -19717,7 +19717,7 @@
           "oi_text": "3,028",
           "volume_text": "54,545",
           "iv_text": "27.13",
-          "bid_text": "0.26",
+          "BID_PRICE_text": "0.26",
           "ASK_PRICE_text": "0.27",
           "contract_delta_text": "-0.10861374",
           "contract_gamma_text": "0.03550537"
@@ -19755,7 +19755,7 @@
           "oi_text": "1,988",
           "volume_text": "1,767",
           "iv_text": "28.26",
-          "bid_text": "7.79",
+          "BID_PRICE_text": "7.79",
           "ASK_PRICE_text": "7.82",
           "contract_delta_text": "0.91457012",
           "contract_gamma_text": "0.02857499"
@@ -19774,7 +19774,7 @@
           "oi_text": "9,090",
           "volume_text": "100,289",
           "iv_text": "28.26",
-          "bid_text": "0.20",
+          "BID_PRICE_text": "0.20",
           "ASK_PRICE_text": "0.21",
           "contract_delta_text": "-0.08543624",
           "contract_gamma_text": "0.02857497"
@@ -19812,7 +19812,7 @@
           "oi_text": "672",
           "volume_text": "1,137",
           "iv_text": "29.24",
-          "bid_text": "8.74",
+          "BID_PRICE_text": "8.74",
           "ASK_PRICE_text": "8.78",
           "contract_delta_text": "0.93351523",
           "contract_gamma_text": "0.02281551"
@@ -19831,7 +19831,7 @@
           "oi_text": "4,141",
           "volume_text": "21,560",
           "iv_text": "29.24",
-          "bid_text": "0.15",
+          "BID_PRICE_text": "0.15",
           "ASK_PRICE_text": "0.16",
           "contract_delta_text": "-0.06649257",
           "contract_gamma_text": "0.02281729"
@@ -19869,7 +19869,7 @@
           "oi_text": "999",
           "volume_text": "929",
           "iv_text": "30.11",
-          "bid_text": "9.58",
+          "BID_PRICE_text": "9.58",
           "ASK_PRICE_text": "9.76",
           "contract_delta_text": "0.94881361",
           "contract_gamma_text": "0.01804864"
@@ -19888,7 +19888,7 @@
           "oi_text": "4,979",
           "volume_text": "20,476",
           "iv_text": "30.11",
-          "bid_text": "0.12",
+          "BID_PRICE_text": "0.12",
           "ASK_PRICE_text": "0.13",
           "contract_delta_text": "-0.0511942",
           "contract_gamma_text": "0.01805123"
@@ -19926,7 +19926,7 @@
           "oi_text": "989",
           "volume_text": "458",
           "iv_text": "31.53",
-          "bid_text": "10.52",
+          "BID_PRICE_text": "10.52",
           "ASK_PRICE_text": "10.74",
           "contract_delta_text": "0.95782784",
           "contract_gamma_text": "0.01475101"
@@ -19945,7 +19945,7 @@
           "oi_text": "6,023",
           "volume_text": "15,250",
           "iv_text": "31.53",
-          "bid_text": "0.10",
+          "BID_PRICE_text": "0.10",
           "ASK_PRICE_text": "0.11",
           "contract_delta_text": "-0.04217973",
           "contract_gamma_text": "0.0147535"
@@ -19983,7 +19983,7 @@
           "oi_text": "784",
           "volume_text": "341",
           "iv_text": "32.70",
-          "bid_text": "11.50",
+          "BID_PRICE_text": "11.50",
           "ASK_PRICE_text": "11.73",
           "contract_delta_text": "0.96601127",
           "contract_gamma_text": "0.01192937"
@@ -20002,7 +20002,7 @@
           "oi_text": "2,530",
           "volume_text": "10,663",
           "iv_text": "32.70",
-          "bid_text": "0.08",
+          "BID_PRICE_text": "0.08",
           "ASK_PRICE_text": "0.09",
           "contract_delta_text": "-0.03399592",
           "contract_gamma_text": "0.01193136"
@@ -20040,7 +20040,7 @@
           "oi_text": "1,377",
           "volume_text": "414",
           "iv_text": "34.32",
-          "bid_text": "12.49",
+          "BID_PRICE_text": "12.49",
           "ASK_PRICE_text": "12.72",
           "contract_delta_text": "0.97079734",
           "contract_gamma_text": "0.01002755"
@@ -20059,7 +20059,7 @@
           "oi_text": "5,312",
           "volume_text": "33,402",
           "iv_text": "34.32",
-          "bid_text": "0.07",
+          "BID_PRICE_text": "0.07",
           "ASK_PRICE_text": "0.08",
           "contract_delta_text": "-0.02920979",
           "contract_gamma_text": "0.01002901"
@@ -20097,7 +20097,7 @@
           "oi_text": "838",
           "volume_text": "53",
           "iv_text": "35.77",
-          "bid_text": "13.48",
+          "BID_PRICE_text": "13.48",
           "ASK_PRICE_text": "13.71",
           "contract_delta_text": "0.97519843",
           "contract_gamma_text": "0.00839519"
@@ -20116,7 +20116,7 @@
           "oi_text": "10,988",
           "volume_text": "22,465",
           "iv_text": "35.77",
-          "bid_text": "0.06",
+          "BID_PRICE_text": "0.06",
           "ASK_PRICE_text": "0.07",
           "contract_delta_text": "-0.02480875",
           "contract_gamma_text": "0.00839608"
@@ -20154,7 +20154,7 @@
           "oi_text": "989",
           "volume_text": "70",
           "iv_text": "37.04",
-          "bid_text": "14.47",
+          "BID_PRICE_text": "14.47",
           "ASK_PRICE_text": "14.70",
           "contract_delta_text": "0.97925729",
           "contract_gamma_text": "0.00697441"
@@ -20173,7 +20173,7 @@
           "oi_text": "3,245",
           "volume_text": "13,790",
           "iv_text": "37.04",
-          "bid_text": "0.05",
+          "BID_PRICE_text": "0.05",
           "ASK_PRICE_text": "0.06",
           "contract_delta_text": "-0.02075012",
           "contract_gamma_text": "0.00697471"
@@ -20211,7 +20211,7 @@
           "oi_text": "502",
           "volume_text": "91",
           "iv_text": "38.38",
-          "bid_text": "15.46",
+          "BID_PRICE_text": "15.46",
           "ASK_PRICE_text": "15.69",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -20230,7 +20230,7 @@
           "oi_text": "2,497",
           "volume_text": "23,869",
           "iv_text": "38.38",
-          "bid_text": "0.04",
+          "BID_PRICE_text": "0.04",
           "ASK_PRICE_text": "0.05",
           "contract_delta_text": "-0.0169642",
           "contract_gamma_text": "0.00566739"
@@ -20268,7 +20268,7 @@
           "oi_text": "316",
           "volume_text": "171",
           "iv_text": "40.42",
-          "bid_text": "16.46",
+          "BID_PRICE_text": "16.46",
           "ASK_PRICE_text": "16.70",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -20287,7 +20287,7 @@
           "oi_text": "1,229",
           "volume_text": "12,793",
           "iv_text": "40.42",
-          "bid_text": "0.04",
+          "BID_PRICE_text": "0.04",
           "ASK_PRICE_text": "0.05",
           "contract_delta_text": "-0.01597879",
           "contract_gamma_text": "0.00511238"
@@ -20325,7 +20325,7 @@
           "oi_text": "451",
           "volume_text": "153",
           "iv_text": "41.06",
-          "bid_text": "17.45",
+          "BID_PRICE_text": "17.45",
           "ASK_PRICE_text": "17.58",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -20344,7 +20344,7 @@
           "oi_text": "4,467",
           "volume_text": "14,435",
           "iv_text": "41.06",
-          "bid_text": "0.03",
+          "BID_PRICE_text": "0.03",
           "ASK_PRICE_text": "0.04",
           "contract_delta_text": "-0.0125333",
           "contract_gamma_text": "0.00408233"
@@ -20382,7 +20382,7 @@
           "oi_text": "253",
           "volume_text": "99",
           "iv_text": "43.11",
-          "bid_text": "18.45",
+          "BID_PRICE_text": "18.45",
           "ASK_PRICE_text": "18.68",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -20401,7 +20401,7 @@
           "oi_text": "3,067",
           "volume_text": "6,824",
           "iv_text": "43.16",
-          "bid_text": "0.03",
+          "BID_PRICE_text": "0.03",
           "ASK_PRICE_text": "0.04",
           "contract_delta_text": "-0.01197639",
           "contract_gamma_text": "0.00373414"
@@ -20439,7 +20439,7 @@
           "oi_text": "295",
           "volume_text": "416",
           "iv_text": "43.30",
-          "bid_text": "19.44",
+          "BID_PRICE_text": "19.44",
           "ASK_PRICE_text": "19.69",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -20458,7 +20458,7 @@
           "oi_text": "1,574",
           "volume_text": "2,790",
           "iv_text": "43.34",
-          "bid_text": "0.02",
+          "BID_PRICE_text": "0.02",
           "ASK_PRICE_text": "0.03",
           "contract_delta_text": "-0.00887915",
           "contract_gamma_text": "0.00286436"
@@ -20496,7 +20496,7 @@
           "oi_text": "474",
           "volume_text": "29",
           "iv_text": "45.26",
-          "bid_text": "20.44",
+          "BID_PRICE_text": "20.44",
           "ASK_PRICE_text": "20.68",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -20515,7 +20515,7 @@
           "oi_text": "853",
           "volume_text": "4,012",
           "iv_text": "45.31",
-          "bid_text": "0.02",
+          "BID_PRICE_text": "0.02",
           "ASK_PRICE_text": "0.03",
           "contract_delta_text": "-0.00852869",
           "contract_gamma_text": "0.00264505"
@@ -20553,7 +20553,7 @@
           "oi_text": "419",
           "volume_text": "57",
           "iv_text": "47.27",
-          "bid_text": "21.44",
+          "BID_PRICE_text": "21.44",
           "ASK_PRICE_text": "21.68",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -20572,7 +20572,7 @@
           "oi_text": "1,092",
           "volume_text": "4,283",
           "iv_text": "47.27",
-          "bid_text": "0.02",
+          "BID_PRICE_text": "0.02",
           "ASK_PRICE_text": "0.03",
           "contract_delta_text": "-0.00820684",
           "contract_gamma_text": "0.00245124"
@@ -20610,7 +20610,7 @@
           "oi_text": "546",
           "volume_text": "104",
           "iv_text": "49.22",
-          "bid_text": "22.44",
+          "BID_PRICE_text": "22.44",
           "ASK_PRICE_text": "22.68",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -20629,7 +20629,7 @@
           "oi_text": "3,310",
           "volume_text": "2,389",
           "iv_text": "49.22",
-          "bid_text": "0.02",
+          "BID_PRICE_text": "0.02",
           "ASK_PRICE_text": "0.03",
           "contract_delta_text": "-0.00791011",
           "contract_gamma_text": "0.00227901"
@@ -20667,7 +20667,7 @@
           "oi_text": "280",
           "volume_text": "24",
           "iv_text": "51.17",
-          "bid_text": "23.44",
+          "BID_PRICE_text": "23.44",
           "ASK_PRICE_text": "23.68",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -20686,7 +20686,7 @@
           "oi_text": "1,349",
           "volume_text": "3,657",
           "iv_text": "51.17",
-          "bid_text": "0.02",
+          "BID_PRICE_text": "0.02",
           "ASK_PRICE_text": "0.03",
           "contract_delta_text": "-0.00763557",
           "contract_gamma_text": "0.00212518"
@@ -20724,7 +20724,7 @@
           "oi_text": "321",
           "volume_text": "12",
           "iv_text": "53.11",
-          "bid_text": "24.44",
+          "BID_PRICE_text": "24.44",
           "ASK_PRICE_text": "24.68",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -20743,7 +20743,7 @@
           "oi_text": "1,190",
           "volume_text": "1,774",
           "iv_text": "53.11",
-          "bid_text": "0.02",
+          "BID_PRICE_text": "0.02",
           "ASK_PRICE_text": "0.03",
           "contract_delta_text": "-0.00738074",
           "contract_gamma_text": "0.00198715"
@@ -20781,7 +20781,7 @@
           "oi_text": "316",
           "volume_text": "9",
           "iv_text": "52.03",
-          "bid_text": "25.40",
+          "BID_PRICE_text": "25.40",
           "ASK_PRICE_text": "25.66",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -20800,7 +20800,7 @@
           "oi_text": "987",
           "volume_text": "2,723",
           "iv_text": "52.03",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.00478073",
           "contract_gamma_text": "0.00138019"
@@ -20838,7 +20838,7 @@
           "oi_text": "275",
           "volume_text": "6",
           "iv_text": "53.88",
-          "bid_text": "26.42",
+          "BID_PRICE_text": "26.42",
           "ASK_PRICE_text": "26.66",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -20857,7 +20857,7 @@
           "oi_text": "1,147",
           "volume_text": "1,865",
           "iv_text": "53.88",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.0046304",
           "contract_gamma_text": "0.00129542"
@@ -20895,7 +20895,7 @@
           "oi_text": "273",
           "volume_text": "3",
           "iv_text": "55.72",
-          "bid_text": "27.39",
+          "BID_PRICE_text": "27.39",
           "ASK_PRICE_text": "27.66",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -20914,7 +20914,7 @@
           "oi_text": "8,876",
           "volume_text": "1,716",
           "iv_text": "55.72",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.0044895",
           "contract_gamma_text": "0.00121848"
@@ -20952,7 +20952,7 @@
           "oi_text": "292",
           "volume_text": "1",
           "iv_text": "57.56",
-          "bid_text": "28.41",
+          "BID_PRICE_text": "28.41",
           "ASK_PRICE_text": "28.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -20971,7 +20971,7 @@
           "oi_text": "1,827",
           "volume_text": "3,613",
           "iv_text": "57.56",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.00435714",
           "contract_gamma_text": "0.00114843"
@@ -21009,7 +21009,7 @@
           "oi_text": "93",
           "volume_text": "0",
           "iv_text": "59.40",
-          "bid_text": "29.29",
+          "BID_PRICE_text": "29.29",
           "ASK_PRICE_text": "29.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21028,7 +21028,7 @@
           "oi_text": "1,075",
           "volume_text": "600",
           "iv_text": "59.40",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.00423251",
           "contract_gamma_text": "0.00108442"
@@ -21066,7 +21066,7 @@
           "oi_text": "82",
           "volume_text": "1",
           "iv_text": "61.23",
-          "bid_text": "30.41",
+          "BID_PRICE_text": "30.41",
           "ASK_PRICE_text": "30.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21085,7 +21085,7 @@
           "oi_text": "722",
           "volume_text": "1,359",
           "iv_text": "61.23",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.00411726",
           "contract_gamma_text": "0.00102623"
@@ -21123,7 +21123,7 @@
           "oi_text": "38",
           "volume_text": "1",
           "iv_text": "63.06",
-          "bid_text": "31.35",
+          "BID_PRICE_text": "31.35",
           "ASK_PRICE_text": "31.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21142,7 +21142,7 @@
           "oi_text": "3,733",
           "volume_text": "998",
           "iv_text": "63.06",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.00400593",
           "contract_gamma_text": "0.0009723"
@@ -21180,7 +21180,7 @@
           "oi_text": "456",
           "volume_text": "1",
           "iv_text": "64.89",
-          "bid_text": "32.41",
+          "BID_PRICE_text": "32.41",
           "ASK_PRICE_text": "32.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21199,7 +21199,7 @@
           "oi_text": "6,659",
           "volume_text": "1,117",
           "iv_text": "64.89",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.0039003",
           "contract_gamma_text": "0.00092259"
@@ -21237,7 +21237,7 @@
           "oi_text": "19",
           "volume_text": "20",
           "iv_text": "66.71",
-          "bid_text": "33.31",
+          "BID_PRICE_text": "33.31",
           "ASK_PRICE_text": "33.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21256,7 +21256,7 @@
           "oi_text": "658",
           "volume_text": "1,494",
           "iv_text": "66.71",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.00379994",
           "contract_gamma_text": "0.00087665"
@@ -21294,7 +21294,7 @@
           "oi_text": "44",
           "volume_text": "0",
           "iv_text": "68.53",
-          "bid_text": "34.36",
+          "BID_PRICE_text": "34.36",
           "ASK_PRICE_text": "34.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21313,7 +21313,7 @@
           "oi_text": "462",
           "volume_text": "1,498",
           "iv_text": "68.53",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.00370449",
           "contract_gamma_text": "0.00083412"
@@ -21351,7 +21351,7 @@
           "oi_text": "12",
           "volume_text": "20",
           "iv_text": "63.32",
-          "bid_text": "35.40",
+          "BID_PRICE_text": "35.40",
           "ASK_PRICE_text": "35.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21370,7 +21370,7 @@
           "oi_text": "803",
           "volume_text": "704",
           "iv_text": "63.32",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00142914",
           "contract_gamma_text": "0.00038114"
@@ -21408,7 +21408,7 @@
           "oi_text": "17",
           "volume_text": "20",
           "iv_text": "64.99",
-          "bid_text": "36.39",
+          "BID_PRICE_text": "36.39",
           "ASK_PRICE_text": "36.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21427,7 +21427,7 @@
           "oi_text": "768",
           "volume_text": "2,635",
           "iv_text": "64.99",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00139496",
           "contract_gamma_text": "0.00036324"
@@ -21465,7 +21465,7 @@
           "oi_text": "98",
           "volume_text": "0",
           "iv_text": "66.65",
-          "bid_text": "37.36",
+          "BID_PRICE_text": "37.36",
           "ASK_PRICE_text": "37.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21484,7 +21484,7 @@
           "oi_text": "3,750",
           "volume_text": "2,982",
           "iv_text": "66.65",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00136243",
           "contract_gamma_text": "0.0003466"
@@ -21522,7 +21522,7 @@
           "oi_text": "76",
           "volume_text": "24",
           "iv_text": "68.28",
-          "bid_text": "38.31",
+          "BID_PRICE_text": "38.31",
           "ASK_PRICE_text": "38.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21541,7 +21541,7 @@
           "oi_text": "667",
           "volume_text": "4,986",
           "iv_text": "68.28",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.0013322",
           "contract_gamma_text": "0.00033149"
@@ -21579,7 +21579,7 @@
           "oi_text": "28",
           "volume_text": "4",
           "iv_text": "69.95",
-          "bid_text": "39.40",
+          "BID_PRICE_text": "39.40",
           "ASK_PRICE_text": "39.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21598,7 +21598,7 @@
           "oi_text": "2,214",
           "volume_text": "979",
           "iv_text": "69.95",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00130261",
           "contract_gamma_text": "0.00031702"
@@ -21636,7 +21636,7 @@
           "oi_text": "32",
           "volume_text": "6",
           "iv_text": "71.61",
-          "bid_text": "40.31",
+          "BID_PRICE_text": "40.31",
           "ASK_PRICE_text": "40.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21655,7 +21655,7 @@
           "oi_text": "2,008",
           "volume_text": "743",
           "iv_text": "71.61",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00127435",
           "contract_gamma_text": "0.00030351"
@@ -21693,7 +21693,7 @@
           "oi_text": "21",
           "volume_text": "6",
           "iv_text": "73.27",
-          "bid_text": "41.33",
+          "BID_PRICE_text": "41.33",
           "ASK_PRICE_text": "41.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21712,7 +21712,7 @@
           "oi_text": "951",
           "volume_text": "2,489",
           "iv_text": "73.27",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00124734",
           "contract_gamma_text": "0.00029086"
@@ -21750,7 +21750,7 @@
           "oi_text": "19",
           "volume_text": "8",
           "iv_text": "74.94",
-          "bid_text": "42.32",
+          "BID_PRICE_text": "42.32",
           "ASK_PRICE_text": "42.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21769,7 +21769,7 @@
           "oi_text": "3,787",
           "volume_text": "370",
           "iv_text": "74.94",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00122156",
           "contract_gamma_text": "0.00027902"
@@ -21807,7 +21807,7 @@
           "oi_text": "18",
           "volume_text": "7",
           "iv_text": "76.60",
-          "bid_text": "43.30",
+          "BID_PRICE_text": "43.30",
           "ASK_PRICE_text": "43.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21826,7 +21826,7 @@
           "oi_text": "1,267",
           "volume_text": "338",
           "iv_text": "76.60",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00119679",
           "contract_gamma_text": "0.00026789"
@@ -21864,7 +21864,7 @@
           "oi_text": "25",
           "volume_text": "1",
           "iv_text": "78.26",
-          "bid_text": "44.40",
+          "BID_PRICE_text": "44.40",
           "ASK_PRICE_text": "44.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21883,7 +21883,7 @@
           "oi_text": "1,504",
           "volume_text": "494",
           "iv_text": "78.26",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00117303",
           "contract_gamma_text": "0.00025743"
@@ -21921,7 +21921,7 @@
           "oi_text": "18",
           "volume_text": "2",
           "iv_text": "79.92",
-          "bid_text": "45.35",
+          "BID_PRICE_text": "45.35",
           "ASK_PRICE_text": "45.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21940,7 +21940,7 @@
           "oi_text": "1,313",
           "volume_text": "1,962",
           "iv_text": "79.92",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00115023",
           "contract_gamma_text": "0.00024758"
@@ -21978,7 +21978,7 @@
           "oi_text": "36",
           "volume_text": "1",
           "iv_text": "81.59",
-          "bid_text": "46.40",
+          "BID_PRICE_text": "46.40",
           "ASK_PRICE_text": "46.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -21997,7 +21997,7 @@
           "oi_text": "4,026",
           "volume_text": "2,678",
           "iv_text": "81.59",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00112833",
           "contract_gamma_text": "0.0002383"
@@ -22035,7 +22035,7 @@
           "oi_text": "11",
           "volume_text": "2",
           "iv_text": "83.25",
-          "bid_text": "47.40",
+          "BID_PRICE_text": "47.40",
           "ASK_PRICE_text": "47.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22054,7 +22054,7 @@
           "oi_text": "4,320",
           "volume_text": "2",
           "iv_text": "83.25",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00110726",
           "contract_gamma_text": "0.00022955"
@@ -22092,7 +22092,7 @@
           "oi_text": "21",
           "volume_text": "1",
           "iv_text": "84.91",
-          "bid_text": "48.40",
+          "BID_PRICE_text": "48.40",
           "ASK_PRICE_text": "48.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22111,7 +22111,7 @@
           "oi_text": "3,136",
           "volume_text": "0",
           "iv_text": "84.91",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.001087",
           "contract_gamma_text": "0.00022128"
@@ -22149,7 +22149,7 @@
           "oi_text": "35",
           "volume_text": "1",
           "iv_text": "86.57",
-          "bid_text": "49.35",
+          "BID_PRICE_text": "49.35",
           "ASK_PRICE_text": "49.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22168,7 +22168,7 @@
           "oi_text": "2,598",
           "volume_text": "0",
           "iv_text": "86.57",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00106748",
           "contract_gamma_text": "0.00021345"
@@ -22206,7 +22206,7 @@
           "oi_text": "15",
           "volume_text": "0",
           "iv_text": "88.24",
-          "bid_text": "50.33",
+          "BID_PRICE_text": "50.33",
           "ASK_PRICE_text": "50.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22225,7 +22225,7 @@
           "oi_text": "3,513",
           "volume_text": "0",
           "iv_text": "88.24",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00104867",
           "contract_gamma_text": "0.00020604"
@@ -22263,7 +22263,7 @@
           "oi_text": "18",
           "volume_text": "1",
           "iv_text": "89.90",
-          "bid_text": "51.34",
+          "BID_PRICE_text": "51.34",
           "ASK_PRICE_text": "51.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22282,7 +22282,7 @@
           "oi_text": "1,320",
           "volume_text": "45",
           "iv_text": "89.90",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00103053",
           "contract_gamma_text": "0.00019902"
@@ -22320,7 +22320,7 @@
           "oi_text": "12",
           "volume_text": "1",
           "iv_text": "91.56",
-          "bid_text": "52.30",
+          "BID_PRICE_text": "52.30",
           "ASK_PRICE_text": "52.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22339,7 +22339,7 @@
           "oi_text": "993",
           "volume_text": "0",
           "iv_text": "91.56",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00101302",
           "contract_gamma_text": "0.00019236"
@@ -22377,7 +22377,7 @@
           "oi_text": "20",
           "volume_text": "1",
           "iv_text": "93.22",
-          "bid_text": "53.34",
+          "BID_PRICE_text": "53.34",
           "ASK_PRICE_text": "53.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22396,7 +22396,7 @@
           "oi_text": "934",
           "volume_text": "0",
           "iv_text": "93.22",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00099611",
           "contract_gamma_text": "0.00018603"
@@ -22434,7 +22434,7 @@
           "oi_text": "7",
           "volume_text": "1",
           "iv_text": "94.89",
-          "bid_text": "54.40",
+          "BID_PRICE_text": "54.40",
           "ASK_PRICE_text": "54.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22453,7 +22453,7 @@
           "oi_text": "1,520",
           "volume_text": "0",
           "iv_text": "94.89",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00097976",
           "contract_gamma_text": "0.00018002"
@@ -22491,7 +22491,7 @@
           "oi_text": "19",
           "volume_text": "8",
           "iv_text": "96.55",
-          "bid_text": "55.40",
+          "BID_PRICE_text": "55.40",
           "ASK_PRICE_text": "55.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22510,7 +22510,7 @@
           "oi_text": "1,310",
           "volume_text": "0",
           "iv_text": "96.55",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00096396",
           "contract_gamma_text": "0.0001743"
@@ -22548,7 +22548,7 @@
           "oi_text": "11",
           "volume_text": "1",
           "iv_text": "98.21",
-          "bid_text": "56.33",
+          "BID_PRICE_text": "56.33",
           "ASK_PRICE_text": "56.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22567,7 +22567,7 @@
           "oi_text": "2,182",
           "volume_text": "0",
           "iv_text": "98.21",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00094867",
           "contract_gamma_text": "0.00016885"
@@ -22605,7 +22605,7 @@
           "oi_text": "17",
           "volume_text": "95",
           "iv_text": "99.88",
-          "bid_text": "57.40",
+          "BID_PRICE_text": "57.40",
           "ASK_PRICE_text": "57.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22624,7 +22624,7 @@
           "oi_text": "2,852",
           "volume_text": "2",
           "iv_text": "99.88",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00093387",
           "contract_gamma_text": "0.00016365"
@@ -22662,7 +22662,7 @@
           "oi_text": "14",
           "volume_text": "0",
           "iv_text": "108.20",
-          "bid_text": "62.30",
+          "BID_PRICE_text": "62.30",
           "ASK_PRICE_text": "62.65",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22681,7 +22681,7 @@
           "oi_text": "1,785",
           "volume_text": "2",
           "iv_text": "108.20",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00086604",
           "contract_gamma_text": "0.00014095"
@@ -22719,7 +22719,7 @@
           "oi_text": "29",
           "volume_text": "17",
           "iv_text": "116.55",
-          "bid_text": "67.35",
+          "BID_PRICE_text": "67.35",
           "ASK_PRICE_text": "67.64",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22738,7 +22738,7 @@
           "oi_text": "6,064",
           "volume_text": "21",
           "iv_text": "116.55",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00080797",
           "contract_gamma_text": "0.00012276"
@@ -22776,7 +22776,7 @@
           "oi_text": "14",
           "volume_text": "0",
           "iv_text": "124.91",
-          "bid_text": "72.39",
+          "BID_PRICE_text": "72.39",
           "ASK_PRICE_text": "72.64",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22795,7 +22795,7 @@
           "oi_text": "768",
           "volume_text": "0",
           "iv_text": "124.91",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00075721",
           "contract_gamma_text": "0.00010789"
@@ -22833,7 +22833,7 @@
           "oi_text": "28",
           "volume_text": "0",
           "iv_text": "133.30",
-          "bid_text": "77.39",
+          "BID_PRICE_text": "77.39",
           "ASK_PRICE_text": "77.64",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22852,7 +22852,7 @@
           "oi_text": "719",
           "volume_text": "0",
           "iv_text": "133.30",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00071236",
           "contract_gamma_text": "0.00009557"
@@ -22890,7 +22890,7 @@
           "oi_text": "31",
           "volume_text": "1",
           "iv_text": "141.71",
-          "bid_text": "82.39",
+          "BID_PRICE_text": "82.39",
           "ASK_PRICE_text": "82.64",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22909,7 +22909,7 @@
           "oi_text": "281",
           "volume_text": "0",
           "iv_text": "141.75",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00067233",
           "contract_gamma_text": "0.0000852"
@@ -22947,7 +22947,7 @@
           "oi_text": "9",
           "volume_text": "0",
           "iv_text": "150.16",
-          "bid_text": "87.34",
+          "BID_PRICE_text": "87.34",
           "ASK_PRICE_text": "87.64",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -22966,7 +22966,7 @@
           "oi_text": "335",
           "volume_text": "0",
           "iv_text": "150.20",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00063657",
           "contract_gamma_text": "0.00007646"
@@ -23004,7 +23004,7 @@
           "oi_text": "11",
           "volume_text": "1",
           "iv_text": "158.68",
-          "bid_text": "92.40",
+          "BID_PRICE_text": "92.40",
           "ASK_PRICE_text": "92.64",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -23023,7 +23023,7 @@
           "oi_text": "761",
           "volume_text": "0",
           "iv_text": "158.68",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00060463",
           "contract_gamma_text": "0.00006901"
@@ -23061,7 +23061,7 @@
           "oi_text": "14",
           "volume_text": "0",
           "iv_text": "167.19",
-          "bid_text": "97.20",
+          "BID_PRICE_text": "97.20",
           "ASK_PRICE_text": "97.64",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -23080,7 +23080,7 @@
           "oi_text": "309",
           "volume_text": "0",
           "iv_text": "167.19",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00057557",
           "contract_gamma_text": "0.00006258"
@@ -23118,7 +23118,7 @@
           "oi_text": "6",
           "volume_text": "0",
           "iv_text": "175.71",
-          "bid_text": "102.23",
+          "BID_PRICE_text": "102.23",
           "ASK_PRICE_text": "102.64",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -23137,7 +23137,7 @@
           "oi_text": "412",
           "volume_text": "0",
           "iv_text": "175.71",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00054902",
           "contract_gamma_text": "0.00005701"
@@ -23175,7 +23175,7 @@
           "oi_text": "7",
           "volume_text": "0",
           "iv_text": "184.30",
-          "bid_text": "107.20",
+          "BID_PRICE_text": "107.20",
           "ASK_PRICE_text": "107.64",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -23194,7 +23194,7 @@
           "oi_text": "410",
           "volume_text": "1",
           "iv_text": "184.30",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00052506",
           "contract_gamma_text": "0.00005215"
@@ -23232,7 +23232,7 @@
           "oi_text": "22",
           "volume_text": "0",
           "iv_text": "192.94",
-          "bid_text": "112.39",
+          "BID_PRICE_text": "112.39",
           "ASK_PRICE_text": "112.64",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -23251,7 +23251,7 @@
           "oi_text": "139",
           "volume_text": "0",
           "iv_text": "192.94",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00050283",
           "contract_gamma_text": "0.00004786"
@@ -23289,7 +23289,7 @@
           "oi_text": "3",
           "volume_text": "0",
           "iv_text": "201.62",
-          "bid_text": "117.18",
+          "BID_PRICE_text": "117.18",
           "ASK_PRICE_text": "117.70",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -23308,7 +23308,7 @@
           "oi_text": "690",
           "volume_text": "10",
           "iv_text": "201.62",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00048226",
           "contract_gamma_text": "0.00004406"
@@ -23346,7 +23346,7 @@
           "oi_text": "6",
           "volume_text": "0",
           "iv_text": "210.35",
-          "bid_text": "122.17",
+          "BID_PRICE_text": "122.17",
           "ASK_PRICE_text": "122.70",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -23365,7 +23365,7 @@
           "oi_text": "254",
           "volume_text": "0",
           "iv_text": "210.35",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00046341",
           "contract_gamma_text": "0.0000407"
@@ -23403,7 +23403,7 @@
           "oi_text": "4",
           "volume_text": "0",
           "iv_text": "219.13",
-          "bid_text": "127.18",
+          "BID_PRICE_text": "127.18",
           "ASK_PRICE_text": "127.70",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -23422,7 +23422,7 @@
           "oi_text": "375",
           "volume_text": "1",
           "iv_text": "219.13",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00044573",
           "contract_gamma_text": "0.00003769"
@@ -23460,7 +23460,7 @@
           "oi_text": "22",
           "volume_text": "0",
           "iv_text": "227.99",
-          "bid_text": "132.20",
+          "BID_PRICE_text": "132.20",
           "ASK_PRICE_text": "132.70",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -23479,7 +23479,7 @@
           "oi_text": "126",
           "volume_text": "0",
           "iv_text": "227.99",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.0004294",
           "contract_gamma_text": "0.00003499"
@@ -23517,7 +23517,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "236.87",
-          "bid_text": "137.22",
+          "BID_PRICE_text": "137.22",
           "ASK_PRICE_text": "137.71",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -23536,7 +23536,7 @@
           "oi_text": "706",
           "volume_text": "0",
           "iv_text": "236.87",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00041414",
           "contract_gamma_text": "0.00003256"
@@ -23574,7 +23574,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "245.80",
-          "bid_text": "142.18",
+          "BID_PRICE_text": "142.18",
           "ASK_PRICE_text": "142.70",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -23593,7 +23593,7 @@
           "oi_text": "837",
           "volume_text": "0",
           "iv_text": "245.80",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00039977",
           "contract_gamma_text": "0.00003037"
@@ -23631,7 +23631,7 @@
           "oi_text": "4",
           "volume_text": "1",
           "iv_text": "254.80",
-          "bid_text": "147.38",
+          "BID_PRICE_text": "147.38",
           "ASK_PRICE_text": "147.70",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -23650,7 +23650,7 @@
           "oi_text": "505",
           "volume_text": "0",
           "iv_text": "254.76",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00038653",
           "contract_gamma_text": "0.0000284"
@@ -23688,7 +23688,7 @@
           "oi_text": "1",
           "volume_text": "0",
           "iv_text": "263.81",
-          "bid_text": "152.23",
+          "BID_PRICE_text": "152.23",
           "ASK_PRICE_text": "152.70",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -23707,7 +23707,7 @@
           "oi_text": "58",
           "volume_text": "0",
           "iv_text": "263.81",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00037394",
           "contract_gamma_text": "0.00002659"
@@ -23745,7 +23745,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "272.91",
-          "bid_text": "157.18",
+          "BID_PRICE_text": "157.18",
           "ASK_PRICE_text": "157.70",
           "contract_delta_text": "1",
           "contract_gamma_text": "0"
@@ -23764,7 +23764,7 @@
           "oi_text": "390",
           "volume_text": "0",
           "iv_text": "272.91",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00036208",
           "contract_gamma_text": "0.00002495"
@@ -23822,7 +23822,7 @@
           "oi_text": "29",
           "volume_text": "0",
           "iv_text": "104.48",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00042425",
           "contract_gamma_text": "0.00003311"
@@ -23841,7 +23841,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "104.48",
-          "bid_text": "171.10",
+          "BID_PRICE_text": "171.10",
           "ASK_PRICE_text": "173.92",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -23879,7 +23879,7 @@
           "oi_text": "5",
           "volume_text": "0",
           "iv_text": "101.96",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00043389",
           "contract_gamma_text": "0.00003465"
@@ -23898,7 +23898,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "101.96",
-          "bid_text": "166.21",
+          "BID_PRICE_text": "166.21",
           "ASK_PRICE_text": "168.92",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -23936,7 +23936,7 @@
           "oi_text": "5",
           "volume_text": "0",
           "iv_text": "99.40",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00044413",
           "contract_gamma_text": "0.00003632"
@@ -23955,7 +23955,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "99.40",
-          "bid_text": "161.21",
+          "BID_PRICE_text": "161.21",
           "ASK_PRICE_text": "163.80",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -23993,7 +23993,7 @@
           "oi_text": "7",
           "volume_text": "0",
           "iv_text": "96.82",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.0004549",
           "contract_gamma_text": "0.00003812"
@@ -24012,7 +24012,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "96.82",
-          "bid_text": "156.10",
+          "BID_PRICE_text": "156.10",
           "ASK_PRICE_text": "159.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24050,7 +24050,7 @@
           "oi_text": "8",
           "volume_text": "0",
           "iv_text": "94.23",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00046648",
           "contract_gamma_text": "0.00004009"
@@ -24069,7 +24069,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "94.23",
-          "bid_text": "151.21",
+          "BID_PRICE_text": "151.21",
           "ASK_PRICE_text": "154.12",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24107,7 +24107,7 @@
           "oi_text": "5",
           "volume_text": "0",
           "iv_text": "91.61",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00047869",
           "contract_gamma_text": "0.00004224"
@@ -24126,7 +24126,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "91.61",
-          "bid_text": "146.21",
+          "BID_PRICE_text": "146.21",
           "ASK_PRICE_text": "149.12",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24164,7 +24164,7 @@
           "oi_text": "1,224",
           "volume_text": "0",
           "iv_text": "88.98",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00049166",
           "contract_gamma_text": "0.00004458"
@@ -24183,7 +24183,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "88.96",
-          "bid_text": "141.10",
+          "BID_PRICE_text": "141.10",
           "ASK_PRICE_text": "144.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24221,7 +24221,7 @@
           "oi_text": "86",
           "volume_text": "0",
           "iv_text": "86.32",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00050567",
           "contract_gamma_text": "0.00004716"
@@ -24240,7 +24240,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "86.32",
-          "bid_text": "136.22",
+          "BID_PRICE_text": "136.22",
           "ASK_PRICE_text": "139.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24278,7 +24278,7 @@
           "oi_text": "51",
           "volume_text": "0",
           "iv_text": "83.64",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00052056",
           "contract_gamma_text": "0.00005"
@@ -24297,7 +24297,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "83.64",
-          "bid_text": "131.10",
+          "BID_PRICE_text": "131.10",
           "ASK_PRICE_text": "134.34",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24335,7 +24335,7 @@
           "oi_text": "2,025",
           "volume_text": "0",
           "iv_text": "80.94",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00053648",
           "contract_gamma_text": "0.00005313"
@@ -24354,7 +24354,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "80.93",
-          "bid_text": "126.23",
+          "BID_PRICE_text": "126.23",
           "ASK_PRICE_text": "129.13",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24392,7 +24392,7 @@
           "oi_text": "74",
           "volume_text": "0",
           "iv_text": "78.22",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.0005536",
           "contract_gamma_text": "0.0000566"
@@ -24411,7 +24411,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "78.20",
-          "bid_text": "121.13",
+          "BID_PRICE_text": "121.13",
           "ASK_PRICE_text": "124.34",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24449,7 +24449,7 @@
           "oi_text": "1,003",
           "volume_text": "0",
           "iv_text": "75.46",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00057236",
           "contract_gamma_text": "0.0000605"
@@ -24468,7 +24468,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "75.46",
-          "bid_text": "116.21",
+          "BID_PRICE_text": "116.21",
           "ASK_PRICE_text": "119.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24506,7 +24506,7 @@
           "oi_text": "233",
           "volume_text": "0",
           "iv_text": "72.69",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00059244",
           "contract_gamma_text": "0.00006484"
@@ -24525,7 +24525,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "72.69",
-          "bid_text": "111.10",
+          "BID_PRICE_text": "111.10",
           "ASK_PRICE_text": "114.34",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24563,7 +24563,7 @@
           "oi_text": "917",
           "volume_text": "0",
           "iv_text": "69.89",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00061427",
           "contract_gamma_text": "0.00006973"
@@ -24582,7 +24582,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "69.91",
-          "bid_text": "106.17",
+          "BID_PRICE_text": "106.17",
           "ASK_PRICE_text": "109.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24620,7 +24620,7 @@
           "oi_text": "3,594",
           "volume_text": "0",
           "iv_text": "67.09",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.0006378",
           "contract_gamma_text": "0.00007521"
@@ -24639,7 +24639,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "67.09",
-          "bid_text": "101.17",
+          "BID_PRICE_text": "101.17",
           "ASK_PRICE_text": "104.12",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24677,7 +24677,7 @@
           "oi_text": "283",
           "volume_text": "0",
           "iv_text": "64.24",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.0006636",
           "contract_gamma_text": "0.00008148"
@@ -24696,7 +24696,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "64.24",
-          "bid_text": "96.21",
+          "BID_PRICE_text": "96.21",
           "ASK_PRICE_text": "99.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24734,7 +24734,7 @@
           "oi_text": "1,771",
           "volume_text": "0",
           "iv_text": "61.37",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00069259",
           "contract_gamma_text": "0.00008872"
@@ -24753,7 +24753,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "61.37",
-          "bid_text": "91.21",
+          "BID_PRICE_text": "91.21",
           "ASK_PRICE_text": "94.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24791,7 +24791,7 @@
           "oi_text": "928",
           "volume_text": "0",
           "iv_text": "58.47",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00072426",
           "contract_gamma_text": "0.00009704"
@@ -24810,7 +24810,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "58.47",
-          "bid_text": "86.07",
+          "BID_PRICE_text": "86.07",
           "ASK_PRICE_text": "89.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24848,7 +24848,7 @@
           "oi_text": "1,262",
           "volume_text": "0",
           "iv_text": "55.54",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00075948",
           "contract_gamma_text": "0.00010673"
@@ -24867,7 +24867,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "55.54",
-          "bid_text": "81.10",
+          "BID_PRICE_text": "81.10",
           "ASK_PRICE_text": "84.12",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24905,7 +24905,7 @@
           "oi_text": "958",
           "volume_text": "0",
           "iv_text": "52.56",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00079898",
           "contract_gamma_text": "0.00011816"
@@ -24924,7 +24924,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "52.56",
-          "bid_text": "76.19",
+          "BID_PRICE_text": "76.19",
           "ASK_PRICE_text": "79.12",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -24962,7 +24962,7 @@
           "oi_text": "750",
           "volume_text": "0",
           "iv_text": "49.57",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00084325",
           "contract_gamma_text": "0.00013167"
@@ -24981,7 +24981,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "49.57",
-          "bid_text": "70.90",
+          "BID_PRICE_text": "70.90",
           "ASK_PRICE_text": "73.86",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25019,7 +25019,7 @@
           "oi_text": "2,134",
           "volume_text": "0",
           "iv_text": "46.55",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00089357",
           "contract_gamma_text": "0.0001479"
@@ -25038,7 +25038,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "46.55",
-          "bid_text": "66.11",
+          "BID_PRICE_text": "66.11",
           "ASK_PRICE_text": "68.80",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25076,7 +25076,7 @@
           "oi_text": "3,744",
           "volume_text": "0",
           "iv_text": "43.49",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00095203",
           "contract_gamma_text": "0.00016779"
@@ -25095,7 +25095,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "43.49",
-          "bid_text": "61.10",
+          "BID_PRICE_text": "61.10",
           "ASK_PRICE_text": "64.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25133,7 +25133,7 @@
           "oi_text": "2,934",
           "volume_text": "0",
           "iv_text": "42.89",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00096435",
           "contract_gamma_text": "0.00017216"
@@ -25152,7 +25152,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "42.89",
-          "bid_text": "60.04",
+          "BID_PRICE_text": "60.04",
           "ASK_PRICE_text": "63.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25190,7 +25190,7 @@
           "oi_text": "1,555",
           "volume_text": "0",
           "iv_text": "42.27",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00097736",
           "contract_gamma_text": "0.00017684"
@@ -25209,7 +25209,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "42.27",
-          "bid_text": "59.08",
+          "BID_PRICE_text": "59.08",
           "ASK_PRICE_text": "62.34",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25247,7 +25247,7 @@
           "oi_text": "546",
           "volume_text": "0",
           "iv_text": "41.65",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00099078",
           "contract_gamma_text": "0.00018173"
@@ -25266,7 +25266,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "41.65",
-          "bid_text": "58.15",
+          "BID_PRICE_text": "58.15",
           "ASK_PRICE_text": "61.12",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25304,7 +25304,7 @@
           "oi_text": "1,082",
           "volume_text": "0",
           "iv_text": "41.03",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00100462",
           "contract_gamma_text": "0.00018684"
@@ -25323,7 +25323,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "41.03",
-          "bid_text": "57.11",
+          "BID_PRICE_text": "57.11",
           "ASK_PRICE_text": "59.79",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25361,7 +25361,7 @@
           "oi_text": "1,734",
           "volume_text": "0",
           "iv_text": "40.41",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00101891",
           "contract_gamma_text": "0.00019219"
@@ -25380,7 +25380,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "40.41",
-          "bid_text": "55.70",
+          "BID_PRICE_text": "55.70",
           "ASK_PRICE_text": "59.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25418,7 +25418,7 @@
           "oi_text": "944",
           "volume_text": "0",
           "iv_text": "39.79",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00103366",
           "contract_gamma_text": "0.00019779"
@@ -25437,7 +25437,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "39.79",
-          "bid_text": "55.11",
+          "BID_PRICE_text": "55.11",
           "ASK_PRICE_text": "57.79",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25475,7 +25475,7 @@
           "oi_text": "1,195",
           "volume_text": "0",
           "iv_text": "39.16",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00104891",
           "contract_gamma_text": "0.00020367"
@@ -25494,7 +25494,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "39.16",
-          "bid_text": "54.00",
+          "BID_PRICE_text": "54.00",
           "ASK_PRICE_text": "57.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25532,7 +25532,7 @@
           "oi_text": "1,698",
           "volume_text": "0",
           "iv_text": "38.53",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00106467",
           "contract_gamma_text": "0.00020983"
@@ -25551,7 +25551,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "38.53",
-          "bid_text": "53.11",
+          "BID_PRICE_text": "53.11",
           "ASK_PRICE_text": "56.12",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25589,7 +25589,7 @@
           "oi_text": "2,878",
           "volume_text": "0",
           "iv_text": "37.91",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00108097",
           "contract_gamma_text": "0.00021631"
@@ -25608,7 +25608,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "37.91",
-          "bid_text": "52.08",
+          "BID_PRICE_text": "52.08",
           "ASK_PRICE_text": "55.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25646,7 +25646,7 @@
           "oi_text": "10,096",
           "volume_text": "0",
           "iv_text": "37.28",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00109785",
           "contract_gamma_text": "0.00022311"
@@ -25665,7 +25665,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "37.28",
-          "bid_text": "51.11",
+          "BID_PRICE_text": "51.11",
           "ASK_PRICE_text": "54.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25703,7 +25703,7 @@
           "oi_text": "1,316",
           "volume_text": "0",
           "iv_text": "36.64",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00111534",
           "contract_gamma_text": "0.00023027"
@@ -25722,7 +25722,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "36.64",
-          "bid_text": "50.11",
+          "BID_PRICE_text": "50.11",
           "ASK_PRICE_text": "53.21",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25760,7 +25760,7 @@
           "oi_text": "8,098",
           "volume_text": "0",
           "iv_text": "36.01",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00113346",
           "contract_gamma_text": "0.0002378"
@@ -25779,7 +25779,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "36.01",
-          "bid_text": "49.11",
+          "BID_PRICE_text": "49.11",
           "ASK_PRICE_text": "52.12",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25817,7 +25817,7 @@
           "oi_text": "1,758",
           "volume_text": "0",
           "iv_text": "35.37",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00115226",
           "contract_gamma_text": "0.00024575"
@@ -25836,7 +25836,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "35.37",
-          "bid_text": "48.11",
+          "BID_PRICE_text": "48.11",
           "ASK_PRICE_text": "51.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25874,7 +25874,7 @@
           "oi_text": "2,284",
           "volume_text": "0",
           "iv_text": "34.74",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00117177",
           "contract_gamma_text": "0.00025413"
@@ -25893,7 +25893,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "34.74",
-          "bid_text": "47.06",
+          "BID_PRICE_text": "47.06",
           "ASK_PRICE_text": "50.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25931,7 +25931,7 @@
           "oi_text": "8,409",
           "volume_text": "0",
           "iv_text": "34.09",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00118894",
           "contract_gamma_text": "0.00026243"
@@ -25950,7 +25950,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "34.09",
-          "bid_text": "46.00",
+          "BID_PRICE_text": "46.00",
           "ASK_PRICE_text": "49.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -25988,7 +25988,7 @@
           "oi_text": "2,000",
           "volume_text": "0",
           "iv_text": "33.45",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00120978",
           "contract_gamma_text": "0.00027175"
@@ -26007,7 +26007,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "33.45",
-          "bid_text": "45.07",
+          "BID_PRICE_text": "45.07",
           "ASK_PRICE_text": "48.12",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26045,7 +26045,7 @@
           "oi_text": "548",
           "volume_text": "0",
           "iv_text": "32.81",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00123147",
           "contract_gamma_text": "0.00028161"
@@ -26064,7 +26064,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "32.81",
-          "bid_text": "44.13",
+          "BID_PRICE_text": "44.13",
           "ASK_PRICE_text": "47.12",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26102,7 +26102,7 @@
           "oi_text": "1,879",
           "volume_text": "0",
           "iv_text": "32.17",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00125406",
           "contract_gamma_text": "0.00029207"
@@ -26121,7 +26121,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "32.17",
-          "bid_text": "43.07",
+          "BID_PRICE_text": "43.07",
           "ASK_PRICE_text": "46.34",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26159,7 +26159,7 @@
           "oi_text": "1,706",
           "volume_text": "0",
           "iv_text": "31.53",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00128156",
           "contract_gamma_text": "0.00030394"
@@ -26178,7 +26178,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "31.53",
-          "bid_text": "42.07",
+          "BID_PRICE_text": "42.07",
           "ASK_PRICE_text": "44.92",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26216,7 +26216,7 @@
           "oi_text": "11,335",
           "volume_text": "0",
           "iv_text": "30.88",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00130639",
           "contract_gamma_text": "0.00031581"
@@ -26235,7 +26235,7 @@
           "oi_text": "1",
           "volume_text": "0",
           "iv_text": "30.88",
-          "bid_text": "41.07",
+          "BID_PRICE_text": "41.07",
           "ASK_PRICE_text": "44.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26273,7 +26273,7 @@
           "oi_text": "6,709",
           "volume_text": "0",
           "iv_text": "30.23",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00133241",
           "contract_gamma_text": "0.00032846"
@@ -26292,7 +26292,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "30.23",
-          "bid_text": "40.11",
+          "BID_PRICE_text": "40.11",
           "ASK_PRICE_text": "43.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26330,7 +26330,7 @@
           "oi_text": "1,760",
           "volume_text": "0",
           "iv_text": "29.58",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00135952",
           "contract_gamma_text": "0.00034194"
@@ -26349,7 +26349,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "29.58",
-          "bid_text": "39.07",
+          "BID_PRICE_text": "39.07",
           "ASK_PRICE_text": "42.11",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26387,7 +26387,7 @@
           "oi_text": "1,090",
           "volume_text": "0",
           "iv_text": "28.92",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00138789",
           "contract_gamma_text": "0.00035633"
@@ -26406,7 +26406,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "28.92",
-          "bid_text": "37.97",
+          "BID_PRICE_text": "37.97",
           "ASK_PRICE_text": "41.34",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26444,7 +26444,7 @@
           "oi_text": "3,799",
           "volume_text": "0",
           "iv_text": "28.27",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00141762",
           "contract_gamma_text": "0.00037172"
@@ -26463,7 +26463,7 @@
           "oi_text": "1",
           "volume_text": "13",
           "iv_text": "28.27",
-          "bid_text": "36.69",
+          "BID_PRICE_text": "36.69",
           "ASK_PRICE_text": "40.33",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26501,7 +26501,7 @@
           "oi_text": "14,259",
           "volume_text": "0",
           "iv_text": "27.61",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.0014488",
           "contract_gamma_text": "0.00038822"
@@ -26520,7 +26520,7 @@
           "oi_text": "0",
           "volume_text": "40",
           "iv_text": "27.61",
-          "bid_text": "36.97",
+          "BID_PRICE_text": "36.97",
           "ASK_PRICE_text": "38.98",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26558,7 +26558,7 @@
           "oi_text": "1,310",
           "volume_text": "0",
           "iv_text": "26.95",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00148155",
           "contract_gamma_text": "0.00040593"
@@ -26577,7 +26577,7 @@
           "oi_text": "0",
           "volume_text": "8",
           "iv_text": "26.95",
-          "bid_text": "35.00",
+          "BID_PRICE_text": "35.00",
           "ASK_PRICE_text": "38.59",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26615,7 +26615,7 @@
           "oi_text": "1,665",
           "volume_text": "0",
           "iv_text": "26.29",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.001516",
           "contract_gamma_text": "0.00042497"
@@ -26634,7 +26634,7 @@
           "oi_text": "0",
           "volume_text": "16",
           "iv_text": "26.29",
-          "bid_text": "33.91",
+          "BID_PRICE_text": "33.91",
           "ASK_PRICE_text": "37.13",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26672,7 +26672,7 @@
           "oi_text": "2,494",
           "volume_text": "0",
           "iv_text": "25.62",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00155229",
           "contract_gamma_text": "0.00044551"
@@ -26691,7 +26691,7 @@
           "oi_text": "0",
           "volume_text": "6",
           "iv_text": "25.62",
-          "bid_text": "33.11",
+          "BID_PRICE_text": "33.11",
           "ASK_PRICE_text": "36.12",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26729,7 +26729,7 @@
           "oi_text": "3,512",
           "volume_text": "80",
           "iv_text": "24.95",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00159056",
           "contract_gamma_text": "0.00046768"
@@ -26748,7 +26748,7 @@
           "oi_text": "0",
           "volume_text": "14",
           "iv_text": "24.95",
-          "bid_text": "32.00",
+          "BID_PRICE_text": "32.00",
           "ASK_PRICE_text": "35.59",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26786,7 +26786,7 @@
           "oi_text": "4,678",
           "volume_text": "1",
           "iv_text": "24.29",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00163099",
           "contract_gamma_text": "0.00049169"
@@ -26805,7 +26805,7 @@
           "oi_text": "1",
           "volume_text": "12",
           "iv_text": "24.29",
-          "bid_text": "31.11",
+          "BID_PRICE_text": "31.11",
           "ASK_PRICE_text": "33.84",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26843,7 +26843,7 @@
           "oi_text": "1,475",
           "volume_text": "134",
           "iv_text": "23.61",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00167378",
           "contract_gamma_text": "0.00051775"
@@ -26862,7 +26862,7 @@
           "oi_text": "0",
           "volume_text": "30",
           "iv_text": "23.61",
-          "bid_text": "30.10",
+          "BID_PRICE_text": "30.10",
           "ASK_PRICE_text": "33.59",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26900,7 +26900,7 @@
           "oi_text": "2,077",
           "volume_text": "794",
           "iv_text": "22.94",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00171915",
           "contract_gamma_text": "0.00054611"
@@ -26919,7 +26919,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "22.94",
-          "bid_text": "28.99",
+          "BID_PRICE_text": "28.99",
           "ASK_PRICE_text": "32.17",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -26957,7 +26957,7 @@
           "oi_text": "2,000",
           "volume_text": "83",
           "iv_text": "22.26",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.00176733",
           "contract_gamma_text": "0.00057705"
@@ -26976,7 +26976,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "22.26",
-          "bid_text": "28.07",
+          "BID_PRICE_text": "28.07",
           "ASK_PRICE_text": "31.12",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27014,7 +27014,7 @@
           "oi_text": "1,113",
           "volume_text": "524",
           "iv_text": "21.58",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "0.0018112",
           "contract_gamma_text": "0.00060891"
@@ -27033,7 +27033,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "21.58",
-          "bid_text": "27.08",
+          "BID_PRICE_text": "27.08",
           "ASK_PRICE_text": "30.56",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27071,7 +27071,7 @@
           "oi_text": "6,761",
           "volume_text": "286",
           "iv_text": "23.33",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "0.00472635",
           "contract_gamma_text": "0.00133627"
@@ -27090,7 +27090,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "23.33",
-          "bid_text": "26.15",
+          "BID_PRICE_text": "26.15",
           "ASK_PRICE_text": "29.59",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27128,7 +27128,7 @@
           "oi_text": "1,190",
           "volume_text": "283",
           "iv_text": "22.58",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "0.00486857",
           "contract_gamma_text": "0.00141769"
@@ -27147,7 +27147,7 @@
           "oi_text": "7",
           "volume_text": "6",
           "iv_text": "22.58",
-          "bid_text": "25.11",
+          "BID_PRICE_text": "25.11",
           "ASK_PRICE_text": "28.59",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27185,7 +27185,7 @@
           "oi_text": "1,799",
           "volume_text": "930",
           "iv_text": "21.83",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "0.00502046",
           "contract_gamma_text": "0.0015074"
@@ -27204,7 +27204,7 @@
           "oi_text": "0",
           "volume_text": "64",
           "iv_text": "21.83",
-          "bid_text": "23.81",
+          "BID_PRICE_text": "23.81",
           "ASK_PRICE_text": "27.59",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27242,7 +27242,7 @@
           "oi_text": "1,926",
           "volume_text": "275",
           "iv_text": "21.07",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "0.00518312",
           "contract_gamma_text": "0.00160663"
@@ -27261,7 +27261,7 @@
           "oi_text": "2",
           "volume_text": "34",
           "iv_text": "21.07",
-          "bid_text": "23.15",
+          "BID_PRICE_text": "23.15",
           "ASK_PRICE_text": "26.57",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27299,7 +27299,7 @@
           "oi_text": "3,929",
           "volume_text": "32",
           "iv_text": "20.31",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "0.00535784",
           "contract_gamma_text": "0.00171684"
@@ -27318,7 +27318,7 @@
           "oi_text": "0",
           "volume_text": "82",
           "iv_text": "20.31",
-          "bid_text": "22.77",
+          "BID_PRICE_text": "22.77",
           "ASK_PRICE_text": "25.59",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27356,7 +27356,7 @@
           "oi_text": "17,336",
           "volume_text": "888",
           "iv_text": "19.54",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "0.00554611",
           "contract_gamma_text": "0.0018398"
@@ -27375,7 +27375,7 @@
           "oi_text": "1",
           "volume_text": "42",
           "iv_text": "19.54",
-          "bid_text": "21.19",
+          "BID_PRICE_text": "21.19",
           "ASK_PRICE_text": "24.59",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27413,7 +27413,7 @@
           "oi_text": "6,084",
           "volume_text": "276",
           "iv_text": "18.77",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "0.0057497",
           "contract_gamma_text": "0.00197766"
@@ -27432,7 +27432,7 @@
           "oi_text": "28",
           "volume_text": "92",
           "iv_text": "18.75",
-          "bid_text": "21.20",
+          "BID_PRICE_text": "21.20",
           "ASK_PRICE_text": "23.59",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27470,7 +27470,7 @@
           "oi_text": "7,115",
           "volume_text": "245",
           "iv_text": "17.99",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "0.00597069",
           "contract_gamma_text": "0.00213303"
@@ -27489,7 +27489,7 @@
           "oi_text": "1",
           "volume_text": "96",
           "iv_text": "17.97",
-          "bid_text": "20.35",
+          "BID_PRICE_text": "20.35",
           "ASK_PRICE_text": "22.59",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27527,7 +27527,7 @@
           "oi_text": "3,321",
           "volume_text": "225",
           "iv_text": "17.21",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "0.0062116",
           "contract_gamma_text": "0.0023092"
@@ -27546,7 +27546,7 @@
           "oi_text": "0",
           "volume_text": "40",
           "iv_text": "17.19",
-          "bid_text": "18.44",
+          "BID_PRICE_text": "18.44",
           "ASK_PRICE_text": "20.92",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27584,7 +27584,7 @@
           "oi_text": "20,907",
           "volume_text": "764",
           "iv_text": "16.42",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "0.00645531",
           "contract_gamma_text": "0.00250443"
@@ -27603,7 +27603,7 @@
           "oi_text": "1",
           "volume_text": "0",
           "iv_text": "16.40",
-          "bid_text": "17.19",
+          "BID_PRICE_text": "17.19",
           "ASK_PRICE_text": "19.92",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27641,7 +27641,7 @@
           "oi_text": "7,203",
           "volume_text": "998",
           "iv_text": "16.62",
-          "bid_text": "0.02",
+          "BID_PRICE_text": "0.02",
           "ASK_PRICE_text": "0.03",
           "contract_delta_text": "0.01008505",
           "contract_gamma_text": "0.00366249"
@@ -27660,7 +27660,7 @@
           "oi_text": "25",
           "volume_text": "0",
           "iv_text": "16.60",
-          "bid_text": "16.19",
+          "BID_PRICE_text": "16.19",
           "ASK_PRICE_text": "18.92",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27698,7 +27698,7 @@
           "oi_text": "3,030",
           "volume_text": "1,200",
           "iv_text": "15.79",
-          "bid_text": "0.02",
+          "BID_PRICE_text": "0.02",
           "ASK_PRICE_text": "0.03",
           "contract_delta_text": "0.01056246",
           "contract_gamma_text": "0.00401434"
@@ -27717,7 +27717,7 @@
           "oi_text": "3",
           "volume_text": "1",
           "iv_text": "15.77",
-          "bid_text": "15.19",
+          "BID_PRICE_text": "15.19",
           "ASK_PRICE_text": "17.92",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27755,7 +27755,7 @@
           "oi_text": "3,521",
           "volume_text": "1,162",
           "iv_text": "15.62",
-          "bid_text": "0.03",
+          "BID_PRICE_text": "0.03",
           "ASK_PRICE_text": "0.04",
           "contract_delta_text": "0.01433729",
           "contract_gamma_text": "0.00528581"
@@ -27774,7 +27774,7 @@
           "oi_text": "250",
           "volume_text": "45",
           "iv_text": "15.60",
-          "bid_text": "15.36",
+          "BID_PRICE_text": "15.36",
           "ASK_PRICE_text": "16.77",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27812,7 +27812,7 @@
           "oi_text": "4,255",
           "volume_text": "1,323",
           "iv_text": "15.30",
-          "bid_text": "0.04",
+          "BID_PRICE_text": "0.04",
           "ASK_PRICE_text": "0.05",
           "contract_delta_text": "0.01854892",
           "contract_gamma_text": "0.0067272"
@@ -27831,7 +27831,7 @@
           "oi_text": "16",
           "volume_text": "9",
           "iv_text": "15.30",
-          "bid_text": "14.01",
+          "BID_PRICE_text": "14.01",
           "ASK_PRICE_text": "15.67",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27869,7 +27869,7 @@
           "oi_text": "6,839",
           "volume_text": "1,590",
           "iv_text": "14.98",
-          "bid_text": "0.06",
+          "BID_PRICE_text": "0.06",
           "ASK_PRICE_text": "0.07",
           "contract_delta_text": "0.02242914",
           "contract_gamma_text": "0.00807694"
@@ -27888,7 +27888,7 @@
           "oi_text": "5",
           "volume_text": "12",
           "iv_text": "14.98",
-          "bid_text": "12.36",
+          "BID_PRICE_text": "12.36",
           "ASK_PRICE_text": "14.67",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27926,7 +27926,7 @@
           "oi_text": "19,510",
           "volume_text": "5,081",
           "iv_text": "15.09",
-          "bid_text": "0.08",
+          "BID_PRICE_text": "0.08",
           "ASK_PRICE_text": "0.09",
           "contract_delta_text": "0.0326879",
           "contract_gamma_text": "0.01097347"
@@ -27945,7 +27945,7 @@
           "oi_text": "566",
           "volume_text": "164",
           "iv_text": "15.09",
-          "bid_text": "12.37",
+          "BID_PRICE_text": "12.37",
           "ASK_PRICE_text": "12.70",
           "contract_delta_text": "-1",
           "contract_gamma_text": "0"
@@ -27983,7 +27983,7 @@
           "oi_text": "5,074",
           "volume_text": "4,383",
           "iv_text": "14.90",
-          "bid_text": "0.12",
+          "BID_PRICE_text": "0.12",
           "ASK_PRICE_text": "0.13",
           "contract_delta_text": "0.04301393",
           "contract_gamma_text": "0.01390737"
@@ -28002,7 +28002,7 @@
           "oi_text": "344",
           "volume_text": "40",
           "iv_text": "14.90",
-          "bid_text": "11.39",
+          "BID_PRICE_text": "11.39",
           "ASK_PRICE_text": "11.82",
           "contract_delta_text": "-0.96976981",
           "contract_gamma_text": "0.01247677"
@@ -28040,7 +28040,7 @@
           "oi_text": "3,743",
           "volume_text": "5,059",
           "iv_text": "14.91",
-          "bid_text": "0.17",
+          "BID_PRICE_text": "0.17",
           "ASK_PRICE_text": "0.18",
           "contract_delta_text": "0.05861056",
           "contract_gamma_text": "0.01779364"
@@ -28059,7 +28059,7 @@
           "oi_text": "903",
           "volume_text": "49",
           "iv_text": "14.91",
-          "bid_text": "10.42",
+          "BID_PRICE_text": "10.42",
           "ASK_PRICE_text": "10.62",
           "contract_delta_text": "-0.95481486",
           "contract_gamma_text": "0.01781676"
@@ -28097,7 +28097,7 @@
           "oi_text": "5,873",
           "volume_text": "5,881",
           "iv_text": "15.11",
-          "bid_text": "0.25",
+          "BID_PRICE_text": "0.25",
           "ASK_PRICE_text": "0.26",
           "contract_delta_text": "0.08118754",
           "contract_gamma_text": "0.02256235"
@@ -28116,7 +28116,7 @@
           "oi_text": "1,157",
           "volume_text": "77",
           "iv_text": "15.11",
-          "bid_text": "9.47",
+          "BID_PRICE_text": "9.47",
           "ASK_PRICE_text": "9.66",
           "contract_delta_text": "-0.93130983",
           "contract_gamma_text": "0.02354517"
@@ -28154,7 +28154,7 @@
           "oi_text": "6,705",
           "volume_text": "3,927",
           "iv_text": "15.21",
-          "bid_text": "0.36",
+          "BID_PRICE_text": "0.36",
           "ASK_PRICE_text": "0.37",
           "contract_delta_text": "0.10743089",
           "contract_gamma_text": "0.02755825"
@@ -28173,7 +28173,7 @@
           "oi_text": "1,584",
           "volume_text": "86",
           "iv_text": "15.21",
-          "bid_text": "8.56",
+          "BID_PRICE_text": "8.56",
           "ASK_PRICE_text": "8.73",
           "contract_delta_text": "-0.90363928",
           "contract_gamma_text": "0.0289939"
@@ -28211,7 +28211,7 @@
           "oi_text": "11,608",
           "volume_text": "8,678",
           "iv_text": "15.42",
-          "bid_text": "0.50",
+          "BID_PRICE_text": "0.50",
           "ASK_PRICE_text": "0.51",
           "contract_delta_text": "0.14050361",
           "contract_gamma_text": "0.03281583"
@@ -28230,7 +28230,7 @@
           "oi_text": "2,731",
           "volume_text": "175",
           "iv_text": "15.42",
-          "bid_text": "7.69",
+          "BID_PRICE_text": "7.69",
           "ASK_PRICE_text": "7.83",
           "contract_delta_text": "-0.86870305",
           "contract_gamma_text": "0.03436998"
@@ -28268,7 +28268,7 @@
           "oi_text": "6,260",
           "volume_text": "5,912",
           "iv_text": "15.63",
-          "bid_text": "0.69",
+          "BID_PRICE_text": "0.69",
           "ASK_PRICE_text": "0.70",
           "contract_delta_text": "0.17895908",
           "contract_gamma_text": "0.03792193"
@@ -28287,7 +28287,7 @@
           "oi_text": "979",
           "volume_text": "236",
           "iv_text": "15.63",
-          "bid_text": "6.85",
+          "BID_PRICE_text": "6.85",
           "ASK_PRICE_text": "6.91",
           "contract_delta_text": "-0.82842831",
           "contract_gamma_text": "0.03939344"
@@ -28325,7 +28325,7 @@
           "oi_text": "5,036",
           "volume_text": "7,705",
           "iv_text": "15.93",
-          "bid_text": "0.93",
+          "BID_PRICE_text": "0.93",
           "ASK_PRICE_text": "0.94",
           "contract_delta_text": "0.22336141",
           "contract_gamma_text": "0.04251854"
@@ -28344,7 +28344,7 @@
           "oi_text": "9,216",
           "volume_text": "182",
           "iv_text": "15.97",
-          "bid_text": "6.08",
+          "BID_PRICE_text": "6.08",
           "ASK_PRICE_text": "6.14",
           "contract_delta_text": "-0.78176077",
           "contract_gamma_text": "0.04373969"
@@ -28382,7 +28382,7 @@
           "oi_text": "9,105",
           "volume_text": "8,372",
           "iv_text": "16.26",
-          "bid_text": "1.23",
+          "BID_PRICE_text": "1.23",
           "ASK_PRICE_text": "1.24",
           "contract_delta_text": "0.27198272",
           "contract_gamma_text": "0.04629346"
@@ -28401,7 +28401,7 @@
           "oi_text": "4,518",
           "volume_text": "547",
           "iv_text": "16.26",
-          "bid_text": "5.38",
+          "BID_PRICE_text": "5.38",
           "ASK_PRICE_text": "5.42",
           "contract_delta_text": "-0.73232153",
           "contract_gamma_text": "0.04733438"
@@ -28439,7 +28439,7 @@
           "oi_text": "7,452",
           "volume_text": "9,031",
           "iv_text": "16.62",
-          "bid_text": "1.59",
+          "BID_PRICE_text": "1.59",
           "ASK_PRICE_text": "1.60",
           "contract_delta_text": "0.32362549",
           "contract_gamma_text": "0.04902131"
@@ -28458,7 +28458,7 @@
           "oi_text": "5,128",
           "volume_text": "1,265",
           "iv_text": "16.62",
-          "bid_text": "4.73",
+          "BID_PRICE_text": "4.73",
           "ASK_PRICE_text": "4.76",
           "contract_delta_text": "-0.6795703",
           "contract_gamma_text": "0.04983575"
@@ -28496,7 +28496,7 @@
           "oi_text": "12,801",
           "volume_text": "15,619",
           "iv_text": "16.95",
-          "bid_text": "2.00",
+          "BID_PRICE_text": "2.00",
           "ASK_PRICE_text": "2.01",
           "contract_delta_text": "0.37629508",
           "contract_gamma_text": "0.05078459"
@@ -28515,7 +28515,7 @@
           "oi_text": "34,901",
           "volume_text": "4,019",
           "iv_text": "16.95",
-          "bid_text": "4.15",
+          "BID_PRICE_text": "4.15",
           "ASK_PRICE_text": "4.16",
           "contract_delta_text": "-0.62608002",
           "contract_gamma_text": "0.051402"
@@ -28553,7 +28553,7 @@
           "oi_text": "3,550",
           "volume_text": "6,147",
           "iv_text": "17.37",
-          "bid_text": "2.47",
+          "BID_PRICE_text": "2.47",
           "ASK_PRICE_text": "2.49",
           "contract_delta_text": "0.4296756",
           "contract_gamma_text": "0.05128132"
@@ -28572,7 +28572,7 @@
           "oi_text": "3,639",
           "volume_text": "2,726",
           "iv_text": "17.37",
-          "bid_text": "3.62",
+          "BID_PRICE_text": "3.62",
           "ASK_PRICE_text": "3.64",
           "contract_delta_text": "-0.57209053",
           "contract_gamma_text": "0.05172055"
@@ -28610,7 +28610,7 @@
           "oi_text": "3,729",
           "volume_text": "10,575",
           "iv_text": "17.76",
-          "bid_text": "3.01",
+          "BID_PRICE_text": "3.01",
           "ASK_PRICE_text": "3.02",
           "contract_delta_text": "0.48183555",
           "contract_gamma_text": "0.0508974"
@@ -28629,7 +28629,7 @@
           "oi_text": "5,357",
           "volume_text": "6,138",
           "iv_text": "17.76",
-          "bid_text": "3.15",
+          "BID_PRICE_text": "3.15",
           "ASK_PRICE_text": "3.16",
           "contract_delta_text": "-0.51952071",
           "contract_gamma_text": "0.05119151"
@@ -28667,7 +28667,7 @@
           "oi_text": "1,876",
           "volume_text": "11,871",
           "iv_text": "17.59",
-          "bid_text": "3.59",
+          "BID_PRICE_text": "3.59",
           "ASK_PRICE_text": "3.61",
           "contract_delta_text": "0.53301597",
           "contract_gamma_text": "0.05127368"
@@ -28686,7 +28686,7 @@
           "oi_text": "5,799",
           "volume_text": "9,635",
           "iv_text": "17.59",
-          "bid_text": "2.74",
+          "BID_PRICE_text": "2.74",
           "ASK_PRICE_text": "2.75",
           "contract_delta_text": "-0.46798365",
           "contract_gamma_text": "0.05149876"
@@ -28724,7 +28724,7 @@
           "oi_text": "4,631",
           "volume_text": "8,353",
           "iv_text": "18.00",
-          "bid_text": "4.23",
+          "BID_PRICE_text": "4.23",
           "ASK_PRICE_text": "4.24",
           "contract_delta_text": "0.58213108",
           "contract_gamma_text": "0.04919971"
@@ -28743,7 +28743,7 @@
           "oi_text": "4,364",
           "volume_text": "13,780",
           "iv_text": "18.00",
-          "bid_text": "2.37",
+          "BID_PRICE_text": "2.37",
           "ASK_PRICE_text": "2.38",
           "contract_delta_text": "-0.41865504",
           "contract_gamma_text": "0.04937305"
@@ -28781,7 +28781,7 @@
           "oi_text": "4,616",
           "volume_text": "5,610",
           "iv_text": "18.41",
-          "bid_text": "4.91",
+          "BID_PRICE_text": "4.91",
           "ASK_PRICE_text": "4.93",
           "contract_delta_text": "0.62798162",
           "contract_gamma_text": "0.04660403"
@@ -28800,7 +28800,7 @@
           "oi_text": "24,184",
           "volume_text": "13,834",
           "iv_text": "18.41",
-          "bid_text": "2.06",
+          "BID_PRICE_text": "2.06",
           "ASK_PRICE_text": "2.07",
           "contract_delta_text": "-0.37264485",
           "contract_gamma_text": "0.04673826"
@@ -28838,7 +28838,7 @@
           "oi_text": "4,505",
           "volume_text": "1,851",
           "iv_text": "18.87",
-          "bid_text": "5.62",
+          "BID_PRICE_text": "5.62",
           "ASK_PRICE_text": "5.65",
           "contract_delta_text": "0.66984748",
           "contract_gamma_text": "0.04354399"
@@ -28857,7 +28857,7 @@
           "oi_text": "2,617",
           "volume_text": "7,549",
           "iv_text": "18.87",
-          "bid_text": "1.78",
+          "BID_PRICE_text": "1.78",
           "ASK_PRICE_text": "1.79",
           "contract_delta_text": "-0.33066005",
           "contract_gamma_text": "0.04364572"
@@ -28895,7 +28895,7 @@
           "oi_text": "1,459",
           "volume_text": "1,015",
           "iv_text": "19.32",
-          "bid_text": "6.38",
+          "BID_PRICE_text": "6.38",
           "ASK_PRICE_text": "6.41",
           "contract_delta_text": "0.7079995",
           "contract_gamma_text": "0.04032409"
@@ -28914,7 +28914,7 @@
           "oi_text": "8,787",
           "volume_text": "4,949",
           "iv_text": "19.32",
-          "bid_text": "1.54",
+          "BID_PRICE_text": "1.54",
           "ASK_PRICE_text": "1.55",
           "contract_delta_text": "-0.29242171",
           "contract_gamma_text": "0.04039923"
@@ -28952,7 +28952,7 @@
           "oi_text": "1,839",
           "volume_text": "486",
           "iv_text": "19.75",
-          "bid_text": "7.17",
+          "BID_PRICE_text": "7.17",
           "ASK_PRICE_text": "7.22",
           "contract_delta_text": "0.74261659",
           "contract_gamma_text": "0.03706364"
@@ -28971,7 +28971,7 @@
           "oi_text": "4,070",
           "volume_text": "4,686",
           "iv_text": "19.75",
-          "bid_text": "1.33",
+          "BID_PRICE_text": "1.33",
           "ASK_PRICE_text": "1.34",
           "contract_delta_text": "-0.25774353",
           "contract_gamma_text": "0.03711749"
@@ -29009,7 +29009,7 @@
           "oi_text": "2,050",
           "volume_text": "211",
           "iv_text": "20.19",
-          "bid_text": "7.99",
+          "BID_PRICE_text": "7.99",
           "ASK_PRICE_text": "8.03",
           "contract_delta_text": "0.77359648",
           "contract_gamma_text": "0.03382082"
@@ -29028,7 +29028,7 @@
           "oi_text": "4,041",
           "volume_text": "6,148",
           "iv_text": "20.19",
-          "bid_text": "1.15",
+          "BID_PRICE_text": "1.15",
           "ASK_PRICE_text": "1.16",
           "contract_delta_text": "-0.22672184",
           "contract_gamma_text": "0.03385815"
@@ -29066,7 +29066,7 @@
           "oi_text": "8,929",
           "volume_text": "315",
           "iv_text": "20.63",
-          "bid_text": "8.83",
+          "BID_PRICE_text": "8.83",
           "ASK_PRICE_text": "8.88",
           "contract_delta_text": "0.8012324",
           "contract_gamma_text": "0.0306802"
@@ -29085,7 +29085,7 @@
           "oi_text": "11,683",
           "volume_text": "20,010",
           "iv_text": "20.63",
-          "bid_text": "0.99",
+          "BID_PRICE_text": "0.99",
           "ASK_PRICE_text": "1.00",
           "contract_delta_text": "-0.1990582",
           "contract_gamma_text": "0.03070532"
@@ -29123,7 +29123,7 @@
           "oi_text": "3,489",
           "volume_text": "261",
           "iv_text": "21.05",
-          "bid_text": "9.69",
+          "BID_PRICE_text": "9.69",
           "ASK_PRICE_text": "9.74",
           "contract_delta_text": "0.82598333",
           "contract_gamma_text": "0.02769512"
@@ -29142,7 +29142,7 @@
           "oi_text": "2,605",
           "volume_text": "3,536",
           "iv_text": "21.05",
-          "bid_text": "0.85",
+          "BID_PRICE_text": "0.85",
           "ASK_PRICE_text": "0.86",
           "contract_delta_text": "-0.17428937",
           "contract_gamma_text": "0.02771167"
@@ -29180,7 +29180,7 @@
           "oi_text": "1,992",
           "volume_text": "43",
           "iv_text": "21.48",
-          "bid_text": "10.57",
+          "BID_PRICE_text": "10.57",
           "ASK_PRICE_text": "10.62",
           "contract_delta_text": "0.8477743",
           "contract_gamma_text": "0.02488675"
@@ -29199,7 +29199,7 @@
           "oi_text": "5,541",
           "volume_text": "2,716",
           "iv_text": "21.48",
-          "bid_text": "0.73",
+          "BID_PRICE_text": "0.73",
           "ASK_PRICE_text": "0.74",
           "contract_delta_text": "-0.15248719",
           "contract_gamma_text": "0.02489758"
@@ -29237,7 +29237,7 @@
           "oi_text": "1,939",
           "volume_text": "90",
           "iv_text": "21.83",
-          "bid_text": "11.47",
+          "BID_PRICE_text": "11.47",
           "ASK_PRICE_text": "11.52",
           "contract_delta_text": "0.86775585",
           "contract_gamma_text": "0.0222628"
@@ -29256,7 +29256,7 @@
           "oi_text": "4,517",
           "volume_text": "2,364",
           "iv_text": "21.83",
-          "bid_text": "0.62",
+          "BID_PRICE_text": "0.62",
           "ASK_PRICE_text": "0.63",
           "contract_delta_text": "-0.13249852",
           "contract_gamma_text": "0.02226997"
@@ -29294,7 +29294,7 @@
           "oi_text": "2,233",
           "volume_text": "110",
           "iv_text": "22.24",
-          "bid_text": "12.38",
+          "BID_PRICE_text": "12.38",
           "ASK_PRICE_text": "12.42",
           "contract_delta_text": "0.88480301",
           "contract_gamma_text": "0.0198477"
@@ -29313,7 +29313,7 @@
           "oi_text": "3,541",
           "volume_text": "2,747",
           "iv_text": "22.24",
-          "bid_text": "0.54",
+          "BID_PRICE_text": "0.54",
           "ASK_PRICE_text": "0.55",
           "contract_delta_text": "-0.1154468",
           "contract_gamma_text": "0.0198527"
@@ -29351,7 +29351,7 @@
           "oi_text": "3,254",
           "volume_text": "115",
           "iv_text": "22.60",
-          "bid_text": "13.30",
+          "BID_PRICE_text": "13.30",
           "ASK_PRICE_text": "13.35",
           "contract_delta_text": "0.90014347",
           "contract_gamma_text": "0.01762163"
@@ -29370,7 +29370,7 @@
           "oi_text": "31,860",
           "volume_text": "9,514",
           "iv_text": "22.60",
-          "bid_text": "0.46",
+          "BID_PRICE_text": "0.46",
           "ASK_PRICE_text": "0.47",
           "contract_delta_text": "-0.10010329",
           "contract_gamma_text": "0.01762549"
@@ -29408,7 +29408,7 @@
           "oi_text": "1,436",
           "volume_text": "116",
           "iv_text": "22.95",
-          "bid_text": "14.24",
+          "BID_PRICE_text": "14.24",
           "ASK_PRICE_text": "14.28",
           "contract_delta_text": "0.91371204",
           "contract_gamma_text": "0.01558475"
@@ -29427,7 +29427,7 @@
           "oi_text": "3,102",
           "volume_text": "1,946",
           "iv_text": "22.95",
-          "bid_text": "0.39",
+          "BID_PRICE_text": "0.39",
           "ASK_PRICE_text": "0.40",
           "contract_delta_text": "-0.08653237",
           "contract_gamma_text": "0.01558806"
@@ -29465,7 +29465,7 @@
           "oi_text": "1,158",
           "volume_text": "146",
           "iv_text": "23.29",
-          "bid_text": "15.06",
+          "BID_PRICE_text": "15.06",
           "ASK_PRICE_text": "15.24",
           "contract_delta_text": "0.9255693",
           "contract_gamma_text": "0.01373794"
@@ -29484,7 +29484,7 @@
           "oi_text": "2,863",
           "volume_text": "3,427",
           "iv_text": "23.29",
-          "bid_text": "0.33",
+          "BID_PRICE_text": "0.33",
           "ASK_PRICE_text": "0.34",
           "contract_delta_text": "-0.07467309",
           "contract_gamma_text": "0.01374095"
@@ -29522,7 +29522,7 @@
           "oi_text": "1,059",
           "volume_text": "67",
           "iv_text": "23.65",
-          "bid_text": "16.01",
+          "BID_PRICE_text": "16.01",
           "ASK_PRICE_text": "16.19",
           "contract_delta_text": "0.93570469",
           "contract_gamma_text": "0.01208983"
@@ -29541,7 +29541,7 @@
           "oi_text": "6,374",
           "volume_text": "3,232",
           "iv_text": "23.65",
-          "bid_text": "0.28",
+          "BID_PRICE_text": "0.28",
           "ASK_PRICE_text": "0.29",
           "contract_delta_text": "-0.06453587",
           "contract_gamma_text": "0.01209265"
@@ -29579,7 +29579,7 @@
           "oi_text": "619",
           "volume_text": "29",
           "iv_text": "24.02",
-          "bid_text": "16.96",
+          "BID_PRICE_text": "16.96",
           "ASK_PRICE_text": "17.14",
           "contract_delta_text": "0.94584592",
           "contract_gamma_text": "0.01040333"
@@ -29598,7 +29598,7 @@
           "oi_text": "3,860",
           "volume_text": "1,535",
           "iv_text": "24.02",
-          "bid_text": "0.25",
+          "BID_PRICE_text": "0.25",
           "ASK_PRICE_text": "0.26",
           "contract_delta_text": "-0.05435207",
           "contract_gamma_text": "0.01040566"
@@ -29636,7 +29636,7 @@
           "oi_text": "3,332",
           "volume_text": "62",
           "iv_text": "24.49",
-          "bid_text": "17.92",
+          "BID_PRICE_text": "17.92",
           "ASK_PRICE_text": "18.10",
           "contract_delta_text": "0.95255286",
           "contract_gamma_text": "0.00918729"
@@ -29655,7 +29655,7 @@
           "oi_text": "18,409",
           "volume_text": "4,142",
           "iv_text": "24.49",
-          "bid_text": "0.21",
+          "BID_PRICE_text": "0.21",
           "ASK_PRICE_text": "0.22",
           "contract_delta_text": "-0.04764395",
           "contract_gamma_text": "0.00918945"
@@ -29693,7 +29693,7 @@
           "oi_text": "1,229",
           "volume_text": "11",
           "iv_text": "24.88",
-          "bid_text": "18.89",
+          "BID_PRICE_text": "18.89",
           "ASK_PRICE_text": "19.08",
           "contract_delta_text": "0.95885973",
           "contract_gamma_text": "0.0080646"
@@ -29712,7 +29712,7 @@
           "oi_text": "2,811",
           "volume_text": "877",
           "iv_text": "24.88",
-          "bid_text": "0.18",
+          "BID_PRICE_text": "0.18",
           "ASK_PRICE_text": "0.19",
           "contract_delta_text": "-0.04133592",
           "contract_gamma_text": "0.00806652"
@@ -29750,7 +29750,7 @@
           "oi_text": "1,103",
           "volume_text": "41",
           "iv_text": "25.14",
-          "bid_text": "19.40",
+          "BID_PRICE_text": "19.40",
           "ASK_PRICE_text": "20.06",
           "contract_delta_text": "0.96507638",
           "contract_gamma_text": "0.0069888"
@@ -29769,7 +29769,7 @@
           "oi_text": "4,458",
           "volume_text": "826",
           "iv_text": "25.14",
-          "bid_text": "0.16",
+          "BID_PRICE_text": "0.16",
           "ASK_PRICE_text": "0.17",
           "contract_delta_text": "-0.03511817",
           "contract_gamma_text": "0.00699039"
@@ -29807,7 +29807,7 @@
           "oi_text": "900",
           "volume_text": "13",
           "iv_text": "25.57",
-          "bid_text": "19.47",
+          "BID_PRICE_text": "19.47",
           "ASK_PRICE_text": "21.04",
           "contract_delta_text": "0.96953628",
           "contract_gamma_text": "0.00614326"
@@ -29826,7 +29826,7 @@
           "oi_text": "2,705",
           "volume_text": "961",
           "iv_text": "25.57",
-          "bid_text": "0.13",
+          "BID_PRICE_text": "0.13",
           "ASK_PRICE_text": "0.14",
           "contract_delta_text": "-0.03065758",
           "contract_gamma_text": "0.00614451"
@@ -29864,7 +29864,7 @@
           "oi_text": "853",
           "volume_text": "4",
           "iv_text": "25.90",
-          "bid_text": "20.48",
+          "BID_PRICE_text": "20.48",
           "ASK_PRICE_text": "22.02",
           "contract_delta_text": "0.97386235",
           "contract_gamma_text": "0.00534418"
@@ -29883,7 +29883,7 @@
           "oi_text": "3,861",
           "volume_text": "330",
           "iv_text": "25.90",
-          "bid_text": "0.12",
+          "BID_PRICE_text": "0.12",
           "ASK_PRICE_text": "0.13",
           "contract_delta_text": "-0.02633097",
           "contract_gamma_text": "0.00534507"
@@ -29921,7 +29921,7 @@
           "oi_text": "1,740",
           "volume_text": "165",
           "iv_text": "26.51",
-          "bid_text": "21.50",
+          "BID_PRICE_text": "21.50",
           "ASK_PRICE_text": "23.01",
           "contract_delta_text": "0.97640504",
           "contract_gamma_text": "0.00479414"
@@ -29940,7 +29940,7 @@
           "oi_text": "11,710",
           "volume_text": "2,355",
           "iv_text": "26.51",
-          "bid_text": "0.10",
+          "BID_PRICE_text": "0.10",
           "ASK_PRICE_text": "0.11",
           "contract_delta_text": "-0.02378809",
           "contract_gamma_text": "0.00479477"
@@ -29978,7 +29978,7 @@
           "oi_text": "427",
           "volume_text": "3",
           "iv_text": "27.08",
-          "bid_text": "22.43",
+          "BID_PRICE_text": "22.43",
           "ASK_PRICE_text": "24.00",
           "contract_delta_text": "0.97882902",
           "contract_gamma_text": "0.00428725"
@@ -29997,7 +29997,7 @@
           "oi_text": "2,829",
           "volume_text": "1,252",
           "iv_text": "27.08",
-          "bid_text": "0.09",
+          "BID_PRICE_text": "0.09",
           "ASK_PRICE_text": "0.10",
           "contract_delta_text": "-0.02136401",
           "contract_gamma_text": "0.00428763"
@@ -30035,7 +30035,7 @@
           "oi_text": "532",
           "volume_text": "12",
           "iv_text": "27.59",
-          "bid_text": "23.53",
+          "BID_PRICE_text": "23.53",
           "ASK_PRICE_text": "24.99",
           "contract_delta_text": "0.98115833",
           "contract_gamma_text": "0.00381571"
@@ -30054,7 +30054,7 @@
           "oi_text": "2,569",
           "volume_text": "492",
           "iv_text": "27.59",
-          "bid_text": "0.08",
+          "BID_PRICE_text": "0.08",
           "ASK_PRICE_text": "0.09",
           "contract_delta_text": "-0.01903472",
           "contract_gamma_text": "0.00381587"
@@ -30092,7 +30092,7 @@
           "oi_text": "755",
           "volume_text": "12",
           "iv_text": "28.03",
-          "bid_text": "24.69",
+          "BID_PRICE_text": "24.69",
           "ASK_PRICE_text": "25.98",
           "contract_delta_text": "0.98340745",
           "contract_gamma_text": "0.00337349"
@@ -30111,7 +30111,7 @@
           "oi_text": "2,616",
           "volume_text": "756",
           "iv_text": "28.03",
-          "bid_text": "0.07",
+          "BID_PRICE_text": "0.07",
           "ASK_PRICE_text": "0.08",
           "contract_delta_text": "-0.01678574",
           "contract_gamma_text": "0.00337342"
@@ -30149,7 +30149,7 @@
           "oi_text": "616",
           "volume_text": "0",
           "iv_text": "28.98",
-          "bid_text": "25.54",
+          "BID_PRICE_text": "25.54",
           "ASK_PRICE_text": "26.97",
           "contract_delta_text": "0.98390145",
           "contract_gamma_text": "0.00318071"
@@ -30168,7 +30168,7 @@
           "oi_text": "4,539",
           "volume_text": "492",
           "iv_text": "28.98",
-          "bid_text": "0.07",
+          "BID_PRICE_text": "0.07",
           "ASK_PRICE_text": "0.08",
           "contract_delta_text": "-0.01629183",
           "contract_gamma_text": "0.0031806"
@@ -30206,7 +30206,7 @@
           "oi_text": "661",
           "volume_text": "85",
           "iv_text": "29.33",
-          "bid_text": "27.34",
+          "BID_PRICE_text": "27.34",
           "ASK_PRICE_text": "27.97",
           "contract_delta_text": "0.98600714",
           "contract_gamma_text": "0.00279062"
@@ -30225,7 +30225,7 @@
           "oi_text": "23,983",
           "volume_text": "3,178",
           "iv_text": "29.33",
-          "bid_text": "0.06",
+          "BID_PRICE_text": "0.06",
           "ASK_PRICE_text": "0.07",
           "contract_delta_text": "-0.01418644",
           "contract_gamma_text": "0.00279032"
@@ -30263,7 +30263,7 @@
           "oi_text": "404",
           "volume_text": "3",
           "iv_text": "30.28",
-          "bid_text": "27.47",
+          "BID_PRICE_text": "27.47",
           "ASK_PRICE_text": "28.96",
           "contract_delta_text": "0.98640987",
           "contract_gamma_text": "0.0026366"
@@ -30282,7 +30282,7 @@
           "oi_text": "4,015",
           "volume_text": "830",
           "iv_text": "30.28",
-          "bid_text": "0.06",
+          "BID_PRICE_text": "0.06",
           "ASK_PRICE_text": "0.07",
           "contract_delta_text": "-0.01378382",
           "contract_gamma_text": "0.00263628"
@@ -30320,7 +30320,7 @@
           "oi_text": "335",
           "volume_text": "6",
           "iv_text": "30.49",
-          "bid_text": "28.50",
+          "BID_PRICE_text": "28.50",
           "ASK_PRICE_text": "29.96",
           "contract_delta_text": "0.98846252",
           "contract_gamma_text": "0.00227769"
@@ -30339,7 +30339,7 @@
           "oi_text": "2,910",
           "volume_text": "1,047",
           "iv_text": "30.49",
-          "bid_text": "0.05",
+          "BID_PRICE_text": "0.05",
           "ASK_PRICE_text": "0.06",
           "contract_delta_text": "-0.01173166",
           "contract_gamma_text": "0.00227723"
@@ -30377,7 +30377,7 @@
           "oi_text": "211",
           "volume_text": "15",
           "iv_text": "31.40",
-          "bid_text": "29.92",
+          "BID_PRICE_text": "29.92",
           "ASK_PRICE_text": "30.95",
           "contract_delta_text": "0.98877023",
           "contract_gamma_text": "0.00216135"
@@ -30396,7 +30396,7 @@
           "oi_text": "2,810",
           "volume_text": "1,138",
           "iv_text": "31.40",
-          "bid_text": "0.05",
+          "BID_PRICE_text": "0.05",
           "ASK_PRICE_text": "0.06",
           "contract_delta_text": "-0.01142406",
           "contract_gamma_text": "0.00216088"
@@ -30434,7 +30434,7 @@
           "oi_text": "110",
           "volume_text": "4",
           "iv_text": "32.30",
-          "bid_text": "30.50",
+          "BID_PRICE_text": "30.50",
           "ASK_PRICE_text": "31.95",
           "contract_delta_text": "0.98906101",
           "contract_gamma_text": "0.00205415"
@@ -30453,7 +30453,7 @@
           "oi_text": "1,705",
           "volume_text": "218",
           "iv_text": "32.30",
-          "bid_text": "0.05",
+          "BID_PRICE_text": "0.05",
           "ASK_PRICE_text": "0.06",
           "contract_delta_text": "-0.01113338",
           "contract_gamma_text": "0.00205367"
@@ -30491,7 +30491,7 @@
           "oi_text": "273",
           "volume_text": "10",
           "iv_text": "32.36",
-          "bid_text": "31.49",
+          "BID_PRICE_text": "31.49",
           "ASK_PRICE_text": "32.95",
           "contract_delta_text": "0.99093835",
           "contract_gamma_text": "0.00174568"
@@ -30510,7 +30510,7 @@
           "oi_text": "15,109",
           "volume_text": "386",
           "iv_text": "32.36",
-          "bid_text": "0.04",
+          "BID_PRICE_text": "0.04",
           "ASK_PRICE_text": "0.05",
           "contract_delta_text": "-0.00925672",
           "contract_gamma_text": "0.00174512"
@@ -30548,7 +30548,7 @@
           "oi_text": "46",
           "volume_text": "8",
           "iv_text": "33.24",
-          "bid_text": "31.70",
+          "BID_PRICE_text": "31.70",
           "ASK_PRICE_text": "35.43",
           "contract_delta_text": "0.99116226",
           "contract_gamma_text": "0.00166315"
@@ -30567,7 +30567,7 @@
           "oi_text": "1,994",
           "volume_text": "29",
           "iv_text": "33.24",
-          "bid_text": "0.04",
+          "BID_PRICE_text": "0.04",
           "ASK_PRICE_text": "0.05",
           "contract_delta_text": "-0.00903291",
           "contract_gamma_text": "0.0016626"
@@ -30605,7 +30605,7 @@
           "oi_text": "39",
           "volume_text": "16",
           "iv_text": "34.13",
-          "bid_text": "32.76",
+          "BID_PRICE_text": "32.76",
           "ASK_PRICE_text": "36.50",
           "contract_delta_text": "0.99137477",
           "contract_gamma_text": "0.00158662"
@@ -30624,7 +30624,7 @@
           "oi_text": "1,597",
           "volume_text": "47",
           "iv_text": "34.13",
-          "bid_text": "0.04",
+          "BID_PRICE_text": "0.04",
           "ASK_PRICE_text": "0.05",
           "contract_delta_text": "-0.0088205",
           "contract_gamma_text": "0.00158607"
@@ -30662,7 +30662,7 @@
           "oi_text": "197",
           "volume_text": "18",
           "iv_text": "35.01",
-          "bid_text": "35.29",
+          "BID_PRICE_text": "35.29",
           "ASK_PRICE_text": "36.13",
           "contract_delta_text": "0.99157678",
           "contract_gamma_text": "0.0015155"
@@ -30681,7 +30681,7 @@
           "oi_text": "2,703",
           "volume_text": "98",
           "iv_text": "35.01",
-          "bid_text": "0.04",
+          "BID_PRICE_text": "0.04",
           "ASK_PRICE_text": "0.05",
           "contract_delta_text": "-0.0086186",
           "contract_gamma_text": "0.00151496"
@@ -30719,7 +30719,7 @@
           "oi_text": "68",
           "volume_text": "10",
           "iv_text": "34.80",
-          "bid_text": "34.70",
+          "BID_PRICE_text": "34.70",
           "ASK_PRICE_text": "38.14",
           "contract_delta_text": "0.9933304",
           "contract_gamma_text": "0.00124802"
@@ -30738,7 +30738,7 @@
           "oi_text": "1,980",
           "volume_text": "35",
           "iv_text": "34.80",
-          "bid_text": "0.03",
+          "BID_PRICE_text": "0.03",
           "ASK_PRICE_text": "0.04",
           "contract_delta_text": "-0.00686581",
           "contract_gamma_text": "0.00124747"
@@ -30776,7 +30776,7 @@
           "oi_text": "329",
           "volume_text": "32",
           "iv_text": "35.66",
-          "bid_text": "36.40",
+          "BID_PRICE_text": "36.40",
           "ASK_PRICE_text": "37.94",
           "contract_delta_text": "0.99347982",
           "contract_gamma_text": "0.00119446"
@@ -30795,7 +30795,7 @@
           "oi_text": "21,832",
           "volume_text": "255",
           "iv_text": "35.66",
-          "bid_text": "0.03",
+          "BID_PRICE_text": "0.03",
           "ASK_PRICE_text": "0.04",
           "contract_delta_text": "-0.00671648",
           "contract_gamma_text": "0.00119393"
@@ -30833,7 +30833,7 @@
           "oi_text": "96",
           "volume_text": "22",
           "iv_text": "36.52",
-          "bid_text": "38.12",
+          "BID_PRICE_text": "38.12",
           "ASK_PRICE_text": "39.39",
           "contract_delta_text": "0.99362233",
           "contract_gamma_text": "0.00114444"
@@ -30852,7 +30852,7 @@
           "oi_text": "3,037",
           "volume_text": "111",
           "iv_text": "36.52",
-          "bid_text": "0.03",
+          "BID_PRICE_text": "0.03",
           "ASK_PRICE_text": "0.04",
           "contract_delta_text": "-0.00657405",
           "contract_gamma_text": "0.00114393"
@@ -30890,7 +30890,7 @@
           "oi_text": "119",
           "volume_text": "18",
           "iv_text": "37.38",
-          "bid_text": "38.48",
+          "BID_PRICE_text": "38.48",
           "ASK_PRICE_text": "39.94",
           "contract_delta_text": "0.99375845",
           "contract_gamma_text": "0.00109764"
@@ -30909,7 +30909,7 @@
           "oi_text": "3,800",
           "volume_text": "24",
           "iv_text": "37.38",
-          "bid_text": "0.03",
+          "BID_PRICE_text": "0.03",
           "ASK_PRICE_text": "0.04",
           "contract_delta_text": "-0.00643801",
           "contract_gamma_text": "0.00109714"
@@ -30947,7 +30947,7 @@
           "oi_text": "54",
           "volume_text": "70",
           "iv_text": "38.24",
-          "bid_text": "40.12",
+          "BID_PRICE_text": "40.12",
           "ASK_PRICE_text": "41.53",
           "contract_delta_text": "0.99388861",
           "contract_gamma_text": "0.00105378"
@@ -30966,7 +30966,7 @@
           "oi_text": "1,895",
           "volume_text": "65",
           "iv_text": "38.24",
-          "bid_text": "0.03",
+          "BID_PRICE_text": "0.03",
           "ASK_PRICE_text": "0.04",
           "contract_delta_text": "-0.00630792",
           "contract_gamma_text": "0.00105329"
@@ -31004,7 +31004,7 @@
           "oi_text": "25",
           "volume_text": "86",
           "iv_text": "39.10",
-          "bid_text": "40.45",
+          "BID_PRICE_text": "40.45",
           "ASK_PRICE_text": "43.45",
           "contract_delta_text": "0.99401325",
           "contract_gamma_text": "0.00101261"
@@ -31023,7 +31023,7 @@
           "oi_text": "5,805",
           "volume_text": "7",
           "iv_text": "39.10",
-          "bid_text": "0.03",
+          "BID_PRICE_text": "0.03",
           "ASK_PRICE_text": "0.04",
           "contract_delta_text": "-0.00618336",
           "contract_gamma_text": "0.00101213"
@@ -31061,7 +31061,7 @@
           "oi_text": "50",
           "volume_text": "173",
           "iv_text": "39.95",
-          "bid_text": "41.77",
+          "BID_PRICE_text": "41.77",
           "ASK_PRICE_text": "44.19",
           "contract_delta_text": "0.99413273",
           "contract_gamma_text": "0.0009739"
@@ -31080,7 +31080,7 @@
           "oi_text": "11,681",
           "volume_text": "168",
           "iv_text": "39.93",
-          "bid_text": "0.03",
+          "BID_PRICE_text": "0.03",
           "ASK_PRICE_text": "0.04",
           "contract_delta_text": "-0.00606688",
           "contract_gamma_text": "0.00097438"
@@ -31118,7 +31118,7 @@
           "oi_text": "297",
           "volume_text": "44",
           "iv_text": "42.59",
-          "bid_text": "47.11",
+          "BID_PRICE_text": "47.11",
           "ASK_PRICE_text": "48.41",
           "contract_delta_text": "0.99602557",
           "contract_gamma_text": "0.0006548"
@@ -31137,7 +31137,7 @@
           "oi_text": "7,191",
           "volume_text": "195",
           "iv_text": "42.57",
-          "bid_text": "0.02",
+          "BID_PRICE_text": "0.02",
           "ASK_PRICE_text": "0.03",
           "contract_delta_text": "-0.00417397",
           "contract_gamma_text": "0.00065504"
@@ -31175,7 +31175,7 @@
           "oi_text": "64",
           "volume_text": "145",
           "iv_text": "46.73",
-          "bid_text": "50.68",
+          "BID_PRICE_text": "50.68",
           "ASK_PRICE_text": "53.04",
           "contract_delta_text": "0.99634847",
           "contract_gamma_text": "0.00055529"
@@ -31194,7 +31194,7 @@
           "oi_text": "8,703",
           "volume_text": "232",
           "iv_text": "46.73",
-          "bid_text": "0.02",
+          "BID_PRICE_text": "0.02",
           "ASK_PRICE_text": "0.03",
           "contract_delta_text": "-0.00384949",
           "contract_gamma_text": "0.00055501"
@@ -31232,7 +31232,7 @@
           "oi_text": "215",
           "volume_text": "22",
           "iv_text": "51.02",
-          "bid_text": "56.50",
+          "BID_PRICE_text": "56.50",
           "ASK_PRICE_text": "57.91",
           "contract_delta_text": "0.9965466",
           "contract_gamma_text": "0.00048502"
@@ -31251,7 +31251,7 @@
           "oi_text": "12,186",
           "volume_text": "604",
           "iv_text": "51.02",
-          "bid_text": "0.02",
+          "BID_PRICE_text": "0.02",
           "ASK_PRICE_text": "0.03",
           "contract_delta_text": "-0.00365147",
           "contract_gamma_text": "0.00048479"
@@ -31289,7 +31289,7 @@
           "oi_text": "47",
           "volume_text": "81",
           "iv_text": "52.28",
-          "bid_text": "61.98",
+          "BID_PRICE_text": "61.98",
           "ASK_PRICE_text": "64.34",
           "contract_delta_text": "0.99804916",
           "contract_gamma_text": "0.00029334"
@@ -31308,7 +31308,7 @@
           "oi_text": "15,562",
           "volume_text": "86",
           "iv_text": "52.26",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.0021502",
           "contract_gamma_text": "0.00029348"
@@ -31346,7 +31346,7 @@
           "oi_text": "77",
           "volume_text": "40",
           "iv_text": "56.49",
-          "bid_text": "66.41",
+          "BID_PRICE_text": "66.41",
           "ASK_PRICE_text": "68.17",
           "contract_delta_text": "0.99810927",
           "contract_gamma_text": "0.00026457"
@@ -31365,7 +31365,7 @@
           "oi_text": "13,094",
           "volume_text": "145",
           "iv_text": "56.47",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.00209024",
           "contract_gamma_text": "0.00026471"
@@ -31403,7 +31403,7 @@
           "oi_text": "75",
           "volume_text": "36",
           "iv_text": "60.39",
-          "bid_text": "71.14",
+          "BID_PRICE_text": "71.14",
           "ASK_PRICE_text": "74.17",
           "contract_delta_text": "0.99825628",
           "contract_gamma_text": "0.00023161"
@@ -31422,7 +31422,7 @@
           "oi_text": "4,098",
           "volume_text": "218",
           "iv_text": "60.39",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.00194245",
           "contract_gamma_text": "0.0002316"
@@ -31460,7 +31460,7 @@
           "oi_text": "28",
           "volume_text": "32",
           "iv_text": "64.31",
-          "bid_text": "76.00",
+          "BID_PRICE_text": "76.00",
           "ASK_PRICE_text": "79.25",
           "contract_delta_text": "0.9983859",
           "contract_gamma_text": "0.00020424"
@@ -31479,7 +31479,7 @@
           "oi_text": "3,862",
           "volume_text": "206",
           "iv_text": "64.31",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.00181283",
           "contract_gamma_text": "0.00020422"
@@ -31517,7 +31517,7 @@
           "oi_text": "16",
           "volume_text": "26",
           "iv_text": "68.30",
-          "bid_text": "81.34",
+          "BID_PRICE_text": "81.34",
           "ASK_PRICE_text": "83.98",
           "contract_delta_text": "0.99848826",
           "contract_gamma_text": "0.00018241"
@@ -31536,7 +31536,7 @@
           "oi_text": "2,947",
           "volume_text": "703",
           "iv_text": "68.30",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.00171047",
           "contract_gamma_text": "0.00018241"
@@ -31574,7 +31574,7 @@
           "oi_text": "13",
           "volume_text": "28",
           "iv_text": "72.50",
-          "bid_text": "86.13",
+          "BID_PRICE_text": "86.13",
           "ASK_PRICE_text": "89.18",
           "contract_delta_text": "0.99853603",
           "contract_gamma_text": "0.00016745"
@@ -31593,7 +31593,7 @@
           "oi_text": "9,110",
           "volume_text": "478",
           "iv_text": "72.50",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.0016627",
           "contract_gamma_text": "0.00016746"
@@ -31631,7 +31631,7 @@
           "oi_text": "9",
           "volume_text": "24",
           "iv_text": "76.43",
-          "bid_text": "91.40",
+          "BID_PRICE_text": "91.40",
           "ASK_PRICE_text": "94.13",
           "contract_delta_text": "0.99864113",
           "contract_gamma_text": "0.00014965"
@@ -31650,7 +31650,7 @@
           "oi_text": "3,870",
           "volume_text": "5",
           "iv_text": "76.43",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.00155758",
           "contract_gamma_text": "0.00014966"
@@ -31688,7 +31688,7 @@
           "oi_text": "20",
           "volume_text": "19",
           "iv_text": "80.39",
-          "bid_text": "95.65",
+          "BID_PRICE_text": "95.65",
           "ASK_PRICE_text": "99.29",
           "contract_delta_text": "0.99872926",
           "contract_gamma_text": "0.00013491"
@@ -31707,7 +31707,7 @@
           "oi_text": "3,149",
           "volume_text": "11",
           "iv_text": "80.39",
-          "bid_text": "0.01",
+          "BID_PRICE_text": "0.01",
           "ASK_PRICE_text": "0.02",
           "contract_delta_text": "-0.00146943",
           "contract_gamma_text": "0.00013493"
@@ -31745,7 +31745,7 @@
           "oi_text": "4",
           "volume_text": "14",
           "iv_text": "77.20",
-          "bid_text": "100.65",
+          "BID_PRICE_text": "100.65",
           "ASK_PRICE_text": "104.28",
           "contract_delta_text": "0.99964882",
           "contract_gamma_text": "0.00005682"
@@ -31764,7 +31764,7 @@
           "oi_text": "14,634",
           "volume_text": "347",
           "iv_text": "77.20",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00054902",
           "contract_gamma_text": "0.00005692"
@@ -31802,7 +31802,7 @@
           "oi_text": "34",
           "volume_text": "12",
           "iv_text": "80.97",
-          "bid_text": "105.64",
+          "BID_PRICE_text": "105.64",
           "ASK_PRICE_text": "109.32",
           "contract_delta_text": "0.9996727",
           "contract_gamma_text": "0.00005198"
@@ -31821,7 +31821,7 @@
           "oi_text": "5,025",
           "volume_text": "353",
           "iv_text": "80.97",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00052509",
           "contract_gamma_text": "0.00005208"
@@ -31859,7 +31859,7 @@
           "oi_text": "3",
           "volume_text": "18",
           "iv_text": "84.74",
-          "bid_text": "110.67",
+          "BID_PRICE_text": "110.67",
           "ASK_PRICE_text": "114.15",
           "contract_delta_text": "0.99969473",
           "contract_gamma_text": "0.00004773"
@@ -31878,7 +31878,7 @@
           "oi_text": "3,962",
           "volume_text": "20",
           "iv_text": "84.74",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00050302",
           "contract_gamma_text": "0.00004783"
@@ -31916,7 +31916,7 @@
           "oi_text": "20",
           "volume_text": "24",
           "iv_text": "88.55",
-          "bid_text": "115.64",
+          "BID_PRICE_text": "115.64",
           "ASK_PRICE_text": "119.12",
           "contract_delta_text": "0.99971516",
           "contract_gamma_text": "0.00004396"
@@ -31935,7 +31935,7 @@
           "oi_text": "1,335",
           "volume_text": "0",
           "iv_text": "88.55",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00048254",
           "contract_gamma_text": "0.00004405"
@@ -31973,7 +31973,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "92.38",
-          "bid_text": "120.64",
+          "BID_PRICE_text": "120.64",
           "ASK_PRICE_text": "124.27",
           "contract_delta_text": "0.99973405",
           "contract_gamma_text": "0.0000406"
@@ -31992,7 +31992,7 @@
           "oi_text": "2,833",
           "volume_text": "60",
           "iv_text": "92.38",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00046361",
           "contract_gamma_text": "0.00004069"
@@ -32030,7 +32030,7 @@
           "oi_text": "24",
           "volume_text": "18",
           "iv_text": "96.23",
-          "bid_text": "125.63",
+          "BID_PRICE_text": "125.63",
           "ASK_PRICE_text": "129.14",
           "contract_delta_text": "0.99975158",
           "contract_gamma_text": "0.00003761"
@@ -32049,7 +32049,7 @@
           "oi_text": "2,403",
           "volume_text": "0",
           "iv_text": "96.23",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00044603",
           "contract_gamma_text": "0.00003769"
@@ -32087,7 +32087,7 @@
           "oi_text": "25",
           "volume_text": "18",
           "iv_text": "100.10",
-          "bid_text": "130.63",
+          "BID_PRICE_text": "130.63",
           "ASK_PRICE_text": "134.20",
           "contract_delta_text": "0.9997679",
           "contract_gamma_text": "0.00003492"
@@ -32106,7 +32106,7 @@
           "oi_text": "3,118",
           "volume_text": "51",
           "iv_text": "100.12",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.0004296",
           "contract_gamma_text": "0.00003499"
@@ -32144,7 +32144,7 @@
           "oi_text": "5",
           "volume_text": "8",
           "iv_text": "103.99",
-          "bid_text": "136.10",
+          "BID_PRICE_text": "136.10",
           "ASK_PRICE_text": "139.15",
           "contract_delta_text": "0.99978314",
           "contract_gamma_text": "0.00003251"
@@ -32163,7 +32163,7 @@
           "oi_text": "1,170",
           "volume_text": "0",
           "iv_text": "104.01",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00041433",
           "contract_gamma_text": "0.00003257"
@@ -32201,7 +32201,7 @@
           "oi_text": "3",
           "volume_text": "22",
           "iv_text": "107.93",
-          "bid_text": "140.71",
+          "BID_PRICE_text": "140.71",
           "ASK_PRICE_text": "144.04",
           "contract_delta_text": "0.99979745",
           "contract_gamma_text": "0.00003031"
@@ -32220,7 +32220,7 @@
           "oi_text": "1,400",
           "volume_text": "0",
           "iv_text": "107.93",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00040005",
           "contract_gamma_text": "0.00003039"
@@ -32258,7 +32258,7 @@
           "oi_text": "9",
           "volume_text": "22",
           "iv_text": "111.87",
-          "bid_text": "146.41",
+          "BID_PRICE_text": "146.41",
           "ASK_PRICE_text": "149.08",
           "contract_delta_text": "0.99981096",
           "contract_gamma_text": "0.00002833"
@@ -32277,7 +32277,7 @@
           "oi_text": "1,256",
           "volume_text": "0",
           "iv_text": "111.87",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00038651",
           "contract_gamma_text": "0.0000284"
@@ -32315,7 +32315,7 @@
           "oi_text": "2",
           "volume_text": "20",
           "iv_text": "115.84",
-          "bid_text": "151.10",
+          "BID_PRICE_text": "151.10",
           "ASK_PRICE_text": "154.17",
           "contract_delta_text": "0.99982338",
           "contract_gamma_text": "0.00002654"
@@ -32334,7 +32334,7 @@
           "oi_text": "835",
           "volume_text": "0",
           "iv_text": "115.82",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00037412",
           "contract_gamma_text": "0.00002661"
@@ -32372,7 +32372,7 @@
           "oi_text": "23",
           "volume_text": "8",
           "iv_text": "119.83",
-          "bid_text": "155.62",
+          "BID_PRICE_text": "155.62",
           "ASK_PRICE_text": "159.24",
           "contract_delta_text": "0.99983521",
           "contract_gamma_text": "0.0000249"
@@ -32391,7 +32391,7 @@
           "oi_text": "3,887",
           "volume_text": "0",
           "iv_text": "119.82",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00036226",
           "contract_gamma_text": "0.00002497"
@@ -32429,7 +32429,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "123.85",
-          "bid_text": "160.62",
+          "BID_PRICE_text": "160.62",
           "ASK_PRICE_text": "163.93",
           "contract_delta_text": "0.99984638",
           "contract_gamma_text": "0.0000234"
@@ -32448,7 +32448,7 @@
           "oi_text": "1,152",
           "volume_text": "0",
           "iv_text": "123.85",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.000351",
           "contract_gamma_text": "0.00002346"
@@ -32486,7 +32486,7 @@
           "oi_text": "37",
           "volume_text": "14",
           "iv_text": "127.90",
-          "bid_text": "165.62",
+          "BID_PRICE_text": "165.62",
           "ASK_PRICE_text": "169.13",
           "contract_delta_text": "0.99985693",
           "contract_gamma_text": "0.00002202"
@@ -32505,7 +32505,7 @@
           "oi_text": "7,188",
           "volume_text": "0",
           "iv_text": "127.90",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00034043",
           "contract_gamma_text": "0.00002208"
@@ -32543,7 +32543,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "131.96",
-          "bid_text": "171.28",
+          "BID_PRICE_text": "171.28",
           "ASK_PRICE_text": "174.05",
           "contract_delta_text": "0.99986689",
           "contract_gamma_text": "0.00002076"
@@ -32562,7 +32562,7 @@
           "oi_text": "5,165",
           "volume_text": "0",
           "iv_text": "131.96",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00033043",
           "contract_gamma_text": "0.00002082"
@@ -32600,7 +32600,7 @@
           "oi_text": "2",
           "volume_text": "16",
           "iv_text": "136.06",
-          "bid_text": "176.83",
+          "BID_PRICE_text": "176.83",
           "ASK_PRICE_text": "178.42",
           "contract_delta_text": "0.99987636",
           "contract_gamma_text": "0.0000196"
@@ -32619,7 +32619,7 @@
           "oi_text": "51,782",
           "volume_text": "0",
           "iv_text": "136.06",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00032094",
           "contract_gamma_text": "0.00001966"
@@ -32657,7 +32657,7 @@
           "oi_text": "2",
           "volume_text": "17",
           "iv_text": "140.20",
-          "bid_text": "181.40",
+          "BID_PRICE_text": "181.40",
           "ASK_PRICE_text": "183.51",
           "contract_delta_text": "0.99988537",
           "contract_gamma_text": "0.00001852"
@@ -32676,7 +32676,7 @@
           "oi_text": "2,117",
           "volume_text": "0",
           "iv_text": "140.20",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.0003119",
           "contract_gamma_text": "0.00001857"
@@ -32714,7 +32714,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "144.36",
-          "bid_text": "185.61",
+          "BID_PRICE_text": "185.61",
           "ASK_PRICE_text": "189.20",
           "contract_delta_text": "0.99989396",
           "contract_gamma_text": "0.00001752"
@@ -32733,7 +32733,7 @@
           "oi_text": "5,920",
           "volume_text": "0",
           "iv_text": "144.36",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00030329",
           "contract_gamma_text": "0.00001757"
@@ -32771,7 +32771,7 @@
           "oi_text": "3",
           "volume_text": "10",
           "iv_text": "148.56",
-          "bid_text": "190.61",
+          "BID_PRICE_text": "190.61",
           "ASK_PRICE_text": "194.29",
           "contract_delta_text": "0.99990212",
           "contract_gamma_text": "0.0000166"
@@ -32790,7 +32790,7 @@
           "oi_text": "2,741",
           "volume_text": "0",
           "iv_text": "148.56",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00029511",
           "contract_gamma_text": "0.00001665"
@@ -32828,7 +32828,7 @@
           "oi_text": "3",
           "volume_text": "10",
           "iv_text": "152.79",
-          "bid_text": "196.00",
+          "BID_PRICE_text": "196.00",
           "ASK_PRICE_text": "199.11",
           "contract_delta_text": "0.99990991",
           "contract_gamma_text": "0.00001574"
@@ -32847,7 +32847,7 @@
           "oi_text": "2,067",
           "volume_text": "0",
           "iv_text": "152.79",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00028729",
           "contract_gamma_text": "0.00001579"
@@ -32885,7 +32885,7 @@
           "oi_text": "2",
           "volume_text": "10",
           "iv_text": "157.06",
-          "bid_text": "201.39",
+          "BID_PRICE_text": "201.39",
           "ASK_PRICE_text": "204.08",
           "contract_delta_text": "0.99991739",
           "contract_gamma_text": "0.00001494"
@@ -32904,7 +32904,7 @@
           "oi_text": "4,512",
           "volume_text": "50",
           "iv_text": "157.06",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.0002798",
           "contract_gamma_text": "0.00001499"
@@ -32942,7 +32942,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "161.36",
-          "bid_text": "206.07",
+          "BID_PRICE_text": "206.07",
           "ASK_PRICE_text": "209.06",
           "contract_delta_text": "0.9999245",
           "contract_gamma_text": "0.0000142"
@@ -32961,7 +32961,7 @@
           "oi_text": "5,555",
           "volume_text": "0",
           "iv_text": "161.36",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00027266",
           "contract_gamma_text": "0.00001424"
@@ -32999,7 +32999,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "165.69",
-          "bid_text": "210.68",
+          "BID_PRICE_text": "210.68",
           "ASK_PRICE_text": "213.79",
           "contract_delta_text": "0.99993131",
           "contract_gamma_text": "0.00001351"
@@ -33018,7 +33018,7 @@
           "oi_text": "4,315",
           "volume_text": "0",
           "iv_text": "165.69",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00026583",
           "contract_gamma_text": "0.00001355"
@@ -33056,7 +33056,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "170.05",
-          "bid_text": "216.26",
+          "BID_PRICE_text": "216.26",
           "ASK_PRICE_text": "219.08",
           "contract_delta_text": "0.99993796",
           "contract_gamma_text": "0.00001285"
@@ -33075,7 +33075,7 @@
           "oi_text": "2,388",
           "volume_text": "0",
           "iv_text": "170.03",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.0002592",
           "contract_gamma_text": "0.0000129"
@@ -33113,7 +33113,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "174.43",
-          "bid_text": "221.34",
+          "BID_PRICE_text": "221.34",
           "ASK_PRICE_text": "224.09",
           "contract_delta_text": "0.99994412",
           "contract_gamma_text": "0.00001225"
@@ -33132,7 +33132,7 @@
           "oi_text": "755",
           "volume_text": "0",
           "iv_text": "174.43",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00025299",
           "contract_gamma_text": "0.00001229"
@@ -33170,7 +33170,7 @@
           "oi_text": "3",
           "volume_text": "2",
           "iv_text": "178.87",
-          "bid_text": "225.59",
+          "BID_PRICE_text": "225.59",
           "ASK_PRICE_text": "229.16",
           "contract_delta_text": "0.99995007",
           "contract_gamma_text": "0.00001169"
@@ -33189,7 +33189,7 @@
           "oi_text": "703",
           "volume_text": "0",
           "iv_text": "178.87",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00024701",
           "contract_gamma_text": "0.00001172"
@@ -33227,7 +33227,7 @@
           "oi_text": "3",
           "volume_text": "2",
           "iv_text": "183.35",
-          "bid_text": "230.62",
+          "BID_PRICE_text": "230.62",
           "ASK_PRICE_text": "234.50",
           "contract_delta_text": "0.99995585",
           "contract_gamma_text": "0.00001115"
@@ -33246,7 +33246,7 @@
           "oi_text": "736",
           "volume_text": "0",
           "iv_text": "183.35",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00024122",
           "contract_gamma_text": "0.00001119"
@@ -33284,7 +33284,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "187.86",
-          "bid_text": "236.38",
+          "BID_PRICE_text": "236.38",
           "ASK_PRICE_text": "239.06",
           "contract_delta_text": "0.99996149",
           "contract_gamma_text": "0.00001065"
@@ -33303,7 +33303,7 @@
           "oi_text": "775",
           "volume_text": "0",
           "iv_text": "187.86",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00023556",
           "contract_gamma_text": "0.00001068"
@@ -33341,7 +33341,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "192.41",
-          "bid_text": "241.28",
+          "BID_PRICE_text": "241.28",
           "ASK_PRICE_text": "244.11",
           "contract_delta_text": "0.99996676",
           "contract_gamma_text": "0.00001018"
@@ -33360,7 +33360,7 @@
           "oi_text": "882",
           "volume_text": "0",
           "iv_text": "192.43",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00023025",
           "contract_gamma_text": "0.00001021"
@@ -33398,7 +33398,7 @@
           "oi_text": "5",
           "volume_text": "4",
           "iv_text": "197.00",
-          "bid_text": "245.59",
+          "BID_PRICE_text": "245.59",
           "ASK_PRICE_text": "249.15",
           "contract_delta_text": "0.99997192",
           "contract_gamma_text": "0.00000973"
@@ -33417,7 +33417,7 @@
           "oi_text": "860",
           "volume_text": "0",
           "iv_text": "197.02",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00022508",
           "contract_gamma_text": "0.00000976"
@@ -33455,7 +33455,7 @@
           "oi_text": "0",
           "volume_text": "0",
           "iv_text": "201.65",
-          "bid_text": "251.06",
+          "BID_PRICE_text": "251.06",
           "ASK_PRICE_text": "254.27",
           "contract_delta_text": "0.99997691",
           "contract_gamma_text": "0.00000931"
@@ -33474,7 +33474,7 @@
           "oi_text": "922",
           "volume_text": "0",
           "iv_text": "201.65",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00022009",
           "contract_gamma_text": "0.00000934"
@@ -33512,7 +33512,7 @@
           "oi_text": "937",
           "volume_text": "7",
           "iv_text": "206.33",
-          "bid_text": "256.27",
+          "BID_PRICE_text": "256.27",
           "ASK_PRICE_text": "257.83",
           "contract_delta_text": "0.99998171",
           "contract_gamma_text": "0.00000891"
@@ -33531,7 +33531,7 @@
           "oi_text": "3,379",
           "volume_text": "0",
           "iv_text": "206.33",
-          "bid_text": "0.00",
+          "BID_PRICE_text": "0.00",
           "ASK_PRICE_text": "0.01",
           "contract_delta_text": "-0.00021528",
           "contract_gamma_text": "0.00000894"
