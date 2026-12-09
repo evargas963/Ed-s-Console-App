@@ -37,6 +37,7 @@ from push import strike_bars as push_strike_bars
 from push import strikes as push_strikes
 from push import surface as push_surface
 from push import verdict as push_verdict
+from push.asked import PanelAsk
 from state import level_store
 from stream_spine import verbatim_msg
 from tests.feed_live_helper import (
@@ -70,7 +71,7 @@ _NOW = _AT.timestamp()
 #: the instant SPY's panels are read: when the daemon received its print a strike away
 _SPY_NOW = SPY_PRINT_A_STRIKE_AWAY["ts_recv"]
 #: a per-strike panel's window as the page asks it: Auto, following the price
-AUTO = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
+AUTO: PanelAsk = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
 
 
 def _methods(route: APIRoute) -> set[str]:
@@ -129,7 +130,14 @@ def held():
 
 
 #: a reader's parameters for every page panel (server.PAGE_PANELS)
-ASKED = {**AUTO, "cols": None, "expirationDate": EXPIRY, "tf": "1", "limit": 1500, "minutes": 60}
+ASKED: PanelAsk = {
+    **AUTO,
+    "cols": None,
+    "expirationDate": EXPIRY,
+    "tf": "1",
+    "limit": 1500,
+    "minutes": 60,
+}
 ASKED["venue"] = "NYSE_BOOK"
 
 
@@ -466,7 +474,7 @@ def _spx_chain(contracts):
     )
     try:
         server._publish_levels("$SPX", read_chain(contracts), _SPX["ts_utc"], now=at)
-        asked = {"expirationDate": expiration_of(contracts, "2026-10-16")}
+        asked: PanelAsk = {"expirationDate": expiration_of(contracts, "2026-10-16")}
         return push_chain.chain("$SPX", _SPX["ts_utc"], asked)
     finally:
         with level_store._lock:

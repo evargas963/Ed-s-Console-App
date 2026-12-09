@@ -25,6 +25,7 @@ from calc.math_exposure_core import (
 from option_contract import OptionContract, read_chain
 from push import strikes as push_strikes
 from push import surface as push_surface
+from push.asked import PanelAsk
 from server import project_gamma_surface, ticker_storage_key
 from state import level_store
 from state.level_store import ProjectedSurface
@@ -441,7 +442,7 @@ def test_the_chart_draws_the_heatmaps_own_dex_and_oi_per_strike():
     assert snap is not None, "the levels priced"
     surface = project_gamma_surface(chain, snap.exposure_books)
     try:
-        window = {"scope": "all", "centre": None, "shift": 0, "expirationDate": None}
+        window: PanelAsk = {"scope": "all", "centre": None, "shift": 0, "expirationDate": None}
         answer = push_strikes.strikes("MRVL", NOW.timestamp(), window)
         assert "measures" in answer, answer
         measures = answer["measures"]

@@ -47,6 +47,7 @@ from push import strikes as push_strikes
 from push import surface as push_surface
 from push import tape as push_tape
 from push import terrain as push_terrain
+from push.asked import PanelAsk
 from push.verdict import LevelsVerdict
 from state import bar_store, cross_store, level_store, price_level_store
 from stream_spine import book_msg
@@ -69,7 +70,7 @@ _MARKETS = [
     for day in ("2026_11_11", "2026_11_12")
 ]
 #: the window a page asks: Auto, following the price, at All Expirations
-AUTO = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
+AUTO: PanelAsk = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
 #: INDUCED: an expirationDate Schwab lists in no chain of those days (a Saturday), in its form
 MISSING_EXPIRY = "2026-11-14T21:00:00.000+00:00"
 #: its day as the program writes it (time_et.expiration_text)
@@ -89,7 +90,7 @@ HELD_NONE = "ZZNONE"
 CHART_TFS = {"1": 1200, "5": 3000, "15": 6000}
 #: the desk's own two: its queue is asked at the chart's timeframe
 DESK_TFS = ("5", "15")
-FLOW_BARS = {"tf": "1", "limit": 60}
+FLOW_BARS: PanelAsk = {"tf": "1", "limit": 60}
 #: a chart span shorter than the desk's 15-minute window: the newest hour of 1-minute bars
 NEWEST_HOUR = 60
 #: how long after the capture the levels' panels are read again with nothing renewed (INDUCED):

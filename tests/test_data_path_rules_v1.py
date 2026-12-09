@@ -48,6 +48,7 @@ from push import bars as push_bars
 from push import book as push_book
 from push import levels as push_levels
 from push import verdict as push_verdict
+from push.asked import PanelAsk
 from state import bar_store, price_level_store
 from stream_spine import (
     LATEST,
@@ -1453,8 +1454,18 @@ def test_d6_no_live_route_opens_a_database():
             refused.append(path)
         if opened:
             readers.append(path)
-    asked = {**params, "minutes": 60, "limit": 1500, "scope": "auto", "shift": 0}
-    asked.update(centre=None, cols=None, expiry=None)
+    asked: PanelAsk = {
+        "contract": params["contract"],
+        "venue": params["venue"],
+        "tf": params["tf"],
+        "minutes": 60,
+        "limit": 1500,
+        "scope": "auto",
+        "shift": 0,
+        "centre": None,
+        "cols": None,
+        "expirationDate": None,
+    }
     for kind, panel in server.PAGE_PANELS.items():
         opened = []
         _watching.append(opened)

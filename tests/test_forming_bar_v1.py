@@ -23,6 +23,7 @@ import live_market_plane as lmp
 import server
 from app.market_data.schwab.streaming.live_ui import Asked
 from push import bars as push_bars
+from push.asked import PanelAsk
 from state import bar_store
 from tests.feed_live_helper import quote_on_the_bus
 from time_et import ET, ct_label
@@ -300,7 +301,7 @@ def test_the_page_s_socket_sends_the_forming_bars_with_each_price_row_and_each_n
     asked = Asked(TK, now, {"tf": "5"})
     assert server.PAGE_PANELS["forming"](asked) == push_bars.forming(TK, now, {"tf": "5"})
     assert "forming" in server.PRICED_PANELS and "forming" not in server.BARS_PANELS
-    params = {"tf": "5", "limit": 390}
+    params: PanelAsk = {"tf": "5", "limit": 390}
     assert push_bars.bars(TK, now, params)["forming"] == push_bars.forming(TK, now, params)
 
 
@@ -311,7 +312,7 @@ def build_e2e_frames() -> dict[str, Any]:
     10:05:10 (Schwab's 10:04 bar arrived; 10:05 built, a new 5-minute bar).
     """
     early, late, after = _at(10, 4, 30), _at(10, 4, 59), _MSGS[-1]["ts_recv"]
-    params = {"tf": "5", "limit": 390}
+    params: PanelAsk = {"tf": "5", "limit": 390}
     _replay(early)
     frames = {"bars": push_bars.bars(TK, early, params), "forming_early": _forming(early, "5")}
     _replay(late, early)
