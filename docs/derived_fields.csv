@@ -176,10 +176,19 @@ column_name,"A database column's name, as SQLite's table_info reports it",ours:d
 column_names,The column names of an archive block's rows; a JSON list,ours:stream_spine.CaptureWriter._archive_part
 columns,"A database table's columns, as SQLite's table_info reports them",ours:db.inventory
 compared,Whether any strike has a net GEX on both days,derived:calc.terrain_engine.positioning_migration
-composite,The Composite's shading number: its strength of 100 as a share; negative where the gamma here is negative; None when not known,derived:calc.confluence_composite.composite
-composite_hover,What the Composite says in words: the gamma here and its effect; the strength and the families measured; shown on hover,derived:calc.confluence_composite.composite
-composite_reason,Why the Composite is a dash; None when known,ours:calc.confluence_composite._composite_cells
-composite_text,The Composite as the cell shows it: the gamma's sign in a word and the strength,text:composite
+active_inputs,The names of the inputs a strike's active pressure is the mean rank of; empty when none is known,derived:calc.confluence_composite.pressure
+active_pressure,A strike's active pressure: its look-back volume ranked among the strikes near the price; 0 to 100; None when not known,derived:calc.confluence_composite.pressure
+active_pressure_hover,What the active pressure says in words: the score; how many strikes it is ranked among and its inputs; shown on hover,ours:calc.confluence_composite._pressure_cells
+active_pressure_reason,Why the active pressure is a dash; None when known,ours:calc.confluence_composite._pressure_cells
+order_imbalance,A strike's contracts bought less sold in the look-back over their sum; -1 to 1; an estimate; None when no trade with a known side is held,derived:calc.confluence_composite.order_imbalance
+order_imbalance_hover,How the order imbalance is read in words; shown on hover,ours:calc.confluence_composite._pressure_cells
+order_imbalance_reason,Why the order imbalance is a dash; None when known,ours:calc.confluence_composite._pressure_cells
+pressure_summary,The matrix's one line: the highest-pressure strike above the price and at or below it with its scores; None when none is scored,derived:calc.confluence_composite.pressure_summary
+ranked_among,How many strikes near the price a strike's pressure is ranked among,derived:calc.confluence_composite.pressure
+standing_inputs,The names of the inputs a strike's standing pressure is the mean rank of; empty when none is known,derived:calc.confluence_composite.pressure
+standing_pressure,A strike's standing pressure: the mean of its open interest's and its net GEX's size each ranked among the strikes near the price; 0 to 100; None when not known,derived:calc.confluence_composite.pressure
+standing_pressure_hover,What the standing pressure says in words: the score; how many strikes it is ranked among and its inputs; shown on hover,ours:calc.confluence_composite._pressure_cells
+standing_pressure_reason,Why the standing pressure is a dash; None when known,ours:calc.confluence_composite._pressure_cells
 computed_ts_utc,Our clock when the chain the levels were computed from was received; in seconds since the epoch; a reprice on a kept chain does not move it; None before any levels,clock:chain-received
 confluence_score,How many levels the zone holds,derived:calc.liquidity_value_engine.cluster_price_levels_into_zones
 console,The port the program's socket holds for the console's pages and price socket,ours:app.market_data.schwab.streaming.capture.run
@@ -953,12 +962,9 @@ venues_disagree,"Whether the two books' tilts are opposite at each depth the car
 charm_left_out,"The contracts a book's charm sums leave out, counted",derived:calc.terrain_engine.charm_left_out
 strike_rows_by_expiry,"Each listed expiry's own per-strike rows, from its own book and charm map; by expiry",derived:calc.terrain_engine.per_strike_view
 brought_trade,Whether the LEVELONE message that made a record's version took a field of the last trade,ours:stream_spine.MessageBus._merge
-measured,"The families measured at a strike, whose strengths its Composite's is the mean of",derived:calc.confluence_composite.composite
-strength,"A strike's Composite strength: 100 times the mean of its measured families' strengths, 0 to 100",derived:calc.confluence_composite.composite
 vote,"A family's vote on the kind of move: +1 wider and continuing, -1 calmer and reverting; None when it cast none",derived:calc.confluence_composite.family_votes
 reading,"The number a family votes on, by its sign; None when not known",derived:calc.confluence_composite.family_votes
 readings,"Every strike's readings of the expiry, by strike",derived:calc.confluence_composite.build_matrix
-composites,"Every strike's Composite of the expiry, by strike; None where it is not known",derived:calc.confluence_composite.build_matrix
 bought,"Contracts bought at the strike in the look-back, calls and puts; an estimate; None when not known",derived:calc.option_window.strike_look_back
 sold,"Contracts sold at the strike in the look-back, calls and puts; an estimate; None when not known",derived:calc.option_window.strike_look_back
 unknown,Contracts traded at the strike in the look-back whose side is not known; None when not known,derived:calc.option_window.strike_look_back

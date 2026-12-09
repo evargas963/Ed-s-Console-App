@@ -1900,6 +1900,7 @@
       pos: _hex(cs.getPropertyValue("--ed-heat-pos")),
       neg: _hex(cs.getPropertyValue("--ed-heat-neg")),
       zero: _hex(cs.getPropertyValue("--ed-heat-zero")),
+      size: _hex(cs.getPropertyValue("--ed-heat-size")),
     };
   }
   // the one HTML escape of every view module

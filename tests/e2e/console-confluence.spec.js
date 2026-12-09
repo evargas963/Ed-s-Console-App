@@ -15,9 +15,11 @@ const FX = require("../fixtures/real_mrvl_confluence_payloads_2026_10_07.json");
 // MRVL's first two expiries, Schwab's expirationDate as sent (the fixture's by_expiry keys)
 const FRONT = "2026-10-09T20:00:00.000+00:00";
 const NEXT = "2026-10-16T20:00:00.000+00:00";
-// the columns in the order decision 62 reads them, Composite first
+// the columns in the order decision 62 reads them, the pressure near the price first (decision 66)
 const HEADS = [
-  "Read · strength",
+  "Standing",
+  "Active",
+  "Buying / selling",
   "Strike",
   "Δ pts",
   "σ",
@@ -40,7 +42,7 @@ const HEADS = [
   "Flow",
 ];
 const GROUPS = [
-  "Composite",
+  "Pressure near the price",
   "Price and levels",
   "Gamma profile and levels",
   "Positioning (open interest)",
@@ -66,7 +68,7 @@ async function openMatrix(page) {
 const cellOf = (page, i, head) =>
   page.locator('#cmRows tr[data-i="' + i + '"] td').nth(HEADS.indexOf(head));
 
-test("the groups and columns read left to right by importance, the Composite first", async ({
+test("the groups and columns read left to right by importance, the pressure first", async ({
   page,
 }) => {
   await mockPriceSocket(page, [], undefined, { confluence: served(FRONT) });
@@ -113,26 +115,54 @@ test("a cell shades by its value against its column peak, in the theme heat colo
   expect(bg).toBe("rgb(" + a.map((x, k) => Math.round(x + (b[k] - x) * t)).join(", ") + ")");
 });
 
-test("the Composite cell says the served words and shades by its served strength", async ({
+test("a pressure cell says the served score and shades in the size colour against 100", async ({
   page,
 }) => {
   const body = served(FRONT);
-  const i = body.rows.findIndex((r) => r.composite_text != null);
+  const i = body.rows.findIndex((r) => r.standing_pressure > 0 && r.standing_pressure < 100);
   expect(i).toBeGreaterThanOrEqual(0);
   await mockPriceSocket(page, [], undefined, { confluence: body });
   await openMatrix(page);
-  const cell = cellOf(page, i, "Read · strength");
-  await expect(cell).toHaveText(body.rows[i].composite_text);
-  await expect(cell).toHaveAttribute("title", body.rows[i].composite_hover);
-  // a strike with no Composite says why on hover, never a number
-  const blank = body.rows.findIndex((r) => r.composite_text == null);
-  if (blank >= 0) {
-    await expect(cellOf(page, blank, "Read · strength")).toHaveText("-");
-    await expect(cellOf(page, blank, "Read · strength")).toHaveAttribute(
-      "title",
-      body.rows[blank].composite_reason,
-    );
+  const cell = cellOf(page, i, "Standing");
+  await expect(cell).toHaveText(body.rows[i].standing_pressure_text);
+  await expect(cell).toHaveAttribute("title", body.rows[i].standing_pressure_hover);
+  // a size has one colour: the theme's zero toward its size hue by the score over 100, worked
+  // out here from the served number and the page's own colour tokens; never green or red
+  expect(body.peaks.standing_pressure).toBe(100);
+  const [zero, size, bg] = await cell.evaluate((el) => {
+    const cs = getComputedStyle(document.documentElement);
+    return [
+      cs.getPropertyValue("--ed-heat-zero"),
+      cs.getPropertyValue("--ed-heat-size"),
+      getComputedStyle(el).backgroundColor,
+    ];
+  });
+  const rgb = (h) => {
+    const n = parseInt(h.trim().slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const t = body.rows[i].standing_pressure / 100,
+    a = rgb(zero),
+    b = rgb(size);
+  expect(bg).toBe("rgb(" + a.map((x, k) => Math.round(x + (b[k] - x) * t)).join(", ") + ")");
+  // a score not known says why on hover, never a number: this capture holds no look-back
+  const blank = body.rows.findIndex((r) => r.active_pressure_text == null);
+  expect(blank).toBeGreaterThanOrEqual(0);
+  for (const [head, reason] of [
+    ["Active", "active_pressure_reason"],
+    ["Buying / selling", "order_imbalance_reason"],
+  ]) {
+    await expect(cellOf(page, blank, head)).toHaveText("-");
+    await expect(cellOf(page, blank, head)).toHaveAttribute("title", body.rows[blank][reason]);
   }
+  // the one line above the rows is drawn only when the program serves one
+  expect(body.pressure_summary).toBeNull();
+  await expect(page.locator("#cmPressure")).toHaveCount(0);
+  await mockPriceSocket(page, [], undefined, {
+    confluence: { ...body, pressure_summary: "Highest pressure above the price 80.00." },
+  });
+  await openMatrix(page);
+  await expect(page.locator("#cmPressure")).toHaveText("Highest pressure above the price 80.00.");
 });
 
 // AGENTS rule 5: the confluence panel as the real code serves it on SPY's 2026-10-22 close
@@ -354,9 +384,9 @@ test("the matrix redraws its served tags and readings as the chain updates, keep
   expect(opened).toBeGreaterThan(0);
 
   // a strike clicked: its served readings and their words
-  const row = rows.find((r) => r.oi_hover && r.composite_hover);
+  const row = rows.find((r) => r.oi_hover && r.standing_pressure_hover);
   await page.locator('#cmBody tbody tr[data-i="' + rows.indexOf(row) + '"]').click();
-  await expect(page.locator("#cmDetail")).toContainText(row.composite_hover);
+  await expect(page.locator("#cmDetail")).toContainText(row.standing_pressure_hover);
   await expect(page.locator("#cmDetail")).toContainText(row.oi_hover);
 
   // the panel sent again: the front expiry stays (the page asked All Expirations, null: the

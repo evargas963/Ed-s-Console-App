@@ -9,7 +9,7 @@ restores its records from the newest checkpoint and the messages recorded since
 (capture.restore_look_back), and takes the rest. INDUCED: the stop, and at the new connection
 Schwab's whole record of each contract (a subscription's first message), which both take there.
 Each contract's look-back over every window, and each strike's volume, volatility and flow (the
-matrix's Volume, IV chg, Bought/Sold and Flow) and its Composite, are the never-restarted
+matrix's Volume, IV chg, Bought/Sold and Flow) and its pressure, are the never-restarted
 program's to every digit.
 """
 
@@ -26,7 +26,7 @@ from app.market_data.schwab.streaming import capture
 from app.options.order_flow import state as live
 from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import OrderFlowState
-from calc.confluence_composite import build_matrix, side_volatility
+from calc.confluence_composite import build_matrix, pressure, side_volatility
 from calc.math_exposure_core import compute_exposures_by_strike
 from calc.option_window import LookBack, strike_look_back
 from db import stored_rows
@@ -59,7 +59,7 @@ WINDOWS = range(
 )
 CHAIN = read_chain(FX["chain_rows"])
 STRIKES = (721.0, 722.0)
-GAMMA = {721.0: -1.0, 722.0: -1.0}  # INDUCED as in test_matrix_look_back_v1: each has a Composite
+GAMMA = {721.0: -1.0, 722.0: -1.0}  # INDUCED as in test_matrix_look_back_v1: a gamma there
 Looks = dict[int, dict[str, LookBack]]
 
 
@@ -197,7 +197,7 @@ def _the_program(
 
 
 def _matrix(looks: dict[str, LookBack]) -> tuple:
-    """Each strike's look-back (StrikeLookBack) and Composite, as the matrix builds them."""
+    """Each strike's look-back (StrikeLookBack) and pressure, as the matrix builds them."""
     by_strike = {
         k: strike_look_back([c for c in CHAIN if c.strikePrice == k], looks) for k in STRIKES
     }
@@ -210,7 +210,7 @@ def _matrix(looks: dict[str, LookBack]) -> tuple:
         if "UNDERLYING_PRICE" in m["content"]
     )
     matrix = build_matrix(book, {}, side_volatility(CHAIN), underlying, GAMMA, None, {}, by_strike)
-    return by_strike, {k: matrix.composites[k] for k in STRIKES}
+    return by_strike, pressure(matrix, list(STRIKES))
 
 
 def _same_as_never_stopped(restarted: Looks, *parts: list[dict]) -> None:

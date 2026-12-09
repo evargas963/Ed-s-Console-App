@@ -400,6 +400,7 @@ push.confluence.MatrixAnswer,levels_below,derived:push.confluence._tags,The key 
 push.confluence.MatrixAnswer,lookback,ours:push.confluence._lookback,The look-back as served; its Lookback
 push.confluence.MatrixAnswer,notes,ours:push.confluence._matrix,What the rows leave out in words: the window's note and the contracts the gamma could not price and those each exposure sum leaves out; none when nothing is
 push.confluence.MatrixAnswer,peaks,derived:calc.confluence_composite.build_matrix,Each shaded column's largest size over the expiry: what a cell is shaded against
+push.confluence.MatrixAnswer,pressure_summary,derived:calc.confluence_composite.pressure_summary,The matrix's one line: the highest-pressure strike above the price and at or below it with its scores; None when none is scored
 push.confluence.MatrixAnswer,reason,ours:push.confluence.confluence_payload,Always None: a matrix is held
 push.confluence.MatrixAnswer,rows,derived:calc.confluence_composite.build_matrix,The shown strikes' rows highest first; each its TaggedRow
 push.confluence.MatrixAnswer,status_text,derived:push.verdict.terrain_staleness,The levels' verdict with the newest of Schwab's times on the values priced and its age; and why when not LIVE or CLOSE
@@ -411,6 +412,10 @@ push.confluence.MatrixUnavailable,levels_above,ours:push.confluence._unavailable
 push.confluence.MatrixUnavailable,levels_below,ours:push.confluence._unavailable,Always empty: no matrix places no level
 push.confluence.MatrixUnavailable,reason,ours:push.confluence.confluence_payload,Why no matrix is held in words
 push.confluence.MatrixUnavailable,ticker,asked:ticker,The ticker the page selected
+push.confluence.TaggedRow,active_pressure,derived:calc.confluence_composite.pressure,A strike's active pressure: its look-back volume ranked among the strikes near the price; 0 to 100; None when not known
+push.confluence.TaggedRow,active_pressure_hover,ours:calc.confluence_composite._pressure_cells,What the active pressure says in words: the score; how many strikes it is ranked among and its inputs; shown on hover
+push.confluence.TaggedRow,active_pressure_reason,ours:calc.confluence_composite._pressure_cells,Why the active pressure is a dash; None when known
+push.confluence.TaggedRow,active_pressure_text,text:active_pressure,The active pressure as the cell shows it: whole
 push.confluence.TaggedRow,bought_sold,derived:calc.option_window.strike_look_back,Contracts bought less sold at the strike in the look-back; an estimate; None when not known
 push.confluence.TaggedRow,bought_sold_hover,derived:calc.option_window.strike_look_back,The contracts bought and sold and of unknown side with the unknown's share and how each is read; shown on hover; None when not known
 push.confluence.TaggedRow,bought_sold_reason,ours:calc.confluence_composite._look_cells,Why bought less sold is a dash; None when known
@@ -418,10 +423,6 @@ push.confluence.TaggedRow,bought_sold_text,text:bought_sold,Bought less sold as 
 push.confluence.TaggedRow,charm,derived:calc.math_levels.compute_charm_by_strike,The strike's net charm of the expiry as its producer computed it; None when not known
 push.confluence.TaggedRow,charm_reason,ours:calc.confluence_composite._row,Why the charm is a dash; None when known
 push.confluence.TaggedRow,charm_text,text:charm,The charm as the screen shows it
-push.confluence.TaggedRow,composite,derived:calc.confluence_composite.composite,The Composite's shading number: its strength of 100 as a share; negative where the gamma here is negative; None when not known
-push.confluence.TaggedRow,composite_hover,derived:calc.confluence_composite.composite,What the Composite says in words: the gamma here and its effect; the strength and the families measured; shown on hover
-push.confluence.TaggedRow,composite_reason,ours:calc.confluence_composite._composite_cells,Why the Composite is a dash; None when known
-push.confluence.TaggedRow,composite_text,text:composite,The Composite as the cell shows it: the gamma's sign in a word and the strength
 push.confluence.TaggedRow,dex,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net delta exposure of the expiry; in dollars; None when not known
 push.confluence.TaggedRow,dex_reason,ours:calc.confluence_composite._row,Why the delta exposure is a dash; None when known
 push.confluence.TaggedRow,dex_text,text:dex,The delta exposure as the screen shows it
@@ -457,6 +458,10 @@ push.confluence.TaggedRow,oi_change_text,text:oi_change,The change as the screen
 push.confluence.TaggedRow,oi_hover,derived:calc.math_exposure_core.strike_oi_legs,The open interest by leg: calls and puts; shown on hover
 push.confluence.TaggedRow,oi_reason,ours:calc.confluence_composite._row,Why the open interest is a dash; None when known
 push.confluence.TaggedRow,oi_text,text:oi,The open interest as the screen shows it
+push.confluence.TaggedRow,order_imbalance,derived:calc.confluence_composite.order_imbalance,A strike's contracts bought less sold in the look-back over their sum; -1 to 1; an estimate; None when no trade with a known side is held
+push.confluence.TaggedRow,order_imbalance_hover,ours:calc.confluence_composite._pressure_cells,How the order imbalance is read in words; shown on hover
+push.confluence.TaggedRow,order_imbalance_reason,ours:calc.confluence_composite._pressure_cells,Why the order imbalance is a dash; None when known
+push.confluence.TaggedRow,order_imbalance_text,text:order_imbalance,The order imbalance as the cell shows it: Buying; Selling or Balanced and its signed percent
 push.confluence.TaggedRow,pace_hover,ours:calc.confluence_composite._look_cells,Always None: pace is not held yet
 push.confluence.TaggedRow,pace_reason,ours:calc.confluence_composite._look_cells,Why pace is a dash: its baseline of 20 sessions is not held yet
 push.confluence.TaggedRow,pace_text,ours:calc.confluence_composite._look_cells,Always None: pace is not held yet
@@ -466,6 +471,10 @@ push.confluence.TaggedRow,pc_vol_text,derived:calc.math_exposure_core.put_call_v
 push.confluence.TaggedRow,sigma,derived:calc.confluence_composite.distance,The strike's distance from the live price in the expiry's implied moves; None when not known
 push.confluence.TaggedRow,sigma_text,text:sigma,That distance as the screen shows it
 push.confluence.TaggedRow,spot_line,ours:calc.confluence_composite.at_price,Whether the live price sits under this strike: where the spot line is drawn
+push.confluence.TaggedRow,standing_pressure,derived:calc.confluence_composite.pressure,A strike's standing pressure: the mean of its open interest's and its net GEX's size each ranked among the strikes near the price; 0 to 100; None when not known
+push.confluence.TaggedRow,standing_pressure_hover,ours:calc.confluence_composite._pressure_cells,What the standing pressure says in words: the score; how many strikes it is ranked among and its inputs; shown on hover
+push.confluence.TaggedRow,standing_pressure_reason,ours:calc.confluence_composite._pressure_cells,Why the standing pressure is a dash; None when known
+push.confluence.TaggedRow,standing_pressure_text,text:standing_pressure,The standing pressure as the cell shows it: whole
 push.confluence.TaggedRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike: Schwab's strike price of its contracts
 push.confluence.TaggedRow,strikePrice_text,text:strikePrice,The strike as the screen shows it
 push.confluence.TaggedRow,tags,derived:push.confluence._tags,The key levels whose price is nearest this strike; each its Level with its own price

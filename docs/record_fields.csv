@@ -26,17 +26,19 @@ app.options.order_flow.streaming.WatchlistAnswer,request_id,asked:request_id,The
 app.options.order_flow.streaming.WatchlistAnswer,status_code,http:status,The HTTP status of Schwab's /quotes answer to an add's check
 app.options.order_flow.streaming.WatchlistAnswer,text,ours:app.market_data.schwab.streaming.capture.watchlist_message,The sentence the screen shows for it
 app.options.order_flow.streaming.WatchlistAnswer,ticker,asked:ticker,The ticker the request named
-calc.confluence_composite.Composite,gamma_here,derived:calc.math_levels.expiry_gamma,The expiry's net gamma were the price at the strike: its sign is the condition
-calc.confluence_composite.Composite,measured,derived:calc.confluence_composite.composite,"The families measured at a strike, whose strengths its Composite's is the mean of"
-calc.confluence_composite.Composite,strength,derived:calc.confluence_composite.composite,"A strike's Composite strength: 100 times the mean of its measured families' strengths, 0 to 100"
 calc.confluence_composite.FamilyVote,family,derived:calc.confluence_composite.family_votes,"The family voting: positioning, option trades, volatility or stock book"
 calc.confluence_composite.FamilyVote,reading,derived:calc.confluence_composite.family_votes,"The number a family votes on, by its sign; None when not known"
 calc.confluence_composite.FamilyVote,text,derived:calc.confluence_composite.family_votes,"What the family read, as its card says it: its reading and its vote, or why it cast none"
 calc.confluence_composite.FamilyVote,vote,derived:calc.confluence_composite.family_votes,"A family's vote on the kind of move: +1 wider and continuing, -1 calmer and reverting; None when it cast none"
-calc.confluence_composite.Matrix,composites,derived:calc.confluence_composite.build_matrix,"Every strike's Composite of the expiry, by strike; None where it is not known"
 calc.confluence_composite.Matrix,peaks,derived:calc.confluence_composite.build_matrix,Each shaded column's largest size over the expiry
 calc.confluence_composite.Matrix,readings,derived:calc.confluence_composite.build_matrix,"Every strike's readings of the expiry, by strike"
 calc.confluence_composite.Matrix,strikes,derived:calc.confluence_composite.build_matrix,"The expiry's listed strikes, ascending"
+calc.confluence_composite.Pressure,active_inputs,derived:calc.confluence_composite.pressure,The names of the inputs a strike's active pressure is the mean rank of; empty when none is known
+calc.confluence_composite.Pressure,active_pressure,derived:calc.confluence_composite.pressure,A strike's active pressure: its look-back volume ranked among the strikes near the price; 0 to 100; None when not known
+calc.confluence_composite.Pressure,order_imbalance,derived:calc.confluence_composite.order_imbalance,A strike's contracts bought less sold in the look-back over their sum; -1 to 1; an estimate; None when no trade with a known side is held
+calc.confluence_composite.Pressure,ranked_among,derived:calc.confluence_composite.pressure,How many strikes near the price a strike's pressure is ranked among
+calc.confluence_composite.Pressure,standing_inputs,derived:calc.confluence_composite.pressure,The names of the inputs a strike's standing pressure is the mean rank of; empty when none is known
+calc.confluence_composite.Pressure,standing_pressure,derived:calc.confluence_composite.pressure,A strike's standing pressure: the mean of its open interest's and its net GEX's size each ranked among the strikes near the price; 0 to 100; None when not known
 calc.confluence_composite.StrikeLookBack,bought,derived:calc.option_window.strike_look_back,"Contracts bought at the strike in the look-back, calls and puts; an estimate; None when not known"
 calc.confluence_composite.StrikeLookBack,flow,derived:calc.option_window.strike_look_back,The hedging flow in the window; in dollars; an estimate; None when not known
 calc.confluence_composite.StrikeLookBack,iv_change_legs,derived:calc.option_window.strike_look_back,"A strike's call's and put's volatility, each Schwab's, now less at the window's start, (call, put); in vol points; each None when not known"
