@@ -50,11 +50,11 @@ class Cell(TypedDict):
     #: the book level's price as the screen shows it (numeric_contract.price_text): the price the
     #: cell's sizes rest at, which a readout of the cell names
     level_price_text: str
-    bid_size: float | None
-    ask_size: float | None
+    BIDS_TOTAL_VOLUME: float | None
+    ASKS_TOTAL_VOLUME: float | None
     #: each side's size as the screen shows it (numeric_contract.count_text)
-    bid_size_text: str | None
-    ask_size_text: str | None
+    BIDS_TOTAL_VOLUME_text: str | None
+    ASKS_TOTAL_VOLUME_text: str | None
     dominant_side: str
 
 
@@ -249,7 +249,7 @@ def _display_window(cells: list[Cell]) -> tuple[float, float]:
     totals: dict[float, float] = {}
     for c in cells:
         totals[c["level_price"]] = totals.get(c["level_price"], 0.0) + sum(
-            v for v in (c["bid_size"], c["ask_size"]) if v is not None
+            v for v in (c["BIDS_TOTAL_VOLUME"], c["ASKS_TOTAL_VOLUME"]) if v is not None
         )
     prices = sorted(totals)
     whole = sum(totals.values())
@@ -409,10 +409,10 @@ def _heatmap_cells(
                 "bucket": k[0],
                 "level_price": k[1],
                 "level_price_text": price_text(k[1]),
-                "bid_size": v["bid"],
-                "ask_size": v["ask"],
-                "bid_size_text": count_text(v["bid"]),
-                "ask_size_text": count_text(v["ask"]),
+                "BIDS_TOTAL_VOLUME": v["bid"],
+                "ASKS_TOTAL_VOLUME": v["ask"],
+                "BIDS_TOTAL_VOLUME_text": count_text(v["bid"]),
+                "ASKS_TOTAL_VOLUME_text": count_text(v["ask"]),
                 "dominant_side": _dominant(v["bid"], v["ask"]),
             }
             for k, v in cells.items()
@@ -466,7 +466,10 @@ def book_heatmap_for_ticker(
         "display_lo": display_lo,
         "display_hi": display_hi,
         "max_size": max(
-            v for c in cell_list for v in (c["bid_size"], c["ask_size"]) if v is not None
+            v
+            for c in cell_list
+            for v in (c["BIDS_TOTAL_VOLUME"], c["ASKS_TOTAL_VOLUME"])
+            if v is not None
         ),
         "rows_scanned": len(rows),
         "window_said": (
