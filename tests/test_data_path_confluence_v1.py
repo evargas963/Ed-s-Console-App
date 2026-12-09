@@ -1189,6 +1189,35 @@ def test_a_strike_with_no_open_interest_and_no_volume_shows_each_side_as_sent():
     assert side_volatility(legs)[45.0] == bids
 
 
+def test_the_hover_reads_each_side_against_the_cards_at_the_money_volatility():
+    """The hover's at-the-money volatility is the one handed in, the card's: no second producer.
+
+    INDUCED on NFLX's 45 strike: an at-the-money of 40 and each side with a bid; a side with
+    none reads "-" on hover with why.
+    """
+    legs = [
+        replace(c, BID_PRICE=1.0)
+        for c in read_chain(NFLX.chain)
+        if c.expirationDate == _NFLX_2027 and c.strikePrice == 45.0
+    ]
+
+    def hover(contracts: list, at_the_money: float | None) -> str | None:
+        book = compute_exposures_by_strike(
+            contracts, spot=NFLX.spot, now=NFLX.now, sessions=sessions()
+        )[0]
+        matrix = build_matrix(book, {}, side_volatility(contracts), NFLX.spot, {}, None, {}, {})
+        return window_rows(matrix, [45.0], at_the_money)[0]["iv_hover"]
+
+    assert hover(legs, 40.0) == (
+        "Call 55.33 · put 37.14, Schwab's. Against the at-the-money 40.00: call +15.33 · "
+        "put -2.86 vol pts."
+    )
+    unbid = [replace(c, BID_PRICE=0.0) if c.putCall == "PUT" else c for c in legs]
+    said = hover(unbid, 40.0)
+    assert said is not None and "put - vol pts." in said and said.endswith(f"{IV_REASON}.")
+    assert hover(legs, None) is None
+
+
 def _window_has(rows: list, key: str) -> bool:
     return any(row.get(key) is not None for row in rows)
 

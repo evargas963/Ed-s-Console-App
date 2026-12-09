@@ -217,6 +217,16 @@ def readings(
 SIDES = ("CALL", "PUT")
 
 
+def has_bid(contract: OptionContract) -> bool:
+    """Whether Schwab's BID_PRICE of the contract is above 0: only then is its volatility read.
+
+    A bid of 0 or not sent prices no volatility (Cboe's VIX rule, docs/SOURCES.md
+    cboe-vix-methodology); the one test of it, for the level (side_volatility) and for the
+    look-back's change (calc.option_window).
+    """
+    return contract.BID_PRICE is not None and contract.BID_PRICE > 0
+
+
 def side_volatility(contracts: list[OptionContract]) -> dict[float, tuple[float | None, ...]]:
     """Return each strike's (call, put) volatility: Schwab's VOLATILITY of each side, as sent.
 
@@ -228,9 +238,8 @@ def side_volatility(contracts: list[OptionContract]) -> dict[float, tuple[float 
     grouped: dict[float, dict[str, set[float | None]]] = {}
     for c in contracts:
         if c.strikePrice is not None and c.putCall in SIDES:
-            quoted = c.BID_PRICE is not None and c.BID_PRICE > 0
             sides = grouped.setdefault(float(c.strikePrice), {side: set() for side in SIDES})
-            sides[c.putCall].add(c.VOLATILITY if quoted else None)
+            sides[c.putCall].add(c.VOLATILITY if has_bid(c) else None)
     return {
         strike: tuple(next(iter(ivs)) if len(ivs) == 1 else None for ivs in sides.values())
         for strike, sides in grouped.items()
@@ -560,34 +569,17 @@ def build_matrix(
     return Matrix(readings=by_strike, composites=composites, peaks=peaks, strikes=strikes)
 
 
-def window_rows(
-    matrix: Matrix, shown: list[float], atm: tuple[float, float] | None
-) -> list[MatrixRow]:
+def window_rows(matrix: Matrix, shown: list[float], at_the_money: float | None) -> list[MatrixRow]:
     """Return the rows of the strikes `shown`, highest strike first.
 
     Each cell shades against its whole expiry's peak (the matrix's `peaks`); each side's
-    volatility is read against the expiry's at-the-money volatility (atm_iv, at `atm`).
+    volatility is read against the expiry's at-the-money volatility (`at_the_money`, a percent:
+    the levels' own, calc.terrain_engine.atm_by_expiry, the one the card shows).
     """
-    at_the_money = atm_iv(matrix, atm)
     return [
         _row(strike, matrix.readings[strike], matrix.composites[strike], at_the_money)
         for strike in sorted(shown, reverse=True)
     ]
-
-
-def atm_iv(matrix: Matrix, atm: tuple[float, float] | None) -> float | None:
-    """Return the expiry's at-the-money volatility: the mean of both sides at both `atm` strikes.
-
-    The two strikes the levels read the expiry's at-the-money volatility at
-    (calc.terrain_engine.atm_by_expiry), the call and the put at each, as Cboe's VIX method
-    averages both sides at the money; None without that pair or with a side not known.
-    """
-    if atm is None:
-        return None
-    sides = [v for s in atm for v in matrix.readings[s].iv_legs]
-    if any(v is None for v in sides):
-        return None
-    return sum(v for v in sides if v is not None) / len(sides)
 
 
 def under_strike(price: float, strikes: list[float]) -> float | None:
@@ -674,10 +666,11 @@ def _absent(value: float | None, words: str) -> str | None:
     return words
 
 
-#: why a strike's volatility is "-": neither side's is known
+#: why a side's volatility is "-", said in the cell's reason when both are and on hover when one is
 IV_REASON = (
-    "Schwab sent no volatility for the call or the put at this strike, or each one's bid is 0 (a "
-    "bid of 0 prices no volatility)"
+    'A side reads "-" when Schwab sent no volatility for it, when its bid is 0 or not sent (a bid '
+    "of 0 prices no volatility), or when two contracts of that side at the strike carry two "
+    "volatilities"
 )
 
 
@@ -702,10 +695,11 @@ def _skew_text(legs: tuple[float | None, ...], at_the_money: float | None) -> st
     if at_the_money is None:
         return None
     call, put = (None if v is None else signed_text(v - at_the_money, 2) for v in legs)
+    why = f" {IV_REASON}." if None in legs else ""
     return (
-        f"Call {iv_text(legs[0]) or '-'} · put {iv_text(legs[1]) or '-'}, as Schwab sent them. "
+        f"Call {iv_text(legs[0]) or '-'} · put {iv_text(legs[1]) or '-'}, Schwab's. "
         f"Against the at-the-money {iv_text(at_the_money)}: call {call or '-'} · "
-        f"put {put or '-'} vol pts."
+        f"put {put or '-'} vol pts.{why}"
     )
 
 

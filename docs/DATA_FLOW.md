@@ -352,10 +352,12 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   expiry and the Trade Desk's Options Positioning card (its gauge) at the front one. Enforced by:
   `tests/test_option_book_v1.py`, `tests/e2e/console-options-book.spec.js`.
 - **The option contracts streamed (the option rule).** `capture.Daemon.pick_options` orders what is
-  asked on LEVELONE_OPTIONS and OPTIONS_BOOK: the Flow panel's contract, then every ticker's kept
-  contracts, then every contract of the tickers a page shows, then every other ticker's; each
-  ticker's chain in `capture.shown_first` order, dealt across tickers. No number of ours caps it:
-  when Schwab refuses with its symbol limit (code 19), the order is cut at the limit it stated
+  asked on LEVELONE_OPTIONS and OPTIONS_BOOK: the Flow panel's contract, then every contract of each
+  expiry an open page picked (`live_ui.picked`, read by the one rule `strike_rows.expiry_chosen`; a
+  new pick is a new selection, so the order moves at once), then every ticker's kept contracts, then
+  every contract of the tickers a page shows, then every other ticker's; each ticker's chain in
+  `capture.shown_first` order, dealt across tickers. No number of ours caps it: when Schwab refuses
+  with its symbol limit (code 19), the order is cut at the limit it stated
   (`feed.connection.Connection.ask`). An expired contract is never streamed. A contract no longer
   held keeps its last quote, marked NOT STREAMED. Its lifecycle owner is the daemon's market
   follower (`capture.Daemon.follow_market`): each chain the sweep delivers is laid out and ordered

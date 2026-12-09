@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from calc.confluence_composite import NOT_HELD, SIDES, StrikeLookBack
+from calc.confluence_composite import NOT_HELD, SIDES, StrikeLookBack, has_bid
 from calc.l1_trade_observation import trade_sign
 from option_contract import OptionContract
 
@@ -74,9 +74,10 @@ def _iv_change(looks: list[tuple[OptionContract, LookBack]], side: str) -> float
     """Return one side's Schwab volatility now less at the window's start, in vol points.
 
     The side's contract at the strike (`side`: CALL or PUT); None when it has none, when its
-    volatility at either end is not known, or when two of its contracts changed by two amounts.
+    volatility at either end is not known, when its bid is 0 or not sent (has_bid: the level
+    reads "-" then, and so does its change), or when two of its contracts changed by two amounts.
     """
-    ends = [look.iv_ends for c, look in looks if c.putCall == side]
+    ends = [look.iv_ends if has_bid(c) else (None, None) for c, look in looks if c.putCall == side]
     changes = {None if start is None or now is None else now - start for start, now in ends}
     return next(iter(changes)) if len(changes) == 1 else None
 

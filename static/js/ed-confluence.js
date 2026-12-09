@@ -158,7 +158,7 @@
       head: "IV",
       unit: "% · call / put",
       title:
-        "Schwab's implied volatility of the call and of the put at the strike, as sent; shaded by the out-of-the-money side's.",
+        "Schwab's implied volatility of the call and of the put at the strike; a side whose bid is 0 reads \"-\". Shaded by the out-of-the-money side's.",
       text: "iv_legs_text",
       value: "iv",
       peak: "iv",

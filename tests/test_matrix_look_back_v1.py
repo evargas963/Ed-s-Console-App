@@ -290,6 +290,11 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
             got.bought,
             (None, got.iv_change_legs[1]),
         )
+        # INDUCED: the call's bid 0, then not sent: its volatility reads "-" (has_bid), so its
+        # change does too, never a move beside a "-"; the put's stands
+        for bid in (0.0, None):
+            unbid = [replace(c, BID_PRICE=bid) if c.putCall == "CALL" else c for c in legs]
+            assert strike_look_back(unbid, looks).iv_change_legs == (None, got.iv_change_legs[1])
 
 
 def test_the_flow_cell_says_why_it_is_not_known():
