@@ -141,12 +141,12 @@
       "iv_text",
       "DELTA_text",
       "GAMMA_text",
-      "bid_text",
-      "ask_text",
+      "BID_PRICE_text",
+      "ASK_PRICE_text",
     ];
     var PUT = [
-      "bid_text",
-      "ask_text",
+      "BID_PRICE_text",
+      "ASK_PRICE_text",
       "GAMMA_text",
       "DELTA_text",
       "iv_text",

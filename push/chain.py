@@ -57,8 +57,8 @@ class ChainLeg(ChainRow):
     oi_text: str | None
     volume_text: str | None
     iv_text: str | None
-    bid_text: str | None
-    ask_text: str | None
+    BID_PRICE_text: str | None
+    ASK_PRICE_text: str | None
     DELTA_text: str | None
     GAMMA_text: str | None
 
@@ -201,8 +201,8 @@ def _shown(contracts: list[OptionContract]) -> list[ChainLeg]:
             "oi_text": count_text(c.openInterest),
             "volume_text": count_text(c.TOTAL_VOLUME),
             "iv_text": iv_text(c.VOLATILITY),
-            "bid_text": price_text(c.BID_PRICE),
-            "ask_text": price_text(c.ASK_PRICE),
+            "BID_PRICE_text": price_text(c.BID_PRICE),
+            "ASK_PRICE_text": price_text(c.ASK_PRICE),
             "DELTA_text": greek_text(c.DELTA),
             "GAMMA_text": greek_text(c.GAMMA),
         }
