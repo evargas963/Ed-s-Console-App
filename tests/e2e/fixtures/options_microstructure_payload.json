@@ -1,6 +1,8 @@
 {
+  "BOOK_TIME_text": "Mon 08/31 01:50 PM CT",
   "MARK": 0.595,
   "MARK_text": "0.60",
+  "QUOTE_TIME_MILLIS_text": "Mon 08/31 01:50 PM CT",
   "ages": {
     "book_age_sec": 0.28710508346557617,
     "book_stale": true,
@@ -8,7 +10,6 @@
   },
   "book_age_text": "0s",
   "book_status": "ok",
-  "BOOK_TIME_text": "Mon 08/31 01:50 PM CT",
   "book_when_age_text": "Mon 08/31 01:50 PM CT \u00b7 0s",
   "classification": {
     "MARK": "NATIVE",
@@ -67,41 +68,41 @@
   "depth_pressure": {
     "ask_levels": [
       {
-        "cum": 44.0,
-        "level_price": 0.61,
-        "level_price_text": "0.61",
-        "level_size": 44.0,
-        "level_size_text": "44"
+        "ASK_PRICE": 0.61,
+        "ASK_PRICE_text": "0.61",
+        "TOTAL_VOLUME": 44.0,
+        "TOTAL_VOLUME_text": "44",
+        "cum": 44.0
       },
       {
-        "cum": 149.0,
-        "level_price": 0.62,
-        "level_price_text": "0.62",
-        "level_size": 105.0,
-        "level_size_text": "105"
+        "ASK_PRICE": 0.62,
+        "ASK_PRICE_text": "0.62",
+        "TOTAL_VOLUME": 105.0,
+        "TOTAL_VOLUME_text": "105",
+        "cum": 149.0
       },
       {
-        "cum": 151.0,
-        "level_price": 0.76,
-        "level_price_text": "0.76",
-        "level_size": 2.0,
-        "level_size_text": "2"
+        "ASK_PRICE": 0.76,
+        "ASK_PRICE_text": "0.76",
+        "TOTAL_VOLUME": 2.0,
+        "TOTAL_VOLUME_text": "2",
+        "cum": 151.0
       }
     ],
     "bid_levels": [
       {
-        "cum": 289.0,
-        "level_price": 0.58,
-        "level_price_text": "0.58",
-        "level_size": 289.0,
-        "level_size_text": "289"
+        "BID_PRICE": 0.58,
+        "BID_PRICE_text": "0.58",
+        "TOTAL_VOLUME": 289.0,
+        "TOTAL_VOLUME_text": "289",
+        "cum": 289.0
       },
       {
-        "cum": 301.0,
-        "level_price": 0.55,
-        "level_price_text": "0.55",
-        "level_size": 12.0,
-        "level_size_text": "12"
+        "BID_PRICE": 0.55,
+        "BID_PRICE_text": "0.55",
+        "TOTAL_VOLUME": 12.0,
+        "TOTAL_VOLUME_text": "12",
+        "cum": 301.0
       }
     ],
     "max_volume": 289.0
@@ -119,7 +120,6 @@
   },
   "putCall": null,
   "putCall_text": null,
-  "QUOTE_TIME_MILLIS_text": "Mon 08/31 01:50 PM CT",
   "quote_when_age_text": "Mon 08/31 01:50 PM CT \u00b7 0s",
   "spread_pts": 0.030000000000000027,
   "spread_pts_text": "0.03",
