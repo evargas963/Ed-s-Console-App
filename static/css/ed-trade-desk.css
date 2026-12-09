@@ -1807,13 +1807,13 @@
 
 .cm-page .matrix-wrap {
   position: relative;
-  min-width: 1504px;
+  min-width: 1700px;
 }
 
 .cm-page table {
   border-collapse: collapse;
   width: 100%;
-  min-width: 1504px;
+  min-width: 1700px;
   table-layout: fixed;
   font-variant-numeric: tabular-nums;
 }
