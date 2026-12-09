@@ -51,7 +51,7 @@ class ChainRow(Listing, total=False):
 
     Its LISTED terms, then each of these Schwab sent or the record holds a value for (a streamed
     Greek): a field with neither is not there. Its gamma and delta are the record's
-    (`contract_gamma`, `contract_delta`): of the stream's, /quotes' and /chains', the one Schwab
+    (`GAMMA`, `DELTA`): of the stream's, /quotes' and /chains', the one Schwab
     timed newest.
     """
 
@@ -59,8 +59,8 @@ class ChainRow(Listing, total=False):
     settlementType: object
     multiplier: float | None
     nonStandard: bool | None
-    contract_gamma: float | None
-    contract_delta: float | None
+    GAMMA: float | None
+    DELTA: float | None
 
 
 @dataclass(frozen=True)
@@ -85,26 +85,26 @@ class OptionContract:
     daysToExpiration: float | None
     settlementType: Any
     openInterest: float | None
-    contract_volume: float | None
+    TOTAL_VOLUME: float | None
     #: its quote's bid and ask (Schwab's /quotes answer the chain sweep asked for, bidPrice and
     #: askPrice, or the stream's BID_PRICE and ASK_PRICE for a contract it streams); never the
     #: chain's
-    contract_bid: float | None
-    contract_ask: float | None
+    BID_PRICE: float | None
+    ASK_PRICE: float | None
     #: its money intrinsic value from the same quote (/quotes' moneyIntrinsicValue, or the
     #: stream's MONEY_INTRINSIC_VALUE): positive in the money, negative out of it (Schwab
     #: Streamer API, LEVELONE_OPTIONS field 11)
-    contract_intrinsic_value: float | None
+    MONEY_INTRINSIC_VALUE: float | None
     #: a contract size: None when not a number or negative
     multiplier: float | None
     #: Schwab's volatility, a percent
-    contract_volatility: float | None
+    VOLATILITY: float | None
     #: each Greek as Schwab sent it: None when not sent or sent as no number (rule 2)
-    contract_gamma: float | None
-    contract_delta: float | None
-    contract_theta: float | None
-    contract_vega: float | None
-    contract_rho: float | None
+    GAMMA: float | None
+    DELTA: float | None
+    THETA: float | None
+    VEGA: float | None
+    RHO: float | None
     #: Schwab's nonStandard flag (an adjusted deliverable); None when not sent as true or false
     nonStandard: bool | None
     #: the chain's interestRate and dividendYield as sent, percents (schwab_client.
@@ -380,16 +380,16 @@ def quoted_contract(c: OptionContract, q: QuoteValues) -> OptionContract:
     """Return `c` with the values of its /quotes answer `q`, each as the answer gave it."""
     return replace(
         c,
-        contract_bid=q["bidPrice"],
-        contract_ask=q["askPrice"],
-        contract_intrinsic_value=q["moneyIntrinsicValue"],
-        contract_volume=q["totalVolume"],
-        contract_volatility=q["volatility"],
-        contract_gamma=q["gamma"],
-        contract_delta=q["delta"],
-        contract_theta=q["theta"],
-        contract_vega=q["vega"],
-        contract_rho=q["rho"],
+        BID_PRICE=q["bidPrice"],
+        ASK_PRICE=q["askPrice"],
+        MONEY_INTRINSIC_VALUE=q["moneyIntrinsicValue"],
+        TOTAL_VOLUME=q["totalVolume"],
+        VOLATILITY=q["volatility"],
+        GAMMA=q["gamma"],
+        DELTA=q["delta"],
+        THETA=q["theta"],
+        VEGA=q["vega"],
+        RHO=q["rho"],
     )
 
 
@@ -407,20 +407,20 @@ def streamed_contract(c: OptionContract, sent: Streamed) -> OptionContract:
     top, greeks = sent.top_of_book, sent.greeks_sent
     return replace(
         c,
-        contract_volume=_newer(c.contract_volume, greeks.TOTAL_VOLUME),
-        contract_bid=c.contract_bid if top.BID_PRICE is None else top.BID_PRICE,
-        contract_ask=c.contract_ask if top.ASK_PRICE is None else top.ASK_PRICE,
-        contract_intrinsic_value=(
-            c.contract_intrinsic_value
+        TOTAL_VOLUME=_newer(c.TOTAL_VOLUME, greeks.TOTAL_VOLUME),
+        BID_PRICE=c.BID_PRICE if top.BID_PRICE is None else top.BID_PRICE,
+        ASK_PRICE=c.ASK_PRICE if top.ASK_PRICE is None else top.ASK_PRICE,
+        MONEY_INTRINSIC_VALUE=(
+            c.MONEY_INTRINSIC_VALUE
             if top.MONEY_INTRINSIC_VALUE is None
             else top.MONEY_INTRINSIC_VALUE
         ),
-        contract_volatility=_newer(c.contract_volatility, greeks.VOLATILITY),
-        contract_gamma=_newer(c.contract_gamma, greeks.GAMMA),
-        contract_delta=_newer(c.contract_delta, greeks.DELTA),
-        contract_theta=_newer(c.contract_theta, greeks.THETA),
-        contract_vega=_newer(c.contract_vega, greeks.VEGA),
-        contract_rho=_newer(c.contract_rho, greeks.RHO),
+        VOLATILITY=_newer(c.VOLATILITY, greeks.VOLATILITY),
+        GAMMA=_newer(c.GAMMA, greeks.GAMMA),
+        DELTA=_newer(c.DELTA, greeks.DELTA),
+        THETA=_newer(c.THETA, greeks.THETA),
+        VEGA=_newer(c.VEGA, greeks.VEGA),
+        RHO=_newer(c.RHO, greeks.RHO),
     )
 
 
@@ -462,10 +462,10 @@ class _Quoted(TypedDict):
     Each None when neither gave one.
     """
 
-    contract_volume: float | None
-    contract_bid: float | None
-    contract_ask: float | None
-    contract_intrinsic_value: float | None
+    TOTAL_VOLUME: float | None
+    BID_PRICE: float | None
+    ASK_PRICE: float | None
+    MONEY_INTRINSIC_VALUE: float | None
 
 
 def _quoted(raw: Mapping[str, Any]) -> _Quoted:
@@ -480,32 +480,32 @@ def _quoted(raw: Mapping[str, Any]) -> _Quoted:
     if isinstance(raw.get("streamed_quote"), Mapping):
         sent: StreamedQuote = raw["streamed_quote"]
         return {
-            "contract_volume": sent["TOTAL_VOLUME"],
-            "contract_bid": sent["BID_PRICE"],
-            "contract_ask": sent["ASK_PRICE"],
-            "contract_intrinsic_value": sent["MONEY_INTRINSIC_VALUE"],
+            "TOTAL_VOLUME": sent["TOTAL_VOLUME"],
+            "BID_PRICE": sent["BID_PRICE"],
+            "ASK_PRICE": sent["ASK_PRICE"],
+            "MONEY_INTRINSIC_VALUE": sent["MONEY_INTRINSIC_VALUE"],
         }
     if isinstance(raw.get("streamed"), Mapping):
         written: Mapping[str, Any] = raw["streamed"]
         return {
-            "contract_volume": written.get("volume"),
-            "contract_bid": written.get("bid"),
-            "contract_ask": written.get("ask"),
-            "contract_intrinsic_value": written.get("money_intrinsic"),
+            "TOTAL_VOLUME": written.get("volume"),
+            "BID_PRICE": written.get("bid"),
+            "ASK_PRICE": written.get("ask"),
+            "MONEY_INTRINSIC_VALUE": written.get("money_intrinsic"),
         }
     if isinstance(raw.get("quote"), Mapping):
         q = quote_values(raw["quote"])
         return {
-            "contract_volume": q["totalVolume"],
-            "contract_bid": q["bidPrice"],
-            "contract_ask": q["askPrice"],
-            "contract_intrinsic_value": q["moneyIntrinsicValue"],
+            "TOTAL_VOLUME": q["totalVolume"],
+            "BID_PRICE": q["bidPrice"],
+            "ASK_PRICE": q["askPrice"],
+            "MONEY_INTRINSIC_VALUE": q["moneyIntrinsicValue"],
         }
     return {
-        "contract_volume": None,
-        "contract_bid": None,
-        "contract_ask": None,
-        "contract_intrinsic_value": None,
+        "TOTAL_VOLUME": None,
+        "BID_PRICE": None,
+        "ASK_PRICE": None,
+        "MONEY_INTRINSIC_VALUE": None,
     }
 
 
@@ -543,8 +543,8 @@ def read_contract(raw: Mapping[str, Any]) -> OptionContract:
     put_call = raw.get("putCall")
     expiration = raw.get("expirationDate")
     multiplier = schwab_number(raw.get("multiplier"))
-    quoted = _quoted(raw)
-    volume = quoted["contract_volume"]
+    quoted: _Quoted = _quoted(raw)
+    volume = quoted["TOTAL_VOLUME"]
     greeks = _greeks(raw)
     listing: Listing = {}
     for name in LISTED:
@@ -562,17 +562,17 @@ def read_contract(raw: Mapping[str, Any]) -> OptionContract:
         openInterest=schwab_count(raw.get("openInterest")),
         # the quote's (the sweep's /quotes answer) or, for a streamed contract, the stream's; until
         # one has a value, the volume /chains sent
-        contract_volume=volume if volume is not None else schwab_count(raw.get("totalVolume")),
-        contract_bid=quoted["contract_bid"],
-        contract_ask=quoted["contract_ask"],
-        contract_intrinsic_value=quoted["contract_intrinsic_value"],
+        TOTAL_VOLUME=volume if volume is not None else schwab_count(raw.get("totalVolume")),
+        BID_PRICE=quoted["BID_PRICE"],
+        ASK_PRICE=quoted["ASK_PRICE"],
+        MONEY_INTRINSIC_VALUE=quoted["MONEY_INTRINSIC_VALUE"],
         multiplier=None if multiplier is None or multiplier < 0 else multiplier,
-        contract_volatility=greeks["volatility"],
-        contract_gamma=greeks["gamma"],
-        contract_delta=greeks["delta"],
-        contract_theta=greeks["theta"],
-        contract_vega=greeks["vega"],
-        contract_rho=greeks["rho"],
+        VOLATILITY=greeks["volatility"],
+        GAMMA=greeks["gamma"],
+        DELTA=greeks["delta"],
+        THETA=greeks["theta"],
+        VEGA=greeks["vega"],
+        RHO=greeks["rho"],
         nonStandard=flag if isinstance(flag := raw.get("nonStandard"), bool) else None,
         interestRate=schwab_number(raw.get("interestRate")),
         dividendYield=schwab_number(raw.get("dividendYield")),
@@ -627,8 +627,8 @@ def chain_row(c: OptionContract) -> ChainRow:
         row["multiplier"] = c.multiplier
     if _shows(c, "nonStandard", c.nonStandard):
         row["nonStandard"] = c.nonStandard
-    if _shows(c, "gamma", c.contract_gamma):
-        row["contract_gamma"] = c.contract_gamma
-    if _shows(c, "delta", c.contract_delta):
-        row["contract_delta"] = c.contract_delta
+    if _shows(c, "gamma", c.GAMMA):
+        row["GAMMA"] = c.GAMMA
+    if _shows(c, "delta", c.DELTA):
+        row["DELTA"] = c.DELTA
     return row

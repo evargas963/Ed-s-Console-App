@@ -171,8 +171,8 @@ AS_TEXT: dict[str, Callable[[Any], str]] = {
     "oi_text": counted,
     "volume_text": counted,
     "iv_text": lambda sent: decimals(sent, 2),
-    "bid_text": lambda sent: decimals(sent, 2),
-    "ask_text": lambda sent: decimals(sent, 2),
+    "BID_PRICE_text": lambda sent: decimals(sent, 2),
+    "ASK_PRICE_text": lambda sent: decimals(sent, 2),
     "expiry": lambda sent: sent[:10],
     "QUOTE_TIME_MILLIS_text": _ct,
     "BOOK_TIME_text": _ct,
@@ -826,7 +826,8 @@ def test_the_flow_panels_mark_and_clocks_are_the_contracts_newest_streamed() -> 
         # the records the panel shares with a ticker's Book panel, from the contract's own stream
         top: Any = panel["top_of_book"]
         for field, name in _answers(TOP, OPTION).items():
-            assert top[field] == newest.get(name), (symbol, field)
+            served = _as_served(field, newest[name]) if name in newest else None
+            assert top[field] == served, (symbol, field)
         clocks: Any = panel["provenance"]
         for field, name in _answers(CLOCKS, OPTION).items():
             sent_at = _schwabs(name, newest[name]) if name in newest else None
@@ -884,13 +885,15 @@ def test_a_tickers_book_panel_serves_schwabs_quote_clocks_and_levels_as_sent() -
     quote, top = _answers(BOOK_PANEL, EQUITY), _answers(TOP, EQUITY)
     clock, book_clock = _answers(CLOCKS, EQUITY), _answers(CLOCKS, BOOK)
     assert quote and top and clock and book_clock and _answers(BOOK_PANEL, BOOK)
-    assert len({newest[name] for name in (quote | top).values()}) == len(quote | top), newest
+    # each Schwab field is told from the others; a field and its text share one
+    sent = set((quote | top).values())
+    assert len({newest[name] for name in sent}) == len(sent), newest
     for venue, panel in panels.items():
         content = books[venue]["content"]
         for field, name in quote.items():
             assert panel[field] == _as_served(field, newest[name]), (venue, field)
         for field, name in top.items():
-            assert panel["top_of_book"][field] == newest[name], (venue, field)
+            assert panel["top_of_book"][field] == _as_served(field, newest[name]), (venue, field)
         for field, name in clock.items():
             assert panel["provenance"][field] == _schwabs(name, newest[name]), (venue, field)
         for field, name in book_clock.items():
