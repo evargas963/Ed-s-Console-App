@@ -159,11 +159,11 @@ def _quoted_chain(answer: dict) -> list:
     return [
         replace(
             ct,
-            contract_bid=answer[ct.symbol]["bidPrice"],
-            contract_ask=answer[ct.symbol]["askPrice"],
-            contract_intrinsic_value=answer[ct.symbol]["moneyIntrinsicValue"],
-            contract_volume=answer[ct.symbol]["totalVolume"],
-            **{f"contract_{g}": answer[ct.symbol][g] for g in _GREEKS},
+            BID_PRICE=answer[ct.symbol]["bidPrice"],
+            ASK_PRICE=answer[ct.symbol]["askPrice"],
+            MONEY_INTRINSIC_VALUE=answer[ct.symbol]["moneyIntrinsicValue"],
+            TOTAL_VOLUME=answer[ct.symbol]["totalVolume"],
+            **{g.upper(): answer[ct.symbol][g] for g in _GREEKS},
         )
         if ct.symbol in answer
         else ct
@@ -263,11 +263,11 @@ def test_a_contract_the_stream_holds_takes_the_streams_values_when_schwab_timed_
     newest = {field: value for content in _L1 for field, value in content.items()}
     got = next(ct for ct in c.priced_chain if ct.symbol == HELD)
     assert greeks_of(got) == {g: newest[g.upper()] for g in _GREEKS}
-    assert (got.contract_volume, got.contract_bid, got.contract_ask) == (
+    assert (
         newest["TOTAL_VOLUME"],
         None,
         None,
-    )
+    ) == (got.TOTAL_VOLUME, got.BID_PRICE, got.ASK_PRICE)
     assert c.levels_ts_utc == pushed_at
 
 
