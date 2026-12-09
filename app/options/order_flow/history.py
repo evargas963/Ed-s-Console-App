@@ -86,10 +86,10 @@ class TapeRow(TypedDict):
     TRADE_TIME_MILLIS: int | None
     TRADE_TIME_MILLIS_text: str | None
     key: str
-    bid_in_force: float | None
-    bid_size_in_force: float | None
-    ask_in_force: float | None
-    ask_size_in_force: float | None
+    BID_PRICE: float | None
+    BID_SIZE: float | None
+    ASK_PRICE: float | None
+    ASK_SIZE: float | None
     LAST_PRICE: float
     LAST_SIZE: float | None
     TOTAL_VOLUME: float | None
@@ -104,13 +104,13 @@ class TapeRow(TypedDict):
     openInterest: float | None
     premium: float | None
     strikePrice_text: str | None
-    bid_in_force_text: str | None
-    ask_in_force_text: str | None
+    BID_PRICE_text: str | None
+    ASK_PRICE_text: str | None
     LAST_PRICE_text: str | None
     DELTA_text: str | None
     premium_text: str | None
-    bid_size_in_force_text: str | None
-    ask_size_in_force_text: str | None
+    BID_SIZE_text: str | None
+    ASK_SIZE_text: str | None
     LAST_SIZE_text: str | None
     TOTAL_VOLUME_text: str | None
     openInterest_text: str | None
@@ -199,10 +199,10 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
         "TRADE_TIME_MILLIS": ms,
         "TRADE_TIME_MILLIS_text": None if ms is None else ct_clock(ms / 1000),
         "key": symbol,
-        "bid_in_force": kept.BID_PRICE,
-        "bid_size_in_force": kept.BID_SIZE,
-        "ask_in_force": kept.ASK_PRICE,
-        "ask_size_in_force": kept.ASK_SIZE,
+        "BID_PRICE": kept.BID_PRICE,
+        "BID_SIZE": kept.BID_SIZE,
+        "ASK_PRICE": kept.ASK_PRICE,
+        "ASK_SIZE": kept.ASK_SIZE,
         "LAST_PRICE": kept.LAST_PRICE,
         "LAST_SIZE": size,
         "TOTAL_VOLUME": kept.TOTAL_VOLUME,
@@ -218,13 +218,13 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
         # the strike, the prices, the premium, the sizes, the day's volume, open interest, IV and
         # delta as the screen shows them
         "strikePrice_text": strike_text(contract.strikePrice),
-        "bid_in_force_text": price_text(kept.BID_PRICE),
-        "ask_in_force_text": price_text(kept.ASK_PRICE),
+        "BID_PRICE_text": price_text(kept.BID_PRICE),
+        "ASK_PRICE_text": price_text(kept.ASK_PRICE),
         "LAST_PRICE_text": price_text(kept.LAST_PRICE),
         "DELTA_text": greek_text(kept.DELTA),
         "premium_text": dollars_text(premium),
-        "bid_size_in_force_text": count_text(kept.BID_SIZE),
-        "ask_size_in_force_text": count_text(kept.ASK_SIZE),
+        "BID_SIZE_text": count_text(kept.BID_SIZE),
+        "ASK_SIZE_text": count_text(kept.ASK_SIZE),
         "LAST_SIZE_text": count_text(size),
         "TOTAL_VOLUME_text": count_text(kept.TOTAL_VOLUME),
         "openInterest_text": count_text(contract.openInterest),
