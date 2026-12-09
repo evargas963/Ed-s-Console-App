@@ -1153,10 +1153,12 @@ lines_matching(
     "regex",
     skip_comment=True,
 )
-#: the drawing module writes the pixels and percents it places things by as text; a number the
-#: screen shows is formatted on the server (AGENTS.md rule 13), so the chart's axis price counts
+#: the page's one formatter turns a served value into its text (AGENTS.md rule 4, message 83);
+#: the drawing module writes the pixels and percents it places things by as text; any other page
+#: script that formats a number counts, the chart's axis price too
+FORMAT = "static/js/ed-format.js"
 lines_matching(
-    [f for f in PAGE_JS if f != "static/js/ed-draw.js"],
+    [f for f in PAGE_JS if f not in ("static/js/ed-draw.js", FORMAT)],
     [
         (
             r"\.toFixed\(|\.toLocaleString\(|Intl\.NumberFormat|\.toPrecision\(",
@@ -1168,8 +1170,10 @@ lines_matching(
     "regex",
     skip_comment=True,
 )
+#: the formatter makes a Date of a served instant to format it; a clock read there is refused by
+#: tests/test_one_clock_v1.py (PAGE_CLOCK) in every page file
 lines_matching(
-    PAGE_JS,
+    [f for f in PAGE_JS if f != FORMAT],
     [
         (
             r"\bDate\.now\(|new Date\(|\.getTime\(\)|performance\.now\(",
