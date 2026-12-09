@@ -25,7 +25,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -39,6 +38,7 @@ from feed.schwab_client import flatten_chain_contracts
 from option_contract import read_chain
 from push import option_book as push_option_book
 from push import strike_rows
+from push.asked import PanelAsk
 from push.option_book import OptionBookPanel
 from state import level_store
 from stream_spine import book_msg, verbatim_msg
@@ -59,8 +59,8 @@ REAL = json.loads(gzip.decompress(_FX.read_bytes()))
 TK = REAL["ticker"]
 AT = REAL["at"]
 #: the windows the page asks: Auto and Wider, following the price, at the front expiry
-AUTO = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
-WIDER = {**AUTO, "scope": "wider"}
+AUTO: PanelAsk = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
+WIDER: PanelAsk = {**AUTO, "scope": "wider"}
 #: how long after AT the panel is read again with nothing renewed (INDUCED): ten minutes, past
 #: two of the daemon's chain rounds, so the levels read STALE
 LATER = 600.0
@@ -285,7 +285,7 @@ def test_the_summary_and_the_lean_are_the_books_worked_out_from_the_raw_messages
     assert bounds[zone] <= got["needle_deg"] < bounds[zone + 1]
 
 
-def _book(now: float, params: dict[str, Any]) -> OptionBookPanel:
+def _book(now: float, params: PanelAsk) -> OptionBookPanel:
     """Return the `option_book` panel at `now` in `params`'s window, with its rows."""
     panel = push_option_book.option_book(TK, now, params)
     assert "rows" in panel, panel

@@ -23,12 +23,19 @@ from push import confluence as push_confluence
 from push import strikes as push_strikes
 from push import surface as push_surface
 from push import terrain as push_terrain
+from push.asked import PanelAsk
 from state import level_store
 from tests.real_chains import quoted
 
 SPY = quoted("spy")
 #: every strike, every column: the heatmap's and the strike panel's whole window
-EVERY = {"scope": "all", "centre": None, "shift": 0, "cols": None, "expirationDate": None}
+EVERY: PanelAsk = {
+    "scope": "all",
+    "centre": None,
+    "shift": 0,
+    "cols": None,
+    "expirationDate": None,
+}
 
 
 def test_a_strikes_net_gex_in_an_expiry_reads_the_same_on_every_screen():

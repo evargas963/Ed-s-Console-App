@@ -40,6 +40,7 @@ from push import confluence as push_confluence
 from push import strike_rows
 from push import terrain as push_terrain
 from push import verdict as push_verdict
+from push.asked import PanelAsk
 from push.confluence import MatrixAnswer, MatrixUnavailable
 from state import capture_store, level_store
 from stream_spine import verbatim_msg
@@ -2055,7 +2056,7 @@ def test_the_rows_hold_while_the_price_moves_among_them_and_follow_it_out():
     def asked(last: float, n: int, centre: float | None) -> MatrixAnswer:
         native = {**_QUOTE["content"], "LAST_PRICE": last}
         lmp.record_from_level_one_equity(tk, native, received_ts=_QUOTE["ts_recv"] + n)
-        params = {"expirationDate": expiry, "lookback": "5", "centre": centre}
+        params: PanelAsk = {"expirationDate": expiry, "lookback": "5", "centre": centre}
         return _matrix_answer(push_confluence.confluence(tk, at, params))
 
     live = _QUOTE["content"]["LAST_PRICE"]

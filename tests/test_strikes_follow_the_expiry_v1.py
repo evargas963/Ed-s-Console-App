@@ -30,6 +30,7 @@ from option_contract import read_chain
 from push import strike_bars as push_strike_bars
 from push import strikes as push_strikes
 from push.answers import NotAvailable
+from push.asked import PanelAsk
 from push.strike_bars import BarKey
 from push.strike_rows import ServedRow
 from push.strikes import NotListed, StrikesPanel
@@ -46,7 +47,7 @@ _FX = json.loads(
 )
 THURSDAY, FRIDAY = _FX["days"]
 #: every strike, so every row of the book is served whatever the price
-EVERY = {"scope": "all", "centre": None, "shift": 0}
+EVERY: PanelAsk = {"scope": "all", "centre": None, "shift": 0}
 #: an expiry both days list, as Schwab's expirationDate sent it, and (INDUCED) one neither lists
 #: (a Saturday) in that form
 CHOSEN = expiration_of(FRIDAY["contracts"], "2026-10-16")
@@ -95,7 +96,7 @@ def _rows_of(body: StrikesPanel | NotListed | NotAvailable) -> StrikesPanel:
 
 def _strikes(expiry: str | None) -> StrikesPanel:
     """Return the strikes panel of Friday's chain at `expiry`, one the chain lists."""
-    asked = {**EVERY, "expirationDate": expiry}
+    asked: PanelAsk = {**EVERY, "expirationDate": expiry}
     return _rows_of(push_strikes.strikes(TK, FRIDAY["ts_utc"], asked))
 
 
@@ -295,7 +296,7 @@ def test_each_level_is_served_against_the_prior_days_own_with_its_texts(publishe
 
 
 def _bars(key: BarKey, expiry: str | None) -> dict[float, float | None]:
-    asked = {**EVERY, "expirationDate": expiry}
+    asked: PanelAsk = {**EVERY, "expirationDate": expiry}
     body = push_strike_bars.strike_bars(key, TK, FRIDAY["ts_utc"], asked)
     assert "rows" in body, body
     assert body["expirationDate"] == expiry

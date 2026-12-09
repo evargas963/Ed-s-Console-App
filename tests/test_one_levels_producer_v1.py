@@ -36,6 +36,7 @@ from calibration.complete_chain_capture import CAPTURE_BASIS, StoredCapture
 from option_contract import OptionContract, read_chain
 from push import strike_bars as push_strike_bars
 from push import terrain as push_terrain
+from push.asked import PanelAsk
 from state import level_store
 from stream_spine import verbatim_msg
 from tests.capture_store import store_capture
@@ -555,7 +556,7 @@ def test_vanna_and_charm_by_strike_read_the_published_snapshot():
     snap = server._publish_levels(TK, _RECORDS, _T, chain_spot=(_SPOT, _T), now=valued)
     assert snap is not None and snap.computed_spot is not None, "the chain priced at its spot"
     spot = snap.computed_spot
-    every = {"scope": "all", "centre": None, "shift": 0, "expirationDate": None}
+    every: PanelAsk = {"scope": "all", "centre": None, "shift": 0, "expirationDate": None}
     charm = push_strike_bars.strike_bars("charm", TK, valued.timestamp(), every)
     assert "rows" in charm, charm
     own = [r["strikePrice"] for r in charm["rows"]]

@@ -37,6 +37,7 @@ from push import strikes as push_strikes
 from push import surface as push_surface
 from push import tape as push_tape
 from push import terrain as push_terrain
+from push.asked import PanelAsk
 from push.strike_bars import BarKey, StrikeBarPanel
 from state import level_store
 from tests.conftest import MARKETS_ANSWERS
@@ -55,8 +56,8 @@ _QUOTE = json.loads(
 )
 TK = server.ticker_storage_key("CRWD")
 #: the windows a page asks: Auto and All, following the price, at All Expirations
-AUTO = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
-ALL = {**AUTO, "scope": "all"}
+AUTO: PanelAsk = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
+ALL: PanelAsk = {**AUTO, "scope": "all"}
 #: how long after the chain's capture the panels are read again with nothing renewed (INDUCED):
 #: ten minutes, past two of the daemon's chain rounds, so the levels read STALE
 LATER = 600.0
@@ -71,7 +72,7 @@ def _clear():
     lmp._by_ticker.pop(TK, None)
 
 
-def _panel(key: BarKey, tk: str, at: float, window: dict) -> StrikeBarPanel:
+def _panel(key: BarKey, tk: str, at: float, window: PanelAsk) -> StrikeBarPanel:
     """Return the bar panel `key` of `tk` at `at`, with its rows (its levels are published)."""
     answer = push_strike_bars.strike_bars(key, tk, at, window)
     assert "rows" in answer, answer
@@ -147,7 +148,7 @@ def test_a_window_that_names_no_centre_is_said_never_read_as_following_the_price
     """
     _put_live_chain()
     at = CRWD.now.timestamp()
-    no_centre = {"scope": "auto", "shift": 0, "expirationDate": None}
+    no_centre: PanelAsk = {"scope": "auto", "shift": 0, "expirationDate": None}
     said = {"ticker": TK, "available": False, "reason": "the window names no centre"}
     assert push_strikes.strikes(TK, at, no_centre) == said
     strikes = push_strikes.strikes(TK, at, AUTO)
@@ -171,14 +172,14 @@ def test_a_request_that_names_no_expiry_is_said_by_every_panel_in_the_same_words
     """
     _put_live_chain()
     at = CRWD.now.timestamp()
-    no_expiry = {"scope": "auto", "centre": None, "shift": 0}
+    no_expiry: PanelAsk = {"scope": "auto", "centre": None, "shift": 0}
     missing = "the request names no expirationDate"
     wrong = "expirationDate 20261016 is not an expirationDate or null"
     refused = push_strikes.strikes(TK, at, no_expiry)
     assert "reason" in refused and refused["reason"] == missing, refused
     for key in ("vanna", "charm"):
         assert push_strike_bars.strike_bars(key, TK, at, no_expiry)["reason"] == missing
-    heat = {**no_expiry, "cols": None}
+    heat: PanelAsk = {**no_expiry, "cols": None}
     assert push_surface.gamma_surface(TK, at, heat, requested=False)["reason"] == missing
     not_a_date = push_surface.gamma_surface(
         TK, at, {**heat, "expirationDate": 20261016}, requested=False
@@ -410,7 +411,7 @@ def test_the_charm_panel_keeps_every_strike_of_a_settled_expiry_as_vanna_does():
         }
     )
     at = AFTER_CLOSE.timestamp()
-    asked = {**ALL, "expirationDate": SETTLED_DAY}
+    asked: PanelAsk = {**ALL, "expirationDate": SETTLED_DAY}
     try:
         server._publish_levels(tk, chain, at, chain_spot=(SPY_BOOK.spot, at), now=AFTER_CLOSE)
         panels = {key: _panel(key, tk, at, asked) for key in ("vanna", "charm")}
@@ -463,7 +464,7 @@ def test_after_its_close_a_settled_expiry_is_no_panels_front():
     tk = server.ticker_storage_key("SPY")
     chain = read_chain(SPY_BOOK.chain)
     at = AFTER_CLOSE.timestamp()
-    heatmap = {**ALL, "cols": None}
+    heatmap: PanelAsk = {**ALL, "cols": None}
     try:
         server._publish_levels(tk, chain, at, chain_spot=(SPY_BOOK.spot, at), now=AFTER_CLOSE)
         surface = push_surface.gamma_surface(tk, at, heatmap, requested=True)
