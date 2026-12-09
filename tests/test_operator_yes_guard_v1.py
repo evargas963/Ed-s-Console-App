@@ -72,14 +72,27 @@ JOB = "ed_no_prod_job"
 
 
 def _named_job(folder: Path) -> subprocess.Popen:
-    """Start a copy of the system's own wait (ping on Windows, sleep elsewhere) named JOB."""
+    """Start a copy of a system program named JOB, returned once it runs under that name.
+
+    Windows names a process as it creates it: a copy of ping waits. Linux names it only after
+    closing the exec pipe Popen returns on (fs/exec.c: close-on-exec, then the new name), so a
+    read at once can see the parent's name: a copy of cat runs, and its echo of a line, which
+    only the new program can give, comes after its name is set.
+    """
     windows = sys.platform == "win32"
     image = folder / (JOB + (".exe" if windows else ""))
-    system_wait = shutil.which("ping" if windows else "sleep")
-    assert system_wait is not None, "the system's own wait is on PATH"
-    shutil.copy(system_wait, image)
-    wait = ["-n", "600", "127.0.0.1"] if windows else ["600"]
-    return subprocess.Popen([str(image), *wait], stdout=subprocess.DEVNULL, cwd=folder)
+    system_program = shutil.which("ping" if windows else "cat")
+    assert system_program is not None, "the system's own program is on PATH"
+    shutil.copy(system_program, image)
+    if windows:
+        wait = ["-n", "600", "127.0.0.1"]
+        return subprocess.Popen([str(image), *wait], stdout=subprocess.DEVNULL, cwd=folder)
+    job = subprocess.Popen([str(image)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=folder)
+    assert job.stdin is not None and job.stdout is not None
+    job.stdin.write(b"named\n")
+    job.stdin.flush()
+    assert job.stdout.readline() == b"named\n", "the copy runs as JOB"
+    return job
 
 
 @pytest.fixture(scope="module")
