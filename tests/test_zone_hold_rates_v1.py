@@ -248,7 +248,7 @@ def test_the_counts_are_counted_once_per_input_and_a_bar_of_the_open_session_is_
         edited = list(before)
         at = next(i for i, c in enumerate(edited) if et_date(c.bar_start_ts) < newest)
         # a closed session's bar
-        edited[at] = replace(edited[at], bar_high=edited[at].bar_high + 50.0)
+        edited[at] = replace(edited[at], HIGH_PRICE=edited[at].HIGH_PRICE + 50.0)
         recounted = price_level_store.materialize_hold_counts(tk, edited, daily=daily, now=later)
         assert recounted is not first
         assert recounted == hold_counts(bars_from_candles(edited), daily, later, sessions=held)
@@ -269,11 +269,11 @@ def test_an_ask_that_finds_the_counts_unchanged_reads_no_bar_through():
         def __getattribute__(self, name: str) -> object:
             if name in (
                 "bar_start_ts",
-                "bar_open",
-                "bar_high",
-                "bar_low",
-                "bar_close",
-                "bar_volume",
+                "OPEN_PRICE",
+                "HIGH_PRICE",
+                "LOW_PRICE",
+                "CLOSE_PRICE",
+                "VOLUME",
             ):
                 reads[0] += 1
             return super().__getattribute__(name)

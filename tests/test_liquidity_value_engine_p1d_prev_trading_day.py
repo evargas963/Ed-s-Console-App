@@ -175,8 +175,8 @@ def test_the_overnight_range_runs_from_the_prior_close_itself_to_the_open():
             assert window, f"{symbol} {day}: no overnight bar, the check would be vacuous"
             got = get_overnight_levels(bars_from_candles(minutes), day, prev, sessions=sessions())
             assert got == OvernightRange(
-                overnight_high=max(m.bar_high for m in window),
-                overnight_low=min(m.bar_low for m in window),
+                overnight_high=max(m.HIGH_PRICE for m in window),
+                overnight_low=min(m.LOW_PRICE for m in window),
             ), (symbol, day)
 
 

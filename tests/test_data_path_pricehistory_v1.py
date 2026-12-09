@@ -321,20 +321,20 @@ def test_today_s_candle_is_the_one_schwab_pushes():
         assert push_terrain.atr(tk, opened).atr_daily == _wilder_atr(before)
         pushed(after)
         (today,) = push_bars.todays_candles(tk, after)
-        assert (today.bar_open, today.bar_high, today.bar_low, today.bar_close) == (
+        assert (
             schwabs["open"],
             schwabs["high"],
             schwabs["low"],
             schwabs["close"],
-        )
+        ) == (today.OPEN_PRICE, today.HIGH_PRICE, today.LOW_PRICE, today.CLOSE_PRICE)
         assert today.bar_start_ts == opened.timestamp()
         assert push_terrain.atr(tk, after).atr_daily == _wilder_atr(sent)
         drawn = push_bars.chart_bars(tk, "D", [], after)[-1]
-        assert (drawn.bar_open, drawn.bar_high, drawn.bar_low, drawn.bar_close) == (
-            today.bar_open,
-            today.bar_high,
-            today.bar_low,
-            today.bar_close,
+        assert (drawn.OPEN_PRICE, drawn.HIGH_PRICE, drawn.LOW_PRICE, drawn.CLOSE_PRICE) == (
+            today.OPEN_PRICE,
+            today.HIGH_PRICE,
+            today.LOW_PRICE,
+            today.CLOSE_PRICE,
         )
         series(sent)
         assert push_bars.chart_bars(tk, "D", [], after)[-1] == Candle(
@@ -381,10 +381,10 @@ def test_the_atr_and_the_daily_chart_read_one_candle_for_today():
             quote_on_the_bus(q["content"], q["ts_recv"])
         series(sent[:-1])
         pushed = dict(sent[-1], low=495)
-        assert push_bars.chart_bars(tk, "D", [], after)[-1].bar_low == 495 != sent[-1]["low"]
+        assert push_bars.chart_bars(tk, "D", [], after)[-1].LOW_PRICE == 495 != sent[-1]["low"]
         assert push_terrain.atr(tk, after).atr_daily == _wilder_atr([*sent[:-1], pushed])
         series(sent)
-        assert push_bars.chart_bars(tk, "D", [], after)[-1].bar_low == sent[-1]["low"] == 500.25
+        assert push_bars.chart_bars(tk, "D", [], after)[-1].LOW_PRICE == sent[-1]["low"] == 500.25
         assert push_terrain.atr(tk, after).atr_daily == _wilder_atr(sent)
     finally:
         bar_store._series.pop((tk, "1d"), None)
@@ -427,7 +427,7 @@ def test_the_console_takes_schwabs_bars_and_candles_from_the_push_and_computes_t
         for tk in ("SPY", "TSLA"):
             minutes = HISTORY[(tk, "minute", "1")]["body"]["candles"]
             got = [
-                (b.bar_start_ts, b.bar_open, b.bar_high, b.bar_low, b.bar_close, b.bar_volume)
+                (b.bar_start_ts, b.OPEN_PRICE, b.HIGH_PRICE, b.LOW_PRICE, b.CLOSE_PRICE, b.VOLUME)
                 for b in bar_store.bars_1m(tk, bar_store.BARS_KEPT)
             ]
             assert got == [
@@ -464,7 +464,7 @@ def test_a_price_history_sent_again_with_every_minute_held_changes_nothing():
         try:
             first, again = _told(tk, [partial(_held, tk, "1m", now)] * 2)
             got = [
-                (b.bar_start_ts, b.bar_open, b.bar_high, b.bar_low, b.bar_close, b.bar_volume)
+                (b.bar_start_ts, b.OPEN_PRICE, b.HIGH_PRICE, b.LOW_PRICE, b.CLOSE_PRICE, b.VOLUME)
                 for b in bar_store.bars_1m(tk, bar_store.BARS_KEPT)
             ]
         finally:
@@ -521,7 +521,7 @@ def test_a_price_history_that_brings_minutes_not_held_adds_exactly_those():
             _held(tk, "1m", now, earlier)
             (told,) = _told(tk, [partial(_held, tk, "1m", now)])
             got = [
-                (b.bar_start_ts, b.bar_open, b.bar_high, b.bar_low, b.bar_close, b.bar_volume)
+                (b.bar_start_ts, b.OPEN_PRICE, b.HIGH_PRICE, b.LOW_PRICE, b.CLOSE_PRICE, b.VOLUME)
                 for b in bar_store.bars_1m(tk, bar_store.BARS_KEPT)
             ]
         finally:
@@ -568,7 +568,7 @@ def test_new_daily_candles_reach_the_open_page_and_the_same_candles_again_do_not
             _held(tk, "1d", now, sent[:-1])
             newer, again = _told(tk, [partial(_held, tk, "1d", now)] * 2)
             held = [
-                (c.bar_start_ts, c.bar_open, c.bar_high, c.bar_low, c.bar_close, c.bar_volume)
+                (c.bar_start_ts, c.OPEN_PRICE, c.HIGH_PRICE, c.LOW_PRICE, c.CLOSE_PRICE, c.VOLUME)
                 for c in bar_store.series(tk, "1d")
             ]
         finally:

@@ -39,8 +39,8 @@ def _thin_bars(series: str) -> list[Candle]:
 
 def _volume(minute: Candle) -> float:
     """Return a recorded minute's volume as sent: every minute of the capture carries one."""
-    assert minute.bar_volume is not None, minute.bar_start_ts
-    return minute.bar_volume
+    assert minute.VOLUME is not None, minute.bar_start_ts
+    return minute.VOLUME
 
 
 def test_thirty_minute_rollup_is_first_open_max_high_min_low_last_close():
@@ -50,21 +50,21 @@ def test_thirty_minute_rollup_is_first_open_max_high_min_low_last_close():
     first, second = out
     opening, next_half = hour[:30], hour[30:]
     assert (
-        first.bar_open,
-        first.bar_high,
-        first.bar_low,
-        first.bar_close,
-        first.bar_volume,
-    ) == (
-        opening[0].bar_open,
-        max(m.bar_high for m in opening),
-        min(m.bar_low for m in opening),
-        opening[-1].bar_close,
+        opening[0].OPEN_PRICE,
+        max(m.HIGH_PRICE for m in opening),
+        min(m.LOW_PRICE for m in opening),
+        opening[-1].CLOSE_PRICE,
         sum(_volume(m) for m in opening),
+    ) == (
+        first.OPEN_PRICE,
+        first.HIGH_PRICE,
+        first.LOW_PRICE,
+        first.CLOSE_PRICE,
+        first.VOLUME,
     )
-    assert (second.bar_open, second.bar_close) == (
-        next_half[0].bar_open,
-        next_half[-1].bar_close,
+    assert (second.OPEN_PRICE, second.CLOSE_PRICE) == (
+        next_half[0].OPEN_PRICE,
+        next_half[-1].CLOSE_PRICE,
     )
     assert second.bar_start_ts - first.bar_start_ts == 1800
     assert datetime.fromtimestamp(first.bar_start_ts, ET).isoformat() == "2026-09-24T09:30:00-04:00"
@@ -86,10 +86,10 @@ def test_a_rolled_up_bar_carries_its_steps_start_as_schwabs_own_bar_does(tf):
     assert minutes[0].bar_start_ts - own[0].bar_start_ts == 60  # its first minute has no candle
     rolled = push_bars.aggregate_bars(minutes, tf)
     assert [b.bar_start_ts for b in rolled] == [b.bar_start_ts for b in own]
-    assert [(b.bar_open, b.bar_high, b.bar_low, b.bar_close) for b in rolled] == [
-        (b.bar_open, b.bar_high, b.bar_low, b.bar_close) for b in own
+    assert [(b.OPEN_PRICE, b.HIGH_PRICE, b.LOW_PRICE, b.CLOSE_PRICE) for b in rolled] == [
+        (b.OPEN_PRICE, b.HIGH_PRICE, b.LOW_PRICE, b.CLOSE_PRICE) for b in own
     ]
-    curve = push_bars.aggregate_vwap([[m.bar_start_ts, m.bar_close] for m in minutes], tf)
+    curve = push_bars.aggregate_vwap([[m.bar_start_ts, m.CLOSE_PRICE] for m in minutes], tf)
     assert [row[0] for row in curve] == [b.bar_start_ts for b in own]
 
 

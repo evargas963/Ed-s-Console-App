@@ -28,11 +28,11 @@ def _rth_bar(
     dt = held.regular_hours[0][0] + timedelta(minutes=minutes_after_open)
     return Candle(
         bar_start_ts=dt.timestamp(),
-        bar_open=close - 0.05,
-        bar_high=close + 0.10,
-        bar_low=close - 0.10,
-        bar_close=close,
-        bar_volume=volume,
+        OPEN_PRICE=close - 0.05,
+        HIGH_PRICE=close + 0.10,
+        LOW_PRICE=close - 0.10,
+        CLOSE_PRICE=close,
+        VOLUME=volume,
     )
 
 
@@ -68,7 +68,7 @@ def test_the_vwap_starts_at_the_first_rth_bar_with_volume_above_zero() -> None:
     series = compute_session_vwap_series(
         bars_from_candles([absent, zero, one]), FRIDAY, sessions=sessions()
     )
-    tp = (one.bar_high + one.bar_low + one.bar_close) / 3.0
+    tp = (one.HIGH_PRICE + one.LOW_PRICE + one.CLOSE_PRICE) / 3.0
     assert series == [(one.bar_start_ts, tp)]
 
 
@@ -80,7 +80,7 @@ def test_rth_volume_with_no_range_to_spread_it_over_makes_no_value_area_and_says
     """
     bar = _rth_bar(FRIDAY, 0, 100.0, volume=1.0)
     upside_down = Candle(
-        bar.bar_start_ts, bar.bar_open, bar.bar_low, bar.bar_high, bar.bar_close, bar.bar_volume
+        bar.bar_start_ts, bar.OPEN_PRICE, bar.LOW_PRICE, bar.HIGH_PRICE, bar.CLOSE_PRICE, bar.VOLUME
     )
     snap = build_price_level_snapshot(
         FRIDAY,

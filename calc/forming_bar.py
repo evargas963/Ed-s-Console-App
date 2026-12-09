@@ -26,10 +26,10 @@ class BuiltMinute:
     """
 
     bar_start_ts: float
-    bar_open: float
-    bar_high: float
-    bar_low: float
-    bar_close: float
+    OPEN_PRICE: float
+    HIGH_PRICE: float
+    LOW_PRICE: float
+    CLOSE_PRICE: float
     TRADE_TIME_MILLIS: float
 
 
@@ -68,9 +68,9 @@ def next_built(prev: Built | None, price: float | None, traded: float | None) ->
     newest = traded >= cur.TRADE_TIME_MILLIS
     moved = replace(
         cur,
-        bar_high=max(cur.bar_high, price),
-        bar_low=min(cur.bar_low, price),
-        bar_close=price if newest else cur.bar_close,
+        HIGH_PRICE=max(cur.HIGH_PRICE, price),
+        LOW_PRICE=min(cur.LOW_PRICE, price),
+        CLOSE_PRICE=price if newest else cur.CLOSE_PRICE,
         TRADE_TIME_MILLIS=traded if newest else cur.TRADE_TIME_MILLIS,
     )
     return Built(ts, (*prev.built_minutes[:-1], moved))

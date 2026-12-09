@@ -38,11 +38,11 @@ def _bar(y, mo, d, h, mi, o, hi, lo, c, v=1000.0):
     # window selection needs bars placed in known sessions
     return Candle(
         bar_start_ts=datetime(y, mo, d, h, mi, tzinfo=ET).timestamp(),
-        bar_open=o,
-        bar_high=hi,
-        bar_low=lo,
-        bar_close=c,
-        bar_volume=v,
+        OPEN_PRICE=o,
+        HIGH_PRICE=hi,
+        LOW_PRICE=lo,
+        CLOSE_PRICE=c,
+        VOLUME=v,
     )
 
 

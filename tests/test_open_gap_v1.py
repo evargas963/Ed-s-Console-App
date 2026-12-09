@@ -143,8 +143,10 @@ def test_an_open_with_no_gap_or_no_move_has_no_direction_and_is_not_counted():
     pre = max(
         (c for c in extended if nov5_day <= c.bar_start_ts < nov5), key=lambda c: c.bar_start_ts
     )
-    regular = [replace(c, bar_close=c.bar_open) if c.bar_start_ts == nov4 else c for c in regular]
-    extended = [replace(c, bar_close=nov4_close.bar_close) if c is pre else c for c in extended]
+    regular = [
+        replace(c, CLOSE_PRICE=c.OPEN_PRICE) if c.bar_start_ts == nov4 else c for c in regular
+    ]
+    extended = [replace(c, CLOSE_PRICE=nov4_close.CLOSE_PRICE) if c is pre else c for c in extended]
     assert open_gap_record(regular, extended) is None
 
 
@@ -168,7 +170,9 @@ def test_today_s_open_is_the_record_s_own_once_its_bar_has_closed_else_why_there
     # INDUCED: the open's bar closed where it opened, so its first five minutes did not move and
     # the open has no direction to count
     opened = today.regular_hours[0][0].timestamp()
-    flat = [replace(c, bar_close=c.bar_open) if c.bar_start_ts == opened else c for c in candles]
+    flat = [
+        replace(c, CLOSE_PRICE=c.OPEN_PRICE) if c.bar_start_ts == opened else c for c in candles
+    ]
     assert flat != candles
     assert today_open(flat, today, prior, et_ts("2026-10-07 09:40")) == FLAT_OPEN
     # INDUCED: the day's bars before the open taken out: no pre-market, so no gap is known
@@ -424,7 +428,7 @@ def test_today_s_card_with_an_open_bar_that_did_not_move_says_so_never_that_it_w
     """
     opened = _session("2026-10-07").regular_hours[0][0].timestamp()
     flat = [
-        replace(c, bar_close=c.bar_open) if c.bar_start_ts == opened else c
+        replace(c, CLOSE_PRICE=c.OPEN_PRICE) if c.bar_start_ts == opened else c
         for c in TSLA["extended"]
     ]
     try:

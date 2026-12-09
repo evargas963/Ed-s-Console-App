@@ -26,13 +26,13 @@ def test_session_vwap_absent_when_volume_missing():
     )
     sent = Candle(
         bar_start_ts=bar["bar_start_ms"] / 1000,
-        bar_open=bar["open"],
-        bar_high=bar["high"],
-        bar_low=bar["low"],
-        bar_close=bar["close"],
-        bar_volume=bar["volume"],
+        OPEN_PRICE=bar["open"],
+        HIGH_PRICE=bar["high"],
+        LOW_PRICE=bar["low"],
+        CLOSE_PRICE=bar["close"],
+        VOLUME=bar["volume"],
     )
     held = sessions()
     assert compute_session_vwap_series(bars_from_candles([sent]), session, sessions=held) != []
-    bars = [replace(sent, bar_volume=None)]
+    bars = [replace(sent, VOLUME=None)]
     assert compute_session_vwap_series(bars_from_candles(bars), session, sessions=held) == []

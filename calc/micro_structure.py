@@ -8,8 +8,8 @@ class Candle:
     """Single OHLCV bar, as received: never changed in place, so a held one is the one sent."""
 
     bar_start_ts: float  # epoch seconds
-    bar_open: float
-    bar_high: float
-    bar_low: float
-    bar_close: float
-    bar_volume: float | None = None
+    OPEN_PRICE: float
+    HIGH_PRICE: float
+    LOW_PRICE: float
+    CLOSE_PRICE: float
+    VOLUME: float | None = None

@@ -253,11 +253,11 @@ def keep_candles(tk: str, candles: list[dict]) -> None:
             tk,
             Candle(
                 bar_start_ts=b["timestamp"] / 1000,
-                bar_open=b["open"],
-                bar_high=b["high"],
-                bar_low=b["low"],
-                bar_close=b["close"],
-                bar_volume=b["volume"],
+                OPEN_PRICE=b["open"],
+                HIGH_PRICE=b["high"],
+                LOW_PRICE=b["low"],
+                CLOSE_PRICE=b["close"],
+                VOLUME=b["volume"],
             ),
         )
 
