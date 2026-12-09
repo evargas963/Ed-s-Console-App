@@ -202,11 +202,11 @@ def _served_row(
 ) -> ServedBookRow:
     """Return one row as the page draws it, the row at the price marked."""
     return {
-        "strikePrice": row.strike,
-        "strikePrice_text": strike_text(row.strike),
+        "strikePrice": row.strikePrice,
+        "strikePrice_text": strike_text(row.strikePrice),
         "summed": row.summed,
         "marks": [{"kind": "spot", "label": MARK_LABELS["spot"]}]
-        if row.strike == spot_strike
+        if row.strikePrice == spot_strike
         else [],
         "call": _served_leg(row.call, books, live, now),
         "put": _served_leg(row.put, books, live, now),
