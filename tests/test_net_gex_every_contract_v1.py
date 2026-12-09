@@ -202,8 +202,8 @@ def test_each_strike_sums_every_contract_with_a_gamma_or_a_delta():
     open interest has one (237.5, 242.5), and the strikes' net GEX adds to net GEX at spot.
     """
     snap = _amzn_terrain(_AMZN_NO_GAMMA)
-    gex = {r.strike: r.value for r in snap.per_strike["gex"]}
-    dex = {r.strike: r.value for r in snap.per_strike["dex"]}
+    gex = {r.strikePrice: r.value for r in snap.per_strike["gex"]}
+    dex = {r.strikePrice: r.value for r in snap.per_strike["dex"]}
     want_gex = _net_by_strike(_AMZN_NO_GAMMA, _gex, -1.0)
     want_dex = _net_by_strike(_AMZN_NO_GAMMA, _dex, 1.0)
     assert [want_gex[k] is None for k in _AMZN_STRIKES] == [False, False, True, False, True, False]
@@ -233,8 +233,8 @@ def test_a_strike_s_vanna_and_charm_are_those_of_its_contracts_with_one():
     full = _amzn_terrain(_AMZN["chain"])
     alone = _amzn_terrain([c for c in _AMZN["chain"] if c.get("volatility") != NO_VALUE])
     for key in ("vanna", "charm"):
-        rows = {r.strike: r.value for r in full.per_strike[key]}
-        want = {r.strike: r.value for r in alone.per_strike[key]}
+        rows = {r.strikePrice: r.value for r in full.per_strike[key]}
+        want = {r.strikePrice: r.value for r in alone.per_strike[key]}
         for k in (232.5, 235.0, 240.0, 245.0):
             got, wanted = rows[k], want[k]
             assert got is not None and wanted is not None, (key, k)

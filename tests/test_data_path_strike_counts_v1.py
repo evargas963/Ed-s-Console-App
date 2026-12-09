@@ -33,5 +33,5 @@ def test_a_strike_row_holds_the_open_interest_schwab_sent():
         now=SPY_0DTE.now,
         sessions=sessions(),
     )
-    oi = {r.strike: r.value for r in snap.per_strike["oi"]}
+    oi = {r.strikePrice: r.value for r in snap.per_strike["oi"]}
     assert oi == _sum_by_strike("openInterest")

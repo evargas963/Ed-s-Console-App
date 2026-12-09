@@ -213,11 +213,11 @@ def _scale_with_prior(
 
     Of the strikes in today's window; None when none of them has a value on either day.
     """
-    drawn = {r.strike for r in window[0]}
+    drawn = {r.strikePrice for r in window[0]}
     both = [
         abs(v)
         for r in migration["rows"]
-        if r.strike in drawn
+        if r.strikePrice in drawn
         for v in (r.value, r.prior)
         if v is not None
     ]
@@ -352,14 +352,18 @@ def terrain_strikes_payload(
     walls = (None, None) if snap is None else (snap.call_wall, snap.put_wall)
     live_spot, _live_src, _live_ts = resolve_spot(tk, now=now)  # the one spot on every screen
     migration = positioning_migration(today["gex"], prior_book["gex"], *walls)
-    moved = {r.strike: r for r in migration["rows"]}
+    moved = {r.strikePrice: r for r in migration["rows"]}
     # the GEX window is around the strike at the price of this expiry's GEX strikes; each of the
     # Chart view's profiles around the one of its own strikes
-    spot_strike = nearest_strike([r.strike for r in today["gex"]], live_spot)
+    spot_strike = nearest_strike([r.strikePrice for r in today["gex"]], live_spot)
     gex = windowed(today["gex"], spot_strike, scope, centre, shift)
     windows = {
         m: windowed(
-            today[m], nearest_strike([r.strike for r in today[m]], live_spot), scope, centre, shift
+            today[m],
+            nearest_strike([r.strikePrice for r in today[m]], live_spot),
+            scope,
+            centre,
+            shift,
         )
         for m in ("dex", "oi")
     }
@@ -375,7 +379,7 @@ def terrain_strikes_payload(
         "expiry_text": ALL_EXPIRATIONS if expiry is None else expiry_text(expiry),
         # each strike's net GEX $ and volume, by name, with their texts and marks (served)
         # with each strike's change since the prior session (a row of every one of them)
-        "today": [_with_change(served(r, "gex", marks), moved[r.strike]) for r in gex[0]],
+        "today": [_with_change(served(r, "gex", marks), moved[r.strikePrice]) for r in gex[0]],
         # the contracts the GEX sums leave out, said (None: none)
         "left_out_said": left_out_said("GEX", 0, today["gex_left_out"]),
         # the Chart view's DEX and OI profiles: each measure's window (terrain_engine

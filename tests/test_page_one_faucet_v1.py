@@ -527,13 +527,13 @@ def test_the_largest_gex_strike_is_served(held):
     top = max(rows, key=lambda r: abs(r.value))
     # the row by name, with its net GEX and volume as the screen shows them, and its marks
     assert body["max_abs_row"] == {
-        "strikePrice": top.strike,
-        "strikePrice_text": strike_text(top.strike),
+        "strikePrice": top.strikePrice,
+        "strikePrice_text": strike_text(top.strikePrice),
         "value": top.value,
         "strike_volume": top.strike_volume,
         "text": dollars_text(top.value),
         "strike_volume_text": count_text(top.strike_volume),
-        "marks": _marks_at(top.strike, held.snap, [r.strike for r in rows]),
+        "marks": _marks_at(top.strikePrice, held.snap, [r.strikePrice for r in rows]),
     }
 
 
@@ -560,7 +560,7 @@ def test_every_strike_row_serves_its_marks_and_the_page_compares_none(held):
     """
     snap = held.snap
     assert snap.call_wall is not None and snap.put_wall is not None
-    listed = [r.strike for r in snap.per_strike["gex"]]
+    listed = [r.strikePrice for r in snap.per_strike["gex"]]
     at = _QUOTE["ts_recv"]  # the marks are of the levels and the price, at any instant
     body = push_strikes.strikes(TK, at, {**AUTO, "scope": "all"})
     assert "today" in body, body

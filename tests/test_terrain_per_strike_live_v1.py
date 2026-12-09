@@ -44,7 +44,7 @@ def test_an_unknown_dte_keeps_its_contract_in_its_own_expiry():
     assert set(view["strike_rows_by_expiry"]) == {r["expirationDate"][:10] for r in rows}
     for c in contracts[:3]:
         assert c.strikePrice in {
-            r.strike for r in view["strike_rows_by_expiry"][expiry_of(c)]["gex"]
+            r.strikePrice for r in view["strike_rows_by_expiry"][expiry_of(c)]["gex"]
         }
 
 
@@ -59,7 +59,9 @@ def test_a_book_priced_with_no_price_has_no_dollar_rows_and_keeps_its_counts():
     )
     view = per_strike_view({}, raw, {}, {})
     assert raw and (view["gex"], view["dex"]) == ([], [])
-    assert [r.strike for r in view["oi"]] == [r.strike for r in view["vanna"]] == sorted(raw)
+    assert (
+        [r.strikePrice for r in view["oi"]] == [r.strikePrice for r in view["vanna"]] == sorted(raw)
+    )
 
 
 def test_a_chain_with_no_strike_or_no_days_to_expiration_says_what_it_lacks():

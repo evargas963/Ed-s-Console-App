@@ -734,7 +734,6 @@ streamable,How many of the gamma heatmap's cells on screen have a contract in a 
 streamed,"The streamed values the pricing read, by symbol; a LEVELONE record's fields once read",ours:server._price_chain_values|ours:stream_spine.streamed_record
 streaming,How many of those cells the feed is delivering now: the coverage chip's streaming count,derived:push.surface._stream_coverage
 streaming_plane,Whether the daemon streams the contract and is receiving it; with the Flow panel's badge and each feed's state,ours:app.options.order_flow.streaming.get_option_contract_streaming_diagnostics
-strike,A strike price as Schwab listed it (its strikePrice): the strike a row of ours is keyed by,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine.per_strike_rows|derived:calc.terrain_engine._strike_rows|derived:calc.terrain_engine._per_strike_measure_rows|derived:calc.terrain_engine.positioning_migration|derived:calc.option_book.book_rows
 strikePrice_text,Schwab's strike of an option contract as the screen shows it,text:strikePrice
 strike_above,The listed strike above the forward an expiry's at-the-money volatility is read at,derived:calc.terrain_engine.atm_by_expiry
 strike_below,The listed strike below the forward an expiry's at-the-money volatility is read at,derived:calc.terrain_engine.atm_by_expiry

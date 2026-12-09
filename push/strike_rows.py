@@ -130,7 +130,7 @@ def windowed[R: BarRow](
     from it), why the rows are not around the price, and the largest |value| in the window (the
     bar and colour scale), None when no value is known.
     """
-    lo, hi, view = window([r.strike for r in rows], spot_strike, scope, centre, shift)
+    lo, hi, view = window([r.strikePrice for r in rows], spot_strike, scope, centre, shift)
     win = rows[lo : hi + 1]
     known = [abs(r.value) for r in win if r.value is not None]
     return win, {**view, "max_abs": max(known) if known else None}
@@ -152,7 +152,7 @@ def max_abs_served(
     The one ranking of a largest at a strike (strike_of_largest: above 0, the lower strike on a
     tie). Every row is looked at, on screen or not: the chart labels it.
     """
-    by_strike = {r.strike: r for r in rows}
+    by_strike = {r.strikePrice: r for r in rows}
     strike, _size = strike_of_largest(
         by_strike, lambda r: None if r.value is None else abs(r.value)
     )
@@ -172,22 +172,24 @@ def served(row: BarRow, measure: str, marks: Mapping[str, float | None]) -> Serv
     """
     text = VALUE_TEXT[measure](row.value)
     on_row: list[Mark] = [
-        {"kind": kind, "label": MARK_LABELS[kind]} for kind, at in marks.items() if at == row.strike
+        {"kind": kind, "label": MARK_LABELS[kind]}
+        for kind, at in marks.items()
+        if at == row.strikePrice
     ]
     if isinstance(row, StrikeRow):
         return {
-            "strikePrice": row.strike,
+            "strikePrice": row.strikePrice,
             "value": row.value,
             "strike_volume": row.strike_volume,
-            "strikePrice_text": strike_text(row.strike),
+            "strikePrice_text": strike_text(row.strikePrice),
             "text": text,
             "marks": on_row,
             "strike_volume_text": count_text(row.strike_volume),
         }
     return {
-        "strikePrice": row.strike,
+        "strikePrice": row.strikePrice,
         "value": row.value,
-        "strikePrice_text": strike_text(row.strike),
+        "strikePrice_text": strike_text(row.strikePrice),
         "text": text,
         "marks": on_row,
     }
