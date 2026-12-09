@@ -10,6 +10,7 @@ from push.spot import resolve_spot
 from push.strike_rows import (
     BarView,
     ServedValue,
+    expiry_named,
     expiry_unreadable,
     left_out_said,
     rows_of,
@@ -40,7 +41,7 @@ class StrikeBarPanel(LevelsVerdict):
 
     ticker: str
     available: bool
-    expiry: str | None
+    expirationDate: str | None
     rows: list[ServedValue]
     view: BarView
     scope: str
@@ -72,14 +73,14 @@ def strike_bar_payload(
         return not_available(tk, "no levels published for this ticker yet")
     book = rows_of(levels.snap.per_strike, expiry)
     if book is None:
-        return not_available(tk, f"the chain lists no contracts for {expiry}")
+        return not_available(tk, f"the chain lists no contracts for {expiry_named(expiry)}")
     rows = book[key]
     spot_strike = nearest_strike([r.strikePrice for r in rows], resolve_spot(tk, now=now)[0])
     win, view = windowed(rows, spot_strike, scope, centre, shift)
     return {
         "ticker": tk,
         "available": bool(rows),
-        "expiry": expiry,
+        "expirationDate": expiry,
         **verdict,
         "rows": [served(r, key, {"spot": spot_strike}) for r in win],
         "view": view,
@@ -99,7 +100,7 @@ def strike_bars(
 
     "vanna": net_vanna = call_vanna - put_vanna per strike (the Vanna panel). "charm": the charm
     walls' own map, net_charm = call_charm - put_charm per strike, delta-shares/day (the Charm
-    panel). Each of the expiry the page chose (`expiry`: an expiry date, or None for every
+    panel). Each of the expiry the page chose (`expirationDate`: a listed one, or None for every
     expiry).
     """
     asked = window_asked(params)
@@ -108,4 +109,4 @@ def strike_bars(
     unreadable = expiry_unreadable(params)
     if unreadable is not None:
         return not_available(tk, unreadable)
-    return strike_bar_payload(tk, key, *asked, params["expiry"], now)
+    return strike_bar_payload(tk, key, *asked, params["expirationDate"], now)

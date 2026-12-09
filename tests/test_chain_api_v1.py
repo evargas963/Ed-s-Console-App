@@ -41,7 +41,8 @@ _TSLA = json.loads(
     (_FIXTURES / "real_tsla_complete_chain_strike_range_all.json").read_text(encoding="utf-8")
 )
 _TSLA_CONTRACTS = _TSLA["chain"]
-_TSLA_EXPIRY = _TSLA["expiry"]
+#: the one expiry the capture asked for, as Schwab's expirationDate its contracts were sent
+(_TSLA_EXPIRY,) = {c["expirationDate"] for c in _TSLA_CONTRACTS}
 _MRVL = json.loads(
     (_FIXTURES / "real_mrvl_full_chain_vs_strike_window.json").read_text(encoding="utf-8")
 )
@@ -138,7 +139,9 @@ def _as_shown(contracts):
 
 def _get(ticker, expiry=None):
     """Return the chain panel for `ticker` (as typed) at `expiry` (None: the front one), at _AT."""
-    return push_chain.chain(srv.ticker_storage_key(ticker), _AT.timestamp(), {"expiry": expiry})
+    return push_chain.chain(
+        srv.ticker_storage_key(ticker), _AT.timestamp(), {"expirationDate": expiry}
+    )
 
 
 def _served(body):
@@ -215,9 +218,9 @@ def test_levels_priced_from_contracts_with_no_expiration_date_list_no_expiry_and
 def test_every_contract_of_the_expiry_is_served_exactly_as_schwab_sent_it():
     _hold("TSLA", _TSLA_CONTRACTS, _AT.timestamp(), 330.0)
     body = _get(ticker="tsla")
-    assert body["available"] is True and body["expiry"] == _TSLA_EXPIRY
+    assert body["available"] is True and body["expirationDate"] == _TSLA_EXPIRY
     assert body["none_said"] is None  # rows to draw: nothing said in their place
-    # the expiry is served once (`expiry`), and no label of ours rides with the chain
+    # the expiry is served once (`expirationDate`), and no label of ours rides with the chain
     assert body["chain_scope"] == {
         "kind": "complete_single_expiry",
         "kind_text": "complete (ALL)",
@@ -258,18 +261,19 @@ def test_a_contract_with_no_side_is_logged_and_left_off_the_ladder_with_no_count
 
 def test_only_the_requested_expiry_is_served():
     _hold("MRVL", _MRVL_CONTRACTS, _AT.timestamp(), _MRVL["full"]["underlying"]["last"])
-    expiries = sorted({c["expirationDate"][:10] for c in _MRVL_CONTRACTS})
+    expiries = sorted({c["expirationDate"] for c in _MRVL_CONTRACTS})
     first, last = _get(ticker="MRVL"), _get(ticker="MRVL", expiry=expiries[-1])
-    missing = _get(ticker="MRVL", expiry="2031-01-17")
-    assert len(expiries) == 21 and first["expiry"] == expiries[0]
+    # INDUCED: an expirationDate the chain does not list, in the form Schwab sends one
+    missing = _get(ticker="MRVL", expiry="2031-01-17T21:00:00.000+00:00")
+    assert len(expiries) == 21 and first["expirationDate"] == expiries[0]
     for body, expiry in ((first, expiries[0]), (last, expiries[-1])):
         assert _served(body) == _by_symbol(
-            _as_shown([c for c in _MRVL_CONTRACTS if c["expirationDate"].startswith(expiry)])
+            _as_shown([c for c in _MRVL_CONTRACTS if c["expirationDate"] == expiry])
         )
     assert missing["available"] is False
     reason = missing["chain_scope"]["reason"]
-    assert reason is not None and "2031-01-17" in reason
-    assert missing["none_said"] == "chain unavailable — the chain lists no contracts for 2031-01-17"
+    assert reason is not None and "01/17/2031" in reason
+    assert missing["none_said"] == "chain unavailable — the chain lists no contracts for 01/17/2031"
 
 
 def test_a_streamed_volume_newer_than_the_chain_is_overlaid():
@@ -372,8 +376,9 @@ def _stream_after_pricing(contract, fields, socket_open=True):
         ),
     )
     # its own expiry, asked for: at _OPEN it has long settled, so it is no panel's front
-    expiry = str(contract["expirationDate"])[:10]
-    body = push_chain.chain("TSLA", _OPEN.timestamp(), {"expiry": expiry})
+    body = push_chain.chain(
+        "TSLA", _OPEN.timestamp(), {"expirationDate": contract["expirationDate"]}
+    )
     return _served(body)[sym]
 
 
@@ -447,8 +452,8 @@ def _shown_not_live(contract, when, socket_open):
     held = {"LEVELONE_EQUITIES": ["TSLA"], "LEVELONE_OPTIONS": [sym]}
     lmp.record_feed_heartbeat(daemon_status(at, schwab_socket_open=socket_open, held_symbols=held))
     assert lmp.live_state(sym, "LEVELONE_OPTIONS", at)[0] != lmp.LIVE
-    expiry = str(contract["expirationDate"])[:10]
-    return _served(push_chain.chain("TSLA", at, {"expiry": expiry}))[sym]
+    asked = {"expirationDate": contract["expirationDate"]}
+    return _served(push_chain.chain("TSLA", at, asked))[sym]
 
 
 @pytest.mark.parametrize(("when", "socket_open"), [(_OPEN, False), (_AFTER, True)])
@@ -582,9 +587,9 @@ def test_every_option_book_sends_the_flow_panel_of_its_ticker():
 def test_the_panel_is_plain_json_as_the_socket_sends_it_and_no_route_serves_it():
     _hold("TSLA", _TSLA_CONTRACTS, _AT.timestamp(), 330.0)
     body = _get(ticker="TSLA")
-    assert json.loads(json.dumps(body)) == body and body["expiry"] == _TSLA_EXPIRY
+    assert json.loads(json.dumps(body)) == body and body["expirationDate"] == _TSLA_EXPIRY
     assert "/api/chain" not in served_paths(srv.app.routes)
-    asked = Asked("TSLA", _AT.timestamp(), {"expiry": None})
+    asked = Asked("TSLA", _AT.timestamp(), {"expirationDate": None})
     assert srv.PAGE_PANELS["chain"](asked) == push_chain.chain("TSLA", asked.now, asked.params)
 
 
@@ -598,7 +603,7 @@ def test_a_build_reads_each_last_trading_day_schwab_sent_once():
     assert len({c["lastTradingDay"] for c in _TSLA_CONTRACTS}) == 1
 
     def build() -> None:
-        push_chain.chain("TSLA", _OPEN.timestamp(), {"expiry": _TSLA_EXPIRY})
+        push_chain.chain("TSLA", _OPEN.timestamp(), {"expirationDate": _TSLA_EXPIRY})
 
     read = {"read": push_chain._trading_day_et.__code__}
     assert calls(read, build)["read"] == 1

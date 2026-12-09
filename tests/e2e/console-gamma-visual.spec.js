@@ -43,8 +43,8 @@ async function intercept(page) {
   await routeWatchlist(page, ["AMZN"]);
   await pushExpiries(
     page,
-    EXPS.map((e) => e.expiry),
-    Object.fromEntries(EXPS.map((e) => [e.expiry, e.daysToExpiration])),
+    EXPS.map((e) => e.expirationDate),
+    Object.fromEntries(EXPS.map((e) => [e.expirationDate, e.daysToExpiration])),
     { bars: BARS, terrain: TERRAIN, strikes: STRIKES, surface: SURFACE, chain: chainAt(CHAIN) },
   );
 }

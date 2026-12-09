@@ -18,6 +18,7 @@ from numeric_contract import strike_text
 from push.book import BookTimes, book_times
 from state import level_store
 from state.level_store import published_levels
+from time_et import expiration_text
 
 
 class ContractPanel(ContractFlow, BookTimes):
@@ -34,7 +35,9 @@ class ContractPanel(ContractFlow, BookTimes):
     putCall_text: str | None
     strikePrice: float | None
     strikePrice_text: str | None
-    expiry: str | None
+    expirationDate: str | None
+    #: the expiry as the header names it (time_et.expiration_text); None without one
+    expirationDate_text: str | None
     streaming_plane: StreamingPlane
 
 
@@ -70,7 +73,8 @@ def options_microstructure(c: str, now: float) -> ContractPanel:
         "putCall_text": None if record is None else SIDE_TEXT[record.putCall],
         "strikePrice": None if record is None else record.strikePrice,
         "strikePrice_text": None if record is None else strike_text(record.strikePrice),
-        "expiry": None if record is None else record.expiry,
+        "expirationDate": (x := None if record is None else record.expirationDate),
+        "expirationDate_text": None if x is None else expiration_text(x),
         # whether the daemon streams this contract (the option rule) and is receiving it
         "streaming_plane": get_option_contract_streaming_diagnostics(c, now),
         **book_times(live["provenance"], live["ages"]),

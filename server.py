@@ -672,7 +672,7 @@ def _stamp_gamma_surface_cell_stream_state(
             by_column[j].append(state)
         cells.append({**cell, "stream": state_row})
     return cells, {
-        e["expiry"]: _stream_state_of(states)
+        e["expirationDate"]: _stream_state_of(states)
         for e, states in zip(expirations, by_column, strict=True)
     }
 
@@ -1983,16 +1983,16 @@ def project_gamma_surface(
     }
     no_expiry = 0
     for c in chain:
-        if c.expiry not in per_expiry:
+        if c.expirationDate not in per_expiry:
             no_expiry += 1
             continue
-        cell = None if c.strikePrice is None else legs_at.get((c.expiry, c.strikePrice))
+        cell = None if c.strikePrice is None else legs_at.get((c.expirationDate, c.strikePrice))
         if c.symbol and c.putCall is not None and cell is not None:
             (cell["call"] if c.putCall.lower() == "call" else cell["put"]).append(str(c.symbol))
     # each column's DTE as the levels read it (expiry_days): None where its contracts disagree
     days = expiry_days(books)
     expirations: list[SurfaceColumn] = [
-        {"expiry": e, "daysToExpiration": None if (d := days[e]) is None else int(d)}
+        {"expirationDate": e, "daysToExpiration": None if (d := days[e]) is None else int(d)}
         for e in expiries
     ]
     # Each cell carries every measure its bucket already holds -- GEX, DEX, vanna (call - put,

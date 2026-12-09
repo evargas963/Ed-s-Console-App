@@ -19,7 +19,7 @@ const { routeWatchlist } = require("./fixtures/watchlist");
 const { intercept, deskPanels, OPTION_BOOK, watchErrors } = require("./fixtures/trade_desk");
 const BOOK = require("./fixtures/option_book_spy.json");
 
-const AUTO = { scope: "auto", centre: null, shift: 0, expiry: null };
+const AUTO = { scope: "auto", centre: null, shift: 0, expirationDate: null };
 // the Options workspace's Book tab (Order Flow has a Book tab of its own)
 const BOOK_PANE = '[data-ws-pane="options"] .sub-pane[data-sub-pane="book"]';
 // the cells of a row, in the order the Book draws them: [side, field]
@@ -97,7 +97,9 @@ test.describe("Options Level II: the panel on the page's socket", () => {
     expect(sock.subscribes[sock.subscribes.length - 1].panels["option_book:book"]).toEqual(AUTO);
     // the row at the price, marked as served
     await expect(page.locator("#opbBody .ob-row.mark-spot .ob-k")).toHaveText("737SPOT");
-    await expect(page.locator("#opbCtx")).toHaveText(panel.expiry + " · " + panel.books_held_text);
+    await expect(page.locator("#opbCtx")).toHaveText(
+      panel.expirationDate_text + " · " + panel.books_held_text,
+    );
     // the books' own badge, then the chain's: each its served state, time and age
     await expect(page.locator("#opbSrc .asof")).toHaveText([
       "books · LIVE · " + panel.book_oldest_text + " · " + panel.books_age_text,
@@ -229,7 +231,9 @@ test.describe("Options Level II: the panel on the page's socket", () => {
     await openBook(page, panel);
     await expect.poll(() => drawn(page)).toEqual(expected(panel));
     await expect(page.locator("#opbSrc .asof").first()).toHaveText("books · " + panel.book_state);
-    await expect(page.locator("#opbCtx")).toHaveText(panel.expiry + " · " + panel.books_held_text);
+    await expect(page.locator("#opbCtx")).toHaveText(
+      panel.expirationDate_text + " · " + panel.books_held_text,
+    );
     expect(errs).toEqual([]);
   });
 
@@ -331,7 +335,7 @@ test.describe("Trade Desk: the Options Positioning card's options lean", () => {
     // the books' badge as the Book tab draws it, the served state; the oldest book's time and age
     // on hover
     await expect(card.locator(".tdm-lean-h")).toHaveText(
-      "Options lean" + OPTION_BOOK.expiry + " books · " + OPTION_BOOK.book_state,
+      "Options lean" + OPTION_BOOK.expirationDate_text + " books · " + OPTION_BOOK.book_state,
     );
     await expect(card.locator(".tdm-lean-h .asof")).toHaveAttribute(
       "title",
@@ -340,8 +344,8 @@ test.describe("Trade Desk: the Options Positioning card's options lean", () => {
     expect(sock.subscribes[sock.subscribes.length - 1].panels["option_book:desk"]).toEqual(AUTO);
     // the card follows the one expiry chosen, and All Expirations again (its front one)
     const deskAsk = () => sock.subscribes[sock.subscribes.length - 1].panels["option_book:desk"];
-    await page.evaluate((e) => window.EdShell.setExpiry(e), OPTION_BOOK.expiry);
-    await expect.poll(() => deskAsk().expiry).toBe(OPTION_BOOK.expiry);
+    await page.evaluate((e) => window.EdShell.setExpiry(e), OPTION_BOOK.expirationDate);
+    await expect.poll(() => deskAsk().expirationDate).toBe(OPTION_BOOK.expirationDate);
     await page.evaluate(() => window.EdShell.setExpiry(""));
     await expect.poll(deskAsk).toEqual(AUTO);
     // the four below/above rows are gone, the other facts stay
@@ -393,7 +397,7 @@ test.describe("Trade Desk: the Options Positioning card's options lean", () => {
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#tdmCardOpt .tdm-lean-h")).toHaveText(
-      "Options lean" + BOOK.no_book.expiry + " books · " + BOOK.no_book.book_state,
+      "Options lean" + BOOK.no_book.expirationDate_text + " books · " + BOOK.no_book.book_state,
     );
     expect(errs).toEqual([]);
   });

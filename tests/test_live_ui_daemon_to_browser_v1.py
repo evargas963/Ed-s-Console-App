@@ -722,7 +722,7 @@ CAPTURED = max(CRWD.now, MRVL.now).timestamp()
 
 def _expected(chain) -> tuple[list[str], dict]:
     """Return the chain's listed expiries and each one's daysToExpiration, as Schwab sent them."""
-    dte = {str(c["expirationDate"])[:10]: c["daysToExpiration"] for c in chain}
+    dte = {c["expirationDate"]: c["daysToExpiration"] for c in chain}
     return sorted(dte), dte
 
 
@@ -824,8 +824,9 @@ def _assert_list(frame, ticker, real) -> None:
         frame["expiries"] == exps and frame["daysToExpiration"] == dte and frame["reason"] is None
     )
     for e in exps:
-        y, m, d = e.split("-")
-        assert frame["expiries_text"][e] == f"{m}/{d}/{y}"
+        # the instant's day in New York, MM/DD/YYYY
+        day = datetime.fromisoformat(e).astimezone(ZoneInfo("America/New_York"))
+        assert frame["expiries_text"][e] == day.strftime("%m/%d/%Y")
         assert frame["daysToExpiration_text"][e] == f"{dte[e]:g}DTE"
 
 
@@ -981,7 +982,7 @@ def _marks(tk, listed, **walls):
     ]
 
 
-ALL = {"scope": "all", "centre": None, "shift": 0, "expiry": None}
+ALL = {"scope": "all", "centre": None, "shift": 0, "expirationDate": None}
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1012,7 +1013,7 @@ def test_the_panel_is_drawn_in_the_window_its_subscribe_asks():
     rows = _published_rows(B, "vanna")
     strikes = [r["strikePrice"] for r in rows]
     assert len(strikes) > 30
-    asked = {"scope": "auto", "centre": strikes[10], "shift": 2, "expiry": None}
+    asked = {"scope": "auto", "centre": strikes[10], "shift": 2, "expirationDate": None}
 
     async def body(url):
         async with connect(url) as ws:
@@ -1187,7 +1188,7 @@ def test_a_producer_that_raises_fails_its_panel_alone_in_words():
 
 #: a terrain panel's ask with no expiry chosen, as every page sends it: the put/call ratios of
 #: every expiry (push.terrain.terrain_asked)
-EVERY_EXPIRY = {"expiry": None}
+EVERY_EXPIRY = {"expirationDate": None}
 #: two readers of the terrain on one page: Key Levels and the Gamma chart (ed-gamma-panels.js,
 #: ed-gamma-chart.js), each its own panel of the one producer
 TERRAIN_READERS = {"terrain:levels": EVERY_EXPIRY, "terrain:chart": EVERY_EXPIRY}
@@ -1322,7 +1323,7 @@ def test_a_terrain_producer_that_raises_fails_its_panel_alone_in_words():
 
 # -- the per-strike rows: the strikes panel, each reader in its own window ----------------------
 
-AUTO = {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
+AUTO = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
 
 
 def _per_strike(tk) -> list:
@@ -1476,12 +1477,12 @@ def test_a_strikes_producer_that_raises_fails_its_panel_alone_in_words():
 
 # -- the heatmap: the surface panel, in the window the page asks (scope, pan, columns, expiry) ---
 
-HEATMAP = {**ALL, "cols": None, "expiry": None}
+HEATMAP = {**ALL, "cols": None, "expirationDate": None}
 
 
 def _surface_expiries(tk) -> list:
     """Return the expiries of the surface the producer published for `tk`, in column order."""
-    return [e["expiry"] for e in surface_of(levels_of(tk))["expirations"]]
+    return [e["expirationDate"] for e in surface_of(levels_of(tk))["expirations"]]
 
 
 @pytest.mark.usefixtures("no_levels")
@@ -1495,10 +1496,10 @@ def test_the_heatmap_gets_the_published_surface_in_its_window_at_once_with_no_ge
             await _select(ws, B, {**LIST, "surface": HEATMAP})
             frame = await _next(ws, "surface")
             assert frame["available"] is True and frame["ticker"] == B
-            assert [e["expiry"] for e in frame["expirations"]] == exps
-            await _select(ws, B, {"surface": {**HEATMAP, "expiry": exps[1]}})
+            assert [e["expirationDate"] for e in frame["expirations"]] == exps
+            await _select(ws, B, {"surface": {**HEATMAP, "expirationDate": exps[1]}})
             one = await _next(ws, "surface")
-            assert [e["expiry"] for e in one["expirations"]] == [exps[1]]
+            assert [e["expirationDate"] for e in one["expirations"]] == [exps[1]]
             await _select(ws, B, {"surface": {**HEATMAP, "cols": 0}})  # one it cannot draw
             assert await _next(ws, "surface") == {
                 "type": "surface",
@@ -1536,7 +1537,7 @@ def test_new_levels_reach_only_the_pages_showing_the_surface_on_that_ticker():
             await asyncio.to_thread(_publish, CRWD)
             frame = await _next(on_a, "surface")
             assert frame["ticker"] == A and frame["available"] is True
-            assert [e["expiry"] for e in frame["expirations"]] == _surface_expiries(A)
+            assert [e["expirationDate"] for e in frame["expirations"]] == _surface_expiries(A)
             assert _kind(await _select(on_b, B, {}), "surface") == []
             assert _kind(await _select(list_only, A), "surface") == []
 
@@ -1605,13 +1606,18 @@ def test_each_chain_reader_gets_its_own_expiry_at_once_with_no_get():
     async def body(url):
         async with connect(url) as ws:
             await _select(
-                ws, B, {"chain:ladder": {"expiry": None}, "chain:detail": {"expiry": exps[1]}}
+                ws,
+                B,
+                {
+                    "chain:ladder": {"expirationDate": None},
+                    "chain:detail": {"expirationDate": exps[1]},
+                },
             )
             seen = await _frames_of(ws, ("chain:ladder", "chain:detail"))
             front, second = seen["chain:ladder"], seen["chain:detail"]
-            assert front["ticker"] == B and front["expiry"] == exps[0]
+            assert front["ticker"] == B and front["expirationDate"] == exps[0]
             assert front["available"] is True and second["available"] is True
-            assert second["expiry"] == exps[1]
+            assert second["expirationDate"] == exps[1]
 
             def served(frame):
                 return {c["symbol"] for r in frame["ladder"] for c in (r["call"], r["put"]) if c}
@@ -1629,7 +1635,7 @@ def test_each_chain_reader_gets_its_own_expiry_at_once_with_no_get():
 def test_before_the_tickers_chain_the_chain_says_why_with_no_contract():
     async def body(url):
         async with connect(url) as ws:
-            await _select(ws, A, {"chain:ladder": {"expiry": None}})
+            await _select(ws, A, {"chain:ladder": {"expirationDate": None}})
             frame = await _next(ws, "chain:ladder")
             assert frame["available"] is False and frame["ladder"] == []
             assert frame["chain_scope"]["reason"] == push_chain.NO_CHAIN_YET
@@ -1641,8 +1647,8 @@ def test_before_the_tickers_chain_the_chain_says_why_with_no_contract():
 def test_new_levels_reach_only_the_pages_showing_the_chain_on_that_ticker():
     async def body(url):
         async with connect(url) as on_a, connect(url) as on_b, connect(url) as list_only:
-            await _select(on_a, A, {"chain:ladder": {"expiry": None}})
-            await _select(on_b, B, {"chain:ladder": {"expiry": None}})
+            await _select(on_a, A, {"chain:ladder": {"expirationDate": None}})
+            await _select(on_b, B, {"chain:ladder": {"expirationDate": None}})
             await _select(list_only, A)
             for ws in (on_a, on_b):
                 assert (await _next(ws, "chain:ladder"))["available"] is False
@@ -1650,7 +1656,7 @@ def test_new_levels_reach_only_the_pages_showing_the_chain_on_that_ticker():
             await asyncio.to_thread(_publish, CRWD)
             frame = await _next(on_a, "chain:ladder")
             assert frame["ticker"] == A and frame["available"] is True
-            assert frame["expiry"] == levels_of(A).snap.expiries[0]
+            assert frame["expirationDate"] == levels_of(A).snap.expiries[0]
             assert _kind(await _select(on_b, B, {}), "chain:ladder") == []
             assert _kind(await _select(list_only, A), "chain:ladder") == []
 
@@ -1666,7 +1672,9 @@ def test_a_chain_producer_that_raises_fails_its_panel_alone_in_words():
 
     async def body(url):
         async with connect(url) as ws:
-            await _select(ws, A, {"chain:ladder": {"expiry": None}, "terrain:levels": EVERY_EXPIRY})
+            await _select(
+                ws, A, {"chain:ladder": {"expirationDate": None}, "terrain:levels": EVERY_EXPIRY}
+            )
             seen = await _frames_of(ws, ("chain:ladder", "terrain:levels"))
             assert set(seen["chain:ladder"]) == {"type", "ticker", "failed"}
             assert seen["chain:ladder"]["failed"].startswith(

@@ -104,9 +104,10 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     assert sent[0][1]["OPEN_INTEREST"] == 1888
     r = tape_row(CALL, rows[0], LISTED[CALL])
     assert r["key"] == CALL
-    assert r["expiry"] == "2026-10-23" and r["putCall"] == "CALL" and r["strikePrice"] == 761
-    # the expiry as every screen names it, its year with it (time_et.expiry_text)
-    assert r["expiry_text"] == "10/23/2026"
+    assert r["expirationDate"] == "2026-10-23T20:00:00.000+00:00"  # Schwab's, as sent
+    assert r["putCall"] == "CALL" and r["strikePrice"] == 761
+    # the expiry as every screen names it, its year with it (time_et.expiration_text)
+    assert r["expirationDate_text"] == "10/23/2026"
     assert r["BID_PRICE"] == 2.03 and r["BID_SIZE"] == 56
     assert r["ASK_PRICE"] == 2.04 and r["ASK_SIZE"] == 34
     assert r["LAST_PRICE"] == 2.03 and r["LAST_SIZE"] == 1
@@ -118,10 +119,10 @@ def test_a_genuine_trade_print_is_shaped_to_the_operators_exact_schema():
     assert r["TRADE_TIME_MILLIS"] == sent[3][1]["TRADE_TIME_MILLIS"] == 1792762337329  # as sent
     # 13:32:17.329 UTC on 2026-10-23 is 08:32:17.329 in Chicago (CDT, UTC-5)
     assert r["TRADE_TIME_MILLIS_text"] == "08:32:17.329 CT"
-    assert set(r) == {"TRADE_TIME_MILLIS", "key", "expiry", "putCall", "strikePrice"} | {
+    assert set(r) == {"TRADE_TIME_MILLIS", "key", "expirationDate", "putCall", "strikePrice"} | {
         "BID_PRICE",
         "BID_SIZE",
-        "expiry_text",
+        "expirationDate_text",
         "landed_text",
         "TRADE_TIME_MILLIS_text",
         "ASK_PRICE",
@@ -230,7 +231,8 @@ def test_context_is_carried_forward_from_the_most_recent_full_tick():
     assert len(rows) == 3
     newest = tape_row(CALL, rows[0], LISTED[CALL])  # newest-first
     assert newest["LAST_PRICE"] == 2.02 and newest["LAST_SIZE"] == 10
-    assert newest["expiry"] == "2026-10-23" and newest["putCall"] == "CALL"
+    assert newest["expirationDate"] == "2026-10-23T20:00:00.000+00:00"
+    assert newest["putCall"] == "CALL"
     assert newest["strikePrice"] == 761 and newest["premium"] == 2.02 * 10 * 100
 
 
@@ -314,12 +316,12 @@ def test_the_tape_panel_and_the_flow_panel_show_the_chain_records_terms():
     ] == [(sym, item["LAST_PRICE"], item["TRADE_TIME_MILLIS"]) for sym, item in newest_first]
     assert all("ts_recv" not in r for r in body["rows"])
     terms = {
-        (r["key"], r["expiry"], r["putCall"], r["strikePrice"], r["openInterest"])
+        (r["key"], r["expirationDate"], r["putCall"], r["strikePrice"], r["openInterest"])
         for r in body["rows"]
     }
     assert terms == {
-        (CALL, "2026-10-23", "CALL", 761.0, 843),
-        (PUT, "2026-10-23", "PUT", 762.0, 8898),
+        (CALL, "2026-10-23T20:00:00.000+00:00", "CALL", 761.0, 843),
+        (PUT, "2026-10-23T20:00:00.000+00:00", "PUT", 762.0, 8898),
     }
     by_trade = {(r["key"], r["LAST_PRICE"]): r["premium"] for r in body["rows"]}
     # 2.07 came with no LAST_SIZE: on Change delivery its size is the record's, the first's 1

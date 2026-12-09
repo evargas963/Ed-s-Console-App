@@ -107,7 +107,8 @@
     ],
     "max_volume": 289.0
   },
-  "expiry": null,
+  "expirationDate": null,
+  "expirationDate_text": null,
   "microprice": 0.6039130434782608,
   "microprice_text": "0.60",
   "provenance": {

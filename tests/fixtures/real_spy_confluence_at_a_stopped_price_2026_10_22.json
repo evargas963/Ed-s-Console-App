@@ -32,7 +32,7 @@
   },
   {
    "hover": "The chosen expiry's at-the-money volatility: the mean of Schwab's volatility at the two strikes the price lies between (docs/derived_register.md).",
-   "label": "AT-THE-MONEY IV \u00b7 2026-10-22",
+   "label": "AT-THE-MONEY IV \u00b7 10/22/2026",
    "sub": "derived \u00b7 the two strikes the price is between",
    "tone": null,
    "value_text": null
@@ -68,7 +68,8 @@
   "text": "Wider, continuing moves",
   "tone": "neg"
  },
- "expiry": "2026-10-22",
+ "expirationDate": "2026-10-22T20:00:00.000+00:00",
+ "expirationDate_text": "10/22/2026",
  "levels_above": [],
  "levels_below": [
   {

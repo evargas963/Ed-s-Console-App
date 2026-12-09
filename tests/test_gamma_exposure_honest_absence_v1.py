@@ -106,7 +106,7 @@ def test_vanna_by_strike_route_omits_unreported_oi_strikes():
         now=CRWD.now,
     )
     try:
-        asked = {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
+        asked = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
         body = push_strike_bars.strike_bars("vanna", tk, CRWD.now.timestamp(), asked)
         assert "rows" in body, body
         rows = body["rows"]

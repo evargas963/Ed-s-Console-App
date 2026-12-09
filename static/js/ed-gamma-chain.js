@@ -50,7 +50,7 @@
       setSrc(null);
       if (host) window.EdShell.placeholder(host, "-");
     }
-    window.EdShell.showPanel("chain:ladder", { expiry: curExpiry() });
+    window.EdShell.showPanel("chain:ladder", { expirationDate: curExpiry() });
   }
   document.addEventListener("ed:panel", function (e) {
     var d = e.detail,
@@ -59,7 +59,7 @@
       d.type !== "chain:ladder" ||
       !host ||
       !isChain() ||
-      (curExpiry() && d.failed == null && d.expiry !== curExpiry())
+      (curExpiry() && d.failed == null && d.expirationDate !== curExpiry())
     )
       return;
     if (d.failed != null) {
@@ -83,7 +83,7 @@
     var filterNull = !window.EdShell.getExpiry();
     var head =
       '<div class="chn-head"><span>SINGLE EXPIRY · ' +
-      esc(orDash(d.expiry)) +
+      esc(orDash(d.expirationDate_text)) +
       // the program's default expiry, in the words the selector says it in (served)
       (filterNull
         ? ' <span class="chn-default">(' + esc(window.EdShell.pageWords.default_expiry) + ")</span>"
@@ -158,7 +158,7 @@
     // the texts that changed are written, in place: the table, its scroll and its rows' clicks
     // stay, and a quote costs the cells it moved, not a new table.
     var shape =
-      d.expiry +
+      d.expirationDate +
       "|" +
       desired +
       "|" +
@@ -243,13 +243,13 @@
         var k = Number(tr.getAttribute("data-strike"));
         var cell = e.target.closest ? e.target.closest("td") : null;
         if (cell && cell.classList.contains("chn-call") && tr.getAttribute("data-csym"))
-          return selectContract(tr.getAttribute("data-csym"), k, d.expiry);
+          return selectContract(tr.getAttribute("data-csym"), k, d.expirationDate);
         if (cell && cell.classList.contains("chn-put") && tr.getAttribute("data-psym"))
-          return selectContract(tr.getAttribute("data-psym"), k, d.expiry);
-        window.EdShell.setStrike(k, d.expiry); // centre strike -> shared strike only
+          return selectContract(tr.getAttribute("data-psym"), k, d.expirationDate);
+        window.EdShell.setStrike(k, d.expirationDate); // centre strike -> shared strike only
       });
     });
-    var context = window.EdShell.getState().ticker + "|" + d.expiry;
+    var context = window.EdShell.getState().ticker + "|" + d.expirationDate;
     var isNewContext = context !== _lastScrollContext;
     _lastScrollContext = context;
     if (isNewContext) {

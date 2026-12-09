@@ -799,24 +799,24 @@
   {
    "daysToExpiration": 0,
    "daysToExpiration_text": "EXPIRED",
+   "expirationDate": "2026-10-22T20:00:00.000+00:00",
+   "expirationDate_text": "10/22/2026",
    "expired": true,
    "expired_said": "expired: its contracts have settled, not current structure",
-   "expiry": "2026-10-22",
-   "expiry_text": "10/22/2026",
    "front": false
   }
  ],
  "left_out_said": null,
  "levels_age_text": "24h",
- "levels_state_text": "STALE \u00b7 Thu 10/22 03:15 PM CT",
  "levels_stale_reason": "this ticker's options are closed and its levels were not current at the close",
  "levels_state": "STALE",
+ "levels_state_text": "STALE \u00b7 Thu 10/22 03:15 PM CT",
  "levels_time_ct": "Thu 10/22 03:15 PM CT",
  "missing_said": null,
  "no_expiry": 0,
  "reason": null,
  "stream_by_expiry": {
-  "2026-10-22": "unavailable"
+  "2026-10-22T20:00:00.000+00:00": "unavailable"
  },
  "strikes": [
   768.0,

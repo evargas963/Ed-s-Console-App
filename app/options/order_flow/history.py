@@ -30,7 +30,7 @@ from numeric_contract import (
 )
 from option_contract import OptionContract, StreamedGreeks, StreamedTop
 from push.answers import NotAvailable, not_available
-from time_et import ct_clock, ct_label, ct_ticks, expiry_text
+from time_et import ct_clock, ct_label, ct_ticks, expiration_text
 
 log = logging.getLogger(__name__)
 
@@ -96,9 +96,9 @@ class TapeRow(TypedDict):
     VOLATILITY: float | None
     DELTA: float | None
     landed: str
-    expiry: str | None
-    #: the expiry as the tape labels it (time_et.expiry_text); None without one
-    expiry_text: str | None
+    expirationDate: str | None
+    #: the expiry as the tape labels it (time_et.expiration_text); None without one
+    expirationDate_text: str | None
     putCall: str | None
     strikePrice: float | None
     openInterest: float | None
@@ -209,8 +209,8 @@ def tape_row(symbol: str, kept: KeptPrint, contract: OptionContract) -> TapeRow:
         "VOLATILITY": kept.VOLATILITY,
         "DELTA": kept.DELTA,
         "landed": kept.landed,
-        "expiry": contract.expiry,
-        "expiry_text": None if contract.expiry is None else expiry_text(contract.expiry),
+        "expirationDate": (x := contract.expirationDate),
+        "expirationDate_text": None if x is None else expiration_text(x),
         "putCall": contract.putCall,
         "strikePrice": contract.strikePrice,
         "openInterest": contract.openInterest,

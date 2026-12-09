@@ -34,6 +34,7 @@ from push import verdict as push_verdict
 from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus
 from tests.feed_live_helper import daemon_status, mark_feed_live, quote_on_the_bus
 from tests.schwab_rest_standin import CHAINS, MARKETS, MARKETS_ANSWERS, LocalSchwab
+from tests.shared_helpers import expiration_of
 from time_et import ET
 
 FX = Path(__file__).resolve().parent / "fixtures"
@@ -356,13 +357,8 @@ def test_the_stock_options_day_runs_through_schwabs_post_market_and_so_does_thei
         "2026-11-11 16:15"
     )
     chain = json.loads((FX / "real_amzn_full_chain_2026_10_29.json").read_text(encoding="utf-8"))
-    sent = {
-        c.expirationDate
-        for c in read_chain(chain["chain"])
-        if c.expirationDate[:10] == "2026-11-11"
-    }
-    assert sent == {"2026-11-11T21:00:00.000+00:00"}  # 16:00 ET, as Schwab sent it
-    (expiration,) = sent
+    expiration = expiration_of(read_chain(chain["chain"]), "2026-11-11")
+    assert expiration == "2026-11-11T21:00:00.000+00:00"  # 16:00 ET, as Schwab sent it
     product = time_et.option_close_product("AMZN")
     left = {
         t: time_et.time_to_expiry_years(

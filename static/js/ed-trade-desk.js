@@ -488,7 +488,7 @@
     // the levels verdict the rows are served with
     var chips =
       '<div class="mig-chips"><span class="mig-exp">' +
-      esc(strikesD.expiry_text) +
+      esc(strikesD.expirationDate_text) +
       "</span>" +
       '<span class="mig-chip' +
       (_migGhost ? " on" : "") +
@@ -602,7 +602,7 @@
     );
     window.EdShell.showPanel("levels:desk", on ? { tf: "1" } : null);
     window.EdShell.showPanel("liquidity:desk", on ? {} : null);
-    window.EdShell.showPanel("terrain:desk", on ? { expiry: null } : null);
+    window.EdShell.showPanel("terrain:desk", on ? { expirationDate: null } : null);
     window.EdShell.showPanel(
       "strikes:migration",
       on ? window.EdShell.windowAtExpiry(migPan(ticker())) : null,

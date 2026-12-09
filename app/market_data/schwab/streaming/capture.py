@@ -253,14 +253,16 @@ def watchlist_message(
 chain_ordering = ThreadPoolExecutor(max_workers=1, thread_name_prefix="chain-ordering")
 
 
-def _trading(c: OptionContract, at: datetime, product: str, held: Mapping[str, Session]) -> bool:
-    """Tell whether `c` has time to expiry left at `at` (time_et.settles_at).
+def _trading(
+    c: OptionContract, expiration: str, at: datetime, product: str, held: Mapping[str, Session]
+) -> bool:
+    """Tell whether `c`, expiring at `expiration`, has time to expiry left at `at` (settles_at).
 
     A contract whose settlement is not yet known (an AM-settled one whose date /markets has not
     answered) has not settled.
     """
     ends = settles_at(
-        c.expirationDate, at, sessions=held, settlement_type=c.settlementType, product=product
+        expiration, at, sessions=held, settlement_type=c.settlementType, product=product
     )
     return ends is None or ends > at
 
@@ -289,14 +291,15 @@ def shown_first(
     or PUT, or that has no symbol to stream (rule 2).
     """
     at = datetime.fromtimestamp(now, ET)
+    # Schwab's expirationDate orders as its instant: every one is sent in one UTC form
     listed = [
-        (c.expires_at, c.strikePrice, c.putCall, c.symbol, c.GAMMA)
+        (expiration, c.strikePrice, c.putCall, c.symbol, c.GAMMA)
         for c in contracts
         if c.symbol
         and c.strikePrice is not None
-        and c.expires_at is not None
+        and (expiration := c.expirationDate) is not None
         and c.putCall is not None
-        and _trading(c, at, product, held)
+        and _trading(c, expiration, at, product, held)
     ]
     expirations = sorted({expires for expires, *_ in listed})
     strikes = sorted({strike for _e, strike, *_ in listed})
@@ -316,9 +319,9 @@ def shown_first(
     return tuple(r[-1] for r in sorted(rows))
 
 
-#: one expiration of a chain: its time (Schwab's expirationDate), when its last contract's time
-#: to expiry runs out (None while none of theirs is known), each listed strike's symbols
-type Ladder = tuple[float, float | None, dict[float, list[str]]]
+#: one expiration of a chain: Schwab's expirationDate, when its last contract's time to expiry
+#: runs out (None while none of theirs is known), each listed strike's symbols
+type Ladder = tuple[str, float | None, dict[float, list[str]]]
 
 
 def strike_ladders(
@@ -332,20 +335,20 @@ def strike_ladders(
     strike or expiration is not a number, or that has no symbol to stream, is left out (rule 2).
     """
     at = datetime.fromtimestamp(now, ET)
-    by: dict[float, dict[float, list[str]]] = {}
-    ends: dict[float, list[float]] = {}
+    by: dict[str, dict[float, list[str]]] = {}
+    ends: dict[str, list[float]] = {}
     for c in contracts:
-        if c.symbol and c.strikePrice is not None and c.expires_at is not None:
-            by.setdefault(c.expires_at, {}).setdefault(c.strikePrice, []).append(c.symbol)
+        if c.symbol and c.strikePrice is not None and (expiration := c.expirationDate) is not None:
+            by.setdefault(expiration, {}).setdefault(c.strikePrice, []).append(c.symbol)
             settles = settles_at(
-                c.expirationDate,
+                expiration,
                 at,
                 sessions=held,
                 settlement_type=c.settlementType,
                 product=product,
             )
             if settles is not None:
-                ends.setdefault(c.expires_at, []).append(settles.timestamp())
+                ends.setdefault(expiration, []).append(settles.timestamp())
     return [
         (expires, max(ends[expires]) if expires in ends else None, by_strike)
         for expires, by_strike in sorted(by.items())

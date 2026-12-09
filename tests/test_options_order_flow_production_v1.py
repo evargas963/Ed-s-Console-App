@@ -159,11 +159,13 @@ def build_side_e2e_fixture_response() -> dict:
                 )
                 if sym == SPY_CALL and m is msgs[0]:
                     chains["spy_call_first_quote"] = push_chain.chain(
-                        "SPY", m["ts_recv"], {"expiry": None}
+                        "SPY", m["ts_recv"], {"expirationDate": None}
                     )
             out[sym] = push_contract.options_microstructure(sym, at)
             if sym == SPY_CALL:
-                chains["spy_call_last_quote"] = push_chain.chain("SPY", at, {"expiry": None})
+                chains["spy_call_last_quote"] = push_chain.chain(
+                    "SPY", at, {"expirationDate": None}
+                )
         return {"sides": out, **chains}
     finally:
         with level_store._lock:
@@ -190,7 +192,7 @@ def build_tsla_chain_panel() -> push_chain.ChainPanel | push_chain.NoChain:
         srv._publish_levels(
             "TSLA", read_chain(chain), at.timestamp(), chain_spot=(price, at.timestamp()), now=at
         )
-        return push_chain.chain("TSLA", at.timestamp(), {"expiry": None})
+        return push_chain.chain("TSLA", at.timestamp(), {"expirationDate": None})
     finally:
         with level_store._lock:
             level_store._levels.pop("TSLA", None)
@@ -356,9 +358,30 @@ def test_the_flow_header_is_served_from_the_contracts_chain_record():
     """
     served = build_side_e2e_fixture_response()["sides"]
     assert {
-        k: (v["putCall"], v["putCall_text"], v["strikePrice"], v["strikePrice_text"], v["expiry"])
+        k: (
+            v["putCall"],
+            v["putCall_text"],
+            v["strikePrice"],
+            v["strikePrice_text"],
+            v["expirationDate"],
+            v["expirationDate_text"],
+        )
         for k, v in served.items()
     } == {
-        "SPY   261023C00761000": ("CALL", "Call", 761.0, "761", "2026-10-23"),
-        "SPY   261023P00762000": ("PUT", "Put", 762.0, "762", "2026-10-23"),
+        "SPY   261023C00761000": (
+            "CALL",
+            "Call",
+            761.0,
+            "761",
+            "2026-10-23T20:00:00.000+00:00",
+            "10/23/2026",
+        ),
+        "SPY   261023P00762000": (
+            "PUT",
+            "Put",
+            762.0,
+            "762",
+            "2026-10-23T20:00:00.000+00:00",
+            "10/23/2026",
+        ),
     }

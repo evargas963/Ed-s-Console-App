@@ -242,9 +242,9 @@
   }
  ],
  "levels_age_text": "2h",
- "levels_state_text": "CLOSE \u00b7 Thu 10/22 03:15 PM CT",
  "levels_stale_reason": "",
  "levels_state": "CLOSE",
+ "levels_state_text": "CLOSE \u00b7 Thu 10/22 03:15 PM CT",
  "levels_time_ct": "Thu 10/22 03:15 PM CT",
  "none_said": null,
  "prior_value_area": null,

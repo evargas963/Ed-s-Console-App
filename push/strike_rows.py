@@ -17,6 +17,7 @@ from calc.terrain_engine import (
     strike_window,
 )
 from numeric_contract import compact_text, count_text, dollars_text, strike_text
+from time_et import expiration_text
 
 #: why a strike window is not around the price
 WINDOW_NO_PRICE = "no live price: the middle strikes of the chain"
@@ -224,21 +225,31 @@ def left_out_said(term: str, settled: int, left: LeftOut) -> str | None:
 def expiry_unreadable(params: dict[str, Any]) -> str | None:
     """Return why `params` name no expiry choice; None when they do.
 
-    The page sends `expiry`: an expiry date, or None (null) for the panel's own choice of no one
-    expiry (All Expirations; the chain's front one). An expiry not sent is not an expiry of None:
-    the request names none. Every panel that takes an expiry reads it by this one rule.
+    The page sends `expirationDate`: one of Schwab's expirationDate instants as served, or None
+    (null) for the panel's own choice of no one expiry (All Expirations; the chain's front one).
+    One not sent is not one of None: the request names none. Every panel that takes an expiry
+    reads it by this one rule.
     """
-    if "expiry" not in params:
-        return "the request names no expiry"
-    expiry = params["expiry"]
-    if not (expiry is None or isinstance(expiry, str)):
-        return f"expiry {expiry!r} is not an expiry date or null"
+    if "expirationDate" not in params:
+        return "the request names no expirationDate"
+    expiration = params["expirationDate"]
+    if not (expiration is None or isinstance(expiration, str)):
+        return f"expirationDate {expiration!r} is not an expirationDate or null"
     return None
 
 
-def rows_of(view: PerStrikeView, expiry: str | None) -> StrikeRows | None:
-    """Return the rows of `expiry` (None: the whole book's); None when `view` lists no such one."""
-    return view if expiry is None else view["strike_rows_by_expiry"].get(expiry)
+#: the expiry choice of every expiry (None), as the expiry dropdown names it
+ALL_EXPIRATIONS = "All Expirations"
+
+
+def expiry_named(expiration: str | None) -> str:
+    """Return the expiry choice as the screen names it: its date, or All Expirations for None."""
+    return ALL_EXPIRATIONS if expiration is None else expiration_text(expiration)
+
+
+def rows_of(view: PerStrikeView, expiration: str | None) -> StrikeRows | None:
+    """Return the rows of `expiration` (None: the whole book's); None when `view` lists none."""
+    return view if expiration is None else view["strike_rows_by_expiry"].get(expiration)
 
 
 def window_asked(params: dict[str, Any]) -> tuple[str, float | None, int] | str:

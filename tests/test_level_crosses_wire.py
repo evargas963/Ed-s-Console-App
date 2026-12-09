@@ -68,10 +68,13 @@ from tests.real_chains import (
     SPY_PRINT_A_STRIKE_AWAY,
     SPY_PRINT_ON_A_STRIKE,
 )
-from tests.shared_helpers import decimals
+from tests.shared_helpers import decimals, expiration_of
 from tests.test_data_path_capture_whole_v1 import _running, _until_counted
 from tests.test_data_path_writer_failures_v1 import _as_before_the_changes
 from time_et import ET, age_text, ct_label
+
+#: SPY's 2026-10-22 expiry, as Schwab's expirationDate sent it in the close capture
+OCT22 = expiration_of(SPY_CLOSE.chain, "2026-10-22")
 
 ON_A_STRIKE = SPY_PRINT_ON_A_STRIKE["content"]["LAST_PRICE"]
 STRIKE_AWAY = SPY_PRINT_A_STRIKE_AWAY["content"]["LAST_PRICE"]
@@ -478,7 +481,7 @@ def test_relations_from_a_stopped_price_stand_marked_not_live_with_its_time_and_
         levels = push_levels.levels_payload("SPY", "1", datetime.fromtimestamp(at, ET))
         # the matrix of the 2026-10-22 expiry, read that evening (the 18:00 print's instant)
         matrix = push_confluence.confluence_payload(
-            "SPY", "2026-10-22", datetime.fromtimestamp(SPY_AFTER_HOURS_PRINT["ts_recv"], ET)
+            "SPY", OCT22, datetime.fromtimestamp(SPY_AFTER_HOURS_PRINT["ts_recv"], ET)
         )
     finally:
         _forget()
@@ -574,7 +577,7 @@ def stopped_price_answers() -> dict:
         surface_next_close.pop("surface_seq")
         bodies = {
             "levels": push_levels.levels_payload("SPY", "1", at),
-            "confluence": push_confluence.confluence_payload("SPY", "2026-10-22", at),
+            "confluence": push_confluence.confluence_payload("SPY", OCT22, at),
             "terrain": push_terrain.terrain("SPY", at.timestamp()),
             "strikes": push_strikes.terrain_strikes_payload(
                 "SPY", "auto", None, 0, None, at.timestamp()

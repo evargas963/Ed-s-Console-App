@@ -90,7 +90,9 @@ def test_a_contract_is_overlaid_once_per_new_value_never_once_per_build():
 
     def build(name: str):
         def run():
-            built[name] = push_chain.chain("TSLA", _OPEN.timestamp(), {"expiry": _TSLA_EXPIRY})
+            built[name] = push_chain.chain(
+                "TSLA", _OPEN.timestamp(), {"expirationDate": _TSLA_EXPIRY}
+            )
 
         return run
 
@@ -143,7 +145,7 @@ def test_the_chain_panel_finds_its_expiry_without_walking_the_whole_chain_each_b
     assert held is not None, "the chain published"
     walked = _Walked(held.priced_chain)
     level_store.publish("TSLA", replace(held, priced_chain=walked))
-    asked = {"expiry": _TSLA_EXPIRY}
+    asked = {"expirationDate": _TSLA_EXPIRY}
     first = push_chain.chain("TSLA", _OPEN.timestamp(), asked)
     after_first = walked.walks
     again = push_chain.chain("TSLA", _OPEN.timestamp(), asked)
@@ -164,7 +166,7 @@ def test_the_matrix_finds_its_expiry_without_walking_either_whole_chain_each_bui
     assert held is not None, "the chain published"
     sent, priced = _Walked(held.sent_chain), _Walked(held.priced_chain)
     level_store.publish(_RQ_TK, replace(held, sent_chain=sent, priced_chain=priced))
-    expiry = next(iter({c.expiry for c in held.sent_chain}))
+    expiry = next(iter({c.expirationDate for c in held.sent_chain}))
     now = datetime.fromtimestamp(_RQ_BEGUN, ET)
     first = push_confluence.confluence_payload(_RQ_TK, expiry, now)
     assert "rows" in first, first

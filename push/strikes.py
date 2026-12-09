@@ -36,6 +36,7 @@ from push.strike_rows import (
     BarView,
     ServedRow,
     ServedValue,
+    expiry_named,
     expiry_unreadable,
     left_out_said,
     max_abs_served,
@@ -45,7 +46,6 @@ from push.strike_rows import (
     windowed,
 )
 from push.verdict import LEVELS_STALE, LevelsVerdict, terrain_cache_get
-from time_et import expiry_text
 
 
 class GexRow(ServedRow):
@@ -116,8 +116,8 @@ class StrikesPanel(LevelsVerdict):
     """
 
     ticker: str
-    expiry: str | None
-    expiry_text: str
+    expirationDate: str | None
+    expirationDate_text: str
     today: list[GexRow]
     left_out_said: str | None
     measures: dict[str, MeasureWindow]
@@ -227,8 +227,6 @@ def _scale_with_prior(
     return max(both) if both else None
 
 
-#: the expiry choice of every expiry (None), as the expiry dropdown names it
-ALL_EXPIRATIONS = "All Expirations"
 #: why the migration compares nothing while no prior day's levels are held
 NO_PRIOR_DAY = "The first day-over-day comparison lands after the next wide morning capture."
 #: why the migration compares nothing while both days are held but no strike is known on both
@@ -289,7 +287,7 @@ def strikes(
     """Return the per-strike rows at `now` in the window and expiry `params` ask for.
 
     The `strikes` panel. `ticker` is the levels' own key; `params` the reader's window
-    (window_asked) and the page's one expiry choice, `expiry`: a listed expiry date, or None for
+    (window_asked) and the page's one expiry choice, `expirationDate`: a listed one, or None for
     every expiry. The page's socket sends it to GEX by Strike, the Gamma chart's profile and
     Right Now's migration, each its own panel with its own window (terrain_strikes_payload).
     """
@@ -299,7 +297,7 @@ def strikes(
     unreadable = expiry_unreadable(params)
     if unreadable is not None:
         return not_available(ticker, unreadable)
-    return terrain_strikes_payload(ticker, *asked, params["expiry"], now)
+    return terrain_strikes_payload(ticker, *asked, params["expirationDate"], now)
 
 
 def _not_compared(
@@ -315,7 +313,7 @@ def _not_compared(
     if not prior_held:
         return NO_PRIOR_DAY
     if prior is None:
-        return f"The prior day's chain lists no contracts for {expiry}."
+        return f"The prior day's chain lists no contracts for {expiry_named(expiry)}."
     return NO_STRIKE_ON_BOTH_DAYS
 
 
@@ -343,7 +341,7 @@ def terrain_strikes_payload(
             "ticker": tk,
             "available": False,
             **verdict,
-            "reason": f"the chain lists no contracts for {expiry}",
+            "reason": f"the chain lists no contracts for {expiry_named(expiry)}",
         }
     prior = None if prior_day is None else rows_of(prior_day.per_strike, expiry)
     # a prior day that holds no levels, or lists no contract of this expiry, holds no book of it:
@@ -375,8 +373,8 @@ def terrain_strikes_payload(
     return {
         "ticker": tk,
         # the expiry these rows are (None: every expiry), as the screen names it
-        "expiry": expiry,
-        "expiry_text": ALL_EXPIRATIONS if expiry is None else expiry_text(expiry),
+        "expirationDate": expiry,
+        "expirationDate_text": expiry_named(expiry),
         # each strike's net GEX $ and volume, by name, with their texts and marks (served)
         # with each strike's change since the prior session (a row of every one of them)
         "today": [_with_change(served(r, "gex", marks), moved[r.strikePrice]) for r in gex[0]],

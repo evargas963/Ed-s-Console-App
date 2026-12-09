@@ -3,7 +3,7 @@
  "absolute_gamma_strike_text": "765.00",
  "atm_iv_none_said": null,
  "atm_iv_pct_by_expiry": {
-  "2026-10-22": null
+  "2026-10-22T20:00:00.000+00:00": null
  },
  "atr_daily": null,
  "atr_daily_text": null,
@@ -26,8 +26,10 @@
  "contracts_used_text": "292",
  "dollarized": true,
  "error": "",
+ "expirationDate": null,
+ "expirationDate_text": null,
  "expiries": [
-  "2026-10-22"
+  "2026-10-22T20:00:00.000+00:00"
  ],
  "flip_note": "The gamma curve leaves out 219 contracts it cannot price: 219 settled.",
  "flip_relation": null,
@@ -45,9 +47,9 @@
  "key_delta_strike": 772.0,
  "key_delta_strike_text": "772.00",
  "levels_age_text": "2h",
- "levels_state_text": "CLOSE \u00b7 Thu 10/22 03:15 PM CT",
  "levels_stale_reason": "",
  "levels_state": "CLOSE",
+ "levels_state_text": "CLOSE \u00b7 Thu 10/22 03:15 PM CT",
  "levels_time_ct": "Thu 10/22 03:15 PM CT",
  "levels_ts_utc": 1792700100.265,
  "lvp": 776.0,
@@ -61,9 +63,8 @@
  "net_gex_left_out": null,
  "pcr_all": 1.0943957688082107,
  "pcr_by_expiry": {
-  "2026-10-22": 1.0943957688082107
+  "2026-10-22T20:00:00.000+00:00": 1.0943957688082107
  },
- "pcr_expiry": null,
  "pcr_none_said": null,
  "pcr_text": "1.09",
  "pcr_volume_text": "1.15",

@@ -88,12 +88,12 @@ def test_terrain_strikes_endpoint_shape_and_scopes():
     For today + prior capture, sorted by strike, read-only.
     """
     body = push_strikes.strikes(
-        "SPY", RTH_INSTANT, {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
+        "SPY", RTH_INSTANT, {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
     )
     assert json.loads(json.dumps(body)) == body  # the socket's frame, as it is
     assert body["ticker"] == "SPY"
     assert "today" in body, body
-    assert (body["expiry"], body["expiry_text"]) == (None, "All Expirations")
+    assert (body["expirationDate"], body["expirationDate_text"]) == (None, "All Expirations")
     assert isinstance(body["today"], list) and set(body["view"]) >= {"centre", "max_abs"}
     rows = body["today"]
     if rows:

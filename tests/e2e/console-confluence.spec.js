@@ -12,8 +12,9 @@ const { holdClock } = require("./fixtures/settled");
 const { decimals } = require("./fixtures/numbers");
 const FX = require("../fixtures/real_mrvl_confluence_payloads_2026_10_07.json");
 
-const FRONT = "2026-10-09";
-const NEXT = "2026-10-16";
+// MRVL's first two expiries, Schwab's expirationDate as sent (the fixture's by_expiry keys)
+const FRONT = "2026-10-09T20:00:00.000+00:00";
+const NEXT = "2026-10-16T20:00:00.000+00:00";
 // the columns in the order decision 62 reads them, Composite first
 const HEADS = [
   "Read · strength",
@@ -285,7 +286,9 @@ test("with no strike chosen the served prompt; once chosen, the row's served hea
   let rowsSent = false;
   const sock = await mockPriceSocket(page, [], undefined, {
     confluence: (key, params) =>
-      rowsSent ? served(params.expiry) : Object.assign({}, served(params.expiry), { rows: [] }),
+      rowsSent
+        ? served(params.expirationDate)
+        : Object.assign({}, served(params.expirationDate), { rows: [] }),
   });
   await openMatrix(page);
   await expect(page.locator("#cmDetail")).toContainText("SERVED: choose a strike");
@@ -310,24 +313,26 @@ test("the matrix redraws its served tags and readings as the chain updates, keep
   // the expiry each confluence panel sent was asked with (none: the program's front one)
   const sock = await mockPriceSocket(page, [], undefined, {
     confluence: (key, params) => {
-      expiries.push(params.expiry);
-      return served(params.expiry);
+      expiries.push(params.expirationDate);
+      return served(params.expirationDate);
     },
   });
   const confluenceAsks = () => sock.subscribes.map((s) => JSON.stringify(s.panels.confluence));
   // the page's ask once its rows are served: again, with the centre they were served on
   const held = (expiry) =>
-    JSON.stringify({ expiry: expiry, lookback: null, centre: served(expiry).view.centre });
+    JSON.stringify({ expirationDate: expiry, lookback: null, centre: served(expiry).view.centre });
   await openMatrix(page);
   const body = served(FRONT);
   const rows = body.rows;
   await expect
     .poll(() => confluenceAsks().at(-1))
-    .toBe(JSON.stringify({ expiry: null, lookback: null, centre: body.view.centre }));
+    .toBe(JSON.stringify({ expirationDate: null, lookback: null, centre: body.view.centre }));
   await expect(page.locator("#cmBody")).toContainText(rows[0].strikePrice_text);
   await expect(page.locator("#cmBody td", { hasText: /^-$/ }).first()).toBeVisible();
   await expect(page.locator("#cmBody h1")).toHaveCount(0);
-  await expect(page.locator("#cmBody .cm-exp")).toHaveText("Expiry " + FRONT); // served
+  // served: the day of the expirationDate, as the program writes it
+  await expect(page.locator("#cmBody .cm-exp")).toHaveText("Expiry " + body.expirationDate_text);
+  expect(body.expirationDate_text).toBe("10/09/2026");
   await expect(page.locator("#cmBody select")).toHaveCount(0); // no dropdown of its own
   // each served tag on the row the program placed it, its served words on hover
   const tagged = rows.map((r, i) => [r, i]).filter(([r]) => r.tags.length);
@@ -359,7 +364,7 @@ test("the matrix redraws its served tags and readings as the chain updates, keep
   sock.changed("confluence");
   await expect.poll(() => expiries.length).toBe(opened + 1);
   expect(expiries[expiries.length - 1]).toBeNull();
-  await expect(page.locator("#cmBody .cm-exp")).toHaveText("Expiry " + FRONT);
+  await expect(page.locator("#cmBody .cm-exp")).toHaveText("Expiry " + body.expirationDate_text);
   await expect(page.locator("#cmDetail")).toContainText(row.oi_hover);
 
   // the one expiry dropdown's choice is the matrix's: asked around the price, then with the
@@ -373,7 +378,8 @@ test("the matrix redraws its served tags and readings as the chain updates, keep
   sock.changed("confluence");
   await expect.poll(() => expiries.length).toBe(picked + 1);
   expect(expiries[expiries.length - 1]).toBe(NEXT);
-  await expect(page.locator("#cmBody .cm-exp")).toHaveText("Expiry " + NEXT);
+  const next = served(NEXT).expirationDate_text;
+  await expect(page.locator("#cmBody .cm-exp")).toHaveText("Expiry " + next);
 
   // the view opened again asks for the same panel of the same expiry: nothing new is asked or sent
   const asks = confluenceAsks();
@@ -388,7 +394,7 @@ test("the matrix redraws its served tags and readings as the chain updates, keep
   expect(marker()).toBe(asks.length);
   expect(confluenceAsks().at(-1)).toBe(asks[asks.length - 1]);
   expect(expiries.length).toBe(picked + 1);
-  await expect(page.locator("#cmBody .cm-exp")).toHaveText("Expiry " + NEXT);
+  await expect(page.locator("#cmBody .cm-exp")).toHaveText("Expiry " + next);
   expect(errs).toEqual([]);
 });
 
@@ -397,8 +403,8 @@ test("a chosen expiry that has passed is said, never another expiry's matrix", a
   let afterItPassed = false;
   const sock = await mockPriceSocket(page, [], undefined, {
     confluence: (key, params) => {
-      asked.push(params.expiry);
-      return afterItPassed ? FX.front_passed : served(params.expiry);
+      asked.push(params.expirationDate);
+      return afterItPassed ? FX.front_passed : served(params.expirationDate);
     },
   });
   await openMatrix(page);
@@ -507,7 +513,7 @@ test("a row is chosen by the keyboard as by a click, and a failed answer says th
   const words = "the program could not produce this panel: RuntimeError: chain lock timed out";
   let failed = false;
   const sock = await mockPriceSocket(page, [], undefined, {
-    confluence: (key, params) => (failed ? { failed: words } : served(params.expiry)),
+    confluence: (key, params) => (failed ? { failed: words } : served(params.expirationDate)),
   });
   await openMatrix(page);
   const rows = served(FRONT).rows;

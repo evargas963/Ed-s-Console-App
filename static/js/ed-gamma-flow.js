@@ -216,7 +216,7 @@
     // the chain record's side in words, strike and expiry, as the contract panel serves them
     var side = d && d.putCall_text,
       strike = d && d.strikePrice_text,
-      expiry = d && d.expiry;
+      expiry = d && d.expirationDate_text;
     return (
       '<div class="fl-head"><div class="fl-c"><span class="fl-lab">Selected contract</span>' +
       '<span class="fl-sym">' +

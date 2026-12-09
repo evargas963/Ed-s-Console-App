@@ -166,15 +166,14 @@ def _ct(ms: float) -> str:
 
 #: a Schwab field served as text, and the text's definition: open interest and volume whole, with
 #: separators (operator 2026-11-16); an IV, a bid and an ask to two decimals, each a half rounded
-#: up (operator, message 28); an expiry, the day of Schwab's expirationDate; a time, to the minute
-#: in Central Time (AGENTS.md rule 8)
+#: up (operator, message 28); a time, to the minute in Central Time (AGENTS.md rule 8). Schwab's
+#: expirationDate is served as sent (operator, message 102)
 AS_TEXT: dict[str, Callable[[Any], str]] = {
     "openInterest_text": counted,
     "TOTAL_VOLUME_text": counted,
     "VOLATILITY_text": lambda sent: decimals(sent, 2),
     "BID_PRICE_text": lambda sent: decimals(sent, 2),
     "ASK_PRICE_text": lambda sent: decimals(sent, 2),
-    "expiry": lambda sent: sent[:10],
     "QUOTE_TIME_MILLIS_text": _ct,
     "BOOK_TIME_text": _ct,
     # a trade's time, to the millisecond (time_et.ct_clock)
@@ -518,7 +517,7 @@ def _as_served(field: str, sent: Any) -> object:
 
 def _legs(ticker: str, now: float) -> dict[str | None, Mapping[str, object]]:
     """Return each leg of `ticker`'s chain panel at `now`, built by the program, by its symbol."""
-    ladder = push_chain.chain(ticker, now, {"expiry": None})["ladder"]
+    ladder = push_chain.chain(ticker, now, {"expirationDate": None})["ladder"]
     return {leg.get("symbol"): leg for row in ladder for leg in (row["call"], row["put"]) if leg}
 
 
@@ -565,7 +564,7 @@ def test_a_chain_rows_contract_fields_are_served_as_schwab_sent_them() -> None:
         publish_capture(
             TSLA.ticker, TSLA.chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at
         )
-        panel = push_chain.chain(TSLA.ticker, at.timestamp(), {"expiry": None})
+        panel = push_chain.chain(TSLA.ticker, at.timestamp(), {"expirationDate": None})
         assert panel["available"] is True, panel["none_said"]
         for row in panel["ladder"]:
             shown: Mapping[str, object] = row
@@ -612,7 +611,7 @@ def test_a_field_a_rows_call_and_put_were_sent_differently_is_served_as_none() -
     at = TSLA.now
     try:
         publish_capture(TSLA.ticker, chain, at.timestamp(), TSLA.spot, at.date().isoformat(), at)
-        ladder = push_chain.chain(TSLA.ticker, at.timestamp(), {"expiry": None})["ladder"]
+        ladder = push_chain.chain(TSLA.ticker, at.timestamp(), {"expirationDate": None})["ladder"]
     finally:
         forget_listing(TSLA.ticker)
     at_strike = [r for r in ladder if r["strikePrice"] == turned["strikePrice"]]
@@ -656,7 +655,7 @@ def test_a_contracts_side_strike_and_expiry_are_its_chain_records() -> None:
 
 
 def test_the_expiry_list_and_each_expirys_days_are_schwabs() -> None:
-    """The expiry list is the days of Schwab's expirationDate, each with its daysToExpiration.
+    """The expiry list is Schwab's expirationDate as sent, each with its daysToExpiration.
 
     Real data (tests/real_chains.py MRVL): MRVL's full chain, every expiry, as Schwab sent it on
     2026-10-07, published and the panel built by the program's own code. An expiry's days are the
@@ -668,8 +667,8 @@ def test_the_expiry_list_and_each_expirys_days_are_schwabs() -> None:
     sent: dict[str, set[object]] = {}
     for contract in MRVL.chain:
         side = contract["putCall"]
-        day = AS_TEXT["expiry"](contract[tied["expiries"][side]])
-        sent.setdefault(day, set()).add(contract.get(tied["daysToExpiration"][side]))
+        expiration = contract[tied["expiries"][side]]
+        sent.setdefault(expiration, set()).add(contract.get(tied["daysToExpiration"][side]))
     at = MRVL.now
     try:
         publish_capture(
@@ -680,7 +679,7 @@ def test_the_expiry_list_and_each_expirys_days_are_schwabs() -> None:
         forget_listing(MRVL.ticker)
     assert len(sent) > 1 and panel["expiries"] == sorted(sent)
     assert panel["daysToExpiration"] == {
-        day: _row_value("daysToExpiration", days) for day, days in sent.items()
+        expiration: _row_value("daysToExpiration", days) for expiration, days in sent.items()
     }
     assert None not in sent[min(sent)], "the front expiry's contracts carry no daysToExpiration"
 
@@ -1023,7 +1022,7 @@ def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record()
         (prefix,) = (p for p, side in SIDES.items() if side == contract["putCall"])
         tied = _answers(TAPE, prefix)
         assert set(tied) == {
-            "expiry",
+            "expirationDate",
             "putCall",
             "strikePrice",
             "openInterest",
@@ -1218,7 +1217,7 @@ def test_the_terrains_expiries_and_max_pains_day_count_are_schwabs() -> None:
 
     Real data (tests/real_chains.py MRVL): MRVL's full chain, every expiry, as Schwab sent it on
     2026-10-07, published and the panel built by the program's own code. The expiries are the
-    days of the chain's expirationDate, in date order; max pain's day count is the
+    chain's expirationDate as sent, in date order; max pain's day count is the
     daysToExpiration Schwab sent the front expiry's contracts, the least of the chain's, and its
     label says that count. Before any chain the panel lists no expiry and no count.
     """
@@ -1229,8 +1228,8 @@ def test_the_terrains_expiries_and_max_pains_day_count_are_schwabs() -> None:
     sent: dict[str, set[int]] = {}
     for contract in MRVL.chain:
         side = contract["putCall"]
-        day = AS_TEXT["expiry"](contract[tied["expiries"][side]])
-        sent.setdefault(day, set()).add(contract.get(tied["max_pain_dte"][side]))
+        expiration = contract[tied["expiries"][side]]
+        sent.setdefault(expiration, set()).add(contract.get(tied["max_pain_dte"][side]))
     at = MRVL.now
     forget_listing(MRVL.ticker)
     before: Any = push_terrain.terrain(MRVL.ticker, at.timestamp())
@@ -1294,7 +1293,7 @@ def test_a_matrix_rows_strike_is_schwabs_strike_price_of_the_expiry_read() -> No
 
     Real data (tests/real_chains.py MRVL): MRVL's full chain, every expiry, as Schwab sent it on
     2026-10-07, published and the matrix built by the program's own code with All Expirations.
-    The expiry it reads is one of the chain's expirationDate days, and each row's strike a
+    The expiry it reads is one of the chain's expirationDate as sent, and each row's strike a
     strikePrice Schwab sent for a contract of that expiry, highest first, none twice. The matrix
     is read here, never changed (AGENTS.md rule 21).
     """
@@ -1312,7 +1311,7 @@ def test_a_matrix_rows_strike_is_schwabs_strike_price_of_the_expiry_read() -> No
     listed = {
         contract[tied["strikePrice"][contract["putCall"]]]
         for contract in MRVL.chain
-        if AS_TEXT["expiry"](contract["expirationDate"]) == panel["expiry"]
+        if contract["expirationDate"] == panel["expirationDate"]
     }
     shown = [row["strikePrice"] for row in panel["rows"]]
     assert len(shown) > 2 and shown == sorted(set(shown), reverse=True)
@@ -1364,18 +1363,18 @@ def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
 
     Real data (tests/real_chains.py MRVL): MRVL's full chain, every expiry, as Schwab sent it on
     2026-10-07, published and the heatmap built by the program's own code at its widest window
-    with every column. Its strikes are the chain's strikePrice values, its columns the days of
-    expirationDate with the daysToExpiration their contracts were sent, and each cell's contracts
-    the symbols Schwab listed at that strike, expiry and side: every contract in one cell.
+    with every column. Its strikes are the chain's strikePrice values, its columns the
+    expirationDate as sent with the daysToExpiration their contracts were sent, and each cell's
+    contracts the symbols Schwab listed at that strike, expiry and side: every contract in one cell.
     """
     tied = {record: _contract_fields(record) for record in (SHOWN_CELL, COLUMN)}
     assert set(tied[SHOWN_CELL]) == {"strikePrice", "contracts"}, tied[SHOWN_CELL]
-    assert set(tied[COLUMN]) == {"expiry", "daysToExpiration"}, tied[COLUMN]
+    assert set(tied[COLUMN]) == {"expirationDate", "daysToExpiration"}, tied[COLUMN]
     listed: dict[tuple[float, str, str], list[str]] = {}
     days: dict[str, set[object]] = {}
     for contract in MRVL.chain:
         side = contract["putCall"]
-        day = AS_TEXT["expiry"](contract[tied[COLUMN]["expiry"][side]])
+        day = contract[tied[COLUMN]["expirationDate"][side]]
         days.setdefault(day, set()).add(contract.get(tied[COLUMN]["daysToExpiration"][side]))
         strike = contract[tied[SHOWN_CELL]["strikePrice"][side]]
         symbol = contract[tied[SHOWN_CELL]["contracts"][side]]
@@ -1391,12 +1390,12 @@ def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
     finally:
         forget_listing(MRVL.ticker)
     assert panel["available"] is True
-    columns = [column["expiry"] for column in panel["expirations"]]
+    columns = [column["expirationDate"] for column in panel["expirations"]]
     assert len(days) > 1 and columns == sorted(days)
     for column in panel["expirations"]:
         assert column["daysToExpiration"] == _row_value(
-            "daysToExpiration", days[column["expiry"]]
-        ), column["expiry"]
+            "daysToExpiration", days[column["expirationDate"]]
+        ), column["expirationDate"]
     assert panel["strikes"] == sorted({strike for strike, _day, _side in listed})
     drawn: dict[tuple[float, str, str], list[str]] = {}
     for cell in panel["cells"]:

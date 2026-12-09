@@ -18,11 +18,11 @@ from pathlib import Path
 import time_et
 from calc import math_exposure_core, terrain_engine
 from calc.terrain_engine import compute_terrain
-from option_contract import read_chain
+from option_contract import OptionContract, read_chain
 from tests.call_count import calls
 from tests.real_chains import CRWD, MRVL, TSLA
 from tests.terrain_digest import canonical, real_terrains
-from time_et import ET
+from time_et import ET, expiration_day
 
 _FX = Path(__file__).parent / "fixtures"
 _SPY = json.loads((_FX / "real_spy_full_chain_2026_11_09.json").read_text(encoding="utf-8"))
@@ -111,6 +111,36 @@ def _per_strike_keys(record: list, rename: dict[str, str], drop: set[str]) -> li
         ]
         for d, key, value in record
     ]
+
+
+def _as_sent(record: list, sent: dict[str, str]) -> list:
+    """Return a written-out terrain with each expiry's day as Schwab's expirationDate for it.
+
+    The record keyed and listed each expiry by its day (YYYY-MM-DD), every such text in it an
+    expiry's (books, the by-expiry maps, expiries, expiry_dte, same_day_repriced_from); each is
+    now Schwab's expirationDate as sent (operator, message 102), `sent` the chain's own, by day.
+    """
+    return [_day_as_sent(v, sent) for v in record]
+
+
+def _day_as_sent(v: object, sent: dict[str, str]) -> object:
+    """Return one written-out value with each day in it as `sent`'s instant for that day."""
+    if isinstance(v, str):
+        return sent.get(v, v)
+    if isinstance(v, list):
+        return [_day_as_sent(x, sent) for x in v]
+    return v
+
+
+def _sent_by_day(chain: list[OptionContract]) -> dict[str, str]:
+    """Return each expirationDate Schwab sent in `chain`, by its ET day; one instant per day."""
+    days = {
+        c.expirationDate: expiration_day(c.expirationDate).isoformat()
+        for c in chain
+        if c.expirationDate
+    }
+    assert len(set(days.values())) == len(days), "one instant per day"
+    return {day: sent for sent, day in days.items()}
 
 
 def _as_said_now(record: list) -> list:
@@ -276,7 +306,7 @@ def test_every_value_is_what_it_was():
             out = [c for c in held if None in (greek_of(c), c.multiplier)]
             sent_oi = sum(c.openInterest for c in out if c.openInterest is not None)
             assert snap.per_strike[key] == (len(out), sent_oi, no_oi), (tk, key)
-        was = _own_keys(BEFORE[tk], RENAMED)
+        was = _as_sent(_own_keys(BEFORE[tk], RENAMED), _sent_by_day(chains[tk]))
         was = _as_said_now(_per_strike_keys(was, {"all": "gex"}, {"near", "far"}))
         was = _deleted_unread(_dex_unread(was))
         now = _dex_unread(_per_strike_keys(canonical(snap), {}, {"strike_rows_by_expiry", "charm"}))
@@ -330,7 +360,7 @@ def test_each_value_is_computed_once_and_nothing_unread_is_computed():
     # the full book, the front expiry's, the same-day levels' own, and once for each listed expiry
     # that Schwab sent under more than one days to expiry (its book merged once, expiry_book; an
     # expiry of one book is that book)
-    dated = {c.expiry for c in chain if c.expiry is not None}
+    dated = {c.expirationDate for c in chain if c.expirationDate is not None}
     several = [e for e in dated if sum(1 for x, _dte in snap.exposure_books if x == e) > 1]
     assert counts["merge_exposure_books"] == 3 + len(several), counts
     assert not DELETED & set(snap.to_dict()), "no unread value served"

@@ -44,7 +44,7 @@ _ON, _OFF = "ZZFRESHON", "ZZFRESHOFF"  # on the watchlist, and not
 
 def _call(tk):
     """Return the heatmap's panel for `tk` at _AT: Auto, following the price, every column."""
-    window = {"scope": "auto", "centre": None, "shift": 0, "cols": None, "expiry": None}
+    window = {"scope": "auto", "centre": None, "shift": 0, "cols": None, "expirationDate": None}
     return push_surface.gamma_surface(
         ticker_storage_key(tk), _AT.timestamp(), window, requested=False
     )
@@ -129,7 +129,7 @@ def test_levels_priced_with_no_price_held_say_why_there_is_no_surface():
     try:
         assert levels_of(_ON).gamma_surface is None
         d = _call(_ON)
-        window = {"scope": "auto", "centre": None, "shift": 0, "cols": None, "expiry": None}
+        window = {"scope": "auto", "centre": None, "shift": 0, "cols": None, "expirationDate": None}
         late = push_surface.gamma_surface(_ON, _AT.timestamp() + 3600, window, requested=False)
     finally:
         with level_store._lock:

@@ -51,8 +51,14 @@ from push.verdict import LevelsVerdict
 from state import bar_store, cross_store, level_store, price_level_store
 from stream_spine import book_msg
 from tests.capture_store import store_capture
-from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down, pushed
-from tests.shared_helpers import decimals
+from tests.feed_live_helper import (
+    ROUND_SEC,
+    daemon_status,
+    forget_streamed,
+    mark_feed_down,
+    pushed,
+)
+from tests.shared_helpers import decimals, expiration_of
 from tests.test_order_flow_book_payload_v1 import _same
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -63,9 +69,18 @@ _MARKETS = [
     for day in ("2026_11_11", "2026_11_12")
 ]
 #: the window a page asks: Auto, following the price, at All Expirations
-AUTO = {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
-#: a date Schwab lists no expiry on in those chains (a Saturday)
-MISSING_EXPIRY = "2026-11-14"
+AUTO = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
+#: INDUCED: an expirationDate Schwab lists in no chain of those days (a Saturday), in its form
+MISSING_EXPIRY = "2026-11-14T21:00:00.000+00:00"
+#: its day as the program writes it (time_et.expiration_text)
+MISSING_EXPIRY_TEXT = "11/14/2026"
+
+
+def sent(row: dict) -> str:
+    """Return the stored row's expiry as the expirationDate Schwab sent its contracts."""
+    return expiration_of(row["contracts"], row["expiry"])
+
+
 #: a ticker the program holds nothing for
 HELD_NONE = "ZZNONE"
 #: the timeframes the browser tests' charts draw (the Gamma chart opens at 1 minute, the desk and
@@ -137,6 +152,7 @@ def _clear(tk: str) -> None:
     lmp._by_ticker.pop(tk, None)
     mark_feed_down()
     ofls.clear_all_live_state()
+    forget_streamed()  # the bus's records, which the stream state reads: only this build's
     with cross_store._lock:
         cross_store._crosses.pop(tk, None)
 
@@ -252,10 +268,10 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
                     "strikes_wider": push_strikes.strikes(tk, at, {**AUTO, "scope": "wider"}),
                     # the strikes at the chain's second expiry chosen, and at one it does not list
                     "strikes_second_expiry": push_strikes.strikes(
-                        tk, at, {**AUTO, "expiry": real.captures[1]["rows"][1]["expiry"]}
+                        tk, at, {**AUTO, "expirationDate": sent(real.captures[1]["rows"][1])}
                     ),
                     "strikes_missing_expiry": push_strikes.strikes(
-                        tk, at, {**AUTO, "expiry": MISSING_EXPIRY}
+                        tk, at, {**AUTO, "expirationDate": MISSING_EXPIRY}
                     ),
                     # a ticker the program holds nothing for: its rows' and its levels' words for
                     # none (push.strikes none_said, push.levels NO_LEVELS)
@@ -266,22 +282,29 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
                     # that read differently from every expiry's (its put/call ratios, their expiry)
                     "terrain_expiry": {
                         e: _changed(terrain, push_terrain.terrain(tk, at, e))
-                        for e in (row["expiry"] for row in real.captures[1]["rows"][:2])
+                        for e in (sent(row) for row in real.captures[1]["rows"][:2])
                     },
                     # the price row the page's socket carries at that instant: the one producer of
                     # the price on every screen, which the browser tests push
                     "price_row": price_row(tk, at),
                     "surface": push_surface.gamma_surface(
-                        tk, at, {**AUTO, "cols": None, "expiry": None}, requested=False
+                        tk, at, {**AUTO, "cols": None, "expirationDate": None}, requested=False
                     ),
                     "surface_missing_expiry": push_surface.gamma_surface(
-                        tk, at, {**AUTO, "cols": None, "expiry": MISSING_EXPIRY}, requested=False
+                        tk,
+                        at,
+                        {**AUTO, "cols": None, "expirationDate": MISSING_EXPIRY},
+                        requested=False,
                     ),
                     # filtered to the chain's second expiry
                     "surface_second_expiry": push_surface.gamma_surface(
                         tk,
                         at,
-                        {**AUTO, "cols": None, "expiry": real.captures[1]["rows"][1]["expiry"]},
+                        {
+                            **AUTO,
+                            "cols": None,
+                            "expirationDate": sent(real.captures[1]["rows"][1]),
+                        },
                         requested=False,
                     ),
                     # the All window, every strike, for the Gamma tests' ticker (AMZN's 88 strikes
@@ -291,7 +314,7 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
                             "surface_all": push_surface.gamma_surface(
                                 tk,
                                 at,
-                                {**AUTO, "scope": "all", "cols": None, "expiry": None},
+                                {**AUTO, "scope": "all", "cols": None, "expirationDate": None},
                                 requested=False,
                             )
                         }
@@ -301,18 +324,22 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
                     # the Confluence matrix at the front expiry (that day's own) and at the chain's
                     # second
                     "confluence": push_confluence.confluence(
-                        tk, now, {"expiry": None, "centre": None}
+                        tk, now, {"expirationDate": None, "centre": None}
                     ),
                     "confluence_second_expiry": push_confluence.confluence(
-                        tk, now, {"expiry": real.captures[1]["rows"][1]["expiry"], "centre": None}
+                        tk,
+                        now,
+                        {"expirationDate": sent(real.captures[1]["rows"][1]), "centre": None},
                     ),
-                    "chain": push_chain.chain(tk, at, {"expiry": None}),
+                    "chain": push_chain.chain(tk, at, {"expirationDate": None}),
                     # the Chain tests' expiry switch: the chain's second expiry
                     "chain_second_expiry": push_chain.chain(
-                        tk, at, {"expiry": real.captures[1]["rows"][1]["expiry"]}
+                        tk, at, {"expirationDate": sent(real.captures[1]["rows"][1])}
                     ),
                     # an expiry the ticker does not list: the chain screens' words for none
-                    "chain_missing_expiry": push_chain.chain(tk, at, {"expiry": MISSING_EXPIRY}),
+                    "chain_missing_expiry": push_chain.chain(
+                        tk, at, {"expirationDate": MISSING_EXPIRY}
+                    ),
                     "book": {
                         venue: push_book.book(tk, at, {"venue": venue}) for venue in real.venues
                     },
@@ -387,13 +414,17 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     assert {panels[name]["levels_state"] for name in gamma} == {"LIVE"}
     # the put/call ratios as Key Levels asks them: every expiry's, and each expiry's own
     terrain = panels["terrain"]
-    assert (terrain["pcr_expiry"], terrain["pcr_text"]) == (None, decimals(terrain["pcr_all"], 2))
+    assert (terrain["expirationDate"], terrain["pcr_text"]) == (
+        None,
+        decimals(terrain["pcr_all"], 2),
+    )
     for expiry, changed in panels["terrain_expiry"].items():
-        assert changed["pcr_expiry"] == expiry
+        assert changed["expirationDate"] == expiry
         assert changed["pcr_text"] == decimals(terrain["pcr_by_expiry"][expiry], 2)
     # two expiries, each its own contracts
     second = panels["chain_second_expiry"]
-    assert second["available"] is True and second["expiry"] != panels["chain"]["expiry"]
+    assert second["available"] is True
+    assert second["expirationDate"] != panels["chain"]["expirationDate"]
     assert second["ladder"][0]["call"]["symbol"] != panels["chain"]["ladder"][0]["call"]["symbol"]
     assert panels["surface_missing_expiry"]["view"]["missing_expiry"] == MISSING_EXPIRY
     # a ticker held nothing for: no row and no level, each with the program's words for why
@@ -412,18 +443,18 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     none = panels["chain_missing_expiry"]
     assert (none["ladder"], none["none_said"]) == (
         [],
-        f"chain unavailable — the chain lists no contracts for {MISSING_EXPIRY}",
+        f"chain unavailable — the chain lists no contracts for {MISSING_EXPIRY_TEXT}",
     )
     assert len(panels["surface"]["expirations"]) == len(real.captures[1]["rows"])
     assert panels["strikes"]["migration"]["compared"] is True
     # the strikes follow the expiry chosen; one not listed is said, never another's rows
-    chosen = real.captures[1]["rows"][1]["expiry"]
-    assert panels["strikes_second_expiry"]["expiry"] == chosen
+    chosen = sent(real.captures[1]["rows"][1])
+    assert panels["strikes_second_expiry"]["expirationDate"] == chosen
     assert panels["strikes_second_expiry"]["migration"]["compared"] is True
     assert panels["strikes_missing_expiry"] == {
         **panels["strikes_missing_expiry"],
         "available": False,
-        "reason": f"the chain lists no contracts for {MISSING_EXPIRY}",
+        "reason": f"the chain lists no contracts for {MISSING_EXPIRY_TEXT}",
     }
     assert "today" not in panels["strikes_missing_expiry"]
     # the price the page draws is the price row's (one producer): Schwab's last trade the panels

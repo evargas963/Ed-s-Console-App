@@ -157,7 +157,7 @@
     scope: _lsScope(),
     // the one Schwab book every book panel shows; the two are never combined
     bookVenue: _ls("ed_book_venue", "NYSE_BOOK") === "NASDAQ_BOOK" ? "NASDAQ_BOOK" : "NYSE_BOOK",
-    expiryFilter: null, // null = All Expirations; else a single 'YYYY-MM-DD' from the socket's `expiries`
+    expiryFilter: null, // null = All Expirations; else one of Schwab's expirationDate from the socket's `expiries`
     selStrike: null,
     selExpiry: null,
     // The Gamma heatmap grid, Strike Detail's native fields, and the strike x expiry
@@ -1457,7 +1457,7 @@
   // migration, the Desk map) asks its window at the page's one expiry choice: the expiry picked,
   // or null for All Expirations.
   function windowAtExpiry(pan) {
-    return Object.assign(windowParams(pan), { expiry: state.expiryFilter });
+    return Object.assign(windowParams(pan), { expirationDate: state.expiryFilter });
   }
   // The daemon's database writer, as each heartbeat carries it: its one word, its whole line
   // (the title; row 2's alert while its class is "neg") and its class are the daemon's
@@ -1500,7 +1500,12 @@
       return;
     var asked = _panels[msg.type];
     if (msg.venue != null && msg.venue !== asked.venue) return;
-    if (asked.expiry != null && msg.expiry !== undefined && msg.expiry !== asked.expiry) return;
+    if (
+      asked.expirationDate != null &&
+      msg.expirationDate !== undefined &&
+      msg.expirationDate !== asked.expirationDate
+    )
+      return;
     // a panel the program could not produce carries why (`failed`): its module draws the words
     if (msg.type !== "expiries") emit("ed:panel", msg);
     else if (msg.failed != null)

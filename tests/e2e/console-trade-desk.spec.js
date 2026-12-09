@@ -2467,7 +2467,8 @@ test.describe("Trade Desk renders served values", () => {
     // the server's own answers on SPY's chain: its second expiry chosen, and a date it lists none on
     const ONE = REAL.strikes_second_expiry;
     const MISSING = REAL.strikes_missing_expiry;
-    const MISSING_DATE = "2026-11-14"; // tests/test_e2e_panels_two_day_v1.py MISSING_EXPIRY
+    // tests/test_e2e_panels_two_day_v1.py MISSING_EXPIRY, an expirationDate in Schwab's form
+    const MISSING_DATE = "2026-11-14T21:00:00.000+00:00";
     const asked = () =>
       sock.subscribes
         .map((s) => s.panels && s.panels["strikes:migration"])
@@ -2486,9 +2487,9 @@ test.describe("Trade Desk renders served values", () => {
     await expect(page.locator("#measureSel")).toBeHidden();
     await expect(panel.locator(".gbs-v")).toHaveText(drawn(STRIKES.today, "text"));
     await expect(panel.locator("[data-mig-scope]")).toHaveCount(0); // no fixed DTE chips
-    await page.evaluate((e) => window.EdShell.setExpiry(e), ONE.expiry);
-    await expect.poll(() => asked().expiry).toBe(ONE.expiry);
-    await expect(panel.locator(".mig-exp")).toHaveText(ONE.expiry_text);
+    await page.evaluate((e) => window.EdShell.setExpiry(e), ONE.expirationDate);
+    await expect.poll(() => asked().expirationDate).toBe(ONE.expirationDate);
+    await expect(panel.locator(".mig-exp")).toHaveText(ONE.expirationDate_text);
     // that expiry's own rows, and each one's change against the same expiry on the prior day
     await expect(panel.locator(".gbs-v")).toHaveText(drawn(ONE.today, "text"));
     await expect(panel.locator(".mig-delta")).toHaveText(drawn(ONE.today, "net_gex_change_text"));

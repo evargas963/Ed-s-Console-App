@@ -315,15 +315,15 @@ def strike_of(c: OptionContract) -> float:
     return c.strikePrice
 
 
-def expiry_of(c: OptionContract) -> str:
-    """Return a captured contract's expiry, as Schwab sent it: every captured contract has one."""
-    assert c.expiry is not None, c.symbol
-    return c.expiry
+def expiration_date_of(c: OptionContract) -> str:
+    """Return a captured contract's expirationDate, as Schwab sent it: every one has one."""
+    assert c.expirationDate is not None, c.symbol
+    return c.expirationDate
 
 
 def symbol_of(c: OptionContract) -> str:
     """Return a captured contract's symbol, as Schwab sent it: every captured contract has one."""
-    assert c.symbol is not None, (c.strikePrice, c.expiry, c.putCall)
+    assert c.symbol is not None, (c.strikePrice, c.expirationDate, c.putCall)
     return c.symbol
 
 

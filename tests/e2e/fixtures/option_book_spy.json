@@ -2,7 +2,8 @@
   "auto": {
     "ticker": "SPY",
     "available": true,
-    "expiry": "2026-11-19",
+    "expirationDate": "2026-11-19T21:00:00.000+00:00",
+    "expirationDate_text": "11/19/2026",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "1s",
@@ -397,7 +398,8 @@
   "wider": {
     "ticker": "SPY",
     "available": true,
-    "expiry": "2026-11-19",
+    "expirationDate": "2026-11-19T21:00:00.000+00:00",
+    "expirationDate_text": "11/19/2026",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "1s",
@@ -1128,7 +1130,8 @@
   "stale": {
     "ticker": "SPY",
     "available": true,
-    "expiry": "2026-11-19",
+    "expirationDate": "2026-11-19T21:00:00.000+00:00",
+    "expirationDate_text": "11/19/2026",
     "levels_state": "STALE",
     "levels_stale_reason": "levels are 601s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
     "levels_age_text": "10m",
@@ -1523,7 +1526,8 @@
   "no_price": {
     "ticker": "SPY",
     "available": true,
-    "expiry": "2026-11-19",
+    "expirationDate": "2026-11-19T21:00:00.000+00:00",
+    "expirationDate_text": "11/19/2026",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "1s",
@@ -1913,7 +1917,8 @@
   "no_book": {
     "ticker": "SPY",
     "available": true,
-    "expiry": "2026-11-19",
+    "expirationDate": "2026-11-19T21:00:00.000+00:00",
+    "expirationDate_text": "11/19/2026",
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "1s",

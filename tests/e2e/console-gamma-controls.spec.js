@@ -19,15 +19,15 @@ const SETS = {
   SPY: require("./fixtures/panels_spy_two_day.json"),
   AMZN: require("./fixtures/panels_amzn_two_day.json"),
 };
-const EXPS = SETS.SPY.surface.expirations.map((e) => e.expiry);
+const EXPS = SETS.SPY.surface.expirations.map((e) => e.expirationDate);
 const DTE = Object.fromEntries(
-  SETS.SPY.surface.expirations.map((e) => [e.expiry, e.daysToExpiration]),
+  SETS.SPY.surface.expirations.map((e) => [e.expirationDate, e.daysToExpiration]),
 );
 const PICK = EXPS[1]; // SPY's second expiry
 // the served window: every column, or the selected expiry's alone (server.py _surface_view)
 function surfaceFor(set, expiry) {
   if (!expiry) return set.surface;
-  return expiry === set.surface_second_expiry.expirations[0].expiry
+  return expiry === set.surface_second_expiry.expirations[0].expirationDate
     ? set.surface_second_expiry
     : undefined;
 }
@@ -39,7 +39,7 @@ async function intercept(page) {
     bars: (key) => of(key, (s) => s.bars["1"]),
     terrain: (key) => of(key, (s) => s.terrain),
     strikes: (key) => of(key, (s) => s.strikes),
-    surface: (key, params) => of(key, (s) => surfaceFor(s, params.expiry)),
+    surface: (key, params) => of(key, (s) => surfaceFor(s, params.expirationDate)),
     chain: (key, params) => of(key, (s) => chainAt(s.chain)(key, params)),
   });
 }
@@ -96,7 +96,7 @@ test.describe("ticker / expiry / measure controls", () => {
     await page.addInitScript(() => {
       window.__gbs = []; // the expiry of each GEX by Strike frame the page draws
       document.addEventListener("ed:panel", (e) => {
-        if (e.detail.type === "strikes:gbs") window.__gbs.push(e.detail.expiry);
+        if (e.detail.type === "strikes:gbs") window.__gbs.push(e.detail.expirationDate);
       });
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -104,7 +104,7 @@ test.describe("ticker / expiry / measure controls", () => {
     await page.locator("#expSel").selectOption(PICK);
     const chosen = await page.evaluate(() => window.__gbs.length);
     // INDUCED: a frame produced for All Expirations lands after the choice, then the chosen one's
-    const at = (expiry) => Object.assign({}, SETS.SPY.strikes, { expiry: expiry });
+    const at = (expiry) => Object.assign({}, SETS.SPY.strikes, { expirationDate: expiry });
     sock.frame("strikes:gbs", "SPY", at(null));
     sock.frame("strikes:gbs", "SPY", at(PICK));
     await expect.poll(() => page.evaluate(() => window.__gbs.at(-1))).toBe(PICK);
@@ -149,14 +149,12 @@ test.describe("ticker / expiry / measure controls", () => {
   }) => {
     // The program held yesterday's chain when the page subscribed; today's chain lands, and the
     // program pushes today's list on the page's socket, with no request from the page.
-    const YESTERDAY = expiriesAnswer(["2026-10-07", "2026-10-08"], {
-      "2026-10-07": 0,
-      "2026-10-08": 1,
-    });
-    const TODAY = expiriesAnswer(["2026-10-08", "2026-10-09"], {
-      "2026-10-08": 0,
-      "2026-10-09": 1,
-    });
+    // each expiry as Schwab's expirationDate sends one (INDUCED lists, in the captured form)
+    const OCT07 = "2026-10-07T20:00:00.000+00:00",
+      OCT08 = "2026-10-08T20:00:00.000+00:00",
+      OCT09 = "2026-10-09T20:00:00.000+00:00";
+    const YESTERDAY = expiriesAnswer([OCT07, OCT08], { [OCT07]: 0, [OCT08]: 1 });
+    const TODAY = expiriesAnswer([OCT08, OCT09], { [OCT08]: 0, [OCT09]: 1 });
     const asked = [];
     page.on("request", (r) => {
       if (r.url().includes("/api/expiries")) asked.push(r.url());
@@ -350,7 +348,8 @@ test.describe("ticker / expiry / measure controls", () => {
     const read = []; // [ticker, expiry] of every read that names both
     page.on("request", (r) => {
       const q = new URL(r.url()).searchParams;
-      if (q.get("ticker") && q.get("expiry")) read.push([q.get("ticker"), q.get("expiry")]);
+      if (q.get("ticker") && q.get("expirationDate"))
+        read.push([q.get("ticker"), q.get("expirationDate")]);
     });
     const requests = watchRequests(page);
     let releaseAmzn;
@@ -364,7 +363,7 @@ test.describe("ticker / expiry / measure controls", () => {
         if (req.op !== "subscribe") return;
         // a panel asked at an expiry is a read that names both, as a route's was
         Object.values(req.panels).forEach((p) => {
-          if (req.ticker && p.expiry) read.push([req.ticker, p.expiry]);
+          if (req.ticker && p.expirationDate) read.push([req.ticker, p.expirationDate]);
         });
         ws.send(JSON.stringify({ type: "symbols", symbols: req.symbols.map(served) }));
         if (req.ticker === "AMZN") await amznHeld; // AMZN's list is held until the test releases it

@@ -50,7 +50,8 @@ const CONTRACTS = [
 ];
 const CHAIN = {
   ticker: "SPY",
-  expiry: "2026-09-11",
+  expirationDate: "2026-09-11T20:00:00.000+00:00", // in the form Schwab sends one
+  expirationDate_text: "09/11/2026", // time_et.expiration_text of it
   available: true,
   chain_scope: { kind: "complete_single_expiry", kind_text: "complete (ALL)" }, // push.chain.SCOPE_TEXT
   // push.chain's ladder: the strike's call and put rows, no surface value (net_gex unknown)
@@ -154,7 +155,7 @@ test.describe("#4 per-panel source / as-of / freshness", () => {
       await routes({
         chain: {
           ticker: "SPY",
-          expiry: null,
+          expirationDate: null,
           ladder: [],
           available: false,
           chain_scope: { kind: kind, reason: "no listed expiry for this ticker", kind_text: words },

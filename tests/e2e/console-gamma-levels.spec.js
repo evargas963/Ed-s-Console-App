@@ -59,7 +59,7 @@ async function intercept(page) {
     strikes: REAL.strikes,
     surface: REAL.surface,
   };
-  sock = await pushExpiries(page, ["2026-09-11"], undefined, panels);
+  sock = await pushExpiries(page, ["2026-09-11T20:00:00.000+00:00"], undefined, panels);
 }
 
 test.describe("D — Gamma Levels view", () => {

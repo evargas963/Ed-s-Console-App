@@ -65,6 +65,8 @@ from time_et import (
     age_text,
     ct_label,
     et_date,
+    expiration_day,
+    expiration_text,
     option_close_product,
     sessions,
     time_to_expiry_years,
@@ -137,7 +139,7 @@ def _confluence_expiries(snap: TerrainSnapshot) -> list[dict[str, Any]]:
     """
     found = {exp: snap.daysToExpiration[exp] for exp in snap.expiries}
     return [
-        {"expiry": exp, "daysToExpiration": dte}
+        {"expirationDate": exp, "daysToExpiration": dte}
         for exp, dte in sorted(found.items(), key=_expiry_order)
     ]
 
@@ -192,7 +194,7 @@ class MatrixUnavailable(NotAvailable):
 
     levels_above: list[Level]
     levels_below: list[Level]
-    expiry: NotRequired[str]
+    expirationDate: NotRequired[str]
 
 
 def _unavailable(tk: str, reason: str) -> MatrixUnavailable:
@@ -590,7 +592,7 @@ def _cards(
             "Poteshman 2005).",
         },
         {
-            "label": f"AT-THE-MONEY IV · {chosen}",
+            "label": f"AT-THE-MONEY IV · {expiration_text(chosen)}",
             "value_text": iv_text(live.atm_iv_pct_by_expiry[chosen]),
             "sub": "derived · the two strikes the price is between",
             "tone": None,
@@ -601,7 +603,7 @@ def _cards(
 
 
 def confluence(tk: str, now: datetime, params: dict[str, Any]) -> MatrixAnswer | MatrixUnavailable:
-    """Return the `confluence` panel at the page's one expiry choice (`params["expiry"]`).
+    """Return the `confluence` panel at the page's one expiry choice (`params["expirationDate"]`).
 
     Over the look-back the page chose (`params["lookback"]`, one of LOOKBACKS; none or another:
     DEFAULT_LOOKBACK), its rows held at the centre the page was last served (`params["centre"]`,
@@ -615,7 +617,7 @@ def confluence(tk: str, now: datetime, params: dict[str, Any]) -> MatrixAnswer |
         return _unavailable(tk, centre)
     chosen = params.get("lookback")
     lookback = chosen if isinstance(chosen, str) and chosen in LOOKBACKS else DEFAULT_LOOKBACK
-    return confluence_payload(tk, params["expiry"], now, lookback, centre)
+    return confluence_payload(tk, params["expirationDate"], now, lookback, centre)
 
 
 def _held_window(
@@ -666,7 +668,9 @@ class MatrixAnswer(Tags):
     ticker: str
     available: Literal[True]
     reason: None
-    expiry: str
+    expirationDate: str
+    #: the expiry as the matrix's header names it (time_et.expiration_text)
+    expirationDate_text: str
     status_text: str
     composite_headline: Headline
     lookback: Lookback
@@ -714,8 +718,8 @@ def confluence_payload(
     ):
         return _unavailable(tk, "no priced chain is held for this ticker")
     live = published.snap
-    today = et_date(now).isoformat()
-    listed = [e for e in _confluence_expiries(live) if e["expiry"] >= today]
+    today = et_date(now)
+    listed = [e for e in _confluence_expiries(live) if expiration_day(e["expirationDate"]) >= today]
     if not listed:
         return _unavailable(tk, "no expiry on this chain is still open")
     # All Expirations: the matrix reads one expiry, the front one at `now`, a settled one passed
@@ -730,16 +734,16 @@ def confluence_payload(
     if chosen is None:
         return _unavailable(tk, "no expiry on this chain is still open")
     # the matrix reads no day count: an expiry Schwab sent none for is read like any other
-    if all(e["expiry"] != chosen for e in listed):
-        reason = f"the chain lists no open contracts for {chosen}"
-        return {**_unavailable(tk, reason), "expiry": chosen}
+    if all(e["expirationDate"] != chosen for e in listed):
+        reason = f"the chain lists no open contracts for {expiration_text(chosen)}"
+        return {**_unavailable(tk, reason), "expirationDate": chosen}
     start = _window_start(lookback, now)
     begun = None if isinstance(start, str) else start  # the window's first minute; None: none
     stored, left_out = _matrix(tk, published, (priced_at, valued_at), chosen, now, begun)
     fetched = published.computed_ts_utc
     live_spot, _src, _ts = resolve_spot(tk, now=now.timestamp())
     sigma_root_t = _sigma_root_t(published, tk, chosen, now)
-    markers = _confluence_markers(live, tk, now, chosen == today)
+    markers = _confluence_markers(live, tk, now, expiration_day(chosen) == today)
     levels = _screen_levels(markers, live_spot, sigma_root_t)
     strikes = stored.strikes
     lo, hi, view = _held_window(strikes, live_spot, centre)
@@ -752,7 +756,8 @@ def confluence_payload(
         "ticker": tk,
         "available": True,
         "reason": None,
-        "expiry": chosen,
+        "expirationDate": chosen,
+        "expirationDate_text": expiration_text(chosen),
         # the levels' one verdict (terrain_staleness): its word, the newest of Schwab's times on
         # the values priced and its age, and why when it is not LIVE or CLOSE (AGENTS rule 5)
         "status_text": _chain_status(

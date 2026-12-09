@@ -246,9 +246,8 @@ excess_points,"The level's bounce frequency less the baseline's, in percentage p
 expirations,"The gamma heatmap's expiry columns: every one as projected, each with its totals; and the columns drawn, the selected expiry alone, else the nearest unexpired the page fits, each its StampedColumn",ours:push.surface._surface_view|ours:server.project_gamma_surface
 expired,Whether the column is before the front expiry: each of its contracts has settled,derived:calc.terrain_engine.front_expiry
 expired_said,What the screen says of an expired column; None for one that has not,ours:push.surface._stamp_column
-expiries,"The expiries the priced chain lists: each the day of Schwab's expirationDate (YYYY-MM-DD); in date order; empty before any chain",schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate|ours:calc.terrain_engine.compute_terrain
-expiry,"An option series' expiration date (YYYY-MM-DD): the one Schwab or the page was asked for, the chain's front expiry, or the day of Schwab's expirationDate",asked:expiry|derived:calc.terrain_engine.front_expiry|schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate
-expiry_text,The expiry as the tape labels it,text:expiry
+expiries,"The expiries the priced chain lists: each Schwab's expirationDate as sent; in date order; empty before any chain",schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate|ours:calc.terrain_engine.compute_terrain
+expirationDate_text,Schwab's expirationDate as every screen names it: its ET day as MM/DD/YYYY,text:expirationDate
 explanations,"The Liquidity card's fixed explanations by name: the imbalance, how the aggregate book is built, the venues' spans and the like",ours:calc.order_flow.readout_card
 failures,How many messages a write refused; each is kept as sent in stream_write_failures,ours:stream_spine.CaptureWriter.status
 families,Each family's card; each its Family,derived:calc.confluence_composite.family_votes
@@ -444,7 +443,7 @@ microprice,The weighted mid of the ticker's bid and ask: each price weighted by 
 microprice_text,The weighted mid as the screen shows it,text:microprice
 migration,The day-over-day migration as the screen shows it; its ShownMigration,derived:calc.terrain_engine.positioning_migration
 migration_note,"Why the migration compares no strike: no prior day held; the prior chain not listing the expiry; or no strike on both days; None when it compares",ours:push.strikes._not_compared
-missing_expiry,The expiry the page selected when the surface does not list it; None otherwise,asked:expiry
+missing_expiry,The expirationDate the page selected when the surface does not list it; None otherwise,asked:expirationDate
 missing_said,What the heatmap says when the selected expiry is not in the surface; None while it is,ours:push.surface.gamma_surface_payload
 move,The newest move of the largest total gamma strike; None: none yet,derived:calc.terrain_engine.total_gamma_record
 moved_said,Where gamma grew and shrank most as one sentence; None while nothing is compared,text:grew|text:shrank
@@ -532,7 +531,6 @@ pcr_all,The put/call open interest ratio over every expiry; None with a strike's
 pcr_by_expiry,Each expiry's put/call open interest ratio; None for one with a strike's open interest unknown or no call open interest,derived:calc.math_exposure_core.put_call_oi_ratio
 pcr_volume_all,The put/call volume ratio over every expiry; None with a contract's volume unreported or no call traded,derived:calc.math_exposure_core.put_call_volume_ratio
 pcr_volume_by_expiry,Each expiry's put/call volume ratio; None for one with a contract's volume unreported or no call traded,derived:calc.math_exposure_core.put_call_volume_ratio
-pcr_expiry,The expiry whose put/call ratios the page asked for; None for every expiry's,asked:expiry
 pcr_none_said,What the screen says of the put/call series with no expiry in it; None while it has one,ours:push.terrain.terrain
 pcr_text,The put/call open interest ratio of the asked expiry as the screen shows it; of every expiry with none asked,text:pcr_all|text:pcr_by_expiry
 pcr_volume_text,The put/call volume ratio of the asked expiry as the screen shows it; of every expiry with none asked; None when a contract did not report its volume or no call traded,derived:calc.math_exposure_core.put_call_volume_ratio

@@ -19,7 +19,7 @@ def test_the_chain_spot_carries_schwabs_trade_time():
     either. CRWD's real chain, published by the one producer (_publish_levels) as captured.
     """
     tk = "ZZCHAIN"
-    exp = CRWD.chain[0]["expirationDate"][:10]
+    exp = CRWD.chain[0]["expirationDate"]
     # delivered with no price held: levels with no surface, as _publish_levels writes them
     srv._publish_levels(
         tk, read_chain(CRWD.chain), CRWD.now.timestamp(), chain_spot=(None, None), now=CRWD.now
@@ -31,7 +31,7 @@ def test_the_chain_spot_carries_schwabs_trade_time():
     )
     try:
         now = 1790380799.83  # read when the price was received
-        body = push_chain.chain(tk, now, {"expiry": exp})
+        body = push_chain.chain(tk, now, {"expirationDate": exp})
         row = live_price_rows.price_row(tk, now)
     finally:
         with level_store._lock:

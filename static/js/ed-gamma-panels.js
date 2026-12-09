@@ -51,7 +51,7 @@
     renderLevels(_levels);
     renderPriceLevels(_price);
     // the put/call ratios of the expiry chosen (null: every expiry's), served for it
-    window.EdShell.showPanel("terrain:levels", { expiry: window.EdShell.getExpiry() });
+    window.EdShell.showPanel("terrain:levels", { expirationDate: window.EdShell.getExpiry() });
     window.EdShell.showPanel("levels:kl", { tf: "1" });
   }
   document.addEventListener("ed:panel", function (e) {
@@ -206,13 +206,13 @@
   }
 
   // ---------- Put/Call OI and volume <- the terrain panel's ratio texts, served for the expiry
-  // Key Levels asked (pcr_expiry; null: the whole book) ----------
+  // Key Levels asked (its expirationDate_text; null: the whole book) ----------
   function expiryFilter() {
     return window.EdShell.getExpiry();
   }
   function paintPcr(d) {
     // a failed read (no d) is missing: "-"
-    var ex = d ? d.pcr_expiry : null;
+    var ex = d ? d.expirationDate_text : null;
     // which expiries the ratio is of, in the served words: the one it is of, or all of them
     var scope = ex
       ? window.EdShell.say("scope_expiry", { expiry: ex })
@@ -368,7 +368,7 @@
     drawStrikeBars(host, rows, d.view, _gbsPan, loadGbs, {
       leftOut: d.left_out_said, // served: the contracts the GEX sums leave out (null: none)
       // a click selects the strike in the expiry these rows are (null: every expiry's)
-      expiry: d.expiry,
+      expiry: d.expirationDate,
       attrs: function (r) {
         return ' data-volume="' + (r.strike_volume == null ? "" : r.strike_volume) + '"';
       },
@@ -412,7 +412,7 @@
   var _sdDesired = { strike: null, expiry: null },
     _sd; // _sd: the panel as last sent
   function sdCurrent(d) {
-    return !_sdDesired.expiry || d.failed != null || d.expiry === _sdDesired.expiry;
+    return !_sdDesired.expiry || d.failed != null || d.expirationDate === _sdDesired.expiry;
   }
   function drawStrike() {
     var host = document.getElementById("sdBody");
@@ -432,7 +432,7 @@
       return;
     }
     if (was === expiry) drawStrike(); // the chain at this expiry is on hand
-    window.EdShell.showPanel("chain:detail", { expiry: expiry });
+    window.EdShell.showPanel("chain:detail", { expirationDate: expiry });
   }
   document.addEventListener("ed:panel", function (e) {
     if (e.detail.type !== "chain:detail") return;
@@ -457,7 +457,7 @@
       }),
       sd = rows[0];
     // the strike and the expiry answered (with none chosen, the chain's front one), as served
-    txt("sdCtx", (sd ? sd.strikePrice_text : "-") + " · " + orDash(d.expiry_text));
+    txt("sdCtx", (sd ? sd.strikePrice_text : "-") + " · " + orDash(d.expirationDate_text));
     // one contract's row: its served texts, "-" where none
     function side(name, cls, c) {
       function td(k) {
@@ -541,7 +541,7 @@
       // settled contracts the sums leave out
       drawStrikeBars(host, d.rows, d.view, pan, ask, {
         leftOut: d.left_out_said,
-        expiry: d.expiry,
+        expiry: d.expirationDate,
       });
     }
     function ask() {
@@ -650,7 +650,7 @@
       d.type !== "chain:structures" ||
       !host ||
       !inStructures() ||
-      (exp && d.failed == null && d.expiry !== exp)
+      (exp && d.failed == null && d.expirationDate !== exp)
     )
       return;
     if (d.failed != null) {
@@ -672,7 +672,7 @@
       var host = document.getElementById("stBody");
       if (host) window.EdShell.placeholder(host, "-");
     }
-    window.EdShell.showPanel("chain:structures", { expiry: window.EdShell.getExpiry() });
+    window.EdShell.showPanel("chain:structures", { expirationDate: window.EdShell.getExpiry() });
   }
 
   // ---------- Options Time & Sales ------------
@@ -704,7 +704,7 @@
           esc(orDash(r.key)) +
           "</td>" +
           "<td>" +
-          esc(orDash(r.expiry_text)) + // served: the expiry as the tape labels it
+          esc(orDash(r.expirationDate_text)) + // served: the expiry as the tape labels it
           "</td>" +
           "<td>" +
           esc(orDash(r.putCall)) +

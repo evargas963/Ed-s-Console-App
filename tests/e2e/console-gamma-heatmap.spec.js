@@ -40,15 +40,15 @@ const SURFACE = REAL.surface,
   STRIKES = REAL.strikes,
   CHAIN = REAL.chain;
 const K = SURFACE.cells.find((c) => c.at_spot).strikePrice; // 270, the strike at the price
-const EXPIRIES = SURFACE.expirations.map((e) => e.expiry);
+const EXPIRIES = SURFACE.expirations.map((e) => e.expirationDate);
 const E1 = EXPIRIES[0],
   E2 = EXPIRIES[1]; // 2026-11-13 (the front one), 2026-11-16
 const MISSING = REAL.surface_missing_expiry.view.missing_expiry; // 2026-11-14: no AMZN expiry
 // the terrain panel as the server answers the expiry asked: every expiry's with none, and for the
 // chain's first two expiries the keys that read differently (their put/call ratios, terrain_expiry)
 function terrainAt(key, params) {
-  if (params.expiry === null) return TERRAIN;
-  return Object.assign({}, TERRAIN, REAL.terrain_expiry[params.expiry]);
+  if (params.expirationDate === null) return TERRAIN;
+  return Object.assign({}, TERRAIN, REAL.terrain_expiry[params.expirationDate]);
 }
 const CELL_K = SURFACE.cells.find((c) => c.strikePrice === K);
 // a served cell cut to its first `n` columns
@@ -77,7 +77,7 @@ const CELL_NEG = '.hcell[data-strike="262.5"][data-expiry="' + EXPIRIES[3] + '"]
 // AMZN's real All window as the server sends it: every strike (88) by every expiry (24).
 // Induced: its first expiry marked expired, as a prior session's column is, with the words the
 // program serves for one (push.surface EXPIRED_SAID) worded otherwise, so the page is seen to say
-// the served words, and its expiry's label (time_et.expiry_text) worded otherwise, so the page is
+// the served words, and its expiry's label (time_et.expiration_text) worded otherwise, so the page is
 // seen to draw the served label, never one it cuts from the date
 const EXPIRED_SAID = "SERVED: expired, a prior-session column";
 const EXPIRY_TEXT = "SERVED: its expiry";
@@ -91,7 +91,7 @@ function allWindow() {
             front: false,
             daysToExpiration_text: "EXPIRED",
             expired_said: EXPIRED_SAID,
-            expiry_text: EXPIRY_TEXT,
+            expirationDate_text: EXPIRY_TEXT,
           })
         : e,
     ),
@@ -383,16 +383,16 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     const asked = () => sock.subscribes[sock.subscribes.length - 1].panels["chain:detail"];
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.evaluate(([k, e]) => window.EdShell.setStrike(k, e), [K, E2]);
-    await expect.poll(asked).toEqual({ expiry: E2 });
+    await expect.poll(asked).toEqual({ expirationDate: E2 });
     await expect(page.locator("#sdCtx")).toContainText(expiryLabel(E2));
     await page.evaluate((e) => window.EdShell.setExpiry(e), E3);
-    await expect.poll(asked).toEqual({ expiry: E3 });
+    await expect.poll(asked).toEqual({ expirationDate: E3 });
     await expect(page.locator("#sdCtx")).toContainText(expiryLabel(E3));
     const subscribes = sock.subscribes.length;
     sock.changed("chain"); // the program's next chain
     await expect(page.locator("#sdCtx")).toContainText(expiryLabel(E3));
     expect(sock.subscribes.length).toBe(subscribes);
-    expect(asked()).toEqual({ expiry: E3 });
+    expect(asked()).toEqual({ expirationDate: E3 });
   });
 
   test("an unavailable heatmap surface is not resurrected by a later theme/expiry/scope event (2026-09-13, independent-review finding)", async ({
@@ -511,7 +511,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       scope: "auto",
       centre: null,
       shift: 0,
-      expiry: null,
+      expirationDate: null,
     });
   });
 
@@ -520,7 +520,8 @@ test.describe("Ed Console shell + gamma heatmap", () => {
   }) => {
     // the server's own answers on AMZN's chain: All Expirations, and its second expiry chosen
     const ONE = REAL.strikes_second_expiry;
-    panels.strikes = (key, params) => (params.expiry === ONE.expiry ? ONE : STRIKES);
+    panels.strikes = (key, params) =>
+      params.expirationDate === ONE.expirationDate ? ONE : STRIKES;
     const asked = (name) =>
       sock.subscribes
         .map((s) => s.panels && s.panels[name])
@@ -534,16 +535,16 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const gbs = page.locator("#gbsBody");
     await expect(gbs.locator(".gbs-v")).toHaveText(drawn(STRIKES.today));
-    await page.locator("#expSel").selectOption(ONE.expiry);
-    await expect.poll(() => asked("strikes:gbs").expiry).toBe(ONE.expiry);
+    await page.locator("#expSel").selectOption(ONE.expirationDate);
+    await expect.poll(() => asked("strikes:gbs").expirationDate).toBe(ONE.expirationDate);
     // that expiry's own rows, each its served net GEX, highest strike first
     await expect(gbs.locator(".gbs-v")).toHaveText(drawn(ONE.today));
     expect(drawn(ONE.today)).not.toEqual(drawn(STRIKES.today)); // one expiry is not every one
     await gbs.locator(".gbs-row").first().click();
-    expect(await page.evaluate(() => window.EdShell.getState().selExpiry)).toBe(ONE.expiry);
+    expect(await page.evaluate(() => window.EdShell.getState().selExpiry)).toBe(ONE.expirationDate);
     // the Chart's profile asks the same expiry and draws its rows
     await page.locator('.vtab[data-view="chart"]').click();
-    await expect.poll(() => asked("strikes:chart").expiry).toBe(ONE.expiry);
+    await expect.poll(() => asked("strikes:chart").expirationDate).toBe(ONE.expirationDate);
     await expect
       .poll(() =>
         page.evaluate(() => (window.EdGammaChart.state() || { profile: {} }).profile.rows),
@@ -551,7 +552,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       .toBe(ONE.today.filter((r) => r.value != null).length);
     // All Expirations again: every expiry's rows
     await page.locator("#expSel").selectOption("");
-    await expect.poll(() => asked("strikes:chart").expiry).toBeNull();
+    await expect.poll(() => asked("strikes:chart").expirationDate).toBeNull();
   });
 
   test("Key Levels: a panel the program could not produce after a stale one keeps none of its tooltip or colour", async ({
@@ -676,7 +677,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // The server serves each column's state from its cells' stream states (server.py
     // _stream_state_of); the tooltip only picks the words.
     const surf = surfaceWithContracts(3, 3);
-    const e = surf.expirations.map((x) => x.expiry);
+    const e = surf.expirations.map((x) => x.expirationDate);
     surf.front_expiry = e[0];
     surf.stream_by_expiry = { [e[0]]: "partial", [e[1]]: "pending", [e[2]]: "stale" };
     panels.surface = surf;
@@ -1269,9 +1270,11 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // every other head names its expiry with its year, as served: AMZN lists three Decembers
     // (2026, 2027, 2028), which month and day alone would not tell apart
     const heads = REAL.surface_all.expirations.slice(1);
-    expect(heads.map((e) => e.expiry_text)).toEqual(heads.map((e) => expiryLabel(e.expiry)));
+    expect(heads.map((e) => e.expirationDate_text)).toEqual(
+      heads.map((e) => expiryLabel(e.expirationDate)),
+    );
     await expect(page.locator("#heatBody .heat thead .hexp:not(.expired) .d")).toHaveText(
-      heads.map((e) => expiryLabel(e.expiry)),
+      heads.map((e) => expiryLabel(e.expirationDate)),
     );
     expect(await page.locator("#heatBody .hcell").count()).toBe(88 * 24); // no data loss
     const allRowH = await rows.first().evaluate((el) => el.getBoundingClientRect().height);
@@ -1932,7 +1935,8 @@ test.describe("Ed Console shell + gamma heatmap", () => {
   test("a selected expiry absent from the surface reads unavailable (no substitute expiries)", async ({
     page,
   }) => {
-    panels.surface = (key, params) => (params.expiry === MISSING ? MISSING_SURFACE : SURFACE);
+    panels.surface = (key, params) =>
+      params.expirationDate === MISSING ? MISSING_SURFACE : SURFACE;
     sock = await pushExpiries(page, EXPIRIES.concat(MISSING), undefined, panels);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#view-heatmap .hcell").first()).toBeVisible();
@@ -1971,7 +1975,11 @@ test.describe("Ed Console shell + gamma heatmap", () => {
       }),
     });
     panels.surface = (key, params) =>
-      params.expiry === MISSING ? MISSING_SURFACE : params.centre != null ? panned : SURFACE;
+      params.expirationDate === MISSING
+        ? MISSING_SURFACE
+        : params.centre != null
+          ? panned
+          : SURFACE;
     sock = await pushExpiries(page, EXPIRIES.concat(MISSING), undefined, panels);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const label = page.locator("#heatBody .hstrike").nth(3);
@@ -2016,7 +2024,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     page,
   }) => {
     let missing = MISSING_SURFACE; // the chain lists no such expiry at first
-    panels.surface = (key, params) => (params.expiry === MISSING ? missing : SURFACE);
+    panels.surface = (key, params) => (params.expirationDate === MISSING ? missing : SURFACE);
     sock = await pushExpiries(page, EXPIRIES.concat(MISSING), undefined, panels);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#view-heatmap .hcell").first()).toBeVisible();
@@ -2027,14 +2035,14 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // induced: the surface now includes the requested expiry: its one column, each real cell cut
     // to one column
     missing = Object.assign({}, SURFACE, {
-      // its label as the program serves it (time_et.expiry_text)
+      // its label as the program serves it (time_et.expiration_text)
       expirations: [
         {
-          expiry: MISSING,
+          expirationDate: MISSING,
           daysToExpiration: 2,
           expired: false,
           front: false,
-          expiry_text: expiryLabel(MISSING),
+          expirationDate_text: expiryLabel(MISSING),
         },
       ],
       cells: SURFACE.cells.map((c) => withGex(cut(c, 1), [777000], ["$777.00K"])),

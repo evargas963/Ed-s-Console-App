@@ -137,12 +137,16 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
   look-back choice's `choice_key`, the look-back's shaded `look_volume`: 13 -> 5. The levels
   ladder's rows (a session level, a carried level, a 0DTE level) took `key_level_price` and the
   cross queue's item the crossed level's `level_value`, read by the liquidity map and the trade
-  desk: 5 -> 1. Next: /api/health's `status`, the health-check format's own name, which the operator
-  decides; and the 2 stored columns, after the operator's decisions: `level_crosses`' `ts_utc`,
-  Schwab's trade time under a name of ours, and `complete_chain_captures.spot`, renamed in the table
-  or kept. The crosses' `spot_at_cross` is Schwab's `LAST_PRICE` by its own name (operator, message
-  60; the Recorder's schema change 7). `zone_before`/ `zone_after` are retired (operator, message
-  58): the 14,312 crosses recorded with a zone, 2026-05-26 to 2026-09-25, keep it as history; so is
+  desk: 5 -> 1. Then every expiry, served, asked and keyed, became Schwab's `expirationDate` as sent
+  (an instant, "2026-11-20T21:00:00.000+00:00"), its text `expirationDate_text` the instant's ET day
+  by `time_et.expiration_text`; our `expiry`, the instant cut to its first ten characters (its UTC
+  day), went (operator, message 102); the stored columns keep the day the sweep asked for. Next:
+  /api/health's `status`, the health-check format's own name, which the operator decides; and the 2
+  stored columns, after the operator's decisions: `level_crosses`' `ts_utc`, Schwab's trade time
+  under a name of ours, and `complete_chain_captures.spot`, renamed in the table or kept. The
+  crosses' `spot_at_cross` is Schwab's `LAST_PRICE` by its own name (operator, message 60; the
+  Recorder's schema change 7). `zone_before`/ `zone_after` are retired (operator, message 58): the
+  14,312 crosses recorded with a zone, 2026-05-26 to 2026-09-25, keep it as history; so is
   `timeframe` (message 59), "1m" on the 73,993 crosses recorded before and kept, though a cross is
   found at each streamed quote. A cross written since leaves the three empty, and the register names
   them retired. So is `ts_et` (messages 62 to 64), the trade time again as Eastern text: the

@@ -27,7 +27,7 @@ def test_gamma_surface_is_the_sockets_panel_and_no_route():
         asked = Asked(
             "MRVL",
             MRVL.now.timestamp(),
-            {"scope": "auto", "centre": None, "shift": 0, "cols": None, "expiry": None},
+            {"scope": "auto", "centre": None, "shift": 0, "cols": None, "expirationDate": None},
         )
         served = srv.PAGE_PANELS["surface"](asked)
         assert served == push_surface.gamma_surface(

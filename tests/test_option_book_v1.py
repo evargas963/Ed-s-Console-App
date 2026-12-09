@@ -42,7 +42,14 @@ from push import strike_rows
 from push.option_book import OptionBookPanel
 from state import level_store
 from stream_spine import book_msg, verbatim_msg
-from tests.feed_live_helper import ROUND_SEC, daemon_status, levels_of, mark_feed_down, pushed
+from tests.feed_live_helper import (
+    ROUND_SEC,
+    daemon_status,
+    forget_streamed,
+    levels_of,
+    mark_feed_down,
+    pushed,
+)
 from tests.shared_helpers import counted, decimals, signed
 from tests.test_order_flow_book_payload_v1 import _same
 
@@ -52,7 +59,7 @@ REAL = json.loads(gzip.decompress(_FX.read_bytes()))
 TK = REAL["ticker"]
 AT = REAL["at"]
 #: the windows the page asks: Auto and Wider, following the price, at the front expiry
-AUTO = {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
+AUTO = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
 WIDER = {**AUTO, "scope": "wider"}
 #: how long after AT the panel is read again with nothing renewed (INDUCED): ten minutes, past
 #: two of the daemon's chain rounds, so the levels read STALE
@@ -71,6 +78,7 @@ def _clear() -> None:
     lmp._by_ticker.pop(TK, None)
     mark_feed_down()
     ofls.clear_all_live_state()
+    forget_streamed()  # the bus's records, which the stream state reads: none left for the next
 
 
 @contextmanager
@@ -418,7 +426,9 @@ def test_a_window_that_names_no_centre_is_said_never_drawn_around_the_price():
     the price, as before.
     """
     with held():
-        said = push_option_book.option_book(TK, AT, {"scope": "auto", "shift": 0, "expiry": None})
+        said = push_option_book.option_book(
+            TK, AT, {"scope": "auto", "shift": 0, "expirationDate": None}
+        )
         panel = push_option_book.option_book(TK, AT, AUTO)
     assert said == {"ticker": TK, "available": False, "reason": "the window names no centre"}
     assert panel["available"] is True and len(panel["rows"]) == 11

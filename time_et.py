@@ -85,9 +85,18 @@ def day_text(day: date) -> str:
     return day.strftime("%a %b %d")
 
 
-def expiry_text(expiry: str) -> str:
-    """Return an expiry (YYYY-MM-DD) as every screen names it: "11/27/2026", its year with it."""
-    return date.fromisoformat(expiry).strftime("%m/%d/%Y")
+def expiration_day(expiration_date: str) -> date:
+    """Return the ET day of Schwab's expirationDate as sent: the day an expiry is named by.
+
+    Schwab sends the instant ("2026-11-20T21:00:00.000+00:00", 16:00 ET); its day is the one the
+    expiration list, the chain request and every screen name.
+    """
+    return datetime.fromisoformat(expiration_date).astimezone(ET).date()
+
+
+def expiration_text(expiration_date: str) -> str:
+    """Return Schwab's expirationDate as every screen names it: "11/27/2026", its year with it."""
+    return expiration_day(expiration_date).strftime("%m/%d/%Y")
 
 
 def ct_dated(ts_utc: float, now: float) -> str:
@@ -567,7 +576,7 @@ SETTLEMENT_AM = "A"
 
 
 def settles_at(
-    expiration_date: str,
+    expiration_date: str | None,
     now: datetime,
     *,
     sessions: Mapping[str, Session],
@@ -587,13 +596,15 @@ def settles_at(
     contract settles at Schwab's expirationDate as sent, and an AM-settled one too when that is
     past the year /markets answers. None when the instant is not known: an AM-settled contract
     within that year whose date /markets has not answered, a date it answers with no option
-    session, and an expirationDate without its time.
+    session, and an expirationDate without its time or not sent (None).
     """
-    s = sessions.get(str(expiration_date)[:10])
+    if expiration_date is None:
+        return None
+    s = sessions.get(expiration_date[:10])
     if s is None:
-        if len(str(expiration_date)) <= 10:
+        if len(expiration_date) <= 10:
             return None
-        sent = datetime.fromisoformat(str(expiration_date))
+        sent = datetime.fromisoformat(expiration_date)
         left = sent.timestamp() - now.timestamp()
         nearer = settlement_type == SETTLEMENT_AM and 0.0 <= left <= YEAR_SECONDS
         return None if nearer else sent
@@ -604,7 +615,7 @@ def settles_at(
 
 
 def time_to_expiry_years(
-    expiration_date: str,
+    expiration_date: str | None,
     now: datetime,
     *,
     sessions: Mapping[str, Session],

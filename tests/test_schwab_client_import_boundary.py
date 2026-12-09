@@ -108,7 +108,7 @@ with TestClient(server.app, base_url="http://127.0.0.1") as client:
             continue
         if "GET" in route.methods and "{" not in route.path:
             client.get(route.path)
-    asked = {"scope": "auto", "centre": None, "shift": 0, "cols": None, "expiry": None}
+    asked = {"scope": "auto", "centre": None, "shift": 0, "cols": None, "expirationDate": None}
     asked.update(tf="1", limit=1500, minutes=60, venue="NYSE_BOOK")
     asked["contract"] = "SPY   261120C00875000"
     for panel in server.PAGE_PANELS.values():

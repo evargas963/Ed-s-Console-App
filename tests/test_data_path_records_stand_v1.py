@@ -20,6 +20,7 @@ from feed.chain_sweep import ChainSweep
 from stream_spine import CaptureWriter
 from tests.capture_store import store_capture
 from tests.schwab_rest_standin import SPY, LocalSchwab
+from time_et import expiration_day
 
 _IN_WINDOW = 1790885705.0  # 2026-10-01 16:15:05 ET, after SPY's option close: its close capture
 
@@ -48,7 +49,9 @@ def test_a_stored_chain_capture_is_never_overwritten_by_a_second_write_of_its_ke
     (stored,) = last_capture_per_day(db, "SPY", 1)
     assert stored.chain_began_ts == _IN_WINDOW and stored.capture_contracts
     first = stored.capture_contracts[0]
-    expiry = first.expiry
+    # the stored row's key: the day the sweep asked for, its contracts' expirationDate's ET day
+    assert first.expirationDate is not None, first.symbol
+    expiry = expiration_day(first.expirationDate).isoformat()
     # the stored records are read; the second write is that contract as Schwab's chain sent it
     (sent,) = [c for c in SPY["chain"] if c["symbol"] == first.symbol]
 
