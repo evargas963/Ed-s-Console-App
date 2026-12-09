@@ -428,22 +428,16 @@ def test_4c_an_event_without_its_input_or_folder_is_refused_never_read_as_empty(
         assert r.returncode == 2 and "crashed" in r.stderr, (missing, r.stderr)
 
 
-def test_4d_a_suite_in_a_session_is_refused_by_the_chain_where_the_hooks_run(tmp_path):
+def test_4d_a_suite_in_any_session_runs_through_the_chain_where_the_hooks_run(tmp_path):
     """The chain from a checkout holding only the guards' modules, as the hooks run them.
 
-    A browser suite is refused while the program's /api/health serves RTH, or answers an error
-    page (a program failing or starting has not said the market is Closed), and runs when it
-    serves Closed. An ordinary command passes whatever the program answers, and the chain never
+    A browser suite and an ordinary command pass whatever the program's /api/health answers, RTH,
+    Closed or an error page: all work runs at any hour (operator, message 70). The chain never
     reports a crash; the guard imports nothing the chain's checkout does not hold. INDUCED: the
     program is a stand-in on ED_CONSOLE_PORT.
     """
     root = _checkout_with_the_wired_guards(tmp_path / "guards")
-    refusal = "does not say the market is Closed"
-    for session, status, refused, says in (
-        (time_et.RTH, 200, True, time_et.RTH),
-        (time_et.CLOSED, 200, False, ""),
-        (time_et.RTH, 500, True, "500"),
-    ):
+    for session, status in ((time_et.RTH, 200), (time_et.CLOSED, 200), (time_et.RTH, 500)):
         with serving_health(session, status) as port:
             suite, ordinary = (
                 _chain(
@@ -453,9 +447,7 @@ def test_4d_a_suite_in_a_session_is_refused_by_the_chain_where_the_hooks_run(tmp
                 )
                 for command in ("npx playwright test", "git status")
             )
-        said = suite.returncode == 2 and refusal in suite.stderr and says in suite.stderr
-        assert said == refused, (session, status, suite.returncode, suite.stderr)
-        assert suite.returncode == (2 if refused else 0), (session, status, suite.stderr)
+        assert suite.returncode == 0, (session, status, suite.stderr)
         assert ordinary.returncode == 0, (session, status, ordinary.stderr)
         assert "crashed" not in suite.stderr + ordinary.stderr, (session, status)
 

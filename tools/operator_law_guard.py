@@ -38,17 +38,9 @@ nothing runs are data.
     message to write it plainly: a program built at run time (a `$` or substitution in a bash
     program word, PowerShell `& $x` / `. $x` / `& (...)`, a script block made from text), text piped
     into a shell, cmd or node, a PowerShell -EncodedCommand, and Invoke-Expression.
-  * A TEST SUITE IN A MARKET SESSION. A parallel or whole test run starves the program on this
-    machine. While the running program says a session is not closed (`market_session` on its
-    /api/health: Schwab's /markets answer), pytest with workers (-n, --numprocesses, --dist) or
-    with no test file named, Playwright's runner and npm's test runs (and the scripts they run)
-    are refused; one test file at a time passes. With no program answering, or Closed, they pass.
-    A run started inside a script file is not seen.
-  * CPU-HEAVY WORK IN MARKET HOURS. While the running program holds market hours
-    (keep_going.in_market_hours: `market_hours` true, or it cannot say), `git push` (its hooks run
-    pyright over every file) and pyright itself (`pyright`, `python -m pyright`, through `uv run`
-    or `npx` too, and tools/check_locks.py) are refused, but for a push or run that names a live
-    fault (`# live fault: <what is broken>`). A run started inside a script file is not seen.
+
+No ban reads the market's hours: work, tests, pushes and pyright run at any hour (operator,
+2026-12-08, message 70: "we do all work at any time of the day until this project is done").
 """
 
 from __future__ import annotations
@@ -68,11 +60,6 @@ from tools.hook_chain import (  # the ONE shell-tool rosters
     POWERSHELL_TOOLS,
     runs_no_command,
 )
-from tools.keep_going import (  # the program's /api/health, as the hooks read it
-    LIVE_FAULT,
-    in_market_hours,
-    program_health,
-)
 from tools.shell_parse import (  # the ONE shell reader
     PYTHON,
     Statement,
@@ -80,7 +67,6 @@ from tools.shell_parse import (  # the ONE shell reader
     _msys_to_windows,
     git_parts,
     git_subcommand,
-    program_name,
     pwsh_option,
     python_calls,
     python_code,
@@ -505,75 +491,6 @@ _BANS: tuple[tuple[Callable[[Statement], bool], str], ...] = (
 )
 
 
-#: the session word for a market with no session now, as /api/health serves it (time_et.CLOSED,
-#: whose import would slow every hook; tests/test_operator_law_guard_action_bans_v1.py holds them
-#: equal)
-CLOSED = "Closed"
-#: pytest's options that start workers (pytest-xdist)
-_PYTEST_WORKERS = ("-n", "--numprocesses", "--dist")
-#: the scripts npm's test runs start: the browser suite and the whole pytest suite
-_SUITE_SCRIPTS = ("run-playwright-e2e.mjs", "run-pytest-full.mjs")
-#: npm's names for its test run (`npm help test`)
-_NPM_TEST = ("test", "t", "tst")
-
-
-def _started(st: Statement) -> tuple[str, list[str]]:
-    """Return the program the statement starts and its arguments, through `uv run`, `uvx` or `npx`.
-
-    Their own options set aside; no program (an empty name) when they name none.
-    """
-    name, args = st.program, list(st.words[1:])
-    if (name == "uv" and args[:1] == ["run"]) or name in ("uvx", "npx"):
-        args = args[1:] if name == "uv" else args
-        first = next((i for i, a in enumerate(args) if not a.startswith("-")), len(args))
-        if first == len(args):
-            return "", []
-        name, args = program_name(args[first]).partition("@")[0], args[first + 1 :]
-    return name, args
-
-
-def _runs_a_suite(st: Statement) -> bool:
-    """Return whether the statement runs tests in parallel or whole.
-
-    pytest with workers or with no test file named, Playwright's runner, and npm's test runs or
-    the scripts they start; through `uv run`, `uvx` or `npx` too (_started).
-    """
-    name, args = _started(st)
-    if name == "playwright":
-        return args[:1] == ["test"]
-    if name == "npm":
-        npm_test = bool(args) and args[0] in _NPM_TEST
-        return npm_test or args[:2] in (["run", "test:e2e"], ["run", "test:all"])
-    if name == "node":
-        playwright = any(Path(a).name == "cli.js" and "playwright" in a for a in args)
-        return any(Path(a).name in _SUITE_SCRIPTS for a in args) or (playwright and "test" in args)
-    if PYTHON.fullmatch(name) and "-m" in args and args[args.index("-m") + 1 :][:1] == ["pytest"]:
-        args = args[args.index("-m") + 2 :]
-    elif name != "pytest":
-        return False
-    workers = any(a.split("=")[0] in _PYTEST_WORKERS or re.fullmatch(r"-n\d+", a) for a in args)
-    return workers or not any(".py" in a for a in args)
-
-
-def _runs_heavy(st: Statement) -> bool:
-    """Return whether the statement pushes or runs pyright, each a load the program cannot carry.
-
-    A push runs the pre-push hooks, whose check_locks runs pyright over every tracked file at the
-    base and at the head; pyright through any program (`pyright`, `python -m pyright`, `uv run` or
-    `npx` too), and tools/check_locks.py as a script or a module.
-    """
-    if st.program == "git":
-        return git_subcommand(st.words)[0] == "push"
-    name, args = _started(st)
-    if name == "pyright":
-        return True
-    module = args[args.index("-m") + 1 :][:1] if "-m" in args else []
-    return bool(PYTHON.fullmatch(name)) and (
-        module in (["pyright"], ["tools.check_locks"])
-        or any(Path(a).name == "check_locks.py" for a in args)
-    )
-
-
 #: PowerShell's names for Remove-Item, whose -Recurse deletes a folder with all in it
 _PS_REMOVERS = frozenset({"remove-item", "ri", "rm", "del", "erase", "rd", "rmdir"})
 #: cmd's rd and rmdir switch for a folder with all in it (`//s` in Git Bash), and any switch
@@ -700,17 +617,6 @@ def _clear_faults(statements: list[Statement]) -> list[str]:
     return out
 
 
-def _market_session() -> str | None:
-    """Return what the running program says the market's session is, on its /api/health.
-
-    None when nothing answers, or the answer carries no session. An answer that is not a JSON
-    object (an error page, a program starting) gives its status line: the program has not said the
-    session is Closed.
-    """
-    health = program_health()
-    return health.get("market_session") if isinstance(health, dict) else health
-
-
 def bash_violations(cmd: str, powershell: bool = False) -> list[str]:
     """Return every host-wide ban that fires on `cmd` (a PowerShell command when `powershell`).
 
@@ -727,25 +633,6 @@ def bash_violations(cmd: str, powershell: bool = False) -> list[str]:
             f"without: {'; '.join(described)}."
         )
     out += _clear_faults(statements)
-    session = _market_session() if any(_runs_a_suite(st) for st in statements) else None
-    if session not in (None, CLOSED):
-        out.append(
-            "ACTION BLOCKED: the program's /api/health does not say the market is Closed (it says "
-            f"{session}), and a parallel or whole test run starves the program on this machine. "
-            "Run one test file at a time with no workers (pytest <file>); CI runs the full suites "
-            "and the browser specs."
-        )
-    heavy = any(_runs_heavy(st) for st in statements) and not LIVE_FAULT.search(cmd)
-    held = in_market_hours() if heavy else None
-    if held is not None:
-        out.append(
-            f"ACTION BLOCKED: market hours ({held}), and a push (its hooks run pyright over every "
-            "file) or a pyright run beside the program puts its stream behind Schwab: on "
-            "2026-12-01 the reader fell 20.5 s behind and Schwab's connection closed. Commit now "
-            "and push after the close. A fix for something broken on the operator's screen is "
-            "pushed at once: post a notice and end the command with "
-            "`# live fault: <what is broken>`"
-        )
     sed = [w for st in statements for w in _sed_writes(st)]
     if sed:
         out.append(

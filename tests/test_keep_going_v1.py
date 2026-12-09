@@ -100,22 +100,17 @@ def _run(
     *,
     at_main: bool = True,
     listening: bool = True,
-    market_hours: bool | None = False,
-    keyed: bool = True,
+    session: str = time_et.CLOSED,
 ) -> subprocess.CompletedProcess:
     """Run the script the settings wire for Stop, on `payload` as Claude Code sends it.
 
     Run from a production checkout in `temp` with the console's port pointed at a stand-in
-    program of the test's own, whose /api/health serves `market_hours` (none answers when not
-    `listening`; no such key when not `keyed`, as a program from before it), and `temp` as its
-    temp folder, so the counts and orders it keeps stay in the test's own folder.
+    program of the test's own, whose /api/health serves `session` (none answers when not
+    `listening`), and `temp` as its temp folder, so the counts and orders it keeps stay in the
+    test's own folder.
     """
     prod = _production(temp, at_main)
-    session = (time_et.RTH if market_hours else time_et.CLOSED) if listening else None
-    program = (
-        serving_health(session, market_hours=market_hours) if keyed else serving_health(session)
-    )
-    with program as console:
+    with serving_health(session if listening else None) as console:
         port = str(console)
         return subprocess.run(
             [sys.executable, str(prod / "tools" / "keep_going.py")],
@@ -153,31 +148,14 @@ def test_a_stop_is_refused_while_production_does_not_run_main(at_main, listening
     assert _run(waiting, tmp_path, at_main=at_main, listening=listening).stdout == ""
 
 
-@pytest.mark.parametrize("market_hours", [True, None])
-def test_in_market_hours_a_checkout_behind_main_waits_for_the_close_and_a_down_program_does_not(
-    market_hours, tmp_path
-):
-    """docs/decisions.md 2026-12-01: no restart in market hours, the day's merges after the close.
+@pytest.mark.parametrize("session", [time_et.RTH, time_et.UNKNOWN, time_et.CLOSED])
+def test_in_any_session_a_checkout_behind_main_refuses_the_stop(session, tmp_path):
+    """Operator 2026-12-08, message 70: all work at any hour, so a merge deploys when it lands.
 
-    While the program's /api/health says market hours, or cannot say, a checkout behind main is no
-    reason to keep working; a program that does not answer still is, at any hour.
+    Whatever session the program serves, a checkout behind main is a reason to keep working.
     """
     said = {"session_id": "p", "last_assistant_message": "Merged #1128."}
-    run = _run(said, tmp_path, at_main=False, market_hours=market_hours)
-    assert run.returncode == 0, run.stderr
-    assert "production's checkout is at" not in json.loads(run.stdout)["reason"]
-    down = _run(said, tmp_path, at_main=False, listening=False, market_hours=market_hours)
-    assert "Ed Console is not running" in json.loads(down.stdout)["reason"]
-
-
-def test_a_program_from_before_the_market_hours_key_is_held_to_main_as_before(tmp_path):
-    """A program that serves no `market_hours` says nothing of the hours, never that it cannot say.
-
-    Its checkout behind main refuses the stop, as before the rule, so the deploy that brings the
-    key is asked for and goes ahead.
-    """
-    said = {"session_id": "p", "last_assistant_message": "Merged #1128."}
-    run = _run(said, tmp_path, at_main=False, keyed=False)
+    run = _run(said, tmp_path, at_main=False, session=session)
     assert run.returncode == 0, run.stderr
     assert "production's checkout is at" in json.loads(run.stdout)["reason"]
 

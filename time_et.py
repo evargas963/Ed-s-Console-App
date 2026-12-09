@@ -469,19 +469,6 @@ def option_market_open(now: datetime, product: str | None = None) -> bool | None
     )
 
 
-def market_hours(now: datetime) -> bool | None:
-    """Tell whether `now` is in market hours, when production is not restarted (docs/decisions.md).
-
-    Market hours are Schwab's regular stock session (RTH) and every option market's windows to
-    their close (option_market_open: 16:15 ET on a full day). None when Schwab's answer for today
-    is not held.
-    """
-    label = session_label(now)
-    if label == UNKNOWN:
-        return None
-    return label == RTH or option_market_open(now) is True
-
-
 def options_closed_at(now: datetime, product: str | None = None) -> datetime | None:
     """Return the end of the newest `options` window that has ended by `now`, among answers held.
 

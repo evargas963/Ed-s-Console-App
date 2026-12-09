@@ -162,6 +162,7 @@ def test_health_reports_the_daemons_schwab_socket_and_the_app_stays_ok():
     assert answer.status_code == 200
     payload = answer.json()
     assert payload["capabilities"] == {"schwab": "AVAILABLE"}
-    assert set(payload) == {"market_session", "market_hours", "capabilities"}, (
-        "health serves nothing no reader reads (the session and the market hours: the hooks)"
+    assert set(payload) == {"capabilities"}, (
+        "health serves nothing no reader reads (the hooks read neither the session nor the hours "
+        "since message 70; the HTTP 200 says the program answered)"
     )
