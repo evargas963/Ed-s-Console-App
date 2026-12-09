@@ -543,7 +543,7 @@ def read_contract(raw: Mapping[str, Any]) -> OptionContract:
     put_call = raw.get("putCall")
     expiration = raw.get("expirationDate")
     multiplier = schwab_number(raw.get("multiplier"))
-    quoted = _quoted(raw)
+    quoted: _Quoted = _quoted(raw)
     volume = quoted["TOTAL_VOLUME"]
     greeks = _greeks(raw)
     listing: Listing = {}
