@@ -55,10 +55,10 @@ class ServedLeg(TypedDict):
     symbol: str
     resting_bid: float | None
     resting_ask: float | None
-    contract_volume: float | None
+    TOTAL_VOLUME: float | None
     resting_bid_text: str | None
     resting_ask_text: str | None
-    contract_volume_text: str | None
+    TOTAL_VOLUME_text: str | None
     book_live: bool | None
     book_when_text: str | None
 
@@ -188,10 +188,10 @@ def _served_leg(
         "symbol": cells.symbol,
         "resting_bid": cells.resting_bid,
         "resting_ask": cells.resting_ask,
-        "contract_volume": cells.contract_volume,
+        "TOTAL_VOLUME": cells.TOTAL_VOLUME,
         "resting_bid_text": count_text(cells.resting_bid),
         "resting_ask_text": count_text(cells.resting_ask),
-        "contract_volume_text": count_text(cells.contract_volume),
+        "TOTAL_VOLUME_text": count_text(cells.TOTAL_VOLUME),
         "book_live": None if book is None else cells.symbol in live,
         "book_when_text": _book_when(book, now),
     }
@@ -315,7 +315,7 @@ def option_book(
     spot, _src, _ts = resolve_spot(ticker, now=now)  # the one live price
     # each contract the ladder places (a strike, a side): the chain panel logs any other
     placed = [
-        (c.strikePrice, c.putCall, c.symbol, c.contract_volume)
+        (c.strikePrice, c.putCall, c.symbol, c.TOTAL_VOLUME)
         for c in asked.asked_contracts
         if c.strikePrice is not None and c.putCall is not None and c.symbol
     ]

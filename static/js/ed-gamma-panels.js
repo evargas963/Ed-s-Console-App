@@ -472,9 +472,9 @@
         "</td>" +
         td("oi_text") +
         td("volume_text") +
-        td("contract_gamma_text") +
+        td("GAMMA_text") +
         '<td class="dim">-</td>' +
-        td("contract_delta_text") +
+        td("DELTA_text") +
         td("iv_text") +
         "</tr>"
       );

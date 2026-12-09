@@ -107,11 +107,11 @@ def test_a_full_set_of_streamed_greeks_is_the_contracts_and_open_interest_stays_
     assert out[0] is not contracts[0]
     got = out[0]
     assert (
-        got.contract_gamma,
-        got.contract_delta,
-        got.contract_theta,
-        got.contract_vega,
-        got.contract_rho,
+        got.GAMMA,
+        got.DELTA,
+        got.THETA,
+        got.VEGA,
+        got.RHO,
     ) == (
         0.05,
         0.55,
@@ -119,7 +119,7 @@ def test_a_full_set_of_streamed_greeks_is_the_contracts_and_open_interest_stays_
         0.3,
         0.02,
     )
-    assert out[0].contract_volatility == 41.5 and out[0].contract_volume == 900
+    assert out[0].VOLATILITY == 41.5 and out[0].TOTAL_VOLUME == 900
     assert out[0].openInterest == 100, "open interest is the chain's"
 
 
@@ -137,10 +137,10 @@ def test_a_streamed_greek_sent_as_no_value_leaves_that_greek_the_chains():
     }
     out = _overlaid(contracts, streamed, {"A"}, {})
     assert (
-        out[0].contract_gamma,
-        out[0].contract_delta,
-        out[0].contract_volatility,
-        out[0].contract_volume,
+        out[0].GAMMA,
+        out[0].DELTA,
+        out[0].VOLATILITY,
+        out[0].TOTAL_VOLUME,
     ) == (0.01, 0.55, 41.5, 5)
 
 
@@ -150,10 +150,10 @@ def test_volume_and_each_greek_are_the_streams_and_open_interest_is_not():
     streamed = {"A": _streamed(GAMMA=0.05, DELTA=0.55, TOTAL_VOLUME=900)}
     out = _overlaid(contracts, streamed, {"A"}, {})
     assert out[0] is not contracts[0]
-    assert out[0].contract_volume == 900
+    assert out[0].TOTAL_VOLUME == 900
     assert out[0].openInterest == 100, "open interest is the chain's"
-    assert out[0].contract_gamma == 0.05
-    assert out[0].contract_delta == 0.55
+    assert out[0].GAMMA == 0.05
+    assert out[0].DELTA == 0.55
     assert out[0].strikePrice == 580.0, "fields not in the overlay are preserved"
 
 
@@ -163,8 +163,8 @@ def test_the_input_contract_is_never_mutated():
     contracts = [original]
     out = _overlaid(contracts, {"A": _streamed(TOTAL_VOLUME=900)}, {"A"}, {})
     assert contracts[0] is original, "the caller's list must still hold its own record"
-    assert original.contract_volume == 7, "the caller's original record must be untouched"
-    assert out[0].contract_volume == 900
+    assert original.TOTAL_VOLUME == 7, "the caller's original record must be untouched"
+    assert out[0].TOTAL_VOLUME == 900
     assert out[0] is not original
 
 
@@ -172,7 +172,7 @@ def test_only_the_streamed_symbol_is_copied_others_stay_the_original_object():
     """Only the streamed contract gets a new record; every other stays the chain's own."""
     contracts = [_contract("A"), _contract("B")]
     out = _overlaid(contracts, {"A": _streamed(TOTAL_VOLUME=250)}, {"A"}, {})
-    assert out[0].contract_volume == 250
+    assert out[0].TOTAL_VOLUME == 250
     assert out[0] is not contracts[0]
     assert out[1] is contracts[1], "an unmatched contract must never be copied either"
 
@@ -187,12 +187,12 @@ def test_a_streamed_contract_keeps_the_chains_volume_until_the_stream_sends_one(
     contracts = [_contract("A", openInterest=100, totalVolume=7)]
     out = _overlaid(contracts, {}, {"A"}, {})
     assert out[0] is contracts[0]
-    assert (out[0].openInterest, out[0].contract_volume) == (100, 7)
+    assert (out[0].openInterest, out[0].TOTAL_VOLUME) == (100, 7)
     quiet = {"A": _streamed(GAMMA=0.05)}
-    assert _overlaid(contracts, quiet, {"A"}, {})[0].contract_volume == 7
+    assert _overlaid(contracts, quiet, {"A"}, {})[0].TOTAL_VOLUME == 7
     older = {"A": _streamed(TOTAL_VOLUME=4)}
     out = _overlaid(contracts, older, {"A"}, {})
-    assert (out[0].openInterest, out[0].contract_volume) == (100, 4)
+    assert (out[0].openInterest, out[0].TOTAL_VOLUME) == (100, 4)
 
 
 def test_a_contract_made_from_the_same_record_comes_back_as_made():
@@ -208,14 +208,14 @@ def test_a_contract_made_from_the_same_record_comes_back_as_made():
     again = overlay_newest(contracts, newer, made, sources)
     assert again[0] is made[0], "the same record: kept as made"
     assert again[1] is not made[1]
-    assert (again[0].contract_volume, again[1].contract_volume) == (900, 41)
+    assert (again[0].TOTAL_VOLUME, again[1].TOTAL_VOLUME) == (900, 41)
 
 
 def test_a_zero_volume_the_stream_sent_is_zero():
     """A volume of 0 the stream sent is 0, never the chain's (rule 2: a reported 0 is 0)."""
     contracts = [_contract("A", totalVolume=7)]
     out = _overlaid(contracts, {"A": _streamed(TOTAL_VOLUME=0)}, {"A"}, {})
-    assert out[0].contract_volume == 0
+    assert out[0].TOTAL_VOLUME == 0
 
 
 def test_a_contract_with_no_symbol_field_is_untouched_never_raises():
