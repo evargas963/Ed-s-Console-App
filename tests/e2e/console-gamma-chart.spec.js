@@ -112,10 +112,10 @@ test.describe("Options/Gamma Chart subview", () => {
     // Strike Detail shows strike K's call AND put at this expiry, each its own contract's open
     // interest as served -- the complete workflow, not just the numeric strike+expiry handoff.
     await expect(page.locator("#sdBody table.sd tbody tr").nth(0).locator("td").nth(1)).toHaveText(
-      atK(SECOND).call.oi_text,
+      atK(SECOND).call.openInterest_text,
     );
     await expect(page.locator("#sdBody table.sd tbody tr").nth(1).locator("td").nth(1)).toHaveText(
-      atK(SECOND).put.oi_text,
+      atK(SECOND).put.openInterest_text,
     );
   });
 
@@ -145,8 +145,8 @@ test.describe("Options/Gamma Chart subview", () => {
     const row = atK(CHAIN);
     const second = Object.assign({}, row, {
       first: false,
-      call: Object.assign({}, row.call, { oi_text: "7,777" }),
-      put: Object.assign({}, row.put, { oi_text: "8,888" }),
+      call: Object.assign({}, row.call, { openInterest_text: "7,777" }),
+      put: Object.assign({}, row.put, { openInterest_text: "8,888" }),
     });
     panels.chain = Object.assign({}, CHAIN, {
       ladder: [row, second],
@@ -159,8 +159,8 @@ test.describe("Options/Gamma Chart subview", () => {
       row.strikePrice_text + " · " + CHAIN.expiry_text,
     );
     await expect(page.locator("#sdBody td")).toContainText([
-      row.call.oi_text,
-      row.put.oi_text,
+      row.call.openInterest_text,
+      row.put.openInterest_text,
       "7,777",
       "8,888",
     ]);
