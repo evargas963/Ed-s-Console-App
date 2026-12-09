@@ -169,7 +169,6 @@ choices,The look-backs the page offers; each its LookbackChoice,ours:push.conflu
 chosen,The look-back the page chose; the default with none or one not offered,asked:lookback
 classification,"Each served number's kind by its name: NATIVE (Schwab's as sent), DERIVED (computed from Schwab's) or PROXY (estimated from the tape)",ours:app.options.order_flow.live_payload.flow_block|ours:calc.order_flow.compute_book_microstructure
 client,The Schwab client built from the token file; None when none was,ours:feed.schwab_client.build_client_from_token
-clock_ct,The status's time to the second as the header's clock shows it; in Central Time,text:status_ts
 cls,"A header line's style class: neg while it is an alert; empty otherwise",ours:app.market_data.schwab.streaming.capture.sign_in_line|ours:app.market_data.schwab.streaming.live_ui.left_out_line|ours:stream_spine._record_line
 clustering_threshold_pct,How near adjacent levels merge into one zone: within this fraction of the price (0.002: 0.2%),ours:push.liquidity.liquidity_snapshot
 column_name,"A database column's name, as SQLite's table_info reports it",ours:db.inventory
@@ -206,7 +205,6 @@ current,"The bus's newest record of each topic, by key",ours:stream_spine.Messag
 cut_et_date,The Eastern Time date of a look-back checkpoint's cut,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 cut_ts,A look-back checkpoint's cut: the newest receive time it applied; every option message received before it is in the checkpoint and none after,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 daemon,The capture daemon the console runs in,ours:app.options.order_flow.streaming.bind_daemon
-day_ct,The status's Central Time day as the header shows it,text:status_ts
 day_text,The open's day as the screen shows it,derived:open_gap.open_gap_record
 daysToExpiration_text,Each expiry's days to expiration as the dropdown shows it (18DTE); by expiry; None where Schwab sent none,text:daysToExpiration
 dedup_partial,The aggregate's alone: whether a level or a quote could not be told apart between its books; None for a single book,derived:calc.order_flow.book_readout

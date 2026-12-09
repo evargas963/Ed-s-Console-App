@@ -815,7 +815,8 @@ class Daemon:
     def status(self, now: float) -> lmp.DaemonStatus:
         """Return what the console and browsers are told every second (live_ui's beat).
 
-        It is taken at `now`, which the header shows as `clock_ct` (to the second) and `day_ct`.
+        It is taken at `now` (`status_ts`), which the page's formatter shows as the header's clock
+        and day (static/js/ed-format.js).
         It carries the console's counts of the bus records it failed to apply and of its tick
         callback's failures (console_feed.Feed).
         """
@@ -824,8 +825,6 @@ class Daemon:
         session = session_label(datetime.fromtimestamp(now, ET))
         return {
             "status_ts": now,
-            "clock_ct": time_et.ct_time(now),
-            "day_ct": time_et.ct_day(now),
             "market_session": session,
             "market_session_text": time_et.SESSION_WORDS[session],
             "schwab_socket_open": socket_open,
