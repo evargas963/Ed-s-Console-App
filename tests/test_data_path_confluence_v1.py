@@ -1759,7 +1759,7 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
             tk, after.timestamp(), {"expiry": str(held["chain"][0]["expirationDate"])[:10]}
         )
         shown = {
-            c.get("symbol"): c["volume_text"]
+            c.get("symbol"): c["TOTAL_VOLUME_text"]
             for r in panel["ladder"]
             for c in (r["call"], r["put"])
             if c
