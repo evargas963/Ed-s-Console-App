@@ -751,7 +751,7 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     // the server serves the volume as its text (numeric_contract.count_text)
     const withVol = (c, vol) =>
       c && c.symbol === CALL_K.symbol
-        ? Object.assign({}, c, { volume_text: vol.toLocaleString("en-US") })
+        ? Object.assign({}, c, { TOTAL_VOLUME_text: vol.toLocaleString("en-US") })
         : c;
     const withCallVolume = (vol) =>
       Object.assign({}, CHAIN, {

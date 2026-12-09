@@ -166,9 +166,9 @@ def test_the_chains_counts_are_whole_and_its_iv_two_decimals():
     sent = _sent("amzn")
     for c in sides:
         row = sent[c["symbol"]]
-        assert c["oi_text"] == screen_text(row["openInterest"], "count")
-        assert re.fullmatch(r"\d{1,3}(,\d{3})*", c["volume_text"]), c["volume_text"]
-        assert c["iv_text"] == decimals((row.get("quote") or row)["volatility"], 2)
+        assert c["openInterest_text"] == screen_text(row["openInterest"], "count")
+        assert re.fullmatch(r"\d{1,3}(,\d{3})*", c["TOTAL_VOLUME_text"]), c["TOTAL_VOLUME_text"]
+        assert c["VOLATILITY_text"] == decimals((row.get("quote") or row)["volatility"], 2)
 
 
 def test_a_greek_is_served_as_a_plain_decimal_with_every_digit_schwab_sent():
