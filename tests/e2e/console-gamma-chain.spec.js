@@ -55,7 +55,7 @@ async function intercept(page) {
   });
   await routeWatchlist(page, ["SPY"]);
   panels = chainPanels(() => FRONT);
-  sock = await pushExpiries(page, [FRONT.expiry, SECOND.expiry], undefined, panels);
+  sock = await pushExpiries(page, [FRONT.expirationDate, SECOND.expirationDate], undefined, panels);
 }
 // the panels the page's socket sends this test: the chain panel `chainOf(expiry)` (each reader's
 // expiry; null: the front one) as the program serves it, and the Gamma tab's own (a test may
@@ -63,7 +63,7 @@ async function intercept(page) {
 let panels, sock;
 function chainPanels(chainOf) {
   return {
-    chain: (key, params) => chainOf(params.expiry),
+    chain: (key, params) => chainOf(params.expirationDate),
     bars: { available: false },
     tape: REAL.tape,
     terrain: REAL.terrain,
@@ -121,7 +121,7 @@ test.describe("D — Gamma Chain subview", () => {
     await expect(cells.nth(11)).toHaveText(AT_SPOT.put.DELTA_text);
     // B: single-expiry truth — the null filter is "Default Expiry", the ladder says SINGLE EXPIRY
     await expect(page.locator("#chainBody .chn-head")).toContainText(
-      "SINGLE EXPIRY · " + FRONT.expiry,
+      "SINGLE EXPIRY · " + FRONT.expirationDate_text,
     );
     // the program's default expiry, said in the one served wording, the selector's and the ladder's
     const words = await page.evaluate(() => window.EdShell.pageWords);
@@ -367,17 +367,22 @@ test.describe("D — Gamma Chain subview", () => {
   }) => {
     const symA = FRONT.ladder[0].call.symbol;
     const symB = SECOND.ladder[0].call.symbol;
-    panels = chainPanels((asked) => (asked === SECOND.expiry ? SECOND : FRONT));
-    sock = await pushExpiries(page, [FRONT.expiry, SECOND.expiry], undefined, panels);
+    panels = chainPanels((asked) => (asked === SECOND.expirationDate ? SECOND : FRONT));
+    sock = await pushExpiries(
+      page,
+      [FRONT.expirationDate, SECOND.expirationDate],
+      undefined,
+      panels,
+    );
     await toChain(page);
     await expect(page.locator("#chainBody .chn-head")).toContainText(
-      "SINGLE EXPIRY · " + FRONT.expiry,
+      "SINGLE EXPIRY · " + FRONT.expirationDate_text,
     );
     await expect(page.locator("#chainBody tbody tr td.k")).toHaveText(strikes(FRONT));
 
-    await page.locator("#expSel").selectOption(SECOND.expiry);
+    await page.locator("#expSel").selectOption(SECOND.expirationDate);
     await expect(page.locator("#chainBody .chn-head")).toContainText(
-      "SINGLE EXPIRY · " + SECOND.expiry,
+      "SINGLE EXPIRY · " + SECOND.expirationDate_text,
     );
     await expect(page.locator("#chainBody tbody tr td.k")).toHaveText(strikes(SECOND));
     await expect(page.locator('#chainBody tr[data-csym="' + symB + '"]')).toHaveCount(1);
@@ -390,8 +395,8 @@ test.describe("D — Gamma Chain subview", () => {
   test("A -> B -> A: a frame of an expiry no longer selected is not drawn over the selected one", async ({
     page,
   }) => {
-    const EXP_A = FIRST.expiry,
-      EXP_B = FRONT.expiry;
+    const EXP_A = FIRST.expirationDate,
+      EXP_B = FRONT.expirationDate;
     const symB = FRONT.ladder[0].call.symbol;
     panels = chainPanels((asked) => (asked === EXP_B ? FRONT : FIRST));
     sock = await pushExpiries(page, [EXP_A, EXP_B], undefined, panels);
@@ -417,7 +422,7 @@ test.describe("D — Gamma Chain subview", () => {
     sock.frame("chain:ladder", "SPY", LAST); // ... and A's next, behind it
     await expect(volumeCell(page)).toHaveText(volume761(LAST));
     expect((await page.evaluate(() => window.__draws)).filter((d) => d.includes(symB))).toEqual([]);
-    await expect(page.locator("#chainBody .chn-head")).toContainText(EXP_A);
+    await expect(page.locator("#chainBody .chn-head")).toContainText(FIRST.expirationDate_text);
   });
 });
 
@@ -425,8 +430,12 @@ test.describe("expiry dropdown (register P-03): the list on the page's socket", 
   // it formatted each date on the page and ignored the served reason when none is listed; the
   // list is the program's, sent on /ws after each subscribe on the selected ticker and again on
   // each new chain (server.expiries), and the page asks no route for it
-  const SPY_LIST = expiriesAnswer(["2026-10-16"], { "2026-10-16": 18 });
-  const QQQ_LIST = expiriesAnswer(["2026-10-17"], { "2026-10-17": 19 });
+  // each expiry as Schwab's expirationDate sends one (INDUCED lists, in the captured form)
+  const OCT16 = "2026-10-16T20:00:00.000+00:00",
+    OCT17 = "2026-10-17T20:00:00.000+00:00",
+    OCT30 = "2026-10-30T20:00:00.000+00:00";
+  const SPY_LIST = expiriesAnswer([OCT16], { [OCT16]: 18 });
+  const QQQ_LIST = expiriesAnswer([OCT17], { [OCT17]: 19 });
   const LISTS = { SPY: SPY_LIST, QQQ: QQQ_LIST };
   // `onSocket(ws, n)`: the stand-in for the program's side of the page's n-th connection
   async function open(page, onSocket) {
@@ -457,9 +466,7 @@ test.describe("expiry dropdown (register P-03): the list on the page's socket", 
     page,
   }) => {
     const asked = await open(page, (ws) => answering(ws, LISTS));
-    await expect(page.locator('#expSel option[value="2026-10-16"]')).toHaveText(
-      "10/16/2026 · 18DTE",
-    );
+    await expect(page.locator(`#expSel option[value="${OCT16}"]`)).toHaveText("10/16/2026 · 18DTE");
     expect(asked).toEqual([]);
   });
 
@@ -494,7 +501,7 @@ test.describe("expiry dropdown (register P-03): the list on the page's socket", 
       program = ws;
       answering(ws, LISTS);
     });
-    await expect(page.locator('#expSel option[value="2026-10-16"]')).toHaveCount(1);
+    await expect(page.locator(`#expSel option[value="${OCT16}"]`)).toHaveCount(1);
     await page.locator("#symInput").fill("QQQ");
     await page.locator("#symInput").press("Enter");
     await expect.poll(() => options(page)).toEqual(["All Expirations", "10/17/2026 · 19DTE"]);
@@ -517,9 +524,9 @@ test.describe("expiry dropdown (register P-03): the list on the page's socket", 
         return;
       }
       // the program's list after the drop: the next chain's, so the page shows the one resent
-      answering(ws, { SPY: expiriesAnswer(["2026-10-30"], { "2026-10-30": 23 }) });
+      answering(ws, { SPY: expiriesAnswer([OCT30], { [OCT30]: 23 }) });
     });
-    await expect(page.locator('#expSel option[value="2026-10-16"]')).toHaveCount(1);
+    await expect(page.locator(`#expSel option[value="${OCT16}"]`)).toHaveCount(1);
     first.close();
     await expect.poll(() => options(page)).toEqual(["All Expirations", "10/30/2026 · 23DTE"]);
   });

@@ -15,6 +15,7 @@ from calc.math_exposure_core import compute_exposures_by_strike, exposure_books
 from calc.terrain_engine import per_strike_rows
 from option_contract import read_chain
 from push import strike_bars as push_strike_bars
+from push.asked import PanelAsk
 from server import project_gamma_surface
 from state import level_store
 from tests.real_chains import CRWD
@@ -106,7 +107,7 @@ def test_vanna_by_strike_route_omits_unreported_oi_strikes():
         now=CRWD.now,
     )
     try:
-        asked = {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
+        asked: PanelAsk = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
         body = push_strike_bars.strike_bars("vanna", tk, CRWD.now.timestamp(), asked)
         assert "rows" in body, body
         rows = body["rows"]

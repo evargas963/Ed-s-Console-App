@@ -1,7 +1,7 @@
 {
  "source": "/api/confluence (push.confluence.confluence_payload) on MRVL's full chain captured 2026-10-07 10:31:20 ET (tests/fixtures/real_mrvl_full_chain_2026_10_07.json), published as the stored capture at the price Schwab sent; no live price row (spot absent). by_expiry: each expiry asked at the capture instant; front_passed: the front expiry asked on Sunday 2026-10-11, after it passed. Written by tests/test_data_path_confluence_v1.py write_mrvl_e2e_fixture.",
  "by_expiry": {
-  "2026-10-09": {
+  "2026-10-09T20:00:00.000+00:00": {
    "notes": [
     "no live price: the middle strikes of the chain"
    ],
@@ -29,7 +29,8 @@
    "ticker": "MRVL",
    "available": true,
    "reason": null,
-   "expiry": "2026-10-09",
+   "expirationDate": "2026-10-09T20:00:00.000+00:00",
+   "expirationDate_text": "10/09/2026",
    "status_text": "LIVE \u00b7 chain as of Wed 10/07 09:31 AM CT, 0s old",
    "rows": [
     {
@@ -959,7 +960,7 @@
      "hover": null
     },
     {
-     "label": "AT-THE-MONEY IV \u00b7 2026-10-09",
+     "label": "AT-THE-MONEY IV \u00b7 10/09/2026",
      "value_text": null,
      "sub": "derived \u00b7 the two strikes the price is between",
      "tone": null,
@@ -967,7 +968,7 @@
     }
    ]
   },
-  "2026-10-16": {
+  "2026-10-16T20:00:00.000+00:00": {
    "notes": [
     "no live price: the middle strikes of the chain"
    ],
@@ -995,7 +996,8 @@
    "ticker": "MRVL",
    "available": true,
    "reason": null,
-   "expiry": "2026-10-16",
+   "expirationDate": "2026-10-16T20:00:00.000+00:00",
+   "expirationDate_text": "10/16/2026",
    "status_text": "LIVE \u00b7 chain as of Wed 10/07 09:31 AM CT, 0s old",
    "rows": [
     {
@@ -1924,7 +1926,7 @@
      "hover": null
     },
     {
-     "label": "AT-THE-MONEY IV \u00b7 2026-10-16",
+     "label": "AT-THE-MONEY IV \u00b7 10/16/2026",
      "value_text": null,
      "sub": "derived \u00b7 the two strikes the price is between",
      "tone": null,
@@ -1936,9 +1938,9 @@
  "front_passed": {
   "ticker": "MRVL",
   "available": false,
-  "reason": "the chain lists no open contracts for 2026-10-09",
+  "reason": "the chain lists no open contracts for 10/09/2026",
   "levels_above": [],
   "levels_below": [],
-  "expiry": "2026-10-09"
+  "expirationDate": "2026-10-09T20:00:00.000+00:00"
  }
 }

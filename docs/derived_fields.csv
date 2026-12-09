@@ -145,7 +145,7 @@ capabilities,Schwab's state as the daemon's heartbeat says it,ours:server.health
 captures_key,Which stored captures the prior day's levels were read from: the ticker's newest stored capture's time and the chain's ET date; the prior day is computed again only when it changes,ours:server._prior
 cards,The summary's cards; each its Card,ours:push.confluence._cards
 cells,"A heatmap's grid cells: the book heatmap's, one per time column and price with a size; the gamma heatmap's, one per strike and expiry with a contract as projected, and the window's rows cut to the columns drawn",derived:app.options.order_flow.history.book_heatmap_for_ticker|derived:calc.terrain_engine.strike_window|ours:server.project_gamma_surface
-centre,"The strike a window's rows are centred on: the one the page panned to (the matrix's: the one it was last served, while the live price lies within its rows: push.confluence._held_window asks with it); else the listed strike nearest the live price; None with neither",derived:calc.terrain_engine.strike_window
+centre,"The strike a window's rows are centred on: the one the page panned to (the matrix's: the one it was last served, while the live price lies within its rows: push.confluence._held_window asks with it); else the listed strike nearest the live price; None with neither",asked:centre|derived:calc.terrain_engine.strike_window
 centre_text,The centre strike as the screen shows it,text:centre
 chain_basis,Which chain the levels were computed from; by its label,ours:server._publish_levels
 chain_round_sec,How long the chain sweep's last round of every watchlist ticker took; in seconds; None before one has ended,ours:feed.chain_sweep.ChainSweep.rotation
@@ -171,6 +171,7 @@ classification,"Each served number's kind by its name: NATIVE (Schwab's as sent)
 client,The Schwab client built from the token file; None when none was,ours:feed.schwab_client.build_client_from_token
 cls,"A header line's style class: neg while it is an alert; empty otherwise",ours:app.market_data.schwab.streaming.capture.sign_in_line|ours:app.market_data.schwab.streaming.live_ui.left_out_line|ours:stream_spine._record_line
 clustering_threshold_pct,How near adjacent levels merge into one zone: within this fraction of the price (0.002: 0.2%),ours:push.liquidity.liquidity_snapshot
+cols,"How many expiry columns the gamma heatmap fits, as the page asks; None for all",asked:cols
 column_name,"A database column's name, as SQLite's table_info reports it",ours:db.inventory
 column_names,The column names of an archive block's rows; a JSON list,ours:stream_spine.CaptureWriter._archive_part
 columns,"A database table's columns, as SQLite's table_info reports them",ours:db.inventory
@@ -246,9 +247,8 @@ excess_points,"The level's bounce frequency less the baseline's, in percentage p
 expirations,"The gamma heatmap's expiry columns: every one as projected, each with its totals; and the columns drawn, the selected expiry alone, else the nearest unexpired the page fits, each its StampedColumn",ours:push.surface._surface_view|ours:server.project_gamma_surface
 expired,Whether the column is before the front expiry: each of its contracts has settled,derived:calc.terrain_engine.front_expiry
 expired_said,What the screen says of an expired column; None for one that has not,ours:push.surface._stamp_column
-expiries,"The expiries the priced chain lists: each the day of Schwab's expirationDate (YYYY-MM-DD); in date order; empty before any chain",schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate|ours:calc.terrain_engine.compute_terrain
-expiry,"An option series' expiration date (YYYY-MM-DD): the one Schwab or the page was asked for, the chain's front expiry, or the day of Schwab's expirationDate",asked:expiry|derived:calc.terrain_engine.front_expiry|schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate
-expiry_text,The expiry as the tape labels it,text:expiry
+expiries,"The expiries the priced chain lists: each Schwab's expirationDate as sent; in date order; empty before any chain",schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate|ours:calc.terrain_engine.compute_terrain
+expirationDate_text,Schwab's expirationDate as every screen names it: its ET day as MM/DD/YYYY,text:expirationDate
 explanations,"The Liquidity card's fixed explanations by name: the imbalance, how the aggregate book is built, the venues' spans and the like",ours:calc.order_flow.readout_card
 failures,How many messages a write refused; each is kept as sent in stream_write_failures,ours:stream_spine.CaptureWriter.status
 families,Each family's card; each its Family,derived:calc.confluence_composite.family_votes
@@ -404,13 +404,14 @@ levels_stop,The running levels loop's stop; None while no loop runs,ours:server.
 levels_text,The count of the venue's bid and ask levels in words; shown while a side has fewer than the card's deepest view; None otherwise,derived:calc.order_flow._readout|derived:calc.order_flow.readout_card
 levels_time_ct,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels,derived:server._publish_levels
 levels_ts_utc,The levels' time: the newest time Schwab put on a value they were priced with; in seconds since the epoch,derived:server._publish_levels
+limit,"How many level crosses the page asks for, newest first",asked:limit
 line,"A header line as the header prints it: the counts left out with their names; what to do about the sign-in; the Record's cell title",ours:app.market_data.schwab.streaming.capture.sign_in_line|ours:app.market_data.schwab.streaming.live_ui.left_out_line|ours:stream_spine._record_line
 live,Whether a value is live by the one live rule; a two-book venue only while both its books are,derived:live_market_plane.live_state|derived:push.book.liquidity_readout
 live_price,True on the SPOT card alone: the page draws the price row there; absent on the others,ours:push.confluence._cards
 location_said,Where the price sits among the zones as one sentence: the zone it is inside; else the nearest above and below; None without a price or a zone,derived:push.liquidity._location_said
 log_config,"uvicorn's setting of that name: None, the program's own logging kept",ours:app.market_data.schwab.streaming.capture.serve_console
 look_back_changes,Each option contract changed since the previous look-back checkpoint: its look-back record and newest values,ours:app.options.order_flow.state.OrderFlowState.checkpoint
-lookback,The look-back as served; its Lookback,ours:push.confluence._lookback
+lookback,"The look-back: as the page chose it, by its choice_key; as served, its Lookback",asked:lookback|ours:push.confluence._lookback
 lost,How many messages neither the database nor a spill file took,ours:stream_spine.CaptureWriter.status
 lost_first_ts,Our clock when the earliest lost message was received; in seconds since the epoch; None when the disk refused none,clock:received
 lost_last_ts,Our clock when the latest lost message was received; in seconds since the epoch; None when the disk refused none,clock:received
@@ -444,7 +445,8 @@ microprice,The weighted mid of the ticker's bid and ask: each price weighted by 
 microprice_text,The weighted mid as the screen shows it,text:microprice
 migration,The day-over-day migration as the screen shows it; its ShownMigration,derived:calc.terrain_engine.positioning_migration
 migration_note,"Why the migration compares no strike: no prior day held; the prior chain not listing the expiry; or no strike on both days; None when it compares",ours:push.strikes._not_compared
-missing_expiry,The expiry the page selected when the surface does not list it; None otherwise,asked:expiry
+minutes,"How many minutes of the book the depth heatmap shows, as the page asks",asked:minutes
+missing_expiry,The expirationDate the page selected when the surface does not list it; None otherwise,asked:expirationDate
 missing_said,What the heatmap says when the selected expiry is not in the surface; None while it is,ours:push.surface.gamma_surface_payload
 move,The newest move of the largest total gamma strike; None: none yet,derived:calc.terrain_engine.total_gamma_record
 moved_said,Where gamma grew and shrank most as one sentence; None while nothing is compared,text:grew|text:shrank
@@ -532,7 +534,6 @@ pcr_all,The put/call open interest ratio over every expiry; None with a strike's
 pcr_by_expiry,Each expiry's put/call open interest ratio; None for one with a strike's open interest unknown or no call open interest,derived:calc.math_exposure_core.put_call_oi_ratio
 pcr_volume_all,The put/call volume ratio over every expiry; None with a contract's volume unreported or no call traded,derived:calc.math_exposure_core.put_call_volume_ratio
 pcr_volume_by_expiry,Each expiry's put/call volume ratio; None for one with a contract's volume unreported or no call traded,derived:calc.math_exposure_core.put_call_volume_ratio
-pcr_expiry,The expiry whose put/call ratios the page asked for; None for every expiry's,asked:expiry
 pcr_none_said,What the screen says of the put/call series with no expiry in it; None while it has one,ours:push.terrain.terrain
 pcr_text,The put/call open interest ratio of the asked expiry as the screen shows it; of every expiry with none asked,text:pcr_all|text:pcr_by_expiry
 pcr_volume_text,The put/call volume ratio of the asked expiry as the screen shows it; of every expiry with none asked; None when a contract did not report its volume or no call traded,derived:calc.math_exposure_core.put_call_volume_ratio
@@ -681,6 +682,7 @@ sessions_counted,How many completed sessions with regular-hours bars the hold co
 settled,"Of a strike's contracts, those with no time left at the valuation instant; they hold no vanna; a book's, summed over its strikes",derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.terrain_engine._strike_rows
 share_pct,Where a gap direction's share is marked on its bar: the share in percent of the bar's width,derived:open_gap.open_gap_record
 share_text,The share of that direction's opens whose first 5 minutes followed the gap as the screen shows it,derived:open_gap.open_gap_record
+shift,How many rows a strike window is panned from its centre; a whole number,asked:shift
 short,A level's short name as a chart marks it; a terrain level's is its name,ours:push.levels._carried_rows|ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:push.confluence._confluence_markers
 shrank,The two strikes whose net GEX shrank most since the prior session,derived:calc.terrain_engine.positioning_migration
 side,"Which side of the live price a level is on: above or below or at; None with no live price",derived:calc.terrain_read.level_side

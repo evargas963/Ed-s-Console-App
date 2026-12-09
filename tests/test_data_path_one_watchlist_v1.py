@@ -42,6 +42,7 @@ from feed.schwab_client import build_client_from_token
 from live_price_rows import price_row
 from option_contract import read_chain
 from push import surface as push_surface
+from push.asked import PanelAsk
 from state import level_store
 from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus, verbatim_msg
 from tests.feed_live_helper import RTH_INSTANT, daemon_status, mark_feed_down
@@ -880,7 +881,13 @@ def test_with_the_watchlist_empty_the_sweep_asks_for_nothing_and_waits(tmp_path,
 
 
 #: the heatmap's window as the page asks it: Auto, following the price, every column
-_HEATMAP = {"scope": "auto", "centre": None, "shift": 0, "cols": None, "expiry": None}
+_HEATMAP: PanelAsk = {
+    "scope": "auto",
+    "centre": None,
+    "shift": 0,
+    "cols": None,
+    "expirationDate": None,
+}
 
 
 def _surface(tk) -> push_surface.NoSurface:

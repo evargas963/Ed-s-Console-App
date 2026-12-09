@@ -262,7 +262,7 @@
     window.EdShell.showPanel(
       "confluence",
       isMatrix()
-        ? { expiry: window.EdShell.getExpiry(), lookback: lookback, centre: centre }
+        ? { expirationDate: window.EdShell.getExpiry(), lookback: lookback, centre: centre }
         : null,
     );
   }
@@ -574,7 +574,9 @@
     if (!box) return;
     bind();
     // the expiry the program read, as served (the one chosen, else the front one still open)
-    var pick = body.expiry ? '<span class="cm-exp">Expiry ' + esc(body.expiry) + "</span>" : "";
+    var pick = body.expirationDate_text
+      ? '<span class="cm-exp">Expiry ' + esc(body.expirationDate_text) + "</span>"
+      : "";
     var rows = Array.isArray(body.rows) ? body.rows : [];
     var peaks = body.peaks,
       heat = window.EdShell.heatColors();

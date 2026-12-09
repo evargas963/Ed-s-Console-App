@@ -104,9 +104,15 @@ async function mockPriceSocket(page, rows = [], expiries = undefined, panels = {
       open.forEach((c) => c[0].send(JSON.stringify({ type: "quotes", rows: pushed }))),
   };
 }
-// An expiry (YYYY-MM-DD) as time_et.expiry_text writes it: MM/DD/YYYY, its year with it
-function expiryLabel(expiry) {
-  return expiry.slice(5, 7) + "/" + expiry.slice(8, 10) + "/" + expiry.slice(0, 4);
+// Schwab's expirationDate as time_et.expiration_text writes it: its day in ET, MM/DD/YYYY
+const ET_DAY = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+function expiryLabel(expirationDate) {
+  return ET_DAY.format(new Date(expirationDate));
 }
 // The chain panel's stand-in for `body`: the program answers each reader's expiry with that
 // expiry's chain (push.chain), and the front one's (the body's own) when it asks none, with the
@@ -116,7 +122,12 @@ function chainAt(body) {
     Object.assign(
       {},
       typeof body === "function" ? body(key, params) : body,
-      params.expiry ? { expiry: params.expiry, expiry_text: expiryLabel(params.expiry) } : {},
+      params.expirationDate
+        ? {
+            expirationDate: params.expirationDate,
+            expirationDate_text: expiryLabel(params.expirationDate),
+          }
+        : {},
     );
 }
 // INDUCED: a strikes panel's row (push.strikes) with its GEX, volume and change not known, each

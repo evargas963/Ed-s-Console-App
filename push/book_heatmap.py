@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from app.options.order_flow.history import BOOKS_KEPT_SEC, BookHeatmap, book_heatmap_for_ticker
 from push.answers import NotAvailable
-from push.asked import venue_asked
+from push.asked import PanelAsk, venue_asked
 
 
-def book_heatmap(ticker: str, params: dict[str, Any]) -> BookHeatmap | NotAvailable:
+def book_heatmap(ticker: str, params: PanelAsk) -> BookHeatmap | NotAvailable:
     """Return the `book_heatmap` panel: the depth heatmap of the ticker's Schwab book `venue`.
 
     history.book_heatmap_for_ticker bins the venue's recent books in the console's memory into a

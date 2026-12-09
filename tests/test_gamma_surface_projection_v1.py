@@ -25,6 +25,7 @@ from calc.math_exposure_core import (
 from option_contract import OptionContract, read_chain
 from push import strikes as push_strikes
 from push import surface as push_surface
+from push.asked import PanelAsk
 from server import project_gamma_surface, ticker_storage_key
 from state import level_store
 from state.level_store import ProjectedSurface
@@ -36,8 +37,8 @@ SPOT = MRVL.spot
 
 
 def _exp_key(ct: dict) -> str:
-    """Return the projection's own column key rule: the native expirationDate's first 10 chars."""
-    return ct["expirationDate"][:10]
+    """Return the projection's own column key rule: Schwab's expirationDate as sent."""
+    return ct["expirationDate"]
 
 
 def _heaviest(rows: list[dict]) -> dict:
@@ -70,7 +71,7 @@ def _chain() -> list[OptionContract]:
 
 
 def _slice(chain: list[OptionContract], exp: str) -> list[OptionContract]:
-    return [ct for ct in chain if ct.expiry == exp]
+    return [ct for ct in chain if ct.expirationDate == exp]
 
 
 def _known(value: float | None) -> float:
@@ -88,7 +89,7 @@ def _surface(chain: list[OptionContract], spot: float) -> ProjectedSurface:
 
 def _column(surface, expiry) -> dict:
     """Return the expiry's cells by strike, one for each row the surface holds."""
-    (col,) = [i for i, e in enumerate(surface["expirations"]) if e["expiry"] == expiry]
+    (col,) = [i for i, e in enumerate(surface["expirations"]) if e["expirationDate"] == expiry]
     return {r["strikePrice"]: r["gex"][col] for r in surface["cells"]}
 
 
@@ -108,7 +109,7 @@ def test_a_column_whose_contracts_disagree_on_their_days_has_none():
     first_e1 = next(i for i, ct in enumerate(raw) if _exp_key(ct) == E1)
     raw[first_e1] = dict(raw[first_e1], daysToExpiration=next(iter(sent)) + 1)
     surface = _surface(read_chain(raw), SPOT)
-    dte = {e["expiry"]: e["daysToExpiration"] for e in surface["expirations"]}
+    dte = {e["expirationDate"]: e["daysToExpiration"] for e in surface["expirations"]}
     assert dte[E1] is None
     assert dte[E2] == next(ct["daysToExpiration"] for ct in raw if _exp_key(ct) == E2)
 
@@ -116,7 +117,7 @@ def test_a_column_whose_contracts_disagree_on_their_days_has_none():
 def test_fixture_preconditions_are_real_two_expiry_input():
     """Two distinct native expirations with OI-bearing rows on both."""
     chain = _chain()
-    assert (E1, E2) == ("2026-10-09", "2026-10-16")
+    assert (E1, E2) == ("2026-10-09T20:00:00.000+00:00", "2026-10-16T20:00:00.000+00:00")
     # open interest Schwab sent, above 0 (a row with none sent is not counted: missing is not zero)
     assert sum(1 for ct in _slice(chain, E1) if ct.openInterest is not None and ct.openInterest > 0)
     assert sum(1 for ct in _slice(chain, E2) if ct.openInterest is not None and ct.openInterest > 0)
@@ -128,7 +129,7 @@ def test_fixture_preconditions_are_real_two_expiry_input():
 def test_cell_equals_canonical_faucet_per_expiry_slice():
     chain = _chain()
     surface = _surface(chain, SPOT)
-    assert {e["expiry"] for e in surface["expirations"]} == {E1, E2}
+    assert {e["expirationDate"] for e in surface["expirations"]} == {E1, E2}
     checked = 0
     for exp in (E1, E2):
         exposures_e, _ = compute_exposures_by_strike(
@@ -187,7 +188,7 @@ def test_expiry_isolation():
 def test_input_projection_coverage():
     chain = _chain()
     surface = _surface(chain, SPOT)
-    assert {e["expiry"] for e in surface["expirations"]} == {E1, E2}
+    assert {e["expirationDate"] for e in surface["expirations"]} == {E1, E2}
     expected_strikes = set()
     for exp in (E1, E2):
         expected_strikes |= {
@@ -204,7 +205,9 @@ def test_input_projection_coverage():
         )
         for exp in (E1, E2)
     }
-    assert {e["expiry"]: e["daysToExpiration"] for e in surface["expirations"]} == native_dte
+    assert {
+        e["expirationDate"]: e["daysToExpiration"] for e in surface["expirations"]
+    } == native_dte
     assert surface["no_expiry"] == 0
     # every contract is given a column: its symbol is on a cell of it
     placed = [s for row in surface["cells"] for legs in row["contracts"] for s in legs["call"]]
@@ -224,7 +227,7 @@ def test_malformed_expiry_excluded_not_reassigned():
     )
     surface = _surface(chain, SPOT)
     assert surface["no_expiry"] == 2
-    assert {e["expiry"] for e in surface["expirations"]} == {E1, E2}
+    assert {e["expirationDate"] for e in surface["expirations"]} == {E1, E2}
     # the malformed OI must not have inflated the legitimate cells at that strike
     clean = _surface(clean_chain, SPOT)
     k = float(probe["strikePrice"])
@@ -270,7 +273,7 @@ def test_spx_identity_unchanged():
 def test_cell_carries_the_real_vendor_symbols_for_its_strike_and_expiry():
     chain = _chain()
     surface = _surface(chain, SPOT)
-    col1 = [i for i, e in enumerate(surface["expirations"]) if e["expiry"] == E1][0]
+    col1 = [i for i, e in enumerate(surface["expirations"]) if e["expirationDate"] == E1][0]
     row = [r for r in surface["cells"] if r["strikePrice"] == 280.0][0]
     assert row["contracts"][col1] == {
         "call": ["MRVL  261009C00280000"],
@@ -326,7 +329,7 @@ def _cells_and_buckets():
         exposures_e, _ = compute_exposures_by_strike(
             _slice(chain, exp), spot=SPOT, now=NOW, sessions=sessions()
         )
-        col = [i for i, e in enumerate(surface["expirations"]) if e["expiry"] == exp][0]
+        col = [i for i, e in enumerate(surface["expirations"]) if e["expirationDate"] == exp][0]
         for k, bucket in exposures_e.items():
             row = [r for r in surface["cells"] if r["strikePrice"] == float(k)][0]
             yield row, col, bucket
@@ -383,7 +386,7 @@ def test_a_strike_absent_from_one_expirys_own_slice_reports_null_there_not_zero(
     """
     chain = _chain()
     surface = _surface(chain, SPOT)
-    e1_col = [i for i, e in enumerate(surface["expirations"]) if e["expiry"] == E1][0]
+    e1_col = [i for i, e in enumerate(surface["expirations"]) if e["expirationDate"] == E1][0]
     e1_strikes = {ct.strikePrice for ct in _slice(chain, E1)}
     e2_only_strikes = [k for k in surface["strikes"] if k not in e1_strikes]
     assert e2_only_strikes, (
@@ -439,7 +442,7 @@ def test_the_chart_draws_the_heatmaps_own_dex_and_oi_per_strike():
     assert snap is not None, "the levels priced"
     surface = project_gamma_surface(chain, snap.exposure_books)
     try:
-        window = {"scope": "all", "centre": None, "shift": 0, "expiry": None}
+        window: PanelAsk = {"scope": "all", "centre": None, "shift": 0, "expirationDate": None}
         answer = push_strikes.strikes("MRVL", NOW.timestamp(), window)
         assert "measures" in answer, answer
         measures = answer["measures"]

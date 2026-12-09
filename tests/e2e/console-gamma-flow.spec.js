@@ -81,7 +81,7 @@ async function setup(page, ctx) {
     });
   });
   await routeWatchlist(page, ["TSLA"]);
-  return pushExpiries(page, ["2026-08-31"], undefined, {
+  return pushExpiries(page, ["2026-08-31T20:00:00.000+00:00"], undefined, {
     // the selected contract's panel, each time it is sent; none while `hangMicro` holds it
     contract: (key, params) => {
       ctx.microGets++;

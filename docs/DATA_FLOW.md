@@ -596,11 +596,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   whole book, its charm the expiry's own charm map); All Expirations (null) is the whole book; an
   expiry the chain does not list is answered with why, never another expiry's rows
   (`push.strike_rows.rows_of`). One rule reads the expiry a request asks for, for every panel that
-  takes one (`push.strike_rows.expiry_unreadable`): a request that names no expiry is answered with
-  why, never read as one whose expiry is null. The migration compares the same expiry on the prior
-  day; where that day did not list it, no strike is compared and the migration says why. No fixed
-  DTE bucket of ours stands in for the choice. The walls, the flip and their moves since the prior
-  close stay the whole book's: they are defined over every contract, and Key Levels says so beside a
+  takes one (`push.strike_rows.expiry_chosen`): a request that names no expiry is answered with why,
+  never read as one whose expiry is null. The migration compares the same expiry on the prior day;
+  where that day did not list it, no strike is compared and the migration says why. No fixed DTE
+  bucket of ours stands in for the choice. The walls, the flip and their moves since the prior close
+  stay the whole book's: they are defined over every contract, and Key Levels says so beside a
   chosen expiry in the served words (`server.PAGE_WORDS` `scope_all_expiries`). A frame produced for
   an expiry other than the one asked is not drawn (the page's panel gate, `static/js/ed-core.js`),
   and the ticker shown, chosen again, keeps the choice. Enforced by:

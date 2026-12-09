@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import threading
 from collections.abc import Set as AbstractSet
-from datetime import datetime
+from datetime import date, datetime
 
 import pytest
 
@@ -75,7 +75,8 @@ def _column(records: list[OptionContract]) -> dict:
     """
     snap = compute_terrain("SPY", records, _SPOT, now=_CAPTURED, sessions=time_et.sessions())
     surface = server.project_gamma_surface(records, snap.exposure_books)
-    j = [e["expiry"] for e in surface["expirations"]].index("2026-11-20")
+    days = [time_et.expiration_day(e["expirationDate"]) for e in surface["expirations"]]
+    j = days.index(date(2026, 11, 20))
     by_k = {}
     for ct in records:
         by_k.setdefault(ct.strikePrice, []).append(ct)

@@ -31,6 +31,7 @@ from calc.math_exposure_core import exposure_books
 from option_contract import read_chain
 from state.level_store import ProjectedSurface
 from tests.gamma_render_helper import drawn as render
+from tests.shared_helpers import expiration_of
 
 _FX = Path(__file__).resolve().parent / "fixtures"
 _OCT14 = json.loads((_FX / "real_spy_2026_10_14_chain_oi_zero.json").read_text(encoding="utf-8"))
@@ -69,8 +70,13 @@ def _open_interest_zero(expiry) -> set[float]:
     }
 
 
+def _sent(expiry: str) -> str:
+    """Return the column of the day `expiry` as Schwab's expirationDate its contracts carry."""
+    return expiration_of(_COLUMNS[expiry], expiry)
+
+
 def _column(surface, expiry) -> dict[float, tuple]:
-    j = [e["expiry"] for e in surface["expirations"]].index(expiry)
+    j = [e["expirationDate"] for e in surface["expirations"]].index(_sent(expiry))
     return {r["strikePrice"]: (r["gex"][j], r["dex"][j], r["vanna"][j]) for r in surface["cells"]}
 
 
@@ -112,6 +118,7 @@ def test_the_page_draws_zero_as_zero_and_an_unlisted_strike_as_a_dash(tmp_path):
     surface, drawn = render("SPY", read_chain(_CONTRACTS), _SPOT, _AT, tmp_path)
     for expiry in ("2026-10-14", "2026-10-15"):
         unlisted = set(surface["strikes"]) - set(_by_strike(_COLUMNS[expiry]))
-        assert {drawn[(k, expiry)] for k in _open_interest_zero(expiry)} == {"$0"}, expiry
-        assert {drawn[(k, expiry)] for k in unlisted} == {"-"}, expiry
+        column = _sent(expiry)
+        assert {drawn[(k, column)] for k in _open_interest_zero(expiry)} == {"$0"}, expiry
+        assert {drawn[(k, column)] for k in unlisted} == {"-"}, expiry
     assert "—" not in drawn.values()

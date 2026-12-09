@@ -14,15 +14,15 @@ const { routeWatchlist } = require("./fixtures/watchlist");
 // (held to the server by tests/test_e2e_panels_two_day_v1.py)
 const REAL = require("./fixtures/panels_amzn_two_day.json");
 const EXPS = REAL.surface.expirations;
-const E2 = EXPS[1].expiry; // 2026-11-16, the second expiry
+const E2 = EXPS[1].expirationDate; // 2026-11-16, the second expiry, as Schwab sent it
 const K = 272.5; // the strike above the one at the price
 
 async function intercept(page) {
   await routeWatchlist(page, ["AMZN"]);
   await pushExpiries(
     page,
-    EXPS.map((e) => e.expiry),
-    Object.fromEntries(EXPS.map((e) => [e.expiry, e.daysToExpiration])),
+    EXPS.map((e) => e.expirationDate),
+    Object.fromEntries(EXPS.map((e) => [e.expirationDate, e.daysToExpiration])),
     {
       bars: REAL.bars["1"],
       terrain: REAL.terrain,

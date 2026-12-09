@@ -12,7 +12,7 @@ import math
 import socket
 import subprocess
 import threading
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -23,6 +23,7 @@ import psutil
 from starlette.routing import BaseRoute, Mount, Route, WebSocketRoute
 
 import time_et
+from option_contract import OptionContract
 from time_et import ET
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -134,6 +135,25 @@ class TimerCountingLoop(asyncio.SelectorEventLoop):
 def et_ts(s: str) -> float:
     """Return the epoch seconds of the ET wall time `s` (ISO format)."""
     return datetime.fromisoformat(s).replace(tzinfo=ET).timestamp()
+
+
+def expiration_of(contracts: Iterable[Mapping[str, object] | OptionContract], day: str) -> str:
+    """Return the one expirationDate Schwab sent `contracts` of the ET `day` (YYYY-MM-DD).
+
+    A test names an expiry by its day; the panels take Schwab's expirationDate as sent (operator,
+    message 102), read here from the captured chain itself: each contract as Schwab sent it (a
+    dict) or as read (an OptionContract). Two instants on one day raise.
+    """
+    (sent,) = {
+        x
+        for c in contracts
+        if isinstance(
+            x := c.expirationDate if isinstance(c, OptionContract) else c.get("expirationDate"),
+            str,
+        )
+        and time_et.expiration_day(x).isoformat() == day
+    }
+    return sent
 
 
 def norm_cdf(x: float) -> float:

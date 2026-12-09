@@ -40,6 +40,7 @@ from push import confluence as push_confluence
 from push import strike_rows
 from push import terrain as push_terrain
 from push import verdict as push_verdict
+from push.asked import PanelAsk
 from push.confluence import MatrixAnswer, MatrixUnavailable
 from state import capture_store, level_store
 from stream_spine import verbatim_msg
@@ -67,7 +68,14 @@ from tests.real_chains import (
     TSLA,
     gamma_here_worked_out,
 )
-from tests.shared_helpers import counted, decimals, fixture_json, rail_levels, signed
+from tests.shared_helpers import (
+    counted,
+    decimals,
+    expiration_of,
+    fixture_json,
+    rail_levels,
+    signed,
+)
 from tests.test_order_flow_book_payload_v1 import _same
 from tests.test_served_numbers_v1 import screen_text
 from time_et import (
@@ -76,6 +84,7 @@ from time_et import (
     age_text,
     ct_label,
     et_date,
+    expiration_day,
     option_close_product,
     record_markets,
     sessions,
@@ -95,6 +104,9 @@ _SPY_MONDAY = fixture_json("real_spy_2026_10_19_close_capture_and_premarket_zero
 _IWM_ON_A_STRIKE = fixture_json("real_iwm_0dte_chain_priced_on_a_strike_2026_10_23.json")
 _SPY_PRINT_ON_A_STRIKE = fixture_json("real_spy_print_on_a_strike_2026_10_22.json")
 _SPY_PRINT_ABOVE = fixture_json("real_spy_print_above_the_0dte_strikes_2026_10_23.json")
+#: SPY_CLOSE's same-day expiry and NFLX's 2027-12-17 one, as Schwab's expirationDate sent them
+_CLOSE_EXPIRY = expiration_of(SPY_CLOSE.chain, "2026-10-22")
+_NFLX_2027 = expiration_of(NFLX.chain, "2027-12-17")
 
 
 def _chain_spot(tk: str, quote: dict) -> tuple:
@@ -150,7 +162,7 @@ def _spy_0dte_twice(
     Each with SPY's quote at the capture as its chain spot. Return the matrix of the chain's
     expiry as served after each: at `first_at`, then at `now`, when the second is priced.
     """
-    tk, expiry = "SPY", str(SPY_0DTE.chain[0]["expirationDate"])[:10]
+    tk, expiry = "SPY", SPY_0DTE.chain[0]["expirationDate"]
     try:
         spot = _chain_spot(tk, _AT_CAPTURE[SPY_0DTE.ticker])
         server._publish_levels(
@@ -219,7 +231,7 @@ def _published_matrix(tk: str, fx_chain: list, ts_utc: float, spot: float, expir
     book = next(b for (e, _d), (b, _x) in live.exposure_books.items() if e == expiry)
     assert live.valued_at is not None, tk
     gamma, _unpriced = expiry_gamma(
-        [c for c in published.priced_chain if c.expiry == expiry],
+        [c for c in published.priced_chain if c.expirationDate == expiry],
         live.valued_at,
         sessions=sessions(),
         product=option_close_product(tk),
@@ -247,10 +259,11 @@ def test_an_expiry_sent_two_day_counts_has_no_count_in_the_matrix_list():
     snap = compute_terrain(
         NFLX.ticker, read_chain(chain), NFLX.spot, now=NFLX.now, sessions=sessions()
     )
-    expiry = str(NFLX.chain[0]["expirationDate"])[:10]
+    expiry = NFLX.chain[0]["expirationDate"]
     assert snap.daysToExpiration[expiry] is None
     listed = {
-        e["expiry"]: e["daysToExpiration"] for e in push_confluence._confluence_expiries(snap)
+        e["expirationDate"]: e["daysToExpiration"]
+        for e in push_confluence._confluence_expiries(snap)
     }
     assert listed[expiry] is None
     assert listed == snap.daysToExpiration
@@ -266,7 +279,7 @@ def test_a_gamma_schwab_did_not_send_leaves_the_strike_with_no_composite():
     contracts was); every strike with a net gamma and a gamma there has one, its strength the
     definition's.
     """
-    expiry, at = "2027-12-17", NFLX.now.timestamp()
+    expiry, at = _NFLX_2027, NFLX.now.timestamp()
     sent = _published_matrix("NFLX", NFLX.chain, at, NFLX.spot, expiry)
     assert all(r.net_gex is not None for r in sent.readings.values())
     induced = [
@@ -299,13 +312,11 @@ def test_the_matrix_says_which_contracts_its_gamma_could_not_price():
     left out and why (AGENTS.md rule 7), counted on the raw chain. Nor can the vanna and charm
     the matrix shows by strike: a note each says those, with their open interest.
     """
-    expiry = "2027-12-17"
+    expiry = _NFLX_2027
     sent_none = [
         ct
         for ct in NFLX.chain
-        if str(ct["expirationDate"])[:10] == expiry
-        and ct["volatility"] == -999
-        and ct["openInterest"] > 0
+        if ct["expirationDate"] == expiry and ct["volatility"] == -999 and ct["openInterest"] > 0
     ]
     at = NFLX.now
     try:
@@ -335,7 +346,8 @@ def test_an_am_settled_expiry_past_the_year_has_its_readings():
     """
     fx = fixture_json("real_spx_chain_2026_10_07_2027_12_17.json")
     tk = server.ticker_storage_key(fx["ticker"])
-    m = _published_matrix(tk, fx["chain"], fx["ts_utc"], fx["spot"], "2027-12-17")
+    expiry = expiration_of(fx["chain"], "2027-12-17")
+    m = _published_matrix(tk, fx["chain"], fx["ts_utc"], fx["spot"], expiry)
     held = [s for s, r in m.readings.items() if r.oi]
     assert len(held) > 10
     for s in held:
@@ -362,8 +374,8 @@ def test_each_strike_is_the_expirys_gamma_if_the_price_were_there():
     a model with the convention said on hover.
     """
     held = SPY_0DTE
-    expiry = str(held.chain[0]["expirationDate"])[:10]
-    assert {str(c["expirationDate"])[:10] for c in held.chain} == {expiry}
+    expiry = held.chain[0]["expirationDate"]
+    assert {c["expirationDate"] for c in held.chain} == {expiry}
     try:
         live = _published_0dte()
         body = _matrix_answer(push_confluence.confluence_payload("SPY", expiry, held.now))
@@ -396,7 +408,7 @@ def test_the_composite_is_the_sign_there_and_the_families_equal_vote():
     the one family measured, which the hover says.
     """
     held = SPY_0DTE
-    expiry = str(held.chain[0]["expirationDate"])[:10]
+    expiry = held.chain[0]["expirationDate"]
     try:
         live = _published_0dte()
         body = _matrix_answer(push_confluence.confluence_payload("SPY", expiry, held.now))
@@ -435,7 +447,7 @@ def _matrix_of(tk: str, contracts: list, spot: float, at: datetime):
 
 
 def _expiry(held, expiry: str) -> list:
-    return [c for c in held.chain if str(c["expirationDate"])[:10] == expiry]
+    return [c for c in held.chain if c["expirationDate"] == expiry]
 
 
 #: each column the matrix shows: its text, and the reason served beside it when it is missing
@@ -473,14 +485,14 @@ def test_each_missing_column_says_why_and_an_unreported_count_is_not_called_zero
     )
     no_volume, no_oi = untraded[0], untraded[1]
     spy = []
-    for c in _expiry(SPY_CLOSE, "2026-10-22"):
+    for c in _expiry(SPY_CLOSE, _CLOSE_EXPIRY):
         row = dict(c)
         if row["putCall"] == "CALL" and row["strikePrice"] == no_volume:
             row.pop("totalVolume")
         if row["putCall"] == "CALL" and row["strikePrice"] == no_oi:
             row.pop("openInterest")
         spy.append(row)
-    nflx = _matrix_of("NFLX", _expiry(NFLX, "2027-12-17"), NFLX.spot, NFLX.now)
+    nflx = _matrix_of("NFLX", _expiry(NFLX, _NFLX_2027), NFLX.spot, NFLX.now)
     close = _matrix_of("SPY", spy, SPY_CLOSE.spot, SPY_CLOSE.now)
     rows = [*window_rows(nflx, nflx.strikes), *window_rows(close, close.strikes)]
     for row in rows:
@@ -507,7 +519,7 @@ def test_the_oi_change_says_which_days_open_interest_is_missing():
     interest at the strike not reported; else the prior day's (register audit, task 3 row 18).
     The prior day is never said to be missing while it is held.
     """
-    rows = _expiry(SPY_CLOSE, "2026-10-22")
+    rows = _expiry(SPY_CLOSE, _CLOSE_EXPIRY)
     strike = rows[0]["strikePrice"]
     unsent = [{k: v for k, v in r.items() if k != "openInterest"} for r in rows[:1]] + rows[1:]
     at, spot = SPY_CLOSE.now, SPY_CLOSE.spot
@@ -589,16 +601,16 @@ def test_the_matrix_reads_the_priced_book_and_the_open_interest_as_sent():
     """
     try:
         live = _publish_close()
-        book = live.snap.exposure_books[("2026-10-22", 0.0)][0]
-        body = push_confluence.confluence_payload("SPY", "2026-10-22", SPY_CLOSE.now)
+        book = live.snap.exposure_books[(_CLOSE_EXPIRY, 0.0)][0]
+        body = push_confluence.confluence_payload("SPY", _CLOSE_EXPIRY, SPY_CLOSE.now)
     finally:
         level_store._levels.pop("SPY", None)
     assert body["available"] is True
-    assert body["expiry"] == "2026-10-22"
+    assert body["expirationDate"] == _CLOSE_EXPIRY
     sent = {
         (c["strikePrice"], c["putCall"]): c["openInterest"]
         for c in SPY_CLOSE.chain
-        if str(c["expirationDate"])[:10] == "2026-10-22"
+        if c["expirationDate"] == _CLOSE_EXPIRY
     }
     checked = held = 0
     for row in body["rows"]:
@@ -628,7 +640,7 @@ def test_each_key_level_is_a_tag_on_the_row_of_its_nearest_strike():
     try:
         live = _publish_close()
         body = _matrix_answer(
-            push_confluence.confluence_payload("SPY", "2026-10-22", SPY_CLOSE.now)
+            push_confluence.confluence_payload("SPY", _CLOSE_EXPIRY, SPY_CLOSE.now)
         )
     finally:
         level_store._levels.pop("SPY", None)
@@ -678,7 +690,7 @@ def test_the_prior_close_has_no_hold_rate_while_a_start_holds_the_posted_levels(
         held = server._load_posted_price_levels(tmp_path / "ed.db")
         _publish_close()
         body = _matrix_answer(
-            push_confluence.confluence_payload("SPY", "2026-10-22", SPY_CLOSE.now)
+            push_confluence.confluence_payload("SPY", _CLOSE_EXPIRY, SPY_CLOSE.now)
         )
     finally:
         ofs.bind_daemon(None)
@@ -727,9 +739,9 @@ def test_a_zero_book_is_zero_charm_and_the_wall_is_drawn_at_its_own_price():
     }
     try:
         live = _publish_close()
-        bucket = live.snap.exposure_books[("2026-10-22", 0.0)][0][strike]
+        bucket = live.snap.exposure_books[(_CLOSE_EXPIRY, 0.0)][0][strike]
         body = _matrix_answer(
-            push_confluence.confluence_payload("SPY", "2026-10-22", SPY_CLOSE.now)
+            push_confluence.confluence_payload("SPY", _CLOSE_EXPIRY, SPY_CLOSE.now)
         )
     finally:
         level_store._levels.pop("SPY", None)
@@ -779,7 +791,8 @@ def test_a_served_strike_with_no_open_interest_shows_zero_charm_and_zero_counts(
             at.date().isoformat(),
             at,
         )
-        body = _matrix_answer(push_confluence.confluence_payload("SPY", fx["expiry"], at))
+        expiry = expiration_of(fx["contracts"], fx["expiry"])
+        body = _matrix_answer(push_confluence.confluence_payload("SPY", expiry, at))
     finally:
         level_store._levels.pop("SPY", None)
     shown = [r for r in body["rows"] if r["strikePrice"] in zero]
@@ -815,7 +828,7 @@ def _close_then_print(quote: dict) -> MatrixAnswer:
     try:
         _publish_close(tk)
         _chain_spot(tk, quote)
-        return _matrix_answer(push_confluence.confluence_payload(tk, "2026-10-22", at))
+        return _matrix_answer(push_confluence.confluence_payload(tk, _CLOSE_EXPIRY, at))
     finally:
         _forget(tk)
 
@@ -823,11 +836,7 @@ def _close_then_print(quote: dict) -> MatrixAnswer:
 def _close_strikes() -> list[float]:
     """Return the strikes listed on SPY's 2026-10-22 close capture for that day, lowest first."""
     return sorted(
-        {
-            float(c["strikePrice"])
-            for c in SPY_CLOSE.chain
-            if str(c["expirationDate"])[:10] == "2026-10-22"
-        }
+        {float(c["strikePrice"]) for c in SPY_CLOSE.chain if c["expirationDate"] == _CLOSE_EXPIRY}
     )
 
 
@@ -843,7 +852,8 @@ def test_with_no_live_price_the_window_is_the_chains_middle_and_says_so():
     listed = sorted({float(c["strikePrice"]) for c in fx["chain"]})
     try:
         publish_capture(tk, fx["chain"], fx["ts_utc"], fx["spot"], at.date().isoformat(), at)
-        body = _matrix_answer(push_confluence.confluence_payload(tk, "2026-10-23", at))
+        expiry = expiration_of(fx["chain"], "2026-10-23")
+        body = _matrix_answer(push_confluence.confluence_payload(tk, expiry, at))
     finally:
         _forget(tk)
     on, middle = listed.index(fx["spot"]), len(listed) // 2
@@ -945,6 +955,8 @@ _SUNDAY = datetime(2026, 10, 11, 12, 0, tzinfo=ET)
 #:   python -c "import tests.conftest, tests.test_data_path_confluence_v1 as t
 #:   t.write_mrvl_e2e_fixture()"
 _MRVL_ANSWERS = _FX / "real_mrvl_confluence_payloads_2026_10_07.json"
+#: MRVL's front expiry on its 2026-10-07 chain, Friday 2026-10-09, as Schwab sent it
+_MRVL_FRONT = expiration_of(MRVL.chain, "2026-10-09")
 
 
 def _publish_mrvl() -> None:
@@ -968,9 +980,9 @@ def mrvl_answers() -> dict:
         _publish_mrvl()
         by_expiry = {
             e: push_confluence.confluence_payload("MRVL", e, MRVL.now)
-            for e in ("2026-10-09", "2026-10-16")
+            for e in (_MRVL_FRONT, expiration_of(MRVL.chain, "2026-10-16"))
         }
-        front_passed = push_confluence.confluence_payload("MRVL", "2026-10-09", _SUNDAY)
+        front_passed = push_confluence.confluence_payload("MRVL", _MRVL_FRONT, _SUNDAY)
     finally:
         level_store._levels.pop("MRVL", None)
     return json.loads(
@@ -1013,7 +1025,7 @@ def test_the_mrvl_answers_the_browser_draws_are_the_routes_own():
     assert _same(json.loads(_MRVL_ANSWERS.read_text(encoding="utf-8")), served), (
         "drifted from the route; regenerate with write_mrvl_e2e_fixture()"
     )
-    front = served["by_expiry"]["2026-10-09"]
+    front = served["by_expiry"][_MRVL_FRONT]
     # every shaded column's peak, the Composite's too (its share of 100: the page holds none)
     assert set(front["peaks"]) == Shades.__required_keys__ | {"composite"}
     assert front["peaks"]["composite"] == COMPOSITE_PEAK == 1.0
@@ -1034,23 +1046,27 @@ def test_a_passed_expiry_is_not_the_one_the_matrix_opens_on():
     expiry chosen is said, never answered with the next one's ranking.
     """
     tk = "MRVL"
-    listed = sorted({str(c["expirationDate"])[:10] for c in MRVL.chain})
+    listed = sorted({c["expirationDate"] for c in MRVL.chain})
     try:
         _publish_mrvl()
-        opened = push_confluence.confluence(tk, _SUNDAY, {"expiry": None, "centre": None})
-        asked = push_confluence.confluence(tk, _SUNDAY, {"expiry": listed[0], "centre": None})
+        opened = push_confluence.confluence(tk, _SUNDAY, {"expirationDate": None, "centre": None})
+        asked = push_confluence.confluence(
+            tk, _SUNDAY, {"expirationDate": listed[0], "centre": None}
+        )
         unread = push_confluence.confluence(tk, _SUNDAY, {})
-        uncentred = push_confluence.confluence(tk, _SUNDAY, {"expiry": None})
-        miscentred = push_confluence.confluence(tk, _SUNDAY, {"expiry": None, "centre": "305"})
+        uncentred = push_confluence.confluence(tk, _SUNDAY, {"expirationDate": None})
+        miscentred = push_confluence.confluence(
+            tk, _SUNDAY, {"expirationDate": None, "centre": "305"}
+        )
     finally:
         level_store._levels.pop(tk, None)
-    assert listed[:2] == ["2026-10-09", "2026-10-16"]
-    assert (opened["available"], opened.get("expiry")) == (True, "2026-10-16")
+    assert listed[:2] == [_MRVL_FRONT, expiration_of(MRVL.chain, "2026-10-16")]
+    assert (opened["available"], opened.get("expirationDate")) == (True, listed[1])
     assert "expiries" not in opened  # the page's one dropdown lists them, not the matrix
-    assert (asked["available"], asked.get("expiry")) == (False, "2026-10-09")
-    assert asked["reason"] == "the chain lists no open contracts for 2026-10-09"
+    assert (asked["available"], asked.get("expirationDate")) == (False, _MRVL_FRONT)
+    assert asked["reason"] == "the chain lists no open contracts for 10/09/2026"
     assert "rows" not in asked
-    assert unread["reason"] == "the request names no expiry"
+    assert unread["reason"] == "the request names no expirationDate"
     # a centre not sent is not a centre of None; one that is no strike is said (centre_asked)
     assert (uncentred["available"], uncentred["reason"]) == (False, "the window names no centre")
     assert miscentred["reason"] == "centre '305' is not a strike"
@@ -1065,7 +1081,7 @@ def test_the_matrix_reads_the_expiry_charm_map_and_does_not_rebuild_it():
     """
     held = SPY_0DTE
     chain = read_chain(held.chain)
-    expiry = str(held.chain[0]["expirationDate"])[:10]
+    expiry = held.chain[0]["expirationDate"]
     book, _diag = compute_exposures_by_strike(
         chain, spot=held.spot, now=held.now, sessions=sessions(), product=INDEX_OPTIONS
     )
@@ -1102,7 +1118,7 @@ def test_the_matrix_reads_the_expiry_volatility_blend_and_does_not_rebuild_it():
     """
     held = SPY_0DTE
     chain = read_chain(held.chain)
-    expiry = str(held.chain[0]["expirationDate"])[:10]
+    expiry = held.chain[0]["expirationDate"]
     puts = iv_by_strike(read_chain(SPY_CLOSE.chain))
     whole = iv_by_strike(chain)
     try:
@@ -1158,7 +1174,11 @@ def test_a_strike_where_every_weight_is_0_shows_the_mean_of_its_volatilities():
     its call and its put with open interest 0 and volume 0, and Schwab's volatility 55.33169981 on
     the call and 37.13971241 on the put.
     """
-    legs = [c for c in read_chain(NFLX.chain) if c.expiry == "2027-12-17" and c.strikePrice == 45.0]
+    legs = [
+        c
+        for c in read_chain(NFLX.chain)
+        if c.expirationDate == _NFLX_2027 and c.strikePrice == 45.0
+    ]
     assert sorted((c.putCall for c in legs), key=str) == ["CALL", "PUT"]
     assert all(c.openInterest == 0 and c.TOTAL_VOLUME == 0 for c in legs)
     call = next(c for c in legs if c.putCall == "CALL")
@@ -1248,7 +1268,7 @@ def test_a_chain_delivered_after_the_close_still_fills_the_matrix():
     held = SPY_0DTE
     tk = "SPY"
     at = datetime(2026, 10, 7, 18, 0, tzinfo=ET)
-    expiry = str(held.chain[0]["expirationDate"])[:10]
+    expiry = held.chain[0]["expirationDate"]
     try:
         spot = _chain_spot(tk, _AT_CAPTURE[held.ticker])
         snap = server._publish_levels(
@@ -1263,7 +1283,7 @@ def test_a_chain_delivered_after_the_close_still_fills_the_matrix():
     assert not _window_has(body["rows"], "charm_text")
     assert not _window_has(body["rows"], "composite")
     blend = iv_by_strike(
-        read_chain([ct for ct in held.chain if str(ct.get("expirationDate"))[:10] == expiry])
+        read_chain([ct for ct in held.chain if ct.get("expirationDate") == expiry])
     )
     shown = next(r for r in body["rows"] if blend.get(r["strikePrice"]) is not None)
     iv = blend[shown["strikePrice"]]
@@ -1284,7 +1304,7 @@ def test_an_expiry_settled_at_the_close_keeps_its_last_known_values_with_their_t
     tk = "SPY"
     before = datetime(2026, 10, 7, 16, 12, tzinfo=ET)
     after = datetime(2026, 10, 7, 18, 0, tzinfo=ET)
-    expiry = str(held.chain[0]["expirationDate"])[:10]
+    expiry = held.chain[0]["expirationDate"]
     try:
         spot = _chain_spot(tk, _AT_CAPTURE[held.ticker])
         alive = server._publish_levels(
@@ -1325,7 +1345,7 @@ def test_the_matrix_says_the_levels_word_and_the_chains_time_and_age():
     tk = "SPY"
     at = datetime(2026, 10, 7, 18, 0, tzinfo=ET)
     later = datetime(2026, 10, 7, 19, 0, tzinfo=ET)
-    expiry = str(SPY_0DTE.chain[0]["expirationDate"])[:10]
+    expiry = SPY_0DTE.chain[0]["expirationDate"]
     try:
         spot = _chain_spot(tk, _AT_CAPTURE[SPY_0DTE.ticker])
         server._publish_levels(
@@ -1354,7 +1374,7 @@ def test_the_look_back_since_the_open_starts_at_schwabs_open_and_before_it_says_
     """
     tk = "TSLA"
     at = datetime(2026, 10, 7, 18, 0, tzinfo=ET)
-    expiry = str(TSLA.chain[0]["expirationDate"])[:10]
+    expiry = TSLA.chain[0]["expirationDate"]
     try:
         spot = _chain_spot(tk, _AT_CAPTURE[TSLA.ticker])
         server._publish_levels(tk, read_chain(TSLA.chain), at.timestamp(), chain_spot=spot, now=at)
@@ -1390,7 +1410,7 @@ def test_a_day_with_no_regular_session_says_so_never_that_it_has_not_opened():
     the open" and each strike's visits say so, never that the session has not opened (register
     audit, task 3 row 35). Before Thursday's 09:30 ET open they say it has not opened.
     """
-    expiry, at = "2027-12-17", NFLX.now
+    expiry, at = _NFLX_2027, NFLX.now
     saturday, thursday = (
         datetime(2026, 10, 10, 12, 0, tzinfo=ET),
         datetime(2026, 10, 8, 9, 0, tzinfo=ET),
@@ -1422,13 +1442,13 @@ def test_an_expiry_sent_without_its_days_or_its_strikes_says_why():
     inside it, above or below, and a contract with no strike is read at none.
     """
     tk = "MRVL"
-    expiries = sorted({str(c["expirationDate"])[:10] for c in MRVL.chain})
+    expiries = sorted({c["expirationDate"] for c in MRVL.chain})
     undated, unstruck = expiries[1], expiries[2]
     sent = [
         {k: v for k, v in c.items() if k != "daysToExpiration"}
-        if str(c["expirationDate"]).startswith(undated)
+        if c["expirationDate"] == undated
         else {k: v for k, v in c.items() if k != "strikePrice"}
-        if str(c["expirationDate"]).startswith(unstruck)
+        if c["expirationDate"] == unstruck
         else c
         for c in MRVL.chain
     ]
@@ -1442,8 +1462,8 @@ def test_an_expiry_sent_without_its_days_or_its_strikes_says_why():
         rows = _matrix_answer(push_confluence.confluence_payload(tk, unstruck, at, "1"))
     finally:
         _forget(tk)
-    assert listed["available"] is True and listed["expiry"] == expiries[0]
-    assert (days["available"], days["reason"], days["expiry"]) == (True, None, undated)
+    assert listed["available"] is True and listed["expirationDate"] == expiries[0]
+    assert (days["available"], days["reason"], days["expirationDate"]) == (True, None, undated)
     assert days["rows"], "the undated expiry's strikes are read"
     assert (rows["rows"], rows["levels_above"], rows["levels_below"]) == ([], [], [])
 
@@ -1458,7 +1478,7 @@ def test_a_later_expiry_keeps_its_columns_at_that_expirys_close():
     held = TSLA
     tk = "TSLA"
     at = datetime(2026, 10, 9, 18, 0, tzinfo=ET)
-    expiry = str(held.chain[0]["expirationDate"])[:10]
+    expiry = held.chain[0]["expirationDate"]
     try:
         spot = _chain_spot(tk, _AT_CAPTURE[held.ticker])
         snap = server._publish_levels(
@@ -1469,7 +1489,7 @@ def test_a_later_expiry_keeps_its_columns_at_that_expirys_close():
     finally:
         _forget(tk)
     assert snap is not None
-    assert expiry == "2026-10-09"
+    assert expiration_day(expiry).isoformat() == "2026-10-09"
     assert body["available"] is True
     assert not _window_has(body["rows"], "vanna_text")
     assert not _window_has(body["rows"], "charm_text")
@@ -1563,7 +1583,7 @@ def _first_chain_keeps_the_capture(now, capture_at):
     """
     held = SPY_0DTE
     tk = "SPYKEEP"
-    expiry = str(held.chain[0]["expirationDate"])[:10]
+    expiry = held.chain[0]["expirationDate"]
     fresh = [dict(c) for c in held.chain]
     try:
         spot = _chain_spot(tk, _AT_CAPTURE[held.ticker])
@@ -1654,7 +1674,7 @@ def test_a_close_capture_of_zeros_is_the_balance_not_the_capture_before_it():
     held = SPY_0DTE
     tk = "SPYOWN"
     fresh = [dict(c) for c in held.chain]
-    expiry = str(fresh[0]["expirationDate"])[:10]
+    expiry = fresh[0]["expirationDate"]
     at_close = datetime(2026, 10, 7, 16, 0, tzinfo=ET)
     after = datetime(2026, 10, 7, 16, 20, tzinfo=ET)
     try:
@@ -1688,7 +1708,7 @@ def test_a_closed_day_zero_book_keeps_the_last_count_through_the_next_open():
     held = SPY_0DTE
     tk = "SPYMON"
     fresh = [dict(c) for c in held.chain]
-    expiry = str(fresh[0]["expirationDate"])[:10]
+    expiry = fresh[0]["expirationDate"]
     before = datetime(2026, 10, 5, 8, 0, tzinfo=ET)
     try:
         spot = _chain_spot(tk, _AT_CAPTURE[held.ticker])
@@ -1756,7 +1776,7 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
         overlaid = repriced(book)
         kept = {ct.symbol: ct.TOTAL_VOLUME for ct in book.priced_chain if ct.symbol in traded}
         panel = push_chain.chain(
-            tk, after.timestamp(), {"expiry": str(held["chain"][0]["expirationDate"])[:10]}
+            tk, after.timestamp(), {"expirationDate": held["chain"][0]["expirationDate"]}
         )
         shown = {
             c.get("symbol"): c["TOTAL_VOLUME_text"]
@@ -1803,7 +1823,7 @@ def test_a_date_with_no_session_keeps_a_reported_zero():
     held = SPY_0DTE
     tk = "SPYNOSN"
     fresh = [dict(c) for c in held.chain]
-    expiry = str(fresh[0]["expirationDate"])[:10]
+    expiry = fresh[0]["expirationDate"]
     unknown = datetime(2026, 9, 29, 12, 0, tzinfo=ET)
     try:
         spot = _chain_spot(tk, _AT_CAPTURE[held.ticker])
@@ -1927,7 +1947,7 @@ def test_an_after_hours_print_keeps_the_close_book():
     held, print_ = SPY_CLOSE, SPY_AFTER_HOURS_PRINT
     tk = "SPY"
     at = datetime.fromtimestamp(print_["ts_recv"], ET)
-    expiry = str(held.chain[0]["expirationDate"])[:10]
+    expiry = held.chain[0]["expirationDate"]
     try:
         _publish_close(tk)
         first = _matrix_answer(push_confluence.confluence_payload(tk, expiry, held.now))
@@ -1996,7 +2016,7 @@ def test_the_matrix_shows_the_live_price():
     try:
         publish_capture(tk, CRWD.chain, at.timestamp(), CRWD.spot, at.date().isoformat(), at)
         body = _matrix_answer(
-            push_confluence.confluence_payload(tk, str(CRWD.chain[0]["expirationDate"])[:10], at)
+            push_confluence.confluence_payload(tk, CRWD.chain[0]["expirationDate"], at)
         )
     finally:
         _forget(tk)
@@ -2030,13 +2050,13 @@ def test_the_rows_hold_while_the_price_moves_among_them_and_follow_it_out():
     the price of its own moment.
     """
     tk, at = server.ticker_storage_key(CRWD.ticker), CRWD.now
-    expiry = str(CRWD.chain[0]["expirationDate"])[:10]
+    expiry = CRWD.chain[0]["expirationDate"]
     listed = sorted({float(c["strikePrice"]) for c in CRWD.chain})
 
     def asked(last: float, n: int, centre: float | None) -> MatrixAnswer:
         native = {**_QUOTE["content"], "LAST_PRICE": last}
         lmp.record_from_level_one_equity(tk, native, received_ts=_QUOTE["ts_recv"] + n)
-        params = {"expiry": expiry, "lookback": "5", "centre": centre}
+        params: PanelAsk = {"expirationDate": expiry, "lookback": "5", "centre": centre}
         return _matrix_answer(push_confluence.confluence(tk, at, params))
 
     live = _QUOTE["content"]["LAST_PRICE"]
@@ -2103,7 +2123,7 @@ def test_the_headline_says_the_live_prices_side_of_the_flip_as_the_terrain_panel
                 )
             )
             panel = push_terrain.terrain(tk, ts)
-            expiry = next(e for e in snap.expiries if e >= at.date().isoformat())
+            expiry = next(e for e in snap.expiries if expiration_day(e) >= at.date())
             body = _matrix_answer(
                 push_confluence.confluence_payload(tk, expiry, datetime.fromtimestamp(ts, ET))
             )

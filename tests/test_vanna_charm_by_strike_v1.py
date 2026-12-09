@@ -37,11 +37,13 @@ from push import strikes as push_strikes
 from push import surface as push_surface
 from push import tape as push_tape
 from push import terrain as push_terrain
+from push.asked import PanelAsk
 from push.strike_bars import BarKey, StrikeBarPanel
 from state import level_store
 from tests.conftest import MARKETS_ANSWERS
 from tests.feed_live_helper import ROUND_SEC, daemon_status, mark_feed_down, mark_feed_live
 from tests.real_chains import CRWD, NFLX, quoted
+from tests.shared_helpers import expiration_of
 
 _SPOT = CRWD.spot
 #: the instant the panels are read: the chain's capture, when its levels are published
@@ -54,8 +56,8 @@ _QUOTE = json.loads(
 )
 TK = server.ticker_storage_key("CRWD")
 #: the windows a page asks: Auto and All, following the price, at All Expirations
-AUTO = {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
-ALL = {**AUTO, "scope": "all"}
+AUTO: PanelAsk = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
+ALL: PanelAsk = {**AUTO, "scope": "all"}
 #: how long after the chain's capture the panels are read again with nothing renewed (INDUCED):
 #: ten minutes, past two of the daemon's chain rounds, so the levels read STALE
 LATER = 600.0
@@ -70,7 +72,7 @@ def _clear():
     lmp._by_ticker.pop(TK, None)
 
 
-def _panel(key: BarKey, tk: str, at: float, window: dict) -> StrikeBarPanel:
+def _panel(key: BarKey, tk: str, at: float, window: PanelAsk) -> StrikeBarPanel:
     """Return the bar panel `key` of `tk` at `at`, with its rows (its levels are published)."""
     answer = push_strike_bars.strike_bars(key, tk, at, window)
     assert "rows" in answer, answer
@@ -112,10 +114,17 @@ def test_charm_by_strike_unavailable_with_no_cached_chain():
         ({**AUTO, "shift": 1.5}, "shift 1.5 is not a whole number of rows"),
         ({"centre": None, "shift": 0}, "scope None is not one of auto, wider, all"),
         ({"scope": "auto", "centre": None}, "shift None is not a whole number of rows"),
-        ({"scope": "auto", "shift": 0, "expiry": None}, "the window names no centre"),
-        ({"scope": "auto", "centre": None, "shift": 0}, "the request names no expiry"),
-        ({**AUTO, "expiry": 20261016}, "expiry 20261016 is not an expiry date or null"),
-        ({**AUTO, "expiry": "2026-10-17"}, "the chain lists no contracts for 2026-10-17"),
+        ({"scope": "auto", "shift": 0, "expirationDate": None}, "the window names no centre"),
+        ({"scope": "auto", "centre": None, "shift": 0}, "the request names no expirationDate"),
+        (
+            {**AUTO, "expirationDate": 20261016},
+            "expirationDate 20261016 is not an expirationDate or null",
+        ),
+        # INDUCED: an expirationDate CRWD's chain does not list, in the form Schwab sends one
+        (
+            {**AUTO, "expirationDate": "2026-10-17T20:00:00.000+00:00"},
+            "the chain lists no contracts for 10/17/2026",
+        ),
     ],
 )
 def test_a_window_the_panel_cannot_draw_is_unavailable_with_its_words(params, words):
@@ -139,7 +148,7 @@ def test_a_window_that_names_no_centre_is_said_never_read_as_following_the_price
     """
     _put_live_chain()
     at = CRWD.now.timestamp()
-    no_centre = {"scope": "auto", "shift": 0, "expiry": None}
+    no_centre: PanelAsk = {"scope": "auto", "shift": 0, "expirationDate": None}
     said = {"ticker": TK, "available": False, "reason": "the window names no centre"}
     assert push_strikes.strikes(TK, at, no_centre) == said
     strikes = push_strikes.strikes(TK, at, AUTO)
@@ -153,31 +162,34 @@ def test_a_window_that_names_no_centre_is_said_never_read_as_following_the_price
 
 
 def test_a_request_that_names_no_expiry_is_said_by_every_panel_in_the_same_words():
-    """One rule reads the expiry a request asks for (strike_rows.expiry_unreadable).
+    """One rule reads the expiry a request asks for (strike_rows.expiry_chosen).
 
-    The page sends `expiry` with every such request, null for the panel's own choice of no one
-    expiry (ed-core.js windowAtExpiry). The strikes panel, both bar panels, the heatmap and the
-    chain's reader each answer a request without it with the rule's words, and an expiry that is
-    no date with its other words; a null expiry is read as before. The heatmap's `cols` is its
+    The page sends `expirationDate` with every such request, null for the panel's own choice of
+    no one expiry (ed-core.js windowAtExpiry). The strikes panel, both bar panels, the heatmap and
+    the chain's reader each answer a request without it with the rule's words, and an expiry that
+    is no date with its other words; a null expiry is read as before. The heatmap's `cols` is its
     own key: without it the heatmap says so.
     """
     _put_live_chain()
     at = CRWD.now.timestamp()
-    no_expiry = {"scope": "auto", "centre": None, "shift": 0}
-    missing, wrong = "the request names no expiry", "expiry 20261016 is not an expiry date or null"
+    no_expiry: PanelAsk = {"scope": "auto", "centre": None, "shift": 0}
+    missing = "the request names no expirationDate"
+    wrong = "expirationDate 20261016 is not an expirationDate or null"
     refused = push_strikes.strikes(TK, at, no_expiry)
     assert "reason" in refused and refused["reason"] == missing, refused
     for key in ("vanna", "charm"):
         assert push_strike_bars.strike_bars(key, TK, at, no_expiry)["reason"] == missing
-    heat = {**no_expiry, "cols": None}
+    heat: PanelAsk = {**no_expiry, "cols": None}
     assert push_surface.gamma_surface(TK, at, heat, requested=False)["reason"] == missing
-    not_a_date = push_surface.gamma_surface(TK, at, {**heat, "expiry": 20261016}, requested=False)
+    not_a_date = push_surface.gamma_surface(
+        TK, at, {**heat, "expirationDate": 20261016}, requested=False
+    )
     assert not_a_date["reason"] == wrong
     no_cols = push_surface.gamma_surface(TK, at, AUTO, requested=False)
     assert no_cols["reason"] == "the heatmap's window names no cols"
     assert push_chain.expiry_asked(TK, at, {}).reason == missing
-    assert push_chain.expiry_asked(TK, at, {"expiry": 20261016}).reason == wrong
-    front = push_chain.expiry_asked(TK, at, {"expiry": None})
+    assert push_chain.expiry_asked(TK, at, {"expirationDate": 20261016}).reason == wrong
+    front = push_chain.expiry_asked(TK, at, {"expirationDate": None})
     assert front.reason is None and front.asked_contracts
 
 
@@ -272,7 +284,10 @@ def build_e2e_panels() -> dict:
                     "strikes_all": push_strikes.strikes(TK, chain_at, ALL),
                     "terrain": push_terrain.terrain(TK, chain_at),
                     "surface": push_surface.gamma_surface(
-                        TK, chain_at, {**AUTO, "cols": None, "expiry": None}, requested=False
+                        TK,
+                        chain_at,
+                        {**AUTO, "cols": None, "expirationDate": None},
+                        requested=False,
                     ),
                     "tape": push_tape.tape(TK, chain_at),
                 }
@@ -338,7 +353,9 @@ def test_vanna_and_charm_rows_are_sorted_by_strike_ascending():
 #: SPY's whole chain of 2026-11-12 10:30 ET, valued at 18:00 ET that day: its 2026-11-12 expiry
 #: has settled and Schwab still lists it
 SPY_BOOK = quoted("spy")
-SETTLED_DAY = "2026-11-12"
+SETTLED_DAY = expiration_of(SPY_BOOK.chain, "2026-11-12")
+#: the next day's expiry, as Schwab's expirationDate sent it
+NEXT_DAY = expiration_of(SPY_BOOK.chain, "2026-11-13")
 #: $SPX's 2026-10-16 contracts of both roots at three strikes, captured 2026-09-28
 _SPX = "real_spx_chain_contracts_2026_09_28.json"
 AFTER_CLOSE = datetime(2026, 11, 12, 18, 0, tzinfo=time_et.ET)
@@ -354,8 +371,8 @@ def test_a_settled_contract_leaves_the_vanna_of_every_live_one_known():
     those settled.
     """
     chain = read_chain(SPY_BOOK.chain)
-    settled = [c for c in chain if c.expiry == SETTLED_DAY]
-    live = [c for c in chain if c.expiry != SETTLED_DAY]
+    settled = [c for c in chain if c.expirationDate == SETTLED_DAY]
+    live = [c for c in chain if c.expirationDate != SETTLED_DAY]
     assert settled and live
     on_file = time_et.sessions()
     whole, _ = compute_exposures_by_strike(
@@ -387,10 +404,14 @@ def test_the_charm_panel_keeps_every_strike_of_a_settled_expiry_as_vanna_does():
     tk = server.ticker_storage_key("SPY")
     chain = read_chain(SPY_BOOK.chain)
     listed = sorted(
-        {c.strikePrice for c in chain if c.expiry == SETTLED_DAY and c.strikePrice is not None}
+        {
+            c.strikePrice
+            for c in chain
+            if c.expirationDate == SETTLED_DAY and c.strikePrice is not None
+        }
     )
     at = AFTER_CLOSE.timestamp()
-    asked = {**ALL, "expiry": SETTLED_DAY}
+    asked: PanelAsk = {**ALL, "expirationDate": SETTLED_DAY}
     try:
         server._publish_levels(tk, chain, at, chain_spot=(SPY_BOOK.spot, at), now=AFTER_CLOSE)
         panels = {key: _panel(key, tk, at, asked) for key in ("vanna", "charm")}
@@ -413,13 +434,13 @@ def test_the_panels_say_how_many_settled_contracts_they_leave_out():
     """
     tk = server.ticker_storage_key("SPY")
     chain = read_chain(SPY_BOOK.chain)
-    settled = sum(c.expiry == SETTLED_DAY for c in chain)
+    settled = sum(c.expirationDate == SETTLED_DAY for c in chain)
     at = AFTER_CLOSE.timestamp()
     try:
         server._publish_levels(tk, chain, at, chain_spot=(SPY_BOOK.spot, at), now=AFTER_CLOSE)
         for key in ("vanna", "charm"):
             every = _panel(key, tk, at, ALL)
-            next_day = _panel(key, tk, at, {**ALL, "expiry": "2026-11-13"})
+            next_day = _panel(key, tk, at, {**ALL, "expirationDate": NEXT_DAY})
             assert every["left_out_said"] == (
                 f"Leaves out {settled} settled contracts: no time left, so no {key}."
             )
@@ -443,11 +464,11 @@ def test_after_its_close_a_settled_expiry_is_no_panels_front():
     tk = server.ticker_storage_key("SPY")
     chain = read_chain(SPY_BOOK.chain)
     at = AFTER_CLOSE.timestamp()
-    heatmap = {**ALL, "cols": None}
+    heatmap: PanelAsk = {**ALL, "cols": None}
     try:
         server._publish_levels(tk, chain, at, chain_spot=(SPY_BOOK.spot, at), now=AFTER_CLOSE)
         surface = push_surface.gamma_surface(tk, at, heatmap, requested=True)
-        opened = push_chain.chain(tk, at, {"expiry": None})
+        opened = push_chain.chain(tk, at, {"expirationDate": None})
         matrix = push_confluence.confluence_payload(tk, None, AFTER_CLOSE)
         picked = push_confluence.confluence_payload(tk, SETTLED_DAY, AFTER_CLOSE)
     finally:
@@ -455,19 +476,19 @@ def test_after_its_close_a_settled_expiry_is_no_panels_front():
             level_store._levels.pop(tk, None)
         server._gamma_surface_seq.pop(tk, None)
     assert "expirations" in surface, surface
-    columns = {c["expiry"]: c for c in surface["expirations"]}
+    columns = {c["expirationDate"]: c for c in surface["expirations"]}
     assert (columns[SETTLED_DAY]["expired"], columns[SETTLED_DAY]["daysToExpiration_text"]) == (
         True,
         "EXPIRED",
     )
-    assert [e for e, c in columns.items() if c["front"]] == ["2026-11-13"]
-    assert not columns["2026-11-13"]["expired"]
-    assert opened["expiry"] == "2026-11-13"
+    assert [e for e, c in columns.items() if c["front"]] == [NEXT_DAY]
+    assert not columns[NEXT_DAY]["expired"]
+    assert opened["expirationDate"] == NEXT_DAY
     assert "rows" in matrix, matrix
-    assert matrix["expiry"] == "2026-11-13"
+    assert matrix["expirationDate"] == NEXT_DAY
     assert any(r["gamma_here_text"] is not None for r in matrix["rows"])
     assert any(r["composite_text"] is not None for r in matrix["rows"])
-    assert picked.get("expiry") == SETTLED_DAY, "the operator's pick is read as picked"
+    assert picked.get("expirationDate") == SETTLED_DAY, "the operator's pick is read as picked"
     held, product = time_et.sessions(), time_et.option_close_product(tk)
     before = AFTER_CLOSE.replace(hour=15)
     assert front_expiry(chain, before, sessions=held, product=product) == SETTLED_DAY
@@ -487,7 +508,9 @@ def test_an_expiry_is_the_front_until_its_last_contract_settles():
     at = datetime(2026, 10, 16, 10, 0, tzinfo=time_et.ET)
     monthly = [c for c in contracts if c.settlementType == time_et.SETTLEMENT_AM]
     assert monthly and len(monthly) < len(contracts)
-    assert front_expiry(contracts, at, sessions=held, product=product) == "2026-10-16"
+    assert front_expiry(contracts, at, sessions=held, product=product) == expiration_of(
+        contracts, "2026-10-16"
+    )
     assert front_expiry(monthly, at, sessions=held, product=product) is None
 
 
@@ -508,19 +531,20 @@ def test_the_panels_say_the_contracts_with_open_interest_they_cannot_price():
             for c in NFLX.chain
             if c["openInterest"]
             and c["volatility"] == -999
-            and expiry in (None, str(c["expirationDate"])[:10])
+            and expiry in (None, c["expirationDate"])
         ]
         return len(rows), sum(c["openInterest"] for c in rows)
 
-    assert unpriced(None) == (8, 1921) and unpriced("2027-12-17") == (3, 173)
+    dec27 = expiration_of(NFLX.chain, "2027-12-17")
+    assert unpriced(None) == (8, 1921) and unpriced(dec27) == (3, 173)
     try:
         server._publish_levels(
             tk, read_chain(NFLX.chain), at, chain_spot=(NFLX.spot, at), now=NFLX.now
         )
         for key in ("vanna", "charm"):
-            for expiry in (None, "2027-12-17"):
+            for expiry in (None, dec27):
                 n, oi = unpriced(expiry)
-                panel = _panel(key, tk, at, {**ALL, "expiry": expiry})
+                panel = _panel(key, tk, at, {**ALL, "expirationDate": expiry})
                 assert panel["left_out_said"] == (
                     f"Leaves out {n} contracts with open interest whose {key} cannot be priced"
                     f" from what Schwab sent (open interest {oi:,})."
@@ -542,11 +566,11 @@ def test_every_screen_of_the_books_says_the_contracts_their_gex_and_dex_cannot_p
     """
     chain = [dict(c) for c in CRWD.chain]
     no_gamma = next(c for c in chain if c["openInterest"])
-    expiry = str(no_gamma["expirationDate"])[:10]
+    expiry = no_gamma["expirationDate"]
     no_delta = next(
         c
         for c in chain
-        if c["openInterest"] and c is not no_gamma and str(c["expirationDate"])[:10] == expiry
+        if c["openInterest"] and c is not no_gamma and c["expirationDate"] == expiry
     )
     no_gamma["gamma"], no_delta["delta"] = -999, -999
     gex_said = (
@@ -560,7 +584,7 @@ def test_every_screen_of_the_books_says_the_contracts_their_gex_and_dex_cannot_p
     at = CRWD.now.timestamp()
     server._publish_levels(TK, read_chain(chain), at, chain_spot=(_SPOT, at), now=CRWD.now)
     for asked in (None, expiry):
-        panel = push_strikes.strikes(TK, at, {**ALL, "expiry": asked})
+        panel = push_strikes.strikes(TK, at, {**ALL, "expirationDate": asked})
         assert "today" in panel, panel
         assert panel["left_out_said"] == gex_said, asked
         assert panel["measures"]["dex"]["left_out_said"] == dex_said, asked

@@ -33,7 +33,7 @@ def _published(tk: str, chain: list, spot: float, now, read_at: float, **beat) -
     )
     try:
         body = push_strikes.strikes(
-            tk, read_at, {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
+            tk, read_at, {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
         )
     finally:
         with level_store._lock:

@@ -26,6 +26,8 @@ from time_et import (
     EQUITY_OPTIONS,
     INDEX_OPTIONS,
     et_date,
+    expiration_day,
+    expiration_text,
     option_close_product,
     sessions,
     time_to_expiry_years,
@@ -247,10 +249,13 @@ def test_the_hover_says_modeled_exactly_when_the_levels_are_repriced(book, model
     if not modeled:
         assert snap.same_day_repriced_from is None and note is None
         return
-    today = book.now.date().isoformat()
-    front = min(c["expirationDate"][:10] for c in book.chain if c["expirationDate"][:10] > today)
+    today = book.now.date()
+    front = min(
+        c["expirationDate"] for c in book.chain if expiration_day(c["expirationDate"]) > today
+    )
     assert snap.same_day_repriced_from == front
-    assert note is not None and note.startswith(f"Modeled: the {front} expiry re-priced"), note
+    words = f"Modeled: the {expiration_text(front)} expiry re-priced"
+    assert note is not None and note.startswith(words), note
 
 
 def test_the_hover_says_which_contracts_the_same_day_curve_could_not_price():

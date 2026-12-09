@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Literal, TypedDict
+from typing import Literal, TypedDict
 
 import live_market_plane as lmp
 from app.options.order_flow.state import rest_quotes, streamed_values
@@ -27,12 +27,13 @@ from numeric_contract import (
     strike_text,
 )
 from option_contract import ChainRow, OptionContract, Streamed, chain_row
+from push.asked import PanelAsk
 from push.spot import resolve_spot
-from push.strike_rows import expiry_unreadable
+from push.strike_rows import expiry_chosen
 from push.verdict import LevelsVerdict, terrain_cache_get
 from state import level_store, overlay_store
-from state.level_store import GammaSurface, ProjectedCell, PublishedLevels
-from time_et import ET, et_date, expiry_text, option_close_product, sessions
+from state.level_store import GammaSurface, ProjectedCell, PublishedLevels, SurfaceColumn
+from time_et import ET, et_date, expiration_text, option_close_product, sessions
 
 # the program's one log (capture._start_log: the day's file and the window)
 log = logging.getLogger("ed_server")
@@ -121,9 +122,9 @@ class ChainPanel(LevelsVerdict):
     """
 
     ticker: str
-    expiry: str
-    #: the expiry as Strike Detail labels it (time_et.expiry_text)
-    expiry_text: str | None
+    expirationDate: str
+    #: the expiry as Strike Detail labels it (time_et.expiration_text)
+    expirationDate_text: str | None
     duplicates_said: str | None
     available: Literal[True]
     ladder: list[ServedLadderRow]
@@ -140,23 +141,24 @@ class NoChain(LevelsVerdict):
     """
 
     ticker: str
-    expiry: str | None
+    expirationDate: str | None
     ladder: list[ServedLadderRow]
     available: Literal[False]
     chain_scope: NoChainScope
     none_said: str
 
 
-def _net_gex_column(surf: GammaSurface | None, expiry: str) -> dict[float, float | None] | None:
-    """Return the heatmap's net GEX by strike in `expiry`; None without a surface.
+def _net_gex_column(surf: GammaSurface | None, expiration: str) -> dict[float, float | None] | None:
+    """Return the heatmap's net GEX by strike in `expiration`; None without a surface.
 
-    The surface's columns are the books' expiries, and the books group every contract of the
-    priced chain the ladder reads (server.project_gamma_surface), so `expiry`, a contract's, has
-    one: a column missing raises, and the panel fails in words.
+    The surface's columns are the books' expirationDates, and the books group every contract of
+    the priced chain the ladder reads (server.project_gamma_surface), so `expiration`, a
+    contract's, has one: a column missing raises, and the panel fails in words.
     """
     if surf is None:
         return None
-    col = [e["expiry"] for e in surf["expirations"]].index(expiry)
+    columns: list[SurfaceColumn] = surf["expirations"]
+    col = [e["expirationDate"] for e in columns].index(expiration)
     column: dict[float, float | None] = {}
     cell: ProjectedCell
     for cell in surf["cells"]:
@@ -293,29 +295,29 @@ def _duplicates_said(contracts: list[OptionContract]) -> str | None:
 class ExpiryAsked:
     """One expiry of a ticker's chain as a panel's `params` ask for it (expiry_asked).
 
-    The levels these come from (None before the first) and their verdict; the expiry (the asked
-    one, else the chain's front one; None with neither); its contracts with the newest values
-    Schwab sent (_newest), or why there are none (`reason`, the contracts then empty).
+    The levels these come from (None before the first) and their verdict; the expirationDate (the
+    asked one, else the chain's front one; None with neither); its contracts with the newest
+    values Schwab sent (_newest), or why there are none (`reason`, the contracts then empty).
     """
 
     published_levels: PublishedLevels | None
     levels_verdict: LevelsVerdict
-    expiry: str | None
+    expirationDate: str | None
     asked_contracts: list[OptionContract]
     reason: str | None
 
 
-def expiry_asked(t: str, now: float, params: dict[str, Any]) -> ExpiryAsked:
+def expiry_asked(t: str, now: float, params: PanelAsk) -> ExpiryAsked:
     """Return the expiry `params` ask for of ticker `t`'s chain at `now`, with its contracts.
 
-    `params["expiry"]`: the selected expiry, or None for the front one at `now`
+    `params["expirationDate"]`: the selected expirationDate, or None for the front one at `now`
     (calc.terrain_engine.front_expiry). Each contract as the levels priced it, with the newest
     values Schwab sent since: the screen shows Schwab's value when it arrives, not at the next
     pricing.
     """
-    unreadable = expiry_unreadable(params)
-    # the expiry the page chose: a date, or None for the front one (and where it names none)
-    expiry: str | None = None if unreadable is not None else params["expiry"]
+    chosen = expiry_chosen(params)
+    # the expirationDate the page chose, or None for the front one (and where it names none)
+    requested = None if isinstance(chosen, str) else chosen.expirationDate
     # the chain's state is its levels' (terrain_staleness), the one verdict the screen shows
     held, verdict = terrain_cache_get(t, now)
     # levels that could not be priced list no expiry, and so no front: the panel says why
@@ -329,14 +331,13 @@ def expiry_asked(t: str, now: float, params: dict[str, Any]) -> ExpiryAsked:
             product=option_close_product(t),
         )
     )
-    requested = expiry.strip()[:10] if expiry is not None and expiry.strip() else None
     resolved = requested or front
 
     def why(reason: str) -> ExpiryAsked:
         return ExpiryAsked(held, verdict, resolved, [], reason)
 
-    if unreadable is not None:
-        return why(unreadable)
+    if isinstance(chosen, str):
+        return why(chosen)
     if held is None:
         return why(level_store.chain_failure(t) or NO_CHAIN_YET)
     if not held.priced_chain:
@@ -347,11 +348,11 @@ def expiry_asked(t: str, now: float, params: dict[str, Any]) -> ExpiryAsked:
         return why("no listed expiry for this ticker")
     priced = held.priced_by_expiry.get(resolved)
     if not priced:
-        return why(f"the chain lists no contracts for {resolved}")
+        return why(f"the chain lists no contracts for {expiration_text(resolved)}")
     return ExpiryAsked(held, verdict, resolved, _newest(t, held, priced, now), None)
 
 
-def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoChain:
+def chain(ticker: str, now: float, params: PanelAsk) -> ChainPanel | NoChain:
     """Return one expiry of the ticker's full chain at `now`, from the chain the daemon delivered.
 
     The `chain` panel: the Chain ladder, Strike Detail and Structures, each its own reader with
@@ -366,11 +367,11 @@ def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoCha
     """
     t = ticker
     asked = expiry_asked(t, now, params)
-    held, verdict, resolved_expiry = asked.published_levels, asked.levels_verdict, asked.expiry
-    if asked.reason is not None or held is None or resolved_expiry is None:
+    held, verdict, resolved = asked.published_levels, asked.levels_verdict, asked.expirationDate
+    if asked.reason is not None or held is None or resolved is None:
         return {
             "ticker": t,
-            "expiry": resolved_expiry,
+            "expirationDate": resolved,
             "ladder": [],
             "available": False,
             **verdict,
@@ -394,14 +395,14 @@ def chain(ticker: str, now: float, params: dict[str, Any]) -> ChainPanel | NoCha
             "%s %s: %d contract(s) Schwab sent have no strike or no CALL/PUT side and are not "
             "on the chain ladder",
             t,
-            resolved_expiry,
+            resolved,
             not_on_ladder,
         )
-    served = _served_ladder(ladder, _net_gex_column(held.gamma_surface, resolved_expiry))
+    served = _served_ladder(ladder, _net_gex_column(held.gamma_surface, resolved))
     return {
         "ticker": t,
-        "expiry": resolved_expiry,
-        "expiry_text": expiry_text(resolved_expiry),
+        "expirationDate": resolved,
+        "expirationDate_text": expiration_text(resolved),
         "duplicates_said": _duplicates_said(response_contracts),
         **verdict,
         "available": True,

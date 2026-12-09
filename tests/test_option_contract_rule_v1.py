@@ -51,7 +51,7 @@ from tests.feed_live_helper import on_the_bus
 from tests.real_chains import CRWD, MRVL, SPY_FULL, TSLA, strike_of, symbol_of
 from tests.schwab_rest_standin import LocalSchwab
 from tests.schwab_stream_standin import LocalStreamer
-from tests.shared_helpers import until
+from tests.shared_helpers import expiration_of, until
 from time_et import ET
 
 _FX = Path(__file__).parent / "fixtures"
@@ -1362,10 +1362,10 @@ def test_an_expiring_contract_streams_and_is_recorded_until_its_option_day_ends(
     time_et.record_markets(fx["body"])
     raw = json.loads((_FX / fixture).read_text(encoding="utf-8"))
     chain, spot = read_chain(raw["chain"]), float(raw["spot"])
-    expiring = {c.symbol for c in chain if c.expirationDate[:10] == "2026-11-11"}
-    assert expiring and {c.expirationDate for c in chain if c.symbol in expiring} == {
-        "2026-11-11T21:00:00.000+00:00"
-    }
+    sent = expiration_of(chain, "2026-11-11")  # the one instant Schwab sent for that ET day
+    assert sent == "2026-11-11T21:00:00.000+00:00"
+    expiring = {c.symbol for c in chain if c.expirationDate == sent}
+    assert expiring
     product, held = time_et.option_close_product(ticker), time_et.sessions()
 
     def at(t: str) -> float:

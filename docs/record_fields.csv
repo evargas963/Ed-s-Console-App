@@ -559,9 +559,8 @@ option_contract.OptionContract,VEGA,schwab:chains.callExpDateMap.*.vega|schwab:c
 option_contract.OptionContract,VOLATILITY,schwab:chains.callExpDateMap.*.volatility|schwab:chains.putExpDateMap.*.volatility|schwab:quotes.quote.volatility|schwab:streaming.LevelOneOption.VOLATILITY|derived:option_contract.read_contract|derived:calc.math_exposure_core.overlay_contract,"The contract's volatility, a percent: the stream's, its /quotes answer's or /chains', whichever Schwab timed newest; None when none sent a number"
 option_contract.OptionContract,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,Schwab's day count to the expiration as sent
 option_contract.OptionContract,dividendYield,schwab:chains.dividendYield,"The chain's dividend yield as sent, a percent"
-option_contract.OptionContract,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,Schwab's expirationDate as sent
+option_contract.OptionContract,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,Schwab's expirationDate as sent: the instant the series expires; None when it was not sent as a time
 option_contract.OptionContract,expires_at,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate|derived:option_contract.read_contract,"A contract's expiration as a time, seconds since the epoch, from Schwab's expirationDate; None when it is not one"
-option_contract.OptionContract,expiry,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The day of Schwab's expirationDate (YYYY-MM-DD); None when it was not sent as a date
 option_contract.OptionContract,greeks_time,ours:feed.chain_sweep.ChainSweep.take_greeks,"When Schwab's stream sent each Greek a contract carries, by the chain's name of each, as the chain sweep stamped it; None when its Greeks are its quote's"
 option_contract.OptionContract,interestRate,schwab:chains.interestRate,"The chain's interest rate as sent, a percent"
 option_contract.OptionContract,listing,schwab:chains.callExpDateMap.*.pennyPilot|schwab:chains.putExpDateMap.*.pennyPilot|schwab:chains.callExpDateMap.*.exerciseType|schwab:chains.putExpDateMap.*.exerciseType|schwab:chains.callExpDateMap.*.expirationType|schwab:chains.putExpDateMap.*.expirationType|schwab:chains.callExpDateMap.*.lastTradingDay|schwab:chains.putExpDateMap.*.lastTradingDay|derived:option_contract.read_contract,"A contract's listed terms Schwab sent (pennyPilot, exerciseType, expirationType, lastTradingDay), each as sent; one not sent is not there"
@@ -611,16 +610,30 @@ option_contract._Quoted,ASK_PRICE,schwab:quotes.quote.askPrice|schwab:streaming.
 option_contract._Quoted,BID_PRICE,schwab:quotes.quote.bidPrice|schwab:streaming.LevelOneOption.BID_PRICE|derived:option_contract.read_contract,"The chain sweep's quote of the contract: the stream's for a streamed contract, else its /quotes answer's; None with neither"
 option_contract._Quoted,MONEY_INTRINSIC_VALUE,schwab:quotes.quote.moneyIntrinsicValue|schwab:streaming.LevelOneOption.MONEY_INTRINSIC_VALUE|derived:option_contract.read_contract,"The chain sweep's quote of the contract: the stream's for a streamed contract, else its /quotes answer's; None with neither"
 option_contract._Quoted,TOTAL_VOLUME,schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME|derived:option_contract.read_contract,"The chain sweep's quote of the contract: the stream's for a streamed contract, else its /quotes answer's; None with neither"
+push.asked.PanelAsk,centre,asked:centre,"The strike the page centres a window on, or None: around the price; as sent"
+push.asked.PanelAsk,cols,asked:cols,"The heatmap's columns the page fits, or None; as sent"
+push.asked.PanelAsk,contract,asked:contract,The option contract the page selected; as sent
+push.asked.PanelAsk,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,"The expirationDate the page chose, sent back as it was served (push.expiries), or None for no one expiry"
+push.asked.PanelAsk,limit,asked:limit,How many level crosses the page asks for; as sent
+push.asked.PanelAsk,lookback,asked:lookback,The matrix's look-back the page chose; as sent
+push.asked.PanelAsk,minutes,asked:minutes,How many minutes of the book the depth heatmap shows; as sent
+push.asked.PanelAsk,scope,asked:scope,The strike window's size the page asks for; as sent
+push.asked.PanelAsk,shift,asked:shift,How many rows the page panned the window; as sent
+push.asked.PanelAsk,tf,asked:tf,The chart timeframe the page asks for; as sent
+push.asked.PanelAsk,venue,asked:venue,The Schwab book the page asks for; as sent
 push.chain.ExpiryAsked,asked_contracts,ours:push.chain._newest,"The asked expiry's contracts, each as the levels priced it with the newest values Schwab sent since; empty with a reason"
-push.chain.ExpiryAsked,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,"The asked expiry, else the chain's front one; None with neither"
+push.chain.ExpiryAsked,expirationDate,asked:expirationDate|derived:calc.terrain_engine.front_expiry,"The asked expirationDate, else the chain's front one; None with neither"
 push.chain.ExpiryAsked,levels_verdict,ours:push.verdict.terrain_cache_get,The published levels' state as the screen says it (terrain_staleness)
 push.chain.ExpiryAsked,published_levels,ours:push.verdict.terrain_cache_get,"The levels a panel reads, as last published for the ticker; None before the first"
 push.chain.ExpiryAsked,reason,ours:push.chain.expiry_asked,Why the asked expiry has no contracts; None when it has
+push.confluence.ListedExpiry,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent the expiry's contracts; None where they were sent different counts
+push.confluence.ListedExpiry,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,An expiry the chain lists: Schwab's expirationDate as sent
 push.confluence.Marker,hold_text,ours:push.confluence._hold_rate,A marked level's hold rate in words; None while the counts are not counted
 push.confluence.Marker,key_level_price,ours:push.confluence._confluence_markers,"A key level's price: a session level's as published, an options level's as the levels computed it"
 push.confluence.Marker,lane,ours:push.confluence._confluence_markers,The level's lane: session or options
 push.confluence.Marker,short,ours:push.confluence._confluence_markers,The level's short name as the chart marks it
 push.confluence.Marker,title,ours:push.confluence._confluence_markers,The level's label
+push.strike_rows.ExpiryChoice,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,"The expirationDate the page chose, sent back as it was served, or None for no one expiry"
 server.FlowContract,contract,asked:contract,The contract the page selected; None for none
 server.Services,bar_writer,ours:server.start_bar_writer,The bar writer's thread
 server.Services,levels_stop,ours:server.start_terrain_loop,The levels loop's stop

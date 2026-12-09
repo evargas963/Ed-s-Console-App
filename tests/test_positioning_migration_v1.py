@@ -20,12 +20,13 @@ from db import last_capture_per_day
 from numeric_contract import dollars_text
 from option_contract import read_chain
 from push import strikes as push_strikes
+from push.asked import PanelAsk
 from state import level_store
 from tests.capture_store import store_capture
 from tests.feed_live_helper import levels_of
 
 #: the strikes panel's window as the page asks it: Auto, following the price
-_AUTO = {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
+_AUTO: PanelAsk = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
 _FX = json.loads(
     (Path(__file__).resolve().parent / "fixtures" / "real_pcg_two_day_chain.json").read_text(
         encoding="utf-8"

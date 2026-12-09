@@ -22,7 +22,7 @@ from __future__ import annotations
 import gzip
 import json
 import math
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -30,6 +30,7 @@ import pytest
 
 from option_contract import sent_at
 from tests.shared_helpers import rail_levels, signed
+from time_et import expiration_day
 
 pytestmark = pytest.mark.rail
 
@@ -73,13 +74,15 @@ def _captured_at(name: str) -> datetime:
 PRODUCT = {"spy": "IND", "amzn": "EQO"}
 
 
-def _settles(name: str, expiry: str) -> datetime:
+def _settles(name: str, expiration: str) -> datetime:
     """Return the expiry's settlement, as the one clock reads it from what Schwab sent.
 
-    For a day whose /markets answer is captured, the regular close of the ticker's option market
-    that day; for a later day, its contracts' one expirationDate as Schwab sent it.
+    `expiration` is the matrix's expirationDate, Schwab's as sent. For a day whose /markets answer
+    is captured, the regular close of the ticker's option market that day; for a later day, its
+    contracts' one expirationDate as Schwab sent it in the capture.
     """
-    answer = _FX / f"real_schwab_markets_{expiry.replace('-', '_')}.json"
+    day = expiration_day(expiration).isoformat()
+    answer = _FX / f"real_schwab_markets_{day.replace('-', '_')}.json"
     if answer.exists():
         body = json.loads(answer.read_text(encoding="utf-8"))["body"]
         hours = body["option"][PRODUCT[name]]["sessionHours"]["regularMarket"]
@@ -87,18 +90,18 @@ def _settles(name: str, expiry: str) -> datetime:
     sent = {
         c["expirationDate"]
         for row in _newer_capture(name)["rows"]
-        if row["expiry"] == expiry
+        if row["expiry"] == day  # the day the capture asked for, its stored key
         for c in row["contracts"]
     }
-    assert len(sent) == 1, sent
-    return datetime.fromisoformat(sent.pop())
+    assert sent == {expiration}, sent
+    return datetime.fromisoformat(expiration)
 
 
 @pytest.mark.parametrize(("name", "key"), CASES)
 def test_the_matrix_marks_only_the_key_levels(name: str, key: str) -> None:
     """Only the kept levels; the same-day copies only when the expiry settles that day."""
     body = _panels(name)[key]
-    expiry_day = body["expiry"] == _captured_at(name).date().isoformat()
+    expiry_day = expiration_day(body["expirationDate"]) == _captured_at(name).date()
     titles = {lv["title"] for lv in rail_levels(body)}
     allowed = KEY_OPTIONS | KEY_SESSION | (SAME_DAY if expiry_day else set())
     assert titles <= allowed, titles - allowed
@@ -122,8 +125,8 @@ def test_a_key_level_past_the_shown_strikes_is_listed_past_them(name: str) -> No
 
 def test_the_front_expiry_of_spy_is_that_days_own_and_amzns_is_not() -> None:
     """The cases above cover both kinds: SPY's front expiry settles on the capture's day."""
-    assert _panels("spy")["confluence"]["expiry"] == "2026-11-12"
-    assert _panels("amzn")["confluence"]["expiry"] == "2026-11-13"
+    assert expiration_day(_panels("spy")["confluence"]["expirationDate"]) == date(2026, 11, 12)
+    assert expiration_day(_panels("amzn")["confluence"]["expirationDate"]) == date(2026, 11, 13)
 
 
 @pytest.mark.parametrize(("name", "key"), CASES)
@@ -137,7 +140,7 @@ def test_each_strike_and_level_is_its_distance_in_points_and_in_implied_moves(
     """
     panels = _panels(name)
     body = panels[key]
-    spot, expiry = panels["price_row"]["LAST_PRICE"], body["expiry"]
+    spot, expiry = panels["price_row"]["LAST_PRICE"], body["expirationDate"]
     assert "spot" not in body
     iv = panels["terrain"]["atm_iv_pct_by_expiry"][expiry] / 100.0
     years = (_settles(name, expiry) - _captured_at(name)).total_seconds() / (365 * 86400)

@@ -40,6 +40,7 @@ from tests.feed_live_helper import (
     surface_of,
 )
 from tests.real_chains import CRWD, MRVL, symbol_of
+from tests.shared_helpers import expiration_of
 from time_et import ET
 
 _SPOT = CRWD.spot
@@ -241,7 +242,9 @@ def test_a_cell_whose_side_two_contracts_share_names_both_and_is_live_only_with_
         with level_store._lock:
             level_store._levels.pop(tk, None)
         server._gamma_surface_seq.pop(tk, None)
-    j = [e["expiry"] for e in surface["expirations"]].index("2026-10-16")
+    j = [e["expirationDate"] for e in surface["expirations"]].index(
+        expiration_of(fx["contracts"], "2026-10-16")
+    )
     cell = next(r for r in surface["cells"] if r["strikePrice"] == 7685.0)
     calls = sorted(
         c.symbol

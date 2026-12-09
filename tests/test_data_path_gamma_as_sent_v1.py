@@ -23,10 +23,12 @@ from app.market_data.schwab.streaming.capture import shown_first
 from option_contract import read_chain
 from push import chain as push_chain
 from push import surface as push_surface
+from push.asked import PanelAsk
 from push.chain import ChainLeg
 from state import level_store
 from tests.feed_live_helper import publish_capture
 from tests.real_chains import NFLX
+from tests.shared_helpers import expiration_of
 from time_et import ET, option_close_product, record_markets, sessions
 
 _FX = json.loads(
@@ -37,6 +39,8 @@ _FX = json.loads(
     ).read_text(encoding="utf-8")
 )
 NVDA = _FX["nvda"]
+#: the expiry the capture asked for, as Schwab's expirationDate its contracts were sent
+NVDA_EXPIRATION = expiration_of(NVDA["contracts"], NVDA["expiry"])
 LARGE = "NVDA  261218C00148000"
 
 
@@ -84,7 +88,7 @@ def _delta(leg: ChainLeg) -> float | None:
 
 @pytest.mark.usefixtures("published")
 def test_the_chain_serves_every_gamma_as_schwab_sent_it():
-    body = push_chain.chain("NVDA", NVDA["ts_utc"], {"expiry": NVDA["expiry"]})
+    body = push_chain.chain("NVDA", NVDA["ts_utc"], {"expirationDate": NVDA_EXPIRATION})
     served = {_symbol(c): _gamma(c) for c in _on_ladder(body)}
     sent = {k["symbol"]: k["gamma"] for k in NVDA["contracts"]}
     assert served[LARGE] == sent[LARGE] > 16
@@ -93,11 +97,11 @@ def test_the_chain_serves_every_gamma_as_schwab_sent_it():
 
 @pytest.mark.usefixtures("published")
 def test_the_chain_serves_each_last_trading_day_as_its_date_in_et():
-    body = push_chain.chain("NVDA", NVDA["ts_utc"], {"expiry": NVDA["expiry"]})
+    body = push_chain.chain("NVDA", NVDA["ts_utc"], {"expirationDate": NVDA_EXPIRATION})
     sent = {
         k["symbol"]: k["lastTradingDay"]
         for k in NVDA["contracts"]
-        if k["expirationDate"].startswith(NVDA["expiry"])
+        if k["expirationDate"] == NVDA_EXPIRATION
     }
     # Schwab's instant is 20:00 ET of the last trading day: the next day already in UTC
     assert {
@@ -111,7 +115,13 @@ def test_the_chain_serves_each_last_trading_day_as_its_date_in_et():
 
 @pytest.mark.usefixtures("published")
 def test_the_heatmap_cell_of_a_large_gamma_has_its_gex():
-    window = {"scope": "all", "centre": None, "shift": 0, "cols": None, "expiry": None}
+    window: PanelAsk = {
+        "scope": "all",
+        "centre": None,
+        "shift": 0,
+        "cols": None,
+        "expirationDate": None,
+    }
     body = push_surface.gamma_surface("NVDA", NVDA["ts_utc"], window, requested=False)
     assert "cells" in body, body
     cell = next(r for r in body["cells"] if r["strikePrice"] == 148.0)
@@ -152,19 +162,19 @@ def test_the_chain_shows_greeks_on_a_no_value_volatility_as_sent():
     delta beside it are shown as Schwab sent them (operator 2026-11-29: "we don't limit because
     of another issue").
     """
-    tk, expiry = "NFLX", "2027-12-17"
+    tk, expiry = "NFLX", expiration_of(NFLX.chain, "2027-12-17")
     publish_capture(
         tk, NFLX.chain, NFLX.now.timestamp(), NFLX.spot, NFLX.now.date().isoformat(), NFLX.now
     )
     try:
-        body = push_chain.chain(tk, NFLX.now.timestamp(), {"expiry": expiry})
+        body = push_chain.chain(tk, NFLX.now.timestamp(), {"expirationDate": expiry})
     finally:
         with level_store._lock:
             level_store._levels.pop(tk, None)
     no_value = {
         c["symbol"]: c
         for c in NFLX.chain
-        if c["expirationDate"].startswith(expiry) and c["volatility"] == -999
+        if c["expirationDate"] == expiry and c["volatility"] == -999
     }
     served = {_symbol(c): c for c in _on_ladder(body)}
     assert any(c["gamma"] != -999 for c in no_value.values())

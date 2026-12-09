@@ -80,7 +80,7 @@
       window.EdShell.placeholder(host, d.failed != null ? d.failed : d.reason);
       return;
     }
-    if (ctx) ctx.textContent = d.expiry + " · " + d.books_held_text;
+    if (ctx) ctx.textContent = orDash(d.expirationDate_text) + " · " + d.books_held_text;
     // the books' own state, then the chain's: the rows' volumes and their listing are the chain's,
     // served with the levels verdict (its state word, its time and age, why)
     if (src)
@@ -170,7 +170,7 @@
       host = document.getElementById("opbBody"),
       exp = window.EdShell.getExpiry();
     if (d.type !== "option_book:book" || !host || !inBook()) return;
-    if (exp && d.failed == null && d.expiry && d.expiry !== exp) return;
+    if (exp && d.failed == null && d.expirationDate && d.expirationDate !== exp) return;
     renderBook(host, d);
   });
 

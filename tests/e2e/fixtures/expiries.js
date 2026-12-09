@@ -1,6 +1,7 @@
 const { mockPriceSocket, expiryLabel } = require("./price_socket");
 
-// The expiry list as server.expiries produces it for the page's socket: each listed expiry, Schwab's
+// The expiry list as server.expiries produces it for the page's socket: each listed expiry
+// (Schwab's expirationDate as sent), Schwab's
 // daysToExpiration as sent (`daysToExpiration`, null when not sent), each expiry's date text
 // (`expiries_text`, MM/DD/YYYY) and days text ("<n>DTE", null when not sent), and a reason only when none is listed.
 function expiriesAnswer(expiries, dte = {}) {

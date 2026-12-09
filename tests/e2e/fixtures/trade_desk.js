@@ -68,9 +68,9 @@ async function intercept(page, rows = []) {
     book_heatmap: HEAT,
     tape: REAL.tape,
     strikes: (key, params) =>
-      params.expiry === REAL.strikes_second_expiry.expiry
+      params.expirationDate === REAL.strikes_second_expiry.expirationDate
         ? REAL.strikes_second_expiry
-        : params.expiry
+        : params.expirationDate
           ? REAL.strikes_missing_expiry
           : params.scope === "wider"
             ? REAL.strikes_wider

@@ -164,7 +164,7 @@ def test_strikes_payload_serves_each_strikes_volume_at_the_live_spot():
     )
     try:
         body = push_strikes.strikes(
-            C.ticker, at, {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
+            C.ticker, at, {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
         )
         live = srv.resolve_spot(C.ticker, now=at)[0]
     finally:

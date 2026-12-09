@@ -72,6 +72,7 @@ from time_et import (
     SETTLEMENT_AM,
     Session,
     et_date,
+    expiration_day,
     option_close_product,
     settles_at,
     time_to_expiry_years,
@@ -819,12 +820,12 @@ def atm_by_expiry(contracts: list[OptionContract], spot: float) -> dict[str | No
     # each expiry's interest to it as a share of the price, by each contract that carries both
     interest: dict[str | None, set[float]] = {}
     for c in contracts:
-        legs = strikes.setdefault(c.expiry, {})
+        legs = strikes.setdefault(c.expirationDate, {})
         if c.strikePrice is None or c.putCall is None:
             continue
         legs.setdefault(c.strikePrice, {}).setdefault(c.putCall, c)
         if c.interestRate is not None and c.daysToExpiration is not None:
-            interest.setdefault(c.expiry, set()).add(
+            interest.setdefault(c.expirationDate, set()).add(
                 schwab_percent(c.interestRate) * c.daysToExpiration / _DAYS_PER_YEAR
             )
     out: dict[str | None, AtmRead | None] = {}
@@ -1199,8 +1200,8 @@ def pin_by_open_interest(
     when no expiry settles at today's close, the close has passed, or no strike with known open
     interest and volatility is that near. It says nothing about where the price will close.
     """
-    today = et_date(now).isoformat()
-    t_close = time_to_expiry_years(today, now, sessions=sessions, product=product)
+    today = et_date(now)
+    t_close = time_to_expiry_years(today.isoformat(), now, sessions=sessions, product=product)
     if not t_close or spot <= 0:
         return None
     listed: set[float] = set()
@@ -1208,7 +1209,12 @@ def pin_by_open_interest(
     sigmas: dict[float, list[float]] = {}
     unknown: set[float] = set()  # a strike with a contract whose open interest is not known
     for c in contracts:
-        if c.expiry != today or c.settlementType == SETTLEMENT_AM or c.strikePrice is None:
+        if (
+            c.expirationDate is None
+            or expiration_day(c.expirationDate) != today
+            or c.settlementType == SETTLEMENT_AM
+            or c.strikePrice is None
+        ):
             continue
         listed.add(c.strikePrice)
         if c.openInterest is None:
@@ -1367,18 +1373,21 @@ def same_day_levels(
         "same_day_repriced_from": None,
         "same_day_left_out": None,
     }
-    today = et_date(now).isoformat()
-    front = min((e for e in expiry_rows if e is not None and e >= today), default=None)
+    today = et_date(now)
+    front = min(
+        (e for e in expiry_rows if e is not None and expiration_day(e) >= today), default=None
+    )
     if front is None:
         return blank
     rows = expiry_rows[front]
-    repriced_from = None if front == today else front
-    if front == today:
+    listed_today = expiration_day(front) == today
+    repriced_from = None if listed_today else front
+    if listed_today:
         front_books = (b for (e, _d), b in books.items() if e == front)
         parsed, unpriced = contract_inputs(rows, now, sessions=sessions, product=product)
         charm = charm_by_expiry[front]
     else:
-        t_close = time_to_expiry_years(today, now, sessions=sessions, product=product)
+        t_close = time_to_expiry_years(today.isoformat(), now, sessions=sessions, product=product)
         if not t_close:
             return blank
         rows, parsed, unpriced = repriced_to_close(rows, spot, t_close)
@@ -1666,16 +1675,16 @@ def front_expiry(
         return ends is None or ends > at
 
     listed = {
-        (c.expiry, c.expirationDate, c.settlementType) for c in contracts if c.expiry is not None
+        (c.expirationDate, c.settlementType) for c in contracts if c.expirationDate is not None
     }
-    return min((e for e, x, s in listed if trading(x, s)), default=None)
+    return min((x for x, s in listed if trading(x, s)), default=None)
 
 
 def _expiry_rows(contracts: list[OptionContract]) -> dict[str | None, list[OptionContract]]:
     """Return the contracts by expiry; no readable date keeps its row under None (side unknown)."""
     expiry_rows: dict[str | None, list[OptionContract]] = {}
     for c in contracts:
-        expiry_rows.setdefault(c.expiry, []).append(c)
+        expiry_rows.setdefault(c.expirationDate, []).append(c)
     return expiry_rows
 
 

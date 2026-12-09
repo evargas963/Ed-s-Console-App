@@ -23,12 +23,19 @@ from push import confluence as push_confluence
 from push import strikes as push_strikes
 from push import surface as push_surface
 from push import terrain as push_terrain
+from push.asked import PanelAsk
 from state import level_store
 from tests.real_chains import quoted
 
 SPY = quoted("spy")
 #: every strike, every column: the heatmap's and the strike panel's whole window
-EVERY = {"scope": "all", "centre": None, "shift": 0, "cols": None, "expiry": None}
+EVERY: PanelAsk = {
+    "scope": "all",
+    "centre": None,
+    "shift": 0,
+    "cols": None,
+    "expirationDate": None,
+}
 
 
 def test_a_strikes_net_gex_in_an_expiry_reads_the_same_on_every_screen():
@@ -41,13 +48,13 @@ def test_a_strikes_net_gex_in_an_expiry_reads_the_same_on_every_screen():
         )
         surface = push_surface.gamma_surface(tk, at, EVERY, requested=True)
         assert "cells" in surface, surface
-        columns = [c["expiry"] for c in surface["expirations"]]
+        columns = [c["expirationDate"] for c in surface["expirations"]]
         for expiry in columns[:2]:
             j = columns.index(expiry)
             heat = {cell["strikePrice"]: cell["text"]["gex"][j] for cell in surface["cells"]}
-            ladder = push_chain.chain(tk, at, {"expiry": expiry})["ladder"]
+            ladder = push_chain.chain(tk, at, {"expirationDate": expiry})["ladder"]
             detail = {row["strikePrice"]: row["net_gex_text"] for row in ladder}
-            strikes = push_strikes.strikes(tk, at, {**EVERY, "expiry": expiry})
+            strikes = push_strikes.strikes(tk, at, {**EVERY, "expirationDate": expiry})
             assert "today" in strikes, strikes
             panel = {row["strikePrice"]: row["text"] for row in strikes["today"]}
             matrix = push_confluence.confluence_payload(tk, expiry, SPY.now)

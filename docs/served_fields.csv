@@ -45,8 +45,8 @@ app.options.order_flow.history.TapeRow,BID_PRICE,schwab:streaming.LevelOneOption
 app.options.order_flow.history.TapeRow,BID_PRICE_text,text:BID_PRICE,The bid as the screen shows it
 app.options.order_flow.history.TapeRow,BID_SIZE,schwab:streaming.LevelOneOption.BID_SIZE|derived:calc.l1_trade_observation.quote_in_force,The bid size of the quote in force when the print traded; as Schwab sent it; None when none is known
 app.options.order_flow.history.TapeRow,BID_SIZE_text,text:BID_SIZE,The bid size as the screen shows it
-app.options.order_flow.history.TapeRow,expiry,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The contract's expiry: the day of Schwab's expirationDate (YYYY-MM-DD); None while no chain the console holds lists it
-app.options.order_flow.history.TapeRow,expiry_text,text:expiry,The expiry as the tape labels it
+app.options.order_flow.history.TapeRow,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The contract's Schwab expirationDate as sent; None while no chain the console holds lists it
+app.options.order_flow.history.TapeRow,expirationDate_text,text:expirationDate,The expiry as the tape labels it: MM/DD/YYYY
 app.options.order_flow.history.TapeRow,key,schwab:streaming.content.*.key,The option contract the print is of; as the symbol Schwab's stream keyed its message with
 app.options.order_flow.history.TapeRow,landed,derived:app.options.order_flow.history.quoted,Where the print landed against the bid and ask of the quote in force: below the bid; at it; inside the spread; at the ask; above it; or no quote when none is known or it is crossed
 app.options.order_flow.history.TapeRow,landed_text,text:landed,Where the print landed in the words of the tape's vs Market column
@@ -309,8 +309,8 @@ push.chain.ChainLeg,settlementType,schwab:chains.callExpDateMap.*.settlementType
 push.chain.ChainLeg,symbol,schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol,The contract's option symbol as Schwab listed it; None when Schwab sent none as text
 push.chain.ChainLeg,TOTAL_VOLUME_text,schwab:chains.callExpDateMap.*.totalVolume|schwab:chains.putExpDateMap.*.totalVolume|schwab:quotes.quote.totalVolume|schwab:streaming.LevelOneOption.TOTAL_VOLUME,The contract's volume as the screen shows it: whole; with separators; the stream's or its /quotes answer's; whichever Schwab timed newest; /chains' until one has a value; None with none
 push.chain.ChainPanel,duplicates_said,ours:push.chain._duplicates_said,What the chain screens say when Schwab lists two contracts at one strike and side; None when it lists each once
-push.chain.ChainPanel,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,The expiry answered: the one the page asked for; else the chain's front expiry
-push.chain.ChainPanel,expiry_text,text:expiry,The expiry as every screen names it: MM/DD/YYYY
+push.chain.ChainPanel,expirationDate,asked:expirationDate|derived:calc.terrain_engine.front_expiry,The expirationDate answered: the one the page asked for; else the chain's front one
+push.chain.ChainPanel,expirationDate_text,text:expirationDate,The expiry as every screen names it: MM/DD/YYYY
 push.chain.ChainPanel,ladder,ours:push.chain._served_ladder,The expiry's ladder: a row per strike; strikes high to low; a second contract at one strike and side on its own row
 push.chain.ChainPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
 push.chain.ChainPanel,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
@@ -324,7 +324,7 @@ push.chain.ChainPanel,available,ours:push.chain.chain,Always true: one expiry's 
 push.chain.ChainPanel,ticker,asked:ticker,The ticker the page selected; as its storage key (SPX is $SPX)
 push.chain.ChainScope,kind,ours:push.chain.chain,The scope's kind: always complete_single_expiry; every contract of one expiry
 push.chain.ChainScope,kind_text,text:kind,The kind as the chain's badge says it: complete (ALL)
-push.chain.NoChain,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,The expiry asked for; else the chain's front expiry; None with neither
+push.chain.NoChain,expirationDate,asked:expirationDate|derived:calc.terrain_engine.front_expiry,The expirationDate asked for; else the chain's front one; None with neither
 push.chain.NoChain,ladder,ours:push.chain.chain,A ladder of no rows: the page draws the ladder it is sent
 push.chain.NoChain,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
 push.chain.NoChain,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
@@ -393,7 +393,8 @@ push.confluence.LookbackChoice,text,ours:push.confluence._lookback,The look-back
 push.confluence.MatrixAnswer,available,ours:push.confluence.confluence_payload,Always true: a matrix is held
 push.confluence.MatrixAnswer,cards,ours:push.confluence._cards,The summary's cards; each its Card
 push.confluence.MatrixAnswer,composite_headline,derived:push.confluence._headline,The Composite's headline: the kind of move the gamma at the price makes; its tone and note; and each family's card
-push.confluence.MatrixAnswer,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,The expiry the matrix reads: the one the page chose; the front expiry still open with All Expirations
+push.confluence.MatrixAnswer,expirationDate,asked:expirationDate|derived:calc.terrain_engine.front_expiry,The expirationDate the matrix reads: the one the page chose; the front one still open with All Expirations
+push.confluence.MatrixAnswer,expirationDate_text,text:expirationDate,The expiry as the matrix's header names it: MM/DD/YYYY
 push.confluence.MatrixAnswer,levels_above,derived:push.confluence._tags,The key levels priced above the top row; each its Level
 push.confluence.MatrixAnswer,levels_below,derived:push.confluence._tags,The key levels priced below the bottom row; each its Level
 push.confluence.MatrixAnswer,lookback,ours:push.confluence._lookback,The look-back as served; its Lookback
@@ -405,7 +406,7 @@ push.confluence.MatrixAnswer,status_text,derived:push.verdict.terrain_staleness,
 push.confluence.MatrixAnswer,ticker,asked:ticker,The ticker the page selected
 push.confluence.MatrixAnswer,view,ours:push.confluence._held_window,The strike the rows are centred on; its Centre
 push.confluence.MatrixUnavailable,available,ours:push.confluence._unavailable,Always false: no matrix is held
-push.confluence.MatrixUnavailable,expiry,asked:expiry,The expiry the page chose when the chain lists no open contract for it; absent otherwise
+push.confluence.MatrixUnavailable,expirationDate,asked:expirationDate,The expirationDate the page chose when the chain lists no open contract for it; absent otherwise
 push.confluence.MatrixUnavailable,levels_above,ours:push.confluence._unavailable,Always empty: no matrix places no level
 push.confluence.MatrixUnavailable,levels_below,ours:push.confluence._unavailable,Always empty: no matrix places no level
 push.confluence.MatrixUnavailable,reason,ours:push.confluence.confluence_payload,Why no matrix is held in words
@@ -491,7 +492,8 @@ push.contract.ContractPanel,crossed,derived:calc.order_flow.compute_book_microst
 push.contract.ContractPanel,deferred,ours:calc.order_flow.compute_book_microstructure,The book measures not served; each with why
 push.contract.ContractPanel,depth,derived:calc.order_flow._views,Each side's total size over the book's best 1 and 3 and 5 levels with their imbalance; by depth
 push.contract.ContractPanel,depth_pressure,derived:calc.order_flow._book_pressure_curve,Each side's best five levels with the running sum of their sizes; and the largest size among them
-push.contract.ContractPanel,expiry,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The contract's expiry: the day of Schwab's expirationDate (YYYY-MM-DD); None while no chain the console holds lists it
+push.contract.ContractPanel,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The contract's Schwab expirationDate as sent; None while no chain the console holds lists it
+push.contract.ContractPanel,expirationDate_text,text:expirationDate,The expiry as the header names it: MM/DD/YYYY
 push.contract.ContractPanel,microprice,derived:calc.order_flow.compute_microprice,The weighted mid of the contract's bid and ask: each price weighted by the other side's size; None without both prices and both sizes
 push.contract.ContractPanel,microprice_text,text:microprice,The weighted mid as the screen shows it
 push.contract.ContractPanel,provenance,ours:calc.order_flow.compute_book_microstructure,Where the book's numbers come from: Schwab's book and quote clocks; how many levels each side holds; the book's service; our clock at the answer
@@ -708,7 +710,7 @@ push.news.NewsLine,left_out,derived:state.news_store.take,"The line's rule and t
 push.option_book.BarScales,resting,derived:calc.option_book.scales,The largest resting size of the rows shown: the full length of a resting bar; None when no row has one
 push.option_book.BarScales,max_volume,derived:calc.option_book.scales,The largest volume of the rows shown: the full length of a volume bar; None when no row has one
 push.option_book.NoOptionBook,available,ours:push.option_book.option_book,Always false: the expiry has no contract to show
-push.option_book.NoOptionBook,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,The expiry asked for; else the chain's front expiry; None with neither
+push.option_book.NoOptionBook,expirationDate,asked:expirationDate|derived:calc.terrain_engine.front_expiry,The expirationDate asked for; else the chain's front one; None with neither
 push.option_book.NoOptionBook,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
 push.option_book.NoOptionBook,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
 push.option_book.NoOptionBook,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
@@ -724,7 +726,8 @@ push.option_book.OptionBookPanel,book_summary,ours:push.option_book.option_book,
 push.option_book.OptionBookPanel,books_age_text,derived:push.option_book._book_state,The age of the oldest book at the panel's instant as the screen shows it; None with no book or no time sent
 push.option_book.OptionBookPanel,books_held_text,derived:push.option_book._book_state,How many of the contracts shown have a Schwab book; in words
 push.option_book.OptionBookPanel,book_state_text,text:book_state,The books' state and their oldest book's time as their mark says them
-push.option_book.OptionBookPanel,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,The expiry answered: the one the page asked for; else the chain's front expiry
+push.option_book.OptionBookPanel,expirationDate,asked:expirationDate|derived:calc.terrain_engine.front_expiry,The expirationDate answered: the one the page asked for; else the chain's front one
+push.option_book.OptionBookPanel,expirationDate_text,text:expirationDate,The expiry as the context line names it: MM/DD/YYYY
 push.option_book.OptionBookPanel,lean_zones,ours:push.option_book.option_book,The lean's zones by name; in the dial's order
 push.option_book.OptionBookPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
 push.option_book.OptionBookPanel,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
@@ -777,7 +780,7 @@ push.option_book.ServedSummary,puts_bar,ours:push.option_book._served_split,The 
 push.option_book.ServedSummary,summed_text,derived:calc.option_book.summary,Which strikes the summary sums in words: those whose call and put both have a Schwab book
 push.option_book.ServedSummary,volume_bar,ours:push.option_book._served_split,The volume bar: the calls' volume today against the puts'; its ServedSplit
 push.strike_bars.StrikeBarPanel,available,ours:push.strike_bars.strike_bar_payload,Whether there is a bar to draw: the expiry has a row
-push.strike_bars.StrikeBarPanel,expiry,asked:expiry,The expiry the page chose; None for every expiry
+push.strike_bars.StrikeBarPanel,expirationDate,asked:expirationDate,The expirationDate the page chose; None for every expiry
 push.strike_bars.StrikeBarPanel,left_out_said,ours:push.strike_rows.left_out_said,Which contracts the sums leave out in sentences: settled ones; ones that cannot be priced; ones with no open interest sent; None when none
 push.strike_bars.StrikeBarPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
 push.strike_bars.StrikeBarPanel,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
@@ -850,8 +853,8 @@ push.strikes.ShownMigration,shrank,derived:calc.terrain_engine.positioning_migra
 push.strikes.ShownMigration,volume_total,derived:calc.terrain_engine.positioning_migration,The session's option volume over every strike; None when not known
 push.strikes.ShownMigration,volume_zero_text,ours:push.strikes._shown_migration,What a session volume of 0 means in words: by whether the levels are stale; None unless the volume is 0
 push.strikes.ShownMigration,warming_said,ours:push.strikes._shown_migration,That the migration is warming up while it compares nothing; None when it compares
-push.strikes.StrikesPanel,expiry,asked:expiry,The expiry the page chose; None for every expiry
-push.strikes.StrikesPanel,expiry_text,text:expiry,The expiry as the screen names it: MM/DD/YYYY; All Expirations for every expiry
+push.strikes.StrikesPanel,expirationDate,asked:expirationDate,The expirationDate the page chose; None for every expiry
+push.strikes.StrikesPanel,expirationDate_text,text:expirationDate,The expiry as the screen names it: MM/DD/YYYY; All Expirations for every expiry
 push.strikes.StrikesPanel,left_out_said,ours:push.strike_rows.left_out_said,Which contracts the GEX sums leave out in sentences; None when none
 push.strikes.StrikesPanel,level_moves_said,derived:calc.terrain_engine.level_moves,The moves of Gamma Call and Gamma Put and Gamma Flip since the prior close as one sentence; a level with a day not known left out; None with none known
 push.strikes.StrikesPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
@@ -879,7 +882,7 @@ push.surface.HeatView,centre,derived:calc.terrain_engine.strike_window,The strik
 push.surface.HeatView,centre_text,text:centre,The centre strike as the screen shows it
 push.surface.HeatView,coverage,derived:push.surface._stream_coverage,How many of the cells on screen stream; its Coverage
 push.surface.HeatView,max_abs,derived:push.surface._surface_view,Each measure's largest magnitude drawn: the colour scale; None for a measure with no value known
-push.surface.HeatView,missing_expiry,asked:expiry,The expiry the page selected when the surface does not list it; None otherwise
+push.surface.HeatView,missing_expiry,asked:expirationDate,The expirationDate the page selected when the surface does not list it; None otherwise
 push.surface.HeatView,note,ours:push.strike_rows.window,Why the rows are not around the price: no live price and no pan; None when they are
 push.surface.HeatView,scope,asked:scope,The window's size the page asked for; by its name
 push.surface.NoSurface,available,ours:push.surface._no_surface,Always false: there is no live surface
@@ -902,10 +905,10 @@ push.surface.ShownCell,text,text:gex|text:dex|text:oi|text:strike_volume,Each me
 push.surface.ShownCell,vanna,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net vanna in each column drawn; None where not known
 push.surface.StampedColumn,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent the expiry's contracts; None when Schwab sent none
 push.surface.StampedColumn,daysToExpiration_text,text:daysToExpiration,The day count as the screen shows it; EXPIRED for an expired column; None when Schwab sent none
+push.surface.StampedColumn,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The column's Schwab expirationDate as sent
+push.surface.StampedColumn,expirationDate_text,text:expirationDate,The expiry as the column's head labels it: MM/DD/YYYY
 push.surface.StampedColumn,expired,derived:calc.terrain_engine.front_expiry,Whether the column is before the front expiry: each of its contracts has settled
 push.surface.StampedColumn,expired_said,ours:push.surface._stamp_column,What the screen says of an expired column; None for one that has not
-push.surface.StampedColumn,expiry,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The column's expiry: the day of Schwab's expirationDate
-push.surface.StampedColumn,expiry_text,text:expiry,The expiry as the column's head labels it: MM/DD/YYYY
 push.surface.StampedColumn,front,derived:calc.terrain_engine.front_expiry,Whether the column is the front expiry
 push.surface.SurfacePanel,available,ours:push.surface.gamma_surface_payload,Always true: there is a live surface
 push.surface.SurfacePanel,cells,derived:calc.terrain_engine.strike_window,The rows in the window cut to the columns drawn; each its ShownCell
@@ -956,6 +959,8 @@ push.terrain.TerrainNotReady,contracts_used,derived:calc.math_exposure_core.comp
 push.terrain.TerrainNotReady,contracts_used_text,text:contracts_used,The contracts used as the screen shows the count
 push.terrain.TerrainNotReady,dollarized,ours:calc.terrain_engine.compute_terrain,Whether the exposures are in dollars: true when the levels were computed with a price
 push.terrain.TerrainNotReady,error,ours:push.terrain.terrain,That the levels are not ready: no chain yet for the ticker; with the last chain error when there is one
+push.terrain.TerrainNotReady,expirationDate,asked:expirationDate,The expirationDate whose put/call ratios the page asked for; None for every expiry's
+push.terrain.TerrainNotReady,expirationDate_text,text:expirationDate,That expiry as the ratios' scope names it: MM/DD/YYYY; None for every expiry's
 push.terrain.TerrainNotReady,expiries,ours:calc.terrain_engine.compute_terrain,Always empty: no chain yet to list an expiry
 push.terrain.TerrainNotReady,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"
 push.terrain.TerrainNotReady,flip_relation,derived:calc.terrain_engine.price_relations,The live price's side of Gamma Flip: above or below or at; None without both
@@ -988,7 +993,6 @@ push.terrain.TerrainNotReady,net_gex_at_spot_text,text:net_gex_at_spot,Net GEX a
 push.terrain.TerrainNotReady,net_gex_left_out,derived:calc.terrain_engine.net_gex_left_out,The contracts net GEX leaves out and why in words; None when it leaves none
 push.terrain.TerrainNotReady,pcr_all,derived:calc.math_exposure_core.put_call_oi_ratio,The put/call open interest ratio over every expiry; None with a strike's open interest unknown or no call open interest
 push.terrain.TerrainNotReady,pcr_by_expiry,derived:calc.math_exposure_core.put_call_oi_ratio,Each expiry's put/call open interest ratio; None for one with a strike's open interest unknown or no call open interest
-push.terrain.TerrainNotReady,pcr_expiry,asked:expiry,The expiry whose put/call ratios the page asked for; None for every expiry's
 push.terrain.TerrainNotReady,pcr_none_said,ours:push.terrain.terrain,What the screen says of the put/call series with no expiry in it; None while it has one
 push.terrain.TerrainNotReady,pcr_text,text:pcr_all|text:pcr_by_expiry,The put/call open interest ratio of the asked expiry as the screen shows it; of every expiry with none asked
 push.terrain.TerrainNotReady,pcr_volume_text,derived:calc.math_exposure_core.put_call_volume_ratio,The put/call volume ratio of the asked expiry as the screen shows it; of every expiry with none asked; None when a contract did not report its volume or no call traded
@@ -1035,6 +1039,8 @@ push.terrain.TerrainPanel,contracts_used,derived:calc.math_exposure_core.compute
 push.terrain.TerrainPanel,contracts_used_text,text:contracts_used,The contracts used as the screen shows the count
 push.terrain.TerrainPanel,dollarized,ours:calc.terrain_engine.compute_terrain,Whether the exposures are in dollars: true when the levels were computed with a price
 push.terrain.TerrainPanel,error,ours:calc.terrain_engine.compute_terrain,Why the levels could not be computed in words; empty when they were
+push.terrain.TerrainPanel,expirationDate,asked:expirationDate,The expirationDate whose put/call ratios the page asked for; None for every expiry's
+push.terrain.TerrainPanel,expirationDate_text,text:expirationDate,That expiry as the ratios' scope names it: MM/DD/YYYY; None for every expiry's
 push.terrain.TerrainPanel,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The expiries Schwab's chain lists; in date order
 push.terrain.TerrainPanel,flip_note,derived:calc.terrain_engine.flip_note|derived:calc.math_levels.unpriced_note,"What the screen says beside Gamma Flip: that Schwab's gamma at the price and the flip's curve there differ in sign, and which contracts the curve leaves out; None when neither"
 push.terrain.TerrainPanel,flip_relation,derived:calc.terrain_engine.price_relations,The live price's side of Gamma Flip: above or below or at; None without both
@@ -1068,7 +1074,6 @@ push.terrain.TerrainPanel,net_gex_at_spot_text,text:net_gex_at_spot,Net GEX at t
 push.terrain.TerrainPanel,net_gex_left_out,derived:calc.terrain_engine.net_gex_left_out,The contracts net GEX leaves out and why in words; None when it leaves none
 push.terrain.TerrainPanel,pcr_all,derived:calc.math_exposure_core.put_call_oi_ratio,The put/call open interest ratio over every expiry; None with a strike's open interest unknown or no call open interest
 push.terrain.TerrainPanel,pcr_by_expiry,derived:calc.math_exposure_core.put_call_oi_ratio,Each expiry's put/call open interest ratio; None for one with a strike's open interest unknown or no call open interest
-push.terrain.TerrainPanel,pcr_expiry,asked:expiry,The expiry whose put/call ratios the page asked for; None for every expiry's
 push.terrain.TerrainPanel,pcr_none_said,ours:push.terrain.terrain,What the screen says of the put/call series with no expiry in it; None while it has one
 push.terrain.TerrainPanel,pcr_text,text:pcr_all|text:pcr_by_expiry,The put/call open interest ratio of the asked expiry as the screen shows it; of every expiry with none asked
 push.terrain.TerrainPanel,pcr_volume_text,derived:calc.math_exposure_core.put_call_volume_ratio,The put/call volume ratio of the asked expiry as the screen shows it; of every expiry with none asked; None when a contract did not report its volume or no call traded

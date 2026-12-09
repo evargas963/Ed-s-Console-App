@@ -71,7 +71,8 @@
       "bid_levels": [],
       "max_volume": null
     },
-    "expiry": "2026-10-23",
+    "expirationDate": "2026-10-23T20:00:00.000+00:00",
+    "expirationDate_text": "10/23/2026",
     "microprice": 2.021684210526316,
     "microprice_text": "2.02",
     "provenance": {
@@ -222,7 +223,8 @@
       "bid_levels": [],
       "max_volume": null
     },
-    "expiry": "2026-10-23",
+    "expirationDate": "2026-10-23T20:00:00.000+00:00",
+    "expirationDate_text": "10/23/2026",
     "microprice": 3.048,
     "microprice_text": "3.05",
     "provenance": {

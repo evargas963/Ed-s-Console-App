@@ -30,6 +30,7 @@ from calc.terrain_engine import (
 )
 from option_contract import OptionContract, read_chain, read_contract
 from tests.real_chains import MRVL, NFLX, SPY_0DTE, quoted, spy_0dte_book
+from tests.shared_helpers import expiration_of
 from time_et import sessions
 
 NOW = SPY_0DTE.now
@@ -43,9 +44,9 @@ def _known(value: float | None) -> float:
 
 
 def _expiry(c: OptionContract) -> str:
-    """Return the contract's expiry, as Schwab sent it: every captured contract has one."""
-    assert c.expiry is not None, c.symbol
-    return c.expiry
+    """Return the contract's expirationDate, as Schwab sent it: every captured contract has one."""
+    assert c.expirationDate is not None, c.symbol
+    return c.expirationDate
 
 
 def _quoted(name: str) -> tuple[list[OptionContract], float]:
@@ -60,7 +61,9 @@ def _strike_sigma(chain: list, expiry: str, strike: float) -> float:
     The mean of its call's and its put's Schwab volatility (a percent), as a fraction.
     """
     legs = {
-        c.putCall: c.VOLATILITY for c in chain if c.expiry == expiry and c.strikePrice == strike
+        c.putCall: c.VOLATILITY
+        for c in chain
+        if c.expirationDate == expiry and c.strikePrice == strike
     }
     return (legs["CALL"] + legs["PUT"]) / 200.0
 
@@ -73,7 +76,7 @@ def _mid_gap(chain: list, expiry: str, strike: float) -> float:
     mids = {
         c.putCall: (c.BID_PRICE + c.ASK_PRICE) / 2.0
         for c in chain
-        if c.expiry == expiry and c.strikePrice == strike
+        if c.expirationDate == expiry and c.strikePrice == strike
     }
     return mids["CALL"] - mids["PUT"]
 
@@ -193,7 +196,7 @@ def test_the_atm_iv_takes_one_strike_from_each_side_of_the_step_at_the_forward()
     two strikes it is read at.
     """
     chain, spot = _quoted("amzn")
-    expiry = "2027-12-17"
+    expiry = expiration_of(chain, "2027-12-17")
     below, above = _strike_sigma(chain, expiry, 280.0), _strike_sigma(chain, expiry, 285.0)
     assert above - below > 0.10, "the step, as captured"
     assert abs(below - _strike_sigma(chain, expiry, 275.0)) < 0.005
@@ -221,7 +224,7 @@ def test_a_step_beside_the_options_own_forward_is_where_the_atm_iv_is_read() -> 
     13.2919; the forward's own pair would read the upper side twice, 14.25.
     """
     chain, spot = _quoted("spy")
-    expiry = "2026-11-30"
+    expiry = expiration_of(chain, "2026-11-30")
     lower, upper = _strike_sigma(chain, expiry, 758.0), _strike_sigma(chain, expiry, 759.0)
     assert upper - lower > 0.02, "the step, as captured"
     assert _strike_sigma(chain, expiry, 757.0) > lower
@@ -245,12 +248,12 @@ def test_a_step_past_the_options_own_forward_is_found_up_to_the_price_plus_inter
     would read the lower side twice, 10.16.
     """
     chain, spot = _quoted("spy")
-    expiry = "2028-12-15"
+    expiry = expiration_of(chain, "2028-12-15")
     lower, upper = _strike_sigma(chain, expiry, 820.0), _strike_sigma(chain, expiry, 825.0)
     assert upper - lower > 0.14, "the step, as captured"
     gaps = {k: _mid_gap(chain, expiry, k) for k in (805.0, 810.0, 815.0, 820.0, 825.0)}
     assert min(gaps, key=lambda k: abs(gaps[k])) == 815.0 and gaps[815.0] < 0, gaps
-    terms = next(c for c in chain if c.expiry == expiry)
+    terms = next(c for c in chain if c.expirationDate == expiry)
     rate, days = _known(terms.interestRate), _known(terms.daysToExpiration)
     by_interest = spot * (1.0 + rate / 100.0 * days / 365.0)
     assert 820.0 <= by_interest < 825.0
@@ -285,7 +288,7 @@ def test_with_no_step_the_atm_iv_is_read_at_the_options_own_forward() -> None:
     the pair 757 and 758; the value is the mean of those two strikes', 22.4002.
     """
     chain, spot = _quoted("spy")
-    expiry = "2026-11-12"
+    expiry = expiration_of(chain, "2026-11-12")
     sigma = {k: _strike_sigma(chain, expiry, k) for k in (755.0, 756.0, 757.0, 758.0, 759.0)}
     assert list(sigma.values()) == sorted(sigma.values(), reverse=True), "no rise, as captured"
     gaps = {k: _mid_gap(chain, expiry, k) for k in sigma}
@@ -310,12 +313,12 @@ def test_on_the_expirys_own_day_no_step_is_looked_for() -> None:
     def jumped(expiry: str) -> list[OptionContract]:
         return [
             replace(c, VOLATILITY=_known(c.VOLATILITY) + 5.0)
-            if c.expiry == expiry and c.strikePrice == 759.0
+            if c.expirationDate == expiry and c.strikePrice == 759.0
             else c
             for c in chain
         ]
 
-    same_day, next_day = "2026-11-12", "2026-11-13"
+    same_day, next_day = (expiration_of(chain, d) for d in ("2026-11-12", "2026-11-13"))
     as_sent = atm_by_expiry(chain, spot)[same_day]
     assert as_sent is not None and as_sent.atm_iv == pytest.approx(0.224002, abs=5e-7)
     assert atm_by_expiry(jumped(same_day), spot)[same_day] == as_sent
@@ -355,7 +358,7 @@ def test_the_atm_iv_is_unknown_without_a_rate_days_a_quote_or_a_volatility_at_th
     own pair, 759 and 760). Each leaves that expiry unknown and every other expiry as it was.
     """
     chain, spot = _quoted("spy")
-    expiry = "2026-12-18"
+    expiry = expiration_of(chain, "2026-12-18")
     as_sent = atm_by_expiry(chain, spot)
     assert as_sent[expiry] is not None
     withheld = {
@@ -367,7 +370,7 @@ def test_the_atm_iv_is_unknown_without_a_rate_days_a_quote_or_a_volatility_at_th
         ),
     }
     for name, withhold in withheld.items():
-        induced = [withhold(c) if c.expiry == expiry else c for c in chain]
+        induced = [withhold(c) if c.expirationDate == expiry else c for c in chain]
         assert atm_by_expiry(induced, spot) == {**as_sent, expiry: None}, name
 
 
@@ -409,7 +412,8 @@ def test_an_atm_contract_with_no_iv_is_never_replaced_by_the_next_strikes() -> N
     # the rule needs a known ATM contract with no IV beside priced ones: the two strikes around
     # the forward, each with its call and its put and each leg's quote (its mid price beside it:
     # the call the dearer at 700 by 3.0, the put at 705 by 2.0, so the forward is between them)
-    day = {"daysToExpiration": 1, "expirationDate": "2026-10-02", "interestRate": 4.0}
+    expiry = "2026-10-02T20:00:00.000+00:00"  # in the form Schwab sends an expirationDate
+    day = {"daysToExpiration": 1, "expirationDate": expiry, "interestRate": 4.0}
     legs = (
         ("CALL", 700.0, -999.0, 6.0),
         ("CALL", 705.0, 30.0, 3.5),
@@ -427,9 +431,9 @@ def test_an_atm_contract_with_no_iv_is_never_replaced_by_the_next_strikes() -> N
             for side, k, iv, mid in legs
         ]
     )
-    assert atm_by_expiry(chain, 700.0) == {"2026-10-02": None}
+    assert atm_by_expiry(chain, 700.0) == {expiry: None}
     sent = [replace(chain[0], VOLATILITY=26.0), *chain[1:]]
-    read = atm_by_expiry(sent, 700.0)["2026-10-02"]
+    read = atm_by_expiry(sent, 700.0)[expiry]
     assert read is not None and (read.strike_below, read.strike_above) == (700.0, 705.0)
     assert read.atm_iv == pytest.approx((0.25 + 0.30) / 2.0)
 
@@ -460,11 +464,11 @@ def test_an_expiry_whose_contracts_carry_two_dtes_is_one_expiry() -> None:
     chain, spot = _quoted("amzn")
     now = quoted("amzn").now
     expiry = sorted({_expiry(c) for c in chain})[2]
-    last = max(i for i, c in enumerate(chain) if c.expiry == expiry)
+    last = max(i for i, c in enumerate(chain) if c.expirationDate == expiry)
     induced = [*chain[:last], replace(chain[last], daysToExpiration=None), *chain[last + 1 :]]
     snap = compute_terrain("AMZN", induced, spot, now=now, sessions=sessions())
     as_sent = compute_terrain("AMZN", chain, spot, now=now, sessions=sessions())
-    legs = [c for c in chain if c.expiry == expiry]
+    legs = [c for c in chain if c.expirationDate == expiry]
     puts = sum(_known(c.openInterest) for c in legs if c.putCall == "PUT")
     calls = sum(_known(c.openInterest) for c in legs if c.putCall == "CALL")
     pcr = _known(snap.pcr_by_expiry[expiry])

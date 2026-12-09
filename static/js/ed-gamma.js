@@ -136,7 +136,7 @@
       measure,
       surface.expirations
         .map(function (e) {
-          return e.expiry;
+          return e.expirationDate;
         })
         .join(","),
     ].join("|");
@@ -207,7 +207,7 @@
       // served: an expired column's words, else its streaming state's (the served words cover
       // every state)
       var title =
-        e.expired_said != null ? e.expired_said : WORDS[surface.stream_by_expiry[e.expiry]];
+        e.expired_said != null ? e.expired_said : WORDS[surface.stream_by_expiry[e.expirationDate]];
       tbl +=
         '<th class="hexp' +
         (e.front ? " col-front" : "") +
@@ -217,7 +217,7 @@
         '" title="' +
         escapeHtml(title) +
         '"><span class="d">' +
-        escapeHtml(orDash(e.expiry_text)) + // served: the expiry as the column labels it
+        escapeHtml(orDash(e.expirationDate_text)) + // served: the expiry as the column labels it
         '</span><span class="dte">' +
         escapeHtml(orDash(e.daysToExpiration_text)) + // served: EXPIRED, or Schwab's day count
         "</span></th>";
@@ -258,7 +258,7 @@
             'data-strike="' +
             row.strikePrice +
             '" data-expiry="' +
-            escapeHtml(e.expiry) +
+            escapeHtml(e.expirationDate) +
             '" data-gex="' +
             (v == null ? "" : v) +
             '">' +
@@ -305,7 +305,7 @@
     if (window.EdShell.getState().selStrike == null && spotRow) {
       window.EdShell.setStrike(
         spotRow.strikePrice,
-        window.EdShell.getExpiry() || (front ? front.expiry : null),
+        window.EdShell.getExpiry() || (front ? front.expirationDate : null),
       );
     }
   }

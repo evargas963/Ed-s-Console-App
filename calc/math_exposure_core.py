@@ -561,7 +561,7 @@ _EMPTY_BUCKET = {d: _empty_bucket(d) for d in (True, False)}
 
 def expiry_years(
     now: datetime, product: str, sessions: Mapping[str, Session]
-) -> Callable[[str, str | None], float | None]:
+) -> Callable[[str | None, str | None], float | None]:
     """Return time_et.time_to_expiry_years at `now` for `product`, once per expiry.
 
     The one valuation-T authority, computed once per (expiration, settlement) for every caller
@@ -569,7 +569,7 @@ def expiry_years(
     """
 
     @functools.cache
-    def years(expiration: str, settlement: str | None) -> float | None:
+    def years(expiration: str | None, settlement: str | None) -> float | None:
         return time_to_expiry_years(
             expiration, now=now, sessions=sessions, settlement_type=settlement, product=product
         )
@@ -634,10 +634,7 @@ def compute_exposures_by_strike(
     # session close) at the caller's one valuation instant `now`, per expiry; 0: settled
     tte = expiry_years(now, product, sessions)
     years = np.array(
-        [
-            np.nan if (t := tte(str(c.expirationDate), c.settlementType)) is None else t
-            for c, _k in rows
-        ],
+        [np.nan if (t := tte(c.expirationDate, c.settlementType)) is None else t for c, _k in rows],
         float,
     )
     if spot is not None:
@@ -835,7 +832,7 @@ def exposure_books(
     """
     groups: dict[tuple[str | None, float | None], list[OptionContract]] = {}
     for c in contracts:
-        groups.setdefault((c.expiry, c.daysToExpiration), []).append(c)
+        groups.setdefault((c.expirationDate, c.daysToExpiration), []).append(c)
     return {
         k: compute_exposures_by_strike(cs, spot=spot, now=now, sessions=sessions, product=product)
         for k, cs in groups.items()

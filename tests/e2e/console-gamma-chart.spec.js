@@ -35,7 +35,7 @@ const STRIKES = REAL.strikes,
   BARS = REAL.bars["1"],
   CHAIN = REAL.chain,
   SECOND = REAL.chain_second_expiry;
-const EXPIRIES = REAL.surface.expirations.map((e) => e.expiry);
+const EXPIRIES = REAL.surface.expirations.map((e) => e.expirationDate);
 const SPOT = STRIKES.today.find((r) => r.marks.some((m) => m.kind === "spot")).strikePrice; // 270
 const K = 272.5; // the strike a test clicks: a profile row, its call and put in both chains
 // the strike's call and put rows in a chain, as served
@@ -51,8 +51,8 @@ async function intercept(page, terrain = TERRAIN, strikes = STRIKES) {
     strikes: strikes,
     bars: BARS,
     chain: (key, params, name) => {
-      if (name === "chain:detail") chainRequests.push(params.expiry);
-      return params.expiry === SECOND.expiry ? SECOND : CHAIN;
+      if (name === "chain:detail") chainRequests.push(params.expirationDate);
+      return params.expirationDate === SECOND.expirationDate ? SECOND : CHAIN;
     },
   };
   await routeWatchlist(page, ["SPY"]);
@@ -91,7 +91,7 @@ test.describe("Options/Gamma Chart subview", () => {
     const { chainRequests } = await intercept(page);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.locator('.vtab[data-view="chart"]').click();
-    await page.locator("#expSel").selectOption(SECOND.expiry);
+    await page.locator("#expSel").selectOption(SECOND.expirationDate);
     await expect
       .poll(() =>
         page.evaluate(() => (window.EdGammaChart.state() || { profile: {} }).profile.rows),
@@ -105,9 +105,9 @@ test.describe("Options/Gamma Chart subview", () => {
     // the page applies a click on its own schedule: wait for the selection, never read it at once
     await expect.poll(() => page.evaluate(() => window.EdShell.getState().selStrike)).toBe(K);
     const state = await page.evaluate(() => window.EdShell.getState());
-    expect(state.selExpiry).toBe(SECOND.expiry); // NOT null -- the workspace filter, carried through
+    expect(state.selExpiry).toBe(SECOND.expirationDate); // NOT null -- the workspace filter, carried through
     await expect.poll(() => chainRequests.length).toBeGreaterThan(0);
-    expect(chainRequests.every((e) => e === SECOND.expiry)).toBeTruthy();
+    expect(chainRequests.every((e) => e === SECOND.expirationDate)).toBeTruthy();
 
     // Strike Detail shows strike K's call AND put at this expiry, each its own contract's open
     // interest as served -- the complete workflow, not just the numeric strike+expiry handoff.
@@ -156,7 +156,7 @@ test.describe("Options/Gamma Chart subview", () => {
     await page.locator('.vtab[data-view="chart"]').click();
     await clickStrike(page, K);
     await expect(page.locator("#sdCtx")).toHaveText(
-      row.strikePrice_text + " · " + CHAIN.expiry_text,
+      row.strikePrice_text + " · " + CHAIN.expirationDate_text,
     );
     await expect(page.locator("#sdBody td")).toContainText([
       row.call.openInterest_text,
@@ -262,7 +262,8 @@ test.describe("Options/Gamma Chart subview", () => {
     page,
   }) => {
     await routeWatchlist(page, ["SPY"]);
-    const sock = await pushExpiries(page, ["2026-09-11", "2026-09-18"], undefined, {
+    const listed = ["2026-09-11T20:00:00.000+00:00", "2026-09-18T20:00:00.000+00:00"];
+    const sock = await pushExpiries(page, listed, undefined, {
       terrain: TERRAIN,
       strikes: STRIKES,
       bars: BARS,

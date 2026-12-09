@@ -38,7 +38,7 @@ from option_contract import read_chain
 from stream_spine import LATEST, MessageBus
 from tests.feed_live_helper import apply_record, on_the_bus, replay_options
 from tests.real_chains import quoted, strike_of, symbol_of
-from tests.shared_helpers import fixture_json
+from tests.shared_helpers import expiration_of, fixture_json
 from time_et import ET, et_date, sessions
 
 FX = fixture_json("real_spy_option_stream_two_strikes_2026_11_23.json")
@@ -385,9 +385,10 @@ def test_the_at_the_money_iv_change_is_read_where_the_levels_read_the_at_the_mon
     real = quoted("spy")
     chain = read_chain(real.chain)
     snap = compute_terrain("SPY", chain, real.spot, now=real.now, sessions=sessions())
-    pair = snap.atm_strikes_by_expiry["2028-12-15"]
+    expiry = expiration_of(chain, "2028-12-15")
+    pair = snap.atm_strikes_by_expiry[expiry]
     assert pair == (820.0, 825.0) and real.spot < 820.0, (pair, real.spot)
-    contracts = [c for c in chain if c.expiry == "2028-12-15"]
+    contracts = [c for c in chain if c.expirationDate == expiry]
     book, _diagnostics = compute_exposures_by_strike(contracts, now=real.now, sessions=sessions())
     looks = {s: replace(NOT_HELD, iv_change=s / 1000.0) for s in book}
     matrix = build_matrix(book, {}, iv_by_strike(contracts), real.spot, {}, None, {}, looks)

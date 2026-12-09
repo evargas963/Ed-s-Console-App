@@ -9,7 +9,7 @@ the panel carries none of them.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, TypedDict
+from typing import TypedDict
 
 from calc.terrain_atr import Atr, compute_atrs
 from calc.terrain_engine import (
@@ -25,13 +25,14 @@ from calibration.complete_chain_capture import BASIS_TEXT
 from instrument_identity import ticker_storage_key
 from numeric_contract import count_text, price_text
 from push.answers import NotAvailable, not_available
+from push.asked import PanelAsk
 from push.bars import daily_candles
 from push.spot import resolve_spot
-from push.strike_rows import expiry_unreadable
+from push.strike_rows import expiry_chosen
 from push.verdict import LevelsVerdict, terrain_cache_get
 from state import bar_store, level_store
 from state.level_store import ServedLevels
-from time_et import ET, ct_label, sessions
+from time_et import ET, ct_label, expiration_text, sessions
 
 
 class AtrFields(TypedDict):
@@ -62,14 +63,15 @@ class BesideTheLevels(LevelsVerdict, RelationFields, AtrFields):
     The levels' verdict, the live price's relations to them, the ATRs, the regime as the screen
     says it (terrain_read), the newest move of the largest total gamma strike (None: none since
     the program started), the put/call open interest and volume ratios of the expiry the reader
-    asked (`pcr_expiry`; of every expiry with None; TerrainSnapshot.put_call_texts), and what the
-    screen says of each by-expiry series with no expiry in it (None while it has one; AGENTS.md
-    rule 4).
+    asked (its `expirationDate`, with its text; every expiry's with None;
+    TerrainSnapshot.put_call_texts), and what the screen says of each by-expiry series with no
+    expiry in it (None while it has one; AGENTS.md rule 4).
     """
 
     regime_text: str
     total_gamma_change: TotalGammaMoveText | None
-    pcr_expiry: str | None
+    expirationDate: str | None
+    expirationDate_text: str | None
     pcr_text: str | None
     pcr_volume_text: str | None
     pcr_none_said: str | None
@@ -153,18 +155,18 @@ def chain_said(served: ServedLevels) -> str:
 
 
 def terrain_asked(
-    tk: str, now: float, params: dict[str, Any]
+    tk: str, now: float, params: PanelAsk
 ) -> TerrainPanel | TerrainNotReady | NotAvailable:
-    """Return the `terrain` panel a reader asks: `params` its `expiry` (expiry_unreadable).
+    """Return the `terrain` panel a reader asks: `params` its `expirationDate` (expiry_chosen).
 
     The expiry whose put/call ratios it shows, or None for every expiry's. The page's socket
     sends it to Key Levels, the Gamma chart, the Trade Desk's Right Now and its map (live_ui,
     PAGE_PANELS), at once and each time the levels change (server._levels_changed).
     """
-    unreadable = expiry_unreadable(params)
-    if unreadable is not None:
-        return not_available(tk, unreadable)
-    return terrain(tk, now, params["expiry"])
+    chosen = expiry_chosen(params)
+    if isinstance(chosen, str):
+        return not_available(tk, chosen)
+    return terrain(tk, now, chosen.expirationDate)
 
 
 def terrain(tk: str, now: float, expiry: str | None = None) -> TerrainPanel | TerrainNotReady:
@@ -190,7 +192,8 @@ def terrain(tk: str, now: float, expiry: str | None = None) -> TerrainPanel | Te
             **_atr_fields(tk, at),  # live: today's candle from the bars held now
             "regime_text": REGIME_TEXT[cached.snap.regime],
             "total_gamma_change": total_gamma_text(tk, cached.total_gamma.move),
-            "pcr_expiry": expiry,
+            "expirationDate": expiry,
+            "expirationDate_text": None if expiry is None else expiration_text(expiry),
             "pcr_text": pcr,
             "pcr_volume_text": pcr_volume,
             "pcr_none_said": None if served["pcr_by_expiry"] else NO_PCR,
@@ -207,7 +210,8 @@ def terrain(tk: str, now: float, expiry: str | None = None) -> TerrainPanel | Te
         **_atr_fields(tk, at),  # from the candles and bars, which do not wait for a chain
         "regime_text": REGIME_TEXT[empty["regime"]],
         "total_gamma_change": None,
-        "pcr_expiry": expiry,
+        "expirationDate": expiry,
+        "expirationDate_text": None if expiry is None else expiration_text(expiry),
         "pcr_text": pcr,
         "pcr_volume_text": pcr_volume,
         "pcr_none_said": None if empty["pcr_by_expiry"] else NO_PCR,

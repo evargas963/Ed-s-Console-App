@@ -20,9 +20,9 @@ from option_contract import OptionContract
 
 
 class SurfaceColumn(TypedDict):
-    """One expiration column of the heatmap grid: its expiry and Schwab's daysToExpiration."""
+    """One expiration column of the heatmap grid: Schwab's expirationDate and daysToExpiration."""
 
-    expiry: str
+    expirationDate: str
     daysToExpiration: int | None
 
 
@@ -149,10 +149,10 @@ class ServedLevels(TerrainFields):
 
 
 def _by_expiry(contracts: list[OptionContract]) -> dict[str | None, list[OptionContract]]:
-    """Return `contracts` by expiry, each in their order: one walk of them for a publication."""
+    """Return `contracts` by expirationDate, in their order: one walk of them for a publication."""
     out: dict[str | None, list[OptionContract]] = defaultdict(list)
     for c in contracts:
-        out[c.expiry].append(c)
+        out[c.expirationDate].append(c)
     return dict(out)
 
 

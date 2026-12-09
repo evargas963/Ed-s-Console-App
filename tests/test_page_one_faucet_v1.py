@@ -18,6 +18,7 @@ import inspect
 import json
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.routing import APIRoute
@@ -36,6 +37,7 @@ from push import strike_bars as push_strike_bars
 from push import strikes as push_strikes
 from push import surface as push_surface
 from push import verdict as push_verdict
+from push.asked import PanelAsk
 from state import level_store
 from stream_spine import verbatim_msg
 from tests.feed_live_helper import (
@@ -49,7 +51,7 @@ from tests.feed_live_helper import (
     surface_of,
 )
 from tests.real_chains import CRWD, SPY_CLOSE, SPY_PRINT_A_STRIKE_AWAY
-from tests.shared_helpers import et_ts
+from tests.shared_helpers import et_ts, expiration_of
 from time_et import ET, et_date
 
 _QUOTE = json.loads(
@@ -60,7 +62,7 @@ _QUOTE = json.loads(
 
 _CONTRACTS = [dict(ct) for ct in CRWD.chain]
 TK = ticker_storage_key(CRWD.ticker)
-EXPIRY = str(CRWD.chain[0]["expirationDate"])[:10]  # 2026-10-16
+EXPIRY = CRWD.chain[0]["expirationDate"]  # 2026-10-16, Schwab's expirationDate as sent
 PUBLISHED = CRWD.spot  # Schwab's price in the chain answer
 LIVE = _QUOTE["content"]["LAST_PRICE"]  # Schwab's last trade, as the daemon received it
 _AT = CRWD.now
@@ -69,7 +71,7 @@ _NOW = _AT.timestamp()
 #: the instant SPY's panels are read: when the daemon received its print a strike away
 _SPY_NOW = SPY_PRINT_A_STRIKE_AWAY["ts_recv"]
 #: a per-strike panel's window as the page asks it: Auto, following the price
-AUTO = {"scope": "auto", "centre": None, "shift": 0, "expiry": None}
+AUTO: PanelAsk = {"scope": "auto", "centre": None, "shift": 0, "expirationDate": None}
 
 
 def _methods(route: APIRoute) -> set[str]:
@@ -128,7 +130,14 @@ def held():
 
 
 #: a reader's parameters for every page panel (server.PAGE_PANELS)
-ASKED = {**AUTO, "cols": None, "expiry": EXPIRY, "tf": "1", "limit": 1500, "minutes": 60}
+ASKED: PanelAsk = {
+    **AUTO,
+    "cols": None,
+    "expirationDate": EXPIRY,
+    "tf": "1",
+    "limit": 1500,
+    "minutes": 60,
+}
 ASKED["venue"] = "NYSE_BOOK"
 
 
@@ -207,10 +216,10 @@ def test_chain_serves_this_expirys_net_gex_from_the_heatmaps_own_column(held):
     for carries None (unknown), never 0.
     """
     surf = surface_of(held)
-    col = [e["expiry"] for e in surf["expirations"]].index(EXPIRY)
+    col = [e["expirationDate"] for e in surf["expirations"]].index(EXPIRY)
     cells = {c["strikePrice"]: c["gex"][col] for c in surf["cells"]}
     assert any(v is not None for v in cells.values()), "the real chain yields net GEX cells"
-    body = push_chain.chain(TK, _NOW, {"expiry": EXPIRY})
+    body = push_chain.chain(TK, _NOW, {"expirationDate": EXPIRY})
     assert body["ladder"] and "net_gex_by_strike" not in body
     for row in body["ladder"]:
         assert row["net_gex"] == cells.get(row["strikePrice"])
@@ -228,7 +237,7 @@ def test_oi_and_volume_cells_carry_the_served_total(held):
     nothing.
     """
     surf = surface_of(held)
-    col = [e["expiry"] for e in surf["expirations"]].index(EXPIRY)
+    col = [e["expirationDate"] for e in surf["expirations"]].index(EXPIRY)
     checked = 0
     for c in surf["cells"]:
         legs = {ct["putCall"]: ct for ct in _CONTRACTS if ct["strikePrice"] == c["strikePrice"]}
@@ -259,8 +268,9 @@ def test_days_to_expiry_are_schwabs_as_sent():
     assert body["expiries"] == [EXPIRY]
     assert body["daysToExpiration"] == {EXPIRY: _CONTRACTS[0]["daysToExpiration"]}
     # the dropdown's texts are served (the page reformatted the date itself)
-    y, m, d = EXPIRY.split("-")
-    assert body["expiries_text"] == {EXPIRY: f"{m}/{d}/{y}"}
+    # the instant's day in New York, MM/DD/YYYY
+    day = datetime.fromisoformat(EXPIRY).astimezone(ZoneInfo("America/New_York"))
+    assert body["expiries_text"] == {EXPIRY: day.strftime("%m/%d/%Y")}
     assert body["daysToExpiration_text"] == {EXPIRY: f"{_CONTRACTS[0]['daysToExpiration']:g}DTE"}
 
 
@@ -312,10 +322,16 @@ def _spot_rung(body):
 @pytest.mark.parametrize(
     "route",
     [
-        lambda: _spot_rung(push_chain.chain("SPY", _SPY_NOW, {"expiry": "2026-10-22"})),
+        lambda: _spot_rung(
+            push_chain.chain(
+                "SPY",
+                _SPY_NOW,
+                {"expirationDate": expiration_of(SPY_CLOSE.chain, "2026-10-22")},
+            )
+        ),
         lambda: _spot_cell(
             push_surface.gamma_surface(
-                "SPY", _SPY_NOW, {**AUTO, "cols": None, "expiry": None}, requested=False
+                "SPY", _SPY_NOW, {**AUTO, "cols": None, "expirationDate": None}, requested=False
             )
         ),
         lambda: _spot_marked(push_strikes.strikes("SPY", _SPY_NOW, AUTO)),
@@ -399,13 +415,13 @@ def test_heatmap_column_state_cell_age_and_front_expiry_are_served():
     calls = [stream_leg(col, "call") for c in body["cells"] if (col := c["stream"][0])]
     sent = [leg["at"] for leg in calls if leg["at"] is not None]
     assert sent == [round((_AT.timestamp() - 2) * 1000) / 1000]  # Schwab's, to the millisecond
-    assert [e["expiry"] for e in body["expirations"] if e["front"]] == [EXPIRY]
+    assert [e["expirationDate"] for e in body["expirations"] if e["front"]] == [EXPIRY]
 
 
 @pytest.mark.usefixtures("held")
 def test_chain_flags_are_served():
     """ADJUSTED DELIVERABLE and duplicate contracts: served flags, not page rules."""
-    body = push_chain.chain(TK, _NOW, {"expiry": EXPIRY})
+    body = push_chain.chain(TK, _NOW, {"expirationDate": EXPIRY})
     assert "duplicates_said" in body, body
     plain = [c["symbol"] for c in _CONTRACTS if len(c["optionDeliverablesList"]) == 1]
     on_plain = [
@@ -458,7 +474,8 @@ def _spx_chain(contracts):
     )
     try:
         server._publish_levels("$SPX", read_chain(contracts), _SPX["ts_utc"], now=at)
-        return push_chain.chain("$SPX", _SPX["ts_utc"], {"expiry": "2026-10-16"})
+        asked: PanelAsk = {"expirationDate": expiration_of(contracts, "2026-10-16")}
+        return push_chain.chain("$SPX", _SPX["ts_utc"], asked)
     finally:
         with level_store._lock:
             level_store._levels.pop("$SPX", None)

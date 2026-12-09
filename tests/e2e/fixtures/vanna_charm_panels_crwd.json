@@ -2,7 +2,7 @@
   "vanna": {
     "ticker": "CRWD",
     "available": true,
-    "expiry": null,
+    "expirationDate": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "10s",
@@ -106,7 +106,7 @@
   "charm": {
     "ticker": "CRWD",
     "available": true,
-    "expiry": null,
+    "expirationDate": null,
     "levels_state": "LIVE",
     "levels_stale_reason": "",
     "levels_age_text": "10s",
@@ -210,7 +210,7 @@
   "vanna_stale": {
     "ticker": "CRWD",
     "available": true,
-    "expiry": null,
+    "expirationDate": null,
     "levels_state": "STALE",
     "levels_stale_reason": "levels are 610s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
     "levels_age_text": "10m",
@@ -314,7 +314,7 @@
   "charm_stale": {
     "ticker": "CRWD",
     "available": true,
-    "expiry": null,
+    "expirationDate": null,
     "levels_state": "STALE",
     "levels_stale_reason": "levels are 610s old; the daemon's chain sweep has not delivered this ticker in two of its rounds (245s each)",
     "levels_age_text": "10m",
@@ -417,8 +417,8 @@
   },
   "strikes": {
     "ticker": "CRWD",
-    "expiry": null,
-    "expiry_text": "All Expirations",
+    "expirationDate": null,
+    "expirationDate_text": "All Expirations",
     "today": [
       {
         "strikePrice": 257.5,
@@ -816,8 +816,8 @@
   },
   "strikes_wider": {
     "ticker": "CRWD",
-    "expiry": null,
-    "expiry_text": "All Expirations",
+    "expirationDate": null,
+    "expirationDate_text": "All Expirations",
     "today": [
       {
         "strikePrice": 242.5,
@@ -1542,8 +1542,8 @@
   },
   "strikes_all": {
     "ticker": "CRWD",
-    "expiry": null,
-    "expiry_text": "All Expirations",
+    "expirationDate": null,
+    "expirationDate_text": "All Expirations",
     "today": [
       {
         "strikePrice": 45.0,
@@ -4885,13 +4885,13 @@
     "flip_note": null,
     "error": "",
     "pcr_by_expiry": {
-      "2026-10-16": 1.0536356096212331
+      "2026-10-16T20:00:00.000+00:00": 1.0536356096212331
     },
     "atm_iv_pct_by_expiry": {
-      "2026-10-16": null
+      "2026-10-16T20:00:00.000+00:00": null
     },
     "pcr_all": 1.0536356096212331,
-    "expiries": ["2026-10-16"],
+    "expiries": ["2026-10-16T20:00:00.000+00:00"],
     "computed_ts_utc": 1791383920.598783,
     "net_gex_at_spot_text": "$20.73M",
     "contracts_used_text": "244",
@@ -4947,7 +4947,8 @@
     "atr_monthly_text": null,
     "regime_text": "Positive gamma",
     "total_gamma_change": null,
-    "pcr_expiry": null,
+    "expirationDate": null,
+    "expirationDate_text": null,
     "pcr_text": "1.05",
     "pcr_volume_text": "1.02",
     "pcr_none_said": null,
@@ -4966,13 +4967,13 @@
     "chain_basis": "every_expiry_strike_range_ALL",
     "expirations": [
       {
-        "expiry": "2026-10-16",
+        "expirationDate": "2026-10-16T20:00:00.000+00:00",
         "daysToExpiration": 9,
         "expired": false,
         "front": true,
         "daysToExpiration_text": "9DTE",
         "expired_said": null,
-        "expiry_text": "10/16/2026"
+        "expirationDate_text": "10/16/2026"
       }
     ],
     "strikes": [257.5, 260.0, 262.5, 265.0, 267.5, 270.0, 272.5, 275.0, 277.5, 280.0, 282.5],
@@ -5530,7 +5531,7 @@
     ],
     "no_expiry": 0,
     "stream_by_expiry": {
-      "2026-10-16": "unavailable"
+      "2026-10-16T20:00:00.000+00:00": "unavailable"
     },
     "surface_seq": 1791383920599,
     "view": {

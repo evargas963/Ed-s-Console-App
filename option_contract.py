@@ -76,10 +76,9 @@ class OptionContract:
     #: Schwab's putCall as sent: "CALL" or "PUT"; None for anything else
     putCall: str | None
     strikePrice: float | None
-    #: Schwab's expirationDate as sent (time_et.time_to_expiry_years reads its time)
-    expirationDate: Any
-    #: its calendar day (YYYY-MM-DD); None when it was not sent as a date
-    expiry: str | None
+    #: Schwab's expirationDate as sent ("2026-11-20T21:00:00.000+00:00"): the instant the series
+    #: expires, every expiry's one key; None when it was not sent as a time (rule 2)
+    expirationDate: str | None
     #: the expiration as a time (epoch seconds); None when it is not one
     expires_at: float | None
     daysToExpiration: float | None
@@ -542,6 +541,7 @@ def read_contract(raw: Mapping[str, Any]) -> OptionContract:
     symbol = contract_symbol(raw)
     put_call = raw.get("putCall")
     expiration = raw.get("expirationDate")
+    expires_at = _expires_at(expiration, symbol)
     multiplier = schwab_number(raw.get("multiplier"))
     quoted: _Quoted = _quoted(raw)
     volume = quoted["TOTAL_VOLUME"]
@@ -554,9 +554,8 @@ def read_contract(raw: Mapping[str, Any]) -> OptionContract:
         symbol=symbol,
         putCall=put_call if put_call in ("CALL", "PUT") else None,
         strikePrice=schwab_count(raw.get("strikePrice")),
-        expirationDate=expiration,
-        expiry=expiration[:10] if isinstance(expiration, str) and len(expiration) >= 10 else None,
-        expires_at=_expires_at(expiration, symbol),
+        expirationDate=expiration if expires_at is not None else None,
+        expires_at=expires_at,
         daysToExpiration=schwab_number(raw.get("daysToExpiration")),
         settlementType=raw.get("settlementType"),
         openInterest=schwab_count(raw.get("openInterest")),

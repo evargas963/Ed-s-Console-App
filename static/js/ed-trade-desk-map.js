@@ -282,7 +282,7 @@
     var on = onDesk(),
       venue = window.EdShell.getState().bookVenue;
     window.EdShell.showPanel("levels:map", on ? { tf: S.tf } : null);
-    window.EdShell.showPanel("terrain:map", on ? { expiry: null } : null);
+    window.EdShell.showPanel("terrain:map", on ? { expirationDate: null } : null);
     window.EdShell.showPanel("option_book:desk", on ? window.EdShell.windowAtExpiry(null) : null);
     window.EdShell.showPanel("bars:deskmap", on ? { tf: S.tf, limit: FULL_LIMIT[S.tf] } : null);
     window.EdShell.showPanel("forming:deskmap", on ? { tf: S.tf } : null);
@@ -528,7 +528,7 @@
     // not live, else the oldest book's time and age (the compact card has no room for them)
     host.innerHTML =
       '<div class="tdm-lean-h"><span>Options lean</span><span>' +
-      esc(b.expiry) +
+      esc(orDash(b.expirationDate_text)) +
       " " +
       window.EdShell.asOfBadge({
         label: "books",

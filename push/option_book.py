@@ -11,7 +11,7 @@ Desk's Options Positioning card at the front one.
 
 from __future__ import annotations
 
-from typing import Any, Literal, TypedDict
+from typing import Literal, TypedDict
 
 import live_market_plane as lmp
 from app.options.order_flow.state import newest_book
@@ -33,11 +33,12 @@ from calc.order_flow import STATE_WORDS, Book, book_age_sec
 from calc.terrain_engine import nearest_strike
 from numeric_contract import count_text, share_text, signed_text, strike_text
 from push.answers import NotAvailable, not_available
+from push.asked import PanelAsk
 from push.chain import expiry_asked
 from push.spot import resolve_spot
 from push.strike_rows import MARK_LABELS, Mark, WindowView, window, window_asked
 from push.verdict import LevelsVerdict, state_said
-from time_et import age_text, ct_label, when_age
+from time_et import age_text, ct_label, expiration_text, when_age
 
 #: Schwab's service for an option contract's book
 OPTIONS_BOOK = "OPTIONS_BOOK"
@@ -140,7 +141,9 @@ class OptionBookPanel(LevelsVerdict):
 
     ticker: str
     available: Literal[True]
-    expiry: str | None
+    expirationDate: str | None
+    #: the expiry as the subview's context line names it (time_et.expiration_text)
+    expirationDate_text: str | None
     view: WindowView
     rows: list[ServedBookRow]
     scales: BarScales
@@ -167,7 +170,7 @@ class NoOptionBook(LevelsVerdict):
 
     ticker: str
     available: Literal[False]
-    expiry: str | None
+    expirationDate: str | None
     reason: str
 
 
@@ -289,7 +292,7 @@ def _book_state(
 
 
 def option_book(
-    ticker: str, now: float, params: dict[str, Any]
+    ticker: str, now: float, params: PanelAsk
 ) -> OptionBookPanel | NoOptionBook | NotAvailable:
     """Return Options Level II of `ticker` at `now` in the window and expiry `params` ask for.
 
@@ -304,11 +307,12 @@ def option_book(
     if isinstance(win, str):
         return not_available(ticker, win)
     asked = expiry_asked(ticker, now, params)
+    expiration = asked.expirationDate
     if asked.reason is not None:
         return {
             "ticker": ticker,
             "available": False,
-            "expiry": asked.expiry,
+            "expirationDate": expiration,
             **asked.levels_verdict,
             "reason": asked.reason,
         }
@@ -339,7 +343,8 @@ def option_book(
     return {
         "ticker": ticker,
         "available": True,
-        "expiry": asked.expiry,
+        "expirationDate": expiration,
+        "expirationDate_text": None if expiration is None else expiration_text(expiration),
         **asked.levels_verdict,
         "view": view,
         "rows": [_served_row(r, spot_strike, books, live, now) for r in rows],

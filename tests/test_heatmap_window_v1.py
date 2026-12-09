@@ -33,6 +33,7 @@ from push.strikes import StrikesPanel
 from push.surface import SurfacePanel
 from state import level_store
 from tests.feed_live_helper import daemon_status
+from tests.shared_helpers import expiration_of
 from time_et import ET
 
 _FX = Path(__file__).resolve().parent / "fixtures"
@@ -45,6 +46,8 @@ _CHAIN = [
     )
     for c in json.loads((_FX / f).read_text(encoding="utf-8"))[key]
 ]
+#: the three captures' expiries, as Schwab's expirationDate their contracts carry
+_E14, _E15, _E20 = (expiration_of(_CHAIN, d) for d in ("2026-10-14", "2026-10-15", "2026-11-20"))
 _SPOT = 764.92  # stand-in: the 10-15 capture's spot
 TK = "SPY"
 _AT = datetime(2026, 10, 1, 12, 0, tzinfo=ET)  # the captures' day, before every expiry
@@ -149,15 +152,18 @@ def test_strike_window_with_no_strikes_has_no_rows():
 
 
 def test_columns_are_the_ones_the_page_fits_or_the_one_selected():
-    expiries = ["2026-10-14", "2026-10-15", "2026-11-20"]
-    assert [e["expiry"] for e in _heat(scope="all")["expirations"]] == expiries
-    assert [e["expiry"] for e in _heat(cols=2)["expirations"]] == expiries[:2]
-    assert [e["expiry"] for e in _heat(cols=1, scope="wider")["expirations"]] == expiries[:2]
-    one = _heat(expiry="2026-11-20")
-    assert [e["expiry"] for e in one["expirations"]] == ["2026-11-20"]
+    expiries = [_E14, _E15, _E20]
+    assert [e["expirationDate"] for e in _heat(scope="all")["expirations"]] == expiries
+    assert [e["expirationDate"] for e in _heat(cols=2)["expirations"]] == expiries[:2]
+    wider = _heat(cols=1, scope="wider")
+    assert [e["expirationDate"] for e in wider["expirations"]] == expiries[:2]
+    one = _heat(expiry=_E20)
+    assert [e["expirationDate"] for e in one["expirations"]] == [_E20]
     assert all(len(c["gex"]) == 1 for c in one["cells"]) and one["view"]["missing_expiry"] is None
-    gone = _heat(expiry="2026-12-18")
-    assert gone["expirations"] == [] and gone["view"]["missing_expiry"] == "2026-12-18"
+    # INDUCED: an expirationDate the chain does not list, in the form Schwab sends one
+    gone = _heat(expiry="2026-12-18T21:00:00.000+00:00")
+    assert gone["expirations"] == []
+    assert gone["view"]["missing_expiry"] == "2026-12-18T21:00:00.000+00:00"
     assert [e["front"] for e in _heat(scope="all")["expirations"]] == [True, False, False]
 
 
@@ -174,13 +180,11 @@ def test_a_new_publication_serves_the_new_number():
     As a new publication (surface_seq), so the page redraws it.
     """
     first = _heat(scope="all")
-    target = next(
-        c for c in _CHAIN if c["expirationDate"].startswith("2026-11-20") and c["openInterest"] > 0
-    )
+    target = next(c for c in _CHAIN if c["expirationDate"] == _E20 and c["openInterest"] > 0)
     k = float(target["strikePrice"])
 
     def oi(d):
-        col = [e["expiry"] for e in d["expirations"]].index("2026-11-20")
+        col = [e["expirationDate"] for e in d["expirations"]].index(_E20)
         return next(c for c in d["cells"] if c["strikePrice"] == k)["oi"][col]["total"]
 
     chain = copy.deepcopy(_CHAIN)
@@ -221,14 +225,14 @@ def test_expired_columns_are_drawn_labelled_and_never_counted():
     """
     later = datetime(2026, 10, 15, 12, 0, tzinfo=ET)
     auto = _heat(later, cols=3)
-    assert [e["expiry"] for e in auto["expirations"]] == ["2026-10-15", "2026-11-20"]
+    assert [e["expirationDate"] for e in auto["expirations"]] == [_E15, _E20]
     every = _heat(later, scope="all")
-    assert [(e["expiry"], e["expired"], e["front"]) for e in every["expirations"]] == [
-        ("2026-10-14", True, False),
-        ("2026-10-15", False, True),
-        ("2026-11-20", False, False),
+    assert [(e["expirationDate"], e["expired"], e["front"]) for e in every["expirations"]] == [
+        (_E14, True, False),
+        (_E15, False, True),
+        (_E20, False, False),
     ]
-    only = _heat(later, expiry="2026-10-14")  # the expired column alone
+    only = _heat(later, expiry=_E14)  # the expired column alone
     assert only["view"]["coverage"]["streamable"] == 0
     assert (only["view"]["coverage"]["state"], only["view"]["coverage"]["label"]) == (
         push_surface.COVERAGE_EXPIRED,
@@ -250,7 +254,7 @@ def test_every_per_strike_panel_is_served_its_window_and_scale():
             **{m: body["measures"][m]["rows"] for m in ("dex", "oi")},
         }
 
-    for expiry in (None, "2026-11-20"):
+    for expiry in (None, _E20):
         body = _strikes("auto", expiry)
         every = lists(_strikes("all", expiry))
         assert every["gex"] and every["dex"] and every["oi"]
@@ -264,7 +268,7 @@ def test_every_per_strike_panel_is_served_its_window_and_scale():
         # no prior day is stored here: the migration's scale is today's
         assert body["view"]["max_abs_with_prior"] == body["view"]["max_abs"] is not None
     # one expiry's rows are its own: fewer strikes than every expiry's together
-    assert len(_strikes("all", "2026-11-20")["today"]) <= len(_strikes("all")["today"])
+    assert len(_strikes("all", _E20)["today"]) <= len(_strikes("all")["today"])
     for key in push_strike_bars.STRIKE_BAR_METHODS:  # vanna, charm
 
         def bars(

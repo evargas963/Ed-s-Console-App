@@ -36,6 +36,7 @@ from calibration.complete_chain_capture import CAPTURE_BASIS, StoredCapture
 from option_contract import OptionContract, read_chain
 from push import strike_bars as push_strike_bars
 from push import terrain as push_terrain
+from push.asked import PanelAsk
 from state import level_store
 from stream_spine import verbatim_msg
 from tests.capture_store import store_capture
@@ -220,7 +221,7 @@ def test_the_terrain_panel_serves_the_put_call_ratios_of_the_expiry_asked_and_on
     """CRWD's real chain: the ratios of the expiry a reader asks, every expiry's with none.
 
     An expiry the chain lists no ratio for has none, never another expiry's; an ask that names no
-    expiry, or names one in no form, is answered with why (push.strike_rows.expiry_unreadable).
+    expiry, or names one in no form, is answered with why (push.strike_rows.expiry_chosen).
     """
     _daemon()
     snap = _put_chain()
@@ -231,22 +232,23 @@ def test_the_terrain_panel_serves_the_put_call_ratios_of_the_expiry_asked_and_on
     every_pcr, one_pcr = snap.pcr_all, snap.pcr_by_expiry[first]
     one_volume_pcr = snap.pcr_volume_by_expiry[first]
     assert every_pcr is not None and one_pcr is not None and one_volume_pcr is not None
-    assert (every["pcr_expiry"], every["pcr_text"]) == (None, decimals(every_pcr, 2))
-    assert (one["pcr_expiry"], one["pcr_text"]) == (first, decimals(one_pcr, 2))
+    assert (every["expirationDate"], every["pcr_text"]) == (None, decimals(every_pcr, 2))
+    assert (one["expirationDate"], one["pcr_text"]) == (first, decimals(one_pcr, 2))
     assert one["pcr_volume_text"] == decimals(one_volume_pcr, 2)
-    unlisted = push_terrain.terrain(TK, _T, "2099-01-16")
+    # INDUCED: an expirationDate the chain does not list, in the form Schwab sends one
+    unlisted = push_terrain.terrain(TK, _T, "2099-01-16T21:00:00.000+00:00")
     assert (unlisted["pcr_text"], unlisted["pcr_volume_text"]) == (None, None)
     # the panel as the page asks it: that answer, or why the ask names no expiry
-    assert push_terrain.terrain_asked(TK, _T, {"expiry": first}) == one
+    assert push_terrain.terrain_asked(TK, _T, {"expirationDate": first}) == one
     assert push_terrain.terrain_asked(TK, _T, {}) == {
         "ticker": TK,
         "available": False,
-        "reason": "the request names no expiry",
+        "reason": "the request names no expirationDate",
     }
-    assert push_terrain.terrain_asked(TK, _T, {"expiry": 20261113}) == {
+    assert push_terrain.terrain_asked(TK, _T, {"expirationDate": 20261113}) == {
         "ticker": TK,
         "available": False,
-        "reason": "expiry 20261113 is not an expiry date or null",
+        "reason": "expirationDate 20261113 is not an expirationDate or null",
     }
 
 
@@ -554,7 +556,7 @@ def test_vanna_and_charm_by_strike_read_the_published_snapshot():
     snap = server._publish_levels(TK, _RECORDS, _T, chain_spot=(_SPOT, _T), now=valued)
     assert snap is not None and snap.computed_spot is not None, "the chain priced at its spot"
     spot = snap.computed_spot
-    every = {"scope": "all", "centre": None, "shift": 0, "expiry": None}
+    every: PanelAsk = {"scope": "all", "centre": None, "shift": 0, "expirationDate": None}
     charm = push_strike_bars.strike_bars("charm", TK, valued.timestamp(), every)
     assert "rows" in charm, charm
     own = [r["strikePrice"] for r in charm["rows"]]

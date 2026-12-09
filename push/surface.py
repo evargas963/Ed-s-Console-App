@@ -8,17 +8,18 @@ entry point (`requested`).
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal, TypedDict
+from typing import Literal, TypedDict
 
 import live_market_plane as lmp
 from calc.math_exposure_core import contracts_text
 from calc.terrain_engine import front_expiry, nearest_strike
 from numeric_contract import count_text, dollars_text, dte_text, strike_text
 from push.answers import NotAvailable, not_available
+from push.asked import PanelAsk
 from push.spot import resolve_spot
 from push.strike_rows import (
     WindowView,
-    expiry_unreadable,
+    expiry_chosen,
     left_out_said,
     window,
     window_asked,
@@ -31,7 +32,7 @@ from state.level_store import (
     SurfaceColumn,
     SurfaceState,
 )
-from time_et import ET, expiry_text, option_close_product, sessions
+from time_et import ET, expiration_text, option_close_product, sessions
 
 
 class Coverage(TypedDict):
@@ -62,8 +63,8 @@ class StampedColumn(SurfaceColumn):
     daysToExpiration_text: str | None
     #: what the screen says of an expired column (EXPIRED_SAID); None for one that has not
     expired_said: str | None
-    #: its expiry as the column's head labels it (time_et.expiry_text)
-    expiry_text: str | None
+    #: its expiry as the column's head labels it (time_et.expiration_text)
+    expirationDate_text: str | None
 
 
 #: what the heatmap says of a column before the front expiry, every contract of it settled
@@ -242,7 +243,8 @@ def _surface_view(
     every = list(range(len(exps)))
     unexpired = [j for j in every if not exps[j]["expired"]]
     if expiry:
-        picked = [j for j in every if exps[j]["expiry"] == expiry]
+        dates = [e["expirationDate"] for e in exps]
+        picked = [j for j in every if dates[j] == expiry]
     elif scope == "all" or cols is None:
         picked = every
     elif scope == "wider":
@@ -308,20 +310,22 @@ def _stamp_column(e: SurfaceColumn, front: str | None) -> StampedColumn:
     has settled (every column when none is front). A browser never decides what day it is. No
     cell value is touched; `e` is our record, read by its typed fields.
     """
-    expired = front is None or e["expiry"] < front
+    expiration = e["expirationDate"]
+    # Schwab sends every expirationDate in one UTC form, so its text orders as its instant
+    expired = front is None or expiration < front
     return {
-        "expiry": e["expiry"],
+        "expirationDate": expiration,
         "daysToExpiration": e["daysToExpiration"],
         "expired": expired,
-        "front": e["expiry"] == front,
+        "front": expiration == front,
         "daysToExpiration_text": "EXPIRED" if expired else dte_text(e["daysToExpiration"]),
         "expired_said": EXPIRED_SAID if expired else None,
-        "expiry_text": expiry_text(e["expiry"]),
+        "expirationDate_text": expiration_text(expiration),
     }
 
 
 def gamma_surface(
-    ticker: str, now: float, params: dict[str, Any], *, requested: bool
+    ticker: str, now: float, params: PanelAsk, *, requested: bool
 ) -> SurfacePanel | NoSurface | NotAvailable:
     """Return the heatmap: the strike x expiration surface the levels producer projected.
 
@@ -340,11 +344,16 @@ def gamma_surface(
     cols = params["cols"]
     if cols is not None and (isinstance(cols, bool) or not isinstance(cols, int) or cols < 1):
         return not_available(ticker, f"cols {cols!r} is not a whole number of columns")
-    unreadable = expiry_unreadable(params)
-    if unreadable is not None:
-        return not_available(ticker, unreadable)
+    chosen = expiry_chosen(params)
+    if isinstance(chosen, str):
+        return not_available(ticker, chosen)
     return gamma_surface_payload(
-        ticker, *asked, cols, params["expiry"], datetime.fromtimestamp(now, ET), requested=requested
+        ticker,
+        *asked,
+        cols,
+        chosen.expirationDate,
+        datetime.fromtimestamp(now, ET),
+        requested=requested,
     )
 
 
@@ -407,7 +416,7 @@ def gamma_surface_payload(
         "missing_said": (
             None
             if view["missing_expiry"] is None
-            else f"Expiry {view['missing_expiry']} unavailable"
+            else f"Expiry {expiration_text(view['missing_expiry'])} unavailable"
         ),
         "left_out_said": _left_out_said(surf),
     }

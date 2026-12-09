@@ -6,8 +6,8 @@
       "kind_text": "complete (ALL)"
     },
     "duplicates_said": null,
-    "expiry": "2026-10-23",
-    "expiry_text": "10/23/2026",
+    "expirationDate": "2026-10-23T20:00:00.000+00:00",
+    "expirationDate_text": "10/23/2026",
     "ladder": [
       {
         "at_spot": false,
@@ -9773,8 +9773,8 @@
       "kind_text": "complete (ALL)"
     },
     "duplicates_said": null,
-    "expiry": "2026-10-23",
-    "expiry_text": "10/23/2026",
+    "expirationDate": "2026-10-23T20:00:00.000+00:00",
+    "expirationDate_text": "10/23/2026",
     "ladder": [
       {
         "at_spot": false,
@@ -19540,8 +19540,8 @@
       "kind_text": "complete (ALL)"
     },
     "duplicates_said": null,
-    "expiry": "2026-08-31",
-    "expiry_text": "08/31/2026",
+    "expirationDate": "2026-08-31T20:00:00.000+00:00",
+    "expirationDate_text": "08/31/2026",
     "ladder": [
       {
         "at_spot": false,

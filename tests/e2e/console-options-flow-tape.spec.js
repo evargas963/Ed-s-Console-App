@@ -26,8 +26,10 @@ const TAPE_ROW = {
   TRADE_TIME_MILLIS: 1789166557500,
   TRADE_TIME_MILLIS_text: "17:42:37.500 CT",
   key: "SPY   260918C00600000",
-  expiry: "2026-09-18",
-  expiry_text: "09/18/2026", // history.tape_row's time_et.expiry_text of expiry
+  // Schwab's expirationDate as sent, in the form of the captured SPY chain
+  // (tests/fixtures/real_spy_option_contract_type_2026_10_23.json)
+  expirationDate: "2026-09-18T20:00:00.000+00:00",
+  expirationDate_text: "09/18/2026", // history.tape_row's time_et.expiration_text of it
   putCall: "CALL",
   strikePrice: 600,
   BID_PRICE: 1.17,
@@ -62,14 +64,14 @@ const TAPE_ROW = {
 
 async function intercept(page, tapeBody) {
   await routeWatchlist(page, ["SPY"]);
-  await pushExpiries(page, ["2026-09-18"], undefined, {
+  await pushExpiries(page, [TAPE_ROW.expirationDate], undefined, {
     tape: tapeBody,
     bars: BARS,
     terrain: TERRAIN,
     surface: SURFACE,
     chain: {
       ticker: "SPY",
-      expiry: null,
+      expirationDate: null,
       ladder: [],
       available: false,
       chain_scope: {
@@ -137,7 +139,7 @@ test.describe("Options Time & Sales (Gamma pane, native trade prints)", () => {
     // Schwab's trade time (1789166557500 ms = 2026-09-11 17:42:37 Central), not a receive time
     await expect(row.locator("td").nth(0)).toHaveText("17:42:37.500 CT");
     await expect(row.locator("td").nth(1)).toHaveText(TAPE_ROW.key); // exact vendor symbol, verbatim
-    await expect(row.locator("td").nth(2)).toHaveText(TAPE_ROW.expiry_text); // served, with its year
+    await expect(row.locator("td").nth(2)).toHaveText(TAPE_ROW.expirationDate_text); // served, with its year
     await expect(row.locator("td").nth(3)).toHaveText("CALL");
     await expect(row.locator("td").nth(4)).toHaveText("600");
     await expect(row.locator("td").nth(5)).toHaveText("1.17×187");

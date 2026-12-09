@@ -24,10 +24,10 @@ def test_the_page_draws_every_cell_with_no_value_as_a_dash(tmp_path):
     says why a value is missing.
     """
     surface, text = drawn(NFLX.ticker, read_chain(NFLX.chain), NFLX.spot, NFLX.now, tmp_path)
-    exps = [e["expiry"] for e in surface["expirations"]]
-    listed = {(float(c["strikePrice"]), c["expirationDate"][:10]) for c in NFLX.chain}
+    exps = [e["expirationDate"] for e in surface["expirations"]]
+    listed = {(float(c["strikePrice"]), c["expirationDate"]) for c in NFLX.chain}
     no_volatility = {
-        (float(c["strikePrice"]), c["expirationDate"][:10])
+        (float(c["strikePrice"]), c["expirationDate"])
         for c in NFLX.chain
         if c["openInterest"] > 0 and c["volatility"] == -999.0 and c["gamma"] != -999.0
     }

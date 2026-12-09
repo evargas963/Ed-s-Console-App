@@ -25,7 +25,7 @@ from push.spot import resolve_spot
 from push.verdict import LevelsVerdict, terrain_cache_get
 from state.level_store import PublishedLevels
 from state.price_level_store import canonical_price_level_snapshot
-from time_et import age_text, ct_label, when_age
+from time_et import age_text, ct_label, expiration_text, when_age
 
 #: why a route serves no reference levels for a ticker
 NO_PRICE_LEVELS_REASON = (
@@ -48,9 +48,9 @@ def same_day_note(snap: TerrainSnapshot) -> str | None:
     modeled = (
         None
         if snap.same_day_repriced_from is None
-        else f"Modeled: the {snap.same_day_repriced_from} expiry re-priced as if it expired at "
-        "today's close (Black-Scholes on Schwab's volatility, rate and dividend yield per "
-        "contract)."
+        else f"Modeled: the {expiration_text(snap.same_day_repriced_from)} expiry re-priced as if "
+        "it expired at today's close (Black-Scholes on Schwab's volatility, rate and dividend "
+        "yield per contract)."
     )
     notes = [note for note in (modeled, snap.same_day_left_out) if note is not None]
     return " ".join(notes) if notes else None
