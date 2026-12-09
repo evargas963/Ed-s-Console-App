@@ -912,6 +912,7 @@ NOT_RANKED = Pressure(None, (), None, (), None, 0)
 def _pressure_cells(p: Pressure) -> PressureCells:
     """Return a strike's pressure cells; each "-" with why where it is not known."""
     standing, active, imbalance = p.standing_pressure, p.active_pressure, p.order_imbalance
+    said, hover = _imbalance_said(imbalance)
     return {
         "standing_pressure": standing,
         "standing_pressure_text": fixed_text(standing, 0),
@@ -934,18 +935,23 @@ def _pressure_cells(p: Pressure) -> PressureCells:
             len(ACTIVE_INPUTS),
         ),
         "order_imbalance": imbalance,
-        "order_imbalance_text": None
-        if imbalance is None
-        else f"{IMBALANCE_WORDS[_sign(imbalance)]} {percent_text(100.0 * imbalance)}",
+        "order_imbalance_text": said,
         "order_imbalance_reason": _absent(imbalance, IMBALANCE_REASON),
-        "order_imbalance_hover": None
-        if imbalance is None
-        else (
-            "Contracts bought less sold in the look-back, over their sum. est.: each rise in a "
-            "contract's volume read whole by its last trade against the middle of the quote in "
-            "force; one on the middle is in neither."
-        ),
+        "order_imbalance_hover": hover,
     }
+
+
+def _imbalance_said(imbalance: float | None) -> tuple[str | None, str | None]:
+    """Return an order imbalance's cell text and its hover; (None, None) when it is not known."""
+    if imbalance is None:
+        return None, None
+    share = percent_text(100.0 * imbalance)
+    return (
+        f"{IMBALANCE_WORDS[_sign(imbalance)]} {share}",
+        f"Bought less sold is {share} of the contracts traded with a known side in the "
+        "look-back. est.: each rise in a contract's volume read whole by its last trade against "
+        "the middle of the quote in force; one on the middle is in neither.",
+    )
 
 
 class GammaCells(TypedDict):

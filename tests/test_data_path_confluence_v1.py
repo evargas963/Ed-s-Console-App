@@ -336,10 +336,11 @@ def test_a_gamma_schwab_did_not_send_leaves_the_strike_ranked_on_its_open_intere
     # no look-back is held, so nothing is known to be trading: no active pressure, no imbalance
     assert all(p.active_pressure is None and p.order_imbalance is None for p in ranked.values())
     rows = at_price(window_rows(m, blank, None), m.strikes, None, None, ranked)
-    assert [r["standing_pressure_text"] for r in rows] == [
-        decimals(ranked[s].standing_pressure, 0) for s in blank
-    ]
-    assert all("1 of 2 inputs: open interest." in r["standing_pressure_hover"] for r in rows)
+    for row in rows:
+        score, said = ranked[row["strikePrice"]].standing_pressure, row["standing_pressure_hover"]
+        assert score is not None and said is not None
+        assert row["standing_pressure_text"] == decimals(score, 0)
+        assert "1 of 2 inputs: open interest." in said
     assert all(r["active_pressure_text"] is None and r["active_pressure_reason"] for r in rows)
     assert all(r["order_imbalance_text"] is None and r["order_imbalance_reason"] for r in rows)
 
@@ -468,6 +469,7 @@ def test_the_standing_pressure_is_the_mean_rank_of_open_interest_and_net_gex_nea
         assert row["standing_pressure"] == pytest.approx(standing, rel=1e-9)
         assert row["standing_pressure_text"] == decimals(standing, 0)
         said = row["standing_pressure_hover"]
+        assert said is not None
         assert f"ranked among the {len(among)} strikes near the price" in said
         assert "2 of 2 inputs: open interest, net GEX." in said
         assert row["standing_pressure_reason"] is None

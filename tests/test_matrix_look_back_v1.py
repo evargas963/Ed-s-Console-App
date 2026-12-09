@@ -24,6 +24,7 @@ from calc.confluence_composite import (
     MatrixRow,
     Pressure,
     StrikeLookBack,
+    at_price,
     atm_iv_change,
     build_matrix,
     expiry_flow,
@@ -312,6 +313,45 @@ def test_the_one_line_names_the_highest_pressure_strike_above_the_price_and_belo
     )
     assert pressure_summary(scored, None) is None
     assert pressure_summary({99.0: NOT_RANKED}, 100.0) is None
+
+
+def test_the_recorded_windows_pressure_is_its_volumes_rank_and_its_sided_trades_imbalance():
+    """The recorded window from START at strikes 721 and 722, through the matrix's own producers.
+
+    The active pressure ranks the two strikes' look-back volumes, the larger 100 and the smaller
+    0; the order imbalance is each strike's contracts bought less sold over their sum, worked out
+    here from the strike's own look-back, and its cell says the side and that share.
+    """
+    looks = _replayed().look_back(FX["symbols"], DAY, START)
+    chain = read_chain(FX["chain_rows"])
+    now = datetime(2026, 11, 23, 10, 12, tzinfo=ET)
+    book, _diagnostics = compute_exposures_by_strike(chain, now=now, sessions=sessions())
+    by_strike = {
+        k: strike_look_back([c for c in chain if c.strikePrice == k], looks) for k in (721.0, 722.0)
+    }
+    matrix = build_matrix(
+        book, {}, side_volatility(chain), _underlying(None), {}, None, {}, by_strike
+    )
+    ranked = pressure(matrix, [721.0, 722.0])
+    traded = {k: matrix.readings[k].look_volume for k in by_strike}
+    assert None not in traded.values() and traded[721.0] != traded[722.0], "not vacuous"
+    busier = max(by_strike, key=lambda k: traded[k] or 0.0)
+    shown = at_price(window_rows(matrix, [721.0, 722.0], None), matrix.strikes, None, None, ranked)
+    for row in shown:
+        k = row["strikePrice"]
+        look = by_strike[k]
+        assert ranked[k].active_pressure == (100.0 if k == busier else 0.0)
+        assert row["active_pressure_text"] == ("100" if k == busier else "0")
+        assert look.bought is not None and look.sold is not None
+        assert look.bought + look.sold > 0, "a sided trade is held: not vacuous"
+        want = (look.bought - look.sold) / (look.bought + look.sold)
+        assert row["order_imbalance"] == pytest.approx(want, rel=1e-12)
+        said, hover = row["order_imbalance_text"], row["order_imbalance_hover"]
+        assert said is not None and hover is not None and row["order_imbalance_reason"] is None
+        word, share = said.split(" ")
+        assert word == ("Buying" if want > 0 else "Selling" if want < 0 else "Balanced")
+        assert round(abs(float(share.rstrip("%")))) == round(abs(100.0 * want))
+        assert f"Bought less sold is {share} of the contracts traded with a known side" in hover
 
 
 def test_a_record_of_another_day_is_not_read():
