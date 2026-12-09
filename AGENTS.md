@@ -177,12 +177,10 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
 - A claim about how things are now is CONFIRMED by command output in that reply, else NOT VERIFIED.
 - Done: a test that failed before passes after, `pytest-full`, `pytest-windows`, `hardening` and
   `locks` green on the final commit, and the live screen checked for app code.
-- No CPU-heavy local work beside the program, which has no core to spare (its lock 86-87% busy at
-  the open): while its session is not Closed, one test process at a time and no browser suite; in
-  market hours, no `git push` (its hooks run pyright) and no pyright, but for a live fault named on
-  the command line: decision 1's own exception, as a fix for the operator's screen deploys at once
-  and cannot without its push. `tools/operator_law_guard.py` refuses the rest, from the program's
-  /api/health (`tests/test_operator_law_guard_action_bans_v1.py`).
+- All work runs at any hour until the project is done: tests, browser suites, pushes, pyright,
+  merges and deploys (operator 2026-12-08, message 70: "we do all work at any time of the day until
+  this project is done"). No guard reads the market's hours
+  (`tests/test_operator_law_guard_action_bans_v1.py`, `tests/test_operator_yes_guard_v1.py`).
 - A pull request's description fills `## Group`, `## Bedrock` (rule 14), `## Best practice` (the
   practice, its source and the measurement it rests on, never what is easiest to build: message
   606), `## Failure modes`, `## Proof` and `## Census before and after` (N -> M), and it merges on
@@ -202,15 +200,11 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
   — no machine check.
 - Never `git reset`, `git checkout --`, `git stash`, a force push, `--no-verify`, `git add -A`, or a
   delete or move in `data/` (`tools/process_lock_guard.py`, `tools/operator_law_guard.py`).
-- The production checkout stays `main == origin/main` outside market hours, moved only by
-  fast-forward; the Stop hook `tools/keep_going.py` refuses a stop whose message does not begin
-  `WAITING ON OPERATOR:`, and one while production is behind main only outside market hours.
-- No restart in market hours (`time_et.market_hours`, on /api/health): production is not stopped or
-  started and its checkout does not move for product changes; the day's product merges deploy after
-  the close in one restart. A fix for something broken on the operator's screen deploys at once,
-  with a notice and `# live fault: <what is broken>` ending the stop and the start commands.
-  Enforced by: `tools/operator_yes_guard.py` (`tests/test_operator_yes_guard_v1.py`); the checkout
-  not moved for product changes — no machine check, ENF-12.
+- The production checkout stays `main == origin/main`, moved only by fast-forward; the Stop hook
+  `tools/keep_going.py` refuses a stop whose message does not begin `WAITING ON OPERATOR:`, and one
+  while production is behind main, at any hour.
+- A merge deploys when it lands, at any hour, with a notice and a clean stop (the `deploy` skill;
+  operator 2026-12-08, message 70).
 - The program's `.venv` holds exactly the pins: a deploy whose `requirements*.txt` changed rebuilds
   it (the `deploy` skill, New pins), a start never fast-forwards onto pins the `.venv` does not hold
   and names them (`launch.bring_to_origin_main`, `tests/test_launch_v1.py`), and the census's

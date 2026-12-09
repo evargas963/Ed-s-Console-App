@@ -1,11 +1,10 @@
 """tools/operator_yes_guard.py (CLAUDE.md rule 5).
 
-A start or a clean stop of the daemon or the console passes outside market hours and when no
-program answers, and in market hours only for a live fault named on the command line (docs/
-decisions.md 2026-12-01); killing the daemon, the console or launch.py is refused,
-whatever its flags; a stop of any other process passes; a stop of the machine asks; a merge, and
-every other action, a change to a test included, passes. Judged on real payloads and through the
-hook chain the settings run.
+A start or a clean stop of the daemon or the console passes at any hour (operator, 2026-12-08,
+message 70), whether or not a program answers; killing the daemon, the console or launch.py is
+refused, whatever its flags; a stop of any other process passes; a stop of the machine asks; a
+merge, and every other action, a change to a test included, passes. Judged on real payloads and
+through the hook chain the settings run.
 
 STAND-INS: python processes whose command lines carry the daemon's module, the console's app and
 launch.py (the guard reads command lines, as of production), and a copy of the system's own wait
@@ -195,39 +194,32 @@ def _answers(port: int, commands: list[str], tool: str) -> list[str]:
 
 @pytest.mark.parametrize("tool", ["PowerShell", "Bash"])
 @pytest.mark.parametrize(
-    ("market_hours", "status"),
-    [(True, 200), (None, 200), (True, 500)],
+    ("session", "status"),
+    [(time_et.RTH, 200), (time_et.UNKNOWN, 200), (time_et.RTH, 500)],
     ids=["in", "unknown", "500"],
 )
-def test_in_market_hours_production_is_not_started_or_stopped_but_for_a_live_fault(
-    market_hours, status, tool
-):
-    """docs/decisions.md 2026-12-01: no restart in market hours, but for a fault on his screen.
+def test_in_market_hours_production_is_started_and_stopped_as_at_any_hour(session, status, tool):
+    """Operator, 2026-12-08, message 70: "we do all work at any time of the day".
 
-    While the running program's /api/health says market hours, cannot say (no /markets answer
-    held), or answers an error page, every start and clean stop is refused, and passes once the
-    command names the live fault. A command that only names a launcher passes. INDUCED: a
-    stand-in program.
+    While the running program's /api/health serves the regular session, an unknown one (no
+    /markets answer held), or an error page, every start and clean stop passes, as one naming a
+    live fault does, and a command that only names a launcher. INDUCED: a stand-in program.
     """
-    with serving_health(time_et.RTH, status, market_hours=market_hours) as port:
-        assert _answers(port, IN_HOURS, tool) == [guard.DENY] * len(IN_HOURS)
+    with serving_health(session, status) as port:
+        assert _answers(port, IN_HOURS, tool) == [guard.PASS] * len(IN_HOURS)
         faults = [c + LIVE_FAULT for c in IN_HOURS]
         assert _answers(port, faults, tool) == [guard.PASS] * len(IN_HOURS)
         assert _answers(port, ONLY_NAMED, tool) == [guard.PASS] * len(ONLY_NAMED)
 
 
 @pytest.mark.parametrize(
-    ("session", "fields"),
-    [(time_et.CLOSED, {"market_hours": False}), (None, {}), (time_et.RTH, {})],
-    ids=["outside hours", "not running", "from before the key"],
+    "session",
+    [time_et.CLOSED, None, time_et.PRE_MARKET],
+    ids=["outside hours", "not running", "pre-market"],
 )
-def test_outside_market_hours_or_with_no_program_production_starts_and_stops(session, fields):
-    """After the close, before the open, with nothing answering (a program that is down).
-
-    And a program from before `market_hours`, which says nothing of the hours, never that it cannot
-    say: the deploy that brings the key stops and starts it.
-    """
-    with serving_health(session, **fields) as port:
+def test_outside_market_hours_or_with_no_program_production_starts_and_stops(session):
+    """After the close, before the open, with nothing answering (a program that is down)."""
+    with serving_health(session) as port:
         assert _answers(port, IN_HOURS, "PowerShell") == [guard.PASS] * len(IN_HOURS)
 
 
