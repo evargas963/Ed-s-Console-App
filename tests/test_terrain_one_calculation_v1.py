@@ -89,8 +89,9 @@ def _same(was, now, path: str) -> None:
 
 
 #: the snapshot's own fields named since the record was written: the price the levels were
-#: computed at and the exposure books they were priced from (docs/derived_fields.csv)
-RENAMED = {"spot": "computed_spot", "books": "exposure_books"}
+#: computed at and the exposure books they were priced from (docs/derived_fields.csv), and each
+#: expiry's day count, Schwab's daysToExpiration by name (Ed, message 95)
+RENAMED = {"spot": "computed_spot", "books": "exposure_books", "expiry_dte": "daysToExpiration"}
 
 
 def _own_keys(record: list, rename: dict[str, str]) -> list:
