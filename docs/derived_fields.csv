@@ -25,12 +25,8 @@ apply_failures,How many bus records the console failed to apply since the progra
 archive_block,The rows an archive block moved; a JSON list per row; compressed and lossless,ours:stream_spine.archive_block
 archived_table,The table an archive block's rows were moved from,ours:stream_spine.CaptureWriter._archive_part
 as_of_time_ct,The level's own time as the screen shows it; in Central Time: a session level's is Schwab's time of the newest bar its snapshot read; a terrain level's the levels' time; None when unknown,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime|derived:server._publish_levels
-ask_in_force,"The ask of the quote in force when an option print traded: Schwab's ASK_PRICE as sent, of the quote Schwab timed newest at or before the trade (Lee and Ready 1991); None when none is known",schwab:streaming.LevelOneOption.ASK_PRICE|derived:calc.l1_trade_observation.quote_in_force
-ask_in_force_text,The ask in force as the screen shows it,text:ask_in_force
 ask_levels,"The book's best five ask levels on the depth-pressure ladder; best first; each a PressureLevel with the running sum of sizes to it",derived:calc.order_flow._book_pressure_curve
 ask_size,"A book heatmap cell's ask size: the TOTAL_VOLUME of the last ask level Schwab sent at the cell's price within its time column, as sent; never a sum; None when no ask rested there",schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME|derived:app.options.order_flow.history.book_heatmap_for_ticker
-ask_size_in_force,"The ask size of the quote in force when an option print traded: Schwab's ASK_SIZE as sent, of the quote Schwab timed newest at or before the trade; None when none is known",schwab:streaming.LevelOneOption.ASK_SIZE|derived:calc.l1_trade_observation.quote_in_force
-ask_size_in_force_text,The ask size in force as the screen shows it,text:ask_size_in_force
 ask_size_text,The ask size as the screen shows it,text:ask_size
 ask_text,"A contract's ask as the screen shows it: two decimals; the stream's or its /quotes answer's, whichever Schwab timed newest; None with no ask",schwab:quotes.quote.askPrice|schwab:streaming.LevelOneOption.ASK_PRICE|ours:push.chain._newest
 ask_total,The sum of the sizes of the book's best ask levels to this view's depth; None with no ask level,derived:calc.order_flow._views
@@ -68,12 +64,8 @@ baseline_touches,The touches of the baseline's random levels over the same sessi
 basis,How the profile is estimated in words: each RTH 1-minute bar's volume spread evenly over its range; not trades observed at a price,ours:push.levels._profile
 beat,The capture daemon's status as it sent it (its heartbeat); None when the beat in force is not current,ours:live_market_plane.record_feed_heartbeat|derived:live_market_plane.feed_now
 beside_zero_dte,The levels the Levels view lists under the 0DTE rows: every level not among them,derived:push.levels.levels_payload
-bid_in_force,"The bid of the quote in force when an option print traded: Schwab's BID_PRICE as sent, of the quote Schwab timed newest at or before the trade (Lee and Ready 1991); None when none is known",schwab:streaming.LevelOneOption.BID_PRICE|derived:calc.l1_trade_observation.quote_in_force
-bid_in_force_text,The bid in force as the screen shows it,text:bid_in_force
 bid_levels,"The book's best five bid levels on the depth-pressure ladder; best first; each a PressureLevel with the running sum of sizes to it",derived:calc.order_flow._book_pressure_curve
 bid_size,"A book heatmap cell's bid size: the TOTAL_VOLUME of the last bid level Schwab sent at the cell's price within its time column, as sent; never a sum; None when no bid rested there",schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME|derived:app.options.order_flow.history.book_heatmap_for_ticker
-bid_size_in_force,"The bid size of the quote in force when an option print traded: Schwab's BID_SIZE as sent, of the quote Schwab timed newest at or before the trade; None when none is known",schwab:streaming.LevelOneOption.BID_SIZE|derived:calc.l1_trade_observation.quote_in_force
-bid_size_in_force_text,The bid size in force as the screen shows it,text:bid_size_in_force
 bid_size_text,The bid size as the screen shows it,text:bid_size
 bid_text,"A contract's bid as the screen shows it: two decimals; the stream's or its /quotes answer's, whichever Schwab timed newest; None with no bid",schwab:quotes.quote.bidPrice|schwab:streaming.LevelOneOption.BID_PRICE|ours:push.chain._newest
 bid_total,The sum of the sizes of the book's best bid levels to this view's depth; None with no bid level,derived:calc.order_flow._views

@@ -713,14 +713,14 @@
           esc(orDash(r.strikePrice_text)) +
           "</td>" +
           "<td>" +
-          esc(orDash(r.bid_in_force_text)) +
+          esc(orDash(r.BID_PRICE_text)) +
           "×" +
-          esc(orDash(r.bid_size_in_force_text)) +
+          esc(orDash(r.BID_SIZE_text)) +
           "</td>" +
           "<td>" +
-          esc(orDash(r.ask_in_force_text)) +
+          esc(orDash(r.ASK_PRICE_text)) +
           "×" +
-          esc(orDash(r.ask_size_in_force_text)) +
+          esc(orDash(r.ASK_SIZE_text)) +
           "</td>" +
           "<td>" +
           esc(orDash(r.LAST_PRICE_text)) +
