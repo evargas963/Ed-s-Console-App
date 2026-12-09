@@ -23,7 +23,7 @@ async function programSocket(page) {
           status_ts: Date.now() / 1000,
           watchlist: [],
           market_session: "Unknown",
-          market_session_word: "UNKNOWN",
+          market_session_text: "UNKNOWN",
           ...program.status,
         },
         rows: [],

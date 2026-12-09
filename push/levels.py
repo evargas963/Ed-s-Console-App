@@ -147,7 +147,7 @@ class ProfileFields(TypedDict):
     bins: list[list[float | bool]]
     max_volume: float | None
     poc: float
-    poc_label: str
+    poc_text: str
     vah: float
     val: float
 
@@ -319,7 +319,7 @@ def _profile(vp: VolumeProfile | None) -> ProfileFields | None:
         "max_volume": max((v for _p, v in vp.bins), default=None),
         "poc": vp.poc,
         # the POC's mark on the chart: TODAY_POC's short name and its price
-        "poc_label": f"{LEVEL_NAMES['TODAY_POC'][1]} {price_text(vp.poc)}",
+        "poc_text": f"{LEVEL_NAMES['TODAY_POC'][1]} {price_text(vp.poc)}",
         "vah": vp.vah,
         "val": vp.val,
     }
@@ -467,7 +467,7 @@ def _families_said(
     value_area = _range_said(snap, "TODAY_VAL", "TODAY_VAH")
     gamma_levels = sum(r["family"] == "gamma" for r in levels)  # the terrain's, carried
     return {
-        "volume_profile": None if profile is None else profile["poc_label"],
+        "volume_profile": None if profile is None else profile["poc_text"],
         "value_area": None if value_area is None else f"VA {value_area}",
         "vwap": session["vwap_text"],
         "gamma": f"{count_text(gamma_levels)} levels" if gamma_levels else None,

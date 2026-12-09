@@ -260,7 +260,7 @@ def test_days_to_expiry_are_schwabs_as_sent():
     assert body["daysToExpiration"] == {EXPIRY: _CONTRACTS[0]["daysToExpiration"]}
     # the dropdown's texts are served (the page reformatted the date itself)
     y, m, d = EXPIRY.split("-")
-    assert body["labels"] == {EXPIRY: f"{m}/{d}/{y}"}
+    assert body["expiries_text"] == {EXPIRY: f"{m}/{d}/{y}"}
     assert body["daysToExpiration_text"] == {EXPIRY: f"{_CONTRACTS[0]['daysToExpiration']:g}DTE"}
 
 

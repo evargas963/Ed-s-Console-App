@@ -54,7 +54,7 @@
  "lvp_text": "776.00",
  "max_pain": 771.0,
  "max_pain_dte": 0.0,
- "max_pain_label": "Max Pain (0DTE)",
+ "max_pain_dte_text": "Max Pain (0DTE)",
  "max_pain_text": "771.00",
  "net_gex_at_spot": -2718991225.452607,
  "net_gex_at_spot_text": "-$2.72B",

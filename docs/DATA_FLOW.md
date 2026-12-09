@@ -443,7 +443,7 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   with each price row (`server.PRICED_PANELS`), since each level's distance and each zone's side are
   from the live price. What the Trade Desk chart draws from them is served whole: the prior
   session's value area band (`prior_value_area`), the VWAP's words (`vwap_text`) and the volume
-  profile's POC label (`volume_profile.poc_label`). Both panels serve the snapshot's time and age
+  profile's POC label (`volume_profile.poc_text`). Both panels serve the snapshot's time and age
   with its levels, and the two as one phrase (`push.levels.snapshot_stamp`, `time_et.when_age`), and
   every screen that draws them shows both: the Levels view in its two homes, Key Levels' reference
   levels, the zones chart, Right Now's Frame and the Desk's LEVELS pill, which draws the phrase and
@@ -532,7 +532,7 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   from one table where the frame is built: the regime (`regime_text`:
   `calc.terrain_read.REGIME_TEXT`), the price's side of the flip (`flip_relation_text`), a level
   move's level and where the busiest strikes sit against the walls (`level_text`,
-  `busiest_where_said`: `push.strikes`), where a tape print landed (`landed_text`:
+  `busiest_vs_walls_text`: `push.strikes`), where a tape print landed (`landed_text`:
   `history.LANDED_TEXT`), a chain answer's scope (`chain_scope.kind_text`: `push.chain.SCOPE_TEXT`),
   a venue of the Liquidity card (`name`: `push.book.VENUE_NAMES`), the value area's and the VWAP's
   relations (`value_state_text`, `vwap_relation_text`: `push.liquidity`), a contract's side

@@ -789,7 +789,7 @@ def test_the_chart_reads_the_prior_value_area_and_the_poc_label_as_served(spy_le
     }
     assert body["vwap_text"] == _price(by_id["VWAP"])
     vp = body["volume_profile"]
-    assert vp["poc"] == by_id["TODAY_POC"] and vp["poc_label"] == f"POC est {_price(vp['poc'])}"
+    assert vp["poc"] == by_id["TODAY_POC"] and vp["poc_text"] == f"POC est {_price(vp['poc'])}"
     assert "prior_value_area" not in {f["family"] for f in body["families_absent"]}
 
 

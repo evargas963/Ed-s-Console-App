@@ -3,7 +3,7 @@
     "clock_ct": "08:33:41 CT",
     "day_ct": "Fri, Nov 20",
     "market_session": "RTH",
-    "market_session_word": "REGULAR",
+    "market_session_text": "REGULAR",
     "schwab_down": null,
     "sign_in": {
       "cls": "",
@@ -41,7 +41,7 @@
     "clock_ct": "15:28:26 CT",
     "day_ct": "Fri, Nov 20",
     "market_session": "After-Hours",
-    "market_session_word": "POST-MARKET",
+    "market_session_text": "POST-MARKET",
     "schwab_down": null,
     "sign_in": {
       "cls": "",
@@ -79,7 +79,7 @@
     "clock_ct": "08:33:41 CT",
     "day_ct": "Fri, Nov 20",
     "market_session": "RTH",
-    "market_session_word": "REGULAR",
+    "market_session_text": "REGULAR",
     "schwab_down": "NOT CONNECTED: the stream is logging in, or its connection has just ended",
     "sign_in": {
       "cls": "",
@@ -117,7 +117,7 @@
     "clock_ct": "08:33:41 CT",
     "day_ct": "Fri, Nov 20",
     "market_session": "RTH",
-    "market_session_word": "REGULAR",
+    "market_session_text": "REGULAR",
     "schwab_down": null,
     "sign_in": {
       "cls": "",
@@ -155,7 +155,7 @@
     "clock_ct": "08:33:41 CT",
     "day_ct": "Fri, Nov 20",
     "market_session": "RTH",
-    "market_session_word": "REGULAR",
+    "market_session_text": "REGULAR",
     "schwab_down": null,
     "sign_in": {
       "cls": "neg",
