@@ -20,17 +20,20 @@ function beat(page, ws) {
   const send = () => {
     const list = lists.get(page);
     // (`market_session`, `market_session_text`: the daemon's code and word while Schwab's
-    // /markets answer for today is not held)
+    // /markets answer for today is not held). Every beat carries its `rows`, as the program's does
+    // (live_ui.py, the beat's frame): the page hears the push by them, so a beat without them
+    // reads as the push silent after PRICE_SILENCE_MS. The test's price rows are its own frames.
     if (list)
       ws.send(
         JSON.stringify({
           type: "feed",
           feed: {
-            ts: Date.now() / 1000,
+            status_ts: Date.now() / 1000,
             watchlist: list.slice(),
             market_session: "Unknown",
             market_session_text: "UNKNOWN",
           },
+          rows: [],
         }),
       );
   };
