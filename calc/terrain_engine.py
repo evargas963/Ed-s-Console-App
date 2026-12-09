@@ -233,7 +233,7 @@ class TerrainFields(TypedDict):
     max_pain_text: str | None
     #: max pain's name with the day count of the one expiry it is computed on: Max Pain (3DTE),
     #: or its name alone when Schwab sent no day count
-    max_pain_label: str
+    max_pain_dte_text: str
     absolute_gamma_strike_text: str | None
     pin_candidate_text: str | None
     gsf_text: str | None
@@ -458,7 +458,7 @@ class TerrainSnapshot:
             "put_wall_text": price_text(self.put_wall),
             "gamma_flip_text": price_text(self.gamma_flip),
             "max_pain_text": price_text(self.max_pain),
-            "max_pain_label": _max_pain_label(self.max_pain_dte),
+            "max_pain_dte_text": _max_pain_label(self.max_pain_dte),
             "absolute_gamma_strike_text": price_text(self.absolute_gamma_strike),
             "pin_candidate_text": price_text(self.pin_candidate),
             "gsf_text": price_text(self.gsf),

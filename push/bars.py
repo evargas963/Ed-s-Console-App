@@ -34,10 +34,10 @@ ServedBar = dict[str, float | str | list[str] | None]
 
 
 class LastBar(TypedDict):
-    """The newest completed minute a `bars` panel holds: its start and its label."""
+    """The newest completed minute a `bars` panel holds: its start and its start as text."""
 
     bar_start: float
-    label: str
+    bar_start_text: str
 
 
 class FormingPanel(TypedDict):
@@ -128,7 +128,7 @@ def bars(ticker: str, now: float, params: dict[str, Any]) -> BarsPanel:
     newest `limit` 1-minute bars, from the bars the console holds (state.bar_store): no database, no
     Schwab call; each bar with its start as the screen shows it (`time_ct`, the chart's readout
     and crosshair) and as its time axis marks it (`ticks`, time_et.ct_ticks).
-    `last_bar`: the newest completed minute and its label. `forming`: the bars Schwab has not
+    `last_bar`: the newest completed minute and its start's text. `forming`: the bars Schwab has not
     sent whole at `now` (forming), carried with these, so a chart never draws a new answer's bars
     without the newest bar as it stands. A `tf` not in LEVEL_TIMEFRAMES or a `limit` not a count
     up to BARS_LIMIT_MAX raises: the socket sends that panel's words. `ticker` is the levels' own
@@ -142,7 +142,7 @@ def bars(ticker: str, now: float, params: dict[str, Any]) -> BarsPanel:
         "tf": tf,
         "last_bar": {
             "bar_start": float(held[-1].bar_start_ts),
-            "label": ct_label(held[-1].bar_start_ts),
+            "bar_start_text": ct_label(held[-1].bar_start_ts),
         }
         if held
         else None,
