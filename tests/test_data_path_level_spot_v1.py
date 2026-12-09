@@ -44,7 +44,7 @@ def test_a_down_price_marks_the_levels_and_the_wall_stays():
     # the price's verdict is the price row's alone (the page draws it beside the levels' own)
     assert (down_row["feed_live"], down_row["feed_label"]) == (False, "OFFLINE")
     outage = down_row["outage"]
-    assert outage is not None and outage.startswith("Schwab LEVELONE_EQUITIES feed down during ")
+    assert outage is not None and outage.startswith("Schwab's stock quotes feed down during ")
     assert (live_row["feed_live"], live_row["feed_label"]) == (True, "LIVE")
     assert live_row["outage"] is None
     assert live["levels_state"] == "LIVE"

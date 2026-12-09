@@ -313,7 +313,7 @@ test.describe("D — Gamma Levels view", () => {
           trade_age_text: "10m",
           feed_live: false,
           feed_label: "OFFLINE",
-          outage: "Schwab LEVELONE_EQUITIES feed down during RTH",
+          outage: "Schwab's stock quotes feed down during RTH",
         }),
       ]);
       expect([LATER.levels_state, LATER.levels_age_text]).toEqual(["STALE", "10m"]);
@@ -321,7 +321,7 @@ test.describe("D — Gamma Levels view", () => {
       await expect(asof.nth(1)).toHaveClass("asof stale");
       await expect(asof.nth(1)).toHaveAttribute("title", LATER.levels_stale_reason);
       await expect(spot).toHaveText(
-        `spot 757.08 · OFFLINE: Schwab LEVELONE_EQUITIES feed down during RTH · last trade ${TRADE} · 10m`,
+        `spot 757.08 · OFFLINE: Schwab's stock quotes feed down during RTH · last trade ${TRADE} · 10m`,
       );
       expect(await rows.allTextContents()).toEqual(drawn);
     });

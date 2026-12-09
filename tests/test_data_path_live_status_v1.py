@@ -400,7 +400,7 @@ def test_a_feed_down_in_a_trading_session_reads_offline():
     _beat(at, socket_open=False)
     row = live_price_rows.price_row(TK, at)
     assert (row["feed_live"], row["feed_label"]) == (False, "OFFLINE")
-    assert row["outage"] == "Schwab LEVELONE_EQUITIES feed down during REGULAR"
+    assert row["outage"] == "Schwab's stock quotes feed down during REGULAR"
 
 
 def test_a_symbol_the_daemon_does_not_hold_reads_not_live_not_offline():
@@ -414,7 +414,7 @@ def test_a_symbol_the_daemon_does_not_hold_reads_not_live_not_offline():
     _all_held(at)
     row = live_price_rows.price_row(TK, at)
     assert (row["feed_live"], row["feed_label"]) == (False, "NOT LIVE")
-    assert row["outage"] == f"{TK} is not streamed on Schwab LEVELONE_EQUITIES"
+    assert row["outage"] == f"{TK} is not streamed on Schwab's stock quotes"
 
 
 _STATUS = json.loads((_FX / "real_security_status_2026_10_19.json").read_text(encoding="utf-8"))[
@@ -526,12 +526,12 @@ def test_a_row_the_daemon_no_longer_holds_is_not_live_and_no_row_is_not_live():
     _all_held(at)  # SPY no longer held
     assert ofs.price_state(TK, at) == (
         "NOT LIVE",
-        f"{TK} is not streamed on Schwab LEVELONE_EQUITIES",
+        f"{TK} is not streamed on Schwab's stock quotes",
     )
     row = live_price_rows.price_row(TK, at)
     assert (row["feed_label"], row["outage"]) == (
         "NOT LIVE",
-        f"{TK} is not streamed on Schwab LEVELONE_EQUITIES",
+        f"{TK} is not streamed on Schwab's stock quotes",
     )
     _all_held(at, TK)
     lmp._by_ticker.pop(TK, None)  # held, no quote from Schwab yet

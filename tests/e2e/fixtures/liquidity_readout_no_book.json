@@ -1,6 +1,8 @@
 {
+  "BOOK_TIME_text": null,
   "MARK": 760.18,
   "MARK_text": "760.18",
+  "QUOTE_TIME_MILLIS_text": "Fri 10/23 02:59 PM CT",
   "ages": {
     "book_age_sec": null,
     "book_stale": null,
@@ -12,7 +14,6 @@
   "book_feed_label": "LIVE",
   "book_said": "LIVE",
   "book_status": "no_book",
-  "BOOK_TIME_text": null,
   "book_when_age_text": null,
   "classification": {
     "MARK": "NATIVE",
@@ -74,7 +75,7 @@
   },
   "microprice": 760.1822222222222,
   "microprice_text": "760.18",
-  "no_book_text": "Schwab has sent no NYSE_BOOK book for SPY",
+  "no_book_text": "Schwab has sent no NYSE book for SPY",
   "provenance": {
     "BOOK_TIME": null,
     "QUOTE_TIME_MILLIS": 1792785544234.0,
@@ -83,7 +84,6 @@
     "n_bid_levels": 0,
     "server_received_ts": 1793631750.0
   },
-  "QUOTE_TIME_MILLIS_text": "Fri 10/23 02:59 PM CT",
   "quote_when_age_text": "Fri 10/23 02:59 PM CT \u00b7 10d",
   "readout": {
     "auction": "NONE",
@@ -94,7 +94,7 @@
       "5": null
     },
     "explanations": {
-      "books": "NYSE_BOOK is each exchange's best quote grouped by price, not order depth. NASDAQ_BOOK carries Nasdaq's own quote and market makers' quotes.",
+      "books": "The NYSE book is each exchange's best quote grouped by price, not order depth. The Nasdaq book carries Nasdaq's own quote and its market makers' quotes.",
       "construction": "Aggregate: every exchange's and market maker's quote from the books Schwab sends for this symbol, one per contributor by side; where a contributor quotes in both books (Nasdaq's NSDQ, for SPY and IWM), the copy with the newer quote time Schwab sent; then the shares summed at each distinct price and the best five prices per side. With one book, the aggregate is that book. Never the two books' level totals summed.",
       "spans": "Top 5 covers different price ranges on the two venues \u2014 the percentages are over different prices, so compare directions, not magnitudes. The top of book is the only like-for-like comparison across venues.",
       "tilt": "Order book imbalance: the bid shares less the ask shares over the two together, each second, as it is. NEUTRAL under 10%; BUY-HEAVY or SELL-HEAVY from 10% (the line Bookmap's Imbalance indicator changes colour at): direction only, not strength. A flip is a change of side, buy to sell or back."
@@ -102,9 +102,9 @@
     "venues": {
       "COMPOSITE": {
         "BOOK_TIME": null,
+        "BOOK_TIME_text": null,
         "book_age_text": null,
         "book_status": "no_book",
-        "BOOK_TIME_text": null,
         "books": ["NYSE_BOOK", "NASDAQ_BOOK"],
         "dedup_partial": null,
         "dedup_partial_text": null,
@@ -115,11 +115,11 @@
         "no_number_head": "NO BOOK",
         "no_number_text": "No book for this symbol right now",
         "one_sided_text": null,
-        "source_text": "Schwab NYSE_BOOK + NASDAQ_BOOK \u00b7 aggregate, newest quote of each exchange \u00b7 no book for this symbol right now",
-        "touch_state_text": null,
+        "source_text": "Schwab NYSE book + Nasdaq book \u00b7 aggregate, newest quote of each exchange \u00b7 no book for this symbol right now",
         "touch_pct": null,
-        "touch_state": null,
         "touch_pct_text": null,
+        "touch_state": null,
+        "touch_state_text": null,
         "views": {
           "1": {
             "pct": null,
@@ -143,9 +143,9 @@
       },
       "NASDAQ_BOOK": {
         "BOOK_TIME": null,
+        "BOOK_TIME_text": null,
         "book_age_text": null,
         "book_status": "no_book",
-        "BOOK_TIME_text": null,
         "books": null,
         "dedup_partial": null,
         "dedup_partial_text": null,
@@ -156,11 +156,11 @@
         "no_number_head": "NO BOOK",
         "no_number_text": "No book for this symbol right now",
         "one_sided_text": null,
-        "source_text": "Schwab NASDAQ_BOOK \u00b7 no book for this symbol right now",
-        "touch_state_text": null,
+        "source_text": "Schwab Nasdaq book \u00b7 no book for this symbol right now",
         "touch_pct": null,
-        "touch_state": null,
         "touch_pct_text": null,
+        "touch_state": null,
+        "touch_state_text": null,
         "views": {
           "1": {
             "pct": null,
@@ -184,9 +184,9 @@
       },
       "NYSE_BOOK": {
         "BOOK_TIME": null,
+        "BOOK_TIME_text": null,
         "book_age_text": null,
         "book_status": "no_book",
-        "BOOK_TIME_text": null,
         "books": null,
         "dedup_partial": null,
         "dedup_partial_text": null,
@@ -197,11 +197,11 @@
         "no_number_head": "NO BOOK",
         "no_number_text": "No book for this symbol right now",
         "one_sided_text": null,
-        "source_text": "Schwab NYSE_BOOK \u00b7 no book for this symbol right now",
-        "touch_state_text": null,
+        "source_text": "Schwab NYSE book \u00b7 no book for this symbol right now",
         "touch_pct": null,
-        "touch_state": null,
         "touch_pct_text": null,
+        "touch_state": null,
+        "touch_state_text": null,
         "views": {
           "1": {
             "pct": null,

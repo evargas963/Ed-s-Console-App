@@ -19,6 +19,7 @@ from typing import Literal, TypedDict
 from calc.l1_trade_observation import KeptPrint, TradePrint
 from calc.order_flow import OF_LEAN_KEPT_SEC, Book, Readout
 from instrument_identity import ticker_storage_key
+from live_market_plane import SERVICE_WORDS
 from numeric_contract import (
     count_text,
     dollars_text,
@@ -439,7 +440,9 @@ def book_heatmap_for_ticker(
         return not_available(ticker, "empty ticker")
     rows = books.window(sym, venue, minutes)
     if not rows:
-        return not_available(sym, f"no {venue} book with a price level since the console started")
+        return not_available(
+            sym, f"no {SERVICE_WORDS[venue]} with a price level since the console started"
+        )
 
     t0 = rows[0][0]
     span = rows[-1][0] - t0  # binning floors at 1s below; no invented span
@@ -480,8 +483,8 @@ def book_heatmap_for_ticker(
         "cells": cell_list,
         "method": (
             "the venue's books in the console's memory, one per second, in the window "
-            "ending at the newest, binned into n_buckets time columns x Schwab's BID_PRICE/"
-            "ASK_PRICE rows; cell value = the LAST observed TOTAL_VOLUME at that price within "
-            "the bucket -- never summed across repeated observations of the same resting size."
+            "ending at the newest, binned into time columns by the book's bid and ask prices; "
+            "a cell is the last size seen at that price within the column, never summed across "
+            "repeated observations of the same resting size."
         ),
     }

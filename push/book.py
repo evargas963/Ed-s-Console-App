@@ -143,7 +143,7 @@ def _no_book_text(label: str, outage: str | None, ticker: str, venue: str) -> st
     """
     match label:
         case lmp.LIVE:
-            return f"Schwab has sent no {venue} book for {ticker}"
+            return f"Schwab has sent no {lmp.SERVICE_WORDS[venue]} for {ticker}"
         case _:
             return outage
 
@@ -235,8 +235,9 @@ def _source(venue: str, books: list[str] | None) -> str:
     The composite is the one venue whose readout names its books.
     """
     if books is None:
-        return f"Schwab {venue}"
-    return f"Schwab {' + '.join(books)} · aggregate, newest quote of each exchange"
+        return f"Schwab {lmp.SERVICE_WORDS[venue]}"
+    named = " + ".join(lmp.SERVICE_WORDS[b] for b in books)
+    return f"Schwab {named} · aggregate, newest quote of each exchange"
 
 
 def _no_number(status: str) -> tuple[str, str, str] | None:

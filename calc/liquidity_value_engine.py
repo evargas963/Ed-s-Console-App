@@ -1224,7 +1224,7 @@ def build_price_level_snapshot(
     `degraded`, never filled.
     """
     as_of: float | None = max((b["_dt"].timestamp() for b in bars_norm), default=None)
-    basis = f"1m bars ({bar_source}); Schwab streamed bars"
+    basis = f"1-minute bars ({bar_source})"
     families, prior_date, degraded = _prior_day_part(bars_norm, prior, sessions, basis)
     vwap_series: list[VwapPoint] = []
     profile: VolumeProfile | None = None
