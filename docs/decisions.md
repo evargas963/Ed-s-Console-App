@@ -56,6 +56,12 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   two decimal points." Every value keeps each digit Schwab sent; only its text rounds, in
   `numeric_contract._rounded`, from the decimal digits sent, a half away from zero (0.595 shows
   0.60, 465.325 shows 465.33).
+- 2026-12-08, message 83: "Yes, industry way." A time is served as Schwab's one number (milliseconds
+  since the epoch, Schwab's market data document) and every served value becomes its screen text on
+  the page, in one module (the browser's `Intl` in Central Time, two decimals, a number formatted
+  from its shortest digits so 0.595 still shows 0.60), as trading screens do; the program serves
+  values, not their text. Each value moves there in its own pull request, its served text and
+  register row deleted.
 
 ## Recommendations, his to decide
 
