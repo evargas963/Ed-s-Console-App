@@ -315,7 +315,7 @@ def test_books_that_stopped_stand_marked_not_live():
     assert all(x["resting_bid"] is not None and x["book_live"] is False for x in shown)
     assert panel["book_state"] == lmp.NOT_LIVE
     assert panel["book_outage"] in {
-        f"{x['symbol']} is not streamed on Schwab OPTIONS_BOOK" for x in shown
+        f"{x['symbol']} is not streamed on Schwab's options book" for x in shown
     }
     oldest = panel["book_oldest_text"]
     assert oldest is not None and oldest.startswith("oldest book ")

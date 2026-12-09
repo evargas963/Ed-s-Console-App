@@ -24,7 +24,7 @@ BARS_KEPT = 50_000
 #: the daemon's /pricehistory series of 1-minute bars, both kept in the ticker's bars
 MINUTE_SERIES = ("1m", "1m60")
 #: where the bars come from, as every screen and every level's provenance names it
-BAR_SOURCE = "Schwab /pricehistory 1-minute bars and CHART_EQUITY"
+BAR_SOURCE = "Schwab's price history and streamed 1-minute bars"
 
 #: ticker -> its completed 1-minute bars, oldest first, the newest BARS_KEPT
 _bars: dict[str, list[Candle]] = {}

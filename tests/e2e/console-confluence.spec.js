@@ -142,7 +142,7 @@ const STOPPED = require("../fixtures/real_spy_confluence_at_a_stopped_price_2026
 const STOPPED_ROW = priceRow("SPY", 773.1269, {
   feed_live: false,
   feed_label: "OFFLINE",
-  outage: "Schwab LEVELONE_EQUITIES feed down during After-Hours",
+  outage: "Schwab's stock quotes feed down during After-Hours",
   TRADE_TIME_MILLIS_text: "Thu 10/22 03:39 PM CT",
   trade_age_text: "1h 21m",
 });
@@ -191,7 +191,7 @@ test("a price that has stopped marks the spot not live with its time and age", a
   await expect(line.locator("span")).toHaveText("773.13");
   await expect(line.locator("span")).toHaveClass(/stale/);
   const said =
-    "OFFLINE: Schwab LEVELONE_EQUITIES feed down during After-Hours · last trade Thu 10/22 03:39 PM CT · 1h 21m";
+    "OFFLINE: Schwab's stock quotes feed down during After-Hours · last trade Thu 10/22 03:39 PM CT · 1h 21m";
   await expect(line.locator("span")).toHaveAttribute("title", said);
   expect(await line.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("dashed");
   const top = await line.evaluate((el) => parseFloat(el.style.top));
@@ -214,7 +214,7 @@ const UNSENT_ROW = {
   spot_source: null,
   feed_live: false,
   feed_label: "OFFLINE",
-  outage: "Schwab LEVELONE_EQUITIES feed down during Closed",
+  outage: "Schwab's stock quotes feed down during Closed",
   TRADE_TIME_MILLIS_text: null,
   trade_age_text: null,
   trade_said: "no trade sent",
@@ -225,7 +225,7 @@ test("a price never received says why once, and that no trade was sent", async (
   const card = page.locator("#cmBody .stat").filter({ hasText: "SPOT" });
   await expect(card.locator("strong")).toHaveText("-");
   await expect(card.locator("small")).toHaveText(
-    "OFFLINE: Schwab LEVELONE_EQUITIES feed down during Closed · no trade sent",
+    "OFFLINE: Schwab's stock quotes feed down during Closed · no trade sent",
   );
   expect(errs).toEqual([]);
 });

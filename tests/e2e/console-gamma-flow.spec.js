@@ -438,7 +438,7 @@ test.describe("D — Gamma Flow subview", () => {
       // as the server stamps a book and quote of 09/25 06:59 PM CT, 4 s old (push.book._when_age)
       d.quote_when_age_text = "Fri 09/25 06:59 PM CT · 4s";
       d.book_when_age_text = "Fri 09/25 06:59 PM CT · 4s";
-      d.top_outage = "Schwab LEVELONE_OPTIONS feed down during RTH";
+      d.top_outage = "Schwab's option quotes feed down during RTH";
       d.top_feed_label = "OFFLINE";
     };
     await holdClock(page); // the push's silence comes only when the test moves the page's time

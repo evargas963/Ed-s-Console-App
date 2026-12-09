@@ -232,14 +232,14 @@ def test_with_no_book_held_the_panel_says_why_by_its_cause():
     """
     live = build_book_closed_payload(with_book=False, at=_RTH)
     assert live["book_status"] == "no_book" and live["book_feed_label"] == "LIVE"
-    assert live["no_book_text"] == "Schwab has sent no NYSE_BOOK book for SPY"
+    assert live["no_book_text"] == "Schwab has sent no NYSE book for SPY"
     assert _same(json.loads(_E2E_NO_BOOK.read_text(encoding="utf-8")), live), (
         "E2E fixture drifted from the route; regenerate with write_book_e2e_fixture()"
     )
     closed = build_book_closed_payload(with_book=False)
     assert closed["no_book_text"] == "outside Schwab's market hours"
     down = build_book_closed_payload(feed_down=True, with_book=False)
-    assert down["no_book_text"] == "Schwab NYSE_BOOK feed down during CLOSED"
+    assert down["no_book_text"] == "Schwab's NYSE book feed down during CLOSED"
     assert build_book_closed_payload()["no_book_text"] is None
     # the book's state as every screen says it, the program's word (AGENTS.md rule 4)
     assert (live["state_word"], down["state_word"]) == ("NO BOOK", "NO BOOK")
@@ -311,7 +311,7 @@ def test_the_feed_down_book_fixture_is_the_route_contract():
     )
     assert (live["top_feed_label"], live["top_outage"], live["book_feed_label"]) == (
         "OFFLINE",
-        "Schwab LEVELONE_EQUITIES feed down during CLOSED",
+        "Schwab's stock quotes feed down during CLOSED",
         "OFFLINE",
     )
     assert live["top_of_book"]["BID_PRICE"] is not None and live["ages"]["book_stale"] is True

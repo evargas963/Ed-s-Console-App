@@ -44,7 +44,7 @@
       "bar_start_text": "Thu 11/19 09:03 AM CT"
     },
     "none_said": null,
-    "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+    "source_said": "Schwab's price history and streamed 1-minute bars",
     "forming": {
       "tf": "5",
       "bars": [
@@ -166,7 +166,7 @@
       "bar_start_text": "Thu 11/19 09:04 AM CT"
     },
     "none_said": null,
-    "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
+    "source_said": "Schwab's price history and streamed 1-minute bars",
     "forming": {
       "tf": "5",
       "bars": [
