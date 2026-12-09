@@ -333,9 +333,11 @@ def test_the_recorded_windows_pressure_is_its_volumes_rank_and_its_sided_trades_
         book, {}, side_volatility(chain), _underlying(None), {}, None, {}, by_strike
     )
     ranked = pressure(matrix, [721.0, 722.0])
-    traded = {k: matrix.readings[k].look_volume for k in by_strike}
-    assert None not in traded.values() and traded[721.0] != traded[722.0], "not vacuous"
-    busier = max(by_strike, key=lambda k: traded[k] or 0.0)
+    traded = {
+        k: volume for k in by_strike if (volume := matrix.readings[k].look_volume) is not None
+    }
+    assert len(traded) == 2 and traded[721.0] != traded[722.0], "not vacuous"
+    busier = max(traded, key=traded.__getitem__)
     shown = at_price(window_rows(matrix, [721.0, 722.0], None), matrix.strikes, None, None, ranked)
     for row in shown:
         k = row["strikePrice"]
