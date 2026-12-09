@@ -248,7 +248,6 @@ expired,Whether the column is before the front expiry: each of its contracts has
 expired_said,What the screen says of an expired column; None for one that has not,ours:push.surface._stamp_column
 expiries,"The expiries the priced chain lists: each the day of Schwab's expirationDate (YYYY-MM-DD); in date order; empty before any chain",schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate|ours:calc.terrain_engine.compute_terrain
 expiry,"An option series' expiration date (YYYY-MM-DD): the one Schwab or the page was asked for, the chain's front expiry, or the day of Schwab's expirationDate",asked:expiry|derived:calc.terrain_engine.front_expiry|schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate
-expiry_dte,Each expiry's day count as Schwab sent it with the chain (its daysToExpiration),schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration|ours:calc.terrain_engine.compute_terrain
 expiry_text,The expiry as the tape labels it,text:expiry
 explanations,"The Liquidity card's fixed explanations by name: the imbalance, how the aggregate book is built, the venues' spans and the like",ours:calc.order_flow.readout_card
 failures,How many messages a write refused; each is kept as sent in stream_write_failures,ours:stream_spine.CaptureWriter.status

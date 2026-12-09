@@ -33,7 +33,7 @@ def expiries(ticker: str, now: float) -> Expiries:
     exps = dte = exp_texts = dte_texts = None
     reason = verdict["levels_stale_reason"]
     if levels is not None:
-        exps, dte = levels.snap.expiries, levels.snap.expiry_dte
+        exps, dte = levels.snap.expiries, levels.snap.daysToExpiration
         exp_texts = {e: expiry_text(e) for e in exps}
         dte_texts = {e: dte_text(dte[e]) for e in exps}
         reason = None if exps else "no expiry listed in the published chain"
