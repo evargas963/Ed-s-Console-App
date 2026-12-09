@@ -395,8 +395,8 @@
       "volume_total": 2683916.0,
       "warming_said": null,
       "moved_said": "Gamma grew most at 775/770; shrank most at 756/760.",
-      "busiest_said": "Heaviest option trading at 757\u2013760",
-      "busiest_where_said": "That is across Gamma Put.",
+      "busiest_text": "Heaviest option trading at 757\u2013760",
+      "busiest_vs_walls_text": "That is across Gamma Put.",
       "migration_note": null,
       "volume_zero_text": null
     },
@@ -1116,8 +1116,8 @@
       "volume_total": 2683916.0,
       "warming_said": null,
       "moved_said": "Gamma grew most at 775/770; shrank most at 756/760.",
-      "busiest_said": "Heaviest option trading at 757\u2013760",
-      "busiest_where_said": "That is across Gamma Put.",
+      "busiest_text": "Heaviest option trading at 757\u2013760",
+      "busiest_vs_walls_text": "That is across Gamma Put.",
       "migration_note": null,
       "volume_zero_text": null
     },
@@ -1525,8 +1525,8 @@
       "volume_total": 292681.0,
       "warming_said": null,
       "moved_said": "Gamma grew most at 766/740; shrank most at 760/755.",
-      "busiest_said": "Heaviest option trading at 756\u2013757",
-      "busiest_where_said": "That is BELOW Gamma Put.",
+      "busiest_text": "Heaviest option trading at 756\u2013757",
+      "busiest_vs_walls_text": "That is BELOW Gamma Put.",
       "migration_note": null,
       "volume_zero_text": null
     },
@@ -1595,8 +1595,8 @@
       "volume_total": null,
       "warming_said": "Migration view warming up",
       "moved_said": null,
-      "busiest_said": null,
-      "busiest_where_said": null,
+      "busiest_text": null,
+      "busiest_vs_walls_text": null,
       "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": null
     },
@@ -1971,7 +1971,7 @@
     "put_wall_text": "760.00",
     "gamma_flip_text": "761.22",
     "max_pain_text": "757.00",
-    "max_pain_label": "Max Pain (0DTE)",
+    "max_pain_dte_text": "Max Pain (0DTE)",
     "absolute_gamma_strike_text": "760.00",
     "pin_candidate_text": "756.00",
     "gsf_text": null,
@@ -40185,7 +40185,7 @@
         ],
         "max_volume": 32592.164337622115,
         "poc": 756.7,
-        "poc_label": "POC est 756.70",
+        "poc_text": "POC est 756.70",
         "vah": 757.84,
         "val": 756.0
       },
@@ -41984,7 +41984,7 @@
         ],
         "max_volume": 32592.164337622115,
         "poc": 756.7,
-        "poc_label": "POC est 756.70",
+        "poc_text": "POC est 756.70",
         "vah": 757.84,
         "val": 756.0
       },
@@ -43775,7 +43775,7 @@
         ],
         "max_volume": 32592.164337622115,
         "poc": 756.7,
-        "poc_label": "POC est 756.70",
+        "poc_text": "POC est 756.70",
         "vah": 757.84,
         "val": 756.0
       },
@@ -66853,7 +66853,7 @@
       "tf": "1",
       "last_bar": {
         "bar_start": 1794497340.0,
-        "label": "Thu 11/12 09:29 AM CT"
+        "bar_start_text": "Thu 11/12 09:29 AM CT"
       },
       "none_said": null,
       "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
@@ -78048,7 +78048,7 @@
       "tf": "5",
       "last_bar": {
         "bar_start": 1794497340.0,
-        "label": "Thu 11/12 09:29 AM CT"
+        "bar_start_text": "Thu 11/12 09:29 AM CT"
       },
       "none_said": null,
       "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
@@ -85481,7 +85481,7 @@
       "tf": "15",
       "last_bar": {
         "bar_start": 1794497340.0,
-        "label": "Thu 11/12 09:29 AM CT"
+        "bar_start_text": "Thu 11/12 09:29 AM CT"
       },
       "none_said": null,
       "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
@@ -86559,7 +86559,7 @@
     "tf": "15",
     "last_bar": {
       "bar_start": 1794497340.0,
-      "label": "Thu 11/12 09:29 AM CT"
+      "bar_start_text": "Thu 11/12 09:29 AM CT"
     },
     "none_said": null,
     "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
@@ -87656,7 +87656,7 @@
     "tf": "1",
     "last_bar": {
       "bar_start": 1794497340.0,
-      "label": "Thu 11/12 09:29 AM CT"
+      "bar_start_text": "Thu 11/12 09:29 AM CT"
     },
     "none_said": null,
     "source_said": "Schwab /pricehistory 1-minute bars and CHART_EQUITY",
@@ -88069,8 +88069,8 @@
       "volume_total": 0.0,
       "warming_said": "Migration view warming up",
       "moved_said": null,
-      "busiest_said": null,
-      "busiest_where_said": null,
+      "busiest_text": null,
+      "busiest_vs_walls_text": null,
       "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
       "volume_zero_text": "no option volume yet this session \u2014 the counter resets at the new session and fills from the open"
     },

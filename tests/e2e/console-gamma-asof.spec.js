@@ -25,7 +25,7 @@ const BARS = {
     return { t: 1757000000 + i * 60, o: c - 0.1, h: c + 0.2, l: c - 0.2, c: c, v: 1000 + i };
   }),
   // push.bars' newest minute, labelled by time_et.ct_label
-  last_bar: { bar_start: 1757000180, label: "Thu 09/04 10:36 AM CT" },
+  last_bar: { bar_start: 1757000180, bar_start_text: "Thu 09/04 10:36 AM CT" },
 };
 const CONTRACTS = [
   {

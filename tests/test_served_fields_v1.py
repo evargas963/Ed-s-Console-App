@@ -1186,7 +1186,7 @@ def test_a_one_minute_chart_bar_is_schwabs_bar_as_sent() -> None:
     )
     assert set(origins(stamp)) == BAR_TIMES, stamp
     assert panel["bars"][-1]["t"] == panel["last_bar"]["bar_start"] == max(sent)
-    assert panel["last_bar"]["label"] == _ct(newest["bar_start_ms"])
+    assert panel["last_bar"]["bar_start_text"] == _ct(newest["bar_start_ms"])
 
 
 def test_the_terrains_expiries_and_max_pains_day_count_are_schwabs() -> None:
@@ -1222,7 +1222,7 @@ def test_the_terrains_expiries_and_max_pains_day_count_are_schwabs() -> None:
     (front,) = sent[min(sent)]
     assert isinstance(front, int) and front == min(d for days in sent.values() for d in days)
     assert panel["max_pain_dte"] == front and panel["max_pain"] is not None
-    assert panel["max_pain_label"] == f"Max Pain ({front}DTE)"
+    assert panel["max_pain_dte_text"] == f"Max Pain ({front}DTE)"
 
 
 def test_a_per_strike_rows_strike_is_schwabs_strike_price() -> None:

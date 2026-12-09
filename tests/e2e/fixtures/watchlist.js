@@ -19,7 +19,7 @@ const beats = new WeakMap(); // each page's beat, sent on demand by beatNow
 function beat(page, ws) {
   const send = () => {
     const list = lists.get(page);
-    // (`market_session`, `market_session_word`: the daemon's code and word while Schwab's
+    // (`market_session`, `market_session_text`: the daemon's code and word while Schwab's
     // /markets answer for today is not held)
     if (list)
       ws.send(
@@ -29,7 +29,7 @@ function beat(page, ws) {
             ts: Date.now() / 1000,
             watchlist: list.slice(),
             market_session: "Unknown",
-            market_session_word: "UNKNOWN",
+            market_session_text: "UNKNOWN",
           },
         }),
       );
