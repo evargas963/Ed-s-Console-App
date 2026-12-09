@@ -23,6 +23,7 @@ from app.market_data.schwab.streaming.capture import shown_first
 from option_contract import read_chain
 from push import chain as push_chain
 from push import surface as push_surface
+from push.asked import PanelAsk
 from push.chain import ChainLeg
 from state import level_store
 from tests.feed_live_helper import publish_capture
@@ -114,7 +115,13 @@ def test_the_chain_serves_each_last_trading_day_as_its_date_in_et():
 
 @pytest.mark.usefixtures("published")
 def test_the_heatmap_cell_of_a_large_gamma_has_its_gex():
-    window = {"scope": "all", "centre": None, "shift": 0, "cols": None, "expirationDate": None}
+    window: PanelAsk = {
+        "scope": "all",
+        "centre": None,
+        "shift": 0,
+        "cols": None,
+        "expirationDate": None,
+    }
     body = push_surface.gamma_surface("NVDA", NVDA["ts_utc"], window, requested=False)
     assert "cells" in body, body
     cell = next(r for r in body["cells"] if r["strikePrice"] == 148.0)

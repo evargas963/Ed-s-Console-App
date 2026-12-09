@@ -28,6 +28,7 @@ from app.market_data.schwab.streaming.live_ui import Asked
 from feed.schwab_client import flatten_chain_contracts
 from option_contract import LISTED, read_chain
 from push import chain as push_chain
+from push.asked import PanelAsk
 from state import level_store
 from stream_spine import book_msg, verbatim_msg
 from tests.call_count import calls
@@ -452,7 +453,7 @@ def _shown_not_live(contract, when, socket_open):
     held = {"LEVELONE_EQUITIES": ["TSLA"], "LEVELONE_OPTIONS": [sym]}
     lmp.record_feed_heartbeat(daemon_status(at, schwab_socket_open=socket_open, held_symbols=held))
     assert lmp.live_state(sym, "LEVELONE_OPTIONS", at)[0] != lmp.LIVE
-    asked = {"expirationDate": contract["expirationDate"]}
+    asked: PanelAsk = {"expirationDate": contract["expirationDate"]}
     return _served(push_chain.chain("TSLA", at, asked))[sym]
 
 
