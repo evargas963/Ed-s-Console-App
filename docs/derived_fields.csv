@@ -997,5 +997,5 @@ chain_json,"An expiry's contracts as the levels took them, as the Recorder store
 value_text,The card's value as the screen shows it: the regime's words or the flip's price or the pin's price or the expiry's at-the-money volatility; None on the SPOT card and when not known,derived:calc.terrain_read.build_terrain_read|derived:calc.math_levels.gamma_flip_from_profile|derived:calc.terrain_engine.compute_terrain
 move_note,What the gamma at the price does in words with the live price's side of the flip where known; or that the gamma at the price is not known,ours:push.confluence._kind_note
 choice_key,The look-back's key: its minutes or open,ours:push.confluence._lookback
-composite_headline,The Composite's headline: the kind of move the gamma at the price makes; its tone and note; and each family's card,derived:push.confluence._headline
+kind_of_move,The matrix's headline: the kind of move the gamma at the price makes; its tone and note; and each family's card,derived:push.confluence._headline
 look_volume,Contracts traded at the strike in the look-back; calls and puts; None when the stream did not hold every contract over the whole window,derived:calc.option_window.strike_look_back

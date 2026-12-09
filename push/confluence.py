@@ -688,7 +688,7 @@ class MatrixAnswer(Tags):
     status_text: str
     #: the highest-pressure strike above the price and below it, in words; None: none scored
     pressure_summary: str | None
-    composite_headline: Headline
+    kind_of_move: Headline
     lookback: Lookback
     cards: list[Card]
 
@@ -788,7 +788,7 @@ def confluence_payload(
             now.timestamp(),
         ),
         **_tags(levels, rows),
-        "composite_headline": _headline(
+        "kind_of_move": _headline(
             live,
             family_votes(
                 (live.regime, live.net_gex_at_spot),

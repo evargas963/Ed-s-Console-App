@@ -392,9 +392,9 @@ push.confluence.LookbackChoice,on,asked:lookback,Whether it is the one chosen
 push.confluence.LookbackChoice,text,ours:push.confluence._lookback,The look-back in words
 push.confluence.MatrixAnswer,available,ours:push.confluence.confluence_payload,Always true: a matrix is held
 push.confluence.MatrixAnswer,cards,ours:push.confluence._cards,The summary's cards; each its Card
-push.confluence.MatrixAnswer,composite_headline,derived:push.confluence._headline,The Composite's headline: the kind of move the gamma at the price makes; its tone and note; and each family's card
 push.confluence.MatrixAnswer,expirationDate,asked:expirationDate|derived:calc.terrain_engine.front_expiry,The expirationDate the matrix reads: the one the page chose; the front one still open with All Expirations
 push.confluence.MatrixAnswer,expirationDate_text,text:expirationDate,The expiry as the matrix's header names it: MM/DD/YYYY
+push.confluence.MatrixAnswer,kind_of_move,derived:push.confluence._headline,The matrix's headline: the kind of move the gamma at the price makes; its tone and note; and each family's card
 push.confluence.MatrixAnswer,levels_above,derived:push.confluence._tags,The key levels priced above the top row; each its Level
 push.confluence.MatrixAnswer,levels_below,derived:push.confluence._tags,The key levels priced below the bottom row; each its Level
 push.confluence.MatrixAnswer,lookback,ours:push.confluence._lookback,The look-back as served; its Lookback

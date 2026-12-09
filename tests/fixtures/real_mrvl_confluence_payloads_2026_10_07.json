@@ -979,7 +979,7 @@
           "sigma_text": null
         }
       ],
-      "composite_headline": {
+      "kind_of_move": {
         "text": "Calmer, reverting moves",
         "estimate_said": "est.",
         "tone": "pos",
@@ -2067,7 +2067,7 @@
           "sigma_text": null
         }
       ],
-      "composite_headline": {
+      "kind_of_move": {
         "text": "Calmer, reverting moves",
         "estimate_said": "est.",
         "tone": "pos",

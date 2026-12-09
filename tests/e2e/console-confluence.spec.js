@@ -521,7 +521,7 @@ test("the headline says the kind of move in the served words, untested", async (
   const body = served(FRONT);
   await mockPriceSocket(page, [], undefined, { confluence: body });
   await openMatrix(page);
-  const headline = body.composite_headline;
+  const headline = body.kind_of_move;
   await expect(page.locator("#cmBody .cm-kind")).toContainText(headline.text);
   await expect(page.locator("#cmBody .cm-kind")).toHaveClass(new RegExp(headline.tone));
   await expect(page.locator("#cmBody .cm-record")).toContainText("untested");

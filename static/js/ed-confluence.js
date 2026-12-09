@@ -685,7 +685,7 @@
       : '<div class="status">' + esc(orDash(body.reason)) + "</div>";
     box.innerHTML =
       '<div class="cm-page">' +
-      headline(body.composite_headline) +
+      headline(body.kind_of_move) +
       '<div class="summary">' +
       cards(body.cards) +
       '</div><div class="status"><span>' +

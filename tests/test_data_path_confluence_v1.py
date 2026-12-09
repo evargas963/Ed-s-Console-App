@@ -1097,7 +1097,7 @@ def test_the_mrvl_answers_the_browser_draws_are_the_routes_own():
         "order_imbalance": 1.0,
     }
     # the kind of move with the word that says it is an estimate, served beside it
-    headline = front["composite_headline"]
+    headline = front["kind_of_move"]
     assert headline["text"] is not None and headline["estimate_said"] == "est."
     # the regime on its card, as the screen says it: served, the page picks no words
     regime = next(c for c in front["cards"] if c["label"] == "GAMMA REGIME")
@@ -1485,7 +1485,7 @@ def test_the_look_back_since_the_open_starts_at_schwabs_open_and_before_it_says_
         None,
         "the regular session has not opened",
     )
-    assert "the look-back's hedging flow is not known" in json.dumps(before["composite_headline"])
+    assert "the look-back's hedging flow is not known" in json.dumps(before["kind_of_move"])
 
 
 def test_a_day_with_no_regular_session_says_so_never_that_it_has_not_opened():
@@ -2218,5 +2218,5 @@ def test_the_headline_says_the_live_prices_side_of_the_flip_as_the_terrain_panel
         side = said[panel["flip_relation_text"]]
         assert side == ("above" if negative else "below"), tk
         flip = price_text(snap.gamma_flip)
-        note = body["composite_headline"]["move_note"]
+        note = body["kind_of_move"]["move_note"]
         assert note.endswith(f" The price is {side} the Gamma Flip ({flip})."), (tk, note)
