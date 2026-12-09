@@ -29,16 +29,16 @@ const BARS = {
 };
 const CONTRACTS = [
   {
-    contract_gamma: 0.021,
-    contract_delta: 0.52,
-    contract_gamma_text: "0.021",
-    contract_delta_text: "0.52",
+    GAMMA: 0.021,
+    DELTA: 0.52,
+    GAMMA_text: "0.021",
+    DELTA_text: "0.52",
   },
   {
-    contract_gamma: 0.019,
-    contract_delta: -0.48,
-    contract_gamma_text: "0.019",
-    contract_delta_text: "-0.48",
+    GAMMA: 0.019,
+    DELTA: -0.48,
+    GAMMA_text: "0.019",
+    DELTA_text: "-0.48",
   },
 ];
 const CHAIN = {

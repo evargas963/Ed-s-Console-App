@@ -776,7 +776,7 @@ def chain_ladder[L](
         return legs[i][1] if i < len(legs) else None
 
     def itm(legs: list[tuple[OptionContract, L]], i: int) -> bool | None:
-        value = legs[i][0].contract_intrinsic_value if i < len(legs) else None
+        value = legs[i][0].MONEY_INTRINSIC_VALUE if i < len(legs) else None
         return None if value is None else value > 0
 
     rows: list[LadderRow[L]] = []
@@ -859,7 +859,7 @@ def _read_at_the_step(
     sigmas: dict[int, float] = {}
     for n, strike in enumerate(listed):
         mids = _call_and_put(legs[strike], _mid)
-        vols = _call_and_put(legs[strike], lambda c: schwab_iv_to_sigma(c.contract_volatility))
+        vols = _call_and_put(legs[strike], lambda c: schwab_iv_to_sigma(c.VOLATILITY))
         if mids is not None:
             gaps[n] = mids[0] - mids[1]
         if vols is not None:
@@ -905,14 +905,9 @@ def _mid(c: OptionContract) -> float | None:
     The price of an option in Cboe's VIX methodology is the midpoint of its bid and its ask,
     and only an option with a non-zero bid is counted (docs/SOURCES.md); an ask of 0 is no ask.
     """
-    if (
-        c.contract_bid is None
-        or c.contract_ask is None
-        or c.contract_bid <= 0.0
-        or c.contract_ask <= 0.0
-    ):
+    if c.BID_PRICE is None or c.ASK_PRICE is None or c.BID_PRICE <= 0.0 or c.ASK_PRICE <= 0.0:
         return None
-    return (c.contract_bid + c.contract_ask) / 2.0
+    return (c.BID_PRICE + c.ASK_PRICE) / 2.0
 
 
 def _per_strike_measure_rows(exposures: dict[float, Bucket]) -> MeasureRows:
@@ -1220,7 +1215,7 @@ def pin_by_open_interest(
             unknown.add(c.strikePrice)
             continue
         oi[c.strikePrice] = oi.get(c.strikePrice, 0.0) + c.openInterest
-        sigma = schwab_iv_to_sigma(c.contract_volatility)
+        sigma = schwab_iv_to_sigma(c.VOLATILITY)
         if sigma is not None and sigma > 0:
             sigmas.setdefault(c.strikePrice, []).append(sigma)
     near: list[tuple[float, float, float, float]] = []  # (open interest, -|z|, strike, z)

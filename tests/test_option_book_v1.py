@@ -211,8 +211,8 @@ def test_each_contract_shows_its_book_summed_and_its_volume_as_sent():
         )
         assert x["resting_bid_text"] == counted(x["resting_bid"]) and x["book_live"] is True
     for x in shown:
-        assert x["contract_volume"] == _volume(x["symbol"])
-        assert x["contract_volume_text"] == counted(_volume(x["symbol"]))
+        assert x["TOTAL_VOLUME"] == _volume(x["symbol"])
+        assert x["TOTAL_VOLUME_text"] == counted(_volume(x["symbol"]))
 
 
 def test_a_contract_with_no_book_streamed_is_unknown_never_zero():
@@ -228,7 +228,7 @@ def test_a_contract_with_no_book_streamed_is_unknown_never_zero():
             None,
             None,
         )
-        assert call["contract_volume"] is not None  # the volume is still Schwab's
+        assert call["TOTAL_VOLUME"] is not None  # the volume is still Schwab's
     assert panel["book_summary"]["left_out_text"] == (
         f"{len(unbooked)} rows shown without a Schwab book on both sides: not summed"
     )
@@ -369,7 +369,7 @@ def test_a_chain_no_longer_delivered_stands_marked_stale_with_its_time_and_age()
                 x["symbol"],
                 x["resting_bid"],
                 x["resting_ask"],
-                x["contract_volume"],
+                x["TOTAL_VOLUME"],
             )
             for r in panel["rows"]
             for x in (r["call"], r["put"])

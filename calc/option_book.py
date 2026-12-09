@@ -38,7 +38,7 @@ class Leg:
     symbol: str
     resting_bid: float | None
     resting_ask: float | None
-    contract_volume: float | None
+    TOTAL_VOLUME: float | None
 
 
 def leg(symbol: str, book: Book | None, volume: float | None) -> Leg:
@@ -106,7 +106,7 @@ def scales(rows: Sequence[BookRow]) -> Scales:
     """Return the rows' scales: resting sizes on one, volumes on their own."""
     legs = [x for r in rows for x in (r.call, r.put) if x is not None]
     resting = [v for x in legs for v in (x.resting_bid, x.resting_ask) if v is not None]
-    volume = [x.contract_volume for x in legs if x.contract_volume is not None]
+    volume = [x.TOTAL_VOLUME for x in legs if x.TOTAL_VOLUME is not None]
     return Scales(max(resting, default=None), max(volume, default=None))
 
 
@@ -193,8 +193,8 @@ def summary(rows: Sequence[BookRow]) -> BookSummary:
     )
     p = split(side_total([x.resting_bid for x in puts]), side_total([x.resting_ask for x in puts]))
     v = split(
-        side_total([x.contract_volume for x in calls]),
-        side_total([x.contract_volume for x in puts]),
+        side_total([x.TOTAL_VOLUME for x in calls]),
+        side_total([x.TOTAL_VOLUME for x in puts]),
     )
     return BookSummary(
         tuple(sorted({r.strike for r in summed})),
