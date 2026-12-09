@@ -26,6 +26,7 @@ from calc.confluence_composite import (
     expiry_flow,
     family_votes,
     implied_move,
+    side_volatility,
     window_rows,
 )
 from calc.liquidity_value_engine import regular_open, visits
@@ -357,7 +358,7 @@ def _matrix(
     matrix = build_matrix(
         exposures,
         charms,
-        snap.iv_by_expiry[chosen],
+        side_volatility(published.priced_by_expiry[chosen]),
         priced[0],
         gamma,
         prior,
@@ -756,7 +757,8 @@ def confluence_payload(
     levels = _screen_levels(markers, live_spot, sigma_root_t)
     strikes = stored.strikes
     lo, hi, view = _held_window(strikes, live_spot, centre)
-    rows = at_price(window_rows(stored, strikes[lo : hi + 1]), strikes, live_spot, sigma_root_t)
+    shown = window_rows(stored, strikes[lo : hi + 1], live.atm_strikes_by_expiry[chosen])
+    rows = at_price(shown, strikes, live_spot, sigma_root_t)
     return {
         "notes": [note for note in (view["note"], *left_out) if note is not None],
         "peaks": stored.peaks,

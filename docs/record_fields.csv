@@ -39,7 +39,7 @@ calc.confluence_composite.Matrix,readings,derived:calc.confluence_composite.buil
 calc.confluence_composite.Matrix,strikes,derived:calc.confluence_composite.build_matrix,"The expiry's listed strikes, ascending"
 calc.confluence_composite.StrikeLookBack,bought,derived:calc.option_window.strike_look_back,"Contracts bought at the strike in the look-back, calls and puts; an estimate; None when not known"
 calc.confluence_composite.StrikeLookBack,flow,derived:calc.option_window.strike_look_back,The hedging flow in the window; in dollars; an estimate; None when not known
-calc.confluence_composite.StrikeLookBack,iv_change,derived:calc.option_window.strike_look_back,The strike's volatility blend now less at the window's start; in vol points; None when not known
+calc.confluence_composite.StrikeLookBack,iv_change_legs,derived:calc.option_window.strike_look_back,"A strike's call's and put's volatility, each Schwab's, now less at the window's start, (call, put); in vol points; each None when not known"
 calc.confluence_composite.StrikeLookBack,look_volume_legs,derived:calc.option_window.strike_look_back,"Contracts traded at a strike in the look-back, (calls, puts); None when not known"
 calc.confluence_composite.StrikeLookBack,sold,derived:calc.option_window.strike_look_back,"Contracts sold at the strike in the look-back, calls and puts; an estimate; None when not known"
 calc.confluence_composite.StrikeLookBack,unknown,derived:calc.option_window.strike_look_back,Contracts traded at the strike in the look-back whose side is not known; None when not known
@@ -48,7 +48,9 @@ calc.confluence_composite.StrikeReadings,charm,derived:calc.confluence_composite
 calc.confluence_composite.StrikeReadings,dex,derived:calc.confluence_composite.readings,The strike's net DEX of the expiry; in dollars; None when not known
 calc.confluence_composite.StrikeReadings,gamma_here,derived:calc.math_levels.expiry_gamma,The expiry's net gamma were the price at this strike; None when not priced
 calc.confluence_composite.StrikeReadings,holds,derived:calc.liquidity_value_engine.visits,How many of those touches held; None before the session has begun
-calc.confluence_composite.StrikeReadings,iv,derived:calc.confluence_composite.iv_by_strike,The strike's volatility blend; in vol points; None when not known
+calc.confluence_composite.StrikeReadings,iv,derived:calc.confluence_composite.out_of_the_money,"The strike's out-of-the-money side's volatility, Schwab's as sent; in vol points; None when not known"
+calc.confluence_composite.StrikeReadings,iv_change,derived:calc.confluence_composite.out_of_the_money,The strike's out-of-the-money side's volatility now less at the look-back's start; in vol points; None when not known
+calc.confluence_composite.StrikeReadings,iv_legs,derived:calc.confluence_composite.side_volatility,"A strike's call's and put's volatility, (call, put), each Schwab's as sent; None where its bid is 0 or not sent"
 calc.confluence_composite.StrikeReadings,look,derived:calc.option_window.strike_look_back,A strike's readings over the look-back window
 calc.confluence_composite.StrikeReadings,net_gex,derived:calc.confluence_composite.readings,The strike's net GEX of the expiry; in dollars per 1% move; None when not known
 calc.confluence_composite.StrikeReadings,oi,derived:calc.confluence_composite.readings,"The strike's open interest, calls' and puts' total; None when not known"
@@ -376,7 +378,6 @@ calc.terrain_engine.TerrainSnapshot,gsf,derived:calc.math_levels.compute_gamma_s
 calc.terrain_engine.TerrainSnapshot,headline,derived:calc.terrain_read.build_terrain_read,The regime's one-line read in words
 calc.terrain_engine.TerrainSnapshot,headline_source,derived:calc.terrain_read.build_terrain_read,What the headline is read from in words
 calc.terrain_engine.TerrainSnapshot,hvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Negative: the strike with the most negative net GEX; None when not known
-calc.terrain_engine.TerrainSnapshot,iv_by_expiry,derived:calc.confluence_composite.iv_by_strike,Each expiry's implied volatility by strike
 calc.terrain_engine.TerrainSnapshot,key_delta_strike,derived:calc.math_exposure_core.pick_key_delta_strike,Delta Total: the strike with the largest total delta; None when not known
 calc.terrain_engine.TerrainSnapshot,lvp,derived:calc.math_exposure_core.pick_volatility_point_strikes,Gamma Net Positive: the strike with the most positive net GEX; None when not known
 calc.terrain_engine.TerrainSnapshot,max_pain,derived:calc.math_levels.compute_max_pain,Max Pain: the strike where the front expiry's open interest pays out least; None when not known
@@ -413,7 +414,6 @@ calc.terrain_engine.TotalGammaRecord,move,derived:calc.terrain_engine.total_gamm
 calc.terrain_engine._ByExpiry,call_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Call
 calc.terrain_engine._ByExpiry,charm_by_expiry,derived:calc.math_levels.compute_charm_by_strike,Each expiry's charm buckets by strike
 calc.terrain_engine._ByExpiry,charm_by_strike,derived:calc.math_levels.compute_charm_by_strike,Each strike's charm bucket over the whole book
-calc.terrain_engine._ByExpiry,iv_by_expiry,derived:calc.confluence_composite.iv_by_strike,Each expiry's implied volatility by strike
 calc.terrain_engine._ByExpiry,put_charm_wall,derived:calc.math_levels.pick_charm_wall_strikes,Charm Put
 calc.terrain_engine._ExpiryFields,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration|ours:calc.terrain_engine.compute_terrain,Each expiry's day count as Schwab sent it
 calc.terrain_engine._ExpiryFields,expiries,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate|ours:calc.terrain_engine.compute_terrain,"The expiries the chain lists, ascending"

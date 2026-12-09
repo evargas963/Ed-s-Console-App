@@ -10,9 +10,9 @@ starts on a whole minute, the way a bar does, and says its own start (docs/deriv
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
-from calc.confluence_composite import NOT_HELD, StrikeLookBack, iv_by_strike
+from calc.confluence_composite import NOT_HELD, SIDES, StrikeLookBack
 from calc.l1_trade_observation import trade_sign
 from option_contract import OptionContract
 
@@ -70,19 +70,15 @@ class LookBack:
     window_totals: tuple[float, float, float, float, float]
 
 
-def _blend(looks: list[tuple[OptionContract, LookBack]], end: int) -> float | None:
-    """Return the strike's volatility blend (iv_by_strike) on its contracts' volume and volatility.
+def _iv_change(looks: list[tuple[OptionContract, LookBack]], side: str) -> float | None:
+    """Return one side's Schwab volatility now less at the window's start, in vol points.
 
-    At one end of the window (`end`: 0 its start, 1 now); None when a contract's is not known.
+    The side's contract at the strike (`side`: CALL or PUT); None when it has none, when its
+    volatility at either end is not known, or when two of its contracts changed by two amounts.
     """
-    priced = [
-        replace(c, TOTAL_VOLUME=look.volume_ends[end], VOLATILITY=look.iv_ends[end])
-        for c, look in looks
-        if look.volume_ends[end] is not None and look.iv_ends[end] is not None
-    ]
-    if len(priced) != len(looks) or not priced:
-        return None
-    return next(iter(iv_by_strike(priced).values()))
+    ends = [look.iv_ends for c, look in looks if c.putCall == side]
+    changes = {None if start is None or now is None else now - start for start, now in ends}
+    return next(iter(changes)) if len(changes) == 1 else None
 
 
 def strike_look_back(
@@ -93,10 +89,10 @@ def strike_look_back(
     A reading is known only when every contract at the strike was held over the whole window
     (the stream kept it, its volume with it, from before the window began): a strike missing one
     is "-", never a part, for the steps of a contract whose volume the stream did not hold at the
-    start were never read. The volatility blend is iv_by_strike's on Schwab's volatility and
-    volume at each end. The hedging flow is each contract's per share times the shares it is on,
-    the chain's multiplier (a term Schwab sends with the contract); one not sent leaves the
-    strike's flow unknown.
+    start were never read. Each side's volatility change is its own contract's, Schwab's
+    volatility at each end (_iv_change). The hedging flow is each contract's per share times the
+    shares it is on, the chain's multiplier (a term Schwab sends with the contract); one not sent
+    leaves the strike's flow unknown.
     """
     looks = [(c, held[c.symbol]) for c in contracts if c.symbol is not None and c.symbol in held]
     traded = [
@@ -113,11 +109,10 @@ def strike_look_back(
     for c, look in looks:
         m = c.multiplier
         flow = None if flow is None or m is None else flow + m * look.window_totals[FLOW]
-    start_iv, now_iv = _blend(looks, 0), _blend(looks, 1)
     sums = [sum(look.window_totals[k] for _c, look in looks) for k in range(len(TOTALS))]
     return StrikeLookBack(
         look_volume_legs=(calls, puts),
-        iv_change=None if start_iv is None or now_iv is None else now_iv - start_iv,
+        iv_change_legs=tuple(_iv_change(looks, side) for side in SIDES),
         bought=sums[0],
         sold=sums[1],
         unknown=sums[2],

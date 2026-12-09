@@ -26,7 +26,7 @@ from calc.confluence_composite import (
     build_matrix,
     expiry_flow,
     family_votes,
-    iv_by_strike,
+    side_volatility,
     window_rows,
 )
 from calc.math_exposure_core import compute_exposures_by_strike
@@ -207,10 +207,13 @@ def test_a_column_whose_every_value_is_zero_is_measured_at_zero():
     by_strike = {
         k: strike_look_back([c for c in chain if c.strikePrice == k], looks) for k in (721.0, 722.0)
     }
-    assert all(s.look_volume_legs == (0.0, 0.0) and s.iv_change == 0.0 for s in by_strike.values())
+    assert all(
+        s.look_volume_legs == (0.0, 0.0) and s.iv_change_legs == (0.0, 0.0)
+        for s in by_strike.values()
+    )
     gamma = {721.0: -1.0, 722.0: -1.0}  # INDUCED: a gamma there, so each strike has a Composite
     matrix = build_matrix(
-        book, {}, iv_by_strike(chain), _underlying(None), gamma, None, {}, by_strike
+        book, {}, side_volatility(chain), _underlying(None), gamma, None, {}, by_strike
     )
     assert (matrix.peaks["look_volume"], matrix.peaks["iv_change"]) == (0.0, 0.0)
     assert all(matrix.readings[k].net_gex is None for k in (721.0, 722.0)), "as captured"
@@ -227,9 +230,9 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
     """Each strike's readings are its call's and its put's look-backs, summed.
 
     The volume calls and puts apart; bought, sold and unknown summed; the flow each contract's per
-    share times the chain's multiplier; the volatility change iv_by_strike's blend on each
-    contract's volume and volatility at each end, with the chain's open interest (the contracts'
-    rows of SPY's newest stored capture of the expiry). A strike with a contract not held over
+    share times the chain's multiplier; the volatility change each side's own, its Schwab
+    volatility now less at the window's start, the call's and the put's apart, never blended
+    (operator, message 116). A strike with a contract not held over
     the window, its volume at the start included, is nothing; one whose multiplier Schwab did not
     send has no flow (INDUCED).
     """
@@ -254,25 +257,23 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
         unsent = strike_look_back([replace(legs[0], multiplier=None), *legs[1:]], looks)
         assert unsent.flow is None and unsent.bought == got.bought
 
-        def blend(end: str, call=call, put=put, legs=legs) -> float:
-            oi = {c.symbol: c.openInterest for c in legs}
-            parts = [(oi[s] + expected[s][end][0], expected[s][end][1]) for s in (call, put)]
-            return sum(w * iv for w, iv in parts) / sum(w for w, _iv in parts)
-
-        assert got.iv_change == pytest.approx(blend("now") - blend("start"), rel=1e-12)
+        sides = [expected[s]["now"][1] - expected[s]["start"][1] for s in (call, put)]
+        assert got.iv_change_legs == pytest.approx(sides, rel=1e-12)
         missing = strike_look_back(legs, {call: looks[call]})
-        assert (
-            missing.look_volume_legs is None and missing.flow is None and missing.iv_change is None
+        assert (missing.look_volume_legs, missing.flow, missing.iv_change_legs) == (
+            None,
+            None,
+            (None, None),
         )
         # INDUCED: the call's volume at the window's start not known: its steps before Schwab
         # first sent its volume were never read, so the strike is nothing, never a part: its
-        # volume, volatility blend, sides and flow alike
+        # volume, volatility changes, sides and flow alike
         unstarted = {
             **looks,
             call: replace(looks[call], volume_ends=(None, looks[call].volume_ends[1])),
         }
         part = strike_look_back(legs, unstarted)
-        assert (part.look_volume_legs, part.iv_change) == (None, None)
+        assert (part.look_volume_legs, part.iv_change_legs) == (None, (None, None))
         assert part == NOT_HELD
         # INDUCED: the put sent with neither side: on neither leg, as the exposure book places
         # it, never counted a put (register audit, task 3 row 23)
@@ -280,14 +281,14 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
         legs_traded = got.look_volume_legs
         assert legs_traded is not None and legs_traded[1] > 0, "the put traded: not vacuous"
         assert strike_look_back(sideless, looks).look_volume_legs == (legs_traded[0], 0.0)
-        # INDUCED: the call's volatility at the window's start not known: the blend at the start
-        # has no value, so the volatility change is "-", while its volume and steps stand
+        # INDUCED: the call's volatility at the window's start not known: the call's change is
+        # "-", the put's stands on its own, and so do the volume and the steps
         unread = {**looks, call: replace(looks[call], iv_ends=(None, looks[call].iv_ends[1]))}
         blind = strike_look_back(legs, unread)
-        assert (blind.look_volume_legs, blind.bought, blind.iv_change) == (
+        assert (blind.look_volume_legs, blind.bought, blind.iv_change_legs) == (
             got.look_volume_legs,
             got.bought,
-            None,
+            (None, got.iv_change_legs[1]),
         )
 
 
@@ -306,9 +307,9 @@ def test_the_flow_cell_says_why_it_is_not_known():
 
     def row_of(look: StrikeLookBack) -> MatrixRow:
         matrix = build_matrix(
-            book, {}, iv_by_strike(legs), _underlying(None), {}, None, {}, {721.0: look}
+            book, {}, side_volatility(legs), _underlying(None), {}, None, {}, {721.0: look}
         )
-        return window_rows(matrix, [721.0])[0]
+        return window_rows(matrix, [721.0], None)[0]
 
     def flow_cell(look: StrikeLookBack) -> tuple[str | None, str | None]:
         row = row_of(look)
@@ -331,10 +332,10 @@ def test_the_expirys_flow_and_its_at_the_money_iv_change_at_the_levels_pair():
 
     The expiry's hedging flow is its strikes' flows summed (each worked out from the raw items),
     known only while every strike's is; its at-the-money volatility change is the mean of the
-    blend's change at the two strikes the levels read the at-the-money volatility at, none
-    without that pair. INDUCED: the pair, 721 and 722 (the chain as captured sent no volatility,
-    so the levels read none), and a contract the chain sent no strike for, which no strike's
-    blend reads.
+    call's and the put's change at each of the two strikes the levels read the at-the-money
+    volatility at (Cboe's VIX method averages both sides at the money), none without that pair.
+    INDUCED: the pair, 721 and 722 (the chain as captured sent no volatility, so the levels read
+    none), and a contract the chain sent no strike for, which no strike's volatility reads.
     """
     looks = _replayed().look_back(FX["symbols"], DAY, START)
     chain = read_chain(FX["chain_rows"])
@@ -344,32 +345,23 @@ def test_the_expirys_flow_and_its_at_the_money_iv_change_at_the_levels_pair():
     by_strike = {
         k: strike_look_back([c for c in chain if c.strikePrice == k], looks) for k in (721.0, 722.0)
     }
-    matrix = build_matrix(book, {}, iv_by_strike(chain), spot, {}, None, {}, by_strike)
+    matrix = build_matrix(book, {}, side_volatility(chain), spot, {}, None, {}, by_strike)
     expected = _worked_out(START * 60.0)
     flow = sum(c.multiplier * expected[c.symbol]["totals"][3] for c in chain)
     assert expiry_flow(matrix) == pytest.approx(flow, rel=1e-12, abs=1e-9)
-    oi = {c.symbol: c.openInterest for c in chain}
-
-    def blend(strike: float, end: str) -> float:
-        parts = [
-            (oi[c.symbol] + expected[c.symbol][end][0], expected[c.symbol][end][1])
-            for c in chain
-            if c.strikePrice == strike
-        ]
-        return sum(w * iv for w, iv in parts) / sum(w for w, _iv in parts)
-
-    change = {k: blend(k, "now") - blend(k, "start") for k in (721.0, 722.0)}
+    change = [expected[c.symbol]["now"][1] - expected[c.symbol]["start"][1] for c in chain]
+    assert len(change) == 4, "a call and a put at each of the two strikes"
     pair = (721.0, 722.0)
-    assert atm_iv_change(matrix, pair) == pytest.approx(sum(change.values()) / 2, rel=1e-12)
+    assert atm_iv_change(matrix, pair) == pytest.approx(sum(change) / 4, rel=1e-12)
     assert atm_iv_change(matrix, None) is None
     unsent = {**by_strike, 722.0: NOT_HELD}
     assert expiry_flow(build_matrix(book, {}, {}, spot, {}, None, {}, unsent)) is None
     no_strike = [replace(chain[0], strikePrice=None), *chain[1:]]
-    assert set(iv_by_strike(no_strike)) == {721.0, 722.0}
+    assert set(side_volatility(no_strike)) == {721.0, 722.0}
     first = strike_of(chain[0])
     assert (
-        iv_by_strike(no_strike)[first]
-        == iv_by_strike([c for c in chain[1:] if c.strikePrice == first])[first]
+        side_volatility(no_strike)[first]
+        == side_volatility([c for c in chain[1:] if c.strikePrice == first])[first]
     )
 
 
@@ -390,8 +382,8 @@ def test_the_at_the_money_iv_change_is_read_where_the_levels_read_the_at_the_mon
     assert pair == (820.0, 825.0) and real.spot < 820.0, (pair, real.spot)
     contracts = [c for c in chain if c.expirationDate == expiry]
     book, _diagnostics = compute_exposures_by_strike(contracts, now=real.now, sessions=sessions())
-    looks = {s: replace(NOT_HELD, iv_change=s / 1000.0) for s in book}
-    matrix = build_matrix(book, {}, iv_by_strike(contracts), real.spot, {}, None, {}, looks)
+    looks = {s: replace(NOT_HELD, iv_change_legs=(s / 1000.0, s / 1000.0)) for s in book}
+    matrix = build_matrix(book, {}, side_volatility(contracts), real.spot, {}, None, {}, looks)
     assert atm_iv_change(matrix, pair) == pytest.approx((0.820 + 0.825) / 2.0, rel=1e-12)
 
 

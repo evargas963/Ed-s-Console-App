@@ -15,12 +15,14 @@ import live_market_plane as lmp
 import server
 from calc.confluence_composite import (
     COMPOSITE_PEAK,
+    IV_REASON,
     NOT_HELD,
     Shades,
     at_price,
     build_matrix,
-    iv_by_strike,
+    out_of_the_money,
     readings,
+    side_volatility,
     under_strike,
     window_rows,
 )
@@ -40,6 +42,7 @@ from push import confluence as push_confluence
 from push import strike_rows
 from push import terrain as push_terrain
 from push import verdict as push_verdict
+from push.asked import PanelAsk
 from push.confluence import MatrixAnswer, MatrixUnavailable
 from state import capture_store, level_store
 from stream_spine import verbatim_msg
@@ -66,6 +69,7 @@ from tests.real_chains import (
     SPY_PRINT_A_STRIKE_AWAY,
     TSLA,
     gamma_here_worked_out,
+    quoted,
 )
 from tests.shared_helpers import (
     counted,
@@ -238,7 +242,7 @@ def _published_matrix(tk: str, fx_chain: list, ts_utc: float, spot: float, expir
     return build_matrix(
         book,
         live.charm_by_expiry[expiry],
-        live.iv_by_expiry[expiry],
+        side_volatility([c for c in published.priced_chain if c.expirationDate == expiry]),
         spot,
         gamma,
         None,
@@ -294,7 +298,7 @@ def test_a_gamma_schwab_did_not_send_leaves_the_strike_with_no_composite():
     }
     assert blank == [3.0] and len(known) > 10
     assert all(m.composites[s] is None for s in blank)
-    rows = {r["strikePrice"]: r for r in window_rows(m, blank)}
+    rows = {r["strikePrice"]: r for r in window_rows(m, blank, None)}
     assert all(r["composite_text"] is None and r["composite_reason"] for r in rows.values())
     peak = max(abs(net) for net in known.values())
     for s, net in known.items():
@@ -432,7 +436,7 @@ def test_the_composite_is_the_sign_there_and_the_families_equal_vote():
 def _matrix_of(tk: str, contracts: list, spot: float, at: datetime):
     """Return the matrix of one expiry's contracts as the levels producer prices them.
 
-    Its book, charm map, volatility blend and gamma profile at Schwab's `spot`, valued at `at`
+    Its book, charm map, each side's volatility and gamma profile at Schwab's `spot`, valued at `at`
     for `tk`'s option close; no prior day and no session's visits held.
     """
     chain, product = read_chain(contracts), option_close_product(tk)
@@ -442,7 +446,7 @@ def _matrix_of(tk: str, contracts: list, spot: float, at: datetime):
     charm = compute_charm_by_strike(chain, spot, now=at, sessions=sessions(), product=product)
     priced, _unpriced = contract_inputs(chain, at, sessions=sessions(), product=product)
     gamma = gamma_at_strikes(priced, book)
-    return build_matrix(book, charm, iv_by_strike(chain), spot, gamma, None, {}, {})
+    return build_matrix(book, charm, side_volatility(chain), spot, gamma, None, {}, {})
 
 
 def _expiry(held, expiry: str) -> list:
@@ -457,7 +461,7 @@ _REASONS = {
     "vol_oi_text": ("vol_oi_reason", "volume/open interest is missing"),
     "dex_text": ("dex_reason", "delta exposure is missing"),
     "vanna_text": ("vanna_reason", "vanna is missing"),
-    "iv_text": ("iv_reason", "implied volatility is missing"),
+    "iv_legs_text": ("iv_reason", IV_REASON),
     "charm_text": ("charm_reason", "charm is missing"),
 }
 
@@ -493,7 +497,16 @@ def test_each_missing_column_says_why_and_an_unreported_count_is_not_called_zero
         spy.append(row)
     nflx = _matrix_of("NFLX", _expiry(NFLX, _NFLX_2027), NFLX.spot, NFLX.now)
     close = _matrix_of("SPY", spy, SPY_CLOSE.spot, SPY_CLOSE.now)
-    rows = [*window_rows(nflx, nflx.strikes), *window_rows(close, close.strikes)]
+    # the two captures above hold no quotes, so no side has a bid and every volatility is "-";
+    # SPY's chain of 2026-11-12 holds them (real_chains.quoted): its front expiry's volatilities
+    real = quoted("spy")
+    front = min(c["expirationDate"] for c in real.chain)
+    with_bids = _matrix_of("SPY", _expiry(real, front), real.spot, real.now)
+    rows = [
+        *window_rows(nflx, nflx.strikes, None),
+        *window_rows(close, close.strikes, None),
+        *window_rows(with_bids, with_bids.strikes, None),
+    ]
     for row in rows:
         for text, (reason, words) in _REASONS.items():
             assert row[reason] == (words if row[text] is None else None), (row["strikePrice"], text)
@@ -501,7 +514,7 @@ def test_each_missing_column_says_why_and_an_unreported_count_is_not_called_zero
         assert any(r[text] is None for r in rows) and any(r[text] is not None for r in rows), text
     counts = {
         r["strikePrice"]: (r["oi_text"], r["volume_hover"])
-        for r in window_rows(close, close.strikes)
+        for r in window_rows(close, close.strikes, None)
         if r["strikePrice"] in untraded
     }
     zero = "Today: calls 0 · puts 0"
@@ -530,7 +543,7 @@ def test_the_oi_change_says_which_days_open_interest_is_missing():
 
     def reason(today: list, prior: dict | None) -> tuple:
         matrix = build_matrix(book(today), {}, {}, spot, {}, prior, {}, {})
-        (row,) = window_rows(matrix, [strike])
+        (row,) = window_rows(matrix, [strike], None)
         return row["oi_change_text"], row["oi_change_reason"]
 
     assert reason(rows, book(rows)) == ("0", None)
@@ -576,7 +589,7 @@ def test_a_negative_gamma_is_taken_as_sent_in_both_legs():
     composite = matrix.composites[strike]
     assert composite is not None
     assert composite.strength == pytest.approx(100.0 * abs(call - put) / peak, rel=1e-12)
-    row = window_rows(matrix, [strike])[0]
+    row = window_rows(matrix, [strike], None)[0]
     assert row["net_gex"] == pytest.approx(call - put, rel=1e-12)
     assert row["net_gex_text"] == screen_text(call - put, "dollars")
     assert row["net_reason"] is None and row["composite_reason"] is None
@@ -746,7 +759,9 @@ def test_a_zero_book_is_zero_charm_and_the_wall_is_drawn_at_its_own_price():
         level_store._levels.pop("SPY", None)
 
     def charm_of(c):
-        return readings(bucket, c, None, SPY_CLOSE.spot, None, None, False, None, NOT_HELD).charm
+        return readings(
+            strike, bucket, c, (None, None), SPY_CLOSE.spot, None, None, False, None, NOT_HELD
+        ).charm
 
     assert charm_of(charm[strike]) == 0.0
     assert charm_of(None) is None
@@ -934,8 +949,8 @@ def test_a_price_above_every_listed_strike_has_no_spot_line():
     book, _diag = compute_exposures_by_strike(
         chain, spot=held.spot, now=held.now, sessions=sessions(), product=INDEX_OPTIONS
     )
-    matrix = build_matrix(book, {}, iv_by_strike(chain), held.spot, {}, None, {}, {})
-    rows = window_rows(matrix, _around(matrix.strikes, price))
+    matrix = build_matrix(book, {}, side_volatility(chain), held.spot, {}, None, {}, {})
+    rows = window_rows(matrix, _around(matrix.strikes, price), None)
     assert price > max(matrix.strikes)
     assert under_strike(price, matrix.strikes) is None
     shown = at_price(rows, matrix.strikes, price, None)
@@ -1108,70 +1123,57 @@ def test_the_matrix_reads_the_expiry_charm_map_and_does_not_rebuild_it():
     assert row["charm_text"] == screen_text(net_charm, "compact")
 
 
-def test_the_matrix_reads_the_expiry_volatility_blend_and_does_not_rebuild_it():
-    """The volatility column is the blend the book stored for this expiry.
+def test_each_sides_volatility_is_schwabs_as_sent_and_a_bid_of_0_reads_dash():
+    """A strike's volatility is its call's and its put's, each Schwab's VOLATILITY as sent.
 
-    The blend of SPY's
-    2026-10-22 close chain, stored with SPY's 2026-10-07 0DTE book, is not the blend that chain
-    would build; it is the volatility on the matrix (one decimal).
+    Never blended (operator, message 116). A side whose BID_PRICE is 0 or not sent reads "-"
+    (Cboe's VIX method counts only an option with a non-zero bid, docs/SOURCES.md
+    cboe-vix-methodology); so does a side whose two contracts at the strike carry two
+    volatilities. SPY's chain of 2026-11-12 with its quotes (real_chains.quoted): Schwab sent one
+    volatility for both sides at 6,441 of its 6,498 strikes, so the strike is the nearest the
+    price of those where the two differ and both have a bid; INDUCED: the bids of 0 and not sent,
+    and the second call.
     """
-    held = SPY_0DTE
-    chain = read_chain(held.chain)
-    expiry = held.chain[0]["expirationDate"]
-    puts = iv_by_strike(read_chain(SPY_CLOSE.chain))
-    whole = iv_by_strike(chain)
-    try:
-        levels = _published_0dte()
-        _hold_with(levels, iv_by_expiry=levels.snap.iv_by_expiry | {expiry: puts})
-        body = _matrix_answer(push_confluence.confluence_payload("SPY", expiry, held.now))
-    finally:
-        level_store._levels.pop("SPY", None)
-    differ = [
-        (r, put)
-        for r in body["rows"]
-        if (put := puts.get(r["strikePrice"])) is not None
-        and (each := whole.get(r["strikePrice"])) is not None
-        and decimals(put, 2) != decimals(each, 2)
+    real = quoted("spy")
+    sides: dict[tuple, dict] = {}
+    for c in read_chain(real.chain):
+        sides.setdefault((c.expirationDate, c.strikePrice), {})[c.putCall] = c
+    pairs = [
+        (s["CALL"], s["PUT"])
+        for s in sides.values()
+        if "CALL" in s and "PUT" in s and s["CALL"].VOLATILITY != s["PUT"].VOLATILITY
     ]
-    assert differ and all(r["iv_text"] == decimals(put, 2) for r, put in differ)
-
-
-def test_a_strike_whose_volatilities_differ_and_a_weight_is_not_known_has_no_blend():
-    """A strike's blend weighs every contract by its open interest plus its volume.
-
-    Contracts carrying one volatility give it whatever their weights. Where they differ, one
-    contract's open interest not known leaves the blend unknown ("-"), never the other contracts'
-    alone. INDUCED: SPY's captured 0DTE strike nearest the price, its put's open interest withheld,
-    the put's volatility first the call's, then a point below it.
-    """
-    chain = read_chain(SPY_0DTE.chain)
-    strike = min(
-        {c.strikePrice for c in chain if c.strikePrice is not None},
-        key=lambda k: abs(k - SPY_0DTE.spot),
+    call, put = min(
+        ((c, p) for c, p in pairs if c.BID_PRICE and p.BID_PRICE),
+        key=lambda cp: abs(cp[0].strikePrice - real.spot),
     )
-    call = next(c for c in chain if c.strikePrice == strike and c.putCall == "CALL")
-    put = next(c for c in chain if c.strikePrice == strike and c.putCall == "PUT")
-    assert call.VOLATILITY is not None and call.openInterest and put.openInterest
-    assert call.TOTAL_VOLUME is not None and put.TOTAL_VOLUME is not None
-    unweighted = replace(put, openInterest=None)
-    same = replace(unweighted, VOLATILITY=call.VOLATILITY)
-    lower = replace(unweighted, VOLATILITY=call.VOLATILITY - 1)
-    assert iv_by_strike([call, same])[strike] == call.VOLATILITY
-    assert iv_by_strike([call, lower])[strike] is None
-    weighted = replace(lower, openInterest=put.openInterest)
-    w_call = call.openInterest + call.TOTAL_VOLUME
-    w_put = put.openInterest + put.TOTAL_VOLUME
-    assert iv_by_strike([call, weighted])[strike] == (
-        w_call * call.VOLATILITY + w_put * (call.VOLATILITY - 1)
-    ) / (w_call + w_put)
+    strike = call.strikePrice
+    assert call.VOLATILITY is not None and put.VOLATILITY is not None, "not vacuous"
+    assert side_volatility([call, put])[strike] == (call.VOLATILITY, put.VOLATILITY)
+    assert side_volatility([replace(call, BID_PRICE=0.0), put])[strike] == (None, put.VOLATILITY)
+    assert side_volatility([call, replace(put, BID_PRICE=None)])[strike] == (call.VOLATILITY, None)
+    twin = replace(call, VOLATILITY=call.VOLATILITY + 1)
+    assert side_volatility([call, twin, put])[strike] == (None, put.VOLATILITY)
+    assert side_volatility([call, call, put])[strike] == (call.VOLATILITY, put.VOLATILITY)
 
 
-def test_a_strike_where_every_weight_is_0_shows_the_mean_of_its_volatilities():
-    """A strike whose contracts hold no open interest and no volume: Schwab's volatilities' mean.
+def test_the_cell_shades_by_the_out_of_the_money_side():
+    """Below the price the put's, above it the call's, at it the mean of both (Cboe's VIX method).
 
-    The operator's decision: the blend stands as it is there. NFLX's captured 2027-12-17 45 strike,
-    its call and its put with open interest 0 and volume 0, and Schwab's volatility 55.33169981 on
-    the call and 37.13971241 on the put.
+    A side not known is None, never the other side's.
+    """
+    assert out_of_the_money((20.0, 30.0), 99.0, 100.0) == 30.0
+    assert out_of_the_money((20.0, 30.0), 101.0, 100.0) == 20.0
+    assert out_of_the_money((20.0, 30.0), 100.0, 100.0) == 25.0
+    assert out_of_the_money((20.0, None), 99.0, 100.0) is None
+    assert out_of_the_money((None, 30.0), 100.0, 100.0) is None
+
+
+def test_a_strike_with_no_open_interest_and_no_volume_shows_each_side_as_sent():
+    """NFLX's captured 2027-12-17 45 strike: open interest 0 and volume 0 on both sides.
+
+    Each side's volatility stands on its own, Schwab's 55.33169981 on the call and 37.13971241 on
+    the put while each has a bid, never their mean (operator, message 116).
     """
     legs = [
         c
@@ -1183,7 +1185,8 @@ def test_a_strike_where_every_weight_is_0_shows_the_mean_of_its_volatilities():
     call = next(c for c in legs if c.putCall == "CALL")
     put = next(c for c in legs if c.putCall == "PUT")
     assert (call.VOLATILITY, put.VOLATILITY) == (55.33169981, 37.13971241)
-    assert iv_by_strike(legs)[45.0] == (55.33169981 + 37.13971241) / 2
+    bids = tuple(c.VOLATILITY if c.BID_PRICE else None for c in (call, put))
+    assert side_volatility(legs)[45.0] == bids
 
 
 def _window_has(rows: list, key: str) -> bool:
@@ -1212,7 +1215,7 @@ def test_the_close_keeps_the_vanna_a_settled_clock_drops():
     strike = min(at_close, key=lambda s: abs(s - held.spot))
     assert bucket_metric(at_close[strike], "net_vanna") is None
     assert bucket_metric(after[strike], "net_vanna") is None
-    iv = iv_by_strike(chain)
+    iv = side_volatility(chain)
     charm_close = compute_charm_by_strike(
         chain, held.spot, now=valued, sessions=on_file, product=INDEX_OPTIONS
     )
@@ -1228,8 +1231,8 @@ def test_the_close_keeps_the_vanna_a_settled_clock_drops():
     assert gamma_close == gamma_late == {}
     close = build_matrix(at_close, charm_close, iv, held.spot, gamma_close, None, {}, {})
     late = build_matrix(after, charm_late, iv, held.spot, gamma_late, None, {}, {})
-    close_rows = window_rows(close, _around(close.strikes, held.spot))
-    late_rows = window_rows(late, _around(late.strikes, held.spot))
+    close_rows = window_rows(close, _around(close.strikes, held.spot), None)
+    late_rows = window_rows(late, _around(late.strikes, held.spot), None)
     assert not _window_has(close_rows, "vanna_text")
     assert not _window_has(close_rows, "charm_text")
     assert not _window_has(close_rows, "composite")
@@ -1260,9 +1263,10 @@ def test_spy_keeps_vanna_until_the_index_close():
 def test_a_chain_delivered_after_the_close_still_fills_the_matrix():
     """The page reads the publication.
 
-    SPY's captured 0DTE chain, delivered after the index close, is valued at that close: Schwab's
-    own fields fill the matrix (its implied volatility below), and the contracts, settled with no
-    time left, have no vanna, charm or Composite: "-" (operator 2026-11-15).
+    SPY's captured 0DTE chain, delivered after the index close, is valued at that close: the
+    matrix is served, and the contracts, settled with no time left, have no vanna, charm or
+    Composite: "-" (operator 2026-11-15). The capture holds no quotes, so no side has a bid and
+    each volatility is "-" with its reason (operator, message 116).
     """
     held = SPY_0DTE
     tk = "SPY"
@@ -1281,12 +1285,11 @@ def test_a_chain_delivered_after_the_close_still_fills_the_matrix():
     assert not _window_has(body["rows"], "vanna_text")
     assert not _window_has(body["rows"], "charm_text")
     assert not _window_has(body["rows"], "composite")
-    blend = iv_by_strike(
-        read_chain([ct for ct in held.chain if ct.get("expirationDate") == expiry])
-    )
-    shown = next(r for r in body["rows"] if blend.get(r["strikePrice"]) is not None)
-    iv = blend[shown["strikePrice"]]
-    assert iv is not None and shown["iv_text"] == decimals(iv, 2)
+    # the capture holds no quotes: no side has a bid, so each volatility is "-" with its reason
+    # (Cboe's rule, docs/SOURCES.md cboe-vix-methodology), never a number without one
+    assert all(c.BID_PRICE is None for c in read_chain(held.chain))
+    assert all(r["iv_legs_text"] is None and r["iv_reason"] == IV_REASON for r in body["rows"])
+    assert all(r["iv_legs"] == [None, None] for r in body["rows"])
 
 
 def test_an_expiry_settled_at_the_close_keeps_its_last_known_values_with_their_time():
@@ -2055,7 +2058,7 @@ def test_the_rows_hold_while_the_price_moves_among_them_and_follow_it_out():
     def asked(last: float, n: int, centre: float | None) -> MatrixAnswer:
         native = {**_QUOTE["content"], "LAST_PRICE": last}
         lmp.record_from_level_one_equity(tk, native, received_ts=_QUOTE["ts_recv"] + n)
-        params = {"expirationDate": expiry, "lookback": "5", "centre": centre}
+        params: PanelAsk = {"expirationDate": expiry, "lookback": "5", "centre": centre}
         return _matrix_answer(push_confluence.confluence(tk, at, params))
 
     live = _QUOTE["content"]["LAST_PRICE"]

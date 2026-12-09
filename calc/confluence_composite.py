@@ -1,16 +1,17 @@
 """The Confluence matrix of one expiry: each strike's readings, its Composite and the heat scales.
 
 Every reading is its producer's, already computed for that expiry: the exposure book
-(calc.math_exposure_core), the charm map (calc.math_levels), the volatility blend (iv_by_strike),
-the expiry's gamma profile (calc.math_levels.compute_gamma_profile), the prior day's book of the
-same expiry and the look-back's readings (calc.option_window). This module reads them per strike,
-once, and computes only the Composite (docs/derived_register.md "Composite").
+(calc.math_exposure_core), the charm map (calc.math_levels), each side's volatility as Schwab
+sent it (side_volatility), the expiry's gamma profile (calc.math_levels.compute_gamma_profile),
+the prior day's book of the same expiry and the look-back's readings (calc.option_window). This
+module reads them per strike, once, and computes only the Composite (docs/derived_register.md
+"Composite").
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import TypedDict
 
@@ -61,7 +62,9 @@ class StrikeReadings:
     `oi_change_why`: why the change is not known, None when it is or the strike is new); the
     expiry's gamma profile at this strike's price (`gamma_here`); the regular session's touches
     and holds at the strike so far (calc.liquidity_value_engine.visits; None before it has
-    begun, with why, `visits_why`); its readings over the look-back window (`look`).
+    begun, with why, `visits_why`); its readings over the look-back window (`look`). Its
+    volatility: each side's as Schwab sent it (`iv_legs`, side_volatility), and the
+    out-of-the-money side's level and look-back change (`iv`, `iv_change`, out_of_the_money).
     """
 
     net_gex: float | None
@@ -74,7 +77,9 @@ class StrikeReadings:
     dex: float | None
     charm: float | None
     vanna: float | None
+    iv_legs: tuple[float | None, ...]
     iv: float | None
+    iv_change: float | None
     strike_volume: float | None
     volume_legs: tuple[float, float] | None
     vol_oi: float | None
@@ -101,14 +106,15 @@ class StrikeReadings:
 class StrikeLookBack:
     """One strike's readings over the look-back window (calc.option_window.strike_look_back).
 
-    `look_volume_legs`: contracts traded in the window, (calls, puts); `iv_change`: the strike's
-    volatility blend now less at the window's start, in vol points; `bought`, `sold`, `unknown`:
+    `look_volume_legs`: contracts traded in the window, (calls, puts); `iv_change_legs`: each
+    side's Schwab volatility now less at the window's start, in vol points, (call, put), a side
+    None when not known; `bought`, `sold`, `unknown`:
     contracts, calls and puts together; `flow`: the hedging flow in dollars, with `unpriced`, the
     contracts whose flow is not known. Each None when not known.
     """
 
     look_volume_legs: tuple[float, float] | None
-    iv_change: float | None
+    iv_change_legs: tuple[float | None, ...]
     bought: float | None
     sold: float | None
     unknown: float | None
@@ -117,7 +123,7 @@ class StrikeLookBack:
 
 
 #: a strike whose contracts the stream did not hold over the whole window: nothing known
-NOT_HELD = StrikeLookBack(None, None, None, None, None, None, None)
+NOT_HELD = StrikeLookBack(None, (None, None), None, None, None, None, None)
 
 
 def _sum(legs: tuple[float, float] | None) -> float | None:
@@ -156,9 +162,10 @@ def _oi_change_why(
 
 
 def readings(
+    strike: float,
     bucket: Bucket,
     charm: CharmBucket | None,
-    iv: float | None,
+    iv_legs: tuple[float | None, ...],
     spot: float,
     gamma_here: float | None,
     prior: Bucket | None,
@@ -191,7 +198,9 @@ def readings(
         dex=bucket_metric(bucket, "net_dex_dollars"),
         charm=None if charm is None else charm["net_charm"],  # its producer's, as computed
         vanna=None if vanna is None else vanna * spot,
-        iv=iv,
+        iv_legs=iv_legs,
+        iv=out_of_the_money(iv_legs, strike, spot),
+        iv_change=out_of_the_money(look.iv_change_legs, strike, spot),
         strike_volume=volume,
         volume_legs=volume_legs,
         vol_oi=None if oi is None or oi == 0 or volume is None else volume / oi,
@@ -204,40 +213,43 @@ def readings(
     )
 
 
-def iv_by_strike(contracts: list[OptionContract]) -> dict[float, float | None]:
-    """(open interest + volume)-weighted Schwab volatility, in vol points.
+#: the sides of a strike, in the order every (call, put) pair of this module is
+SIDES = ("CALL", "PUT")
 
-    Each strike's blend of its contracts that carry a volatility (_blend).
+
+def side_volatility(contracts: list[OptionContract]) -> dict[float, tuple[float | None, ...]]:
+    """Return each strike's (call, put) volatility: Schwab's VOLATILITY of each side, as sent.
+
+    A side reads "-" (None) when Schwab sent no volatility for it, when its BID_PRICE is 0 or not
+    sent (a bid of 0 prices no volatility: Cboe's VIX rule, docs/SOURCES.md cboe-vix-methodology),
+    or when two contracts of that side at the strike carry two volatilities (neither is the
+    strike's). No blend of the two sides: each is shown as Schwab sent it.
     """
-    grouped: dict[float, list[OptionContract]] = {}
+    grouped: dict[float, dict[str, set[float | None]]] = {}
     for c in contracts:
-        if c.strikePrice is not None:
-            grouped.setdefault(float(c.strikePrice), []).append(c)
-    return {strike: _blend(rows) for strike, rows in grouped.items()}
+        if c.strikePrice is not None and c.putCall in SIDES:
+            quoted = c.BID_PRICE is not None and c.BID_PRICE > 0
+            sides = grouped.setdefault(float(c.strikePrice), {side: set() for side in SIDES})
+            sides[c.putCall].add(c.VOLATILITY if quoted else None)
+    return {
+        strike: tuple(next(iter(ivs)) if len(ivs) == 1 else None for ivs in sides.values())
+        for strike, sides in grouped.items()
+    }
 
 
-def _blend(rows: list[OptionContract]) -> float | None:
-    """Return one strike's volatility, weighted by each contract's open interest plus its volume.
+def out_of_the_money(legs: tuple[float | None, ...], strike: float, spot: float) -> float | None:
+    """Return the out-of-the-money side's value of a (call, put) pair at `strike`.
 
-    Contracts that carry one volatility give it, whatever their weights. Where they differ, every
-    one needs both counts: one not known leaves the blend unknown (None), never the others' alone.
-    Weights that sum to 0 give the simple mean. None when no contract carries a volatility.
+    Below the price the put's, above it the call's, at it the mean of both (Cboe's VIX method:
+    out-of-the-money puts below the at-the-money strike, calls above, both averaged at it);
+    None when that side is not known.
     """
-    priced = [(c, c.VOLATILITY) for c in rows if c.VOLATILITY is not None]
-    ivs = [iv for _c, iv in priced]
-    if len(set(ivs)) <= 1:
-        return ivs[0] if ivs else None
-    weights = [
-        float(c.openInterest) + float(c.TOTAL_VOLUME)
-        for c, _iv in priced
-        if c.openInterest is not None and c.TOTAL_VOLUME is not None
-    ]
-    if len(weights) != len(priced):
-        return None
-    total = sum(weights)
-    if total == 0:
-        return sum(ivs) / len(ivs)
-    return sum(w * iv for w, iv in zip(weights, ivs, strict=True)) / total
+    call, put = legs
+    if strike < spot:
+        return put
+    if strike > spot:
+        return call
+    return None if call is None or put is None else (call + put) / 2
 
 
 @dataclass(frozen=True)
@@ -398,13 +410,13 @@ def expiry_flow(matrix: Matrix) -> float | None:
 def atm_iv_change(matrix: Matrix, atm: tuple[float, float] | None) -> float | None:
     """Return the expiry's at-the-money volatility change over the look-back.
 
-    The mean of each blend's change at the two strikes the levels read the expiry's
-    at-the-money volatility at (`atm`, calc.terrain_engine.atm_by_expiry); None without that
-    pair or with a change not known.
+    The mean of the call's and the put's change at each of the two strikes the levels read the
+    expiry's at-the-money volatility at (`atm`, calc.terrain_engine.atm_by_expiry): Cboe's VIX
+    method averages both sides at the money; None without that pair or with a change not known.
     """
     if atm is None:
         return None
-    changes = [matrix.readings[s].look.iv_change for s in atm]
+    changes = [c for s in atm for c in matrix.readings[s].look.iv_change_legs]
     if any(c is None for c in changes):
         return None
     return sum(c for c in changes if c is not None) / len(changes)
@@ -487,7 +499,7 @@ def _shades(r: StrikeReadings) -> Shades:
         "visits": r.touches,
         "bought_sold": r.bought_sold,
         "pc_vol_lean": None if r.pc_vol is None else 1 - r.pc_vol,
-        "iv_change": r.look.iv_change,
+        "iv_change": r.iv_change,
         "flow": r.look.flow,
     }
 
@@ -495,7 +507,7 @@ def _shades(r: StrikeReadings) -> Shades:
 def build_matrix(
     exposures: dict[float, Bucket],
     charm_by_strike: dict[float, CharmBucket],
-    ivs: dict[float, float | None],
+    ivs: Mapping[float, tuple[float | None, ...]],
     spot: float,
     gamma_profile: Mapping[float, float],
     prior: dict[float, Bucket] | None,
@@ -516,9 +528,10 @@ def build_matrix(
     strikes = sorted(float(s) for s in exposures)
     by_strike = {
         s: readings(
+            s,
             exposures[s],
             charm_by_strike.get(s),
-            ivs.get(s),
+            ivs.get(s, (None, None)),
             spot,
             gamma_profile.get(s),
             None if prior is None else prior.get(s),
@@ -537,7 +550,7 @@ def build_matrix(
             {
                 "positioning": _share(r.net_gex, peaks["net_gex"]),
                 "option trades": _share(r.look_volume, peaks["look_volume"]),
-                "volatility": _share(r.look.iv_change, peaks["iv_change"]),
+                "volatility": _share(r.iv_change, peaks["iv_change"]),
                 # measured on the price row only (decision 64, O-1), not yet on the matrix
                 "stock book": None,
             },
@@ -547,15 +560,34 @@ def build_matrix(
     return Matrix(readings=by_strike, composites=composites, peaks=peaks, strikes=strikes)
 
 
-def window_rows(matrix: Matrix, shown: list[float]) -> list[MatrixRow]:
+def window_rows(
+    matrix: Matrix, shown: list[float], atm: tuple[float, float] | None
+) -> list[MatrixRow]:
     """Return the rows of the strikes `shown`, highest strike first.
 
-    Each cell shades against its whole expiry's peak (the matrix's `peaks`).
+    Each cell shades against its whole expiry's peak (the matrix's `peaks`); each side's
+    volatility is read against the expiry's at-the-money volatility (atm_iv, at `atm`).
     """
+    at_the_money = atm_iv(matrix, atm)
     return [
-        _row(strike, matrix.readings[strike], matrix.composites[strike])
+        _row(strike, matrix.readings[strike], matrix.composites[strike], at_the_money)
         for strike in sorted(shown, reverse=True)
     ]
+
+
+def atm_iv(matrix: Matrix, atm: tuple[float, float] | None) -> float | None:
+    """Return the expiry's at-the-money volatility: the mean of both sides at both `atm` strikes.
+
+    The two strikes the levels read the expiry's at-the-money volatility at
+    (calc.terrain_engine.atm_by_expiry), the call and the put at each, as Cboe's VIX method
+    averages both sides at the money; None without that pair or with a side not known.
+    """
+    if atm is None:
+        return None
+    sides = [v for s in atm for v in matrix.readings[s].iv_legs]
+    if any(v is None for v in sides):
+        return None
+    return sum(v for v in sides if v is not None) / len(sides)
 
 
 def under_strike(price: float, strikes: list[float]) -> float | None:
@@ -640,6 +672,41 @@ def _absent(value: float | None, words: str) -> str | None:
     if isinstance(value, (int, float)):
         return None
     return words
+
+
+#: why a strike's volatility is "-": neither side's is known
+IV_REASON = (
+    "Schwab sent no volatility for the call or the put at this strike, or each one's bid is 0 (a "
+    "bid of 0 prices no volatility)"
+)
+
+
+def _sides_text(
+    legs: tuple[float | None, ...], text: Callable[[float | None], str | None]
+) -> str | None:
+    """Return a (call, put) pair as the cell says it: `call / put`, a side not known "-".
+
+    None when neither side is known: the cell is "-" with its reason.
+    """
+    if all(v is None for v in legs):
+        return None
+    return " / ".join(text(v) or "-" for v in legs)
+
+
+def _skew_text(legs: tuple[float | None, ...], at_the_money: float | None) -> str | None:
+    """Return each side's volatility less the at-the-money volatility, in vol points, on hover.
+
+    The industry's skew (docs/SOURCES.md xing-zhang-zhao-2010): None when the at-the-money
+    volatility is not known; a side not known "-".
+    """
+    if at_the_money is None:
+        return None
+    call, put = (None if v is None else signed_text(v - at_the_money, 2) for v in legs)
+    return (
+        f"Call {iv_text(legs[0]) or '-'} · put {iv_text(legs[1]) or '-'}, as Schwab sent them. "
+        f"Against the at-the-money {iv_text(at_the_money)}: call {call or '-'} · "
+        f"put {put or '-'} vol pts."
+    )
 
 
 def _legs_text(legs: tuple[float, float] | None, read: str) -> str | None:
@@ -745,7 +812,8 @@ class LookCells(TypedDict):
     volume_text: str | None
     volume_reason: str | None
     volume_hover: str | None
-    iv_change_text: str | None
+    iv_change_legs: list[float | None]
+    iv_change_legs_text: str | None
     iv_change_reason: str | None
     iv_change_hover: str | None
     bought_sold_text: str | None
@@ -789,8 +857,10 @@ class MatrixRow(Shades, CompositeCells, GammaCells, LookCells, VisitsCells):
     charm_reason: str | None
     vanna_text: str | None
     vanna_reason: str | None
-    iv_text: str | None
+    iv_legs: list[float | None]
+    iv_legs_text: str | None
     iv_reason: str | None
+    iv_hover: str | None
     pc_vol_text: str | None
     pc_vol_reason: str | None
     vol_oi_text: str | None
@@ -804,12 +874,16 @@ class ShownRow(MatrixRow, Distance):
     heading_said: str
 
 
-def _row(strike: float, r: StrikeReadings, c: Composite | None) -> MatrixRow:
+def _row(
+    strike: float, r: StrikeReadings, c: Composite | None, at_the_money: float | None
+) -> MatrixRow:
     """One strike's row of the matrix.
 
     Each column's text and the number its cell shades by (_shades), against the expiry's peaks;
-    where a cell sums parts, its parts on hover.
+    where a cell sums parts, its parts on hover. The volatility cells say the call's and the
+    put's, as Schwab sent them, each against the at-the-money volatility on hover.
     """
+    iv_said = _sides_text(r.iv_legs, iv_text)
     return {
         "strikePrice": strike,
         "strikePrice_text": price_text(strike),
@@ -830,8 +904,10 @@ def _row(strike: float, r: StrikeReadings, c: Composite | None) -> MatrixRow:
         "charm_reason": _absent(r.charm, "charm is missing"),
         "vanna_text": dollars_text(r.vanna),
         "vanna_reason": _absent(r.vanna, "vanna is missing"),
-        "iv_text": iv_text(r.iv),
-        "iv_reason": _absent(r.iv, "implied volatility is missing"),
+        "iv_legs": list(r.iv_legs),
+        "iv_legs_text": iv_said,
+        "iv_reason": None if iv_said else IV_REASON,
+        "iv_hover": _skew_text(r.iv_legs, at_the_money),
         **_look_cells(r),
         "pc_vol_text": fixed_text(r.pc_vol, 2),
         "pc_vol_reason": _absent(r.pc_vol, "put/call volume is missing"),
@@ -858,15 +934,18 @@ def _look_cells(r: StrikeReadings) -> LookCells:
     b, s, u = look.bought, look.sold, look.unknown
     if b is not None and s is not None and u is not None and b + s + u > 0:
         unknown_share = f"{fixed_text(100.0 * u / (b + s + u), 0)}%"
+    changed = _sides_text(look.iv_change_legs, lambda v: signed_text(v, 2))
     return {
         "volume_text": count_text(r.look_volume),
         "volume_reason": _absent(r.look_volume, LOOK_REASON),
         "volume_hover": " · ".join(t for t in (traded, day) if t) or None,
-        "iv_change_text": None if look.iv_change is None else signed_text(look.iv_change, 2),
-        "iv_change_reason": _absent(look.iv_change, LOOK_REASON),
+        "iv_change_legs": list(look.iv_change_legs),
+        "iv_change_legs_text": changed,
+        "iv_change_reason": None if changed else LOOK_REASON,
         "iv_change_hover": (
-            "Schwab's volatility at the strike now less at the look-back's start (the blend over "
-            "calls and puts); it moves with the price too, not only with volatility."
+            "The call's and the put's volatility, Schwab's, now less at the look-back's start, in "
+            "vol points; the cell shades by the out-of-the-money side's. It moves with the price "
+            "too, not only with volatility."
         ),
         "bought_sold_text": signed_count_text(r.bought_sold),
         "bought_sold_reason": _absent(r.bought_sold, LOOK_REASON),

@@ -156,18 +156,21 @@
     },
     {
       head: "IV",
-      unit: "%",
-      title: "The strike's implied volatility, Schwab's, blended over calls and puts.",
-      text: "iv_text",
+      unit: "% · call / put",
+      title:
+        "Schwab's implied volatility of the call and of the put at the strike, as sent; shaded by the out-of-the-money side's.",
+      text: "iv_legs_text",
       value: "iv",
       peak: "iv",
       reason: "iv_reason",
+      hover: "iv_hover",
     },
     {
       head: "IV chg",
-      unit: "vol pts · look-back",
-      title: "The strike's implied volatility now less at the look-back's start.",
-      text: "iv_change_text",
+      unit: "vol pts · call / put · look-back",
+      title:
+        "The call's and the put's implied volatility now less at the look-back's start; shaded by the out-of-the-money side's.",
+      text: "iv_change_legs_text",
       value: "iv_change",
       peak: "iv_change",
       reason: "iv_change_reason",
@@ -415,7 +418,8 @@
       ["Open interest", row.oi_text, row.oi_hover || row.oi_reason],
       ["ΔOI 1d", row.oi_change_text, row.oi_change_hover || row.oi_change_reason],
       ["Volume", row.volume_text, row.volume_hover || row.volume_reason],
-      ["IV chg", row.iv_change_text, row.iv_change_hover || row.iv_change_reason],
+      ["IV", row.iv_legs_text, row.iv_hover || row.iv_reason],
+      ["IV chg", row.iv_change_legs_text, row.iv_change_hover || row.iv_change_reason],
       ["Bought−sold", row.bought_sold_text, row.bought_sold_hover || row.bought_sold_reason],
       ["Flow", row.flow_text, row.flow_hover || row.flow_reason],
     ];
