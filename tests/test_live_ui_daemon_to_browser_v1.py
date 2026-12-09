@@ -825,7 +825,7 @@ def _assert_list(frame, ticker, real) -> None:
     )
     for e in exps:
         y, m, d = e.split("-")
-        assert frame["labels"][e] == f"{m}/{d}/{y}"
+        assert frame["expiries_text"][e] == f"{m}/{d}/{y}"
         assert frame["daysToExpiration_text"][e] == f"{dte[e]:g}DTE"
 
 
@@ -851,7 +851,11 @@ def test_a_ticker_with_no_chain_yet_reads_unknown_with_the_levels_reason():
             reason = push_verdict.terrain_staleness(None, A, now=time_et.now(), levels_ts_utc=None)[
                 "levels_stale_reason"
             ]
-            assert frame["ticker"] == A and frame["expiries"] is None and frame["labels"] is None
+            assert (
+                frame["ticker"] == A
+                and frame["expiries"] is None
+                and frame["expiries_text"] is None
+            )
             assert frame["daysToExpiration"] is None and frame["daysToExpiration_text"] is None
             assert frame["reason"] == reason and reason
 

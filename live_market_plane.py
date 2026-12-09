@@ -310,7 +310,7 @@ class DaemonStatus(TypedDict):
     clock_ct: str
     day_ct: str
     market_session: str
-    market_session_word: str
+    market_session_text: str
     schwab_socket_open: bool
     schwab_down: str | None
     watchlist: list[str]
