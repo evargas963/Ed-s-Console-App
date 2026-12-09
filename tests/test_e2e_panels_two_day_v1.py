@@ -350,7 +350,7 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
         with level_store._lock:
             level_store._levels.pop(tk, None)
         first = captures[0]
-        no_trade = [replace(c, contract_volume=0.0) for c in first.capture_contracts]
+        no_trade = [replace(c, TOTAL_VOLUME=0.0) for c in first.capture_contracts]
         server._publish_levels(tk, captures=[replace(first, capture_contracts=no_trade)], now=now)
         panels["strikes_first_day"] = json.loads(json.dumps(push_strikes.strikes(tk, at, AUTO)))
         return panels

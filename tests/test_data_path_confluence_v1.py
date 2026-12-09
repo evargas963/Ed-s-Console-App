@@ -1136,18 +1136,18 @@ def test_a_strike_whose_volatilities_differ_and_a_weight_is_not_known_has_no_ble
     )
     call = next(c for c in chain if c.strikePrice == strike and c.putCall == "CALL")
     put = next(c for c in chain if c.strikePrice == strike and c.putCall == "PUT")
-    assert call.contract_volatility is not None and call.openInterest and put.openInterest
-    assert call.contract_volume is not None and put.contract_volume is not None
+    assert call.VOLATILITY is not None and call.openInterest and put.openInterest
+    assert call.TOTAL_VOLUME is not None and put.TOTAL_VOLUME is not None
     unweighted = replace(put, openInterest=None)
-    same = replace(unweighted, contract_volatility=call.contract_volatility)
-    lower = replace(unweighted, contract_volatility=call.contract_volatility - 1)
-    assert iv_by_strike([call, same])[strike] == call.contract_volatility
+    same = replace(unweighted, VOLATILITY=call.VOLATILITY)
+    lower = replace(unweighted, VOLATILITY=call.VOLATILITY - 1)
+    assert iv_by_strike([call, same])[strike] == call.VOLATILITY
     assert iv_by_strike([call, lower])[strike] is None
     weighted = replace(lower, openInterest=put.openInterest)
-    w_call = call.openInterest + call.contract_volume
-    w_put = put.openInterest + put.contract_volume
+    w_call = call.openInterest + call.TOTAL_VOLUME
+    w_put = put.openInterest + put.TOTAL_VOLUME
     assert iv_by_strike([call, weighted])[strike] == (
-        w_call * call.contract_volatility + w_put * (call.contract_volatility - 1)
+        w_call * call.VOLATILITY + w_put * (call.VOLATILITY - 1)
     ) / (w_call + w_put)
 
 
@@ -1160,10 +1160,10 @@ def test_a_strike_where_every_weight_is_0_shows_the_mean_of_its_volatilities():
     """
     legs = [c for c in read_chain(NFLX.chain) if c.expiry == "2027-12-17" and c.strikePrice == 45.0]
     assert sorted((c.putCall for c in legs), key=str) == ["CALL", "PUT"]
-    assert all(c.openInterest == 0 and c.contract_volume == 0 for c in legs)
+    assert all(c.openInterest == 0 and c.TOTAL_VOLUME == 0 for c in legs)
     call = next(c for c in legs if c.putCall == "CALL")
     put = next(c for c in legs if c.putCall == "PUT")
-    assert (call.contract_volatility, put.contract_volatility) == (55.33169981, 37.13971241)
+    assert (call.VOLATILITY, put.VOLATILITY) == (55.33169981, 37.13971241)
     assert iv_by_strike(legs)[45.0] == (55.33169981 + 37.13971241) / 2
 
 
@@ -1754,7 +1754,7 @@ def test_a_streamed_zero_before_the_next_open_does_not_replace_the_capture():
         publish_capture(tk, held["chain"], held["ts_utc"], held["spot"], "2026-10-16", after)
         book = levels_of(tk)
         overlaid = repriced(book)
-        kept = {ct.symbol: ct.contract_volume for ct in book.priced_chain if ct.symbol in traded}
+        kept = {ct.symbol: ct.TOTAL_VOLUME for ct in book.priced_chain if ct.symbol in traded}
         panel = push_chain.chain(
             tk, after.timestamp(), {"expiry": str(held["chain"][0]["expirationDate"])[:10]}
         )
@@ -1867,7 +1867,7 @@ def test_a_newer_capture_is_the_count_the_next_chain_keeps():
         kept = next(ct for ct in levels_of(tk).priced_chain if ct.symbol == target["symbol"])
     finally:
         _forget(tk)
-    assert kept.contract_volume == 0.0 != later[target["symbol"]]
+    assert kept.TOTAL_VOLUME == 0.0 != later[target["symbol"]]
 
 
 def test_the_close_values_stand_until_the_next_open():
@@ -1899,8 +1899,7 @@ def test_the_close_values_stand_until_the_next_open():
     other = [
         ct.symbol
         for ct in balance.priced_chain
-        if ct.contract_volume is not None
-        and later.get(ct.symbol, ct.contract_volume) != ct.contract_volume
+        if ct.TOTAL_VOLUME is not None and later.get(ct.symbol, ct.TOTAL_VOLUME) != ct.TOTAL_VOLUME
     ]
     assert other
     assert held is balance
