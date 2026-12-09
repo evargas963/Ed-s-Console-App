@@ -21,7 +21,7 @@
   // number, reason and hover, the served peak it shades against (the panel's `peaks`, by name), and
   // its cell's and head's classes (a group's last column has the edge)
   var GROUPS = [
-    ["Composite", 1, "group edge"],
+    ["Pressure near the price", 3, "group edge"],
     ["Price and levels", 4, "group edge"],
     ["Gamma profile and levels", 2, "group edge"],
     ["Positioning (open interest)", 4, "group edge"],
@@ -31,15 +31,39 @@
   ];
   var COLS = [
     {
-      head: "Read · strength",
-      unit: "model · untested",
+      head: "Standing",
+      unit: "0-100 · untested",
       title:
-        "The sign of the expiry's gamma if the price were here (negative: the hedging accelerates moves; positive: it dampens them) and its strength, 0 to 100: the equal vote of the families measured here.",
-      text: "composite_text",
-      value: "composite",
-      peak: "composite",
-      reason: "composite_reason",
-      hover: "composite_hover",
+        "Standing pressure: the size already at the strike (open interest, net GEX), each ranked among the strikes near the price, 0 to 100, and averaged. A size, not a direction.",
+      text: "standing_pressure_text",
+      value: "standing_pressure",
+      peak: "standing_pressure",
+      reason: "standing_pressure_reason",
+      hover: "standing_pressure_hover",
+      size: true,
+    },
+    {
+      head: "Active",
+      unit: "0-100 · untested",
+      title:
+        "Active pressure: what is trading at the strike in the look-back (its volume), ranked among the strikes near the price, 0 to 100. A size, not a direction.",
+      text: "active_pressure_text",
+      value: "active_pressure",
+      peak: "active_pressure",
+      reason: "active_pressure_reason",
+      hover: "active_pressure_hover",
+      size: true,
+    },
+    {
+      head: "Buying / selling",
+      unit: "est. · look-back",
+      title:
+        "Order imbalance in the look-back: contracts bought less sold, over their sum (est.: Schwab sends no trade side).",
+      text: "order_imbalance_text",
+      value: "order_imbalance",
+      peak: "order_imbalance",
+      reason: "order_imbalance_reason",
+      hover: "order_imbalance_hover",
       cls: "comp edge",
       th: "edge",
     },
@@ -91,6 +115,7 @@
       text: "visits_text",
       value: "visits",
       peak: "visits",
+      size: true,
       reason: "visits_reason",
       hover: "visits_hover",
       cls: "edge",
@@ -112,6 +137,7 @@
       text: "oi_text",
       value: "oi",
       peak: "oi",
+      size: true,
       reason: "oi_reason",
       hover: "oi_hover",
     },
@@ -162,6 +188,7 @@
       text: "iv_legs_text",
       value: "iv",
       peak: "iv",
+      size: true,
       reason: "iv_reason",
       hover: "iv_hover",
     },
@@ -185,6 +212,7 @@
       text: "volume_text",
       value: "look_volume",
       peak: "look_volume",
+      size: true,
       reason: "volume_reason",
       hover: "volume_hover",
     },
@@ -195,6 +223,7 @@
       text: "vol_oi_text",
       value: "vol_oi",
       peak: "vol_oi",
+      size: true,
       reason: "vol_oi_reason",
     },
     {
@@ -393,7 +422,9 @@
     var cls = [col.cls, missing ? "missing" : null].filter(Boolean).join(" ");
     var title = missing ? row[col.reason] : col.hover ? row[col.hover] : null;
     var peak = col.peak ? peaks[col.peak] : null;
-    var paint = missing || !col.value ? "" : shade(row[col.value], peak, heat);
+    // a size has one colour, the theme's size hue; green and red are for a signed value alone
+    var colors = col.size ? { pos: heat.size, neg: heat.size, zero: heat.zero } : heat;
+    var paint = missing || !col.value ? "" : shade(row[col.value], peak, colors);
     return (
       '<td class="' +
       cls +
@@ -418,7 +449,21 @@
       return;
     }
     var lines = [
-      ["Composite", row.composite_text, row.composite_hover || row.composite_reason],
+      [
+        "Standing pressure",
+        row.standing_pressure_text,
+        row.standing_pressure_hover || row.standing_pressure_reason,
+      ],
+      [
+        "Active pressure",
+        row.active_pressure_text,
+        row.active_pressure_hover || row.active_pressure_reason,
+      ],
+      [
+        "Buying / selling",
+        row.order_imbalance_text,
+        row.order_imbalance_hover || row.order_imbalance_reason,
+      ],
       ["Gamma if here", row.gamma_here_text, row.gamma_here_hover || row.gamma_here_reason],
       ["Visits", row.visits_text, row.visits_hover || row.visits_reason],
       ["Open interest", row.oi_text, row.oi_hover || row.oi_reason],
@@ -505,7 +550,7 @@
   function headline(h) {
     if (!h) return "";
     return (
-      '<section class="cm-headline"><div class="eyebrow">COMPOSITE · THE KIND OF MOVE</div>' +
+      '<section class="cm-headline"><div class="eyebrow">THE KIND OF MOVE</div>' +
       '<div class="cm-kind ' +
       esc(h.tone) +
       '">' +
@@ -640,7 +685,7 @@
       : '<div class="status">' + esc(orDash(body.reason)) + "</div>";
     box.innerHTML =
       '<div class="cm-page">' +
-      headline(body.composite_headline) +
+      headline(body.kind_of_move) +
       '<div class="summary">' +
       cards(body.cards) +
       '</div><div class="status"><span>' +
@@ -648,13 +693,17 @@
       "</span>" +
       lookbackPicker(body.lookback) +
       pick +
-      '</div><div class="offscreen" id="cmAbove">' +
+      "</div>" +
+      (body.pressure_summary
+        ? '<div class="status" id="cmPressure">' + esc(body.pressure_summary) + "</div>"
+        : "") +
+      '<div class="offscreen" id="cmAbove">' +
       pastLevels(body.levels_above, "↑") +
       "</div>" +
       table +
       '<div class="offscreen" id="cmBelow">' +
       pastLevels(body.levels_below, "↓") +
-      '</div><div class="legend"><span>Read first, left to right by importance: the Composite, where the strike is, what the hedging does there, the positions behind it, how time and volatility move them, the trading, and last the hedging-flow estimate.</span><span>Heat: each cell from the zero colour toward green (+) or red (−) by its value against its column\'s largest on the expiry; open interest, volume, Vol/OI, IV and Visits are size only (green); P/C red put-heavy, green call-heavy. est. and model rest on the convention: dealers long calls, short puts.</span></div><div class="detail" id="cmDetail"></div>' +
+      '</div><div class="legend"><span>Read first, left to right by importance: the pressure near the price, where the strike is, what the hedging does there, the positions behind it, how time and volatility move them, the trading, and last the hedging-flow estimate.</span><span>Heat: each cell from the zero colour toward green (+) or red (−) by its value against its column\'s largest on the expiry; the pressure scores, open interest, volume, Vol/OI, IV and Visits are size only (blue, a score against 100); P/C red put-heavy, green call-heavy. est. and model rest on the convention: dealers long calls, short puts.</span></div><div class="detail" id="cmDetail"></div>' +
       (notes.length ? '<p class="foot">' + esc(notes.join(" ")) + "</p>" : "") +
       "</div>";
     showDetail(kept);

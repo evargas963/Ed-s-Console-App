@@ -20,14 +20,22 @@ from calc.confluence_composite import (
     LOOK_REASON,
     NO_MULTIPLIER,
     NOT_HELD,
-    Composite,
+    NOT_RANKED,
     MatrixRow,
+    Pressure,
     StrikeLookBack,
+    at_price,
     atm_iv_change,
     build_matrix,
     expiry_flow,
     family_votes,
+    near_price,
+    order_imbalance,
+    percentile_ranks,
+    pressure,
+    pressure_summary,
     side_volatility,
+    strongest,
     window_rows,
 )
 from calc.math_exposure_core import compute_exposures_by_strike
@@ -204,9 +212,10 @@ def test_a_column_whose_every_value_is_zero_is_measured_at_zero():
     """The window from 10:11 ET, after the record's last message: no step at either strike.
 
     The look-back's volume and its volatility change are 0 at both strikes, values Schwab's
-    numbers give, so each column's peak is 0. Each family is measured there at 0, never left
-    out as not measured (register audit, task 3 row 17). The chain as captured sent no gamma, so
-    positioning is not measured: the Composite is the two at 0, a strength of 0, never none.
+    numbers give, so each column's peak is 0. The look-back's volume is ranked there at 0,
+    never left out as not measured (register audit, task 3 row 17): an active pressure of 0,
+    never none. No contract traded, so the order imbalance has no trade to read: not known. The
+    chain as captured sent no gamma, so net GEX is no input of the standing pressure there.
     """
     late = int(datetime(2026, 11, 23, 10, 11, tzinfo=ET).timestamp() // 60)
     looks = _replayed().look_back(FX["symbols"], DAY, late)
@@ -220,14 +229,131 @@ def test_a_column_whose_every_value_is_zero_is_measured_at_zero():
         s.look_volume_legs == (0.0, 0.0) and s.iv_change_legs == (0.0, 0.0)
         for s in by_strike.values()
     )
-    gamma = {721.0: -1.0, 722.0: -1.0}  # INDUCED: a gamma there, so each strike has a Composite
+    gamma = {721.0: -1.0, 722.0: -1.0}  # INDUCED: a gamma there
     matrix = build_matrix(
         book, {}, side_volatility(chain), _underlying(None), gamma, None, {}, by_strike
     )
     assert (matrix.peaks["look_volume"], matrix.peaks["iv_change"]) == (0.0, 0.0)
     assert all(matrix.readings[k].net_gex is None for k in (721.0, 722.0)), "as captured"
+    ranked = pressure(matrix, [721.0, 722.0])
     for k in (721.0, 722.0):
-        assert matrix.composites[k] == Composite(-1.0, 0.0, ("option trades", "volatility")), k
+        p = ranked[k]
+        assert (p.active_pressure, p.active_inputs) == (0.0, ("look-back volume",)), k
+        assert p.order_imbalance is None and "net GEX" not in p.standing_inputs, k
+        assert p.ranked_among == 2
+
+
+def test_a_rank_is_the_share_of_the_other_strikes_below_it():
+    """Hand numbers (INDUCED), by the definition (docs/derived_register.md, Pressure).
+
+    Five sizes: the largest ranks 100, the smallest 0, a tie its mid-rank; one outsized strike
+    moves no other strike's rank; a size of 0 ranks 0 whatever ties it; a size not known has no
+    rank and is not counted; one size alone has no rank.
+    """
+    sizes = {1.0: 10.0, 2.0: 40.0, 3.0: 20.0, 4.0: 40.0, 5.0: 30.0}
+    assert percentile_ranks(sizes) == {1.0: 0.0, 2.0: 87.5, 3.0: 25.0, 4.0: 87.5, 5.0: 50.0}
+    outsized = percentile_ranks({**sizes, 5.0: 3.0e9})
+    assert outsized == {1.0: 0.0, 2.0: 62.5, 3.0: 25.0, 4.0: 62.5, 5.0: 100.0}
+    assert percentile_ranks({1.0: 0.0, 2.0: 0.0, 3.0: 7.0}) == {1.0: 0.0, 2.0: 0.0, 3.0: 100.0}
+    assert percentile_ranks({1.0: None, 2.0: 5.0, 3.0: 9.0}) == {1.0: None, 2.0: 0.0, 3.0: 100.0}
+    assert percentile_ranks({1.0: 5.0, 2.0: None}) == {1.0: None, 2.0: None}
+
+
+def test_the_pressure_is_ranked_among_the_strikes_within_one_implied_move_and_those_shown():
+    """Hand numbers (INDUCED): a price of 100 and an implied move of 2% (sigma root t 0.02).
+
+    ln(98 / 100) = -0.0202 lies outside one move and ln(102 / 100) = 0.0198 inside it, so the
+    strikes near the price are 99 to 102, and a row shown past them (105) is ranked with them.
+    With no price, no volatility or no time left, the rows shown alone.
+    """
+    strikes = [float(k) for k in range(95, 106)]
+    assert near_price(strikes, 100.0, 0.02, [100.0, 105.0]) == [99.0, 100.0, 101.0, 102.0, 105.0]
+    assert near_price(strikes, None, 0.02, [100.0, 105.0]) == [100.0, 105.0]
+    assert near_price(strikes, 100.0, None, [100.0]) == [100.0]
+    assert near_price(strikes, 100.0, 0.0, [100.0]) == [100.0]
+
+
+def _look(bought: float | None, sold: float | None) -> StrikeLookBack:
+    return StrikeLookBack(None, (None, None), bought, sold, None, None, None)
+
+
+def test_the_order_imbalance_is_bought_less_sold_over_their_sum():
+    """Hand numbers (INDUCED): 300 bought and 100 sold is +0.5; the reverse -0.5; even 0.
+
+    No contract traded with a known side, or the sides not held: not known, never 0.
+    """
+    assert order_imbalance(_look(300.0, 100.0)) == 0.5
+    assert order_imbalance(_look(100.0, 300.0)) == -0.5
+    assert order_imbalance(_look(50.0, 50.0)) == 0.0
+    assert order_imbalance(_look(0.0, 0.0)) is None
+    assert order_imbalance(_look(None, None)) is None
+    assert order_imbalance(NOT_HELD) is None
+
+
+def test_the_one_line_names_the_highest_pressure_strike_above_the_price_and_below_it():
+    """Hand numbers (INDUCED): four strikes round a price of 100.4, each with its two scores.
+
+    A strike's pressure is the mean of its scores known: above the price 102 (mean 70) is over
+    101 (60); at or below it 100 and 99 tie at 55, and the nearer the price, 100, is named. A
+    side with no scored strike is left out; with none scored, or no price, there is no line.
+    """
+    scored = {
+        99.0: Pressure(30.0, ("open interest",), 80.0, ("look-back volume",), None, 4),
+        100.0: Pressure(55.0, ("open interest",), None, (), None, 4),
+        101.0: Pressure(60.0, ("open interest",), None, (), None, 4),
+        102.0: Pressure(90.0, ("open interest",), 50.0, ("look-back volume",), None, 4),
+    }
+    assert strongest(scored, 100.4) == (102.0, 100.0)
+    assert pressure_summary(scored, 100.4) == (
+        "Highest pressure above the price 102.00 (standing 90, active 50); "
+        "at or below it 100.00 (standing 55). A size, not a direction."
+    )
+    assert pressure_summary(scored, 98.0) == (
+        "Highest pressure above the price 102.00 (standing 90, active 50). A size, not a direction."
+    )
+    assert pressure_summary(scored, None) is None
+    assert pressure_summary({99.0: NOT_RANKED}, 100.0) is None
+
+
+def test_the_recorded_windows_pressure_is_its_volumes_rank_and_its_sided_trades_imbalance():
+    """The recorded window from START at strikes 721 and 722, through the matrix's own producers.
+
+    The active pressure ranks the two strikes' look-back volumes, the larger 100 and the smaller
+    0; the order imbalance is each strike's contracts bought less sold over their sum, worked out
+    here from the strike's own look-back, and its cell says the side and that share.
+    """
+    looks = _replayed().look_back(FX["symbols"], DAY, START)
+    chain = read_chain(FX["chain_rows"])
+    now = datetime(2026, 11, 23, 10, 12, tzinfo=ET)
+    book, _diagnostics = compute_exposures_by_strike(chain, now=now, sessions=sessions())
+    by_strike = {
+        k: strike_look_back([c for c in chain if c.strikePrice == k], looks) for k in (721.0, 722.0)
+    }
+    matrix = build_matrix(
+        book, {}, side_volatility(chain), _underlying(None), {}, None, {}, by_strike
+    )
+    ranked = pressure(matrix, [721.0, 722.0])
+    traded = {
+        k: volume for k in by_strike if (volume := matrix.readings[k].look_volume) is not None
+    }
+    assert len(traded) == 2 and traded[721.0] != traded[722.0], "not vacuous"
+    busier = max(traded, key=traded.__getitem__)
+    shown = at_price(window_rows(matrix, [721.0, 722.0], None), matrix.strikes, None, None, ranked)
+    for row in shown:
+        k = row["strikePrice"]
+        look = by_strike[k]
+        assert ranked[k].active_pressure == (100.0 if k == busier else 0.0)
+        assert row["active_pressure_text"] == ("100" if k == busier else "0")
+        assert look.bought is not None and look.sold is not None
+        assert look.bought + look.sold > 0, "a sided trade is held: not vacuous"
+        want = (look.bought - look.sold) / (look.bought + look.sold)
+        assert row["order_imbalance"] == pytest.approx(want, rel=1e-12)
+        said, hover = row["order_imbalance_text"], row["order_imbalance_hover"]
+        assert said is not None and hover is not None and row["order_imbalance_reason"] is None
+        word, share = said.split(" ")
+        assert word == ("Buying" if want > 0 else "Selling" if want < 0 else "Balanced")
+        assert round(abs(float(share.rstrip("%")))) == round(abs(100.0 * want))
+        assert f"Bought less sold is {share} of the contracts traded with a known side" in hover
 
 
 def test_a_record_of_another_day_is_not_read():

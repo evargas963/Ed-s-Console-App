@@ -14,13 +14,16 @@ import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import server
 from calc.confluence_composite import (
-    COMPOSITE_PEAK,
     IV_REASON,
     NOT_HELD,
+    SCORE_PEAKS,
+    Matrix,
     Shades,
     at_price,
     build_matrix,
+    near_price,
     out_of_the_money,
+    pressure,
     readings,
     side_volatility,
     under_strike,
@@ -221,8 +224,8 @@ def _hold_with(levels: level_store.PublishedLevels, **snap_fields) -> None:
 def _published_matrix(tk: str, fx_chain: list, ts_utc: float, spot: float, expiry: str):
     """One expiry of `tk`'s captured chain, published by the levels producer, as its matrix.
 
-    Every strike's readings and Composite, read on the published snapshot (no prior day, no
-    session's visits held).
+    Every strike's readings, read on the published snapshot (no prior day, no session's visits
+    held).
     """
     at = datetime.fromtimestamp(ts_utc, ET)
     try:
@@ -272,15 +275,41 @@ def test_an_expiry_sent_two_day_counts_has_no_count_in_the_matrix_list():
     assert listed == snap.daysToExpiration
 
 
-def test_a_gamma_schwab_did_not_send_leaves_the_strike_with_no_composite():
+def _rank_worked_out(sizes: dict[float, float | None], strike: float) -> float | None:
+    """Return a strike's percentile rank by its definition (docs/derived_register.md, Pressure).
+
+    100 times the share of the other known sizes below it, a tie counting half; a size of 0
+    ranks 0; None when it is not known or fewer than two are.
+    """
+    known = [v for v in sizes.values() if v is not None]
+    mine = sizes[strike]
+    if mine is None or len(known) < 2:
+        return None
+    if mine == 0:
+        return 0.0
+    below, same = sum(v < mine for v in known), sum(v == mine for v in known)
+    return 100.0 * (below + (same - 1) / 2) / (len(known) - 1)
+
+
+def _standing_worked_out(m: Matrix, among: list[float], strike: float) -> float | None:
+    """Return a strike's standing pressure by its definition: the mean of its known ranks."""
+    oi = {s: m.readings[s].oi for s in among}
+    net = {s: None if (v := m.readings[s].net_gex) is None else abs(v) for s in among}
+    ranks = [
+        r for r in (_rank_worked_out(oi, strike), _rank_worked_out(net, strike)) if r is not None
+    ]
+    return sum(ranks) / len(ranks) if ranks else None
+
+
+def test_a_gamma_schwab_did_not_send_leaves_the_strike_ranked_on_its_open_interest_alone():
     """NFLX's 2027-12-17 expiry (tests/real_chains.py NFLX, captured 2026-10-07).
 
     As sent, every strike has a net gamma: the contracts Schwab sent with a volatility of -999
     carry the gamma it sent beside it. A strike where Schwab sent no gamma (-999) on a contract
-    with open interest has no net gamma, so no family is measured there and the strike has no
-    Composite, with why (INDUCED: the $3 call's gamma sent as -999, which none of this chain's
-    contracts was); every strike with a net gamma and a gamma there has one, its strength the
-    definition's.
+    with open interest has no net gamma, so its standing pressure is its open interest's rank
+    alone and names that one input (INDUCED: the $3 call's gamma sent as -999, which none of
+    this chain's contracts was); every strike with a net gamma is the mean of both ranks, the
+    definition's (operator, messages 130 and 131: matrix decision 66).
     """
     expiry, at = _NFLX_2027, NFLX.now.timestamp()
     sent = _published_matrix("NFLX", NFLX.chain, at, NFLX.spot, expiry)
@@ -297,14 +326,23 @@ def test_a_gamma_schwab_did_not_send_leaves_the_strike_with_no_composite():
         if r.net_gex is not None and r.gamma_here is not None
     }
     assert blank == [3.0] and len(known) > 10
-    assert all(m.composites[s] is None for s in blank)
-    rows = {r["strikePrice"]: r for r in window_rows(m, blank, None)}
-    assert all(r["composite_text"] is None and r["composite_reason"] for r in rows.values())
-    peak = max(abs(net) for net in known.values())
-    for s, net in known.items():
-        c = m.composites[s]
-        assert c is not None and c.measured == ("positioning",)
-        assert c.strength == pytest.approx(100.0 * abs(net) / peak, rel=1e-12)
+    ranked = pressure(m, m.strikes)
+    assert all(ranked[s].standing_inputs == ("open interest",) for s in blank)
+    for s in (*blank, *known):
+        p = ranked[s]
+        assert p.standing_pressure == pytest.approx(_standing_worked_out(m, m.strikes, s)), s
+        assert p.ranked_among == len(m.strikes)
+    assert all(ranked[s].standing_inputs == ("open interest", "net GEX") for s in known)
+    # no look-back is held, so nothing is known to be trading: no active pressure, no imbalance
+    assert all(p.active_pressure is None and p.order_imbalance is None for p in ranked.values())
+    rows = at_price(window_rows(m, blank, None), m.strikes, None, None, ranked)
+    for row in rows:
+        score, said = ranked[row["strikePrice"]].standing_pressure, row["standing_pressure_hover"]
+        assert score is not None and said is not None
+        assert row["standing_pressure_text"] == decimals(score, 0)
+        assert "1 of 2 inputs: open interest." in said
+    assert all(r["active_pressure_text"] is None and r["active_pressure_reason"] for r in rows)
+    assert all(r["order_imbalance_text"] is None and r["order_imbalance_reason"] for r in rows)
 
 
 def test_the_matrix_says_which_contracts_its_gamma_could_not_price():
@@ -345,7 +383,7 @@ def test_an_am_settled_expiry_past_the_year_has_its_readings():
     """$SPX's AM-settled 2027-12-17 expiry, captured 2026-10-07.
 
     The expiry is past the year Schwab's /markets answers: each strike with open interest has
-    its charm, its vanna, its gamma if the price were there, and so its Composite.
+    its charm, its vanna, its gamma if the price were there, and a standing pressure.
     """
     fx = fixture_json("real_spx_chain_2026_10_07_2027_12_17.json")
     tk = server.ticker_storage_key(fx["ticker"])
@@ -353,15 +391,15 @@ def test_an_am_settled_expiry_past_the_year_has_its_readings():
     m = _published_matrix(tk, fx["chain"], fx["ts_utc"], fx["spot"], expiry)
     held = [s for s, r in m.readings.items() if r.oi]
     assert len(held) > 10
+    ranked = pressure(m, m.strikes)
     for s in held:
         r = m.readings[s]
         assert r.charm is not None and r.vanna is not None and r.gamma_here is not None
-        assert m.composites[s] is not None
+        assert ranked[s].standing_pressure is not None
 
 
-#: the sign of a gamma in the industry's words, and short in the Composite cell
+#: the sign of a gamma in the industry's words
 _GAMMA_WORDS = {-1: "Negative gamma", 1: "Positive gamma"}
-_GAMMA_SHORT = {-1: "Neg. gamma", 1: "Pos. gamma"}
 
 
 def _sign(x: float) -> int:
@@ -401,36 +439,46 @@ def test_each_strike_is_the_expirys_gamma_if_the_price_were_there():
         assert row["gamma_here_reason"] is None
 
 
-def test_the_composite_is_the_sign_there_and_the_families_equal_vote():
-    """SPY's captured 0DTE chain: each strike's Composite, worked out from the definition.
+def test_the_standing_pressure_is_the_mean_rank_of_open_interest_and_net_gex_near_the_price():
+    """SPY's captured 0DTE chain: each shown strike's pressure, worked out from the definition.
 
-    Its condition is the sign of the expiry's gamma if the price were at the strike (worked out
-    from the raw chain); its strength 100 times the mean of the families measured there, each its
-    size against the expiry's largest: positioning, |net GEX| over the largest |net GEX| of the
-    expiry's book (decision 56: one equal vote a family). With no look-back held, positioning is
-    the one family measured, which the hover says.
+    Its standing pressure is the mean of two ranks among the strikes near the price (those within
+    one implied move of the live price, and the rows shown): its open interest's and its |net
+    GEX|'s, each 100 times the share of the other strikes below it (operator, messages 130 and
+    131: matrix decision 66). With no look-back held nothing is known to be trading, so the
+    active pressure and the order imbalance are "-" with why, and the one line above the rows
+    names standing scores alone.
     """
     held = SPY_0DTE
     expiry = held.chain[0]["expirationDate"]
+    at = held.now.timestamp()
     try:
         live = _published_0dte()
         body = _matrix_answer(push_confluence.confluence_payload("SPY", expiry, held.now))
+        spot, _source, _traded = server.resolve_spot("SPY", now=at)
+        move = push_confluence._sigma_root_t(live, "SPY", expiry, held.now)
     finally:
         _forget("SPY")
-    book = next(b for (e, _d), (b, _x) in live.snap.exposure_books.items() if e == expiry)
-    nets = {s: bucket_metric(b, "net_gex_1pct") for s, b in book.items()}
-    peak = max(abs(v) for v in nets.values() if v is not None)
-    gamma = gamma_here_worked_out(held)
+    matrix = _published_matrix("SPY", held.chain, at, held.spot, expiry)
+    shown = [r["strikePrice"] for r in body["rows"]]
+    among = near_price(matrix.strikes, spot, move, shown)
+    assert set(shown) <= set(among)
     for row in body["rows"]:
-        net = nets[row["strikePrice"]]
-        assert net is not None, row["strikePrice"]
-        strength = 100.0 * abs(net) / peak
-        sign = _sign(gamma[row["strikePrice"]])
-        assert row["composite"] == pytest.approx(sign * strength / 100.0, rel=1e-9)
-        assert row["composite_text"] == f"{_GAMMA_SHORT[sign]} {decimals(strength, 0)}"
-        assert row["composite_hover"] is not None, row["strikePrice"]
-        assert "1 of 4 families measured here (positioning)" in row["composite_hover"]
-        assert row["composite_reason"] is None
+        standing = _standing_worked_out(matrix, among, row["strikePrice"])
+        assert standing is not None, row["strikePrice"]
+        assert row["standing_pressure"] == pytest.approx(standing, rel=1e-9)
+        assert row["standing_pressure_text"] == decimals(standing, 0)
+        said = row["standing_pressure_hover"]
+        assert said is not None
+        assert f"ranked among the {len(among)} strikes near the price" in said
+        assert "2 of 2 inputs: open interest, net GEX." in said
+        assert row["standing_pressure_reason"] is None
+        assert row["active_pressure"] is None and row["active_pressure_reason"]
+        assert row["order_imbalance"] is None and row["order_imbalance_reason"]
+    summary = body["pressure_summary"]
+    assert (summary is None) == (spot is None)
+    assert summary is None or ("standing" in summary and "active" not in summary)
+    assert body["peaks"] == {**body["peaks"], **SCORE_PEAKS}
 
 
 def _matrix_of(tk: str, contracts: list, spot: float, at: datetime):
@@ -561,8 +609,8 @@ def test_a_negative_gamma_is_taken_as_sent_in_both_legs():
 
     Its gamma made negative (no capture holds a negative gamma; Schwab's -999 stays not sent
     in the reader). AGENTS rule 2: a gamma is taken as sent whatever its size, so that strike's
-    net gamma, and its size in the Composite, come from both legs as sent: each leg gamma x open
-    interest x multiplier x price^2 x 1%, worked out here from the raw chain.
+    net gamma, and its size in the standing pressure, come from both legs as sent: each leg
+    gamma x open interest x multiplier x price^2 x 1%, worked out here from the raw chain.
     """
     held = SPY_0DTE
     strike = min({c["strikePrice"] for c in held.chain}, key=lambda k: abs(k - held.spot))
@@ -585,14 +633,15 @@ def test_a_negative_gamma_is_taken_as_sent_in_both_legs():
     matrix = _matrix_of("SPY", chain, held.spot, held.now)
     readings = matrix.readings[strike]
     assert readings.net_gex == pytest.approx(call - put, rel=1e-12)
-    peak = max(abs(r.net_gex) for r in matrix.readings.values() if r.net_gex is not None)
-    composite = matrix.composites[strike]
-    assert composite is not None
-    assert composite.strength == pytest.approx(100.0 * abs(call - put) / peak, rel=1e-12)
+    ranked = pressure(matrix, matrix.strikes)[strike]
+    assert ranked.standing_inputs == ("open interest", "net GEX")
+    assert ranked.standing_pressure == pytest.approx(
+        _standing_worked_out(matrix, matrix.strikes, strike), rel=1e-12
+    )
     row = window_rows(matrix, [strike], None)[0]
     assert row["net_gex"] == pytest.approx(call - put, rel=1e-12)
     assert row["net_gex_text"] == screen_text(call - put, "dollars")
-    assert row["net_reason"] is None and row["composite_reason"] is None
+    assert row["net_reason"] is None
 
 
 def _publish_close(tk: str = "SPY") -> level_store.PublishedLevels:
@@ -778,7 +827,7 @@ def test_a_served_strike_with_no_open_interest_shows_zero_charm_and_zero_counts(
     window, have open interest 0 on both legs and no volume. Each one's charm on the matrix is
     0.00, not missing, and its open interest, volume and net gamma the 0 Schwab sent, values,
     never "-". The served chain carries no interest rate or dividend yield, so the gamma if the
-    price were there is not known, and no strike has a Composite: "-" with why.
+    price were there is not known: "-" with why. A strike with nothing there ranks 0, a value.
     """
     fx = json.loads(
         (
@@ -818,7 +867,7 @@ def test_a_served_strike_with_no_open_interest_shows_zero_charm_and_zero_counts(
     assert all(r["net_gex"] == 0 and r["net_gex_text"] is not None for r in shown)
     assert all(c.get("interestRate") is None for c in fx["contracts"])
     assert all(r["gamma_here"] is None and r["gamma_here_reason"] for r in body["rows"])
-    assert all(r["composite_text"] is None and r["composite_reason"] for r in body["rows"])
+    assert all(r["standing_pressure"] == 0 and r["standing_pressure_text"] == "0" for r in shown)
 
 
 def _around(listed: list[float], price: float) -> list[float]:
@@ -926,10 +975,10 @@ def test_a_price_on_a_strike_has_its_spot_line_there_and_a_rounded_distance_keep
         for r in body["rows"]
     ]
     # INDUCED: no live price, so no distance: the heading is the strike alone, never "-" inside
-    unpriced = at_price(body["rows"], listed, None, None)
+    unpriced = at_price(body["rows"], listed, None, None, {})
     assert [r["heading_said"] for r in unpriced] == [r["strikePrice_text"] for r in unpriced]
     above = on + 0.004  # INDUCED: a LAST_PRICE a rounding above the strike (four decimals sent)
-    nudged = at_price(body["rows"], listed, above, None)
+    nudged = at_price(body["rows"], listed, above, None, {})
     assert [r["distance_text"] for r in nudged] == [
         signed(r["strikePrice"] - above, 2) for r in nudged
     ]
@@ -953,7 +1002,7 @@ def test_a_price_above_every_listed_strike_has_no_spot_line():
     rows = window_rows(matrix, _around(matrix.strikes, price), None)
     assert price > max(matrix.strikes)
     assert under_strike(price, matrix.strikes) is None
-    shown = at_price(rows, matrix.strikes, price, None)
+    shown = at_price(rows, matrix.strikes, price, None, {})
     assert [r["distance_text"] for r in shown] == [
         signed(r["strikePrice"] - price, 2) for r in rows
     ]
@@ -1040,11 +1089,15 @@ def test_the_mrvl_answers_the_browser_draws_are_the_routes_own():
         "drifted from the route; regenerate with write_mrvl_e2e_fixture()"
     )
     front = served["by_expiry"][_MRVL_FRONT]
-    # every shaded column's peak, the Composite's too (its share of 100: the page holds none)
-    assert set(front["peaks"]) == Shades.__required_keys__ | {"composite"}
-    assert front["peaks"]["composite"] == COMPOSITE_PEAK == 1.0
+    # every shaded column's peak, the scores' and the imbalance's too (the page holds none)
+    assert set(front["peaks"]) == Shades.__required_keys__ | set(SCORE_PEAKS)
+    assert SCORE_PEAKS == {
+        "standing_pressure": 100.0,
+        "active_pressure": 100.0,
+        "order_imbalance": 1.0,
+    }
     # the kind of move with the word that says it is an estimate, served beside it
-    headline = front["composite_headline"]
+    headline = front["kind_of_move"]
     assert headline["text"] is not None and headline["estimate_said"] == "est."
     # the regime on its card, as the screen says it: served, the page picks no words
     regime = next(c for c in front["cards"] if c["label"] == "GAMMA REGIME")
@@ -1228,7 +1281,7 @@ def test_the_close_keeps_the_vanna_a_settled_clock_drops():
     Operator 2026-11-15: no floor of ours on the time left ("yes the formula needs to account for
     time"), and a settled value is "-" like every value not known ("no settled just a dash"). At
     the close and after it alike, vanna, charm and the gamma if the price were there (a model
-    that needs time left), so the Composite, are missing.
+    that needs time left) are missing.
     """
     held = SPY_0DTE
     at = datetime(2026, 10, 7, 18, 0, tzinfo=ET)
@@ -1264,10 +1317,10 @@ def test_the_close_keeps_the_vanna_a_settled_clock_drops():
     late_rows = window_rows(late, _around(late.strikes, held.spot), None)
     assert not _window_has(close_rows, "vanna_text")
     assert not _window_has(close_rows, "charm_text")
-    assert not _window_has(close_rows, "composite")
+    assert not _window_has(close_rows, "gamma_here_text")
     assert not _window_has(late_rows, "vanna_text")
     assert not _window_has(late_rows, "charm_text")
-    assert not _window_has(late_rows, "composite")
+    assert not _window_has(late_rows, "gamma_here_text")
 
 
 def test_spy_keeps_vanna_until_the_index_close():
@@ -1294,7 +1347,7 @@ def test_a_chain_delivered_after_the_close_still_fills_the_matrix():
 
     SPY's captured 0DTE chain, delivered after the index close, is valued at that close: the
     matrix is served, and the contracts, settled with no time left, have no vanna, charm or
-    Composite: "-" (operator 2026-11-15). The capture holds no quotes, so no side has a bid and
+    gamma there: "-" (operator 2026-11-15). The capture holds no quotes, so no side has a bid and
     each volatility is "-" with its reason (operator, message 116).
     """
     held = SPY_0DTE
@@ -1313,7 +1366,7 @@ def test_a_chain_delivered_after_the_close_still_fills_the_matrix():
     assert body["available"] is True
     assert not _window_has(body["rows"], "vanna_text")
     assert not _window_has(body["rows"], "charm_text")
-    assert not _window_has(body["rows"], "composite")
+    assert not _window_has(body["rows"], "gamma_here_text")
     # the capture holds no quotes: no side has a bid, so each volatility is "-" with its reason
     # (Cboe's rule, docs/SOURCES.md cboe-vix-methodology), never a number without one
     assert all(c.BID_PRICE is None for c in read_chain(held.chain))
@@ -1327,7 +1380,7 @@ def test_an_expiry_settled_at_the_close_keeps_its_last_known_values_with_their_t
     SPY's captured 0DTE chain published at 16:12 ET, while it had time left, then delivered again
     after the index close: the 15:59 publication stands, the last values computed while the market
     was open (operator 2026-11-15: "we keep the last known data on the screen until we get new
-    data"), its vanna, charm and Composite with them, and the matrix says CLOSE (current at the
+    data"), its vanna, charm and gamma there with them, and the matrix says CLOSE (current at the
     16:15 close, within two of the daemon's rounds) with the chain's time, 16:12, and its age.
     Nothing is priced after the close, so never a value of a made-up time left.
     """
@@ -1354,12 +1407,13 @@ def test_an_expiry_settled_at_the_close_keeps_its_last_known_values_with_their_t
     assert settled is not None and alive is not None
     assert settled.same_day == alive.same_day
     by_strike = {
-        r["strikePrice"]: (r["vanna_text"], r["charm_text"], r["composite"]) for r in live_rows
+        r["strikePrice"]: (r["vanna_text"], r["charm_text"], r["gamma_here_text"])
+        for r in live_rows
     }
-    assert _window_has(live_rows, "composite")
+    assert _window_has(live_rows, "gamma_here_text")
     for row in body["rows"]:
         if row["strikePrice"] in by_strike:
-            kept = (row["vanna_text"], row["charm_text"], row["composite"])
+            kept = (row["vanna_text"], row["charm_text"], row["gamma_here_text"])
             assert kept == by_strike[row["strikePrice"]]
     assert body["status_text"] == (
         f"CLOSE · chain as of {ct_label(sent)}, {age_text(after.timestamp() - sent)} old"
@@ -1431,7 +1485,7 @@ def test_the_look_back_since_the_open_starts_at_schwabs_open_and_before_it_says_
         None,
         "the regular session has not opened",
     )
-    assert "the look-back's hedging flow is not known" in json.dumps(before["composite_headline"])
+    assert "the look-back's hedging flow is not known" in json.dumps(before["kind_of_move"])
 
 
 def test_a_day_with_no_regular_session_says_so_never_that_it_has_not_opened():
@@ -1503,7 +1557,7 @@ def test_a_later_expiry_keeps_its_columns_at_that_expirys_close():
     """TSLA's captured Friday chain, delivered after that Friday's equity close, is valued then.
 
     It is valued at that close, when its contracts (all Friday's) settle: no time is left, so no
-    vanna, charm or Composite, "-" (operator 2026-11-15). Asked again, the request reads the same
+    vanna, charm or gamma there, "-" (operator 2026-11-15). Asked again, the request reads the same
     publication.
     """
     held = TSLA
@@ -1524,7 +1578,7 @@ def test_a_later_expiry_keeps_its_columns_at_that_expirys_close():
     assert body["available"] is True
     assert not _window_has(body["rows"], "vanna_text")
     assert not _window_has(body["rows"], "charm_text")
-    assert not _window_has(body["rows"], "composite")
+    assert not _window_has(body["rows"], "gamma_here_text")
     assert again["rows"] == body["rows"]
 
 
@@ -1545,20 +1599,20 @@ def test_a_no_value_quote_after_the_close_keeps_the_last_reported_greek():
 
     A later quote that sends Schwab's no-value code does not erase that quote's gamma (net GEX,
     Schwab's gamma as sent). Its contracts, settled at that close with no time left, have no
-    vanna, charm or Composite: "-" both times (operator 2026-11-15).
+    vanna, charm or gamma there: "-" both times (operator 2026-11-15).
     """
     held = SPY_0DTE
     after = datetime(2026, 10, 7, 18, 0, tzinfo=ET)
     first, second = _spy_0dte_twice(_no_value_quote(held.chain), after, after, after)
     near = min(first["rows"], key=lambda row: abs(row["strikePrice"] - held.spot))
-    kept = (near["net_gex_text"], near["vanna_text"], near["charm_text"], near["composite_text"])
+    kept = (near["net_gex_text"], near["vanna_text"], near["charm_text"], near["gamma_here_text"])
     assert kept[0] is not None and kept[1:] == (None, None, None)
     again = min(second["rows"], key=lambda row: abs(row["strikePrice"] - held.spot))
     assert (
         again["net_gex_text"],
         again["vanna_text"],
         again["charm_text"],
-        again["composite_text"],
+        again["gamma_here_text"],
     ) == kept
 
 
@@ -1570,7 +1624,7 @@ def test_during_the_session_a_no_value_quote_does_not_keep_the_old_greek():
     _first, body = _spy_0dte_twice(_no_value_quote(held.chain), session, later, later)
     near = min(body["rows"], key=lambda row: abs(row["strikePrice"] - held.spot))
     assert near["vanna_text"] is None and near["charm_text"] is None
-    assert near["composite"] is None and near["gamma_here_text"] is None
+    assert near["gamma_here_text"] is None
 
 
 def _zero_counts(chain):
@@ -1589,19 +1643,19 @@ def test_a_zero_count_after_the_close_keeps_the_last_reported_count():
 
     They are the balance until the next open: a later chain that reports zero open interest and
     zero volume does not replace those counts. Its contracts, settled at that close with no time
-    left, have no Composite or vanna: "-" both times (operator 2026-11-15).
+    left, have no gamma there or vanna: "-" both times (operator 2026-11-15).
     """
     held = SPY_0DTE
     after = datetime(2026, 10, 7, 18, 0, tzinfo=ET)
     first, second = _spy_0dte_twice(_zero_counts(held.chain), after, after, after)
     near = min(first["rows"], key=lambda row: abs(row["strikePrice"] - held.spot))
-    kept = (near["oi_text"], near["volume_hover"], near["composite_text"], near["vanna_text"])
+    kept = (near["oi_text"], near["volume_hover"], near["gamma_here_text"], near["vanna_text"])
     assert None not in kept[:2] and kept[2:] == (None, None)
     again = min(second["rows"], key=lambda row: abs(row["strikePrice"] - held.spot))
     assert (
         again["oi_text"],
         again["volume_hover"],
-        again["composite_text"],
+        again["gamma_here_text"],
         again["vanna_text"],
     ) == kept
 
@@ -2164,5 +2218,5 @@ def test_the_headline_says_the_live_prices_side_of_the_flip_as_the_terrain_panel
         side = said[panel["flip_relation_text"]]
         assert side == ("above" if negative else "below"), tk
         flip = price_text(snap.gamma_flip)
-        note = body["composite_headline"]["move_note"]
+        note = body["kind_of_move"]["move_note"]
         assert note.endswith(f" The price is {side} the Gamma Flip ({flip})."), (tk, note)

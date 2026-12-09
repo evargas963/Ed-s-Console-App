@@ -456,7 +456,7 @@ def test_after_its_close_a_settled_expiry_is_no_panels_front():
 
     SPY's chain of 2026-11-12 read at 18:00 ET: the 11-12 expiry settled at its close (16:15 ET,
     Schwab's /markets), so the heatmap's front column is 11-13 and the 11-12 column EXPIRED, and
-    the chain and the matrix open on 11-13, the matrix's gamma at each strike and its Composite
+    the chain and the matrix open on 11-13, the matrix's gamma at each strike and its pressure
     read from it; the 11-12 expiry picked is read as picked. At 15:00 ET the same day the 11-12
     expiry is the front. Before, the heatmap's EXPIRED waited for midnight and each panel chose
     its front its own way: the matrix opened on the settled 11-12 expiry, every row "-".
@@ -487,7 +487,7 @@ def test_after_its_close_a_settled_expiry_is_no_panels_front():
     assert "rows" in matrix, matrix
     assert matrix["expirationDate"] == NEXT_DAY
     assert any(r["gamma_here_text"] is not None for r in matrix["rows"])
-    assert any(r["composite_text"] is not None for r in matrix["rows"])
+    assert any(r["standing_pressure_text"] is not None for r in matrix["rows"])
     assert picked.get("expirationDate") == SETTLED_DAY, "the operator's pick is read as picked"
     held, product = time_et.sessions(), time_et.option_close_product(tk)
     before = AFTER_CLOSE.replace(hour=15)

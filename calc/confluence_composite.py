@@ -1,11 +1,11 @@
-"""The Confluence matrix of one expiry: each strike's readings, its Composite and the heat scales.
+"""The Confluence matrix of one expiry: each strike's readings, its pressure and the heat scales.
 
 Every reading is its producer's, already computed for that expiry: the exposure book
 (calc.math_exposure_core), the charm map (calc.math_levels), each side's volatility as Schwab
 sent it (side_volatility), the expiry's gamma profile (calc.math_levels.compute_gamma_profile),
 the prior day's book of the same expiry and the look-back's readings (calc.option_window). This
-module reads them per strike, once, and computes only the Composite (docs/derived_register.md
-"Composite").
+module reads them per strike, once, and computes only the pressure near the price
+(docs/derived_register.md "Pressure near the price").
 """
 
 from __future__ import annotations
@@ -38,14 +38,13 @@ from numeric_contract import (
     dollars_text,
     fixed_text,
     iv_text,
+    percent_text,
     price_text,
     signed_count_text,
     signed_text,
 )
 from option_contract import OptionContract
 
-#: the families of input that vote in the Composite, one equal vote each (decision 56)
-FAMILIES = ("positioning", "option trades", "volatility", "stock book")
 #: the one assumption every gamma reading rests on, said once beside it
 ASSUMPTION = "the convention: dealers long calls, short puts"
 #: the one assumption the hedging flow rests on, said once beside it: each trade's side is read,
@@ -262,34 +261,187 @@ def out_of_the_money(legs: tuple[float | None, ...], strike: float, spot: float)
 
 
 @dataclass(frozen=True)
-class Composite:
-    """A strike's Composite: its condition and strength (composite).
+class Pressure:
+    """A strike's pressure among the strikes near the price (pressure; matrix decision 66).
 
-    `gamma_here`: the expiry's gamma profile at the strike, whose sign is the condition;
-    `strength`: 0 to 100, the mean of the families measured there; `measured`: those families'
-    names.
+    `standing_pressure`: the size already at the strike, 0 to 100; `active_pressure`: what is
+    trading there in the look-back, 0 to 100; each None when none of its inputs is known there,
+    with the names of the inputs it is the mean of (`standing_inputs`, `active_inputs`).
+    `order_imbalance`: the look-back's contracts bought less sold over their sum, -1 to 1
+    (est.); None when no trade with a known side is held. `ranked_among`: how many strikes the
+    scores are ranked among.
     """
 
-    gamma_here: float
-    strength: float
-    measured: tuple[str, ...]
+    standing_pressure: float | None
+    standing_inputs: tuple[str, ...]
+    active_pressure: float | None
+    active_inputs: tuple[str, ...]
+    order_imbalance: float | None
+    ranked_among: int
 
 
-def composite(gamma: float | None, strengths: Mapping[str, float | None]) -> Composite | None:
-    """Return a strike's Composite: the condition and the families' equal vote on its strength.
+def _oi(r: StrikeReadings) -> float | None:
+    return r.oi
 
-    The condition is the sign of the expiry's gamma profile at the strike (negative: the hedging
-    accelerates moves; positive: it dampens them; on the convention, ASSUMPTION). The strength is
-    100 times the mean of each family's strength measured at the strike (its value against its
-    column's peak on the expiry, 0 to 1); a family not measured there is left out, never counted
-    as a vote (decision 56: one equal vote a family, no fitted weights; Dawes 1979). None when
-    the gamma there or every family is not known.
+
+def _gex_size(r: StrikeReadings) -> float | None:
+    return None if r.net_gex is None else abs(r.net_gex)
+
+
+def _look_volume(r: StrikeReadings) -> float | None:
+    return r.look_volume
+
+
+#: the standing score's inputs, each its name on screen and the size it ranks: what is already
+#: at the strike (decision 66)
+STANDING_INPUTS: tuple[tuple[str, Callable[[StrikeReadings], float | None]], ...] = (
+    ("open interest", _oi),
+    ("net GEX", _gex_size),
+)
+#: the active score's inputs: what is trading at the strike in the look-back. The look-back's
+#: volatility change is not one: measured on SPY's 2026-12-08 record its rank changed hands in
+#: 264 of 384 minutes, the volume's in 42 (Trading/matrix_full_audit_2026_12_09.md)
+ACTIVE_INPUTS: tuple[tuple[str, Callable[[StrikeReadings], float | None]], ...] = (
+    ("look-back volume", _look_volume),
+)
+
+
+def percentile_ranks(sizes: Mapping[float, float | None]) -> dict[float, float | None]:
+    """Return each strike's size as its percentile rank among the known sizes, 0 to 100.
+
+    The share of the other known sizes that are smaller, a tie counting half (the mid-rank), so
+    the largest is 100 and the smallest 0 (rank standardisation, docs/SOURCES.md
+    aqr-quality-minus-junk): one outsized strike moves no other strike's rank. A size of 0 ranks
+    0, never a tie's share: nothing there is no pressure. None where the size is not known, and
+    everywhere when fewer than two are (one size has no rank).
     """
-    measured = [(f, v) for f in FAMILIES if (v := strengths[f]) is not None]
-    if gamma is None or not measured:
+    known = [v for v in sizes.values() if v is not None]
+    if len(known) < 2:
+        return dict.fromkeys(sizes)
+
+    def rank(size: float) -> float:
+        if size == 0:
+            return 0.0
+        below = sum(1 for v in known if v < size)
+        same = sum(1 for v in known if v == size)
+        return 100.0 * (below + (same - 1) / 2.0) / (len(known) - 1)
+
+    return {strike: None if size is None else rank(size) for strike, size in sizes.items()}
+
+
+def _scores(
+    readings: Mapping[float, StrikeReadings],
+    inputs: tuple[tuple[str, Callable[[StrikeReadings], float | None]], ...],
+) -> dict[float, tuple[float | None, tuple[str, ...]]]:
+    """Return each strike's score, 0 to 100, and the names of the inputs it is the mean of.
+
+    The mean of its inputs' ranks, one equal weight an input, no fitted weights (Dawes 1979); an
+    input not known at a strike is left out of its mean and of its names, never counted as 0.
+    None, with no names, where none is known.
+    """
+    ranked = [
+        (name, percentile_ranks({s: size(r) for s, r in readings.items()})) for name, size in inputs
+    ]
+    scores: dict[float, tuple[float | None, tuple[str, ...]]] = {}
+    for strike in readings:
+        held = [(name, rank) for name, ranks in ranked if (rank := ranks[strike]) is not None]
+        mean = sum(rank for _n, rank in held) / len(held) if held else None
+        scores[strike] = (mean, tuple(n for n, _r in held))
+    return scores
+
+
+def order_imbalance(look: StrikeLookBack) -> float | None:
+    """Return the look-back's order imbalance at a strike: bought less sold over their sum.
+
+    -1 (every sided contract sold) to 1 (every one bought), est. (the side is read, not sent:
+    calc.option_window); the contracts with no side are in neither. None when the sides are not
+    held or no contract traded with one.
+    """
+    if look.bought is None or look.sold is None or look.bought + look.sold == 0:
         return None
-    strength = 100.0 * sum(v for _f, v in measured) / len(measured)
-    return Composite(gamma, strength, tuple(f for f, _v in measured))
+    return (look.bought - look.sold) / (look.bought + look.sold)
+
+
+def near_price(
+    strikes: list[float], spot: float | None, sigma_root_t: float | None, shown: list[float]
+) -> list[float]:
+    """Return the strikes the pressure is ranked among: those near the price, ascending.
+
+    The strikes within one implied move of the live price (|ln(K / S)| <= `sigma_root_t`), and
+    the rows shown: with no price, no volatility or no time left, the rows shown alone.
+    """
+    within = (
+        []
+        if spot is None or not sigma_root_t
+        else [k for k in strikes if abs(math.log(k / spot)) <= sigma_root_t]
+    )
+    return sorted({*within, *shown})
+
+
+def pressure(matrix: Matrix, near: list[float]) -> dict[float, Pressure]:
+    """Return the pressure at each of the strikes `near` the price, ranked among them."""
+    readings = {s: matrix.readings[s] for s in near}
+    standing, active = _scores(readings, STANDING_INPUTS), _scores(readings, ACTIVE_INPUTS)
+    return {
+        s: Pressure(*standing[s], *active[s], order_imbalance(r.look), len(near))
+        for s, r in readings.items()
+    }
+
+
+def _known_scores(p: Pressure) -> list[float]:
+    return [score for score in (p.standing_pressure, p.active_pressure) if score is not None]
+
+
+def strongest(
+    pressures: Mapping[float, Pressure], spot: float | None
+) -> tuple[float | None, float | None]:
+    """Return the strike of the highest pressure above the price, and at or below it.
+
+    A strike's pressure here is the mean of its scores known; of two equal the nearer the price.
+    None on a side with no scored strike, and on both with no price.
+    """
+    if spot is None:
+        return None, None
+
+    def best(side: list[float]) -> float | None:
+        scored = [
+            (sum(known) / len(known), -abs(s - spot), s)
+            for s in side
+            if (known := _known_scores(pressures[s]))
+        ]
+        return max(scored)[2] if scored else None
+
+    return best([s for s in pressures if s > spot]), best([s for s in pressures if s <= spot])
+
+
+def _side_said(where: str, strike: float | None, pressures: Mapping[float, Pressure]) -> str | None:
+    """Return one side's highest-pressure strike in words, each score known; None with none."""
+    if strike is None:
+        return None
+    p = pressures[strike]
+    scores = [
+        f"{name} {fixed_text(score, 0)}"
+        for name, score in (("standing", p.standing_pressure), ("active", p.active_pressure))
+        if score is not None
+    ]
+    return f"{where} {price_text(strike)} ({', '.join(scores)})"
+
+
+def pressure_summary(pressures: Mapping[float, Pressure], spot: float | None) -> str | None:
+    """Return the matrix's one line: the highest-pressure strike above the price and below it.
+
+    None when no strike near the price is scored or the price is not known.
+    """
+    above, below = strongest(pressures, spot)
+    said = [
+        text
+        for text in (
+            _side_said("above the price", above, pressures),
+            _side_said("at or below it", below, pressures),
+        )
+        if text is not None
+    ]
+    return f"Highest pressure {'; '.join(said)}. A size, not a direction." if said else None
 
 
 @dataclass(frozen=True)
@@ -431,27 +583,14 @@ def atm_iv_change(matrix: Matrix, atm: tuple[float, float] | None) -> float | No
     return sum(c for c in changes if c is not None) / len(changes)
 
 
-def _share(value: float | None, peak: float | None) -> float | None:
-    """`value`'s size against its column's peak, 0 to 1; None when either is not known.
-
-    A column whose every known value is 0 (its peak 0) measures 0 at each strike: a reported 0
-    is a value, never "not measured".
-    """
-    if value is None or peak is None:
-        return None
-    return 0.0 if peak == 0 else min(1.0, abs(value) / peak)
-
-
 @dataclass(frozen=True)
 class Matrix:
     """The readings of one expiry's book (build_matrix).
 
-    Every strike's readings and Composite, each shaded column's peak, and the listed strikes,
-    ascending.
+    Every strike's readings, each shaded column's peak, and the listed strikes, ascending.
     """
 
     readings: dict[float, StrikeReadings]
-    composites: dict[float, Composite | None]
     peaks: dict[str, float | None]
     strikes: list[float]
 
@@ -523,16 +662,14 @@ def build_matrix(
     visits: Mapping[float, tuple[int, int]] | str,
     looks: Mapping[float, StrikeLookBack] | None,
 ) -> Matrix:
-    """Build the readings of one expiry's book and each strike's Composite.
+    """Build the readings of one expiry's book.
 
     `gamma_profile`: the expiry's gamma profile by price (its value at each listed strike);
     `prior`: the prior day's book of the same expiry (None: no prior day held); `visits`: each
     strike's (touches, holds) in today's regular session (empty before it opens); `looks`: each
-    strike's readings over the look-back (a strike not in it, or no window: NOT_HELD). The
-    families measured
-    at a strike: positioning (|net GEX|), option trades (the look-back's volume) and volatility
-    (|the look-back's change in it|), each against its largest on the expiry. The rows the page
-    shows are drawn from it (window_rows).
+    strike's readings over the look-back (a strike not in it, or no window: NOT_HELD). The rows
+    the page shows are drawn from it (window_rows), and the pressure near the price ranked on it
+    (pressure).
     """
     strikes = sorted(float(s) for s in exposures)
     by_strike = {
@@ -552,21 +689,8 @@ def build_matrix(
     }
     shades: list[Mapping[str, object]] = [_shades(r) for r in by_strike.values()]
     peaks = {key: _peak(s[key] for s in shades) for key in shades[0]} if shades else {}
-    peaks["composite"] = COMPOSITE_PEAK
-    composites = {
-        s: composite(
-            r.gamma_here,
-            {
-                "positioning": _share(r.net_gex, peaks["net_gex"]),
-                "option trades": _share(r.look_volume, peaks["look_volume"]),
-                "volatility": _share(r.iv_change, peaks["iv_change"]),
-                # measured on the price row only (decision 64, O-1), not yet on the matrix
-                "stock book": None,
-            },
-        )
-        for s, r in by_strike.items()
-    }
-    return Matrix(readings=by_strike, composites=composites, peaks=peaks, strikes=strikes)
+    peaks.update(SCORE_PEAKS)
+    return Matrix(readings=by_strike, peaks=peaks, strikes=strikes)
 
 
 def window_rows(matrix: Matrix, shown: list[float], at_the_money: float | None) -> list[MatrixRow]:
@@ -577,7 +701,7 @@ def window_rows(matrix: Matrix, shown: list[float], at_the_money: float | None) 
     the levels' own, calc.terrain_engine.atm_by_expiry, the one the card shows).
     """
     return [
-        _row(strike, matrix.readings[strike], matrix.composites[strike], at_the_money)
+        _row(strike, matrix.readings[strike], at_the_money)
         for strike in sorted(shown, reverse=True)
     ]
 
@@ -631,14 +755,16 @@ def at_price(
     strikes: list[float],
     spot: float | None,
     sigma_root_t: float | None,
+    pressures: Mapping[float, Pressure],
 ) -> list[ShownRow]:
-    """Return the shown rows, each with its distance from the live price, spot line and heading.
+    """Return the shown rows, each with what is read at the live price.
 
-    The spot line marks the strike the price sits under (the strike the matrix selects first).
-    The matrix is read at the book's price; each row's distance is from the live price
-    (`distance`'s, in dollars and in the expiry's implied moves, `sigma_root_t`). The price itself
-    is not served here: the page draws it from the price row (one producer). Pure: the rows given
-    are not changed.
+    Its distance from the live price (`distance`'s, in dollars and in the expiry's implied moves,
+    `sigma_root_t`), its pressure among the strikes near that price (`pressures`, pressure; a
+    strike not ranked reads "-"), its spot line and its heading. The spot line marks the strike
+    the price sits under (the strike the matrix selects first). The matrix is read at the book's
+    price. The price itself is not served here: the page draws it from the price row (one
+    producer). Pure: the rows given are not changed.
     """
     under = None if spot is None else under_strike(spot, strikes)
     shown: list[ShownRow] = []
@@ -649,6 +775,7 @@ def at_price(
             {
                 **row,
                 **away,
+                **_pressure_cells(pressures.get(row["strikePrice"], NOT_RANKED)),
                 "spot_line": row["strikePrice"] == under,
                 # the selected strike's heading, whole (AGENTS.md rule 4): its distance only when
                 # known, never a sentence with "-" in it (rule 5)
@@ -717,8 +844,6 @@ def _legs_text(legs: tuple[float, float] | None, read: str) -> str | None:
 
 #: the gamma profile's sign in the industry's words (decisions 29 and 53, AGENTS rule 17)
 GAMMA_WORDS = {-1: "Negative gamma", 0: "Zero gamma", 1: "Positive gamma"}
-#: the same, short, in the Composite cell
-GAMMA_SHORT = {-1: "Neg. gamma", 0: "Zero gamma", 1: "Pos. gamma"}
 #: what the hedging does to a move at that sign, on hover
 GAMMA_EFFECT = {
     -1: "the hedging accelerates moves",
@@ -737,46 +862,96 @@ def _sign(value: float) -> int:
     return (value > 0) - (value < 0)
 
 
-COMPOSITE_REASON = "the gamma at this strike or every family is not known"
 GAMMA_REASON = "no priced contract gives the gamma at this price"
-#: the Composite cell's peak: its shading number is its strength as a share of 100, signed
-COMPOSITE_PEAK = 1.0
+#: why a pressure cell is "-": none of the score's inputs is known at the strike, or the strike
+#: has no other strike near the price to be ranked among
+STANDING_REASON = "neither open interest nor net GEX is known at this strike to rank"
+ACTIVE_REASON = "the look-back's volume is not known at this strike to rank"
+IMBALANCE_REASON = "no trade with a known side is held at this strike over the look-back"
+#: the scores' and the imbalance's scales, with the columns' peaks: a score is of 100, an
+#: imbalance of 1
+SCORE_PEAKS = {"standing_pressure": 100.0, "active_pressure": 100.0, "order_imbalance": 1.0}
+#: the order imbalance's word by its sign, said before its percent
+IMBALANCE_WORDS = {1: "Buying", 0: "Balanced", -1: "Selling"}
 
 
-def _composite_shown(c: Composite) -> tuple[float, str, str]:
-    """Return a known Composite's cell: its shading number, its text and its hover.
+class PressureCells(TypedDict):
+    """The pressure's three cells: each its number, its words, why it is "-", and its hover."""
 
-    Shaded by the strength against its peak (COMPOSITE_PEAK), red where the gamma is negative.
-    """
-    sign = _sign(c.gamma_here)
-    hover = (
-        f"{GAMMA_WORDS[sign]} here ({ASSUMPTION}): {GAMMA_EFFECT[sign]}. Strength "
-        f"{fixed_text(c.strength, 0)} of 100: the equal vote of {len(c.measured)} of "
-        f"{len(FAMILIES)} "
-        f"families measured here ({', '.join(c.measured)}), each its size against the "
-        "expiry's largest. A size and a kind of move, not a direction; untested."
+    standing_pressure: float | None
+    standing_pressure_text: str | None
+    standing_pressure_reason: str | None
+    standing_pressure_hover: str | None
+    active_pressure: float | None
+    active_pressure_text: str | None
+    active_pressure_reason: str | None
+    active_pressure_hover: str | None
+    order_imbalance: float | None
+    order_imbalance_text: str | None
+    order_imbalance_reason: str | None
+    order_imbalance_hover: str | None
+
+
+def _score_hover(
+    score: float | None, inputs: tuple[str, ...], among: int, what: str, of: int
+) -> str | None:
+    """Return a score's hover: what it ranks, among how many strikes, and on which inputs."""
+    if score is None:
+        return None
+    return (
+        f"{fixed_text(score, 0)} of 100: {what}, ranked among the {among} strikes near the "
+        f"price (within one implied move, and the rows shown). The mean rank of "
+        f"{len(inputs)} of {of} inputs: {', '.join(inputs)}. A size, not a direction; untested."
     )
-    return sign * c.strength / 100.0, f"{GAMMA_SHORT[sign]} {fixed_text(c.strength, 0)}", hover
 
 
-class CompositeCells(TypedDict):
-    """The Composite's cell: its number, its words, why it is "-", and its hover."""
-
-    composite: float | None
-    composite_text: str | None
-    composite_reason: str | None
-    composite_hover: str | None
+#: a strike the pressure is not ranked at: nothing known
+NOT_RANKED = Pressure(None, (), None, (), None, 0)
 
 
-def _composite_cells(c: Composite | None) -> CompositeCells:
-    """Return the Composite's cell; "-" with why when it is not known."""
-    shown = None if c is None else _composite_shown(c)
+def _pressure_cells(p: Pressure) -> PressureCells:
+    """Return a strike's pressure cells; each "-" with why where it is not known."""
+    standing, active, imbalance = p.standing_pressure, p.active_pressure, p.order_imbalance
+    said, hover = _imbalance_said(imbalance)
     return {
-        "composite": None if shown is None else shown[0],
-        "composite_text": None if shown is None else shown[1],
-        "composite_reason": _absent(None if shown is None else shown[0], COMPOSITE_REASON),
-        "composite_hover": None if shown is None else shown[2],
+        "standing_pressure": standing,
+        "standing_pressure_text": fixed_text(standing, 0),
+        "standing_pressure_reason": _absent(standing, STANDING_REASON),
+        "standing_pressure_hover": _score_hover(
+            standing,
+            p.standing_inputs,
+            p.ranked_among,
+            "the size already at this strike",
+            len(STANDING_INPUTS),
+        ),
+        "active_pressure": active,
+        "active_pressure_text": fixed_text(active, 0),
+        "active_pressure_reason": _absent(active, ACTIVE_REASON),
+        "active_pressure_hover": _score_hover(
+            active,
+            p.active_inputs,
+            p.ranked_among,
+            "what is trading at this strike in the look-back",
+            len(ACTIVE_INPUTS),
+        ),
+        "order_imbalance": imbalance,
+        "order_imbalance_text": said,
+        "order_imbalance_reason": _absent(imbalance, IMBALANCE_REASON),
+        "order_imbalance_hover": hover,
     }
+
+
+def _imbalance_said(imbalance: float | None) -> tuple[str | None, str | None]:
+    """Return an order imbalance's cell text and its hover; (None, None) when it is not known."""
+    if imbalance is None:
+        return None, None
+    share = percent_text(100.0 * imbalance)
+    return (
+        f"{IMBALANCE_WORDS[_sign(imbalance)]} {share}",
+        f"Bought less sold is {share} of the contracts traded with a known side in the "
+        "look-back. est.: each rise in a contract's volume read whole by its last trade against "
+        "the middle of the quote in force; one on the middle is in neither.",
+    )
 
 
 class GammaCells(TypedDict):
@@ -834,7 +1009,7 @@ class VisitsCells(TypedDict):
     visits_hover: str | None
 
 
-class MatrixRow(Shades, CompositeCells, GammaCells, LookCells, VisitsCells):
+class MatrixRow(Shades, GammaCells, LookCells, VisitsCells):
     """One strike's row of the matrix: each column's words, why it is "-", and its hover.
 
     `strikePrice` is Schwab's strike of the row's contracts, under its name.
@@ -866,16 +1041,14 @@ class MatrixRow(Shades, CompositeCells, GammaCells, LookCells, VisitsCells):
     vol_oi_reason: str | None
 
 
-class ShownRow(MatrixRow, Distance):
-    """A shown row: with its distance from the live price, its spot line and its heading."""
+class ShownRow(MatrixRow, Distance, PressureCells):
+    """A shown row: with its distance from the live price, its pressure, spot line and heading."""
 
     spot_line: bool
     heading_said: str
 
 
-def _row(
-    strike: float, r: StrikeReadings, c: Composite | None, at_the_money: float | None
-) -> MatrixRow:
+def _row(strike: float, r: StrikeReadings, at_the_money: float | None) -> MatrixRow:
     """One strike's row of the matrix.
 
     Each column's text and the number its cell shades by (_shades), against the expiry's peaks;
@@ -887,7 +1060,6 @@ def _row(
         "strikePrice": strike,
         "strikePrice_text": price_text(strike),
         **_shades(r),
-        **_composite_cells(c),
         **_gamma_cells(r.gamma_here),
         "net_gex_text": dollars_text(r.net_gex),
         "net_reason": _absent(r.net_gex, "net gamma is missing"),

@@ -26,6 +26,9 @@ from calc.confluence_composite import (
     expiry_flow,
     family_votes,
     implied_move,
+    near_price,
+    pressure,
+    pressure_summary,
     side_volatility,
     window_rows,
 )
@@ -456,7 +459,7 @@ class Family(TypedDict):
 
 
 class Headline(TypedDict):
-    """The Composite's headline: the kind of move, its tone and note, and the families' cards.
+    """The matrix's headline: the kind of move, its tone and note, and the families' cards.
 
     `estimate_said`: the word beside the kind of move that says it is an estimate (None with no
     kind of move); `move_note`: what the gamma at the price does, in words (_kind_note).
@@ -474,7 +477,7 @@ class Headline(TypedDict):
 def _headline(
     live: TerrainSnapshot, votes: tuple[FamilyVote, ...], live_spot: float | None
 ) -> Headline:
-    """Return the Composite's headline: the kind of move the gamma at the price makes, est.
+    """Return the matrix's headline: the kind of move the gamma at the price makes, est.
 
     With each family's card and how many of those measured agree with it, every one untested,
     and the live price's side of the flip.
@@ -683,7 +686,9 @@ class MatrixAnswer(Tags):
     #: the expiry as the matrix's header names it (time_et.expiration_text)
     expirationDate_text: str
     status_text: str
-    composite_headline: Headline
+    #: the highest-pressure strike above the price and below it, in words; None: none scored
+    pressure_summary: str | None
+    kind_of_move: Headline
     lookback: Lookback
     cards: list[Card]
 
@@ -760,8 +765,10 @@ def confluence_payload(
     strikes = stored.strikes
     lo, hi, view = _held_window(strikes, live_spot, centre)
     shown = window_rows(stored, strikes[lo : hi + 1], live.atm_iv_pct_by_expiry[chosen])
-    rows = at_price(shown, strikes, live_spot, sigma_root_t)
+    pressures = pressure(stored, near_price(strikes, live_spot, sigma_root_t, strikes[lo : hi + 1]))
+    rows = at_price(shown, strikes, live_spot, sigma_root_t, pressures)
     return {
+        "pressure_summary": pressure_summary(pressures, live_spot),
         "notes": [note for note in (view["note"], *left_out) if note is not None],
         "peaks": stored.peaks,
         # the strike the rows are centred on: the page asks with it again, so they hold
@@ -781,7 +788,7 @@ def confluence_payload(
             now.timestamp(),
         ),
         **_tags(levels, rows),
-        "composite_headline": _headline(
+        "kind_of_move": _headline(
             live,
             family_votes(
                 (live.regime, live.net_gex_at_spot),

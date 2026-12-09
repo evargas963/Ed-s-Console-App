@@ -5,7 +5,8 @@
    in index.html, which ed-core only consumes —
    so the CSS needs exactly two palette blocks and there is no duplicated light/dark definition.
    Financial semantics never invert: --ed-pos/--ed-heat-pos are GREEN and --ed-neg/--ed-heat-neg
-   are RED in BOTH themes; blue is interaction; amber is warning/stale. A colour drawn as text
+   are RED in BOTH themes, for a signed value alone; a size with no direction heats toward
+   --ed-heat-size (blue); blue is interaction; amber is warning/stale. A colour drawn as text
    takes its -ink grade (pos, neg, live, warn, stale), which reads at 4.5 to 1 or better on the
    header in both themes (tests/e2e/console-header.spec.js). */
 :root {
@@ -72,6 +73,7 @@
   --ed-heat-pos: #22c55e;
   --ed-heat-neg: #ef4444;
   --ed-heat-zero: #0f1723;
+  --ed-heat-size: #3b82f6;
 
   color-scheme: dark;
 }
@@ -120,6 +122,7 @@
   --ed-heat-pos: #1a9e5c;
   --ed-heat-neg: #d63b3b;
   --ed-heat-zero: #e6ebf1;
+  --ed-heat-size: #2f6fd0;
 
   color-scheme: light;
 }
