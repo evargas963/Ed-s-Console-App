@@ -71,7 +71,7 @@ _HEADER_READS = (
     "clock_ct",
     "day_ct",
     "market_session",
-    "market_session_word",
+    "market_session_text",
     "watchlist",
     "writer",
     "sign_in",
@@ -215,7 +215,7 @@ def test_the_header_fixture_is_the_daemons_rows_for_schwabs_vix_messages():
         "After-Hours",
     )
     # each session as the header says it, the program's word (AGENTS.md rule 4)
-    assert (beat["market_session_word"], late["market_session_word"]) == ("REGULAR", "POST-MARKET")
+    assert (beat["market_session_text"], late["market_session_text"]) == ("REGULAR", "POST-MARKET")
     assert (live["feed_label"], live["outage"]) == ("LIVE", None)
     assert (live["LAST_PRICE"], live["LAST_PRICE_text"]) == (
         _OPEN["content"]["LAST_PRICE"],
