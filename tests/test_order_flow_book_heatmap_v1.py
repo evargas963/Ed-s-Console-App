@@ -93,7 +93,7 @@ def _sizes(sent: dict, side: str) -> dict:
     return {level[price]: level["TOTAL_VOLUME"] for level in sent[side]}
 
 
-def _shown(d: BookHeatmap, size: Literal["bid_size", "ask_size"]) -> dict:
+def _shown(d: BookHeatmap, size: Literal["BIDS_TOTAL_VOLUME", "ASKS_TOTAL_VOLUME"]) -> dict:
     """Return the sizes the grid shows on one side, by its field: (column, price) -> size."""
     return {(c["bucket"], c["level_price"]): c[size] for c in d["cells"] if c[size] is not None}
 
@@ -114,7 +114,7 @@ def test_repeated_unchanged_levels_do_not_inflate_the_cell():
     d = book_heatmap_for_ticker(SYM, NYSE, minutes=60, books=_books(sent))
     assert d["available"] is True
     assert d["rows_scanned"] == 141 and d["bucket_sec"] == (_at(sent[-1]) - _at(sent[0])) / 90
-    bids = _shown(d, "bid_size")
+    bids = _shown(d, "BIDS_TOTAL_VOLUME")
     assert bids[(3, 759.6)] == 840  # not 1680
     assert bids[(7, 760.39)] == 1480  # not 2960
 
@@ -133,7 +133,7 @@ def test_books_whose_every_size_is_zero_are_drawn_over_every_price_they_list():
     d = book_heatmap_for_ticker(SYM, NYSE, minutes=60, books=_books(zeroed))
     prices = {lv[p] for _t, _s, sent in zeroed for s, p in price_of.items() for lv in sent[s]}
     assert d["available"] is True and {
-        c["bid_size"] for c in d["cells"] if c["bid_size"] is not None
+        c["BIDS_TOTAL_VOLUME"] for c in d["cells"] if c["BIDS_TOTAL_VOLUME"] is not None
     } == {0}
     assert (d["display_lo"], d["display_hi"]) == (min(prices), max(prices))
 
@@ -149,8 +149,12 @@ def test_books_within_one_second_keep_only_the_newest():
     assert older[2]["BIDS"] != newer[2]["BIDS"]
     d = _grid(NYSE, 60, _books([older, newer]))
     assert d["rows_scanned"] == 1 and d["until_ts"] == _at(newer) == 1794414811.984
-    assert {p: v for (_, p), v in _shown(d, "bid_size").items()} == _sizes(newer[2], "BIDS")
-    assert {p: v for (_, p), v in _shown(d, "ask_size").items()} == _sizes(newer[2], "ASKS")
+    assert {p: v for (_, p), v in _shown(d, "BIDS_TOTAL_VOLUME").items()} == _sizes(
+        newer[2], "BIDS"
+    )
+    assert {p: v for (_, p), v in _shown(d, "ASKS_TOTAL_VOLUME").items()} == _sizes(
+        newer[2], "ASKS"
+    )
 
 
 def test_books_more_than_the_minutes_kept_before_the_newest_are_dropped():
@@ -218,13 +222,13 @@ def test_a_changed_level_in_the_same_bucket_reads_as_its_latest_observed_size():
     # "we use what schwab gives us and we display it")
     assert (
         (2, 760.24) in cells
-        and cells[(2, 760.24)]["bid_size"] == 400
-        and cells[(2, 760.24)]["ask_size"] is None
+        and cells[(2, 760.24)]["BIDS_TOTAL_VOLUME"] == 400
+        and cells[(2, 760.24)]["ASKS_TOTAL_VOLUME"] is None
     )
     assert (
         (2, 760.8) in cells
-        and cells[(2, 760.8)]["ask_size"] == 120
-        and cells[(2, 760.8)]["bid_size"] is None
+        and cells[(2, 760.8)]["ASKS_TOTAL_VOLUME"] == 120
+        and cells[(2, 760.8)]["BIDS_TOTAL_VOLUME"] is None
     )
 
 
@@ -235,7 +239,7 @@ def test_each_venue_shows_only_its_own_book():
     for venue, (_, _, sent) in first.items():
         d = _grid(venue, 60, books)
         assert d["venue"] == venue and d["rows_scanned"] == 1
-        assert (_shown(d, "bid_size"), _shown(d, "ask_size")) == (
+        assert (_shown(d, "BIDS_TOTAL_VOLUME"), _shown(d, "ASKS_TOTAL_VOLUME")) == (
             {(0, p): v for p, v in _sizes(sent, "BIDS").items()},
             {(0, p): v for p, v in _sizes(sent, "ASKS").items()},
         )

@@ -80,7 +80,7 @@ test("the heatmap paints the served cells, and a click pins a readout, without a
     .filter(
       (c) =>
         c.bucket === t &&
-        c.bid_size != null &&
+        c.BIDS_TOTAL_VOLUME != null &&
         c.level_price < st.priceTop &&
         c.level_price > st.priceBottom,
     )
@@ -93,7 +93,7 @@ test("the heatmap paints the served cells, and a click pins a readout, without a
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
   await page.mouse.click(box.x + box.width * 0.5, box.y + y);
   await expect(plot.locator(".tvc-pin .tvc-pin-h span")).toHaveText(HEAT.bucket_ct[t]);
-  await expect(plot.locator(".tvc-pin")).toContainText("Bid size" + cell.bid_size);
+  await expect(plot.locator(".tvc-pin")).toContainText("Bid size" + cell.BIDS_TOTAL_VOLUME);
   // the cell's own price, served (the level its sizes rest at), never the click's place on the
   // scale, which can lie between two levels
   await expect(plot.locator(".tvc-pin")).toContainText(
