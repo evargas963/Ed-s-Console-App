@@ -1277,7 +1277,7 @@ test.describe("Trade Desk renders served values", () => {
     await expect(page.locator("#tdmCardVol figcaption")).toHaveText(
       "ATM implied vol by expiry, nearest first",
     );
-    await expect(page.locator("#tdmAgree")).toContainText(COMP.views["5"].tilt_text); // served
+    await expect(page.locator("#tdmAgree")).toContainText(COMP.views["5"].side_word_text); // served
     expect(errs).toEqual([]);
   });
 
@@ -1823,13 +1823,13 @@ test.describe("Trade Desk renders served values", () => {
     // the book's lean is the Liquidity readout's, served (one producer for the desk), its tilt in
     // the words served for running text: the page changes no case
     const nq5 = MICRO.readout.venues.NASDAQ_BOOK.views["5"];
-    expect(nq5.tilt_text).toBe(
+    expect(nq5.side_word_text).toBe(
       { BID_HEAVY: "buy-heavy", BALANCED: "neutral", OFFER_HEAVY: "sell-heavy" }[nq5.tilt],
     );
     // beside the venue's served name, never its service code
     const nq = MICRO.readout.venues.NASDAQ_BOOK.name;
     expect(nq).toBe("Nasdaq");
-    await expect(body).toContainText(nq5.pct_text + nq5.tilt_text + " (" + nq + ", top 5)");
+    await expect(body).toContainText(nq5.pct_text + nq5.side_word_text + " (" + nq + ", top 5)");
     // SPY's real levels (Right Now asks them at 1 minute): max pain is the nearest, 0.08 below
     // the price; the price is through the largest put gamma strike, so both are above it
     const level = (id) => REAL.levels["1"].levels.find((r) => r.id === id);
@@ -2176,7 +2176,7 @@ test.describe("Trade Desk renders served values", () => {
     await expect(body).toContainText(BOOK_TIME + " · 1s");
     await expect(body).toContainText("757.05 × 757.07"); // Schwab's best bid and ask
     await expect(body).toContainText(
-      MICRO.readout.venues.NASDAQ_BOOK.views["5"].tilt_text + " (Nasdaq, top 5)",
+      MICRO.readout.venues.NASDAQ_BOOK.views["5"].side_word_text + " (Nasdaq, top 5)",
     );
     expect(errs).toEqual([]);
   });
@@ -2201,11 +2201,11 @@ test.describe("Trade Desk renders served values", () => {
     page,
   }) => {
     // INDUCED on SPY's real book panel: the NASDAQ book's Top 5 view staged with words no script
-    // could hold. The page draws tilt_text beside the venue and depth and changes no case.
+    // could hold. The page draws side_word_text beside the venue and depth and changes no case.
     const errs = watchErrors(page);
     await intercept(page);
     const book = JSON.parse(JSON.stringify(MICRO));
-    book.readout.venues.NASDAQ_BOOK.views["5"].tilt_text = "Words ONLY the server knows";
+    book.readout.venues.NASDAQ_BOOK.views["5"].side_word_text = "Words ONLY the server knows";
     deskPanels().book = book;
     await openView(page, "trade-desk", "right-now");
     await expect(page.locator("#tdBody")).toContainText(
@@ -2228,7 +2228,7 @@ test.describe("Trade Desk renders served values", () => {
     await openView(page, "trade-desk", "right-now");
     const r5 = book.readout.venues.NASDAQ_BOOK.views["5"];
     await expect(page.locator("#tdBody")).toContainText(
-      r5.pct_text + r5.tilt_text + " (Nasdaq & <Co>, top 5)",
+      r5.pct_text + r5.side_word_text + " (Nasdaq & <Co>, top 5)",
     );
     expect(errs).toEqual([]);
   });

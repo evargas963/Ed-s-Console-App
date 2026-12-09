@@ -1100,7 +1100,7 @@
       t = S.terrain,
       l = S.liq;
     // the Liquidity card's lean for its venue and depth, in the words served for running text
-    // (tilt_text: its tilt, or the book's state that is why it has none, as the card says it):
+    // (side_word_text: its tilt, or the book's state that is why it has none, as the card says it):
     // the page changes no case and adds no word
     var lv = m && m.readout && m.readout.venues[liqKey()],
       lw = lv && lv.views[S.liqView],
@@ -1110,7 +1110,7 @@
     var cells = [
       [
         "LIQUIDITY",
-        orDash(lw && lw.tilt_text) + (lvStopped ? " · " + lv.feed_label : ""),
+        orDash(lw && lw.side_word_text) + (lvStopped ? " · " + lv.feed_label : ""),
         (lt ? TILT_ARROW[lt] : "") + (lvStopped ? " stale" : ""),
       ],
       [
