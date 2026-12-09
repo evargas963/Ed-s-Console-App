@@ -48,13 +48,13 @@ PRODUCERS = ("derived:", "ours:")
 STORED_UNNAMED = 11
 #: the served fields not named their one right way; a name of one meaning is registered once, as
 #: AIP-140 asks (docs/SOURCES.md google-aip-field-names)
-SERVED_UNNAMED = 338
+SERVED_UNNAMED = 336
 #: the kept records' fields not named their one right way
 RECORD_FIELDS_UNNAMED = 200
 #: the registered rows that name a Schwab value (schwab:, text:) under a name of ours
-REGISTERED_SCHWAB_VALUES = 191
+REGISTERED_SCHWAB_VALUES = 189
 #: the registered rows that name more than one producer
-REGISTERED_SEVERAL_PRODUCERS = 125
+REGISTERED_SEVERAL_PRODUCERS = 124
 #: the producers named by the register or by a dictionary but not by both
 REGISTER_DRIFT = 116
 #: the dictionaries that name a value's source

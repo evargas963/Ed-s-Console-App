@@ -9,7 +9,7 @@ LAST_SIZE_text,Schwab's last trade size as the screen shows it,text:LAST_SIZE
 MARK_text,Schwab's mark price as the screen shows it,text:MARK
 NET_CHANGE_PERCENT_text,"Schwab's change of the last price from the prior close, extended hours included, as the screen shows it, signed",text:NET_CHANGE_PERCENT
 REGULAR_MARKET_CHANGE_PERCENT_text,"Schwab's change of the regular session from the prior close as the screen shows it, signed",text:REGULAR_MARKET_CHANGE_PERCENT
-TOTAL_VOLUME_text,Schwab's volume of the day as the screen shows it,text:TOTAL_VOLUME
+TOTAL_VOLUME_text,"Schwab's TOTAL_VOLUME as the screen shows it: a quote's volume of the day, a book level's size",text:TOTAL_VOLUME
 VOLATILITY_text,Schwab's implied volatility of an option as the screen shows it,text:VOLATILITY
 abbrev,The level's tag: its short name,ours:push.confluence._confluence_markers
 absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known,derived:calc.math_exposure_core.pick_absolute_gamma_strike
@@ -25,7 +25,7 @@ apply_failures,How many bus records the console failed to apply since the progra
 archive_block,The rows an archive block moved; a JSON list per row; compressed and lossless,ours:stream_spine.archive_block
 archived_table,The table an archive block's rows were moved from,ours:stream_spine.CaptureWriter._archive_part
 as_of_time_ct,The level's own time as the screen shows it; in Central Time: a session level's is Schwab's time of the newest bar its snapshot read; a terrain level's the levels' time; None when unknown,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime|derived:server._publish_levels
-ask_levels,"The book's best five ask levels on the depth-pressure ladder; best first; each a PressureLevel with the running sum of sizes to it",derived:calc.order_flow._book_pressure_curve
+ask_levels,"The book's best five ask levels on the depth-pressure ladder; best first; each Schwab's ASK_PRICE and TOTAL_VOLUME with the running sum of sizes to it",derived:calc.order_flow._book_pressure_curve
 ASKS_TOTAL_VOLUME,"A book heatmap cell's ask size: the TOTAL_VOLUME of the last ask level Schwab sent at the cell's price within its time column, as sent; never a sum; None when no ask rested there",schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME|derived:app.options.order_flow.history.book_heatmap_for_ticker
 ASKS_TOTAL_VOLUME_text,The ask size as the screen shows it,text:ASKS_TOTAL_VOLUME
 ask_total,The sum of the sizes of the book's best ask levels to this view's depth; None with no ask level,derived:calc.order_flow._views
@@ -63,7 +63,7 @@ baseline_touches,The touches of the baseline's random levels over the same sessi
 basis,How the profile is estimated in words: each RTH 1-minute bar's volume spread evenly over its range; not trades observed at a price,ours:push.levels._profile
 beat,The capture daemon's status as it sent it (its heartbeat); None when the beat in force is not current,ours:live_market_plane.record_feed_heartbeat|derived:live_market_plane.feed_now
 beside_zero_dte,The levels the Levels view lists under the 0DTE rows: every level not among them,derived:push.levels.levels_payload
-bid_levels,"The book's best five bid levels on the depth-pressure ladder; best first; each a PressureLevel with the running sum of sizes to it",derived:calc.order_flow._book_pressure_curve
+bid_levels,"The book's best five bid levels on the depth-pressure ladder; best first; each Schwab's BID_PRICE and TOTAL_VOLUME with the running sum of sizes to it",derived:calc.order_flow._book_pressure_curve
 BIDS_TOTAL_VOLUME,"A book heatmap cell's bid size: the TOTAL_VOLUME of the last bid level Schwab sent at the cell's price within its time column, as sent; never a sum; None when no bid rested there",schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME|derived:app.options.order_flow.history.book_heatmap_for_ticker
 BIDS_TOTAL_VOLUME_text,The bid size as the screen shows it,text:BIDS_TOTAL_VOLUME
 bid_total,The sum of the sizes of the book's best bid levels to this view's depth; None with no bid level,derived:calc.order_flow._views
@@ -391,10 +391,8 @@ level,The fixed level type's name as the screen shows it,ours:push.liquidity.hol
 level_counts,"The count of a book's bid levels and of its ask levels: (bids, asks); None with no book",derived:calc.order_flow._readout
 level_moves_said,The moves of Gamma Call and Gamma Put and Gamma Flip since the prior close as one sentence; a level with a day not known left out; None with none known,derived:calc.terrain_engine.level_moves
 level_names,"Every level named at a cross's value and time, in the order stored",derived:state.cross_store.merged_since
-level_price,"A book level's price as Schwab sent it: a bid level's BID_PRICE, an ask level's ASK_PRICE; on the depth-pressure ladder the side is the list it is in; in a book heatmap cell, the price its sizes rest at",schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE|derived:calc.order_flow._book_pressure_curve|derived:app.options.order_flow.history.book_heatmap_for_ticker
-level_price_text,The book level's price as the screen shows it,text:level_price
-level_size,"A book level's size as Schwab sent it: its TOTAL_VOLUME, on the side of the list it is in",schwab:streaming.content.*.BIDS.*.TOTAL_VOLUME|schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME|derived:calc.order_flow._book_pressure_curve
-level_size_text,The book level's size as the screen shows it,text:level_size
+level_price,"A book heatmap cell's price, the price its sizes rest at: a bid level's BID_PRICE or an ask level's ASK_PRICE as Schwab sent it, the two sides' sizes summed at it",schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE|derived:app.options.order_flow.history.book_heatmap_for_ticker
+level_price_text,The book heatmap cell's price as the screen shows it,text:level_price
 levels,The session's price levels and the terrain's carried beside them; highest price first; each its row,derived:push.levels.levels_payload|ours:calc.liquidity_value_engine.posted_snapshot
 levels_above,"The key levels priced above the matrix's top row; each its Level; empty with no matrix",derived:push.confluence._tags|ours:push.confluence._unavailable
 levels_age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels,derived:time_et.age_text

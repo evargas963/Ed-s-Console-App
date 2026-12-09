@@ -200,6 +200,25 @@ test("a book whose age is not known has its state drawn '-'", async ({ page }) =
   await expect(page.locator("#obBody .fl-badge")).toHaveText("-");
 });
 
+// the ladder draws each served level under Schwab's book names, asks above bids, the asks
+// highest first and the bids best first: its price (ASK_PRICE, BID_PRICE) and size (TOTAL_VOLUME)
+// as served, and a bar for each
+test("the ladder draws each level's served price and size, asks above bids", async ({ page }) => {
+  await openBook(page, CLOSED_BOOK);
+  const asks = CLOSED_BOOK.depth_pressure.ask_levels;
+  const bids = CLOSED_BOOK.depth_pressure.bid_levels;
+  expect(asks.length).toBeGreaterThan(1);
+  expect(bids.length).toBeGreaterThan(1);
+  const want = asks
+    .slice()
+    .reverse()
+    .map((l) => l.ASK_PRICE_text + l.TOTAL_VOLUME_text)
+    .concat(bids.map((l) => l.BID_PRICE_text + l.TOTAL_VOLUME_text));
+  await expect(page.locator("#obBody .dom-row")).toHaveText(want);
+  await expect(page.locator("#obBody .dom-row.ask")).toHaveCount(asks.length);
+  await expect(page.locator("#obBody .dom-row.bid")).toHaveCount(bids.length);
+});
+
 test("a feed down keeps the last bid and the panel says OFFLINE", async ({ page }) => {
   await openBook(page, OFFLINE_BOOK);
   await expect(page.locator("#obBody")).toContainText(

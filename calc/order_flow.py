@@ -234,38 +234,71 @@ def compute_microprice(
     return (bid * ask_size + ask * bid_size) / denom
 
 
-class PressureLevel(TypedDict):
-    """One level of the depth-pressure curve: its price and size, each with its text.
+class BidLevel(TypedDict):
+    """One bid level of the depth-pressure curve: Schwab's BID_PRICE and TOTAL_VOLUME, with texts.
 
     `cum` is the size shown from the best level to this one.
     """
 
-    level_price: float
-    level_price_text: str | None
-    level_size: float
-    level_size_text: str | None
+    BID_PRICE: float
+    BID_PRICE_text: str | None
+    TOTAL_VOLUME: float
+    TOTAL_VOLUME_text: str | None
     cum: float
 
 
-def _book_pressure_curve(levels: Levels, max_levels: int) -> list[PressureLevel]:
+class AskLevel(TypedDict):
+    """One ask level of the depth-pressure curve: Schwab's ASK_PRICE and TOTAL_VOLUME, with texts.
+
+    `cum` is the size shown from the best level to this one.
+    """
+
+    ASK_PRICE: float
+    ASK_PRICE_text: str | None
+    TOTAL_VOLUME: float
+    TOTAL_VOLUME_text: str | None
+    cum: float
+
+
+def _book_pressure_curve(levels: Levels) -> list[tuple[float, float, float]]:
     """Cumulative displayed depth per level (best-first): the depth-pressure curve.
 
-    Each level's size with its text as the screen shows it (count_text).
+    Each of the best OF_BOOK_DEPTH_DEEP levels' price, size and the size from the best level to it.
     """
-    out: list[PressureLevel] = []
+    out: list[tuple[float, float, float]] = []
     cum = 0.0
-    for price, vol in levels[:max_levels]:
+    for price, vol in levels[:OF_BOOK_DEPTH_DEEP]:
         cum += vol
-        out.append(
-            {
-                "level_price": price,
-                "level_price_text": price_text(price),
-                "level_size": vol,
-                "level_size_text": count_text(vol),
-                "cum": cum,
-            }
-        )
+        out.append((price, vol, cum))
     return out
+
+
+def _bid_levels(levels: Levels) -> list[BidLevel]:
+    """The bid side's curve under Schwab's book names, each number with its text."""
+    return [
+        {
+            "BID_PRICE": price,
+            "BID_PRICE_text": price_text(price),
+            "TOTAL_VOLUME": vol,
+            "TOTAL_VOLUME_text": count_text(vol),
+            "cum": cum,
+        }
+        for price, vol, cum in _book_pressure_curve(levels)
+    ]
+
+
+def _ask_levels(levels: Levels) -> list[AskLevel]:
+    """The ask side's curve under Schwab's book names, each number with its text."""
+    return [
+        {
+            "ASK_PRICE": price,
+            "ASK_PRICE_text": price_text(price),
+            "TOTAL_VOLUME": vol,
+            "TOTAL_VOLUME_text": count_text(vol),
+            "cum": cum,
+        }
+        for price, vol, cum in _book_pressure_curve(levels)
+    ]
 
 
 #: each served book field's kind: NATIVE (Schwab's as sent) or DERIVED (computed here)
@@ -330,8 +363,8 @@ class DepthPressure(TypedDict):
     `max_volume` is the largest size of the levels it draws; None with none.
     """
 
-    bid_levels: list[PressureLevel]
-    ask_levels: list[PressureLevel]
+    bid_levels: list[BidLevel]
+    ask_levels: list[AskLevel]
     max_volume: float | None
 
 
@@ -446,8 +479,8 @@ def compute_book_microstructure(data: FlowInput, *, now_ts: float) -> BookMicros
         "spread_pts_text": price_text(spread_pts),
         "depth": _depth_ladder(bid_levels, ask_levels),
         "depth_pressure": {
-            "bid_levels": _book_pressure_curve(bid_levels, OF_BOOK_DEPTH_DEEP),
-            "ask_levels": _book_pressure_curve(ask_levels, OF_BOOK_DEPTH_DEEP),
+            "bid_levels": _bid_levels(bid_levels),
+            "ask_levels": _ask_levels(ask_levels),
             # the ladder's scale: the largest size of the levels it draws; None with none
             "max_volume": max(
                 (v for _p, v in bid_levels[:OF_BOOK_DEPTH_DEEP] + ask_levels[:OF_BOOK_DEPTH_DEEP]),

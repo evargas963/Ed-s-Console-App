@@ -71,76 +71,76 @@
   "depth_pressure": {
     "ask_levels": [
       {
-        "cum": 800.0,
-        "level_price": 760.06,
-        "level_price_text": "760.06",
-        "level_size": 800.0,
-        "level_size_text": "800"
+        "ASK_PRICE": 760.06,
+        "ASK_PRICE_text": "760.06",
+        "TOTAL_VOLUME": 800.0,
+        "TOTAL_VOLUME_text": "800",
+        "cum": 800.0
       },
       {
-        "cum": 2000.0,
-        "level_price": 760.08,
-        "level_price_text": "760.08",
-        "level_size": 1200.0,
-        "level_size_text": "1,200"
+        "ASK_PRICE": 760.08,
+        "ASK_PRICE_text": "760.08",
+        "TOTAL_VOLUME": 1200.0,
+        "TOTAL_VOLUME_text": "1,200",
+        "cum": 2000.0
       },
       {
-        "cum": 2280.0,
-        "level_price": 760.09,
-        "level_price_text": "760.09",
-        "level_size": 280.0,
-        "level_size_text": "280"
+        "ASK_PRICE": 760.09,
+        "ASK_PRICE_text": "760.09",
+        "TOTAL_VOLUME": 280.0,
+        "TOTAL_VOLUME_text": "280",
+        "cum": 2280.0
       },
       {
-        "cum": 2320.0,
-        "level_price": 760.3,
-        "level_price_text": "760.30",
-        "level_size": 40.0,
-        "level_size_text": "40"
+        "ASK_PRICE": 760.3,
+        "ASK_PRICE_text": "760.30",
+        "TOTAL_VOLUME": 40.0,
+        "TOTAL_VOLUME_text": "40",
+        "cum": 2320.0
       },
       {
-        "cum": 2360.0,
-        "level_price": 760.36,
-        "level_price_text": "760.36",
-        "level_size": 40.0,
-        "level_size_text": "40"
+        "ASK_PRICE": 760.36,
+        "ASK_PRICE_text": "760.36",
+        "TOTAL_VOLUME": 40.0,
+        "TOTAL_VOLUME_text": "40",
+        "cum": 2360.0
       }
     ],
     "bid_levels": [
       {
-        "cum": 360.0,
-        "level_price": 760.03,
-        "level_price_text": "760.03",
-        "level_size": 360.0,
-        "level_size_text": "360"
+        "BID_PRICE": 760.03,
+        "BID_PRICE_text": "760.03",
+        "TOTAL_VOLUME": 360.0,
+        "TOTAL_VOLUME_text": "360",
+        "cum": 360.0
       },
       {
-        "cum": 1560.0,
-        "level_price": 760.02,
-        "level_price_text": "760.02",
-        "level_size": 1200.0,
-        "level_size_text": "1,200"
+        "BID_PRICE": 760.02,
+        "BID_PRICE_text": "760.02",
+        "TOTAL_VOLUME": 1200.0,
+        "TOTAL_VOLUME_text": "1,200",
+        "cum": 1560.0
       },
       {
-        "cum": 1720.0,
-        "level_price": 760.0,
-        "level_price_text": "760.00",
-        "level_size": 160.0,
-        "level_size_text": "160"
+        "BID_PRICE": 760.0,
+        "BID_PRICE_text": "760.00",
+        "TOTAL_VOLUME": 160.0,
+        "TOTAL_VOLUME_text": "160",
+        "cum": 1720.0
       },
       {
-        "cum": 2000.0,
-        "level_price": 759.99,
-        "level_price_text": "759.99",
-        "level_size": 280.0,
-        "level_size_text": "280"
+        "BID_PRICE": 759.99,
+        "BID_PRICE_text": "759.99",
+        "TOTAL_VOLUME": 280.0,
+        "TOTAL_VOLUME_text": "280",
+        "cum": 2000.0
       },
       {
-        "cum": 2040.0,
-        "level_price": 759.61,
-        "level_price_text": "759.61",
-        "level_size": 40.0,
-        "level_size_text": "40"
+        "BID_PRICE": 759.61,
+        "BID_PRICE_text": "759.61",
+        "TOTAL_VOLUME": 40.0,
+        "TOTAL_VOLUME_text": "40",
+        "cum": 2040.0
       }
     ],
     "max_volume": 1200.0
@@ -314,10 +314,10 @@
             "pct_text": "-38%",
             "sentence": "440 more shares offered than bid.",
             "side_word": "SELL-HEAVY",
+            "side_word_text": "sell-heavy",
             "span_ask_text": "0.00",
             "span_bid_text": "0.00",
             "tilt": "OFFER_HEAVY",
-            "side_word_text": "sell-heavy",
             "total_depth": 1160.0,
             "total_depth_text": "1,160"
           },
@@ -443,10 +443,10 @@
             "pct_text": "-14%",
             "sentence": "560 more shares offered than bid.",
             "side_word": "SELL-HEAVY",
+            "side_word_text": "sell-heavy",
             "span_ask_text": "0.03",
             "span_bid_text": "0.03",
             "tilt": "OFFER_HEAVY",
-            "side_word_text": "sell-heavy",
             "total_depth": 4000.0,
             "total_depth_text": "4,000"
           },
@@ -572,10 +572,10 @@
             "pct_text": "-7%",
             "sentence": "320 more shares offered than bid.",
             "side_word": "NEUTRAL",
+            "side_word_text": "neutral",
             "span_ask_text": "0.30",
             "span_bid_text": "0.42",
             "tilt": "BALANCED",
-            "side_word_text": "neutral",
             "total_depth": 4400.0,
             "total_depth_text": "4,400"
           }
@@ -724,10 +724,10 @@
             "pct_text": "+47%",
             "sentence": "70 more shares bid than offered.",
             "side_word": "BUY-HEAVY",
+            "side_word_text": "buy-heavy",
             "span_ask_text": "0.00",
             "span_bid_text": "0.00",
             "tilt": "BID_HEAVY",
-            "side_word_text": "buy-heavy",
             "total_depth": 150.0,
             "total_depth_text": "150"
           },
@@ -852,10 +852,10 @@
             "pct_text": "+23%",
             "sentence": "70 more shares bid than offered.",
             "side_word": "BUY-HEAVY",
+            "side_word_text": "buy-heavy",
             "span_ask_text": "6.86",
             "span_bid_text": "6.81",
             "tilt": "BID_HEAVY",
-            "side_word_text": "buy-heavy",
             "total_depth": 310.0,
             "total_depth_text": "310"
           },
@@ -981,10 +981,10 @@
             "pct_text": "+25%",
             "sentence": "130 more shares bid than offered.",
             "side_word": "BUY-HEAVY",
+            "side_word_text": "buy-heavy",
             "span_ask_text": "14.87",
             "span_bid_text": "15.05",
             "tilt": "BID_HEAVY",
-            "side_word_text": "buy-heavy",
             "total_depth": 530.0,
             "total_depth_text": "530"
           }
@@ -1131,10 +1131,10 @@
             "pct_text": "-38%",
             "sentence": "440 more shares offered than bid.",
             "side_word": "SELL-HEAVY",
+            "side_word_text": "sell-heavy",
             "span_ask_text": "0.00",
             "span_bid_text": "0.00",
             "tilt": "OFFER_HEAVY",
-            "side_word_text": "sell-heavy",
             "total_depth": 1160.0,
             "total_depth_text": "1,160"
           },
@@ -1260,10 +1260,10 @@
             "pct_text": "-14%",
             "sentence": "560 more shares offered than bid.",
             "side_word": "SELL-HEAVY",
+            "side_word_text": "sell-heavy",
             "span_ask_text": "0.03",
             "span_bid_text": "0.03",
             "tilt": "OFFER_HEAVY",
-            "side_word_text": "sell-heavy",
             "total_depth": 4000.0,
             "total_depth_text": "4,000"
           },
@@ -1389,10 +1389,10 @@
             "pct_text": "-7%",
             "sentence": "320 more shares offered than bid.",
             "side_word": "NEUTRAL",
+            "side_word_text": "neutral",
             "span_ask_text": "0.30",
             "span_bid_text": "0.42",
             "tilt": "BALANCED",
-            "side_word_text": "neutral",
             "total_depth": 4400.0,
             "total_depth_text": "4,400"
           }
