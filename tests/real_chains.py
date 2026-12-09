@@ -330,12 +330,12 @@ def symbol_of(c: OptionContract) -> str:
 def greeks_of(c: OptionContract) -> dict[str, float | None]:
     """Return a contract record's Greeks and volatility by the chain's names (GREEK_FIELDS)."""
     return {
-        "gamma": c.contract_gamma,
-        "delta": c.contract_delta,
-        "theta": c.contract_theta,
-        "vega": c.contract_vega,
-        "rho": c.contract_rho,
-        "volatility": c.contract_volatility,
+        "gamma": c.GAMMA,
+        "delta": c.DELTA,
+        "theta": c.THETA,
+        "vega": c.VEGA,
+        "rho": c.RHO,
+        "volatility": c.VOLATILITY,
     }
 
 

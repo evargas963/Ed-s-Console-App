@@ -329,10 +329,7 @@ def repriced_to_close(
         bsm_gamma_delta(spot, r[0], *r[3:]) if isinstance(r, tuple) else (None, None) for r in rows
     )
     return (
-        [
-            replace(c, contract_gamma=g, contract_delta=d)
-            for c, (g, d) in zip(contracts, greeks, strict=True)
-        ],
+        [replace(c, GAMMA=g, DELTA=d) for c, (g, d) in zip(contracts, greeks, strict=True)],
         *_counted(rows),
     )
 
@@ -355,7 +352,7 @@ def _contract_inputs(
         return NO_OPEN_INTEREST
     if strike is None or strike <= 0 or mult is None or c.putCall is None:
         return INVALID
-    sigma = schwab_iv_to_sigma(c.contract_volatility)
+    sigma = schwab_iv_to_sigma(c.VOLATILITY)
     if sigma is None or sigma <= 0:
         return NO_VOLATILITY
     if t_years is None:

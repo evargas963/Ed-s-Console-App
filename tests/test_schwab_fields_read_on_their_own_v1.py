@@ -102,7 +102,7 @@ def test_every_captured_chain_contracts_greeks_are_each_its_own_field():
         for g in GREEK_FIELDS:
             assert held[g] == _sent_greek(c, g), (c.get("symbol"), g)
         assert got.openInterest == schwab_count(c.get("openInterest")), c.get("symbol")
-        assert got.contract_volume == _sent_volume(c), c.get("symbol")
+        assert _sent_volume(c) == got.TOTAL_VOLUME, c.get("symbol")
 
 
 def test_every_captured_quote_answers_fields_are_each_its_own_field():

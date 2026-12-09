@@ -26,10 +26,10 @@ const BOOK_PANE = '[data-ws-pane="options"] .sub-pane[data-sub-pane="book"]';
 const CELLS = [
   ["call", "resting_bid"],
   ["call", "resting_ask"],
-  ["call", "contract_volume"],
+  ["call", "TOTAL_VOLUME"],
   ["put", "resting_bid"],
   ["put", "resting_ask"],
-  ["put", "contract_volume"],
+  ["put", "TOTAL_VOLUME"],
 ];
 
 // the page on Options · Book for SPY, the program answering each of SPY's windows with its own
@@ -77,7 +77,7 @@ function expected(panel) {
     cells: CELLS.map(([side, field]) => {
       const leg = r[side];
       const v = leg ? leg[field] : null;
-      const scale = field === "contract_volume" ? panel.scales.max_volume : panel.scales.resting;
+      const scale = field === "TOTAL_VOLUME" ? panel.scales.max_volume : panel.scales.resting;
       return [
         leg && leg[field + "_text"] != null ? leg[field + "_text"] : "-",
         v == null ? null : pct(Math.min(1, v / scale)),
