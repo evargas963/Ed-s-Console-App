@@ -211,8 +211,10 @@ _SET_ASIDE = COUNTS + GEX_COUNTS + tuple(f for pair in PRICED for f in pair) + L
 #: deleted since the record was written, read by no code: the gamma curve's samples (`profile`;
 #: the levels read from it are compared here as they were) and each book's diagnostics' count of
 #: its contracts, of those missing a Greek, and its note (ExposureDiagnostics); the counts it
-#: keeps are compared as they were
-DELETED_SINCE = frozenset({"profile", "contracts_total", "greeks_missing", "note"})
+#: keeps are compared as they were; and each expiry's one volatility a strike, the call's and the
+#: put's blended (`iv_by_expiry`): the matrix reads each side's as Schwab sent it (operator,
+#: message 116), so no code reads the blend and it went with its producer
+DELETED_SINCE = frozenset({"profile", "contracts_total", "greeks_missing", "note", "iv_by_expiry"})
 
 
 def _deleted_unread(v):
