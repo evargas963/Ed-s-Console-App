@@ -174,6 +174,32 @@ def test_a_read_of_a_record_the_module_declares_is_no_read_of_schwabs_field():
     assert cor.fields_read(other, {"LAST_PRICE"}) == {"LAST_PRICE"}
 
 
+def test_a_get_pop_or_in_on_a_record_is_no_read_and_on_an_untyped_name_still_one():
+    """INDUCED: the page's expiry choice, our record PanelAsk, asked whether it names a key.
+
+    `"expirationDate" in params`, `params.get(...)` and `params.pop(...)` on a parameter typed as
+    the module's record read our record, as `params["expirationDate"]` does (operator, message
+    113); each on an untyped parameter, or on a typed one with the key on the other side of
+    `in`, is still a read.
+    """
+    record = (
+        "from typing import TypedDict\n\n\n"
+        "class Ask(TypedDict, total=False):\n    expirationDate: str | None\n\n\n"
+    )
+    for read in (
+        '"expirationDate" in params',
+        '"expirationDate" not in params',
+        'params.get("expirationDate")',
+        'params.pop("expirationDate")',
+    ):
+        typed = f"{record}def chosen(params: Ask):\n    return {read}\n"
+        assert cor.fields_read(typed, {"expirationDate"}) == set(), read
+        untyped = f"{record}def chosen(params):\n    return {read}\n"
+        assert cor.fields_read(untyped, {"expirationDate"}) == {"expirationDate"}, read
+    other = f'{record}def chosen(params: Ask, m):\n    return "expirationDate" in m\n'
+    assert cor.fields_read(other, {"expirationDate"}) == {"expirationDate"}
+
+
 def test_a_read_of_a_record_imported_from_the_module_that_declares_it_is_no_read():
     """INDUCED: a bus message's consumer, its parameter typed as stream_spine's record.
 
