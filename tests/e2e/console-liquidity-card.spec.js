@@ -247,7 +247,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
         " shares",
       "VENUES",
       "TOP OF BOOK",
-      LIVE_COMP.touch_text,
+      LIVE_COMP.touch_pct_text,
       "IMBALANCE",
       w.held_sec_text,
       w.flips_2m + " flips in 2 min",
@@ -370,7 +370,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     await expect(card(page).locator(".tdm-src")).toHaveText("Schwab NYSE_BOOK · live book");
     await expect(card(page).locator(".liq-pct")).toHaveText(n.views["3"].pct_text);
     await expect(card(page).locator(".liq-dot.NYSE_BOOK")).toHaveClass(/sel/);
-    await expect(card(page).locator(".liq-lbl b").first()).toHaveText(n.touch_text);
+    await expect(card(page).locator(".liq-lbl b").first()).toHaveText(n.touch_pct_text);
     expect(errs).toEqual([]);
   });
 
@@ -567,7 +567,7 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     const errs = watchErrors(page);
     await openDesk(page, READOUT_AUCTION);
     const c = READOUT_AUCTION.readout.venues.COMPOSITE;
-    expect(c.touch_flag).toBe("BOOK CROSSED");
+    expect(c.touch_state_text).toBe("BOOK CROSSED");
     await expect(card(page).locator(".liq-body")).toContainText("BOOK CROSSED");
     await expect(card(page).locator(".liq-pct")).toHaveText(c.views["5"].pct_text);
     await expect(card(page).locator(".liq-body")).toContainText(c.views["5"].ask_total_text);
