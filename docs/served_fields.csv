@@ -125,7 +125,7 @@ calc.order_flow.CardView,side_word,derived:calc.order_flow.readout_card,The tilt
 calc.order_flow.CardView,span_ask_text,derived:calc.order_flow._views,How far this view's ask levels reach in price as the screen shows it; None with no span
 calc.order_flow.CardView,span_bid_text,derived:calc.order_flow._views,How far this view's bid levels reach in price as the screen shows it; None with no span
 calc.order_flow.CardView,tilt,derived:calc.order_flow.readout_card,The headline's tilt: BALANCED within the tilt threshold; else BID_HEAVY or OFFER_HEAVY; None with no value
-calc.order_flow.CardView,tilt_text,text:side_word,The side word as running text says it: in lower case
+calc.order_flow.CardView,side_word_text,text:side_word,The side word as running text says it: in lower case
 calc.order_flow.CardView,total_depth,derived:calc.order_flow._views,The bid total plus the ask total; in shares; None when a side has no level
 calc.order_flow.CardView,total_depth_text,text:total_depth,The total as the screen shows it
 calc.order_flow.DepthPressure,ask_levels,derived:calc.order_flow._book_pressure_curve,The book's best five ask levels; best first; each with the running sum of sizes to it
@@ -144,7 +144,7 @@ calc.order_flow.LeanSeries,values,derived:calc.order_flow.readout_card,The headl
 calc.order_flow.NoView,pct,ours:calc.order_flow.readout_card,Always None: the venue has no end second; so no value
 calc.order_flow.NoView,side_word,derived:calc.order_flow.readout_card,The book's state as the card's headline says it; why it has no value; None with no such state
 calc.order_flow.NoView,tilt,ours:calc.order_flow.readout_card,Always None: the venue has no end second; so no tilt
-calc.order_flow.NoView,tilt_text,text:side_word,The side word as running text says it: in lower case
+calc.order_flow.NoView,side_word_text,text:side_word,The side word as running text says it: in lower case
 calc.order_flow.PressureLevel,cum,derived:calc.order_flow._book_pressure_curve,The size shown from the side's best level to this one
 calc.order_flow.PressureLevel,level_price,schwab:streaming.content.*.BIDS.*.BID_PRICE|schwab:streaming.content.*.ASKS.*.ASK_PRICE,The level's price as Schwab sent it: a bid level's BID_PRICE; an ask level's ASK_PRICE
 calc.order_flow.PressureLevel,level_price_text,text:level_price,The level's price as the screen shows it

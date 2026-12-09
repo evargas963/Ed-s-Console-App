@@ -140,7 +140,7 @@
       ["Book age", bookAge, classOf(cls, "ages.book_age_sec")],
     ];
     // the Liquidity readout's served headline and tilt for this book at depth 5, the tilt in the
-    // words served for running text (tilt_text): the one producer of a book's lean (the Desk card
+    // words served for running text (side_word_text): the one producer of a book's lean (the Desk card
     // shows the same)
     var vr = d.readout && d.readout.venues[d.venue],
       r5 = vr && vr.views["5"];
@@ -148,7 +148,8 @@
     var heroVal = r5 && r5.pct_text != null ? r5.pct_text : "-";
     // its lean (the tilt, or the book's state that is why it has none) and the venue's served name,
     // escaped once, where stage() draws the unit
-    var heroUnit = r5 && r5.tilt_text != null ? r5.tilt_text + " (" + vr.name + ", top 5)" : "";
+    var heroUnit =
+      r5 && r5.side_word_text != null ? r5.side_word_text + " (" + vr.name + ", top 5)" : "";
     // the served words: the top of book's while it is not live, else the book's (book_feed_label);
     // no book age served reads "-" (AGENTS.md rule 5), never live
     var bs = d.ages.book_stale;
