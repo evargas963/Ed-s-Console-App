@@ -1378,6 +1378,9 @@
   // push is heard from each socket attempt and each frame of rows for PRICE_SILENCE_MS
   // (_priceFresh); it is silent once that passes with nothing newer, and at once when the socket
   // ends. Its time of day is the program's (feed.status_ts, shown by ed-format.js).
+  // the program's commit this page was loaded under, as its first subscribe was answered; each
+  // subscribe carries it, and the program says when it runs another (takeBuild)
+  var _runningCommit = null;
   var _priceWs = null,
     _priceFresh = false,
     _priceSilence = null,
@@ -1420,6 +1423,7 @@
       JSON.stringify({
         op: "subscribe",
         symbols: priceSymbols(),
+        running_commit: _runningCommit,
         ticker: state.ticker,
         panels: _panels,
       }),
@@ -1517,6 +1521,15 @@
       });
     else paintExpiries(msg);
   }
+  // The program's answer to a subscribe names the commit it runs: the first is this page's own.
+  // A page loaded under another commit holds that program's scripts, which read served fields by
+  // names this one may no longer send, so the program says to load the page again (`reload`,
+  // live_ui.of_another_build), as after a deploy.
+  function takeBuild(msg) {
+    if (msg.reload) window.location.reload();
+    else if (_runningCommit === null && msg.running_commit != null)
+      _runningCommit = msg.running_commit;
+  }
   function openPriceSocket() {
     // the page's own host and port: a URL the constructor always takes (it throws only on a
     // malformed address or a port the browser blocks, and the page was loaded from this one)
@@ -1533,8 +1546,10 @@
     // price rows, else a panel
     ws.onmessage = function (ev) {
       var msg = JSON.parse(ev.data);
-      if (msg.type === "symbols") ingestIdentity(msg.symbols);
-      else if (msg.type === "feed") {
+      if (msg.type === "symbols") {
+        takeBuild(msg);
+        ingestIdentity(msg.symbols);
+      } else if (msg.type === "feed") {
         takeBeat(msg);
         takeRows(msg.rows);
       } else if (msg.type === "quotes") takeRows(msg.rows);

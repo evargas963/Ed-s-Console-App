@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from typing import Any
 
 import pytest
 from starlette.types import Message
@@ -111,6 +112,50 @@ def test_a_page_that_asks_for_one_symbol_twice_is_told_both_and_served_it_once()
         {"requested": "spy", "key": "SPY", "display": "SPY"},
     ]
     assert held == frozenset({"SPY"})
+
+
+def test_a_page_loaded_under_another_commit_is_told_to_load_again():
+    """INDUCED: a deploy between a page's subscribes (the program's commit is given here).
+
+    A page's first subscribe names no commit and is told the one the program runs; one that names
+    that commit goes on; one that names another, as a page left open across a deploy does when its
+    socket comes back, is told to load itself again. A program whose commit is not known tells no
+    page to.
+    """
+    running, other = "a" * 40, "b" * 40
+
+    def answers(served_by: str | None) -> list[tuple[str | None, bool]]:
+        srv = live_ui.LiveUiServer(
+            daemon_status,
+            record_heartbeat=lambda _hb: None,
+            panels={},
+            on_select=lambda _tk: None,
+            running_commit=served_by,
+        )
+        conn = _Connection()
+        conn.release.set()
+        for named in (None, running, other):
+            asked = {"op": "subscribe", "symbols": ["SPY"], "running_commit": named}
+            conn.inbox.put_nowait({"type": "websocket.receive", "text": json.dumps(asked)})
+
+        def told() -> list[dict[str, Any]]:
+            return [f for f in conn.frames if f["type"] == "symbols"]
+
+        async def go() -> None:
+            conn.ws = WebSocket(
+                {"type": "websocket", "path": "/ws", "headers": []}, conn.receive, conn.send
+            )
+            await conn.ws.accept()
+            page = asyncio.create_task(srv.serve_client(conn.ws))
+            await until(lambda: len(told()) == 3, 5)
+            conn.lose()
+            await asyncio.gather(page, return_exceptions=True)
+
+        asyncio.run(asyncio.wait_for(go(), 15))
+        return [(f["running_commit"], f["reload"]) for f in told()]
+
+    assert answers(running) == [(running, False), (running, False), (running, True)]
+    assert answers(None) == [(None, False), (None, False), (None, False)]
 
 
 def test_a_page_whose_connection_ends_while_the_beat_waits_is_not_sent_the_beat(caplog):
