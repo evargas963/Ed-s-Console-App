@@ -497,7 +497,7 @@ OF_LEAN_WINDOWS: tuple[tuple[str, int, int], ...] = (
 #: the one-second values kept: the longest window
 OF_LEAN_KEPT_SEC: int = int(OF_TAPE_WINDOW_5M_SEC)
 #: a tilt as the card's headline says it (`side_word`); the same words in lower case are how
-#: running text says it (`tilt_text`), each served so the page changes no case
+#: running text says it (`side_word_text`), each served so the page changes no case
 TILT_WORDS = {"BID_HEAVY": "BUY-HEAVY", "BALANCED": "NEUTRAL", "OFFER_HEAVY": "SELL-HEAVY"}
 #: a book's state as the card's headline says it when that state is why it has no tilt; served in
 #: the tilt's place, so the Desk's strip says what the card says
@@ -848,7 +848,7 @@ class CardView(TypedDict):
     pct_text: str | None
     tilt: str | None
     side_word: str | None
-    tilt_text: str | None
+    side_word_text: str | None
     held_sec: int | None
     held_open: bool
     held_sec_text: str | None
@@ -869,7 +869,7 @@ class NoView(TypedDict):
     pct: None
     tilt: None
     side_word: str | None
-    tilt_text: str | None
+    side_word_text: str | None
 
 
 class VenueCard(TypedDict):
@@ -906,7 +906,7 @@ def _card_view(r: Readout, points: Points, v: str, view: str, last: int) -> Card
     snap = r.views[view]
     bid, ask = snap.bid_total, snap.ask_total
     held = None if since is None else last - since
-    side_word, tilt_text = _lean_words(tilt, r.book_status)
+    side_word, side_word_text = _lean_words(tilt, r.book_status)
     return {
         "bid_total": bid,
         "ask_total": ask,
@@ -917,7 +917,7 @@ def _card_view(r: Readout, points: Points, v: str, view: str, last: int) -> Card
         "tilt": tilt,
         "side_word": side_word,
         # the same words as running text says them (the Desk's strip, Right Now's unit)
-        "tilt_text": tilt_text,
+        "side_word_text": side_word_text,
         "held_sec": held,
         "held_open": since is not None and since == known_from,
         "held_sec_text": None
@@ -964,14 +964,14 @@ def readout_card(
     for v, r in readout.items():
         end = ends[v]
         views: dict[str, CardView | NoView] = {}
-        side_word, tilt_text = _lean_words(None, r.book_status)
+        side_word, side_word_text = _lean_words(None, r.book_status)
         for view in READOUT_VIEWS:
             if end is None:
                 views[view] = {
                     "pct": None,
                     "tilt": None,
                     "side_word": side_word,
-                    "tilt_text": tilt_text,
+                    "side_word_text": side_word_text,
                 }
                 continue
             views[view] = _card_view(r, points, v, view, int(end))
