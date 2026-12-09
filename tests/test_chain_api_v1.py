@@ -124,9 +124,9 @@ def _as_shown(contracts):
     return [
         {
             **{_SERVED_AS.get(k, k): c[k] for k in _SHOWN if k in c},
-            "oi_text": text(c.get("openInterest"), counted),
-            "volume_text": text(c.get("totalVolume"), counted),
-            "iv_text": text(c.get("volatility"), lambda v: decimals(v, 2)),
+            "openInterest_text": text(c.get("openInterest"), counted),
+            "TOTAL_VOLUME_text": text(c.get("totalVolume"), counted),
+            "VOLATILITY_text": text(c.get("volatility"), lambda v: decimals(v, 2)),
             "BID_PRICE_text": None,
             "ASK_PRICE_text": None,
             "DELTA_text": greek(c.get("delta")),
@@ -286,8 +286,10 @@ def test_a_streamed_volume_newer_than_the_chain_is_overlaid():
     body = _get(ticker="TSLA")
     overlaid = _served(body)[target["symbol"]]
     assert repriced(levels_of("TSLA")) == [target["symbol"]]
-    assert overlaid["volume_text"] == counted(streamed)  # the streamed volume, as shown
-    assert all(overlaid[k] == v for k, v in _as_shown([target])[0].items() if k != "volume_text")
+    assert overlaid["TOTAL_VOLUME_text"] == counted(streamed)  # the streamed volume, as shown
+    assert all(
+        overlaid[k] == v for k, v in _as_shown([target])[0].items() if k != "TOTAL_VOLUME_text"
+    )
     others = {s: c for s, c in _served(body).items() if s != target["symbol"]}
     assert others == _by_symbol(_as_shown(_TSLA_CONTRACTS[1:]))
 
@@ -338,9 +340,9 @@ def test_a_later_streamed_gamma_is_the_streams():
     )
     body = _get(ticker="TSLA")
     overlaid = _served(body)[target["symbol"]]
-    assert overlaid["volume_text"] == counted(volume) and overlaid.get("GAMMA") == gamma
+    assert overlaid["TOTAL_VOLUME_text"] == counted(volume) and overlaid.get("GAMMA") == gamma
     assert "GAMMA" in overlaid and overlaid["GAMMA"] != target["gamma"]
-    assert overlaid["oi_text"] == counted(target["openInterest"])  # the chain's
+    assert overlaid["openInterest_text"] == counted(target["openInterest"])  # the chain's
     assert repriced(levels_of("TSLA")) == [target["symbol"]]
 
 
@@ -391,8 +393,8 @@ def test_a_quote_streamed_after_the_last_pricing_is_shown_when_it_arrives():
         decimals(bid, 2),
         decimals(ask, 2),
     )
-    assert shown["volume_text"] == counted(volume)
-    assert shown["oi_text"] == counted(target["openInterest"])  # the chain's (rule 3)
+    assert shown["TOTAL_VOLUME_text"] == counted(volume)
+    assert shown["openInterest_text"] == counted(target["openInterest"])  # the chain's (rule 3)
 
 
 def test_a_contract_not_live_keeps_the_values_last_priced():
@@ -401,7 +403,7 @@ def test_a_contract_not_live_keeps_the_values_last_priced():
     shown = _stream_after_pricing(
         target, {"BID_PRICE": target["bid"] + 0.07, "TOTAL_VOLUME": 5}, socket_open=False
     )
-    assert (shown["BID_PRICE_text"], shown["ASK_PRICE_text"], shown["volume_text"]) == (
+    assert (shown["BID_PRICE_text"], shown["ASK_PRICE_text"], shown["TOTAL_VOLUME_text"]) == (
         decimals(target["bid"], 2),
         decimals(target["ask"], 2),
         "1",
@@ -465,7 +467,7 @@ def test_a_contract_not_live_keeps_its_streamed_values_over_an_older_quotes_answ
     _answered(target, _AT.timestamp() - 600)
     _priced_from_its_stream(target)
     shown = _shown_not_live(target, when, socket_open)
-    assert (shown["BID_PRICE_text"], shown["ASK_PRICE_text"], shown["volume_text"]) == (
+    assert (shown["BID_PRICE_text"], shown["ASK_PRICE_text"], shown["TOTAL_VOLUME_text"]) == (
         decimals(target["bid"], 2),
         decimals(target["ask"], 2),
         "1",
@@ -482,7 +484,7 @@ def test_a_contract_not_live_shows_a_quotes_answer_newer_than_its_stream():
     _priced_from_its_stream(target)
     _answered(target, _AT.timestamp() + 60)
     shown = _shown_not_live(target, _OPEN, socket_open=False)
-    assert (shown["BID_PRICE_text"], shown["ASK_PRICE_text"], shown["volume_text"]) == (
+    assert (shown["BID_PRICE_text"], shown["ASK_PRICE_text"], shown["TOTAL_VOLUME_text"]) == (
         decimals(target["bid"] - 1.0, 2),
         decimals(target["ask"] - 1.0, 2),
         "0",

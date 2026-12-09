@@ -338,7 +338,7 @@ def test_the_chain_e2e_panels_are_the_producers_own():
 
     # the same rows drawn, the call's volume moved
     assert shape(first) == shape(last)
-    assert calls(first)[SPY_CALL]["volume_text"] != calls(last)[SPY_CALL]["volume_text"]
+    assert calls(first)[SPY_CALL]["TOTAL_VOLUME_text"] != calls(last)[SPY_CALL]["TOTAL_VOLUME_text"]
     assert "SPY   261023P00762000" in {r["put"]["symbol"] for r in first["ladder"] if r["put"]}
     assert FLOW_CONTRACT in calls(live["tsla"])
     # the capture's contracts each carry the time of their Greeks (the sweep's greeksTime), which
