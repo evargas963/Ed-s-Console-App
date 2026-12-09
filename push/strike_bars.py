@@ -74,7 +74,7 @@ def strike_bar_payload(
     if book is None:
         return not_available(tk, f"the chain lists no contracts for {expiry}")
     rows = book[key]
-    spot_strike = nearest_strike([r.strike for r in rows], resolve_spot(tk, now=now)[0])
+    spot_strike = nearest_strike([r.strikePrice for r in rows], resolve_spot(tk, now=now)[0])
     win, view = windowed(rows, spot_strike, scope, centre, shift)
     return {
         "ticker": tk,

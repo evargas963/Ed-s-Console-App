@@ -51,15 +51,15 @@ def two_days():
 def test_the_migration_matches_the_two_days_rows(two_days):
     (prior, prior_snap), (today, snap) = two_days
     m = positioning_migration(today["gex"], prior["gex"], snap.call_wall, snap.put_wall)
-    prior_gex = {r.strike: r.value for r in prior["gex"]}
+    prior_gex = {r.strikePrice: r.value for r in prior["gex"]}
     changes = {
-        r.strike: r.value - prior_gex[r.strike]
+        r.strikePrice: r.value - prior_gex[r.strikePrice]
         for r in today["gex"]
-        if r.value is not None and prior_gex.get(r.strike) is not None
+        if r.value is not None and prior_gex.get(r.strikePrice) is not None
     }
     assert m["compared"] and len(changes) > 10
     assert {
-        r.strike: r.net_gex_change for r in m["rows"] if r.net_gex_change is not None
+        r.strikePrice: r.net_gex_change for r in m["rows"] if r.net_gex_change is not None
     } == pytest.approx(changes)
     assert (
         m["grew"]
@@ -100,7 +100,7 @@ def test_a_level_that_did_not_move_is_said_unchanged(two_days):
 def test_busiest_strikes_and_volume_total_come_from_schwabs_volume(two_days):
     (_prior, _), (today, snap) = two_days
     m = positioning_migration(today["gex"], [], snap.call_wall, snap.put_wall)
-    vols = {r.strike: r.strike_volume for r in today["gex"] if r.strike_volume}
+    vols = {r.strikePrice: r.strike_volume for r in today["gex"] if r.strike_volume}
     assert m["busiest"] == sorted(sorted(vols, key=lambda k: -vols[k])[:2])
     assert m["volume_total"] == sum(
         r.strike_volume for r in today["gex"] if r.strike_volume is not None
@@ -199,7 +199,7 @@ def _prior_gex(body: push_strikes.StrikesPanel) -> dict[float, float]:
 
 def _gex(per_strike: PerStrikeView) -> dict[float, float]:
     """Return a day's own net GEX by strike, from its per-strike rows."""
-    return {r.strike: r.value for r in per_strike["gex"] if r.value is not None}
+    return {r.strikePrice: r.value for r in per_strike["gex"] if r.value is not None}
 
 
 def _strikes(at: datetime) -> push_strikes.StrikesPanel:

@@ -234,7 +234,7 @@ calc.micro_structure.Candle,bar_start_ts,schwab:streaming.ChartEquity.CHART_TIME
 calc.micro_structure.Candle,bar_volume,schwab:streaming.ChartEquity.VOLUME|schwab:pricehistory.candles.*.volume|ours:server._schwab_bar|derived:push.bars.aggregate_bars,"A bar's shares traded: Schwab's chart bar's or candle's volume as sent, or a rolled-up bar's sum when every minute in it reported one; None when unknown"
 calc.option_book.BookRow,call,derived:calc.option_book.book_rows,The call listed at the strike: its Leg; None when none is listed
 calc.option_book.BookRow,put,derived:calc.option_book.book_rows,The put listed at the strike: its Leg; None when none is listed
-calc.option_book.BookRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.option_book.book_rows,The row's strike
+calc.option_book.BookRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.option_book.book_rows,The row's strike
 calc.option_book.BookRow,summed,derived:calc.option_book.book_rows,Whether its call and its put both have a book
 calc.option_book.BookSummary,calls_bar,derived:calc.option_book.summary,The calls' resting bid against resting ask
 calc.option_book.BookSummary,options_lean,derived:calc.option_book.lean,The options lean of the three bars
@@ -318,7 +318,7 @@ calc.terrain_engine.MeasureRows,oi,derived:calc.math_exposure_core.strike_total_
 calc.terrain_engine.MeasureRows,vanna,derived:calc.math_exposure_core.compute_exposures_by_strike,"The book's net vanna, one row per strike, ascending; None where not known"
 calc.terrain_engine.MigrationRow,net_gex_change,derived:calc.terrain_engine.positioning_migration,Today's net GEX less the prior session's; None without both
 calc.terrain_engine.MigrationRow,prior,derived:calc.terrain_engine.positioning_migration,The strike's net GEX the prior session; None when that day holds none
-calc.terrain_engine.MigrationRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine.positioning_migration,The strike
+calc.terrain_engine.MigrationRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine.positioning_migration,The strike
 calc.terrain_engine.MigrationRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net GEX today in dollars per 1% move; None when not known
 calc.terrain_engine.PerStrikeView,strike_rows_by_expiry,derived:calc.terrain_engine.per_strike_view,"Each listed expiry's own rows, by expiry"
 calc.terrain_engine.PinStrike,pin_candidate,derived:calc.terrain_engine.pin_by_open_interest,The strike with the most open interest within one expected move
@@ -341,7 +341,7 @@ calc.terrain_engine.PriceRelations,put_wall_state,derived:calc.terrain_engine.pr
 calc.terrain_engine.SameDayLevels,same_day,derived:calc.terrain_engine.same_day_levels,Each same-day (0DTE) level by its id: from the nearest listed expiry's contracts alone; None for one not known
 calc.terrain_engine.SameDayLevels,same_day_left_out,derived:calc.math_levels.unpriced_note,"Which contracts the same-day levels' gamma curve could not price, in words; None when it priced every one or they are absent"
 calc.terrain_engine.SameDayLevels,same_day_repriced_from,derived:calc.terrain_engine.same_day_levels,"The expiry the same-day levels were re-priced from to today's close; None when they are today's own expiry as held, or absent"
-calc.terrain_engine.StrikeRow,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine.per_strike_rows,The strike
+calc.terrain_engine.StrikeRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine.per_strike_rows,The strike
 calc.terrain_engine.StrikeRow,strike_volume,derived:calc.math_exposure_core.strike_total_volume,The strike's option volume this session; None when not known
 calc.terrain_engine.StrikeRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net GEX in dollars per 1% move; None when not known
 calc.terrain_engine.StrikeRows,charm,derived:calc.math_levels.charm_map,"The book's net charm, one row per strike, ascending; None where not known"
@@ -351,7 +351,7 @@ calc.terrain_engine.StrikeRows,gex,derived:calc.math_exposure_core.compute_expos
 calc.terrain_engine.StrikeRows,gex_left_out,derived:calc.terrain_engine.gex_left_out,"The contracts the book's GEX sums leave out, counted"
 calc.terrain_engine.StrikeRows,settled,derived:calc.terrain_engine._strike_rows,"The book's settled contracts: no time left, so no vanna or charm"
 calc.terrain_engine.StrikeRows,vanna_left_out,derived:calc.terrain_engine.vanna_left_out,"The contracts the book's vanna sums leave out, counted"
-calc.terrain_engine.StrikeValue,strike,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine._strike_rows|derived:calc.terrain_engine._per_strike_measure_rows,The strike
+calc.terrain_engine.StrikeValue,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine._strike_rows|derived:calc.terrain_engine._per_strike_measure_rows,The strike
 calc.terrain_engine.StrikeValue,value,derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.math_exposure_core.strike_total_oi|derived:calc.math_levels.compute_charm_by_strike,"The strike's value of the measure (net DEX $, OI, net vanna or charm)"
 calc.terrain_engine.TerrainSnapshot,absolute_gamma_strike,derived:calc.math_exposure_core.pick_absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known
 calc.terrain_engine.TerrainSnapshot,atm_iv_pct_by_expiry,derived:calc.terrain_engine.atm_by_expiry,Each expiry's at-the-money implied volatility in percent; None for one without both ATM legs priced

@@ -60,7 +60,7 @@ class BookRow:
     `summed`: both have a book, so the row is in the summary.
     """
 
-    strike: float
+    strikePrice: float
     call: Leg | None
     put: Leg | None
     summed: bool
@@ -197,7 +197,7 @@ def summary(rows: Sequence[BookRow]) -> BookSummary:
         side_total([x.TOTAL_VOLUME for x in puts]),
     )
     return BookSummary(
-        tuple(sorted({r.strike for r in summed})),
+        tuple(sorted({r.strikePrice for r in summed})),
         len(rows) - len(summed),
         c,
         p,

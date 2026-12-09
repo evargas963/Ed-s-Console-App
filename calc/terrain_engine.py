@@ -92,14 +92,14 @@ class StrikeValue(NamedTuple):
     A value not known is None.
     """
 
-    strike: float
+    strikePrice: float
     value: float | None
 
 
 class StrikeRow(NamedTuple):
     """A GEX-by-strike row: its value is the strike's net GEX $; a value not known is None."""
 
-    strike: float
+    strikePrice: float
     value: float | None
     strike_volume: float | None
 
@@ -110,7 +110,7 @@ class MigrationRow(NamedTuple):
     net_gex_change is today's less the prior's (not Schwab's change, an underlying's net change).
     """
 
-    strike: float
+    strikePrice: float
     value: float | None
     prior: float | None
     net_gex_change: float | None
@@ -515,7 +515,7 @@ def per_strike_rows(exposures: dict[float, Bucket]) -> list[StrikeRow]:
     rows: list[StrikeRow] = []
     for k, b in exposures.items():
         rows.append(StrikeRow(k, net_gex_dollars_at_strike(b), strike_total_volume(b)))
-    rows.sort(key=lambda r: r.strike)
+    rows.sort(key=lambda r: r.strikePrice)
     return rows
 
 
@@ -626,21 +626,21 @@ def positioning_migration(
     the most: the fact is not known, so it is left out, AGENTS.md rule 5); volume_total: the
     book's session volume (side_total).
     """
-    prior_gex = {r.strike: r.value for r in prior}
+    prior_gex = {r.strikePrice: r.value for r in prior}
     rows: list[MigrationRow] = []
     for r in today:
-        gy = prior_gex.get(r.strike)
+        gy = prior_gex.get(r.strikePrice)
         change = r.value - gy if r.value is not None and gy is not None else None
-        rows.append(MigrationRow(r.strike, r.value, gy, change))
+        rows.append(MigrationRow(r.strikePrice, r.value, gy, change))
     # each strike with a known change, largest gain first
     changes = sorted(
-        ((r.strike, r.net_gex_change) for r in rows if r.net_gex_change is not None),
+        ((r.strikePrice, r.net_gex_change) for r in rows if r.net_gex_change is not None),
         key=lambda kc: kc[1],
         reverse=True,
     )
     grew = [k for k, c in changes if c > 0][:2]
     shrank = [k for k, c in changes if c < 0][-2:]
-    vols = [(r.strike, r.strike_volume) for r in today if r.strike_volume]
+    vols = [(r.strikePrice, r.strike_volume) for r in today if r.strike_volume]
     busiest = (
         []
         if any(r.strike_volume is None for r in today)
@@ -929,7 +929,7 @@ def _per_strike_measure_rows(exposures: dict[float, Bucket]) -> MeasureRows:
         oi.append(StrikeValue(k, strike_total_oi(b)))
         vanna.append(StrikeValue(k, bucket_metric(b, "net_vanna")))
     for rows in (dex, oi, vanna):
-        rows.sort(key=lambda r: r.strike)
+        rows.sort(key=lambda r: r.strikePrice)
     return {"dex": dex, "oi": oi, "vanna": vanna}
 
 

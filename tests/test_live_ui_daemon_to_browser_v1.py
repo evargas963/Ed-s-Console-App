@@ -950,14 +950,14 @@ def _published_rows(tk, key) -> list:
     shows it (compact_text: delta-shares), and its mark (_marks: the price's strike of these rows).
     """
     rows = levels_of(tk).snap.per_strike[key]
-    marks = _marks(tk, [r.strike for r in rows])
+    marks = _marks(tk, [r.strikePrice for r in rows])
     return [
         {
-            "strikePrice": r.strike,
+            "strikePrice": r.strikePrice,
             "value": r.value,
-            "strikePrice_text": strike_text(r.strike),
+            "strikePrice_text": strike_text(r.strikePrice),
             "text": compact_text(r.value),
-            "marks": marks(r.strike),
+            "marks": marks(r.strikePrice),
         }
         for r in rows
     ]
@@ -1337,16 +1337,16 @@ def _per_strike(tk) -> list:
     assert published.prior_day is None
     snap = published.snap
     rows = snap.per_strike["gex"]
-    marks = _marks(tk, [r.strike for r in rows], call=snap.call_wall, put=snap.put_wall)
+    marks = _marks(tk, [r.strikePrice for r in rows], call=snap.call_wall, put=snap.put_wall)
     return [
         {
-            "strikePrice": r.strike,
+            "strikePrice": r.strikePrice,
             "value": r.value,
             "strike_volume": r.strike_volume,
-            "strikePrice_text": strike_text(r.strike),
+            "strikePrice_text": strike_text(r.strikePrice),
             "text": dollars_text(r.value),
             "strike_volume_text": count_text(r.strike_volume),
-            "marks": marks(r.strike),
+            "marks": marks(r.strikePrice),
             "prior": None,
             "net_gex_change": None,
             "net_gex_change_text": None,
