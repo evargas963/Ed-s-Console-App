@@ -1,7 +1,5 @@
 {
   "beat": {
-    "clock_ct": "08:33:41 CT",
-    "day_ct": "Fri, Nov 20",
     "market_session": "RTH",
     "market_session_text": "REGULAR",
     "schwab_down": null,
@@ -38,8 +36,6 @@
     }
   },
   "beat_closed": {
-    "clock_ct": "15:28:26 CT",
-    "day_ct": "Fri, Nov 20",
     "market_session": "After-Hours",
     "market_session_text": "POST-MARKET",
     "schwab_down": null,
@@ -76,8 +72,6 @@
     }
   },
   "beat_down": {
-    "clock_ct": "08:33:41 CT",
-    "day_ct": "Fri, Nov 20",
     "market_session": "RTH",
     "market_session_text": "REGULAR",
     "schwab_down": "NOT CONNECTED: the stream is logging in, or its connection has just ended",
@@ -114,8 +108,6 @@
     }
   },
   "beat_not_recording": {
-    "clock_ct": "08:33:41 CT",
-    "day_ct": "Fri, Nov 20",
     "market_session": "RTH",
     "market_session_text": "REGULAR",
     "schwab_down": null,
@@ -152,8 +144,6 @@
     }
   },
   "beat_refused": {
-    "clock_ct": "08:33:41 CT",
-    "day_ct": "Fri, Nov 20",
     "market_session": "RTH",
     "market_session_text": "REGULAR",
     "schwab_down": null,
