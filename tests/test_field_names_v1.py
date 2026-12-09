@@ -52,7 +52,7 @@ SERVED_UNNAMED = 341
 #: the kept records' fields not named their one right way
 RECORD_FIELDS_UNNAMED = 200
 #: the registered rows that name a Schwab value (schwab:, text:) under a name of ours
-REGISTERED_SCHWAB_VALUES = 220
+REGISTERED_SCHWAB_VALUES = 218
 #: the registered rows that name more than one producer
 REGISTERED_SEVERAL_PRODUCERS = 141
 #: the producers named by the register or by a dictionary but not by both

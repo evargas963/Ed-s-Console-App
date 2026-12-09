@@ -108,11 +108,11 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
     product and standard over the tools and tests, its errors per part a count in `locks` (0 in the
     product and the tools; the tests' may not rise), and mypy's stubtest (`hardening`).
 13. **Python's guidelines.** PEP 8, 257 and 20 as ruff reads them; imports at the top (`PLC0415`).
-    One formatter per format: a value's screen text by the page's `static/js/ed-format.js` (rule
-    4); until a value moves there (message 83), its text is served, a time by `time_et`, a number
-    by `numeric_contract`, a signed change by `numeric_contract._signed`; either keeps the direction of one that rounds to
-    zero ("-0.00") and gives exactly 0 no sign (operator 2026-11-30). Enforced by: ruff,
-    `tests/test_served_numbers_v1.py`, `tests/test_matrix_key_levels_v1.py`,
+    One formatter per format: a value's screen text by the page's `static/js/ed-format.js` (rule 4);
+    until a value moves there (message 83), its text is served, a time by `time_et`, a number by
+    `numeric_contract`, a signed change by `numeric_contract._signed`; either keeps the direction of
+    one that rounds to zero ("-0.00") and gives exactly 0 no sign (operator 2026-11-30). Enforced
+    by: ruff, `tests/test_served_numbers_v1.py`, `tests/test_matrix_key_levels_v1.py`,
     `tests/test_watchlist_chg_pct_universality_v1.py`.
 14. **The builder answers for the change.** It audits it end to end and deletes what it replaces; a
     construct a check refused is fixed, never reshaped. Every fix is at bedrock: its description's
