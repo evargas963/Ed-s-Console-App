@@ -21,13 +21,13 @@
   function obCell(leg, key, scale, cls) {
     var v = leg ? leg[key] : null,
       w = window.EdDraw.barWidth(v, scale);
-    var stale = leg && leg.book_live === false && key !== "contract_volume";
+    var stale = leg && leg.book_live === false && key !== "TOTAL_VOLUME";
     return (
       '<td class="ob-n ' +
       cls +
       (stale ? " nl" : "") +
       '"' +
-      (leg && leg.book_when_text && key !== "contract_volume"
+      (leg && leg.book_when_text && key !== "TOTAL_VOLUME"
         ? ' title="Schwab book ' + esc(leg.book_when_text) + '"'
         : "") +
       ">" +
@@ -106,7 +106,7 @@
           '">' +
           obCell(r.call, "resting_bid", sc.resting, "c bid") +
           obCell(r.call, "resting_ask", sc.resting, "c ask") +
-          obCell(r.call, "contract_volume", sc.max_volume, "c vol") +
+          obCell(r.call, "TOTAL_VOLUME", sc.max_volume, "c vol") +
           '<td class="ob-k">' +
           esc(r.strikePrice_text) +
           r.marks
@@ -117,7 +117,7 @@
           "</td>" +
           obCell(r.put, "resting_bid", sc.resting, "p bid") +
           obCell(r.put, "resting_ask", sc.resting, "p ask") +
-          obCell(r.put, "contract_volume", sc.max_volume, "p vol") +
+          obCell(r.put, "TOTAL_VOLUME", sc.max_volume, "p vol") +
           "</tr>"
         );
       })
