@@ -136,9 +136,9 @@
       "<tbody>";
     // open interest, volume, IV, delta, gamma, bid and ask: the served texts
     var CALL = [
-      "oi_text",
-      "volume_text",
-      "iv_text",
+      "openInterest_text",
+      "TOTAL_VOLUME_text",
+      "VOLATILITY_text",
       "DELTA_text",
       "GAMMA_text",
       "BID_PRICE_text",
@@ -149,9 +149,9 @@
       "ASK_PRICE_text",
       "GAMMA_text",
       "DELTA_text",
-      "iv_text",
-      "volume_text",
-      "oi_text",
+      "VOLATILITY_text",
+      "TOTAL_VOLUME_text",
+      "openInterest_text",
     ];
     // The ladder comes again with each quote Schwab streams. While its rows are the ones drawn
     // (the same strikes, contracts, spot row, in-the-money sides and selected contract), only

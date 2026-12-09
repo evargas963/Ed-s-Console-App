@@ -470,12 +470,12 @@
         '">' +
         name +
         "</td>" +
-        td("oi_text") +
-        td("volume_text") +
+        td("openInterest_text") +
+        td("TOTAL_VOLUME_text") +
         td("GAMMA_text") +
         '<td class="dim">-</td>' +
         td("DELTA_text") +
-        td("iv_text") +
+        td("VOLATILITY_text") +
         "</tr>"
       );
     }

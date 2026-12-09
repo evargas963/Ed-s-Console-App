@@ -168,9 +168,9 @@ def _ct(ms: float) -> str:
 #: up (operator, message 28); an expiry, the day of Schwab's expirationDate; a time, to the minute
 #: in Central Time (AGENTS.md rule 8)
 AS_TEXT: dict[str, Callable[[Any], str]] = {
-    "oi_text": counted,
-    "volume_text": counted,
-    "iv_text": lambda sent: decimals(sent, 2),
+    "openInterest_text": counted,
+    "TOTAL_VOLUME_text": counted,
+    "VOLATILITY_text": lambda sent: decimals(sent, 2),
     "BID_PRICE_text": lambda sent: decimals(sent, 2),
     "ASK_PRICE_text": lambda sent: decimals(sent, 2),
     "expiry": lambda sent: sent[:10],
@@ -1017,7 +1017,13 @@ def test_a_tape_rows_schwab_fields_are_its_prints_message_and_its_chain_record()
         contract = listed[symbol]
         (prefix,) = (p for p, side in SIDES.items() if side == contract["putCall"])
         tied = _answers(TAPE, prefix)
-        assert set(tied) == {"expiry", "putCall", "strikePrice", "openInterest"}, tied
+        assert set(tied) == {
+            "expiry",
+            "putCall",
+            "strikePrice",
+            "openInterest",
+            "openInterest_text",
+        }, tied
         for field, name in tied.items():
             assert row[field] == _as_served(field, contract[name]), (symbol, field)
         assert row["openInterest"] != newest["OPEN_INTEREST"], symbol
@@ -1061,7 +1067,7 @@ def test_options_level_ii_serves_each_contracts_strike_symbol_volume_and_book_ti
                     met.add("streamed" if sent != contract[name] else "the same")
                 elif field in streamed:
                     met.add("listed alone")
-                assert cells[field] == sent, (symbol, field)
+                assert cells[field] == _as_served(field, sent), (symbol, field)
             book = option_book.BOOKS.get(symbol)
             if book is None:
                 assert cells["book_when_text"] is None, symbol
