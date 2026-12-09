@@ -35,8 +35,8 @@ class LevelsVerdict(TypedDict):
     levels_stale_reason: str | None
     levels_age_text: str | None
     levels_time_ct: str | None
-    #: the state and its time as every as-of mark says them (state_said)
-    levels_said: str
+    #: the state and its time as every as-of mark says them (state_said): levels_state's text
+    levels_state_text: str
 
 
 def terrain_cache_get(ticker: str, now: float) -> tuple[PublishedLevels | None, LevelsVerdict]:
@@ -86,7 +86,7 @@ def terrain_staleness(
         "levels_stale_reason": reason,
         "levels_age_text": None if age is None else age_text(age),
         "levels_time_ct": when,
-        "levels_said": state_said(state, when),
+        "levels_state_text": state_said(state, when),
     }
 
 

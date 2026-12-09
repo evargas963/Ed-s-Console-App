@@ -88,7 +88,7 @@
         window.EdShell.asOfBadge({
           label: "books",
           state: d.book_state,
-          said: d.books_said,
+          said: d.book_state_text,
           age: d.books_age_text,
           reason: d.book_outage,
         }),

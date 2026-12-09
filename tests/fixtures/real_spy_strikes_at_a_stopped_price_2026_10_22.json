@@ -1,389 +1,392 @@
 {
-  "expiry": null,
-  "expiry_text": "All Expirations",
-  "left_out_said": null,
-  "level_moves_said": null,
-  "levels_age_text": "2h",
-  "levels_said": "CLOSE \u00b7 Thu 10/22 03:15 PM CT",
-  "levels_stale_reason": "",
-  "levels_state": "CLOSE",
-  "levels_time_ct": "Thu 10/22 03:15 PM CT",
-  "max_abs_row": {
-    "marks": [
-      {
-        "kind": "put",
-        "label": "Gamma Put"
-      }
-    ],
-    "strikePrice": 764.0,
-    "strikePrice_text": "764",
-    "strike_volume": 814582.0,
-    "strike_volume_text": "814,582",
-    "text": "-$1.32B",
-    "value": -1316801139.68217
-  },
-  "measures": {
-    "dex": {
-      "left_out_said": null,
-      "max_abs_row": {
-        "marks": [],
-        "strikePrice": 772.0,
-        "strikePrice_text": "772",
-        "text": "-$630.07M",
-        "value": -630074459.6675255
-      },
-      "rows": [
-        {
-          "marks": [],
-          "strikePrice": 768.0,
-          "strikePrice_text": "768",
-          "text": "-$455.11M",
-          "value": -455114522.518135
-        },
-        {
-          "marks": [],
-          "strikePrice": 769.0,
-          "strikePrice_text": "769",
-          "text": "-$381.20M",
-          "value": -381203604.20789856
-        },
-        {
-          "marks": [],
-          "strikePrice": 770.0,
-          "strikePrice_text": "770",
-          "text": "-$602.48M",
-          "value": -602479588.1078221
-        },
-        {
-          "marks": [],
-          "strikePrice": 771.0,
-          "strikePrice_text": "771",
-          "text": "-$419.48M",
-          "value": -419484585.38511026
-        },
-        {
-          "marks": [],
-          "strikePrice": 772.0,
-          "strikePrice_text": "772",
-          "text": "-$630.07M",
-          "value": -630074459.6675255
-        },
-        {
-          "marks": [
-            {
-              "kind": "spot",
-              "label": "SPOT"
-            }
-          ],
-          "strikePrice": 773.0,
-          "strikePrice_text": "773",
-          "text": "-$387.31M",
-          "value": -387314567.31182456
-        },
-        {
-          "marks": [],
-          "strikePrice": 774.0,
-          "strikePrice_text": "774",
-          "text": "-$281.82M",
-          "value": -281820811.358628
-        },
-        {
-          "marks": [],
-          "strikePrice": 775.0,
-          "strikePrice_text": "775",
-          "text": "-$215.56M",
-          "value": -215562543.08890137
-        },
-        {
-          "marks": [],
-          "strikePrice": 776.0,
-          "strikePrice_text": "776",
-          "text": "-$80.66M",
-          "value": -80663850.62493622
-        },
-        {
-          "marks": [],
-          "strikePrice": 777.0,
-          "strikePrice_text": "777",
-          "text": "-$58.09M",
-          "value": -58088271.72877463
-        },
-        {
-          "marks": [],
-          "strikePrice": 778.0,
-          "strikePrice_text": "778",
-          "text": "-$79.30M",
-          "value": -79298690.88993047
-        }
-      ],
-      "view": {
-        "centre": 773.0,
-        "centre_text": "773",
-        "max_abs": 630074459.6675255,
-        "note": null
-      }
-    },
-    "oi": {
-      "left_out_said": null,
-      "max_abs_row": {
-        "marks": [],
-        "strikePrice": 776.0,
-        "strikePrice_text": "776",
-        "text": "18,268",
-        "value": 18268.0
-      },
-      "rows": [
-        {
-          "marks": [],
-          "strikePrice": 768.0,
-          "strikePrice_text": "768",
-          "text": "7,291",
-          "value": 7291.0
-        },
-        {
-          "marks": [],
-          "strikePrice": 769.0,
-          "strikePrice_text": "769",
-          "text": "7,291",
-          "value": 7291.0
-        },
-        {
-          "marks": [],
-          "strikePrice": 770.0,
-          "strikePrice_text": "770",
-          "text": "14,748",
-          "value": 14748.0
-        },
-        {
-          "marks": [],
-          "strikePrice": 771.0,
-          "strikePrice_text": "771",
-          "text": "12,531",
-          "value": 12531.0
-        },
-        {
-          "marks": [],
-          "strikePrice": 772.0,
-          "strikePrice_text": "772",
-          "text": "12,716",
-          "value": 12716.0
-        },
-        {
-          "marks": [
-            {
-              "kind": "spot",
-              "label": "SPOT"
-            }
-          ],
-          "strikePrice": 773.0,
-          "strikePrice_text": "773",
-          "text": "10,648",
-          "value": 10648.0
-        },
-        {
-          "marks": [],
-          "strikePrice": 774.0,
-          "strikePrice_text": "774",
-          "text": "10,140",
-          "value": 10140.0
-        },
-        {
-          "marks": [],
-          "strikePrice": 775.0,
-          "strikePrice_text": "775",
-          "text": "13,047",
-          "value": 13047.0
-        },
-        {
-          "marks": [],
-          "strikePrice": 776.0,
-          "strikePrice_text": "776",
-          "text": "18,268",
-          "value": 18268.0
-        },
-        {
-          "marks": [],
-          "strikePrice": 777.0,
-          "strikePrice_text": "777",
-          "text": "5,714",
-          "value": 5714.0
-        },
-        {
-          "marks": [],
-          "strikePrice": 778.0,
-          "strikePrice_text": "778",
-          "text": "7,113",
-          "value": 7113.0
-        }
-      ],
-      "view": {
-        "centre": 773.0,
-        "centre_text": "773",
-        "max_abs": 18268.0,
-        "note": null
-      }
-    }
-  },
-  "migration": {
-    "busiest": [762.0, 763.0],
-    "busiest_text": "Heaviest option trading at 762\u2013763",
-    "busiest_vs_walls": "BELOW_PUT_WALL",
-    "busiest_vs_walls_text": "That is BELOW Gamma Put.",
-    "compared": false,
-    "grew": [],
-    "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
-    "moved_said": null,
-    "shrank": [],
-    "volume_total": 9570957.0,
-    "volume_zero_text": null,
-    "warming_said": "Migration view warming up"
-  },
-  "none_said": null,
-  "ticker": "SPY",
-  "today": [
-    {
-      "marks": [],
-      "net_gex_change": null,
-      "net_gex_change_text": null,
-      "prior": null,
-      "strikePrice": 768.0,
-      "strikePrice_text": "768",
-      "strike_volume": 422376.0,
-      "strike_volume_text": "422,376",
-      "text": "-$39.93M",
-      "value": -39931287.640042946
-    },
-    {
-      "marks": [],
-      "net_gex_change": null,
-      "net_gex_change_text": null,
-      "prior": null,
-      "strikePrice": 769.0,
-      "strikePrice_text": "769",
-      "strike_volume": 288663.0,
-      "strike_volume_text": "288,663",
-      "text": "-$16.52M",
-      "value": -16523703.255162042
-    },
-    {
-      "marks": [],
-      "net_gex_change": null,
-      "net_gex_change_text": null,
-      "prior": null,
-      "strikePrice": 770.0,
-      "strikePrice_text": "770",
-      "strike_volume": 291441.0,
-      "strike_volume_text": "291,441",
-      "text": "-$5.38M",
-      "value": -5379257.901601046
-    },
-    {
-      "marks": [],
-      "net_gex_change": null,
-      "net_gex_change_text": null,
-      "prior": null,
-      "strikePrice": 771.0,
-      "strikePrice_text": "771",
-      "strike_volume": 230826.0,
-      "strike_volume_text": "230,826",
-      "text": "$4.85M",
-      "value": 4846865.9310600385
-    },
-    {
-      "marks": [],
-      "net_gex_change": null,
-      "net_gex_change_text": null,
-      "prior": null,
-      "strikePrice": 772.0,
-      "strikePrice_text": "772",
-      "strike_volume": 156732.0,
-      "strike_volume_text": "156,732",
-      "text": "-$10.89M",
-      "value": -10893452.32429789
-    },
-    {
-      "marks": [
-        {
-          "kind": "spot",
-          "label": "SPOT"
-        }
-      ],
-      "net_gex_change": null,
-      "net_gex_change_text": null,
-      "prior": null,
-      "strikePrice": 773.0,
-      "strikePrice_text": "773",
-      "strike_volume": 95213.0,
-      "strike_volume_text": "95,213",
-      "text": "$938.38K",
-      "value": 938375.7204155028
-    },
-    {
-      "marks": [],
-      "net_gex_change": null,
-      "net_gex_change_text": null,
-      "prior": null,
-      "strikePrice": 774.0,
-      "strikePrice_text": "774",
-      "strike_volume": 99846.0,
-      "strike_volume_text": "99,846",
-      "text": "$5.20M",
-      "value": 5197339.936038183
-    },
-    {
-      "marks": [],
-      "net_gex_change": null,
-      "net_gex_change_text": null,
-      "prior": null,
-      "strikePrice": 775.0,
-      "strikePrice_text": "775",
-      "strike_volume": 54431.0,
-      "strike_volume_text": "54,431",
-      "text": "$12.16M",
-      "value": 12158454.964166764
-    },
-    {
-      "marks": [],
-      "net_gex_change": null,
-      "net_gex_change_text": null,
-      "prior": null,
-      "strikePrice": 776.0,
-      "strikePrice_text": "776",
-      "strike_volume": 35540.0,
-      "strike_volume_text": "35,540",
-      "text": "$23.17M",
-      "value": 23173260.295047093
-    },
-    {
-      "marks": [],
-      "net_gex_change": null,
-      "net_gex_change_text": null,
-      "prior": null,
-      "strikePrice": 777.0,
-      "strikePrice_text": "777",
-      "strike_volume": 20667.0,
-      "strike_volume_text": "20,667",
-      "text": "$5.28M",
-      "value": 5275141.800939364
-    },
-    {
-      "marks": [],
-      "net_gex_change": null,
-      "net_gex_change_text": null,
-      "prior": null,
-      "strikePrice": 778.0,
-      "strikePrice_text": "778",
-      "strike_volume": 17001.0,
-      "strike_volume_text": "17,001",
-      "text": "$5.62M",
-      "value": 5617988.353640684
-    }
+ "expiry": null,
+ "expiry_text": "All Expirations",
+ "left_out_said": null,
+ "level_moves_said": null,
+ "levels_age_text": "2h",
+ "levels_state_text": "CLOSE \u00b7 Thu 10/22 03:15 PM CT",
+ "levels_stale_reason": "",
+ "levels_state": "CLOSE",
+ "levels_time_ct": "Thu 10/22 03:15 PM CT",
+ "max_abs_row": {
+  "marks": [
+   {
+    "kind": "put",
+    "label": "Gamma Put"
+   }
   ],
-  "view": {
+  "strikePrice": 764.0,
+  "strikePrice_text": "764",
+  "strike_volume": 814582.0,
+  "strike_volume_text": "814,582",
+  "text": "-$1.32B",
+  "value": -1316801139.68217
+ },
+ "measures": {
+  "dex": {
+   "left_out_said": null,
+   "max_abs_row": {
+    "marks": [],
+    "strikePrice": 772.0,
+    "strikePrice_text": "772",
+    "text": "-$630.07M",
+    "value": -630074459.6675255
+   },
+   "rows": [
+    {
+     "marks": [],
+     "strikePrice": 768.0,
+     "strikePrice_text": "768",
+     "text": "-$455.11M",
+     "value": -455114522.518135
+    },
+    {
+     "marks": [],
+     "strikePrice": 769.0,
+     "strikePrice_text": "769",
+     "text": "-$381.20M",
+     "value": -381203604.20789856
+    },
+    {
+     "marks": [],
+     "strikePrice": 770.0,
+     "strikePrice_text": "770",
+     "text": "-$602.48M",
+     "value": -602479588.1078221
+    },
+    {
+     "marks": [],
+     "strikePrice": 771.0,
+     "strikePrice_text": "771",
+     "text": "-$419.48M",
+     "value": -419484585.38511026
+    },
+    {
+     "marks": [],
+     "strikePrice": 772.0,
+     "strikePrice_text": "772",
+     "text": "-$630.07M",
+     "value": -630074459.6675255
+    },
+    {
+     "marks": [
+      {
+       "kind": "spot",
+       "label": "SPOT"
+      }
+     ],
+     "strikePrice": 773.0,
+     "strikePrice_text": "773",
+     "text": "-$387.31M",
+     "value": -387314567.31182456
+    },
+    {
+     "marks": [],
+     "strikePrice": 774.0,
+     "strikePrice_text": "774",
+     "text": "-$281.82M",
+     "value": -281820811.358628
+    },
+    {
+     "marks": [],
+     "strikePrice": 775.0,
+     "strikePrice_text": "775",
+     "text": "-$215.56M",
+     "value": -215562543.08890137
+    },
+    {
+     "marks": [],
+     "strikePrice": 776.0,
+     "strikePrice_text": "776",
+     "text": "-$80.66M",
+     "value": -80663850.62493622
+    },
+    {
+     "marks": [],
+     "strikePrice": 777.0,
+     "strikePrice_text": "777",
+     "text": "-$58.09M",
+     "value": -58088271.72877463
+    },
+    {
+     "marks": [],
+     "strikePrice": 778.0,
+     "strikePrice_text": "778",
+     "text": "-$79.30M",
+     "value": -79298690.88993047
+    }
+   ],
+   "view": {
     "centre": 773.0,
     "centre_text": "773",
-    "max_abs": 39931287.640042946,
-    "max_abs_with_prior": 39931287.640042946,
+    "max_abs": 630074459.6675255,
     "note": null
+   }
+  },
+  "oi": {
+   "left_out_said": null,
+   "max_abs_row": {
+    "marks": [],
+    "strikePrice": 776.0,
+    "strikePrice_text": "776",
+    "text": "18,268",
+    "value": 18268.0
+   },
+   "rows": [
+    {
+     "marks": [],
+     "strikePrice": 768.0,
+     "strikePrice_text": "768",
+     "text": "7,291",
+     "value": 7291.0
+    },
+    {
+     "marks": [],
+     "strikePrice": 769.0,
+     "strikePrice_text": "769",
+     "text": "7,291",
+     "value": 7291.0
+    },
+    {
+     "marks": [],
+     "strikePrice": 770.0,
+     "strikePrice_text": "770",
+     "text": "14,748",
+     "value": 14748.0
+    },
+    {
+     "marks": [],
+     "strikePrice": 771.0,
+     "strikePrice_text": "771",
+     "text": "12,531",
+     "value": 12531.0
+    },
+    {
+     "marks": [],
+     "strikePrice": 772.0,
+     "strikePrice_text": "772",
+     "text": "12,716",
+     "value": 12716.0
+    },
+    {
+     "marks": [
+      {
+       "kind": "spot",
+       "label": "SPOT"
+      }
+     ],
+     "strikePrice": 773.0,
+     "strikePrice_text": "773",
+     "text": "10,648",
+     "value": 10648.0
+    },
+    {
+     "marks": [],
+     "strikePrice": 774.0,
+     "strikePrice_text": "774",
+     "text": "10,140",
+     "value": 10140.0
+    },
+    {
+     "marks": [],
+     "strikePrice": 775.0,
+     "strikePrice_text": "775",
+     "text": "13,047",
+     "value": 13047.0
+    },
+    {
+     "marks": [],
+     "strikePrice": 776.0,
+     "strikePrice_text": "776",
+     "text": "18,268",
+     "value": 18268.0
+    },
+    {
+     "marks": [],
+     "strikePrice": 777.0,
+     "strikePrice_text": "777",
+     "text": "5,714",
+     "value": 5714.0
+    },
+    {
+     "marks": [],
+     "strikePrice": 778.0,
+     "strikePrice_text": "778",
+     "text": "7,113",
+     "value": 7113.0
+    }
+   ],
+   "view": {
+    "centre": 773.0,
+    "centre_text": "773",
+    "max_abs": 18268.0,
+    "note": null
+   }
   }
+ },
+ "migration": {
+  "busiest": [
+   762.0,
+   763.0
+  ],
+  "busiest_text": "Heaviest option trading at 762\u2013763",
+  "busiest_vs_walls": "BELOW_PUT_WALL",
+  "busiest_vs_walls_text": "That is BELOW Gamma Put.",
+  "compared": false,
+  "grew": [],
+  "migration_note": "The first day-over-day comparison lands after the next wide morning capture.",
+  "moved_said": null,
+  "shrank": [],
+  "volume_total": 9570957.0,
+  "volume_zero_text": null,
+  "warming_said": "Migration view warming up"
+ },
+ "none_said": null,
+ "ticker": "SPY",
+ "today": [
+  {
+   "marks": [],
+   "net_gex_change": null,
+   "net_gex_change_text": null,
+   "prior": null,
+   "strikePrice": 768.0,
+   "strikePrice_text": "768",
+   "strike_volume": 422376.0,
+   "strike_volume_text": "422,376",
+   "text": "-$39.93M",
+   "value": -39931287.640042946
+  },
+  {
+   "marks": [],
+   "net_gex_change": null,
+   "net_gex_change_text": null,
+   "prior": null,
+   "strikePrice": 769.0,
+   "strikePrice_text": "769",
+   "strike_volume": 288663.0,
+   "strike_volume_text": "288,663",
+   "text": "-$16.52M",
+   "value": -16523703.255162042
+  },
+  {
+   "marks": [],
+   "net_gex_change": null,
+   "net_gex_change_text": null,
+   "prior": null,
+   "strikePrice": 770.0,
+   "strikePrice_text": "770",
+   "strike_volume": 291441.0,
+   "strike_volume_text": "291,441",
+   "text": "-$5.38M",
+   "value": -5379257.901601046
+  },
+  {
+   "marks": [],
+   "net_gex_change": null,
+   "net_gex_change_text": null,
+   "prior": null,
+   "strikePrice": 771.0,
+   "strikePrice_text": "771",
+   "strike_volume": 230826.0,
+   "strike_volume_text": "230,826",
+   "text": "$4.85M",
+   "value": 4846865.9310600385
+  },
+  {
+   "marks": [],
+   "net_gex_change": null,
+   "net_gex_change_text": null,
+   "prior": null,
+   "strikePrice": 772.0,
+   "strikePrice_text": "772",
+   "strike_volume": 156732.0,
+   "strike_volume_text": "156,732",
+   "text": "-$10.89M",
+   "value": -10893452.32429789
+  },
+  {
+   "marks": [
+    {
+     "kind": "spot",
+     "label": "SPOT"
+    }
+   ],
+   "net_gex_change": null,
+   "net_gex_change_text": null,
+   "prior": null,
+   "strikePrice": 773.0,
+   "strikePrice_text": "773",
+   "strike_volume": 95213.0,
+   "strike_volume_text": "95,213",
+   "text": "$938.38K",
+   "value": 938375.7204155028
+  },
+  {
+   "marks": [],
+   "net_gex_change": null,
+   "net_gex_change_text": null,
+   "prior": null,
+   "strikePrice": 774.0,
+   "strikePrice_text": "774",
+   "strike_volume": 99846.0,
+   "strike_volume_text": "99,846",
+   "text": "$5.20M",
+   "value": 5197339.936038183
+  },
+  {
+   "marks": [],
+   "net_gex_change": null,
+   "net_gex_change_text": null,
+   "prior": null,
+   "strikePrice": 775.0,
+   "strikePrice_text": "775",
+   "strike_volume": 54431.0,
+   "strike_volume_text": "54,431",
+   "text": "$12.16M",
+   "value": 12158454.964166764
+  },
+  {
+   "marks": [],
+   "net_gex_change": null,
+   "net_gex_change_text": null,
+   "prior": null,
+   "strikePrice": 776.0,
+   "strikePrice_text": "776",
+   "strike_volume": 35540.0,
+   "strike_volume_text": "35,540",
+   "text": "$23.17M",
+   "value": 23173260.295047093
+  },
+  {
+   "marks": [],
+   "net_gex_change": null,
+   "net_gex_change_text": null,
+   "prior": null,
+   "strikePrice": 777.0,
+   "strikePrice_text": "777",
+   "strike_volume": 20667.0,
+   "strike_volume_text": "20,667",
+   "text": "$5.28M",
+   "value": 5275141.800939364
+  },
+  {
+   "marks": [],
+   "net_gex_change": null,
+   "net_gex_change_text": null,
+   "prior": null,
+   "strikePrice": 778.0,
+   "strikePrice_text": "778",
+   "strike_volume": 17001.0,
+   "strike_volume_text": "17,001",
+   "text": "$5.62M",
+   "value": 5617988.353640684
+  }
+ ],
+ "view": {
+  "centre": 773.0,
+  "centre_text": "773",
+  "max_abs": 39931287.640042946,
+  "max_abs_with_prior": 39931287.640042946,
+  "note": null
+ }
 }

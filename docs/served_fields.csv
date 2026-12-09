@@ -116,7 +116,7 @@ calc.order_flow.CardView,difference_text,text:difference,The difference as the s
 calc.order_flow.CardView,flips_2m,derived:calc.order_flow.readout_card,How many times the headline changed side; buy to sell or back; in the two minutes to the view's end second
 calc.order_flow.CardView,held_open,derived:calc.order_flow.readout_card,Whether the tilt has stood since the first value known; so it has held at least held_sec
 calc.order_flow.CardView,held_sec,derived:calc.order_flow.readout_card,The seconds the tilt has held to the view's end second; None with no tilt known
-calc.order_flow.CardView,held_text,text:held_sec,The held seconds as the card says them; with its at-least mark while held_open
+calc.order_flow.CardView,held_sec_text,text:held_sec,The held seconds as the card says them; with its at-least mark while held_open
 calc.order_flow.CardView,lean_series,ours:calc.order_flow.readout_card,The view's lean sparklines by name: each its LeanSeries
 calc.order_flow.CardView,pct,derived:calc.order_flow.readout_card,The headline: the order book imbalance standing at the view's end second; in percent; None with none known
 calc.order_flow.CardView,pct_text,text:pct,The headline as the screen shows it
@@ -127,7 +127,7 @@ calc.order_flow.CardView,span_bid_text,derived:calc.order_flow._views,How far th
 calc.order_flow.CardView,tilt,derived:calc.order_flow.readout_card,The headline's tilt: BALANCED within the tilt threshold; else BID_HEAVY or OFFER_HEAVY; None with no value
 calc.order_flow.CardView,tilt_text,text:side_word,The side word as running text says it: in lower case
 calc.order_flow.CardView,total_depth,derived:calc.order_flow._views,The bid total plus the ask total; in shares; None when a side has no level
-calc.order_flow.CardView,total_text,text:total_depth,The total as the screen shows it
+calc.order_flow.CardView,total_depth_text,text:total_depth,The total as the screen shows it
 calc.order_flow.DepthPressure,ask_levels,derived:calc.order_flow._book_pressure_curve,The book's best five ask levels; best first; each with the running sum of sizes to it
 calc.order_flow.DepthPressure,bid_levels,derived:calc.order_flow._book_pressure_curve,The book's best five bid levels; best first; each with the running sum of sizes to it
 calc.order_flow.DepthPressure,max_volume,derived:calc.order_flow.compute_book_microstructure,The ladder's scale: the largest size among the levels it draws; None with none
@@ -292,10 +292,10 @@ push.chain.ChainLeg,ask_text,schwab:quotes.quote.askPrice|schwab:streaming.Level
 push.chain.ChainLeg,bid_text,schwab:quotes.quote.bidPrice|schwab:streaming.LevelOneOption.BID_PRICE,The contract's bid as the screen shows it: two decimals; the stream's or its /quotes answer's; whichever Schwab timed newest; never /chains'; None with neither
 push.chain.ChainLeg,contract_delta,schwab:chains.callExpDateMap.*.delta|schwab:chains.putExpDateMap.*.delta|schwab:quotes.quote.delta|schwab:streaming.LevelOneOption.DELTA,The contract's delta as Schwab sent it: the stream's or its /quotes answer's; whichever Schwab timed newest; /chains' only with neither; None when the one used is not a number
 push.chain.ChainLeg,contract_gamma,schwab:chains.callExpDateMap.*.gamma|schwab:chains.putExpDateMap.*.gamma|schwab:quotes.quote.gamma|schwab:streaming.LevelOneOption.GAMMA,The contract's gamma as Schwab sent it: the stream's or its /quotes answer's; whichever Schwab timed newest; /chains' only with neither; None when the one used is not a number
-push.chain.ChainLeg,delta_text,text:contract_delta,The contract's delta as the screen shows it: every digit Schwab sent; None with no delta
+push.chain.ChainLeg,contract_delta_text,text:contract_delta,The contract's delta as the screen shows it: every digit Schwab sent; None with no delta
 push.chain.ChainLeg,exerciseType,schwab:chains.callExpDateMap.*.exerciseType|schwab:chains.putExpDateMap.*.exerciseType,Schwab's exerciseType of the contract as sent; absent when Schwab sent none
 push.chain.ChainLeg,expirationType,schwab:chains.callExpDateMap.*.expirationType|schwab:chains.putExpDateMap.*.expirationType,Schwab's expirationType of the contract as sent; absent when Schwab sent none
-push.chain.ChainLeg,gamma_text,text:contract_gamma,The contract's gamma as the screen shows it: every digit Schwab sent; None with no gamma
+push.chain.ChainLeg,contract_gamma_text,text:contract_gamma,The contract's gamma as the screen shows it: every digit Schwab sent; None with no gamma
 push.chain.ChainLeg,iv_text,schwab:chains.callExpDateMap.*.volatility|schwab:chains.putExpDateMap.*.volatility|schwab:quotes.quote.volatility|schwab:streaming.LevelOneOption.VOLATILITY,The contract's implied volatility (a percent) as the screen shows it: two decimals; the stream's or its /quotes answer's; whichever Schwab timed newest; /chains' only with neither; None with none
 push.chain.ChainLeg,lastTradingDay,schwab:chains.callExpDateMap.*.lastTradingDay|schwab:chains.putExpDateMap.*.lastTradingDay,The contract's last trading day as sent; in milliseconds since the epoch; absent when Schwab sent none
 push.chain.ChainLeg,multiplier,schwab:chains.callExpDateMap.*.multiplier|schwab:chains.putExpDateMap.*.multiplier,The contract's size multiplier as sent; None when not a number or negative
@@ -310,7 +310,7 @@ push.chain.ChainPanel,expiry,asked:expiry|derived:calc.terrain_engine.front_expi
 push.chain.ChainPanel,expiry_text,text:expiry,The expiry as every screen names it: MM/DD/YYYY
 push.chain.ChainPanel,ladder,ours:push.chain._served_ladder,The expiry's ladder: a row per strike; strikes high to low; a second contract at one strike and side on its own row
 push.chain.ChainPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
-push.chain.ChainPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.chain.ChainPanel,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
 push.chain.ChainPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.chain.ChainPanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.chain.ChainPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
@@ -324,7 +324,7 @@ push.chain.ChainScope,kind_text,text:kind,The kind as the chain's badge says it:
 push.chain.NoChain,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,The expiry asked for; else the chain's front expiry; None with neither
 push.chain.NoChain,ladder,ours:push.chain.chain,A ladder of no rows: the page draws the ladder it is sent
 push.chain.NoChain,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
-push.chain.NoChain,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.chain.NoChain,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
 push.chain.NoChain,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.chain.NoChain,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.chain.NoChain,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
@@ -604,7 +604,7 @@ push.levels.LevelsPanel,frame,derived:push.levels.levels_payload,The ids of the 
 push.levels.LevelsPanel,frame_left_out_said,ours:push.levels._frame_left_out_said,How many farther levels the Frame leaves out in words; None when it leaves none
 push.levels.LevelsPanel,levels,derived:push.levels.levels_payload,The session's price levels and the terrain's carried beside them; highest price first; each its row
 push.levels.LevelsPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
-push.levels.LevelsPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.levels.LevelsPanel,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
 push.levels.LevelsPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.levels.LevelsPanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.levels.LevelsPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
@@ -663,7 +663,7 @@ push.liquidity.HoldRate,text,derived:calc.liquidity_value_engine.hold_counts,The
 push.liquidity.LiquidityPanel,hold_note,ours:push.liquidity.hold_note,What the bounce frequencies are and how many sessions were counted; shown on hover; that they are not counted yet while a start reads back the recorded bars
 push.liquidity.LiquidityPanel,hold_rates,derived:calc.liquidity_value_engine.hold_counts,Each fixed level type's bounce frequency; each its HoldRate
 push.liquidity.LiquidityPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
-push.liquidity.LiquidityPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.liquidity.LiquidityPanel,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
 push.liquidity.LiquidityPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.liquidity.LiquidityPanel,levels_state,derived:push.verdict.terrain_staleness,The option levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.liquidity.LiquidityPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
@@ -707,7 +707,7 @@ push.option_book.BarScales,max_volume,derived:calc.option_book.scales,The larges
 push.option_book.NoOptionBook,available,ours:push.option_book.option_book,Always false: the expiry has no contract to show
 push.option_book.NoOptionBook,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,The expiry asked for; else the chain's front expiry; None with neither
 push.option_book.NoOptionBook,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
-push.option_book.NoOptionBook,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.option_book.NoOptionBook,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
 push.option_book.NoOptionBook,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.option_book.NoOptionBook,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.option_book.NoOptionBook,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
@@ -720,11 +720,11 @@ push.option_book.OptionBookPanel,book_state,derived:push.option_book._book_state
 push.option_book.OptionBookPanel,book_summary,ours:push.option_book.option_book,The summary of the rows whose call and put both have a book: its ServedSummary
 push.option_book.OptionBookPanel,books_age_text,derived:push.option_book._book_state,The age of the oldest book at the panel's instant as the screen shows it; None with no book or no time sent
 push.option_book.OptionBookPanel,books_held_text,derived:push.option_book._book_state,How many of the contracts shown have a Schwab book; in words
-push.option_book.OptionBookPanel,books_said,text:book_state,The books' state and their oldest book's time as their mark says them
+push.option_book.OptionBookPanel,book_state_text,text:book_state,The books' state and their oldest book's time as their mark says them
 push.option_book.OptionBookPanel,expiry,asked:expiry|derived:calc.terrain_engine.front_expiry,The expiry answered: the one the page asked for; else the chain's front expiry
 push.option_book.OptionBookPanel,lean_zones,ours:push.option_book.option_book,The lean's zones by name; in the dial's order
 push.option_book.OptionBookPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
-push.option_book.OptionBookPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.option_book.OptionBookPanel,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
 push.option_book.OptionBookPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.option_book.OptionBookPanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.option_book.OptionBookPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
@@ -777,7 +777,7 @@ push.strike_bars.StrikeBarPanel,available,ours:push.strike_bars.strike_bar_paylo
 push.strike_bars.StrikeBarPanel,expiry,asked:expiry,The expiry the page chose; None for every expiry
 push.strike_bars.StrikeBarPanel,left_out_said,ours:push.strike_rows.left_out_said,Which contracts the sums leave out in sentences: settled ones; ones that cannot be priced; ones with no open interest sent; None when none
 push.strike_bars.StrikeBarPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
-push.strike_bars.StrikeBarPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.strike_bars.StrikeBarPanel,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
 push.strike_bars.StrikeBarPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.strike_bars.StrikeBarPanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.strike_bars.StrikeBarPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
@@ -829,7 +829,7 @@ push.strikes.MeasureWindow,rows,derived:calc.terrain_engine.strike_window,The pr
 push.strikes.MeasureWindow,view,derived:calc.terrain_engine.strike_window,The window's view; its BarView
 push.strikes.NotListed,available,ours:push.strikes.terrain_strikes_payload,Always false: the published chain lists no contract of the expiry asked
 push.strikes.NotListed,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
-push.strikes.NotListed,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.strikes.NotListed,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
 push.strikes.NotListed,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.strikes.NotListed,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.strikes.NotListed,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
@@ -852,7 +852,7 @@ push.strikes.StrikesPanel,expiry_text,text:expiry,The expiry as the screen names
 push.strikes.StrikesPanel,left_out_said,ours:push.strike_rows.left_out_said,Which contracts the GEX sums leave out in sentences; None when none
 push.strikes.StrikesPanel,level_moves_said,derived:calc.terrain_engine.level_moves,The moves of Gamma Call and Gamma Put and Gamma Flip since the prior close as one sentence; a level with a day not known left out; None with none known
 push.strikes.StrikesPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
-push.strikes.StrikesPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.strikes.StrikesPanel,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
 push.strikes.StrikesPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.strikes.StrikesPanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.strikes.StrikesPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
@@ -910,7 +910,7 @@ push.surface.SurfacePanel,chain_basis,ours:server._publish_levels,Which chain th
 push.surface.SurfacePanel,expirations,ours:push.surface._surface_view,The columns drawn: the selected expiry alone; else the nearest unexpired the page fits; each its StampedColumn
 push.surface.SurfacePanel,left_out_said,derived:push.surface._left_out_said,Which contracts the grid leaves out in sentences: ones with no expiry date and ones its GEX and DEX sums cannot price; None when none
 push.surface.SurfacePanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
-push.surface.SurfacePanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.surface.SurfacePanel,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
 push.surface.SurfacePanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.surface.SurfacePanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.surface.SurfacePanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
@@ -970,7 +970,7 @@ push.terrain.TerrainNotReady,hvp_text,text:hvp,Gamma Net Negative as the screen 
 push.terrain.TerrainNotReady,key_delta_strike,derived:calc.math_exposure_core.pick_key_delta_strike,Delta Total: the strike with the largest total delta; None when not known
 push.terrain.TerrainNotReady,key_delta_strike_text,text:key_delta_strike,Delta Total as the screen shows it
 push.terrain.TerrainNotReady,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
-push.terrain.TerrainNotReady,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.terrain.TerrainNotReady,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
 push.terrain.TerrainNotReady,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.terrain.TerrainNotReady,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.terrain.TerrainNotReady,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
@@ -1049,7 +1049,7 @@ push.terrain.TerrainPanel,hvp_text,text:hvp,Gamma Net Negative as the screen sho
 push.terrain.TerrainPanel,key_delta_strike,derived:calc.math_exposure_core.pick_key_delta_strike,Delta Total: the strike with the largest total delta; None when not known
 push.terrain.TerrainPanel,key_delta_strike_text,text:key_delta_strike,Delta Total as the screen shows it
 push.terrain.TerrainPanel,levels_age_text,derived:time_et.age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels
-push.terrain.TerrainPanel,levels_said,text:levels_state,The levels' state and its time as every as-of mark says them
+push.terrain.TerrainPanel,levels_state_text,text:levels_state,The levels' state and its time as every as-of mark says them
 push.terrain.TerrainPanel,levels_stale_reason,derived:push.verdict.terrain_staleness,Why the levels are not LIVE or CLOSE in words; empty while they are
 push.terrain.TerrainPanel,levels_state,derived:push.verdict.terrain_staleness,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE
 push.terrain.TerrainPanel,levels_time_ct,derived:server._publish_levels,The time of the newest Schwab option value the levels hold as the screen shows it; in Central Time; None before any levels
@@ -1096,7 +1096,6 @@ server.BuildAnswer,running_commit,ours:server.checkout_head,The commit the runni
 server.HealthAnswer,capabilities,ours:server.health,Schwab's state as the daemon's heartbeat says it
 server.HealthAnswer,market_hours,derived:time_et.market_hours,"Whether now is in market hours, when production is not restarted; None while Schwab's answer for today is not held"
 server.HealthAnswer,market_session,derived:time_et.session_label,"The stock market's session now: Pre-Market, RTH, After-Hours, Closed or Unknown"
-server.HealthAnswer,status,ours:server.health,Always ok: the program answered
 server.SchwabCapability,schwab,ours:server.health,AVAILABLE while the daemon's heartbeat is current and its Schwab socket is open; UNAVAILABLE otherwise
 server.SchwabCapability,schwab_reason,ours:server.health,Why Schwab is UNAVAILABLE: no current heartbeat or the daemon's own reason; absent while AVAILABLE
 state.level_store.CallPutTotal,call,derived:calc.math_exposure_core.strike_oi_legs|derived:calc.math_exposure_core.strike_volume_legs,The measure's value over the cell's calls: their open interest or their session volume as Schwab sent them summed
