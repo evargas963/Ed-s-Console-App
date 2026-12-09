@@ -202,6 +202,62 @@ def test_a_page_selecting_a_ticker_queues_its_reprice_and_its_ticks_end_with_the
     assert seen == [job, job, {}]
 
 
+def test_a_page_picking_another_expiry_is_a_new_selection_and_its_pick_is_read():
+    """A page's expiry pick -> the option rule's picks (live_ui.picked) and a new selection.
+
+    The page shows SPY's matrix on one expiry, then on another, then on the same again: each new
+    pick is told on (on_select, a reprice queued, after which the option rule runs again,
+    capture.Daemon.page_selected) and read as the page's pick; the same pick again is not told
+    on. A panel on no one expiry (null) picks none (operator, message 111).
+    """
+    first, second = "2026-11-20T21:00:00.000+00:00", "2026-12-18T21:00:00.000+00:00"
+    seen: list[tuple[dict, set]] = []
+
+    def ask(expiration: str | None) -> str:
+        panels = {"confluence": {"expirationDate": expiration}, "chain": {"expirationDate": None}}
+        return json.dumps(
+            {"op": "subscribe", "symbols": ["SPY"], "ticker": "SPY", "panels": panels}
+        )
+
+    def waiting() -> dict:
+        with server._chains_waiting_lock:
+            return dict(server._chains_waiting)
+
+    async def go():
+        stop = asyncio.Event()
+        ui, url = _serving(stop)
+        stats = await page_socket_stats()
+        assert await until(lambda: "clients" in stats)  # serving
+        ws = await connect(f"{url}/ws", max_size=None)
+        try:
+            for expiration in (first, second, second, None):
+                with server._chains_waiting_lock:
+                    server._chains_waiting.pop("SPY", None)
+                await ws.send(ask(expiration))
+                while json.loads(await asyncio.wait_for(ws.recv(), 5))["type"] != "symbols":
+                    pass  # the frame that answers the subscribe: it has been taken
+                seen.append((waiting(), live_ui.picked(server.app.state)))
+        finally:  # a failure still closes the socket: cancelling over an open one can hang
+            await ws.close()
+        stop.set()
+        await ui
+
+    gate = threading.Event()
+    server.chain_pricing.submit(gate.wait, 30)
+    try:
+        asyncio.run(go())
+    finally:
+        gate.set()
+        server.chain_pricing.submit(lambda: None).result(timeout=30)
+    job = {"SPY": (server.REPRICE, None, None, (None, None))}
+    assert seen == [
+        (job, {("SPY", first)}),
+        (job, {("SPY", second)}),
+        ({}, {("SPY", second)}),
+        (job, set()),
+    ]
+
+
 @pytest.mark.usefixtures("feed")
 def test_a_silent_daemon_keeps_the_last_price():
     """The daemon's price push goes quiet between beats.

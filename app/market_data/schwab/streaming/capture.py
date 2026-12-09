@@ -70,6 +70,7 @@ from app.market_data.schwab.streaming.live_ui import (
     CONSOLE_HOST,
     PageSocket,
     news_changed,
+    picked,
     selected,
     serve_live_ui,
     watchlist_changed,
@@ -355,6 +356,17 @@ def strike_ladders(
     ]
 
 
+def expiry_symbols(ladders: list[Ladder], expiration: str) -> frozenset[str]:
+    """Return every contract symbol a chain's ladders list for `expiration`; none it lists none."""
+    return frozenset(
+        s
+        for expires, _ends, by_strike in ladders
+        if expires == expiration
+        for strike_symbols in by_strike.values()
+        for s in strike_symbols
+    )
+
+
 def saved_window(ladders: list[Ladder], now: float) -> frozenset[str]:
     """Return the contracts recorded of one ticker: every contract of one expiration.
 
@@ -438,11 +450,14 @@ class Daemon:
         limits: Iterable[SymbolLimit] = (),
         clock: Callable[[], float] = time_et.now,
         on_page: Callable[[], Iterable[str]] = frozenset,
+        picked: Callable[[], Iterable[tuple[str, str]]] = frozenset,
     ) -> None:
         self.bus = bus
         self.health = health
         #: the tickers the open pages have selected, read each time it is needed (shown)
         self.on_page = on_page
+        #: each (ticker, expirationDate) an open page shows, read each time the rule runs
+        self.picked = picked
         #: the time a chain is put in the option rule's order at (shown_first's `now`, read as it
         #: arrives)
         self.clock = clock
@@ -492,10 +507,10 @@ class Daemon:
         return [tk for tk in self.watchlist if tk in on_page]
 
     def page_selected(self, ticker: str) -> None:
-        """Act on a page newly selecting `ticker` (live_ui's on_select).
+        """Act on a page newly selecting `ticker`, or picking another expiry of it (on_select).
 
         Its levels are repriced (server.ticker_selected) and the option rule runs again, so
-        Schwab's stream is asked for its contracts first.
+        Schwab's stream is asked for its contracts first, the picked expiry's before them.
         """
         server.ticker_selected(ticker)
         self.pick_options()
@@ -504,11 +519,13 @@ class Daemon:
         """Run the option rule: the ticker on a page first (AGENTS.md rule 7).
 
         It runs when a ticker's chain is put in the rule's order (_rank), on a watchlist change,
-        on the Flow panel's selection and when a page selects a ticker. The contract selected on
-        the Flow panel streams on both option services when a watchlist ticker's chain lists it,
-        not expired; then every ticker's recorded contracts (its window, _place), so what the
-        writer records of a ticker no page shows is still streamed; then every contract of the
-        tickers a page shows (shown); then every other ticker's. Each of the three in the rule's
+        on the Flow panel's selection and when a page selects a ticker or picks an expiry. The
+        contract selected on the Flow panel streams on both option services when a watchlist
+        ticker's chain lists it, not expired; then every contract of each expiry a page picked
+        (picked), so what a page shows is live whatever expiry it shows; then every ticker's
+        recorded contracts (its window, _place), so what the writer records of a ticker no page
+        shows is still streamed; then every contract of the tickers a page shows (shown); then
+        every other ticker's. Each of the four in the rule's
         order (shown_first), dealt across its tickers, each ticker's first, then each one's
         second. No number of ours caps them: every one is asked until Schwab states its symbol
         limit for the service (code 19), and from then, on every connection and after a restart
@@ -518,6 +535,12 @@ class Daemon:
         """
         ranked = {tk: self._ranked[tk] for tk in self.watchlist if tk in self._ranked}
         flow = [c for c in [self.flow_contract] if any(c in r for r in ranked.values())]
+        on_expiry = [
+            (tk, expiry_symbols(self._ladders[tk], expiration))
+            for tk, expiration in sorted(set(self.picked()))
+            if tk in ranked and tk in self._ladders
+        ]
+        chosen = [[s for s in ranked[tk] if s in symbols] for tk, symbols in on_expiry]
         recorded = [
             [s for s in order if s in self._windows[tk]]
             for tk, order in ranked.items()
@@ -528,7 +551,7 @@ class Daemon:
             dict.fromkeys(
                 # every ticker's first, then every ticker's second, ...
                 s
-                for rows in ([flow], recorded, on_page, list(ranked.values()))
+                for rows in ([flow], chosen, recorded, on_page, list(ranked.values()))
                 for row in zip_longest(*rows)
                 for s in row
                 if s is not None
@@ -1450,6 +1473,7 @@ async def run(lock_fd: int, request: StopRequest) -> int:
         stored_watchlist(writer.db_path),
         limits=stored_limits(writer.db_path),
         on_page=lambda: selected(server.app.state),
+        picked=lambda: picked(server.app.state),
     )
     daemon.writer = writer
     writer.saves = daemon.saves

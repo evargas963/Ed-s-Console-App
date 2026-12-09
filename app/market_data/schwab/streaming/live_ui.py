@@ -74,6 +74,7 @@ import time_et
 from instrument_identity import display_symbol, ticker_storage_key
 from push import news as push_news
 from push.asked import PanelAsk
+from push.strike_rows import expiry_chosen
 
 log = logging.getLogger(__name__)
 
@@ -221,7 +222,8 @@ class LiveUiServer:
         self.heartbeat_fn = heartbeat_fn
         self.panels = panels  # each panel's producer, what the page asked (Asked) -> its body
         self.priced = priced  # the kinds whose body is computed from the ticker's live price
-        self.on_select = on_select  # told each ticker a page newly selects (its key)
+        # told each ticker a page newly selects (its key), or picks another expiry of
+        self.on_select = on_select
         self.clock = clock  # the time each row is finished at, and each beat
         self.record_heartbeat = (
             record_heartbeat  # where the daemon keeps its own record of each beat
@@ -391,7 +393,7 @@ class LiveUiServer:
                 ticker, shown = c.view
                 if was is not None and was[0] != ticker:
                     was = None  # another ticker: every panel is new
-                if was is None:
+                if was is None or picked_expirations(was[1]) != picked_expirations(shown):
                     self.on_select(ticker)
                 # snapshot: the current body of each panel newly shown or asked with other
                 # parameters
@@ -537,6 +539,30 @@ def selected(state: State) -> set[str]:
     if prices is None:
         return set()
     return {c.view[0] for c in list(prices.clients) if c.view is not None}
+
+
+def picked_expirations(shown: Mapping[str, PanelAsk]) -> frozenset[str]:
+    """Return the expirationDates a view's panels pick, each one expiry (expiry_chosen).
+
+    A panel that names no expiry, or None for no one expiry, picks none.
+    """
+    chosen = [expiry_chosen(params) for params in shown.values()]
+    return frozenset(
+        c.expirationDate for c in chosen if not isinstance(c, str) and c.expirationDate is not None
+    )
+
+
+def picked(state: State) -> set[tuple[str, str]]:
+    """Return each (ticker key, expirationDate) an open page shows; callable from any thread."""
+    prices = state.prices
+    if prices is None:
+        return set()
+    return {
+        (c.view[0], expiration)
+        for c in list(prices.clients)
+        if c.view is not None
+        for expiration in picked_expirations(c.view[1])
+    }
 
 
 async def page_socket(ws: WebSocket) -> None:

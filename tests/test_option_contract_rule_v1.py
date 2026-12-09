@@ -144,16 +144,25 @@ def _rule(
     flow: str | None = None,
     shown: tuple[str, ...] = (),
     limits: Mapping[str, int | None] = SCHWAB_LIMITS,
+    picked: tuple[tuple[str, str], ...] = (),
 ) -> dict[str, set[str]]:
     """Return what Schwab holds, in the rule's order.
 
-    The Flow contract; every ticker's recorded contracts; every contract of the tickers a page
-    shows (`shown`); every other ticker's. Each group dealt across its tickers: each ticker's
-    first, each one's second, ... Up to the limit Schwab stated on each service (`limits`):
-    asked for more, Schwab states its limit and the daemon asks once more, for the first that
-    many.
+    The Flow contract; every contract of each (ticker, expirationDate) a page picked
+    (`picked`); every ticker's recorded contracts; every contract of the tickers a page shows
+    (`shown`); every other ticker's. Each group dealt across its tickers: each ticker's first,
+    each one's second, ... Up to the limit Schwab stated on each service (`limits`): asked for
+    more, Schwab states its limit and the daemon asks once more, for the first that many.
     """
     ranked = {tk: by_definition(chains[tk], prices[tk], now) for tk in watchlist}
+    on_expiry = [
+        {c["symbol"] for c in chains[tk] if c["expirationDate"] == expiration}
+        for tk, expiration in sorted(picked)
+    ]
+    chosen = [
+        [s for s in ranked[tk] if s in symbols]
+        for (tk, _e), symbols in zip(sorted(picked), on_expiry, strict=True)
+    ]
     windows = {tk: recorded_by_definition(chains[tk], now) for tk in watchlist}
     recorded = [[s for s in ranked[tk] if s in windows[tk]] for tk in watchlist]
     on_page = [ranked[tk] for tk in watchlist if tk in shown]
@@ -161,6 +170,7 @@ def _rule(
         dict.fromkeys(
             [
                 *([flow] if flow else ()),
+                *_dealt(chosen),
                 *_dealt(recorded),
                 *_dealt(on_page),
                 *_dealt(list(ranked.values())),
@@ -1278,6 +1288,62 @@ def test_the_ticker_a_page_shows_takes_schwabs_slots_and_a_switch_moves_them(tmp
     for held in (spy_shown, mrvl_shown):
         assert held[BOOK] < mrvl_recorded | spy_recorded, "the books: recorded contracts"
         assert held[BOOK] == dealt[BOOK], "the books do not follow the page: the record's"
+
+
+def test_the_expiry_a_page_picks_streams_first_on_both_services_and_a_new_pick_moves_it(
+    tmp_path,
+):
+    """Every contract of the expiry a page picks streams first, whatever expiry it is.
+
+    SPY's whole chain of 2026-11-09 (more contracts than LEVELONE_OPTIONS' 3,000) and MRVL's on
+    the watchlist, a page on SPY. The page picks SPY's third expiration, which neither the
+    recorded window (the soonest) nor the heatmap's order reaches first: each of its contracts
+    not expired streams on LEVELONE_OPTIONS, and OPTIONS_BOOK's 100 are all of it, its strikes
+    nearest the price first. A pick of no one expiry gives the slots back to the rule (operator,
+    message 111: "if i pick an expiry from the drop down" it is live, on every page).
+    """
+    now = SPY_FULL.now.timestamp()
+    chains = {"MRVL": CHAINS["MRVL"], "SPY": SPY_FULL.chain}
+    prices = {"MRVL": PRICES["MRVL"], "SPY": SPY_FULL.spot}
+    both = ["MRVL", "SPY"]
+    expirations = sorted(
+        {c["expirationDate"] for c in chains["SPY"] if _expires(c) > now}, key=_instant
+    )
+    third = expirations[2]
+    spy_shown = _rule(chains, prices, now, both, shown=("SPY",))
+    third_picked = _rule(chains, prices, now, both, shown=("SPY",), picked=(("SPY", third),))
+    picks: set[tuple[str, str]] = set()
+    market = _Market(tmp_path, both, lambda: now)
+    market.daemon.on_page = lambda: {"SPY"}
+    market.daemon.picked = lambda: picks
+
+    async def steps(m):
+        for tk in both:
+            m.chain(tk, now, chains[tk])
+            m.price(tk, prices[tk])
+        m.daemon.page_selected("SPY")
+        await until(lambda: m.holds(spy_shown))
+        picks.add(("SPY", third))
+        m.daemon.page_selected("SPY")
+        await until(lambda: m.holds(third_picked))
+        picks.clear()
+        m.daemon.page_selected("SPY")
+        await until(lambda: m.holds(spy_shown))
+
+    try:
+        market.run(steps)
+    finally:
+        server.stop_terrain_loop()  # the reprices the selections queued
+    on_third = {c["symbol"] for c in chains["SPY"] if c["expirationDate"] == third}
+    assert on_third.isdisjoint(recorded_by_definition(chains["SPY"], now)), "not the recorded"
+    assert not on_third <= spy_shown[BOOK], "without the pick, its book is not streamed"
+    assert on_third <= third_picked[L1], "picked: every contract of it on LEVELONE_OPTIONS"
+    assert len(on_third) > 100 and third_picked[BOOK] < on_third, "and every book slot is its"
+
+
+def _instant(expiration: str) -> float:
+    """Return Schwab's expirationDate as its instant, to order expirations by."""
+    return datetime.fromisoformat(expiration).timestamp()
 
 
 def test_a_contract_no_chain_the_console_holds_lists_is_not_taken():
