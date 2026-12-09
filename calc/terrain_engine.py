@@ -14,7 +14,6 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import NamedTuple, TypedDict
 
-from calc.confluence_composite import iv_by_strike
 from calc.math_exposure_core import (
     Bucket,
     ExposureDiagnostics,
@@ -358,11 +357,6 @@ class TerrainSnapshot:
     charm_by_expiry: dict[str | None, dict[float, CharmBucket]] = field(
         default_factory=dict[str | None, dict[float, CharmBucket]], repr=False
     )
-    #: {expiry: {strike: vol points}} from iv_by_strike, one call per expiry.
-    #: The confluence matrix reads the expiry it shows and does not call the blend again.
-    iv_by_expiry: dict[str | None, dict[float, float | None]] = field(
-        default_factory=dict[str | None, dict[float, float | None]], repr=False
-    )
     #: the valuation instant every time to expiry in it was taken at (compute_terrain's `now`):
     #: a reader pricing more of the same chain prices it at that instant. None: nothing priced.
     valued_at: datetime | None = None
@@ -411,7 +405,7 @@ class TerrainSnapshot:
 
         The snapshot's fields, then the net gamma at spot, the contracts used and each option
         level's price (and each on the 0DTE basis) as the screen shows them. Not the heavy maps
-        (profile, per_strike, exposure_books, charm_by_strike, charm_by_expiry, iv_by_expiry),
+        (profile, per_strike, exposure_books, charm_by_strike, charm_by_expiry),
         which the server reads off the snapshot, nor the fields no reader of the payload takes:
         the pin's distances and the expiry the same-day levels were re-priced from (the notes say
         them), each expiry's days, and the volume ratios as numbers (the terrain panel serves the
@@ -1517,7 +1511,6 @@ class _ByExpiry(TypedDict):
     charm_by_strike: dict[float, CharmBucket]
     call_charm_wall: float | None
     put_charm_wall: float | None
-    iv_by_expiry: dict[str | None, dict[float, float | None]]
 
 
 def _by_expiry(
@@ -1527,7 +1520,7 @@ def _by_expiry(
     sessions: Mapping[str, Session],
     product: str,
 ) -> _ByExpiry:
-    """Return each expiry's charm and IV by strike, and the whole book's charm and its walls.
+    """Return each expiry's charm by strike, and the whole book's charm and its walls.
 
     Every contract's charm is priced once (charm_terms); each expiry's map and the whole book's
     are charm_map of their own contracts' terms.
@@ -1551,7 +1544,6 @@ def _by_expiry(
         "charm_by_strike": charm_by_strike,
         "call_charm_wall": call_charm_wall,
         "put_charm_wall": put_charm_wall,
-        "iv_by_expiry": {exp: iv_by_strike(rows) for exp, rows in expiry_rows.items()},
     }
 
 

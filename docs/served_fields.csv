@@ -435,13 +435,16 @@ push.confluence.TaggedRow,gamma_here_hover,text:gamma_here,The model's value in 
 push.confluence.TaggedRow,gamma_here_reason,ours:calc.confluence_composite._gamma_cells,Why the gamma here is a dash; None when known
 push.confluence.TaggedRow,gamma_here_text,text:gamma_here,That gamma's sign in words
 push.confluence.TaggedRow,heading_said,ours:calc.confluence_composite.at_price,The selected strike's heading: the strike and its distance from the price when known
-push.confluence.TaggedRow,iv,derived:calc.confluence_composite.iv_by_strike,The strike's volatility: the blend of Schwab's volatility over its calls and puts; in percent; None when not known
-push.confluence.TaggedRow,iv_change,derived:calc.option_window.strike_look_back,The strike's volatility blend now less at the look-back's start; in vol points; None when not known
+push.confluence.TaggedRow,iv,derived:calc.confluence_composite.out_of_the_money,"The strike's out-of-the-money side's volatility, Schwab's as sent; in percent; None when not known"
+push.confluence.TaggedRow,iv_change,derived:calc.confluence_composite.out_of_the_money,The strike's out-of-the-money side's volatility now less at the look-back's start; in vol points; None when not known
 push.confluence.TaggedRow,iv_change_hover,ours:calc.confluence_composite._look_cells,What the volatility change is and that it moves with the price too; shown on hover
+push.confluence.TaggedRow,iv_change_legs,derived:calc.option_window.strike_look_back,"The call's and the put's volatility, each Schwab's, now less at the look-back's start, (call, put); in vol points; each None when not known"
+push.confluence.TaggedRow,iv_change_legs_text,text:iv_change_legs,"The volatility change as the screen shows it: the call's and the put's, signed"
 push.confluence.TaggedRow,iv_change_reason,ours:calc.confluence_composite._look_cells,Why the volatility change is a dash; None when known
-push.confluence.TaggedRow,iv_change_text,text:iv_change,The volatility change as the screen shows it; signed
+push.confluence.TaggedRow,iv_hover,ours:calc.confluence_composite._skew_text,"The call and put volatility as Schwab sent them, each against the at-the-money volatility; shown on hover"
+push.confluence.TaggedRow,iv_legs,derived:calc.confluence_composite.side_volatility,"The call's and the put's volatility, (call, put), each Schwab's VOLATILITY as sent; None where its bid is 0 or not sent"
+push.confluence.TaggedRow,iv_legs_text,text:iv_legs,The call's and the put's volatility as the screen shows them
 push.confluence.TaggedRow,iv_reason,ours:calc.confluence_composite._row,Why the volatility is a dash; None when known
-push.confluence.TaggedRow,iv_text,text:iv,The volatility as the screen shows it
 push.confluence.TaggedRow,look_volume,derived:calc.option_window.strike_look_back,Contracts traded at the strike in the look-back; calls and puts; None when the stream did not hold every contract over the whole window
 push.confluence.TaggedRow,net_gex,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure of the expiry; in dollars per 1% move; None when not known
 push.confluence.TaggedRow,net_gex_text,text:net_gex,The net gamma exposure as the screen shows it

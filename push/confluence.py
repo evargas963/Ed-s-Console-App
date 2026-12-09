@@ -26,6 +26,7 @@ from calc.confluence_composite import (
     expiry_flow,
     family_votes,
     implied_move,
+    side_volatility,
     window_rows,
 )
 from calc.liquidity_value_engine import regular_open, visits
@@ -346,9 +347,11 @@ def _matrix(
     snap, prior_day = published.snap, published.prior_day
     exposures = expiry_book(snap.exposure_books, chosen)
     prior = None if prior_day is None else expiry_book(prior_day.exposure_books, chosen)
-    contracts = published.chain_by_expiry[chosen]
+    # one reading of the expiry's contracts, as priced with the values pushed since, for the
+    # gamma, each side's volatility and the look-back: a side's bid is one value in all three
+    contracts = published.priced_by_expiry[chosen]
     gamma, unpriced = expiry_gamma(
-        published.priced_by_expiry[chosen],
+        contracts,
         priced[1],
         sessions=sessions(),
         product=option_close_product(tk),
@@ -357,7 +360,7 @@ def _matrix(
     matrix = build_matrix(
         exposures,
         charms,
-        snap.iv_by_expiry[chosen],
+        side_volatility(contracts),
         priced[0],
         gamma,
         prior,
@@ -756,7 +759,8 @@ def confluence_payload(
     levels = _screen_levels(markers, live_spot, sigma_root_t)
     strikes = stored.strikes
     lo, hi, view = _held_window(strikes, live_spot, centre)
-    rows = at_price(window_rows(stored, strikes[lo : hi + 1]), strikes, live_spot, sigma_root_t)
+    shown = window_rows(stored, strikes[lo : hi + 1], live.atm_iv_pct_by_expiry[chosen])
+    rows = at_price(shown, strikes, live_spot, sigma_root_t)
     return {
         "notes": [note for note in (view["note"], *left_out) if note is not None],
         "peaks": stored.peaks,

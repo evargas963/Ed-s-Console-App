@@ -26,7 +26,7 @@ from app.market_data.schwab.streaming import capture
 from app.options.order_flow import state as live
 from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import OrderFlowState
-from calc.confluence_composite import build_matrix, iv_by_strike
+from calc.confluence_composite import build_matrix, side_volatility
 from calc.math_exposure_core import compute_exposures_by_strike
 from calc.option_window import LookBack, strike_look_back
 from db import stored_rows
@@ -209,7 +209,7 @@ def _matrix(looks: dict[str, LookBack]) -> tuple:
         for m in reversed(FX["messages"])
         if "UNDERLYING_PRICE" in m["content"]
     )
-    matrix = build_matrix(book, {}, iv_by_strike(CHAIN), underlying, GAMMA, None, {}, by_strike)
+    matrix = build_matrix(book, {}, side_volatility(CHAIN), underlying, GAMMA, None, {}, by_strike)
     return by_strike, {k: matrix.composites[k] for k in STRIKES}
 
 

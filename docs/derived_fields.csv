@@ -340,12 +340,15 @@ item_key,"What tells a Desk queue item from every other: x and a cross's id; cw 
 item_source,"Where a Desk item comes from: level_crosses or gamma levels",ours:push.desk._cross_items|ours:push.desk._terrain_items
 items,"The entries a list holds, newest first: the Desk queue's events; the news line's stories",derived:push.desk.desk_events_payload|derived:state.news_store.take
 items_text,"How many items the Desk queue holds, as its heading says it; 0 for none",text:items
-iv,The strike's volatility: the blend of Schwab's volatility over its calls and puts; in percent; None when not known,derived:calc.confluence_composite.iv_by_strike
-iv_by_expiry,"Each expiry's implied volatility by strike in vol points, one call per expiry; the matrix reads the expiry it shows",derived:calc.confluence_composite.iv_by_strike
-iv_change,The strike's volatility blend now less at the look-back's start; in vol points; None when not known,derived:calc.option_window.strike_look_back
+iv,"The strike's out-of-the-money volatility, Schwab's as sent: the put's below the price, the call's above it, the mean of both at it (Cboe's VIX method); in percent; None when not known",derived:calc.confluence_composite.out_of_the_money
+iv_change,"The strike's out-of-the-money side's volatility now less at the look-back's start (the put's below the price, the call's above it, the mean of both at it); in vol points; None when not known",derived:calc.confluence_composite.out_of_the_money
+iv_change_legs,"A strike's call's and put's volatility, each Schwab's, now less at the look-back's start, (call, put); in vol points; each None when not known",derived:calc.option_window.strike_look_back
 iv_change_hover,What the volatility change is and that it moves with the price too; shown on hover,ours:calc.confluence_composite._look_cells
 iv_change_reason,Why the volatility change is a dash; None when known,ours:calc.confluence_composite._look_cells
-iv_change_text,The volatility change as the screen shows it; signed,text:iv_change
+iv_change_legs_text,"The volatility change as the screen shows it: the call's and the put's, signed",text:iv_change_legs
+iv_hover,"A strike's call and put volatility as Schwab sent them, each against the at-the-money volatility (skew, Xing-Zhang-Zhao 2010); shown on hover",ours:calc.confluence_composite._skew_text
+iv_legs,"A strike's call's and put's volatility, (call, put), each Schwab's VOLATILITY as sent; None where its bid is 0 or not sent (Cboe's VIX method) or two contracts of the side differ",derived:calc.confluence_composite.side_volatility
+iv_legs_text,"The call's and the put's volatility as the screen shows them: two decimals each, a side not known null, which the page draws ""-""",text:iv_legs
 iv_reason,Why the volatility is a dash; None when known,ours:calc.confluence_composite._row
 iv_text,"An implied volatility (a percent) as the screen shows it: two decimals; a contract's as Schwab sent it or a strike's reading",schwab:chains.callExpDateMap.*.volatility|schwab:chains.putExpDateMap.*.volatility|schwab:quotes.quote.volatility|schwab:streaming.LevelOneOption.VOLATILITY|text:iv
 json_valid,Whether the token file reads as JSON,ours:feed.schwab_client.inspect_token_file
