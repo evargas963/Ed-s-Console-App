@@ -67,8 +67,8 @@ class ShownMigration(TypedDict):
     rule 4), each strike's change on its own GEX row (GexRow): that it is warming up while it
     compares nothing
     (`warming_said`, with why, `note`), where gamma grew and shrank most (`moved_said`), where the
-    option trading was heaviest (`busiest_said`) and where those strikes sit against the walls
-    (`busiest_where_said`, BUSIEST_VS_WALLS_TEXT); a sentence whose fact is not known is None.
+    option trading was heaviest (`busiest_text`) and where those strikes sit against the walls
+    (`busiest_vs_walls_text`, BUSIEST_VS_WALLS_TEXT); a sentence whose fact is not known is None.
     Then what a session volume of 0 means (None unless 0).
     """
 
@@ -80,8 +80,8 @@ class ShownMigration(TypedDict):
     volume_total: float | None
     warming_said: str | None
     moved_said: str | None
-    busiest_said: str | None
-    busiest_where_said: str | None
+    busiest_text: str | None
+    busiest_vs_walls_text: str | None
     migration_note: str | None
     volume_zero_text: str | None
 
@@ -274,8 +274,8 @@ def _shown_migration(
         "volume_total": m["volume_total"],
         "warming_said": None if m["compared"] else WARMING_UP,
         "moved_said": moved if m["compared"] else None,
-        "busiest_said": f"Heaviest option trading at {busiest}" if m["busiest"] else None,
-        "busiest_where_said": (
+        "busiest_text": f"Heaviest option trading at {busiest}" if m["busiest"] else None,
+        "busiest_vs_walls_text": (
             None if where is None else f"That is {BUSIEST_VS_WALLS_TEXT[where]}."
         ),
         "migration_note": note,

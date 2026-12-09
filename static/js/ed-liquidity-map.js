@@ -93,7 +93,7 @@
       barsD ? barsD.bars : [],
       barsD ? barsD.tf : _tf,
       window.EdShell.getState().display || tk,
-      barsD && barsD.last_bar && barsD.last_bar.label,
+      barsD && barsD.last_bar && barsD.last_bar.bar_start_text,
       barsD && barsD.forming, // the bars forming at the same instant (push.bars.bars)
     );
     c.setZones(
