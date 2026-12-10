@@ -1004,3 +1004,27 @@ move_note,What the gamma at the price does in words with the live price's side o
 choice_key,The look-back's key: its minutes or open,ours:push.confluence._lookback
 kind_of_move,The matrix's headline: the kind of move the gamma at the price makes; its tone and note; and each family's card,derived:push.confluence._headline
 look_volume,Contracts traded at the strike in the look-back; calls and puts; None when the stream did not hold every contract over the whole window,derived:calc.option_window.strike_look_back
+map_low,The price at the price map's low end: 2.5 implied moves below the live price,derived:calc.confluence_composite.map_scale
+map_high,The price at the price map's high end: 2.5 implied moves above the live price,derived:calc.confluence_composite.map_scale
+side_said,A side's highest-pressure strike in words: the side; the strike and its scores known,derived:calc.confluence_composite.pressure_marks
+mark_said,A mark's words on the price map: a key level's tag with its price; an axis price as the screen shows it,derived:push.confluence._price_map
+mark_hover,A mark's hover on the price map: a key level's name and price with its hold rate in words; None for an axis price,derived:push.confluence._price_map
+span_said,A stretch of the price map in words: a zone's regime; the expected range's two prices,derived:push.confluence._price_map
+span_tone,A gamma zone's tone on the price map: neg or pos; None for the expected range,derived:push.confluence._zones
+size_hover,A side's highest-pressure strike on the price map in words: the side; its scores; and that it is a size and not a direction,derived:push.confluence._price_map
+range_low,The expected range's low edge: one implied move below the live price,derived:calc.confluence_composite.map_scale
+range_high,The expected range's high edge: one implied move above the live price,derived:calc.confluence_composite.map_scale
+score,The mean of a strike's pressure scores known; 0 to 100; the size its side's highest-pressure strike was chosen by,derived:calc.confluence_composite.pressure_marks
+at_pct,Where a price lies along the price map's axis; 0 at its low end to 100 at its high end,derived:calc.confluence_composite.map_scale
+from_pct,Where a stretch of the price map starts along its axis; 0 to 100,derived:calc.confluence_composite.map_scale
+width_pct,How wide a stretch of the price map is along its axis; 0 to 100,derived:calc.confluence_composite.map_scale
+height_pct,How tall a side's highest-pressure strike stands on the price map: its score; 0 to 100,derived:calc.confluence_composite.pressure_marks
+price_at_pct,Where the live price lies along the price map's axis; 0 to 100,derived:calc.confluence_composite.map_scale
+price_map,The matrix's price map: the live price among the gamma zones; the expected range; each side's highest-pressure strike and the key levels; None while the live price or its implied move is not known,derived:push.confluence._price_map
+gamma_zones,The price map's gamma zones: the regime each side of the gamma flip; an estimate; one zone with no flip on the map; empty while the regime is not known,derived:push.confluence._zones
+expected_range,The stretch of the price map one implied move each side of the live price; its MapSpan,derived:calc.confluence_composite.map_scale
+ticks,The round prices the price map's axis names; at most seven; in a 1-2-5 step,derived:calc.confluence_composite.map_scale
+sizes,Each side's highest-pressure strike on the price map; each its MapSize; a side with no scored strike has none,derived:calc.confluence_composite.pressure_marks
+map_levels,The key levels on the price map; each at its own price; each its MapMark,derived:push.confluence._price_map
+levels_low,The key levels priced below the price map's low end; each its Level,derived:push.confluence._price_map
+levels_high,The key levels priced above the price map's high end; each its Level,derived:push.confluence._price_map

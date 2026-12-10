@@ -11,6 +11,7 @@ const { mockPriceSocket, priceRow } = require("./fixtures/price_socket");
 const { holdClock } = require("./fixtures/settled");
 const { decimals } = require("./fixtures/numbers");
 const FX = require("../fixtures/real_mrvl_confluence_payloads_2026_10_07.json");
+const SPY_PANELS = require("./fixtures/panels_spy_two_day.json");
 
 // MRVL's first two expiries, Schwab's expirationDate as sent (the fixture's by_expiry keys)
 const FRONT = "2026-10-09T20:00:00.000+00:00";
@@ -548,6 +549,81 @@ test("the headline says the kind of move in the served words, untested", async (
   await expect(page.locator("#cmBody .cm-kind")).toContainText(headline.text);
   await expect(page.locator("#cmBody .cm-kind")).toHaveClass(new RegExp(headline.tone));
   await expect(page.locator("#cmBody .cm-record")).toContainText("untested");
+});
+
+// operator, message 148: the picture under the headline. SPY's matrix as the route served it on
+// its two-day capture (fixtures/panels_spy_two_day.json): every place is the served percent.
+test("the price map draws the served places and every key level's name whole", async ({ page }) => {
+  const body = SPY_PANELS.confluence;
+  const map = body.price_map;
+  await mockPriceSocket(page, [], undefined, { confluence: body });
+  await openMatrix(page);
+  const drawn = page.locator("#cmBody .cm-map");
+  await expect(drawn).toHaveCount(1);
+  // a drawn place is the served percent, to the four decimals the browser keeps of a style
+  const placed = async (css, side, served) => {
+    const drawnAt = await drawn
+      .locator(css)
+      .evaluateAll((els, s) => els.map((el) => parseFloat(el.style[s])), side);
+    expect(drawnAt.length).toBe(served.length);
+    for (const [k, at] of served.entries()) expect(drawnAt[k]).toBeCloseTo(at, 3);
+  };
+  await placed(".cm-map-price", "left", [map.price_at_pct]);
+  // the gamma zones, in the served words and tones, and the expected range in its served words
+  expect(map.gamma_zones.length).toBe(2);
+  await placed(
+    ".cm-zone",
+    "left",
+    map.gamma_zones.map((z) => z.from_pct),
+  );
+  await placed(
+    ".cm-zone",
+    "width",
+    map.gamma_zones.map((z) => z.width_pct),
+  );
+  for (const [k, zone] of map.gamma_zones.entries()) {
+    await expect(drawn.locator(".cm-zone").nth(k)).toHaveText(zone.span_said);
+    await expect(drawn.locator(".cm-zone").nth(k)).toHaveClass(new RegExp(zone.span_tone));
+  }
+  await expect(drawn.locator(".cm-range")).toHaveAttribute("title", map.expected_range.span_said);
+  await expect(drawn.locator("figcaption")).toContainText(map.expected_range.span_said);
+  // each side's highest-pressure strike, as tall as its served score, and the summary's line
+  await placed(
+    ".cm-size",
+    "height",
+    map.sizes.map((s) => s.height_pct),
+  );
+  await expect(page.locator("#cmPressure")).toHaveText(body.pressure_summary);
+  // every key level: on the map under its own tick, or named past the end it lies beyond
+  expect(map.map_levels.length).toBeGreaterThan(5);
+  const levelsAt = map.map_levels.map((lv) => lv.at_pct);
+  await placed(".cm-level", "left", levelsAt);
+  await placed(".cm-level-tick", "left", levelsAt);
+  for (const [k, level] of map.map_levels.entries()) {
+    await expect(drawn.locator(".cm-level").nth(k)).toHaveText(level.mark_said);
+    await expect(drawn.locator(".cm-level").nth(k)).toHaveAttribute("title", level.mark_hover);
+  }
+  const past = [...map.levels_low, ...map.levels_high];
+  expect(past.length).toBe(1);
+  await expect(drawn.locator(".cm-past")).toHaveCount(past.length);
+  await expect(drawn.locator(".cm-past").first()).toContainText(past[0].text);
+  // no name runs into another: one that would is on the next line down
+  const boxes = await drawn
+    .locator(".cm-level")
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+  for (const [i, a] of boxes.entries()) {
+    for (const b of boxes.slice(i + 1)) {
+      const apart =
+        a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+      expect(apart, JSON.stringify([a, b])).toBe(true);
+    }
+  }
+  // with no map served (MRVL's capture: no implied move) none is drawn
+  await mockPriceSocket(page, [], undefined, { confluence: served(FRONT) });
+  await openMatrix(page);
+  expect(served(FRONT).price_map).toBeNull();
+  await expect(page.locator("#cmBody .cm-kind")).toBeVisible();
+  await expect(page.locator("#cmBody .cm-map")).toHaveCount(0);
 });
 
 test("a ticker switch leaves nothing of the last ticker's matrix", async ({ page }) => {

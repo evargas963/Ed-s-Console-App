@@ -211,6 +211,7 @@
   "pressure_record": "no edge",
   "pressure_record_hover": "Record: measured on SPY same-day expiries, 22 sessions to 12/09/2026, 1,804 strike hits. Strikes held 51.7% of the time, arbitrary half-strikes 49.9%. A strike high on this column's inputs did not hold more often than one low on them. The Active score mostly says where the price is: its top strike was one of the two nearest the price in 6,939 of 8,352 minutes. A first read: 10 of the 22 sessions recorded 40 to 70 contracts of the expiry.",
   "pressure_summary": "Highest pressure above the price 776.00 (standing 75); at or below it 770.00 (standing 95). A size, not a direction.",
+  "price_map": null,
   "reason": null,
   "rows": [
     {

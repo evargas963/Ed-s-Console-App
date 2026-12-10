@@ -1641,14 +1641,11 @@
 .cm-page .summary {
   display: flex;
   margin: 0 0 8px;
-  background: var(--ed-panel);
-  border: 1px solid var(--ed-edge);
-  border-radius: 4px;
+  padding: 0 16px;
 }
 
 .cm-page .stat {
-  padding: 13px 17px;
-  border-right: 1px solid var(--ed-edge);
+  padding: 6px 17px 6px 0;
   flex: 1;
   min-width: 0;
 }
@@ -1664,7 +1661,7 @@
 .cm-page .stat strong {
   display: block;
   color: var(--ed-ink);
-  font-size: 21px;
+  font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1749,10 +1746,24 @@
   color: var(--ed-ink);
 }
 
+/* the read and, beside it, its record: how far the read has been tested */
+.cm-page .cm-read {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 32px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.cm-page .cm-read > div {
+  flex: 1 1 0;
+  min-width: 320px;
+}
+
 .cm-page .cm-kind {
-  font-size: 22px;
+  font-size: 30px;
   font-weight: 750;
-  margin-top: 4px;
+  line-height: 1.15;
 }
 
 .cm-page .cm-kind small {
@@ -1760,32 +1771,150 @@
   font-weight: 600;
 }
 
-/* each family's card: what it read and its vote, red for wider and continuing */
+.cm-page .cm-record {
+  flex: none;
+  max-width: 46ch;
+  margin: 0;
+  padding: 8px 14px;
+  color: var(--ed-ink);
+  background: color-mix(in srgb, var(--ed-warn) 14%, var(--ed-panel));
+  border-left: 3px solid var(--ed-warn);
+}
+
+/* the price map: the live price's line among the gamma zones, the expected range, each side's
+   highest-pressure strike and the key levels, every place a served percent along its axis */
+.cm-page .cm-map {
+  margin: 16px 0 4px;
+  padding: 0 48px;
+}
+
+.cm-page .cm-map-plot {
+  position: relative;
+  height: 126px;
+}
+
+.cm-page .cm-map-band {
+  position: absolute;
+  inset: 38px 0 22px;
+}
+
+.cm-page .cm-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cm-page .cm-zone.neg {
+  background: color-mix(in srgb, var(--ed-neg) 16%, var(--ed-panel));
+}
+
+.cm-page .cm-zone.pos {
+  background: color-mix(in srgb, var(--ed-pos) 16%, var(--ed-panel));
+}
+
+.cm-page .cm-range {
+  position: absolute;
+  top: -7px;
+  bottom: -7px;
+  background: color-mix(in srgb, var(--ed-ink) 13%, transparent);
+  border-inline: 1px solid var(--ed-ink-3);
+}
+
+.cm-page .cm-level-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ed-ink-3);
+}
+
+.cm-page .cm-size {
+  position: absolute;
+  bottom: 0;
+  width: 12px;
+  margin-left: -6px;
+  background: var(--ed-heat-size);
+}
+
+.cm-page .cm-axis {
+  position: absolute;
+  bottom: 0;
+  font-size: 11px;
+  color: var(--ed-ink-2);
+  transform: translateX(-50%);
+}
+
+.cm-page .cm-map-price {
+  position: absolute;
+  top: 30px;
+  bottom: 16px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--ed-ink);
+}
+
+.cm-page .cm-map-price span {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  font-size: 21px;
+  font-weight: 750;
+  line-height: 1.3;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.cm-page .cm-map-levels {
+  position: relative;
+  margin-top: 4px;
+}
+
+.cm-page .cm-level {
+  position: absolute;
+  font-size: 11px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.cm-page .cm-map figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+/* each family: what it read and its vote, a red edge for wider and continuing */
 .cm-page .cm-families {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 8px;
+  gap: 8px 20px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ed-edge);
 }
 
 .cm-page .cm-family {
-  padding: 8px 10px;
-  border: 1px dashed var(--ed-edge-strong);
-  border-radius: 6px;
+  padding: 0 0 0 10px;
   color: var(--ed-ink);
   font-size: 12px;
+  border-left: 3px solid var(--ed-edge-strong);
 }
 
 .cm-page .cm-family.neg {
   color: var(--ed-ink);
-  border: 1px solid var(--ed-neg);
-  background: color-mix(in srgb, var(--ed-neg) 16%, var(--ed-panel));
+  border-left-color: var(--ed-neg);
 }
 
 .cm-page .cm-family.pos {
   color: var(--ed-ink);
-  border: 1px solid var(--ed-pos);
-  background: color-mix(in srgb, var(--ed-pos) 16%, var(--ed-panel));
+  border-left-color: var(--ed-pos);
 }
 
 /* a served tone: red where the gamma accelerates moves, green where it dampens them */

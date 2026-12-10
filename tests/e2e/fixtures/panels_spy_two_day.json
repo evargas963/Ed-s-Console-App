@@ -14370,6 +14370,130 @@
     "left_out_said": null
   },
   "confluence": {
+    "price_map": {
+      "price_at_pct": 49.64213382230699,
+      "gamma_zones": [
+        {
+          "from_pct": 0.0,
+          "width_pct": 68.7765485148436,
+          "span_said": "Negative gamma",
+          "span_tone": "neg"
+        },
+        {
+          "from_pct": 68.7765485148436,
+          "width_pct": 31.22345148515641,
+          "span_said": "Positive gamma",
+          "span_tone": "pos"
+        }
+      ],
+      "expected_range": {
+        "from_pct": 29.69996534178064,
+        "width_pct": 39.99885249528003,
+        "span_said": "Expected range 752.75 to 761.42: one implied move each side of the price",
+        "span_tone": null
+      },
+      "ticks": [
+        {
+          "at_pct": 17.001795699497173,
+          "mark_said": "750",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 40.06917246473365,
+          "mark_said": "755",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 63.136549229970115,
+          "mark_said": "760",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 86.20392599520659,
+          "mark_said": "765",
+          "mark_hover": null
+        }
+      ],
+      "map_levels": [
+        {
+          "at_pct": 44.68264781778094,
+          "mark_said": "OI Pin 756.00",
+          "mark_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 44.68264781778094,
+          "mark_said": "0DTE Gamma Put 756.00",
+          "mark_hover": "0DTE Gamma Put 756.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 44.68264781778094,
+          "mark_said": "0DTE Gamma Total 756.00",
+          "mark_hover": "0DTE Gamma Total 756.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 47.3816782408549,
+          "mark_said": "VWAP 756.59",
+          "mark_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 58.52307387692282,
+          "mark_said": "0DTE Gamma Call 759.00",
+          "mark_hover": "0DTE Gamma Call 759.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 62.259988912890876,
+          "mark_said": "PDC 759.81",
+          "mark_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)]"
+        },
+        {
+          "at_pct": 62.54781779161107,
+          "mark_said": "0DTE Gamma Flip 759.87",
+          "mark_hover": "0DTE Gamma Flip 759.87 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 63.136549229970115,
+          "mark_said": "Gamma Put 760.00",
+          "mark_hover": "Gamma Put 760.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 63.136549229970115,
+          "mark_said": "Gamma Total 760.00",
+          "mark_hover": "Gamma Total 760.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 68.7765485148436,
+          "mark_said": "Gamma Flip 761.22",
+          "mark_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
+        }
+      ],
+      "sizes": [
+        {
+          "at_pct": 58.52307387692282,
+          "height_pct": 90.0,
+          "size_hover": "Highest pressure above the price 759.00 (standing 90). A size, not a direction."
+        },
+        {
+          "at_pct": 44.68264781778094,
+          "height_pct": 100.0,
+          "size_hover": "Highest pressure at or below the price 756.00 (standing 100). A size, not a direction."
+        }
+      ],
+      "levels_low": [],
+      "levels_high": [
+        {
+          "lane": "options",
+          "abbrev": "Gamma Call",
+          "key_level_price": 775.0,
+          "price_text": "775.00",
+          "title": "Gamma Call",
+          "text": "Gamma Call 775.00",
+          "hover": "Gamma Call 775.00 \u00b7 hold rate: no record yet",
+          "distance_text": "+17.92",
+          "sigma": 4.08677660020583,
+          "sigma_text": "+4.1\u03c3"
+        }
+      ]
+    },
     "pressure_summary": "Highest pressure above the price 759.00 (standing 90); at or below it 756.00 (standing 100). A size, not a direction.",
     "pressure_record": "no edge",
     "pressure_record_hover": "Record: measured on SPY same-day expiries, 22 sessions to 12/09/2026, 1,804 strike hits. Strikes held 51.7% of the time, arbitrary half-strikes 49.9%. A strike high on this column's inputs did not hold more often than one low on them. The Active score mostly says where the price is: its top strike was one of the two nearest the price in 6,939 of 8,352 minutes. A first read: 10 of the 22 sessions recorded 40 to 70 contracts of the expiry.",
@@ -15548,6 +15672,102 @@
     ]
   },
   "confluence_second_expiry": {
+    "price_map": {
+      "price_at_pct": 49.359324532462296,
+      "gamma_zones": [
+        {
+          "from_pct": 0.0,
+          "width_pct": 60.046149085548656,
+          "span_said": "Negative gamma",
+          "span_tone": "neg"
+        },
+        {
+          "from_pct": 60.046149085548656,
+          "width_pct": 39.953850914451344,
+          "span_said": "Positive gamma",
+          "span_tone": "pos"
+        }
+      ],
+      "expected_range": {
+        "from_pct": 29.463666847876386,
+        "width_pct": 39.996322093008615,
+        "span_said": "Expected range 749.35 to 764.88: one implied move each side of the price",
+        "span_tone": null
+      },
+      "ticks": [
+        {
+          "at_pct": 5.362390360219384,
+          "mark_said": "740",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 31.129262496232734,
+          "mark_said": "750",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 56.89613463224608,
+          "mark_said": "760",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 82.66300676825944,
+          "mark_said": "770",
+          "mark_hover": null
+        }
+      ],
+      "map_levels": [
+        {
+          "at_pct": 46.58938577784074,
+          "mark_said": "OI Pin 756.00",
+          "mark_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 48.09683009000382,
+          "mark_said": "VWAP 756.59",
+          "mark_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 56.40656406166169,
+          "mark_said": "PDC 759.81",
+          "mark_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)]"
+        },
+        {
+          "at_pct": 56.89613463224608,
+          "mark_said": "Gamma Put 760.00",
+          "mark_hover": "Gamma Put 760.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 56.89613463224608,
+          "mark_said": "Gamma Total 760.00",
+          "mark_hover": "Gamma Total 760.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 60.046149085548656,
+          "mark_said": "Gamma Flip 761.22",
+          "mark_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 95.54644283626611,
+          "mark_said": "Gamma Call 775.00",
+          "mark_hover": "Gamma Call 775.00 \u00b7 hold rate: no record yet"
+        }
+      ],
+      "sizes": [
+        {
+          "at_pct": 56.89613463224608,
+          "height_pct": 100.0,
+          "size_hover": "Highest pressure above the price 760.00 (standing 100). A size, not a direction."
+        },
+        {
+          "at_pct": 44.01269856423941,
+          "height_pct": 92.85714285714286,
+          "size_hover": "Highest pressure at or below the price 755.00 (standing 93). A size, not a direction."
+        }
+      ],
+      "levels_low": [],
+      "levels_high": []
+    },
     "pressure_summary": "Highest pressure above the price 760.00 (standing 100); at or below it 755.00 (standing 93). A size, not a direction.",
     "pressure_record": "untested",
     "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",

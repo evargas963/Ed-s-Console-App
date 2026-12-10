@@ -512,6 +512,39 @@ def pressure_summary(pressures: Mapping[float, Pressure], spot: float | None) ->
 
 
 @dataclass(frozen=True)
+class PressureMark:
+    """One side's highest-pressure strike as the price map draws it (pressure_marks).
+
+    `strikePrice`: its strike; `score`: the mean of its scores known, 0 to 100; `side_said`: the
+    side and its scores in the summary's words.
+    """
+
+    strikePrice: float
+    score: float
+    side_said: str
+
+
+def pressure_marks(
+    pressures: Mapping[float, Pressure], spot: float | None
+) -> tuple[PressureMark, ...]:
+    """Return the highest-pressure strike above the price and at or below it, each with its size.
+
+    The strikes `pressure_summary` names (strongest), each with the score it was chosen by; none
+    on a side with no scored strike, and none with no price.
+    """
+    sides = zip(
+        ("above the price", "at or below the price"), strongest(pressures, spot), strict=True
+    )
+    marks: list[PressureMark] = []
+    for where, strike in sides:
+        said = _side_said(where, strike, pressures)
+        if strike is not None and said is not None:
+            known = _known_scores(pressures[strike])
+            marks.append(PressureMark(strike, sum(known) / len(known), said))
+    return tuple(marks)
+
+
+@dataclass(frozen=True)
 class FamilyVote:
     """One family's vote on the kind of move (family_votes).
 
@@ -815,6 +848,81 @@ def distance(price: float, spot: float | None, sigma_root_t: float | None) -> Di
         "sigma": sigma,
         "sigma_text": None if sigma is None else f"{signed_text(sigma, 1)}σ",
     }
+
+
+#: how far the price map reaches each side of the live price, in implied moves: the expected
+#: range (one move) and room past it for the levels desks watch (operator, message 148)
+MAP_REACH_MOVES = 2.5
+#: the most prices the map's axis names
+MAP_TICKS = 7
+#: the steps a chart's axis counts in, times a power of ten (the 1-2-5 series)
+_AXIS_STEPS = (1.0, 2.0, 5.0)
+
+
+@dataclass(frozen=True)
+class MapScale:
+    """The price map's axis: its two ends, and the expected range drawn on it (map_scale).
+
+    `map_low`, `map_high`: the prices at the map's ends, MAP_REACH_MOVES implied moves each side
+    of the live price; `range_low`, `range_high`: one implied move each side of it, the expected
+    range.
+    """
+
+    map_low: float
+    map_high: float
+    range_low: float
+    range_high: float
+
+    def at_pct(self, price: float) -> float | None:
+        """Return where `price` lies along the axis, 0 (low) to 100 (high); None when off it."""
+        if not self.map_low <= price <= self.map_high:
+            return None
+        return 100.0 * (price - self.map_low) / (self.map_high - self.map_low)
+
+    def span_pct(self, low: float, high: float) -> tuple[float, float]:
+        """Return where the stretch `low` to `high` starts along the axis and how wide it is.
+
+        Both 0 to 100, the stretch cut at the axis's ends.
+        """
+        reach = self.map_high - self.map_low
+        start = max(low, self.map_low)
+        return 100.0 * (start - self.map_low) / reach, 100.0 * (
+            min(high, self.map_high) - start
+        ) / reach
+
+    def ticks(self) -> list[float]:
+        """Return the round prices the axis names: at most MAP_TICKS, in a 1-2-5 step."""
+        span, power = (
+            self.map_high - self.map_low,
+            10.0 ** math.floor(math.log10(self.map_high - self.map_low)),
+        )
+        step = min(
+            s * p
+            for p in (power / 10.0, power, power * 10.0)
+            for s in _AXIS_STEPS
+            if span / (s * p) <= MAP_TICKS
+        )
+        first = math.ceil(self.map_low / step)
+        return [n * step for n in range(first, math.floor(self.map_high / step) + 1)]
+
+
+def map_scale(spot: float | None, sigma_root_t: float | None) -> MapScale | None:
+    """Return the price map's axis around the live price `spot`; None when it has none.
+
+    Each end and each edge of the expected range is the price a whole count of implied moves
+    from `spot` (spot × e^(±n × `sigma_root_t`)), the measure `distance` reads back as nσ, so a
+    level it says is +1.0σ lies on the range's edge. None without a price, or with no volatility
+    or no time left.
+    """
+    if spot is None or not sigma_root_t:
+        return None
+    reach = MAP_REACH_MOVES * sigma_root_t
+    return MapScale(
+        spot * math.exp(-reach),
+        spot * math.exp(reach),
+        spot * math.exp(-sigma_root_t),
+        spot * math.exp(sigma_root_t),
+    )
 
 
 def at_price(
