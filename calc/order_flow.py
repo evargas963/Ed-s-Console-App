@@ -274,7 +274,7 @@ def _book_pressure_curve(levels: Levels) -> list[tuple[float, float, float]]:
 
 
 def _bid_levels(levels: Levels) -> list[BidLevel]:
-    """The bid side's curve under Schwab's book names, each number with its text."""
+    """Give the bid side's curve under Schwab's book names, each number with its text."""
     return [
         {
             "BID_PRICE": price,
@@ -288,7 +288,7 @@ def _bid_levels(levels: Levels) -> list[BidLevel]:
 
 
 def _ask_levels(levels: Levels) -> list[AskLevel]:
-    """The ask side's curve under Schwab's book names, each number with its text."""
+    """Give the ask side's curve under Schwab's book names, each number with its text."""
     return [
         {
             "ASK_PRICE": price,
