@@ -100,11 +100,6 @@ class StrikeReadings:
         return _sum(self.look.look_volume_legs)
 
     @property
-    def premium(self) -> float | None:
-        """Premium traded at the strike in the look-back, in dollars, calls and puts (est.)."""
-        return _sum(self.look.premium_legs)
-
-    @property
     def bought_sold(self) -> float | None:
         """Contracts bought less sold at the strike in the look-back (est.)."""
         b, s = self.look.bought, self.look.sold
