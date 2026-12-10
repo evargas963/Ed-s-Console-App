@@ -45,6 +45,7 @@ calc.confluence_composite.StrikeLookBack,bought,derived:calc.option_window.strik
 calc.confluence_composite.StrikeLookBack,flow,derived:calc.option_window.strike_look_back,The hedging flow in the window; in dollars; an estimate; None when not known
 calc.confluence_composite.StrikeLookBack,iv_change_legs,derived:calc.option_window.strike_look_back,"A strike's call's and put's volatility, each Schwab's, now less at the window's start, (call, put); in vol points; each None when not known"
 calc.confluence_composite.StrikeLookBack,look_volume_legs,derived:calc.option_window.strike_look_back,"Contracts traded at a strike in the look-back, (calls, puts); None when not known"
+calc.confluence_composite.StrikeLookBack,premium_legs,derived:calc.option_window.strike_look_back,"Premium traded at a strike in the look-back, in dollars, (calls, puts): each rise in a contract's volume at its last trade's price times the contract's multiplier; None when a multiplier was not sent or a step came with no trade"
 calc.confluence_composite.StrikeLookBack,sold,derived:calc.option_window.strike_look_back,"Contracts sold at the strike in the look-back, calls and puts; an estimate; None when not known"
 calc.confluence_composite.StrikeLookBack,unknown,derived:calc.option_window.strike_look_back,Contracts traded at the strike in the look-back whose side is not known; None when not known
 calc.confluence_composite.StrikeLookBack,unpriced,derived:calc.option_window.strike_look_back,Contracts traded at the strike in the look-back whose hedging flow is not known; None when not known

@@ -20,11 +20,13 @@ from option_contract import OptionContract
 #: middle of the quote in force), sold (below it), unknown (on it, or no quote in force), the
 #: hedging flow in dollars of stock per share the contract is on (strike_look_back multiplies it
 #: by the chain's multiplier), and the contracts whose flow is not known (no delta or no price of
-#: the stock on the message, or no side)
-TOTALS = ("bought", "sold", "unknown", "flow", "unpriced")
+#: the stock on the message, or no side), the premium traded per share the contract is on (the
+#: step x the price of the trade it came with: matrix decision T3), and the contracts that came
+#: with no trade, whose premium is not known
+TOTALS = ("bought", "sold", "unknown", "flow", "unpriced", "premium", "no_trade")
 #: the total a step's side adds it to: above the middle bought, below sold, no side unknown
 SIDE_TOTAL = {1: 0, -1: 1, None: 2}
-FLOW, UNPRICED = 3, 4
+FLOW, UNPRICED, PREMIUM, NO_TRADE = 3, 4, 5, 6
 
 
 def step_totals(
@@ -34,7 +36,7 @@ def step_totals(
     ask: float | None,
     delta: float | None,
     underlying: float | None,
-) -> tuple[float, float, float, float, float]:
+) -> tuple[float, ...]:
     """Return what one rise of a contract's TOTAL_VOLUME adds to its running totals (TOTALS).
 
     The whole step is read by its last trade `price` against the middle of the quote in force
@@ -43,7 +45,9 @@ def step_totals(
     flow per share the contract is on is the signed step x Schwab's streamed `delta` x the stock
     price the message carried (`underlying`): the stock the dealers on the other side would
     trade, on the convention (confluence_composite.FLOW_ASSUMPTION); a step with no side, no delta
-    or no price is counted apart (`unpriced`), never guessed.
+    or no price is counted apart (`unpriced`), never guessed. Its premium per share is the step x
+    `price`, every contract of the step at its last trade's price (est., decision T3); a step
+    that came with no trade (`price` None) is counted apart (`no_trade`), never priced.
     """
     side = trade_sign(price, bid, ask, None)
     adds = [0.0] * len(TOTALS)
@@ -52,7 +56,11 @@ def step_totals(
         adds[UNPRICED] += step
     else:
         adds[FLOW] += side * step * delta * underlying
-    return adds[0], adds[1], adds[2], adds[3], adds[4]
+    if price is None:
+        adds[NO_TRADE] += step
+    else:
+        adds[PREMIUM] += step * price
+    return tuple(adds)
 
 
 @dataclass(frozen=True)
@@ -67,7 +75,7 @@ class LookBack:
 
     volume_ends: tuple[float | None, float | None]
     iv_ends: tuple[float | None, float | None]
-    window_totals: tuple[float, float, float, float, float]
+    window_totals: tuple[float, ...]
 
 
 def _iv_change(looks: list[tuple[OptionContract, LookBack]], side: str) -> float | None:
@@ -82,6 +90,15 @@ def _iv_change(looks: list[tuple[OptionContract, LookBack]], side: str) -> float
     return next(iter(changes)) if len(changes) == 1 else None
 
 
+def _premium(looks: list[tuple[OptionContract, LookBack]], side: str) -> float:
+    """Return one side's premium traded in the window, in dollars: per share x the multiplier."""
+    return sum(
+        c.multiplier * look.window_totals[PREMIUM]
+        for c, look in looks
+        if c.putCall == side and c.multiplier is not None
+    )
+
+
 def strike_look_back(
     contracts: list[OptionContract], held: Mapping[str, LookBack]
 ) -> StrikeLookBack:
@@ -93,7 +110,9 @@ def strike_look_back(
     start were never read. Each side's volatility change is its own contract's, Schwab's
     volatility at each end (_iv_change). The hedging flow is each contract's per share times the
     shares it is on, the chain's multiplier (a term Schwab sends with the contract); one not sent
-    leaves the strike's flow unknown.
+    leaves the strike's flow unknown. The premium traded is each contract's per share times its
+    multiplier, in dollars, (calls, puts); not known when a multiplier was not sent or a step of
+    the window came with no trade to price it.
     """
     looks = [(c, held[c.symbol]) for c in contracts if c.symbol is not None and c.symbol in held]
     traded = [
@@ -111,6 +130,7 @@ def strike_look_back(
         m = c.multiplier
         flow = None if flow is None or m is None else flow + m * look.window_totals[FLOW]
     sums = [sum(look.window_totals[k] for _c, look in looks) for k in range(len(TOTALS))]
+    priced = sums[NO_TRADE] == 0 and all(c.multiplier is not None for c, _look in looks)
     return StrikeLookBack(
         look_volume_legs=(calls, puts),
         iv_change_legs=tuple(_iv_change(looks, side) for side in SIDES),
@@ -119,4 +139,5 @@ def strike_look_back(
         unknown=sums[2],
         flow=flow,
         unpriced=sums[UNPRICED],
+        premium_legs=(_premium(looks, "CALL"), _premium(looks, "PUT")) if priced else None,
     )

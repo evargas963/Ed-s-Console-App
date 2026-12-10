@@ -981,6 +981,7 @@ pc_vol,A strike's put volume over its call volume today; None when not known or 
 visits_why,"Why a strike's touches and holds are not counted, in words; None when they are",derived:calc.confluence_composite.readings
 hold_text,A marked level's hold rate in words; None while the counts are not counted,ours:push.confluence._hold_rate
 look_volume_legs,"Contracts traded at a strike in the look-back, (calls, puts); None when not known",derived:calc.option_window.strike_look_back
+premium_legs,"Premium traded at a strike in the look-back, in dollars, (calls, puts): each rise in a contract's volume at its last trade's price times the contract's multiplier; None when a multiplier was not sent or a step came with no trade",derived:calc.option_window.strike_look_back
 volume_ends,A contract's volume as Schwab sent it at the window's start and now; each None when not known,derived:app.options.order_flow.state._Record.look_back
 iv_ends,A contract's volatility as Schwab sent it at the window's start and now; each None when not known,derived:app.options.order_flow.state._Record.look_back
 window_totals,"What a contract's trades added in the window: bought, sold, side unknown, hedging flow per share and unpriced",derived:app.options.order_flow.state._Record.look_back

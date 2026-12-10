@@ -174,13 +174,7 @@ class _Record:
         return LookBack(
             volume_ends=(volume, self.volume),
             iv_ends=(iv, self.iv),
-            window_totals=(
-                self.totals[0] - totals[0],
-                self.totals[1] - totals[1],
-                self.totals[2] - totals[2],
-                self.totals[3] - totals[3],
-                self.totals[4] - totals[4],
-            ),
+            window_totals=tuple(now - then for now, then in zip(self.totals, totals, strict=True)),
         )
 
 
@@ -408,7 +402,8 @@ class OrderFlowState:
         checkpoint not in the record (a row the database refused, kept as sent in
         stream_write_failures) is passed over, as is each that adds to it, and said in the log:
         the start replays every message since the last one it adds to, so no minute is missing.
-        So is one whose seeds do not hold LookBackSeed's fields, each its own: a program before
+        So is one whose seeds do not hold LookBackSeed's fields, each its own, or whose records
+        do not hold one running total of each of calc.option_window.TOTALS: a program before
         this one wrote it in another form, which this one cannot begin a record from. Returns the
         newest such checkpoint's cut and each contract's seed as of it
         (stream_spine.look_back_seed), from which a start replays the messages recorded since; None
@@ -424,6 +419,10 @@ class OrderFlowState:
                 continue
             changes = decode_json_blob(stored)
             if any(s.keys() != LookBackSeed.__required_keys__ for s in changes["seeds"].values()):
+                passed += 1
+                continue
+            # kept[-1]: a record's running totals (_Record.kept), one of each of TOTALS
+            if any(len(kept[-1]) != len(TOTALS) for kept in changes["records"].values()):
                 passed += 1
                 continue
             if previous_cut_ts is None:  # a run that began with none: its records from its start
