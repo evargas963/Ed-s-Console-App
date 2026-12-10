@@ -222,7 +222,7 @@ def test_a_column_whose_every_value_is_zero_is_measured_at_zero():
     numbers give, so each column's peak is 0. The look-back's volume is ranked there at 0,
     never left out as not measured (register audit, task 3 row 17): an active pressure of 0,
     never none. No contract traded, so the order imbalance has no trade to read: not known. The
-    chain as captured sent no gamma, so net GEX is no input of the standing pressure there.
+    chain as captured sent no gamma, so total GEX is no input of the standing pressure there.
     """
     late = int(datetime(2026, 11, 23, 10, 11, tzinfo=ET).timestamp() // 60)
     looks = _replayed().look_back(FX["symbols"], DAY, late)
@@ -241,15 +241,15 @@ def test_a_column_whose_every_value_is_zero_is_measured_at_zero():
         book, {}, side_volatility(chain), _underlying(None), gamma, None, {}, by_strike
     )
     assert (matrix.peaks["look_volume"], matrix.peaks["iv_change"]) == (0.0, 0.0)
-    assert all(matrix.readings[k].net_gex is None for k in (721.0, 722.0)), "as captured"
+    assert all(matrix.readings[k].total_gex is None for k in (721.0, 722.0)), "as captured"
     ranked = pressure(matrix, [721.0, 722.0])
     for k in (721.0, 722.0):
         p = ranked[k]
-        # no step in the window: its premium traded is $0, a value, ranked at 0 as the volume is
+        # no step in the window: its premium traded is $0, a value, and no input of the score
         assert by_strike[k].premium_legs == (0.0, 0.0)
-        want = (0.0, ("look-back volume", "premium traded"))
+        want = (0.0, ("look-back volume",))
         assert (p.active_pressure, p.active_inputs) == want, k
-        assert p.order_imbalance is None and "net GEX" not in p.standing_inputs, k
+        assert p.order_imbalance is None and "total GEX" not in p.standing_inputs, k
         assert p.ranked_among == 2
 
 
@@ -350,6 +350,19 @@ def test_the_record_says_what_was_measured_for_a_ticker_and_untested_for_one_not
     narrow = [int(s[4]) for s in sessions if int(s[4]) <= 70]
     assert (len(sessions), len(narrow), min(narrow), max(narrow)) == (22, 10, 40, 70)
     assert "10 of the 22 sessions recorded 40 to 70 contracts" in spy["pressure_record_hover"]
+    # the scores' inputs as they stand, measured on the same sessions (operator, message 138)
+    again = study.with_name("matrix_inputs_study_2026_12_10.txt").read_text("utf-8")
+    assert "top active       strike is one of the 2 nearest the price: 6939/8352 = 83.1%" in again
+    assert (
+        "one of the two nearest the price in 6,939 of 8,352 minutes" in spy["pressure_record_hover"]
+    )
+    # neither the total GEX nor the standing score it feeds held more often at its top fifth
+    assert "gross_rank        n=1782 cut 90 top 50.5% (n=553) rest 52.2% (n=1229)" in again
+    assert "standing_new      n=1782 cut 90 top 49.0% (n=392) rest 52.4% (n=1390)" in again
+    # what the inputs' comments say of the net against the total, and the premium against volume
+    assert "differ by 30+ points: 26916/89888" in again
+    assert "prem~vol                   median +0.92" in again
+    assert "prem_top_is_vol_top                  6747/8229" in again
 
 
 def test_the_recorded_windows_pressure_is_its_volumes_rank_and_its_sided_trades_imbalance():
@@ -381,18 +394,26 @@ def test_the_recorded_windows_pressure_is_its_volumes_rank_and_its_sided_trades_
         look = by_strike[k]
         assert ranked[k].active_pressure == (100.0 if k == busier else 0.0)
         assert row["active_pressure_text"] == ("100" if k == busier else "0")
-        # the premium traded is the score's second input (here the busier strike paid more too),
-        # and the volume cell's hover says it, each side's dollars with it
-        paid = look.premium_legs
-        assert paid is not None and ranked[k].active_inputs[1] == "premium traded"
+        # the volume is the score's one input: the premium traded ranks as the volume does
+        # (docs/matrix_inputs_study_2026_12_10.txt), so it is no second input; the volume cell's
+        # hover says it, each side's dollars and its average a contract (decision T3)
+        paid, legs = look.premium_legs, look.look_volume_legs
+        assert paid is not None and legs is not None
+        assert ranked[k].active_inputs == ("look-back volume",)
         hover = row["active_pressure_hover"]
         assert hover is not None
-        assert "2 of 2 inputs: look-back volume, premium traded" in hover
+        assert "The rank of its one input: look-back volume." in hover
         said = (
             f"Premium traded {dollars_text(paid[0] + paid[1])} est. (calls "
             f"{dollars_text(paid[0])} · puts {dollars_text(paid[1])})"
         )
         assert row["volume_hover"] is not None and said in row["volume_hover"]
+        assert min(legs) > 0, "each side traded: not vacuous"
+        average = (
+            f"Average a contract: calls {dollars_text(paid[0] / legs[0])} · "
+            f"puts {dollars_text(paid[1] / legs[1])}"
+        )
+        assert average in row["volume_hover"]
         assert look.bought is not None and look.sold is not None
         assert look.bought + look.sold > 0, "a sided trade is held: not vacuous"
         want = (look.bought - look.sold) / (look.bought + look.sold)

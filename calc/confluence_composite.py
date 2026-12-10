@@ -24,6 +24,7 @@ from calc.math_exposure_core import (
     strike_total_oi,
     strike_total_volume,
     strike_volume_legs,
+    total_gex_dollars_at_strike,
 )
 from calc.math_levels import CharmBucket
 from calc.terrain_read import (
@@ -64,9 +65,13 @@ class StrikeReadings:
     begun, with why, `visits_why`); its readings over the look-back window (`look`). Its
     volatility: each side's as Schwab sent it (`iv_legs`, side_volatility), and the
     out-of-the-money side's level and look-back change (`iv`, `iv_change`, out_of_the_money).
+    Its gamma exposure two ways: calls less puts on the convention (`net_gex`), and the calls'
+    size plus the puts' (`total_gex`, calc.math_exposure_core.total_gex_dollars_at_strike), which
+    rests on no convention.
     """
 
     net_gex: float | None
+    total_gex: float | None
     oi: float | None
     oi_legs: tuple[float, float] | None
     oi_change: float | None
@@ -196,6 +201,7 @@ def readings(
     change = _oi_change(oi_legs, prior)
     return StrikeReadings(
         net_gex=bucket_metric(bucket, "net_gex_1pct"),
+        total_gex=total_gex_dollars_at_strike(bucket),
         oi=oi,
         oi_legs=oi_legs,
         oi_change=_sum(change),
@@ -292,32 +298,32 @@ def _oi(r: StrikeReadings) -> float | None:
     return r.oi
 
 
-def _gex_size(r: StrikeReadings) -> float | None:
-    return None if r.net_gex is None else abs(r.net_gex)
+def _total_gex(r: StrikeReadings) -> float | None:
+    return r.total_gex
 
 
 def _look_volume(r: StrikeReadings) -> float | None:
     return r.look_volume
 
 
-def _premium(r: StrikeReadings) -> float | None:
-    return r.premium
-
-
 #: the standing score's inputs, each its name on screen and the size it ranks: what is already
-#: at the strike (decision 66)
+#: at the strike (decision 66). The gamma's size is the calls' plus the puts' (total GEX), not
+#: the size of calls less puts: the net cancels where both sides are large and rests on who is
+#: assumed long, so it is no size. On SPY's same-day expiries, 22 sessions to 2026-12-09, the two
+#: ranked a strike 30 points or more apart in 26,916 of 89,888 cells
+#: (docs/matrix_inputs_study_2026_12_10.txt; operator, message 138)
 STANDING_INPUTS: tuple[tuple[str, Callable[[StrikeReadings], float | None]], ...] = (
     ("open interest", _oi),
-    ("net GEX", _gex_size),
+    ("total GEX", _total_gex),
 )
-#: the active score's inputs: what is trading at the strike in the look-back. The look-back's
-#: volatility change is not one: measured on SPY's 2026-12-08 record its rank changed hands in
-#: 264 of 384 minutes, the volume's in 42 (Trading/matrix_full_audit_2026_12_09.md). The premium
-#: traded is one: on the same record its rank changed hands in 33 of 379 minutes, and it says
-#: where the money was, which the count cannot (far strikes are cheap: decision T3)
+#: the active score's input: what is trading at the strike in the look-back. The premium traded
+#: is not one: on the same 22 sessions its rank followed the volume's (median rank correlation
+#: 0.92, the same top strike in 6,747 of 8,229 minutes), so it counted one reading twice; it is
+#: said beside the volume, in dollars. Nor is the look-back's volatility change: on SPY's
+#: 2026-12-08 record its rank changed hands in 264 of 384 minutes, the volume's in 42
+#: (Trading/matrix_full_audit_2026_12_09.md)
 ACTIVE_INPUTS: tuple[tuple[str, Callable[[StrikeReadings], float | None]], ...] = (
     ("look-back volume", _look_volume),
-    ("premium traded", _premium),
 )
 
 
@@ -453,15 +459,20 @@ class PressureRecord(TypedDict):
 #: found (operator, messages 133 to 135). SPY: the study of 2026-12-09 over the Recorder's 22
 #: sessions of same-day expiries, 2026-11-09 to 2026-12-09 (docs/matrix_inputs_study_2026_12_09.txt:
 #: 1,804 strike hits by the visits rule; a hit held when the close 15 minutes on was on the side
-#: the price came from; no input's top fifth held more often than the rest, smallest p 0.074)
+#: the price came from; no input's top fifth held more often than the rest, smallest p 0.074),
+#: and the scores' inputs as they stand measured on the same sessions on 2026-12-10
+#: (docs/matrix_inputs_study_2026_12_10.txt: the total GEX's and the standing score's top fifth
+#: held no more often, p 0.485 and 0.225; where the Active score's top strike sits)
 MEASURED_RECORDS: dict[str, PressureRecord] = {
     "SPY": {
         "pressure_record": "no edge",
         "pressure_record_hover": (
             "Record: measured on SPY same-day expiries, 22 sessions to 12/09/2026, 1,804 strike "
             "hits. Strikes held 51.7% of the time, arbitrary half-strikes 49.9%. A strike high "
-            "on this column's inputs did not hold more often than one low on them. A first "
-            "read: 10 of the 22 sessions recorded 40 to 70 contracts of the expiry."
+            "on this column's inputs did not hold more often than one low on them. The Active "
+            "score mostly says where the price is: its top strike was one of the two nearest "
+            "the price in 6,939 of 8,352 minutes. A first read: 10 of the 22 sessions recorded "
+            "40 to 70 contracts of the expiry."
         ),
     }
 }
@@ -922,10 +933,8 @@ def _sign(value: float) -> int:
 GAMMA_REASON = "no priced contract gives the gamma at this price"
 #: why a pressure cell is "-": none of the score's inputs is known at the strike, or the strike
 #: has no other strike near the price to be ranked among
-STANDING_REASON = "neither open interest nor net GEX is known at this strike to rank"
-ACTIVE_REASON = (
-    "neither the look-back's volume nor its premium traded is known at this strike to rank"
-)
+STANDING_REASON = "neither open interest nor total GEX is known at this strike to rank"
+ACTIVE_REASON = "the look-back's volume is not known at this strike to rank"
 IMBALANCE_REASON = "no trade with a known side is held at this strike over the look-back"
 #: the scores' and the imbalance's scales, with the columns' peaks: a score is of 100, an
 #: imbalance of 1
@@ -957,10 +966,14 @@ def _score_hover(
     """Return a score's hover: what it ranks, among how many strikes, and on which inputs."""
     if score is None:
         return None
+    ranked = (
+        f"The rank of its one input: {inputs[0]}"
+        if of == 1
+        else f"The mean rank of {len(inputs)} of {of} inputs: {', '.join(inputs)}"
+    )
     return (
         f"{fixed_text(score, 0)} of 100: {what}, ranked among the {among} strikes near the "
-        f"price (within one implied move, and the rows shown). The mean rank of "
-        f"{len(inputs)} of {of} inputs: {', '.join(inputs)}. A size, not a direction."
+        f"price (within one implied move, and the rows shown). {ranked}. A size, not a direction."
     )
 
 
@@ -1155,6 +1168,25 @@ NO_MULTIPLIER = "Schwab's chain sent no multiplier for a contract at this strike
 PACE_REASON = "needs the same time of day over 20 sessions of the record; not held yet"
 
 
+def _average_paid(
+    paid: tuple[float, float] | None, traded: tuple[float, float] | None
+) -> str | None:
+    """Return each side's average premium a contract in the look-back, in words (decision T3).
+
+    A side's premium traded over its contracts traded, in dollars a contract; a side with no
+    contract traded has no average and is left out. None when the premium is not known or
+    neither side traded.
+    """
+    if paid is None or traded is None:
+        return None
+    sides = [
+        f"{name} {dollars_text(dollars / contracts)}"
+        for name, dollars, contracts in zip(("calls", "puts"), paid, traded, strict=True)
+        if contracts > 0
+    ]
+    return f"Average a contract: {' · '.join(sides)}" if sides else None
+
+
 def _look_cells(r: StrikeReadings) -> LookCells:
     """Return the look-back's columns: volume, volatility change, bought less sold, flow, pace."""
     look = r.look
@@ -1175,10 +1207,11 @@ def _look_cells(r: StrikeReadings) -> LookCells:
             "volume priced at its last trade"
         )
     )
+    average = _average_paid(paid, look.look_volume_legs)
     return {
         "volume_text": count_text(r.look_volume),
         "volume_reason": _absent(r.look_volume, LOOK_REASON),
-        "volume_hover": " · ".join(t for t in (traded, premium, day) if t) or None,
+        "volume_hover": " · ".join(t for t in (traded, premium, average, day) if t) or None,
         "iv_change_legs": list(look.iv_change_legs),
         "iv_change_legs_text": changed,
         "iv_change_reason": None if changed else LOOK_REASON,

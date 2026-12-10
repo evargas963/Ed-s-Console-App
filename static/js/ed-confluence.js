@@ -35,7 +35,7 @@
       unit: "0-100",
       record: true,
       title:
-        "Standing pressure: the size already at the strike (open interest, net GEX), each ranked among the strikes near the price, 0 to 100, and averaged. A size, not a direction.",
+        "Standing pressure: the size already at the strike (open interest, total GEX: the calls' gamma exposure plus the puts'), each ranked among the strikes near the price, 0 to 100, and averaged. A size, not a direction.",
       text: "standing_pressure_text",
       value: "standing_pressure",
       peak: "standing_pressure",
@@ -48,7 +48,7 @@
       unit: "0-100",
       record: true,
       title:
-        "Active pressure: what is trading at the strike in the look-back (its volume, its premium traded), each ranked among the strikes near the price, 0 to 100, and averaged. A size, not a direction.",
+        "Active pressure: what is trading at the strike in the look-back, its volume ranked among the strikes near the price, 0 to 100. A size, not a direction.",
       text: "active_pressure_text",
       value: "active_pressure",
       peak: "active_pressure",
