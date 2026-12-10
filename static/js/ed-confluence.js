@@ -552,10 +552,119 @@
       .join("");
   }
 
-  function headline(h) {
+  // a served place along the map's axis (a percent) as the style that puts a mark there
+  function along(mark) {
+    return ' style="left:' + Number(mark.at_pct) + '%"';
+  }
+
+  // the served price map: the live price's line among the gamma zones, the expected range, each
+  // side's highest-pressure strike as tall as its served score, and every key level at its own
+  // price, those past the map's ends named beside it; `summary` is the pressure's served line
+  function priceMap(m, summary) {
+    if (!m) return summary ? '<div class="status" id="cmPressure">' + esc(summary) + "</div>" : "";
+    var range = m.expected_range;
+    var band =
+      m.gamma_zones
+        .map(function (z) {
+          return (
+            '<div class="cm-zone ' +
+            esc(z.span_tone) +
+            '" style="left:' +
+            Number(z.from_pct) +
+            "%;width:" +
+            Number(z.width_pct) +
+            '%">' +
+            esc(z.span_said) +
+            "</div>"
+          );
+        })
+        .join("") +
+      '<div class="cm-range" title="' +
+      esc(range.span_said) +
+      '" style="left:' +
+      Number(range.from_pct) +
+      "%;width:" +
+      Number(range.width_pct) +
+      '%"></div>' +
+      m.map_levels
+        .map(function (lv) {
+          return '<i class="cm-level-tick"' + along(lv) + "></i>";
+        })
+        .join("") +
+      m.sizes
+        .map(function (s) {
+          return (
+            '<i class="cm-size" title="' +
+            esc(s.size_hover) +
+            '" style="left:' +
+            Number(s.at_pct) +
+            "%;height:" +
+            Number(s.height_pct) +
+            '%"></i>'
+          );
+        })
+        .join("");
+    return (
+      '<figure class="cm-map"><div class="cm-map-plot"><div class="cm-map-band">' +
+      band +
+      "</div>" +
+      m.ticks
+        .map(function (t) {
+          return '<span class="cm-axis"' + along(t) + ">" + esc(t.mark_said) + "</span>";
+        })
+        .join("") +
+      '<div class="cm-map-price" style="left:' +
+      Number(m.price_at_pct) +
+      '%"><span data-live-price></span></div></div><div class="cm-map-levels" id="cmMapLevels">' +
+      m.map_levels
+        .map(function (lv) {
+          return (
+            '<span class="cm-level" title="' +
+            esc(lv.mark_hover) +
+            '"' +
+            along(lv) +
+            ">" +
+            esc(lv.mark_said) +
+            "</span>"
+          );
+        })
+        .join("") +
+      '</div><div class="offscreen">' +
+      pastLevels(m.levels_low, "←") +
+      pastLevels(m.levels_high, "→") +
+      "</div><figcaption><span>" +
+      esc(range.span_said) +
+      "</span>" +
+      (summary ? '<span id="cmPressure">' + esc(summary) + "</span>" : "") +
+      "</figcaption></figure>"
+    );
+  }
+
+  // the map's level names, each under its own tick: one that would run into the name before it
+  // drops to the next line down, so every name is read whole
+  function placeLevels() {
+    var box = document.getElementById("cmMapLevels");
+    if (!box) return;
+    var ends = [];
+    Array.prototype.slice
+      .call(box.children)
+      .sort(function (a, b) {
+        return a.getBoundingClientRect().left - b.getBoundingClientRect().left;
+      })
+      .forEach(function (name) {
+        var rect = name.getBoundingClientRect();
+        var line = 0;
+        while (line < ends.length && rect.left < ends[line] + 8) line++;
+        ends[line] = rect.right;
+        name.style.top = line * 17 + "px";
+      });
+    box.style.height = ends.length * 17 + "px";
+  }
+
+  function headline(h, m, summary) {
     if (!h) return "";
     return (
-      '<section class="cm-headline"><div class="eyebrow">THE KIND OF MOVE</div>' +
+      '<section class="cm-headline" aria-label="The kind of move"><div class="cm-read"><div>' +
       '<div class="cm-kind ' +
       esc(h.tone) +
       '">' +
@@ -564,8 +673,11 @@
       "</div><p>" +
       esc(orDash(h.move_note)) +
       "</p>" +
-      (h.record ? '<p class="cm-record">Record: ' + esc(h.record) + "</p>" : "") +
       (h.grade_text ? '<p class="cm-grade">' + esc(h.grade_text) + "</p>" : "") +
+      "</div>" +
+      (h.record ? '<p class="cm-record">Record: ' + esc(h.record) + "</p>" : "") +
+      "</div>" +
+      priceMap(m, summary) +
       '<div class="cm-families">' +
       (Array.isArray(h.families) ? h.families : [])
         .map(function (f) {
@@ -694,7 +806,7 @@
       : '<div class="status">' + esc(orDash(body.reason)) + "</div>";
     box.innerHTML =
       '<div class="cm-page">' +
-      headline(body.kind_of_move) +
+      headline(body.kind_of_move, body.price_map, body.pressure_summary) +
       '<div class="summary">' +
       cards(body.cards) +
       '</div><div class="status"><span>' +
@@ -703,9 +815,6 @@
       lookbackPicker(body.lookback) +
       pick +
       "</div>" +
-      (body.pressure_summary
-        ? '<div class="status" id="cmPressure">' + esc(body.pressure_summary) + "</div>"
-        : "") +
       '<div class="offscreen" id="cmAbove">' +
       pastLevels(body.levels_above, "↑") +
       "</div>" +
@@ -717,6 +826,7 @@
       "</div>";
     showDetail(kept);
     window.EdShell.paintLivePrice(box);
+    placeLevels();
     placeLine();
   }
 

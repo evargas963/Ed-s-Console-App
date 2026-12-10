@@ -390,6 +390,16 @@ push.confluence.Lookback,start_text,derived:push.confluence._window_start,The wi
 push.confluence.LookbackChoice,choice_key,ours:push.confluence._lookback,The look-back's key: its minutes or open
 push.confluence.LookbackChoice,on,asked:lookback,Whether it is the one chosen
 push.confluence.LookbackChoice,text,ours:push.confluence._lookback,The look-back in words
+push.confluence.MapMark,at_pct,derived:calc.confluence_composite.map_scale,Where the mark's price lies along the price map's axis; 0 to 100
+push.confluence.MapMark,mark_hover,derived:push.confluence._price_map,A key level's name and price with its hold rate in words; None for an axis price
+push.confluence.MapMark,mark_said,derived:push.confluence._price_map,A key level's tag with its price; an axis price as the screen shows it
+push.confluence.MapSize,at_pct,derived:calc.confluence_composite.map_scale,Where the strike lies along the price map's axis; 0 to 100
+push.confluence.MapSize,height_pct,derived:calc.confluence_composite.pressure_marks,How tall the strike stands on the price map: its score; 0 to 100
+push.confluence.MapSize,size_hover,derived:push.confluence._price_map,The side and the strike's scores in words; and that it is a size and not a direction
+push.confluence.MapSpan,from_pct,derived:calc.confluence_composite.map_scale,Where the stretch starts along the price map's axis; 0 to 100
+push.confluence.MapSpan,span_said,derived:push.confluence._price_map,The stretch in words: a zone's regime; the expected range's two prices
+push.confluence.MapSpan,span_tone,derived:push.confluence._zones,A zone's tone: neg or pos; None for the expected range
+push.confluence.MapSpan,width_pct,derived:calc.confluence_composite.map_scale,How wide the stretch is along the price map's axis; 0 to 100
 push.confluence.MatrixAnswer,available,ours:push.confluence.confluence_payload,Always true: a matrix is held
 push.confluence.MatrixAnswer,cards,ours:push.confluence._cards,The summary's cards; each its Card
 push.confluence.MatrixAnswer,expirationDate,asked:expirationDate|derived:calc.terrain_engine.front_expiry,The expirationDate the matrix reads: the one the page chose; the front one still open with All Expirations
@@ -403,6 +413,7 @@ push.confluence.MatrixAnswer,peaks,derived:calc.confluence_composite.build_matri
 push.confluence.MatrixAnswer,pressure_record,ours:calc.confluence_composite.pressure_record,What the record says of a ticker's pressure columns in a word: no edge where its inputs were measured and none found; untested where not measured
 push.confluence.MatrixAnswer,pressure_record_hover,ours:calc.confluence_composite.pressure_record,What was measured of a ticker's pressure columns in words: the sessions and hits and how often a strike held; shown on hover
 push.confluence.MatrixAnswer,pressure_summary,derived:calc.confluence_composite.pressure_summary,The matrix's one line: the highest-pressure strike above the price and at or below it with its scores; None when none is scored
+push.confluence.MatrixAnswer,price_map,derived:push.confluence._price_map,The matrix's price map; its PriceMap; None while the live price or its implied move is not known
 push.confluence.MatrixAnswer,reason,ours:push.confluence.confluence_payload,Always None: a matrix is held
 push.confluence.MatrixAnswer,rows,derived:calc.confluence_composite.build_matrix,The shown strikes' rows highest first; each its TaggedRow
 push.confluence.MatrixAnswer,status_text,derived:push.verdict.terrain_staleness,The levels' verdict with the newest of Schwab's times on the values priced and its age; and why when not LIVE or CLOSE
@@ -414,6 +425,14 @@ push.confluence.MatrixUnavailable,levels_above,ours:push.confluence._unavailable
 push.confluence.MatrixUnavailable,levels_below,ours:push.confluence._unavailable,Always empty: no matrix places no level
 push.confluence.MatrixUnavailable,reason,ours:push.confluence.confluence_payload,Why no matrix is held in words
 push.confluence.MatrixUnavailable,ticker,asked:ticker,The ticker the page selected
+push.confluence.PriceMap,expected_range,derived:calc.confluence_composite.map_scale,The stretch one implied move each side of the live price; its MapSpan
+push.confluence.PriceMap,gamma_zones,derived:push.confluence._zones,The regime each side of the gamma flip; an estimate; each its MapSpan; empty while the regime is not known
+push.confluence.PriceMap,levels_high,derived:push.confluence._price_map,The key levels priced above the map's high end; each its Level
+push.confluence.PriceMap,levels_low,derived:push.confluence._price_map,The key levels priced below the map's low end; each its Level
+push.confluence.PriceMap,map_levels,derived:push.confluence._price_map,The key levels on the map; each at its own price; each its MapMark
+push.confluence.PriceMap,price_at_pct,derived:calc.confluence_composite.map_scale,Where the live price lies along the map's axis; 0 to 100
+push.confluence.PriceMap,sizes,derived:calc.confluence_composite.pressure_marks,Each side's highest-pressure strike; each its MapSize
+push.confluence.PriceMap,ticks,derived:calc.confluence_composite.map_scale,The round prices the axis names; each its MapMark
 push.confluence.TaggedRow,active_pressure,derived:calc.confluence_composite.pressure,A strike's active pressure: its look-back volume's rank among the strikes near the price; 0 to 100; None when it is not known
 push.confluence.TaggedRow,active_pressure_hover,ours:calc.confluence_composite._pressure_cells,What the active pressure says in words: the score; how many strikes it is ranked among and its inputs; shown on hover
 push.confluence.TaggedRow,active_pressure_reason,ours:calc.confluence_composite._pressure_cells,Why the active pressure is a dash; None when known

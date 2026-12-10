@@ -67532,6 +67532,114 @@
     "left_out_said": null
   },
   "confluence": {
+    "price_map": {
+      "price_at_pct": 48.53632149858856,
+      "gamma_zones": [
+        {
+          "from_pct": 0.0,
+          "width_pct": 99.99999999999999,
+          "span_said": "Positive gamma",
+          "span_tone": "pos"
+        }
+      ],
+      "expected_range": {
+        "from_pct": 28.780053501443977,
+        "width_pct": 39.980800683564055,
+        "span_said": "Expected range 263.19 to 275.81: one implied move each side of the price",
+        "span_tone": null
+      },
+      "ticks": [
+        {
+          "at_pct": 2.851711194161814,
+          "mark_said": "255",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 18.686931403668474,
+          "mark_said": "260",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 34.52215161317513,
+          "mark_said": "265",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 50.3573718226818,
+          "mark_said": "270",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 66.19259203218846,
+          "mark_said": "275",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 82.02781224169512,
+          "mark_said": "280",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 97.86303245120178,
+          "mark_said": "285",
+          "mark_hover": null
+        }
+      ],
+      "map_levels": [
+        {
+          "at_pct": 38.227593142199744,
+          "mark_said": "PDC 266.17",
+          "mark_hover": "Prior day close 266.17 \u00b7 hold rate: - (1 hits) [30 min: - (1 hits)]"
+        },
+        {
+          "at_pct": 53.59347528425447,
+          "mark_said": "VWAP 271.02",
+          "mark_hover": "VWAP 271.02 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 50.3573718226818,
+          "mark_said": "Gamma Call 270.00",
+          "mark_hover": "Gamma Call 270.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 50.3573718226818,
+          "mark_said": "Gamma Put 270.00",
+          "mark_hover": "Gamma Put 270.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 50.3573718226818,
+          "mark_said": "Gamma Total 270.00",
+          "mark_hover": "Gamma Total 270.00 \u00b7 hold rate: no record yet"
+        }
+      ],
+      "sizes": [
+        {
+          "at_pct": 50.3573718226818,
+          "height_pct": 100.0,
+          "size_hover": "Highest pressure above the price 270.00 (standing 100). A size, not a direction."
+        },
+        {
+          "at_pct": 34.52215161317513,
+          "height_pct": 85.0,
+          "size_hover": "Highest pressure at or below the price 265.00 (standing 85). A size, not a direction."
+        }
+      ],
+      "levels_low": [
+        {
+          "lane": "options",
+          "abbrev": "Gamma Flip",
+          "key_level_price": 243.91411813739333,
+          "price_text": "243.91",
+          "title": "Gamma Flip",
+          "text": "Gamma Flip 243.91",
+          "hover": "Gamma Flip 243.91 \u00b7 hold rate: no record yet",
+          "distance_text": "-25.51",
+          "sigma": -4.2463837242797595,
+          "sigma_text": "-4.2\u03c3"
+        }
+      ],
+      "levels_high": []
+    },
     "pressure_summary": "Highest pressure above the price 270.00 (standing 100); at or below it 265.00 (standing 85). A size, not a direction.",
     "pressure_record": "untested",
     "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",
@@ -68647,6 +68755,104 @@
     ]
   },
   "confluence_second_expiry": {
+    "price_map": {
+      "price_at_pct": 47.99566694769744,
+      "gamma_zones": [
+        {
+          "from_pct": 0.0,
+          "width_pct": 100.00000000000001,
+          "span_said": "Positive gamma",
+          "span_tone": "pos"
+        }
+      ],
+      "expected_range": {
+        "from_pct": 28.33422027629401,
+        "width_pct": 39.96399110541426,
+        "span_said": "Expected range 260.92 to 278.21: one implied move each side of the price",
+        "span_tone": null
+      },
+      "ticks": [
+        {
+          "at_pct": 3.10409490881052,
+          "mark_said": "250",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 26.21429930463389,
+          "mark_said": "260",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 49.324503700457264,
+          "mark_said": "270",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 72.43470809628063,
+          "mark_said": "280",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 95.544912492104,
+          "mark_said": "290",
+          "mark_hover": null
+        }
+      ],
+      "map_levels": [
+        {
+          "at_pct": 40.47329541685695,
+          "mark_said": "PDC 266.17",
+          "mark_hover": "Prior day close 266.17 \u00b7 hold rate: - (1 hits) [30 min: - (1 hits)]"
+        },
+        {
+          "at_pct": 51.685917417902054,
+          "mark_said": "VWAP 271.02",
+          "mark_hover": "VWAP 271.02 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 49.324503700457264,
+          "mark_said": "Gamma Call 270.00",
+          "mark_hover": "Gamma Call 270.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 49.324503700457264,
+          "mark_said": "Gamma Put 270.00",
+          "mark_hover": "Gamma Put 270.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 49.324503700457264,
+          "mark_said": "Gamma Total 270.00",
+          "mark_hover": "Gamma Total 270.00 \u00b7 hold rate: no record yet"
+        }
+      ],
+      "sizes": [
+        {
+          "at_pct": 60.87960589836895,
+          "height_pct": 100.0,
+          "size_hover": "Highest pressure above the price 275.00 (standing 100). A size, not a direction."
+        },
+        {
+          "at_pct": 37.76940150254558,
+          "height_pct": 75.0,
+          "size_hover": "Highest pressure at or below the price 265.00 (standing 75). A size, not a direction."
+        }
+      ],
+      "levels_low": [
+        {
+          "lane": "options",
+          "abbrev": "Gamma Flip",
+          "key_level_price": 243.91411813739333,
+          "price_text": "243.91",
+          "title": "Gamma Flip",
+          "text": "Gamma Flip 243.91",
+          "hover": "Gamma Flip 243.91 \u00b7 hold rate: no record yet",
+          "distance_text": "-25.51",
+          "sigma": -3.1001760213984833,
+          "sigma_text": "-3.1\u03c3"
+        }
+      ],
+      "levels_high": []
+    },
     "pressure_summary": "Highest pressure above the price 275.00 (standing 100); at or below it 265.00 (standing 75). A size, not a direction.",
     "pressure_record": "untested",
     "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",

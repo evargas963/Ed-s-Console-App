@@ -9,6 +9,7 @@ live price.
 from __future__ import annotations
 
 from datetime import datetime
+from itertools import pairwise
 from typing import Literal, NotRequired, TypedDict
 
 from app.options.order_flow.state import look_back
@@ -16,7 +17,9 @@ from calc.confluence_composite import (
     ASSUMPTION,
     Distance,
     FamilyVote,
+    MapScale,
     Matrix,
+    PressureMark,
     ShownRow,
     StrikeLookBack,
     at_price,
@@ -26,8 +29,10 @@ from calc.confluence_composite import (
     expiry_flow,
     family_votes,
     implied_move,
+    map_scale,
     near_price,
     pressure,
+    pressure_marks,
     pressure_record,
     pressure_summary,
     side_volatility,
@@ -55,7 +60,7 @@ from calc.terrain_read import (
     REGIME_TEXT,
     REGIME_UNAVAILABLE,
 )
-from numeric_contract import fixed_text, iv_text, price_text
+from numeric_contract import fixed_text, iv_text, price_text, strike_text
 from option_contract import OptionContract
 from push.answers import NotAvailable, not_available
 from push.asked import PanelAsk
@@ -617,6 +622,140 @@ def _cards(
     ]
 
 
+class MapMark(TypedDict):
+    """A mark on the price map: where it lies along the axis, its words and its hover."""
+
+    at_pct: float
+    mark_said: str
+    mark_hover: str | None
+
+
+class MapSpan(TypedDict):
+    """A stretch of the price map: where it starts, how wide it is, its words and its tone."""
+
+    from_pct: float
+    width_pct: float
+    span_said: str
+    span_tone: str | None
+
+
+class MapSize(TypedDict):
+    """A side's highest-pressure strike on the price map: its place, its score and its hover."""
+
+    at_pct: float
+    height_pct: float
+    size_hover: str
+
+
+class PriceMap(TypedDict):
+    """The matrix's price map: the live price's place, the gamma zones, the range and the levels.
+
+    `map_levels`: the key levels on the map; `levels_low`, `levels_high`: those past its ends.
+    """
+
+    price_at_pct: float
+    gamma_zones: list[MapSpan]
+    expected_range: MapSpan
+    ticks: list[MapMark]
+    map_levels: list[MapMark]
+    sizes: list[MapSize]
+    levels_low: list[Level]
+    levels_high: list[Level]
+
+
+#: the regime across the gamma flip from each regime: the flip is the price where the sign turns
+ACROSS_FLIP = {
+    REGIME_NEGATIVE_GAMMA: REGIME_POSITIVE_GAMMA,
+    REGIME_POSITIVE_GAMMA: REGIME_NEGATIVE_GAMMA,
+}
+
+
+def _zones(scale: MapScale, live: TerrainSnapshot, priced_at: float) -> list[MapSpan]:
+    """Return the map's gamma zones: the regime each side of the flip, est.
+
+    The regime is the levels' own at the price they were priced at (`priced_at`), and across the
+    flip its opposite; one zone when the flip is not on the map or not known, none while the
+    regime is not known.
+    """
+    flip = live.gamma_flip
+    if KIND_OF_MOVE[live.regime] is None:
+        return []
+    edges = [scale.map_low, scale.map_high]
+    if flip and scale.map_low < flip < scale.map_high:
+        edges.insert(1, flip)
+    zones: list[MapSpan] = []
+    for low, high in pairwise(edges):
+        same_side = not flip or (low < flip) == (priced_at < flip)
+        regime = live.regime if same_side else ACROSS_FLIP[live.regime]
+        kind = KIND_OF_MOVE[regime]
+        start, width = scale.span_pct(low, high)
+        zones.append(
+            {
+                "from_pct": start,
+                "width_pct": width,
+                "span_said": REGIME_TEXT[regime],
+                "span_tone": None if kind is None else kind[1],
+            }
+        )
+    return zones
+
+
+def _price_map(
+    scale: MapScale | None,
+    live_spot: float | None,
+    zones: list[MapSpan],
+    levels: list[Level],
+    marks: tuple[PressureMark, ...],
+) -> PriceMap | None:
+    """Return the matrix's price map around the live price; None when it has no axis.
+
+    Every key level is on it or named past one of its ends, none left out; each side's
+    highest-pressure strike stands as tall as its score.
+    """
+    at = None if scale is None or live_spot is None else scale.at_pct(live_spot)
+    if scale is None or at is None:
+        return None
+    start, width = scale.span_pct(scale.range_low, scale.range_high)
+    placed = [(lv, scale.at_pct(lv["key_level_price"])) for lv in levels]
+    sized = [(m, scale.at_pct(m.strikePrice)) for m in marks]
+    return {
+        "price_at_pct": at,
+        "gamma_zones": zones,
+        "expected_range": {
+            "from_pct": start,
+            "width_pct": width,
+            "span_said": f"Expected range {price_text(scale.range_low)} to "
+            f"{price_text(scale.range_high)}: one implied move each side of the price",
+            "span_tone": None,
+        },
+        "ticks": [
+            {"at_pct": where, "mark_said": strike_text(tick), "mark_hover": None}
+            for tick in scale.ticks()
+            if (where := scale.at_pct(tick)) is not None
+        ],
+        "map_levels": [
+            {"at_pct": where, "mark_said": lv["text"], "mark_hover": lv["hover"]}
+            for lv, where in placed
+            if where is not None
+        ],
+        "sizes": [
+            {
+                "at_pct": where,
+                "height_pct": m.score,
+                "size_hover": f"Highest pressure {m.side_said}. A size, not a direction.",
+            }
+            for m, where in sized
+            if where is not None
+        ],
+        "levels_low": [
+            lv for lv, w in placed if w is None and lv["key_level_price"] < scale.map_low
+        ],
+        "levels_high": [
+            lv for lv, w in placed if w is None and lv["key_level_price"] > scale.map_high
+        ],
+    }
+
+
 def confluence(tk: str, now: datetime, params: PanelAsk) -> MatrixAnswer | MatrixUnavailable:
     """Return the `confluence` panel at the page's one expiry choice (`params["expirationDate"]`).
 
@@ -694,6 +833,8 @@ class MatrixAnswer(Tags):
     pressure_record: str
     pressure_record_hover: str
     kind_of_move: Headline
+    #: the price map under the headline; None while the live price or its implied move is not known
+    price_map: PriceMap | None
     lookback: Lookback
     cards: list[Card]
 
@@ -773,7 +914,15 @@ def confluence_payload(
     shown = window_rows(stored, strikes[lo : hi + 1], live.atm_iv_pct_by_expiry[chosen])
     pressures = pressure(stored, near_price(strikes, live_spot, sigma_root_t, strikes[lo : hi + 1]))
     rows = at_price(shown, strikes, live_spot, sigma_root_t, pressures)
+    scale = map_scale(live_spot, sigma_root_t)
     return {
+        "price_map": _price_map(
+            scale,
+            live_spot,
+            [] if scale is None else _zones(scale, live, priced_at),
+            levels,
+            pressure_marks(pressures, live_spot),
+        ),
         "pressure_summary": pressure_summary(pressures, live_spot),
         **pressure_record(tk, same_day),
         "notes": [note for note in (view["note"], *left_out) if note is not None],

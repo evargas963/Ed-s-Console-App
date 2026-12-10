@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import replace
 from datetime import datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -2243,3 +2245,105 @@ def test_the_headline_says_the_live_prices_side_of_the_flip_as_the_terrain_panel
         flip = price_text(snap.gamma_flip)
         note = body["kind_of_move"]["move_note"]
         assert note.endswith(f" The price is {side} the Gamma Flip ({flip})."), (tk, note)
+
+
+def _spot_and_move(levels: list) -> tuple[float, float]:
+    """Return the live price and the implied move that two served levels' distances fix.
+
+    A level's σ is ln(price / spot) / move (calc.confluence_composite.distance): the two levels
+    furthest apart give both unknowns, worked out here outside the map's producer.
+    """
+    far = sorted(levels, key=lambda lv: lv["sigma"])
+    a, b = far[-1], far[0]
+    move = math.log(a["key_level_price"] / b["key_level_price"]) / (a["sigma"] - b["sigma"])
+    return a["key_level_price"] * math.exp(-a["sigma"] * move), move
+
+
+@pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])
+@pytest.mark.parametrize("panel", ["confluence", "confluence_second_expiry"])
+def test_the_price_map_places_every_price_by_its_distance_in_implied_moves(name, panel):
+    """SPY's and AMZN's two-day captures, each expiry's matrix as the route served it.
+
+    The picture under the headline (operator, message 148): one axis reaching 2.5 implied moves
+    each side of the live price, every place a percent along it, worked out here from the
+    definition (docs/derived_register.md "The price map") with the price and the move read back
+    from the served levels' own distances. The expected range is one move each side; every key
+    level is on the map at its own price or named past the end it lies beyond, none left out;
+    the gamma zones cover the axis and turn at the gamma flip when it is on the map; each side's
+    highest-pressure strike is the summary's, as tall as a score; the axis names round prices.
+    """
+    body = json.loads((_FX.parent / "e2e" / "fixtures" / name).read_text(encoding="utf-8"))[panel]
+    chart = body["price_map"]
+    every = [
+        *(t for r in body["rows"] for t in r["tags"]),
+        *body["levels_above"],
+        *body["levels_below"],
+    ]
+    spot, move = _spot_and_move(every)
+    low, high = spot * math.exp(-2.5 * move), spot * math.exp(2.5 * move)
+
+    def at(price: float) -> float:
+        return 100.0 * (price - low) / (high - low)
+
+    near = pytest.approx
+    assert chart["price_at_pct"] == near(at(spot), rel=1e-6)
+    edges = spot * math.exp(-move), spot * math.exp(move)
+    shown = chart["expected_range"]
+    assert shown["from_pct"] == near(at(edges[0]), rel=1e-6)
+    assert shown["width_pct"] == near(at(edges[1]) - at(edges[0]), rel=1e-6)
+    assert shown["span_said"] == (
+        f"Expected range {price_text(edges[0])} to {price_text(edges[1])}: "
+        "one implied move each side of the price"
+    )
+    on = [lv for lv in every if low <= lv["key_level_price"] <= high]
+    marks = chart["map_levels"]
+    assert sorted(m["mark_said"] for m in marks) == sorted(lv["text"] for lv in on)
+    for lv in on:
+        (mark,) = [m for m in marks if m["mark_said"] == lv["text"]]
+        assert mark["at_pct"] == near(at(lv["key_level_price"]), rel=1e-6)
+        assert mark["mark_hover"] == lv["hover"]
+    past_low = sorted(lv["text"] for lv in every if lv["key_level_price"] < low)
+    past_high = sorted(lv["text"] for lv in every if lv["key_level_price"] > high)
+    assert sorted(lv["text"] for lv in chart["levels_low"]) == past_low
+    assert sorted(lv["text"] for lv in chart["levels_high"]) == past_high
+    assert len(marks) + len(past_low) + len(past_high) == len(every)
+    zones = chart["gamma_zones"]
+    assert zones[0]["from_pct"] == 0.0
+    assert sum(z["width_pct"] for z in zones) == near(100.0, rel=1e-9)
+    flips = [lv for lv in on if lv["abbrev"] == "Gamma Flip"]
+    if flips:
+        assert zones[1]["from_pct"] == near(at(flips[0]["key_level_price"]), rel=1e-6)
+        assert {z["span_tone"] for z in zones} == {"neg", "pos"}
+    else:
+        assert len(zones) == 1
+    regime = next(c for c in body["cards"] if c["label"] == "GAMMA REGIME")
+    assert (regime["value_text"], regime["tone"]) in {
+        (z["span_said"], z["span_tone"]) for z in zones
+    }
+    summary = body["pressure_summary"]
+    assert len(chart["sizes"]) == 2
+    for size in chart["sizes"]:
+        assert 0.0 < size["height_pct"] <= 100.0 and 0.0 <= size["at_pct"] <= 100.0
+        scores = size["size_hover"].split("(")[1].split(")")[0]
+        assert f"({scores})" in summary
+        assert size["size_hover"].endswith(". A size, not a direction.")
+    named = [float(t["mark_said"]) for t in chart["ticks"]]
+    steps = {round(b - a, 9) for a, b in pairwise(named)}
+    assert 2 <= len(named) <= 7 and len(steps) == 1
+    (step,) = steps
+    assert round(step / 10.0 ** math.floor(math.log10(step)), 9) in {1.0, 2.0, 5.0}
+    for tick, price in zip(chart["ticks"], named, strict=True):
+        assert low <= price <= high and tick["at_pct"] == near(at(price), rel=1e-6)
+
+
+def test_no_price_map_is_served_while_the_expiry_has_no_implied_move():
+    """SPY's 2026-10-22 close capture read at 18:00: its same-day expiry has settled.
+
+    Its at-the-money volatility is not known (the card reads "-"), so it has no implied move, no
+    axis and no map (None): the page then draws none, never one around a guess. MRVL's capture
+    serves none for the same reason.
+    """
+    stopped = fixture_json("real_spy_confluence_at_a_stopped_price_2026_10_22.json")
+    assert stopped["cards"][-1]["value_text"] is None
+    assert stopped["price_map"] is None
+    assert all(a["price_map"] is None for a in mrvl_answers()["by_expiry"].values())

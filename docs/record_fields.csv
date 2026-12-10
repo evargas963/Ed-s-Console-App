@@ -30,6 +30,10 @@ calc.confluence_composite.FamilyVote,family,derived:calc.confluence_composite.fa
 calc.confluence_composite.FamilyVote,reading,derived:calc.confluence_composite.family_votes,"The number a family votes on, by its sign; None when not known"
 calc.confluence_composite.FamilyVote,text,derived:calc.confluence_composite.family_votes,"What the family read, as its card says it: its reading and its vote, or why it cast none"
 calc.confluence_composite.FamilyVote,vote,derived:calc.confluence_composite.family_votes,"A family's vote on the kind of move: +1 wider and continuing, -1 calmer and reverting; None when it cast none"
+calc.confluence_composite.MapScale,map_high,derived:calc.confluence_composite.map_scale,The price at the price map's high end: 2.5 implied moves above the live price
+calc.confluence_composite.MapScale,map_low,derived:calc.confluence_composite.map_scale,The price at the price map's low end: 2.5 implied moves below the live price
+calc.confluence_composite.MapScale,range_high,derived:calc.confluence_composite.map_scale,The expected range's high edge: one implied move above the live price
+calc.confluence_composite.MapScale,range_low,derived:calc.confluence_composite.map_scale,The expected range's low edge: one implied move below the live price
 calc.confluence_composite.Matrix,peaks,derived:calc.confluence_composite.build_matrix,Each shaded column's largest size over the expiry
 calc.confluence_composite.Matrix,readings,derived:calc.confluence_composite.build_matrix,"Every strike's readings of the expiry, by strike"
 calc.confluence_composite.Matrix,strikes,derived:calc.confluence_composite.build_matrix,"The expiry's listed strikes, ascending"
@@ -39,6 +43,9 @@ calc.confluence_composite.Pressure,order_imbalance,derived:calc.confluence_compo
 calc.confluence_composite.Pressure,ranked_among,derived:calc.confluence_composite.pressure,How many strikes near the price a strike's pressure is ranked among
 calc.confluence_composite.Pressure,standing_inputs,derived:calc.confluence_composite.pressure,The names of the inputs a strike's standing pressure is the mean rank of; empty when none is known
 calc.confluence_composite.Pressure,standing_pressure,derived:calc.confluence_composite.pressure,"A strike's standing pressure: the mean of its open interest's and its total GEX's ranks among the strikes near the price, an input not known left out; 0 to 100; None when neither is known"
+calc.confluence_composite.PressureMark,score,derived:calc.confluence_composite.pressure_marks,The mean of the strike's pressure scores known; 0 to 100; the size it was chosen by
+calc.confluence_composite.PressureMark,side_said,derived:calc.confluence_composite.pressure_marks,The side and the strike's scores in the pressure summary's words
+calc.confluence_composite.PressureMark,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The strike of a side's highest pressure as Schwab sent it
 calc.confluence_composite.PressureRecord,pressure_record,ours:calc.confluence_composite.pressure_record,What the record says of a ticker's pressure columns in a word: no edge where its inputs were measured and none found; untested where not measured
 calc.confluence_composite.PressureRecord,pressure_record_hover,ours:calc.confluence_composite.pressure_record,What was measured of a ticker's pressure columns in words: the sessions and hits and how often a strike held; shown on hover
 calc.confluence_composite.StrikeLookBack,bought,derived:calc.option_window.strike_look_back,"Contracts bought at the strike in the look-back, calls and puts; an estimate; None when not known"
