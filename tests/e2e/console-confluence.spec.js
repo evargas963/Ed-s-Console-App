@@ -170,6 +170,14 @@ test("a pressure cell says the served score and shades in the size colour agains
     await expect(cellOf(page, blank, head)).toHaveText("-");
     await expect(cellOf(page, blank, head)).toHaveAttribute("title", body.rows[blank][reason]);
   }
+  // each pressure column's head says the served record's word, and its hover the served record
+  const heads = page.locator("#cmFrame thead tr").nth(1).locator("th");
+  expect(body.pressure_record).toBe("untested");
+  for (const k of [0, 1, 2]) {
+    await expect(heads.nth(k).locator("small")).toContainText("· " + body.pressure_record);
+    expect(await heads.nth(k).getAttribute("title")).toContain(body.pressure_record_hover);
+  }
+  await expect(heads.nth(3).locator("small")).toHaveCount(0);
   // the one line above the rows is drawn only when the program serves one
   expect(body.pressure_summary).toBeNull();
   await expect(page.locator("#cmPressure")).toHaveCount(0);
