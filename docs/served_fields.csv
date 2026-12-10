@@ -400,6 +400,8 @@ push.confluence.MatrixAnswer,levels_below,derived:push.confluence._tags,The key 
 push.confluence.MatrixAnswer,lookback,ours:push.confluence._lookback,The look-back as served; its Lookback
 push.confluence.MatrixAnswer,notes,ours:push.confluence._matrix,What the rows leave out in words: the window's note and the contracts the gamma could not price and those each exposure sum leaves out; none when nothing is
 push.confluence.MatrixAnswer,peaks,derived:calc.confluence_composite.build_matrix,Each shaded column's largest size over the expiry: what a cell is shaded against
+push.confluence.MatrixAnswer,pressure_record,ours:calc.confluence_composite.pressure_record,What the record says of a ticker's pressure columns in a word: no edge where its inputs were measured and none found; untested where not measured
+push.confluence.MatrixAnswer,pressure_record_hover,ours:calc.confluence_composite.pressure_record,What was measured of a ticker's pressure columns in words: the sessions and hits and how often a strike held; shown on hover
 push.confluence.MatrixAnswer,pressure_summary,derived:calc.confluence_composite.pressure_summary,The matrix's one line: the highest-pressure strike above the price and at or below it with its scores; None when none is scored
 push.confluence.MatrixAnswer,reason,ours:push.confluence.confluence_payload,Always None: a matrix is held
 push.confluence.MatrixAnswer,rows,derived:calc.confluence_composite.build_matrix,The shown strikes' rows highest first; each its TaggedRow

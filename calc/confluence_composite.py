@@ -427,6 +427,48 @@ def _side_said(where: str, strike: float | None, pressures: Mapping[float, Press
     return f"{where} {price_text(strike)} ({', '.join(scores)})"
 
 
+class PressureRecord(TypedDict):
+    """What the pressure columns' record says for a ticker: its word and its hover."""
+
+    pressure_record: str
+    pressure_record_hover: str
+
+
+#: the tickers whose same-day expiries' pressure inputs have been measured, each with what was
+#: found (operator, messages 133 to 135). SPY: the study of 2026-12-09 over the Recorder's 22
+#: sessions of same-day expiries, 2026-11-09 to 2026-12-09 (docs/matrix_inputs_study_2026_12_09.txt:
+#: 1,804 strike hits by the visits rule; a hit held when the close 15 minutes on was on the side
+#: the price came from; no input's top fifth held more often than the rest, smallest p 0.074)
+MEASURED_RECORDS: dict[str, PressureRecord] = {
+    "SPY": {
+        "pressure_record": "no edge",
+        "pressure_record_hover": (
+            "Record: measured on SPY same-day expiries, 22 sessions to 12/09/2026, 1,804 strike "
+            "hits. Strikes held 51.7% of the time, arbitrary half-strikes 49.9%. A strike high "
+            "on this column's inputs did not hold more often than one low on them. A first "
+            "read: 10 of the 22 sessions recorded 40 to 70 contracts of the expiry."
+        ),
+    }
+}
+#: a ticker or an expiry whose inputs have not been measured
+UNMEASURED_RECORD: PressureRecord = {
+    "pressure_record": "untested",
+    "pressure_record_hover": (
+        "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have "
+        "been (22 sessions to 12/09/2026)."
+    ),
+}
+
+
+def pressure_record(ticker: str, same_day: bool) -> PressureRecord:
+    """Return what the record says of the pressure columns of `ticker`'s expiry shown.
+
+    What was measured is a ticker's same-day expiries (`same_day`: the expiry shown expires on
+    the session's day); any other expiry of it, and any other ticker, is untested.
+    """
+    return MEASURED_RECORDS.get(ticker, UNMEASURED_RECORD) if same_day else UNMEASURED_RECORD
+
+
 def pressure_summary(pressures: Mapping[float, Pressure], spot: float | None) -> str | None:
     """Return the matrix's one line: the highest-pressure strike above the price and below it.
 
@@ -901,7 +943,7 @@ def _score_hover(
     return (
         f"{fixed_text(score, 0)} of 100: {what}, ranked among the {among} strikes near the "
         f"price (within one implied move, and the rows shown). The mean rank of "
-        f"{len(inputs)} of {of} inputs: {', '.join(inputs)}. A size, not a direction; untested."
+        f"{len(inputs)} of {of} inputs: {', '.join(inputs)}. A size, not a direction."
     )
 
 
