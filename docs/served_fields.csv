@@ -414,7 +414,7 @@ push.confluence.MatrixUnavailable,levels_above,ours:push.confluence._unavailable
 push.confluence.MatrixUnavailable,levels_below,ours:push.confluence._unavailable,Always empty: no matrix places no level
 push.confluence.MatrixUnavailable,reason,ours:push.confluence.confluence_payload,Why no matrix is held in words
 push.confluence.MatrixUnavailable,ticker,asked:ticker,The ticker the page selected
-push.confluence.TaggedRow,active_pressure,derived:calc.confluence_composite.pressure,A strike's active pressure: its look-back volume ranked among the strikes near the price; 0 to 100; None when not known
+push.confluence.TaggedRow,active_pressure,derived:calc.confluence_composite.pressure,"A strike's active pressure: the mean of its look-back volume's and its premium traded's ranks among the strikes near the price, an input not known left out; 0 to 100; None when neither is known"
 push.confluence.TaggedRow,active_pressure_hover,ours:calc.confluence_composite._pressure_cells,What the active pressure says in words: the score; how many strikes it is ranked among and its inputs; shown on hover
 push.confluence.TaggedRow,active_pressure_reason,ours:calc.confluence_composite._pressure_cells,Why the active pressure is a dash; None when known
 push.confluence.TaggedRow,active_pressure_text,text:active_pressure,The active pressure as the cell shows it: whole
@@ -490,7 +490,7 @@ push.confluence.TaggedRow,visits_text,derived:calc.liquidity_value_engine.visits
 push.confluence.TaggedRow,vol_oi,derived:calc.confluence_composite.readings,The day's volume over the open interest at the strike; None with no open interest or no volume
 push.confluence.TaggedRow,vol_oi_reason,ours:calc.confluence_composite._row,Why volume over open interest is a dash; None when known
 push.confluence.TaggedRow,vol_oi_text,text:vol_oi,Volume over open interest as the screen shows it
-push.confluence.TaggedRow,volume_hover,derived:calc.option_window.strike_look_back|derived:calc.math_exposure_core.strike_volume_legs,The look-back's volume by leg and the day's by leg; shown on hover
+push.confluence.TaggedRow,volume_hover,derived:calc.option_window.strike_look_back|derived:calc.math_exposure_core.strike_volume_legs,"The look-back's volume by leg, its premium traded with each leg's, and the day's volume by leg; shown on hover"
 push.confluence.TaggedRow,volume_reason,ours:calc.confluence_composite._look_cells,Why the look-back's volume is a dash; None when known
 push.confluence.TaggedRow,volume_text,text:look_volume,The look-back's volume as the screen shows it
 push.contract.ContractPanel,MARK,schwab:streaming.LevelOneOption.MARK,Schwab's mark price of the contract as the stream last sent it; None until it sends one

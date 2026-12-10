@@ -34,7 +34,7 @@ calc.confluence_composite.Matrix,peaks,derived:calc.confluence_composite.build_m
 calc.confluence_composite.Matrix,readings,derived:calc.confluence_composite.build_matrix,"Every strike's readings of the expiry, by strike"
 calc.confluence_composite.Matrix,strikes,derived:calc.confluence_composite.build_matrix,"The expiry's listed strikes, ascending"
 calc.confluence_composite.Pressure,active_inputs,derived:calc.confluence_composite.pressure,The names of the inputs a strike's active pressure is the mean rank of; empty when none is known
-calc.confluence_composite.Pressure,active_pressure,derived:calc.confluence_composite.pressure,A strike's active pressure: its look-back volume ranked among the strikes near the price; 0 to 100; None when not known
+calc.confluence_composite.Pressure,active_pressure,derived:calc.confluence_composite.pressure,"A strike's active pressure: the mean of its look-back volume's and its premium traded's ranks among the strikes near the price, an input not known left out; 0 to 100; None when neither is known"
 calc.confluence_composite.Pressure,order_imbalance,derived:calc.confluence_composite.order_imbalance,A strike's contracts bought less sold in the look-back over their sum; -1 to 1; an estimate; None when no trade with a known side is held
 calc.confluence_composite.Pressure,ranked_among,derived:calc.confluence_composite.pressure,How many strikes near the price a strike's pressure is ranked among
 calc.confluence_composite.Pressure,standing_inputs,derived:calc.confluence_composite.pressure,The names of the inputs a strike's standing pressure is the mean rank of; empty when none is known
@@ -268,7 +268,7 @@ calc.option_book.Split,right,derived:calc.option_book.summary,The bar's right to
 calc.option_book.Split,right_share,derived:calc.option_book.summary,The right total's share of the two; None unless both are known
 calc.option_window.LookBack,iv_ends,derived:app.options.order_flow.state._Record.look_back,A contract's volatility as Schwab sent it at the window's start and now; each None when not known
 calc.option_window.LookBack,volume_ends,derived:app.options.order_flow.state._Record.look_back,A contract's volume as Schwab sent it at the window's start and now; each None when not known
-calc.option_window.LookBack,window_totals,derived:app.options.order_flow.state._Record.look_back,"What a contract's trades added in the window: bought, sold, side unknown, hedging flow per share and unpriced"
+calc.option_window.LookBack,window_totals,derived:app.options.order_flow.state._Record.look_back,"What a contract's trades added in the window: bought, sold, side unknown, hedging flow per share, unpriced, premium per share and the contracts that came with no trade"
 calc.order_flow.Book,ASKS,schwab:streaming.content.*.ASKS,"The book's ask levels in the order Schwab sent them, each read once"
 calc.order_flow.Book,BIDS,schwab:streaming.content.*.BIDS,"The book's bid levels in the order Schwab sent them, each read once"
 calc.order_flow.Book,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the book; in milliseconds since the epoch; as sent; None with no time sent

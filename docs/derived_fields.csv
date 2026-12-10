@@ -177,7 +177,7 @@ column_names,The column names of an archive block's rows; a JSON list,ours:strea
 columns,"A database table's columns, as SQLite's table_info reports them",ours:db.inventory
 compared,Whether any strike has a net GEX on both days,derived:calc.terrain_engine.positioning_migration
 active_inputs,The names of the inputs a strike's active pressure is the mean rank of; empty when none is known,derived:calc.confluence_composite.pressure
-active_pressure,A strike's active pressure: its look-back volume ranked among the strikes near the price; 0 to 100; None when not known,derived:calc.confluence_composite.pressure
+active_pressure,"A strike's active pressure: the mean of its look-back volume's and its premium traded's ranks among the strikes near the price, an input not known left out; 0 to 100; None when neither is known",derived:calc.confluence_composite.pressure
 active_pressure_hover,What the active pressure says in words: the score; how many strikes it is ranked among and its inputs; shown on hover,ours:calc.confluence_composite._pressure_cells
 active_pressure_reason,Why the active pressure is a dash; None when known,ours:calc.confluence_composite._pressure_cells
 order_imbalance,A strike's contracts bought less sold in the look-back over their sum; -1 to 1; an estimate; None when no trade with a known side is held,derived:calc.confluence_composite.order_imbalance
@@ -857,7 +857,7 @@ vol_oi,The day's volume over the open interest at the strike; None with no open 
 vol_oi_reason,Why volume over open interest is a dash; None when known,ours:calc.confluence_composite._row
 vol_oi_text,Volume over open interest as the screen shows it,text:vol_oi
 volume_bar,The options book summary's volume bar: the calls' volume today against the puts'; its ServedSplit,ours:push.option_book._served_split|derived:calc.option_book.summary
-volume_hover,The look-back's volume by leg and the day's by leg; shown on hover,derived:calc.option_window.strike_look_back|derived:calc.math_exposure_core.strike_volume_legs
+volume_hover,"The look-back's volume by leg, its premium traded with each leg's, and the day's volume by leg; shown on hover",derived:calc.option_window.strike_look_back|derived:calc.math_exposure_core.strike_volume_legs
 volume_profile,The session's volume profile the value area is read from; its ProfileFields; None without one,derived:calc.liquidity_value_engine.compute_volume_profile_levels
 volume_reading,The options lean's volume reading: the calls' volume today less the puts' over their sum; -1 to +1; None when not known,derived:calc.option_book.lean
 volume_reading_text,The volume reading as the screen shows it: signed; to two decimals,text:volume_reading
@@ -984,7 +984,7 @@ look_volume_legs,"Contracts traded at a strike in the look-back, (calls, puts); 
 premium_legs,"Premium traded at a strike in the look-back, in dollars, (calls, puts): each rise in a contract's volume at its last trade's price times the contract's multiplier; None when a multiplier was not sent or a step came with no trade",derived:calc.option_window.strike_look_back
 volume_ends,A contract's volume as Schwab sent it at the window's start and now; each None when not known,derived:app.options.order_flow.state._Record.look_back
 iv_ends,A contract's volatility as Schwab sent it at the window's start and now; each None when not known,derived:app.options.order_flow.state._Record.look_back
-window_totals,"What a contract's trades added in the window: bought, sold, side unknown, hedging flow per share and unpriced",derived:app.options.order_flow.state._Record.look_back
+window_totals,"What a contract's trades added in the window: bought, sold, side unknown, hedging flow per share, unpriced, premium per share and the contracts that came with no trade",derived:app.options.order_flow.state._Record.look_back
 key_level_price,"A key level's price: a session level's as published, an options level's as the levels computed it",ours:push.confluence._confluence_markers|derived:calc.terrain_engine.compute_terrain|derived:calc.terrain_engine.same_day_levels|derived:calc.liquidity_value_engine.compute_session_vwap_series|schwab:pricehistory.candles.*.close|schwab:pricehistory.candles.*.high|schwab:pricehistory.candles.*.low|derived:calc.liquidity_value_engine.get_previous_day_levels|derived:calc.liquidity_value_engine.get_overnight_levels|derived:calc.liquidity_value_engine.compute_opening_range|derived:calc.liquidity_value_engine.compute_volume_profile_levels
 computed_spot,The price a ticker's levels were computed at; None when no price was held,ours:server._priced_at|derived:calc.terrain_engine.compute_terrain
 exposure_books,"A chain's exposure books, one per (expiry, days to expiry), each with its diagnostics: what every level and per-strike row was priced from",derived:calc.math_exposure_core.exposure_books
