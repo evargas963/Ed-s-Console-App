@@ -11,9 +11,9 @@ address the page talks to. A page that stops reading is dropped (PageSocket).
 
 Protocol (JSON text frames):
   browser -> {"op": "subscribe", "symbols": ["SPY", "AAPL", ...],   (replaces the set, the
-              "running_commit": "<sha>",                            program's commit the page
-                                                                     was loaded under: null
-                                                                     until it is told one,
+              "running_commit": "<sha>",                            commit of the program that
+                                                                     served the page: null
+                                                                     when it knew none,
               "ticker": "SPY",                                      page's selected ticker (null
               "panels": {"expiries": {}, "vanna": {"scope": ...}}}  for none) and the panels it
                                                                      shows, each with its own
@@ -22,10 +22,10 @@ Protocol (JSON text frames):
                                                                      names each reader's panel
                                                                      "<kind>:<reader>", kind_of)
   server  -> {"type": "symbols", "symbols": [{requested, key, display}, ...],
-              "running_commit": "<sha>", "reload": false}            (on subscribe: the commit
-                                                                     the program runs, and
-                                                                     whether the page was loaded
-                                                                     under another, when it
+              "reload": false}                                       (on subscribe: whether
+                                                                     the page was served by
+                                                                     another commit than the
+                                                                     program runs, when it
                                                                      loads itself again;
                                                                      what each asked-for symbol
                                                                      is -- "SPX" is key "$SPX",
@@ -170,10 +170,11 @@ class Asked:
 
 
 def of_another_build(page_commit: object, running_commit: str | None) -> bool:
-    """Whether a page was loaded under another commit than the program runs now.
+    """Whether a page was served by another commit than the program runs now.
 
-    A page holds the scripts of the program that served it: after a deploy it reads served fields
-    by names the new program may no longer send. False while either commit is not known.
+    A page holds the scripts of the program that served it, and names that program's commit (the
+    page's meta ed-running-commit): after a deploy it reads served fields by names the new
+    program may no longer send. False while either commit is not known.
     """
     return (
         isinstance(page_commit, str)
@@ -242,7 +243,7 @@ class LiveUiServer:
         running_commit: str | None = None,
     ) -> None:
         self.heartbeat_fn = heartbeat_fn
-        #: the commit the program runs (server.RUNNING_COMMIT), told to each page on subscribe
+        #: the commit the program runs (server.RUNNING_COMMIT), set against each page's own
         self.running_commit = running_commit
         self.panels = panels  # each panel's producer, what the page asked (Asked) -> its body
         self.priced = priced  # the kinds whose body is computed from the ticker's live price
@@ -408,7 +409,6 @@ class LiveUiServer:
                 {
                     "type": "symbols",
                     "symbols": identity,
-                    "running_commit": self.running_commit,
                     "reload": of_another_build(req.get("running_commit"), self.running_commit),
                 },
             )

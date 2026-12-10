@@ -117,14 +117,14 @@ def test_a_page_that_asks_for_one_symbol_twice_is_told_both_and_served_it_once()
 def test_a_page_loaded_under_another_commit_is_told_to_load_again():
     """INDUCED: a deploy between a page's subscribes (the program's commit is given here).
 
-    A page's first subscribe names no commit and is told the one the program runs; one that names
-    that commit goes on; one that names another, as a page left open across a deploy does when its
-    socket comes back, is told to load itself again. A program whose commit is not known tells no
-    page to.
+    A page that names no commit (its program could read none) goes on, and so does one that names
+    the commit the program runs; one that names another, as a page left open across a deploy does
+    when its socket comes back, is told to load itself again. A program whose commit is not known
+    tells no page to.
     """
     running, other = "a" * 40, "b" * 40
 
-    def answers(served_by: str | None) -> list[tuple[str | None, bool]]:
+    def answers(served_by: str | None) -> list[bool]:
         srv = live_ui.LiveUiServer(
             daemon_status,
             record_heartbeat=lambda _hb: None,
@@ -152,10 +152,10 @@ def test_a_page_loaded_under_another_commit_is_told_to_load_again():
             await asyncio.gather(page, return_exceptions=True)
 
         asyncio.run(asyncio.wait_for(go(), 15))
-        return [(f["running_commit"], f["reload"]) for f in told()]
+        return [f["reload"] for f in told()]
 
-    assert answers(running) == [(running, False), (running, False), (running, True)]
-    assert answers(None) == [(None, False), (None, False), (None, False)]
+    assert answers(running) == [False, False, True]
+    assert answers(None) == [False, False, False]
 
 
 def test_a_page_whose_connection_ends_while_the_beat_waits_is_not_sent_the_beat(caplog):

@@ -250,8 +250,7 @@ def test_a_subscribe_is_answered_with_what_each_symbol_is_before_its_rows():
                 {"requested": "spy", "key": "SPY", "display": "SPY"},
                 {"requested": "MU", "key": "MU", "display": "MU"},
             ],
-            # this server was told no commit, so it has none to tell and no page to load again
-            "running_commit": None,
+            # this server was told no commit, so it tells no page to load again
             "reload": False,
         }
 

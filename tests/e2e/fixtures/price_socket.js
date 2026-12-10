@@ -73,7 +73,8 @@ async function mockPriceSocket(page, rows = [], expiries = undefined, panels = {
       if (body !== undefined) ws.send(panelFrame(name, req.ticker, body));
     });
   }
-  const build = { running: "a".repeat(40) };
+  // the commit the stand-in program runs: none known until a test's deploy names one
+  const build = { running: null };
   await page.routeWebSocket(/\/ws$/, (ws) => {
     const conn = [ws, null];
     open.add(conn);
@@ -91,8 +92,10 @@ async function mockPriceSocket(page, rows = [], expiries = undefined, panels = {
         JSON.stringify({
           type: "symbols",
           symbols: req.symbols.map(served),
-          running_commit: build.running,
-          reload: req.running_commit != null && req.running_commit !== build.running,
+          reload:
+            typeof req.running_commit === "string" &&
+            build.running !== null &&
+            req.running_commit !== build.running,
         }),
       );
       // the expiry list, as every panel: not sent again for the same ticker (live_ui._read)

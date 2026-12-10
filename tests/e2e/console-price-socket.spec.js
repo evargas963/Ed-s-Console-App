@@ -8,28 +8,45 @@ test("a page left open across a deploy loads itself again when its socket comes 
   page,
 }) => {
   const socket = await mockPriceSocket(page);
+  // INDUCED: the commit of the program that serves the page, written where the console writes
+  // its own (meta ed-running-commit)
+  const program = { commit: "a".repeat(40) };
+  await page.route("/", async (route) => {
+    const response = await route.fetch();
+    const served = (await response.text()).replace(
+      /<meta name="ed-running-commit" content="[^"]*" \/>/,
+      `<meta name="ed-running-commit" content="&quot;${program.commit}&quot;" />`,
+    );
+    await route.fulfill({ response, body: served });
+  });
+  const deploy = (commit) => {
+    program.commit = commit;
+    socket.deploy(commit);
+  };
   await page.addInitScript(() => {
     localStorage.setItem("ed_ticker", "SPY");
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
+  // the page names the commit it was served under from its first subscribe on
   await expect.poll(() => socket.subscribes.length).toBeGreaterThan(0);
-  // the program's commit is the page's own: its socket ends and comes back, and the page stays
+  expect(socket.subscribes[0].running_commit).toBe("a".repeat(40));
+  // a restart on the same commit: the page's socket ends and comes back, and the page stays
   await page.evaluate(() => {
     window.edNotReloaded = true;
   });
-  socket.deploy("a".repeat(40));
-  await expect
-    .poll(() => socket.subscribes.some((s) => s.running_commit === "a".repeat(40)))
-    .toBe(true);
+  const restarted = socket.subscribes.length;
+  deploy("a".repeat(40));
+  await expect.poll(() => socket.subscribes.length).toBeGreaterThan(restarted);
   expect(await page.evaluate(() => window.edNotReloaded)).toBe(true);
-  // INDUCED: a deploy (the stand-in's program now runs another commit): the page loads again,
-  // and its first subscribe after names no commit
-  const before = socket.subscribes.length;
-  socket.deploy("b".repeat(40));
+  // a deploy of another commit: the page loads again, once, and then names the new commit
+  let loads = 0;
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) loads += 1;
+  });
+  deploy("b".repeat(40));
   await expect.poll(() => page.evaluate(() => window.edNotReloaded)).toBeUndefined();
-  await expect
-    .poll(() => socket.subscribes.slice(before).some((s) => s.running_commit === null))
-    .toBe(true);
+  await expect.poll(() => socket.subscribes.at(-1).running_commit).toBe("b".repeat(40));
+  expect(loads).toBe(1);
 });
 
 test("a price-socket frame that is not JSON is an error on the page, never dropped in silence", async ({
