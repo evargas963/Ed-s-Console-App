@@ -663,10 +663,12 @@ class PriceMap(TypedDict):
     levels_high: list[Level]
 
 
-#: the regime across the gamma flip from each regime: the flip is the price where the sign turns
+#: the regime across the gamma flip from each regime: the flip is the price where the sign turns,
+#: and across it a regime not known is not known
 ACROSS_FLIP = {
     REGIME_NEGATIVE_GAMMA: REGIME_POSITIVE_GAMMA,
     REGIME_POSITIVE_GAMMA: REGIME_NEGATIVE_GAMMA,
+    REGIME_UNAVAILABLE: REGIME_UNAVAILABLE,
 }
 
 
@@ -674,12 +676,10 @@ def _zones(scale: MapScale, live: TerrainSnapshot, priced_at: float) -> list[Map
     """Return the map's gamma zones: the regime each side of the flip, est.
 
     The regime is the levels' own at the price they were priced at (`priced_at`), and across the
-    flip its opposite; one zone when the flip is not on the map or not known, none while the
-    regime is not known.
+    flip its opposite; one zone when the flip is not on the map or not known. A stretch whose
+    regime is not known is no zone.
     """
     flip = live.gamma_flip
-    if KIND_OF_MOVE[live.regime] is None:
-        return []
     edges = [scale.map_low, scale.map_high]
     if flip and scale.map_low < flip < scale.map_high:
         edges.insert(1, flip)
@@ -688,22 +688,24 @@ def _zones(scale: MapScale, live: TerrainSnapshot, priced_at: float) -> list[Map
         same_side = not flip or (low < flip) == (priced_at < flip)
         regime = live.regime if same_side else ACROSS_FLIP[live.regime]
         kind = KIND_OF_MOVE[regime]
-        start, width = scale.span_pct(low, high)
-        zones.append(
-            {
-                "from_pct": start,
-                "width_pct": width,
-                "span_said": REGIME_TEXT[regime],
-                "span_tone": None if kind is None else kind[1],
-            }
-        )
+        if kind:
+            start, width = scale.span_pct(low, high)
+            zones.append(
+                {
+                    "from_pct": start,
+                    "width_pct": width,
+                    "span_said": REGIME_TEXT[regime],
+                    "span_tone": kind[1],
+                }
+            )
     return zones
 
 
 def _price_map(
     scale: MapScale | None,
     live_spot: float | None,
-    zones: list[MapSpan],
+    live: TerrainSnapshot,
+    priced_at: float,
     levels: list[Level],
     marks: tuple[PressureMark, ...],
 ) -> PriceMap | None:
@@ -720,7 +722,7 @@ def _price_map(
     sized = [(m, scale.at_pct(m.strikePrice)) for m in marks]
     return {
         "price_at_pct": at,
-        "gamma_zones": zones,
+        "gamma_zones": _zones(scale, live, priced_at),
         "expected_range": {
             "from_pct": start,
             "width_pct": width,
@@ -914,12 +916,12 @@ def confluence_payload(
     shown = window_rows(stored, strikes[lo : hi + 1], live.atm_iv_pct_by_expiry[chosen])
     pressures = pressure(stored, near_price(strikes, live_spot, sigma_root_t, strikes[lo : hi + 1]))
     rows = at_price(shown, strikes, live_spot, sigma_root_t, pressures)
-    scale = map_scale(live_spot, sigma_root_t)
     return {
         "price_map": _price_map(
-            scale,
+            map_scale(live_spot, sigma_root_t),
             live_spot,
-            [] if scale is None else _zones(scale, live, priced_at),
+            live,
+            priced_at,
             levels,
             pressure_marks(pressures, live_spot),
         ),
