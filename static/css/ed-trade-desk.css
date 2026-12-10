@@ -1702,7 +1702,7 @@
 .cm-page th small {
   display: block;
   color: var(--ed-ink);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   margin-top: 3px;
 }
@@ -1968,8 +1968,8 @@
 .cm-page th.group {
   height: 30px;
   text-transform: uppercase;
-  letter-spacing: 1.5px;
-  font-size: 9px;
+  letter-spacing: 0.6px;
+  font-size: 11px;
   text-align: left;
   padding-left: 15px;
   background: var(--ed-panel-3);
@@ -2038,7 +2038,7 @@
   left: 0;
   right: 0;
   height: 0;
-  border-top: 2px solid var(--ed-warn);
+  border-top: 1px solid var(--ed-warn);
   pointer-events: none;
   z-index: 3;
 }
@@ -2104,7 +2104,7 @@
   line-height: 1.6;
   margin: 12px 0;
   color: var(--ed-ink);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -2117,8 +2117,8 @@
 }
 
 .cm-page .detail .eyebrow {
-  font-size: 10px;
-  letter-spacing: 2px;
+  font-size: 11px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--ed-ink);
   font-weight: 600;
