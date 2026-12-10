@@ -95,6 +95,11 @@ class StrikeReadings:
         return _sum(self.look.look_volume_legs)
 
     @property
+    def premium(self) -> float | None:
+        """Premium traded at the strike in the look-back, in dollars, calls and puts (est.)."""
+        return _sum(self.look.premium_legs)
+
+    @property
     def bought_sold(self) -> float | None:
         """Contracts bought less sold at the strike in the look-back (est.)."""
         b, s = self.look.bought, self.look.sold
@@ -109,7 +114,9 @@ class StrikeLookBack:
     side's Schwab volatility now less at the window's start, in vol points, (call, put), a side
     None when not known; `bought`, `sold`, `unknown`:
     contracts, calls and puts together; `flow`: the hedging flow in dollars, with `unpriced`, the
-    contracts whose flow is not known. Each None when not known.
+    contracts whose flow is not known; `premium_legs`: the premium traded in the window, in
+    dollars, (calls, puts), est. (each rise in a contract's volume priced at its last trade:
+    decision T3). Each None when not known.
     """
 
     look_volume_legs: tuple[float, float] | None
@@ -119,10 +126,11 @@ class StrikeLookBack:
     unknown: float | None
     flow: float | None
     unpriced: float | None
+    premium_legs: tuple[float, float] | None
 
 
 #: a strike whose contracts the stream did not hold over the whole window: nothing known
-NOT_HELD = StrikeLookBack(None, (None, None), None, None, None, None, None)
+NOT_HELD = StrikeLookBack(None, (None, None), None, None, None, None, None, None)
 
 
 def _sum(legs: tuple[float, float] | None) -> float | None:
@@ -292,6 +300,10 @@ def _look_volume(r: StrikeReadings) -> float | None:
     return r.look_volume
 
 
+def _premium(r: StrikeReadings) -> float | None:
+    return r.premium
+
+
 #: the standing score's inputs, each its name on screen and the size it ranks: what is already
 #: at the strike (decision 66)
 STANDING_INPUTS: tuple[tuple[str, Callable[[StrikeReadings], float | None]], ...] = (
@@ -300,9 +312,12 @@ STANDING_INPUTS: tuple[tuple[str, Callable[[StrikeReadings], float | None]], ...
 )
 #: the active score's inputs: what is trading at the strike in the look-back. The look-back's
 #: volatility change is not one: measured on SPY's 2026-12-08 record its rank changed hands in
-#: 264 of 384 minutes, the volume's in 42 (Trading/matrix_full_audit_2026_12_09.md)
+#: 264 of 384 minutes, the volume's in 42 (Trading/matrix_full_audit_2026_12_09.md). The premium
+#: traded is one: on the same record its rank changed hands in 33 of 379 minutes, and it says
+#: where the money was, which the count cannot (far strikes are cheap: decision T3)
 ACTIVE_INPUTS: tuple[tuple[str, Callable[[StrikeReadings], float | None]], ...] = (
     ("look-back volume", _look_volume),
+    ("premium traded", _premium),
 )
 
 
@@ -908,7 +923,9 @@ GAMMA_REASON = "no priced contract gives the gamma at this price"
 #: why a pressure cell is "-": none of the score's inputs is known at the strike, or the strike
 #: has no other strike near the price to be ranked among
 STANDING_REASON = "neither open interest nor net GEX is known at this strike to rank"
-ACTIVE_REASON = "the look-back's volume is not known at this strike to rank"
+ACTIVE_REASON = (
+    "neither the look-back's volume nor its premium traded is known at this strike to rank"
+)
 IMBALANCE_REASON = "no trade with a known side is held at this strike over the look-back"
 #: the scores' and the imbalance's scales, with the columns' peaks: a score is of 100, an
 #: imbalance of 1
@@ -1148,10 +1165,20 @@ def _look_cells(r: StrikeReadings) -> LookCells:
     if b is not None and s is not None and u is not None and b + s + u > 0:
         unknown_share = f"{fixed_text(100.0 * u / (b + s + u), 0)}%"
     changed = _sides_text(look.iv_change_legs, lambda v: signed_text(v, 2))
+    paid = look.premium_legs
+    premium = (
+        None
+        if paid is None
+        else (
+            f"Premium traded {dollars_text(paid[0] + paid[1])} est. (calls "
+            f"{dollars_text(paid[0])} · puts {dollars_text(paid[1])}): each rise in a contract's "
+            "volume priced at its last trade"
+        )
+    )
     return {
         "volume_text": count_text(r.look_volume),
         "volume_reason": _absent(r.look_volume, LOOK_REASON),
-        "volume_hover": " · ".join(t for t in (traded, day) if t) or None,
+        "volume_hover": " · ".join(t for t in (traded, premium, day) if t) or None,
         "iv_change_legs": list(look.iv_change_legs),
         "iv_change_legs_text": changed,
         "iv_change_reason": None if changed else LOOK_REASON,

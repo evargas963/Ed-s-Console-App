@@ -364,6 +364,42 @@ def test_a_checkpoint_written_in_another_form_is_passed_over(caplog):
     assert restored is not None and restored[0] == checkpoints[-1]["cut_ts"]
 
 
+def test_a_checkpoint_with_another_count_of_running_totals_is_passed_over(caplog):
+    """INDUCED: the day's checkpoints written by the program before the premium traded was kept.
+
+    Its records held five running totals (main at 057ddac5e: bought, sold, unknown, flow,
+    unpriced), none of the premium: a start passes each over and says so, and begins the records
+    with its run, so no window reads a premium of $0 for trades it never priced.
+    """
+    bus, state = MessageBus(), OrderFlowState()
+    state.current = bus.current
+    reader = bus.subscribe("", policy=LATEST)
+    checkpoints: list[LookBackCheckpoint] = []
+    for frame in _frames(BEFORE):
+        for m in frame:
+            on_the_bus(bus, SVC, m["content"], m["ts_recv"], m["timestamp"])
+        for record in reader.taken(len(reader.changed)):
+            apply_record(state, SVC, record)
+        if (checkpoint := state.checkpoint()) is not None:
+            checkpoints.append(checkpoint)
+    assert checkpoints
+    rows = []
+    for c in checkpoints:
+        records = c["look_back_changes"]["records"]
+        assert all(len(kept[-1]) == 7 and len(kept[4]) == 7 for kept in records.values())
+        before = {
+            **c["look_back_changes"],
+            "records": {
+                sym: [*kept[:4], kept[4][:5], *kept[5:8], kept[8][:5]]
+                for sym, kept in records.items()
+            },
+        }
+        rows.append((c["cut_ts"], c["previous_cut_ts"], encode_json_blob(before, default=None)))
+    with caplog.at_level(logging.WARNING):
+        assert OrderFlowState().restore(rows, DAY) is None
+    assert f"{len(rows)} checkpoints of 2026-11-23 passed over" in caplog.text
+
+
 def test_a_checkpoint_cut_among_the_messages_received_with_it_loses_none(tmp_path):
     """INDUCED: a checkpoint after every message, so a cut falls inside one of Schwab's frames.
 

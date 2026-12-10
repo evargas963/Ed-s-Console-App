@@ -94,7 +94,7 @@ def _worked_out(start_ts: float) -> dict:
         item, ts = m["content"], m["ts_recv"]
         sym = item["key"]
         was = held.setdefault(sym, {})
-        s = sums.setdefault(sym, [0.0] * 5)  # the sum of no step is 0
+        s = sums.setdefault(sym, [0.0] * 7)  # the sum of no step is 0
         if ts >= start_ts and sym not in at_start:
             at_start[sym] = (_number(was.get("TOTAL_VOLUME")), _number(was.get("VOLATILITY")))
         before_volume = _number(was.get("TOTAL_VOLUME"))
@@ -130,6 +130,11 @@ def _worked_out(start_ts: float) -> dict:
             s[4] += step
         else:
             s[3] += side * step * delta * under
+        # the premium per share: the step at the last trade's price; a step with none apart
+        if price is None:
+            s[6] += step
+        else:
+            s[5] += step * price
     return {
         sym: {
             "start": at_start[sym],
@@ -207,7 +212,7 @@ def test_a_window_begun_after_the_records_last_minute_reads_the_newest_values_an
     for sym, look in looks.items():
         held = newest[sym]["now"]
         assert look.volume_ends == (held[0], held[0]) and look.iv_ends == (held[1], held[1])
-        assert look.window_totals == (0.0, 0.0, 0.0, 0.0, 0.0)
+        assert look.window_totals == (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
 
 def test_a_column_whose_every_value_is_zero_is_measured_at_zero():
@@ -240,7 +245,10 @@ def test_a_column_whose_every_value_is_zero_is_measured_at_zero():
     ranked = pressure(matrix, [721.0, 722.0])
     for k in (721.0, 722.0):
         p = ranked[k]
-        assert (p.active_pressure, p.active_inputs) == (0.0, ("look-back volume",)), k
+        # no step in the window: its premium traded is $0, a value, ranked at 0 as the volume is
+        assert by_strike[k].premium_legs == (0.0, 0.0)
+        want = (0.0, ("look-back volume", "premium traded"))
+        assert (p.active_pressure, p.active_inputs) == want, k
         assert p.order_imbalance is None and "net GEX" not in p.standing_inputs, k
         assert p.ranked_among == 2
 
@@ -276,7 +284,7 @@ def test_the_pressure_is_ranked_among_the_strikes_within_one_implied_move_and_th
 
 
 def _look(bought: float | None, sold: float | None) -> StrikeLookBack:
-    return StrikeLookBack(None, (None, None), bought, sold, None, None, None)
+    return StrikeLookBack(None, (None, None), bought, sold, None, None, None, None)
 
 
 def test_the_order_imbalance_is_bought_less_sold_over_their_sum():
@@ -373,6 +381,18 @@ def test_the_recorded_windows_pressure_is_its_volumes_rank_and_its_sided_trades_
         look = by_strike[k]
         assert ranked[k].active_pressure == (100.0 if k == busier else 0.0)
         assert row["active_pressure_text"] == ("100" if k == busier else "0")
+        # the premium traded is the score's second input (here the busier strike paid more too),
+        # and the volume cell's hover says it, each side's dollars with it
+        paid = look.premium_legs
+        assert paid is not None and ranked[k].active_inputs[1] == "premium traded"
+        hover = row["active_pressure_hover"]
+        assert hover is not None
+        assert "2 of 2 inputs: look-back volume, premium traded" in hover
+        said = (
+            f"Premium traded {dollars_text(paid[0] + paid[1])} est. (calls "
+            f"{dollars_text(paid[0])} · puts {dollars_text(paid[1])})"
+        )
+        assert row["volume_hover"] is not None and said in row["volume_hover"]
         assert look.bought is not None and look.sold is not None
         assert look.bought + look.sold > 0, "a sided trade is held: not vacuous"
         want = (look.bought - look.sold) / (look.bought + look.sold)
@@ -420,6 +440,17 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
         assert got.flow == pytest.approx(flow, rel=1e-12, abs=1e-9)
         unsent = strike_look_back([replace(legs[0], multiplier=None), *legs[1:]], looks)
         assert unsent.flow is None and unsent.bought == got.bought
+        # the premium traded: each side's steps at their trades' prices x the multiplier; not
+        # known with a multiplier not sent, or (INDUCED) a step that came with no trade
+        paid = tuple(
+            sum(c.multiplier * expected[c.symbol]["totals"][5] for c in legs if c.putCall == side)
+            for side in ("CALL", "PUT")
+        )
+        assert got.premium_legs == pytest.approx(paid, rel=1e-12, abs=1e-9)
+        assert sum(paid) > 0 and unsent.premium_legs is None
+        one = looks[call]
+        bare = replace(one, window_totals=(*one.window_totals[:6], 1.0))
+        assert strike_look_back(legs, {**looks, call: bare}).premium_legs is None
 
         sides = [expected[s]["now"][1] - expected[s]["start"][1] for s in (call, put)]
         assert got.iv_change_legs == pytest.approx(sides, rel=1e-12)

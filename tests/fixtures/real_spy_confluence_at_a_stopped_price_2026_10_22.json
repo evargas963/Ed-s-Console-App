@@ -216,7 +216,7 @@
     {
       "active_pressure": null,
       "active_pressure_hover": null,
-      "active_pressure_reason": "the look-back's volume is not known at this strike to rank",
+      "active_pressure_reason": "neither the look-back's volume nor its premium traded is known at this strike to rank",
       "active_pressure_text": null,
       "bought_sold": null,
       "bought_sold_hover": null,
@@ -297,7 +297,7 @@
     {
       "active_pressure": null,
       "active_pressure_hover": null,
-      "active_pressure_reason": "the look-back's volume is not known at this strike to rank",
+      "active_pressure_reason": "neither the look-back's volume nor its premium traded is known at this strike to rank",
       "active_pressure_text": null,
       "bought_sold": null,
       "bought_sold_hover": null,
@@ -378,7 +378,7 @@
     {
       "active_pressure": null,
       "active_pressure_hover": null,
-      "active_pressure_reason": "the look-back's volume is not known at this strike to rank",
+      "active_pressure_reason": "neither the look-back's volume nor its premium traded is known at this strike to rank",
       "active_pressure_text": null,
       "bought_sold": null,
       "bought_sold_hover": null,
@@ -459,7 +459,7 @@
     {
       "active_pressure": null,
       "active_pressure_hover": null,
-      "active_pressure_reason": "the look-back's volume is not known at this strike to rank",
+      "active_pressure_reason": "neither the look-back's volume nor its premium traded is known at this strike to rank",
       "active_pressure_text": null,
       "bought_sold": null,
       "bought_sold_hover": null,
@@ -540,7 +540,7 @@
     {
       "active_pressure": null,
       "active_pressure_hover": null,
-      "active_pressure_reason": "the look-back's volume is not known at this strike to rank",
+      "active_pressure_reason": "neither the look-back's volume nor its premium traded is known at this strike to rank",
       "active_pressure_text": null,
       "bought_sold": null,
       "bought_sold_hover": null,
@@ -621,7 +621,7 @@
     {
       "active_pressure": null,
       "active_pressure_hover": null,
-      "active_pressure_reason": "the look-back's volume is not known at this strike to rank",
+      "active_pressure_reason": "neither the look-back's volume nor its premium traded is known at this strike to rank",
       "active_pressure_text": null,
       "bought_sold": null,
       "bought_sold_hover": null,
@@ -702,7 +702,7 @@
     {
       "active_pressure": null,
       "active_pressure_hover": null,
-      "active_pressure_reason": "the look-back's volume is not known at this strike to rank",
+      "active_pressure_reason": "neither the look-back's volume nor its premium traded is known at this strike to rank",
       "active_pressure_text": null,
       "bought_sold": null,
       "bought_sold_hover": null,
@@ -783,7 +783,7 @@
     {
       "active_pressure": null,
       "active_pressure_hover": null,
-      "active_pressure_reason": "the look-back's volume is not known at this strike to rank",
+      "active_pressure_reason": "neither the look-back's volume nor its premium traded is known at this strike to rank",
       "active_pressure_text": null,
       "bought_sold": null,
       "bought_sold_hover": null,
@@ -864,7 +864,7 @@
     {
       "active_pressure": null,
       "active_pressure_hover": null,
-      "active_pressure_reason": "the look-back's volume is not known at this strike to rank",
+      "active_pressure_reason": "neither the look-back's volume nor its premium traded is known at this strike to rank",
       "active_pressure_text": null,
       "bought_sold": null,
       "bought_sold_hover": null,
@@ -945,7 +945,7 @@
     {
       "active_pressure": null,
       "active_pressure_hover": null,
-      "active_pressure_reason": "the look-back's volume is not known at this strike to rank",
+      "active_pressure_reason": "neither the look-back's volume nor its premium traded is known at this strike to rank",
       "active_pressure_text": null,
       "bought_sold": null,
       "bought_sold_hover": null,
@@ -1026,7 +1026,7 @@
     {
       "active_pressure": null,
       "active_pressure_hover": null,
-      "active_pressure_reason": "the look-back's volume is not known at this strike to rank",
+      "active_pressure_reason": "neither the look-back's volume nor its premium traded is known at this strike to rank",
       "active_pressure_text": null,
       "bought_sold": null,
       "bought_sold_hover": null,
