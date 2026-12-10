@@ -284,7 +284,7 @@ def test_the_pressure_is_ranked_among_the_strikes_within_one_implied_move_and_th
 
 
 def _look(bought: float | None, sold: float | None) -> StrikeLookBack:
-    return StrikeLookBack(None, (None, None), bought, sold, None, None, None, None)
+    return StrikeLookBack(None, (None, None), bought, sold, None, None, None, None, 0.0)
 
 
 def test_the_order_imbalance_is_bought_less_sold_over_their_sum():
@@ -511,6 +511,62 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
         for bid in (0.0, None):
             unbid = [replace(c, BID_PRICE=bid) if c.putCall == "CALL" else c for c in legs]
             assert strike_look_back(unbid, looks).iv_change_legs == (None, got.iv_change_legs[1])
+
+
+def test_a_volume_schwab_lowered_in_the_window_leaves_the_strikes_trading_not_known():
+    """A TOTAL_VOLUME Schwab lowers within the window: the strike's trading is "-", with why.
+
+    Schwab lowered SPY's 12/07 725 put from 41,400 to 41,398 on 2026-12-07, the one fall in the
+    7,205,854 volume messages of SPY's same-day expiries over 22 sessions
+    (docs/matrix_inputs_study_2026_12_10.txt, THIRD PASS). INDUCED on the 721 strike's recorded
+    window: the call's volume at the window's start 2 higher, as if Schwab took 2 contracts back
+    within it. Its steps then add up to 2 more than its volume moved, and which trades were
+    taken back is not known: the strike's volume, sides, flow and premium are not known, never
+    a part or a negative count, the 2 are counted (`lowered`), and each cell says so. Its
+    volatility change is each side's own and stands.
+    """
+    study = Path(__file__).parent.parent / "docs" / "matrix_inputs_study_2026_12_10.txt"
+    assert "2026-12-07 SPY 261207P00725000 41400 -> 41398" in study.read_text("utf-8")
+    looks = _replayed().look_back(FX["symbols"], DAY, START)
+    legs = [c for c in read_chain(FX["chain_rows"]) if c.strikePrice == 721.0]
+    whole = strike_look_back(legs, looks)
+    assert whole.lowered == 0.0 and whole.look_volume_legs is not None
+    call = next(symbol_of(c) for c in legs if c.putCall == "CALL")
+    start, newest = looks[call].volume_ends
+    assert start is not None
+    fell = {**looks, call: replace(looks[call], volume_ends=(start + 2.0, newest))}
+    got = strike_look_back(legs, fell)
+    assert got.lowered == 2.0
+    assert (got.look_volume_legs, got.bought, got.sold, got.unknown) == (None, None, None, None)
+    assert (got.flow, got.unpriced, got.premium_legs) == (None, None, None)
+    assert got.iv_change_legs == whole.iv_change_legs
+    now = datetime(2026, 11, 23, 10, 10, tzinfo=ET)
+    book, _diagnostics = compute_exposures_by_strike(legs, now=now, sessions=sessions())
+    matrix = build_matrix(
+        book, {}, side_volatility(legs), _underlying(None), {}, None, {}, {721.0: got}
+    )
+    row = window_rows(matrix, [721.0], None)[0]
+    why = (
+        "Schwab lowered a contract's volume at this strike by 2 in the look-back: which trades "
+        "it took back is not known"
+    )
+    for text, reason in (
+        ("volume_text", "volume_reason"),
+        ("bought_sold_text", "bought_sold_reason"),
+        ("flow_text", "flow_reason"),
+    ):
+        assert (row[text], row[reason]) == (None, why), text
+    # the fall is no step of the strike not held: that reason is the stream's, not this one
+    assert (
+        window_rows(
+            build_matrix(
+                book, {}, side_volatility(legs), _underlying(None), {}, None, {}, {721.0: NOT_HELD}
+            ),
+            [721.0],
+            None,
+        )[0]["volume_reason"]
+        == LOOK_REASON
+    )
 
 
 def test_the_flow_cell_says_why_it_is_not_known():

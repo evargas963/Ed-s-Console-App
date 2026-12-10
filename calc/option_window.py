@@ -112,7 +112,10 @@ def strike_look_back(
     shares it is on, the chain's multiplier (a term Schwab sends with the contract); one not sent
     leaves the strike's flow unknown. The premium traded is each contract's per share times its
     multiplier, in dollars, (calls, puts); not known when a multiplier was not sent or a step of
-    the window came with no trade to price it.
+    the window came with no trade to price it. A TOTAL_VOLUME Schwab lowered within the window
+    (SPY's 12/07 725 put, 41,400 to 41,398 on 2026-12-07) leaves the strike's volume, sides, flow
+    and premium not known, the contracts taken back counted (`lowered`): the steps before the
+    fall stand in the totals, and which of them Schwab took back is not known.
     """
     looks = [(c, held[c.symbol]) for c in contracts if c.symbol is not None and c.symbol in held]
     traded = [
@@ -122,6 +125,16 @@ def strike_look_back(
     ]
     if not looks or len(traded) != len(contracts):
         return NOT_HELD
+    changes = tuple(_iv_change(looks, side) for side in SIDES)
+    # each rise is a step in exactly one of bought, sold and unknown, so a contract's steps add
+    # up to its volume's change unless Schwab lowered the volume within the window; then they
+    # exceed it by the contracts taken back, and which trades those were is not known
+    lowered = sum(
+        sum(look.window_totals[:3]) - step
+        for (_c, look), (_held, step) in zip(looks, traded, strict=True)
+    )
+    if lowered:
+        return StrikeLookBack(None, changes, None, None, None, None, None, None, lowered)
     calls = sum(step for c, step in traded if c.putCall == "CALL")
     # a contract sent with neither side is on neither leg, as the exposure book places it
     puts = sum(step for c, step in traded if c.putCall == "PUT")
@@ -133,11 +146,12 @@ def strike_look_back(
     priced = sums[NO_TRADE] == 0 and all(c.multiplier is not None for c, _look in looks)
     return StrikeLookBack(
         look_volume_legs=(calls, puts),
-        iv_change_legs=tuple(_iv_change(looks, side) for side in SIDES),
+        iv_change_legs=changes,
         bought=sums[0],
         sold=sums[1],
         unknown=sums[2],
         flow=flow,
         unpriced=sums[UNPRICED],
         premium_legs=(_premium(looks, "CALL"), _premium(looks, "PUT")) if priced else None,
+        lowered=0.0,
     )

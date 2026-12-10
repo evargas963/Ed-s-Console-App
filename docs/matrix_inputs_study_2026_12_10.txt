@@ -69,3 +69,8 @@ sessions read: 22
   standing_new      n=1782 cut 90 top 49.0% (n=392) rest 52.4% (n=1390) diff -3.5 pts p=0.225 sessions 8/22 | move top 0.258 rest 0.254 p~0.771
   standing_old      n=1782 cut 85 top 49.3% (n=369) rest 52.3% (n=1413) diff -3.0 pts p=0.308 sessions 9/20 | move top 0.268 rest 0.251 p~0.220
   neutral_vol_rank  n=1799 cut 80 top 51.1% (n=472) rest 51.8% (n=1327) diff -0.7 pts p=0.790 sessions 10/22 | move top 0.251 rest 0.257 p~0.602
+
+THIRD PASS: does Schwab ever lower a contract's TOTAL_VOLUME within a session?
+  SPY same-day expiries, the same 22 sessions, every TOTAL_VOLUME message of the record in order:
+  volume messages 7,205,854; contract-sessions 5,275; falls 1
+  2026-12-07 SPY 261207P00725000 41400 -> 41398

@@ -116,7 +116,10 @@ class StrikeLookBack:
     contracts, calls and puts together; `flow`: the hedging flow in dollars, with `unpriced`, the
     contracts whose flow is not known; `premium_legs`: the premium traded in the window, in
     dollars, (calls, puts), est. (each rise in a contract's volume priced at its last trade:
-    decision T3). Each None when not known.
+    decision T3). Each None when not known. `lowered`: the contracts by which Schwab lowered a
+    TOTAL_VOLUME at the strike within the window, 0 with none; above 0, the volume, the sides,
+    the flow and the premium are not known (which trades were taken back is not); None when the
+    strike was not held.
     """
 
     look_volume_legs: tuple[float, float] | None
@@ -127,10 +130,11 @@ class StrikeLookBack:
     flow: float | None
     unpriced: float | None
     premium_legs: tuple[float, float] | None
+    lowered: float | None
 
 
 #: a strike whose contracts the stream did not hold over the whole window: nothing known
-NOT_HELD = StrikeLookBack(None, (None, None), None, None, None, None, None, None)
+NOT_HELD = StrikeLookBack(None, (None, None), None, None, None, None, None, None, None)
 
 
 def _sum(legs: tuple[float, float] | None) -> float | None:
@@ -1148,11 +1152,27 @@ def _row(strike: float, r: StrikeReadings, at_the_money: float | None) -> Matrix
         "iv_hover": _skew_text(r.iv_legs, at_the_money),
         **_look_cells(r),
         "pc_vol_text": fixed_text(r.pc_vol, 2),
-        "pc_vol_reason": _absent(r.pc_vol, "put/call volume is missing"),
+        "pc_vol_reason": _absent(r.pc_vol, _no_ratio(r.volume_legs, NO_CALL_VOLUME, PC_MISSING)),
         "vol_oi_text": fixed_text(r.vol_oi, 2),
-        "vol_oi_reason": _absent(r.vol_oi, "volume/open interest is missing"),
+        "vol_oi_reason": _absent(r.vol_oi, _no_ratio((r.oi,), NO_OPEN_INTEREST, VOL_OI_MISSING)),
         **_visits_cells(r.touches, r.holds, r.visits_why),
     }
+
+
+#: why a ratio is "-" over a count of 0, which is a value and no missing count (the shared rules:
+#: zero is a value, missing is unknown), and why when a count was not reported
+NO_CALL_VOLUME = "no call has traded at this strike today: a ratio over 0 has no value"
+NO_OPEN_INTEREST = "open interest is 0 at this strike: a ratio over 0 has no value"
+PC_MISSING = "put/call volume is missing"
+VOL_OI_MISSING = "volume/open interest is missing"
+
+
+def _no_ratio(under: tuple[float | None, ...] | None, zero: str, missing: str) -> str:
+    """Return why a ratio has no value: `zero` when the count it is over is 0, else `missing`.
+
+    `under`: the counts as held, the one the ratio is over first; None when not reported.
+    """
+    return zero if under is not None and under[0] == 0 else missing
 
 
 #: why a look-back reading is "-": a contract at the strike was not held over the whole window
@@ -1161,6 +1181,16 @@ LOOK_REASON = "the stream did not hold every contract at this strike over the wh
 NO_MULTIPLIER = "Schwab's chain sent no multiplier for a contract at this strike"
 #: why pace is "-": its baseline, the same time of day over 20 sessions (decision 63), is not held
 PACE_REASON = "needs the same time of day over 20 sessions of the record; not held yet"
+
+
+def _look_reason(look: StrikeLookBack) -> str:
+    """Return why a strike's look-back trading is "-": Schwab lowered a volume, or not held."""
+    if look.lowered:
+        return (
+            f"Schwab lowered a contract's volume at this strike by {count_text(look.lowered)} in "
+            "the look-back: which trades it took back is not known"
+        )
+    return LOOK_REASON
 
 
 def _average_paid(
@@ -1203,9 +1233,10 @@ def _look_cells(r: StrikeReadings) -> LookCells:
         )
     )
     average = _average_paid(paid, look.look_volume_legs)
+    why = _look_reason(look)
     return {
         "volume_text": count_text(r.look_volume),
-        "volume_reason": _absent(r.look_volume, LOOK_REASON),
+        "volume_reason": _absent(r.look_volume, why),
         "volume_hover": " · ".join(t for t in (traded, premium, average, day) if t) or None,
         "iv_change_legs": list(look.iv_change_legs),
         "iv_change_legs_text": changed,
@@ -1216,7 +1247,7 @@ def _look_cells(r: StrikeReadings) -> LookCells:
             "too, not only with volatility."
         ),
         "bought_sold_text": signed_count_text(r.bought_sold),
-        "bought_sold_reason": _absent(r.bought_sold, LOOK_REASON),
+        "bought_sold_reason": _absent(r.bought_sold, why),
         "bought_sold_hover": None
         if unknown_share is None
         else (
@@ -1225,7 +1256,7 @@ def _look_cells(r: StrikeReadings) -> LookCells:
             "trade against the middle of the quote in force; on the middle, unknown."
         ),
         "flow_text": dollars_text(look.flow),
-        "flow_reason": _absent(look.flow, LOOK_REASON if look.bought is None else NO_MULTIPLIER),
+        "flow_reason": _absent(look.flow, why if look.bought is None else NO_MULTIPLIER),
         "flow_hover": None
         if look.flow is None
         else (
