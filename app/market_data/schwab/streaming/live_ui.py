@@ -11,6 +11,9 @@ address the page talks to. A page that stops reading is dropped (PageSocket).
 
 Protocol (JSON text frames):
   browser -> {"op": "subscribe", "symbols": ["SPY", "AAPL", ...],   (replaces the set, the
+              "running_commit": "<sha>",                            commit of the program that
+                                                                     served the page: null
+                                                                     when it knew none,
               "ticker": "SPY",                                      page's selected ticker (null
               "panels": {"expiries": {}, "vanna": {"scope": ...}}}  for none) and the panels it
                                                                      shows, each with its own
@@ -18,7 +21,12 @@ Protocol (JSON text frames):
                                                                      with different parameters
                                                                      names each reader's panel
                                                                      "<kind>:<reader>", kind_of)
-  server  -> {"type": "symbols", "symbols": [{requested, key, display}, ...]}  (on subscribe:
+  server  -> {"type": "symbols", "symbols": [{requested, key, display}, ...],
+              "reload": false}                                       (on subscribe: whether
+                                                                     the page was served by
+                                                                     another commit than the
+                                                                     program runs, when it
+                                                                     loads itself again;
                                                                      what each asked-for symbol
                                                                      is -- "SPX" is key "$SPX",
                                                                      shown "SPX")
@@ -161,6 +169,20 @@ class Asked:
         return datetime.fromtimestamp(self.now, time_et.ET)
 
 
+def of_another_build(page_commit: object, running_commit: str | None) -> bool:
+    """Whether a page was served by another commit than the program runs now.
+
+    A page holds the scripts of the program that served it, and names that program's commit (the
+    page's meta ed-running-commit): after a deploy it reads served fields by names the new
+    program may no longer send. False while either commit is not known.
+    """
+    return (
+        isinstance(page_commit, str)
+        and running_commit is not None
+        and page_commit != running_commit
+    )
+
+
 def left_out_line(
     apply_failures: int, tick_failures: int, page_refused: int
 ) -> lmp.LeftOutLine | None:
@@ -218,8 +240,11 @@ class LiveUiServer:
         panels: dict[str, Callable[[Asked], Mapping[str, Any]]],
         priced: tuple[str, ...] = (),
         on_select: Callable[[str], object],
+        running_commit: str | None = None,
     ) -> None:
         self.heartbeat_fn = heartbeat_fn
+        #: the commit the program runs (server.RUNNING_COMMIT), set against each page's own
+        self.running_commit = running_commit
         self.panels = panels  # each panel's producer, what the page asked (Asked) -> its body
         self.priced = priced  # the kinds whose body is computed from the ticker's live price
         # told each ticker a page newly selects (its key), or picks another expiry of
@@ -379,7 +404,14 @@ class LiveUiServer:
                     keys.append(k)
             # what each asked-for symbol is goes out before its symbols are the page's: a beat
             # in between carries only symbols the page already knows, never a row ahead of it
-            await self._send(c, {"type": "symbols", "symbols": identity})
+            await self._send(
+                c,
+                {
+                    "type": "symbols",
+                    "symbols": identity,
+                    "reload": of_another_build(req.get("running_commit"), self.running_commit),
+                },
+            )
             c.symbols = frozenset(keys)
             c.pending = set(keys)  # snapshot: the current row for each, now
             selected, asked_panels = req.get("ticker"), req.get("panels")
@@ -599,6 +631,7 @@ async def serve_live_ui(
     panels: dict[str, Callable[[Asked], Mapping[str, Any]]],
     priced: tuple[str, ...] = (),
     on_select: Callable[[str], object],
+    running_commit: str | None = None,
     record_heartbeat: Callable[[lmp.Beat], object] = lmp.record_feed_heartbeat,
     clock: Callable[[], float] = time_et.now,
 ) -> None:
@@ -619,6 +652,7 @@ async def serve_live_ui(
         panels=panels,
         priced=priced,
         on_select=on_select,
+        running_commit=running_commit,
     )
     lmp.add_row_listener(srv.on_row)
     beats = asyncio.create_task(srv.beat_loop())

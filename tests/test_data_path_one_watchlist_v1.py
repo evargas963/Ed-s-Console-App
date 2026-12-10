@@ -994,6 +994,20 @@ def test_the_page_is_told_the_words_for_its_own_connection_states():
     assert server.PAGE_WORDS["waiting_stream"].format(name="VIX") == "waiting for the VIX stream"
 
 
+def test_the_page_is_told_the_commit_of_the_program_that_served_it():
+    """The page names the program whose scripts it holds: the commit that program runs.
+
+    A page left open across a deploy sends it with each subscribe, and the new program tells it
+    to load again (live_ui.of_another_build): the page's own from the moment it is served, never
+    learned from a later answer a newer program could give.
+    """
+    page = Path(server.__file__).parent / "static" / "index.html"
+    html = server._with_page_settings(page.read_text(encoding="utf-8"))
+    served = re.search(r'<meta name="ed-running-commit" content="([^"]*)" />', html)
+    assert served is not None
+    assert json.loads(served.group(1).replace("&quot;", '"')) == server.RUNNING_COMMIT
+
+
 def test_a_page_without_a_settings_meta_is_refused_not_served_empty():
     """A layout change that loses a setting's empty meta fails at once, not as a blank page."""
     with pytest.raises(ValueError, match="ed-market-context"):

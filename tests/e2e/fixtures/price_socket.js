@@ -73,6 +73,8 @@ async function mockPriceSocket(page, rows = [], expiries = undefined, panels = {
       if (body !== undefined) ws.send(panelFrame(name, req.ticker, body));
     });
   }
+  // the commit the stand-in program runs: none known until a test's deploy names one
+  const build = { running: null };
   await page.routeWebSocket(/\/ws$/, (ws) => {
     const conn = [ws, null];
     open.add(conn);
@@ -84,7 +86,18 @@ async function mockPriceSocket(page, rows = [], expiries = undefined, panels = {
       const was = conn[1];
       conn[1] = req;
       subscribes.push(req);
-      ws.send(JSON.stringify({ type: "symbols", symbols: req.symbols.map(served) }));
+      // STAND-IN for live_ui.of_another_build (tests/test_live_ui_beat_after_close_v1.py holds
+      // the program's own)
+      ws.send(
+        JSON.stringify({
+          type: "symbols",
+          symbols: req.symbols.map(served),
+          reload:
+            typeof req.running_commit === "string" &&
+            build.running !== null &&
+            req.running_commit !== build.running,
+        }),
+      );
       // the expiry list, as every panel: not sent again for the same ticker (live_ui._read)
       if (expiries && req.ticker && !(was && was.ticker === req.ticker))
         ws.send(expiriesFrame(req.ticker, expiries));
@@ -98,6 +111,11 @@ async function mockPriceSocket(page, rows = [], expiries = undefined, panels = {
         if (c[1]) sendPanels(c[0], c[1], kind);
       }),
     subscribes,
+    // a deploy: the program stops, and the one that answers the page's next socket runs `commit`
+    deploy: (commit) => {
+      build.running = commit;
+      open.forEach((c) => c[0].close());
+    },
     // one frame as the program sent it, whatever the page last asked (a frame already on its way)
     frame: (name, ticker, body) => open.forEach((c) => c[0].send(panelFrame(name, ticker, body))),
     quotes: (pushed) =>

@@ -495,7 +495,9 @@ def _with_page_settings(html: str) -> str:
     by its key; the words for an expiry column's streaming state are STREAM_WORDS' column words
     (a cell's is its served tooltip); and the words for the states
     only the page can see, its own connection to the program and the viewer's expiry choice, are
-    PAGE_WORDS. A page without a setting's empty meta is refused, never served without it.
+    PAGE_WORDS. The commit the program runs (RUNNING_COMMIT) goes with them, so a page names the
+    program whose scripts it holds (live_ui.of_another_build). A page without a setting's empty
+    meta is refused, never served without it.
     """
     for name, value in (
         (
@@ -509,6 +511,7 @@ def _with_page_settings(html: str) -> str:
         ("ed-level-names", dict(OPTION_LEVELS)),
         ("ed-stream-words", STREAM_WORDS["column"]),
         ("ed-page-words", PAGE_WORDS),
+        ("ed-running-commit", RUNNING_COMMIT),
     ):
         empty = f'<meta name="{name}" content="" />'
         if empty not in html:

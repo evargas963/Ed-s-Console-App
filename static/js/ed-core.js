@@ -117,6 +117,12 @@
   var PAGE_WORDS = JSON.parse(
     document.querySelector('meta[name="ed-page-words"]').getAttribute("content"),
   );
+  // The commit of the program that served this page (meta ed-running-commit,
+  // server.RUNNING_COMMIT; null when it could not read one): each subscribe names it, and the
+  // program says when it runs another (`reload`, live_ui.of_another_build).
+  var RUNNING_COMMIT = JSON.parse(
+    document.querySelector('meta[name="ed-running-commit"]').getAttribute("content"),
+  );
   // a page word in the page's markup is drawn from the served list by its key (data-page-word)
   document.querySelectorAll("[data-page-word]").forEach(function (el) {
     el.textContent = PAGE_WORDS[el.getAttribute("data-page-word")];
@@ -1420,6 +1426,7 @@
       JSON.stringify({
         op: "subscribe",
         symbols: priceSymbols(),
+        running_commit: RUNNING_COMMIT,
         ticker: state.ticker,
         panels: _panels,
       }),
@@ -1533,8 +1540,12 @@
     // price rows, else a panel
     ws.onmessage = function (ev) {
       var msg = JSON.parse(ev.data);
-      if (msg.type === "symbols") ingestIdentity(msg.symbols);
-      else if (msg.type === "feed") {
+      if (msg.type === "symbols") {
+        // a page served by another commit holds that program's scripts, which read served
+        // fields by names this one may no longer send: the program says to load it again
+        if (msg.reload) window.location.reload();
+        ingestIdentity(msg.symbols);
+      } else if (msg.type === "feed") {
         takeBeat(msg);
         takeRows(msg.rows);
       } else if (msg.type === "quotes") takeRows(msg.rows);
