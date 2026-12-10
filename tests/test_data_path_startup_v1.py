@@ -554,6 +554,9 @@ def test_the_stop_ends_the_real_daemon_and_says_when_it_could_not_ask(tmp_path):
         assert frames[0] == {
             "type": "symbols",
             "symbols": [{"requested": "spy", "key": "SPY", "display": "SPY"}],
+            # the daemon loaded this checkout's code; the page named no commit, so it stays
+            "running_commit": server.RUNNING_COMMIT,
+            "reload": False,
         }, frames
         assert frames[-1]["feed"]["schwab_socket_open"] is False  # no token: Schwab not reached
         assert daemon.wait(60) == capture.EXIT_STOPPED  # reaped: the stop sees it gone on Linux too
