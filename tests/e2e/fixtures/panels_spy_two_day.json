@@ -14372,7 +14372,7 @@
   "confluence": {
     "pressure_summary": "Highest pressure above the price 759.00 (standing 70); at or below it 756.00 (standing 100). A size, not a direction.",
     "pressure_record": "no edge",
-    "pressure_record_hover": "Record: measured on SPY same-day expiries, 22 sessions to 12/09/2026, 1,804 strike hits. Strikes held 51.7% of the time, arbitrary half-strikes 49.9%. A strike high on this column's inputs did not hold more often than one low on them. A first read: 10 of the 22 sessions recorded 20 to 35 strikes.",
+    "pressure_record_hover": "Record: measured on SPY same-day expiries, 22 sessions to 12/09/2026, 1,804 strike hits. Strikes held 51.7% of the time, arbitrary half-strikes 49.9%. A strike high on this column's inputs did not hold more often than one low on them. A first read: 10 of the 22 sessions recorded 40 to 70 contracts of the expiry.",
     "notes": [],
     "peaks": {
       "gamma_here": 2922438779.433659,
@@ -15550,7 +15550,7 @@
   "confluence_second_expiry": {
     "pressure_summary": "Highest pressure above the price 760.00 (standing 100); at or below it 755.00 (standing 93). A size, not a direction.",
     "pressure_record": "no edge",
-    "pressure_record_hover": "Record: measured on SPY same-day expiries, 22 sessions to 12/09/2026, 1,804 strike hits. Strikes held 51.7% of the time, arbitrary half-strikes 49.9%. A strike high on this column's inputs did not hold more often than one low on them. A first read: 10 of the 22 sessions recorded 20 to 35 strikes.",
+    "pressure_record_hover": "Record: measured on SPY same-day expiries, 22 sessions to 12/09/2026, 1,804 strike hits. Strikes held 51.7% of the time, arbitrary half-strikes 49.9%. A strike high on this column's inputs did not hold more often than one low on them. A first read: 10 of the 22 sessions recorded 40 to 70 contracts of the expiry.",
     "notes": [],
     "peaks": {
       "gamma_here": 3884194679.6497684,

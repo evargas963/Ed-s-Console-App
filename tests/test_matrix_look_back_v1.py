@@ -333,7 +333,14 @@ def test_the_record_says_what_was_measured_for_a_ticker_and_untested_for_one_not
         assert other["pressure_record"] == "untested"
         assert "not measured for this ticker" in other["pressure_record_hover"]
     study = Path(__file__).resolve().parents[1] / "docs" / "matrix_inputs_study_2026_12_09.txt"
-    assert "all strike hits          51.7% [49.4%,54.0%] n=1804" in study.read_text("utf-8")
+    written = study.read_text("utf-8")
+    assert "all strike hits          51.7% [49.4%,54.0%] n=1804" in written
+    assert "half-strike hits" in written and "49.9%" in written
+    # the hover's limit is the study's own session table: its fifth column, the contracts held
+    sessions = [line.split() for line in written.splitlines() if line.startswith("2026-")]
+    narrow = [int(s[4]) for s in sessions if int(s[4]) <= 70]
+    assert (len(sessions), len(narrow), min(narrow), max(narrow)) == (22, 10, 40, 70)
+    assert "10 of the 22 sessions recorded 40 to 70 contracts" in spy["pressure_record_hover"]
 
 
 def test_the_recorded_windows_pressure_is_its_volumes_rank_and_its_sided_trades_imbalance():

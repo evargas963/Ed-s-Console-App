@@ -446,7 +446,7 @@ MEASURED_RECORDS: dict[str, PressureRecord] = {
             "Record: measured on SPY same-day expiries, 22 sessions to 12/09/2026, 1,804 strike "
             "hits. Strikes held 51.7% of the time, arbitrary half-strikes 49.9%. A strike high "
             "on this column's inputs did not hold more often than one low on them. A first "
-            "read: 10 of the 22 sessions recorded 20 to 35 strikes."
+            "read: 10 of the 22 sessions recorded 40 to 70 contracts of the expiry."
         ),
     }
 }
