@@ -1497,6 +1497,7 @@ async def run(lock_fd: int, request: StopRequest) -> int:
                 panels=server.PAGE_PANELS,
                 priced=server.PRICED_PANELS,
                 on_select=daemon.page_selected,
+                running_commit=server.RUNNING_COMMIT,
             ),
             name="live ui",
         ),
