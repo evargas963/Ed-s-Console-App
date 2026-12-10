@@ -34,11 +34,11 @@ calc.confluence_composite.Matrix,peaks,derived:calc.confluence_composite.build_m
 calc.confluence_composite.Matrix,readings,derived:calc.confluence_composite.build_matrix,"Every strike's readings of the expiry, by strike"
 calc.confluence_composite.Matrix,strikes,derived:calc.confluence_composite.build_matrix,"The expiry's listed strikes, ascending"
 calc.confluence_composite.Pressure,active_inputs,derived:calc.confluence_composite.pressure,The names of the inputs a strike's active pressure is the mean rank of; empty when none is known
-calc.confluence_composite.Pressure,active_pressure,derived:calc.confluence_composite.pressure,"A strike's active pressure: the mean of its look-back volume's and its premium traded's ranks among the strikes near the price, an input not known left out; 0 to 100; None when neither is known"
+calc.confluence_composite.Pressure,active_pressure,derived:calc.confluence_composite.pressure,A strike's active pressure: its look-back volume's rank among the strikes near the price; 0 to 100; None when it is not known
 calc.confluence_composite.Pressure,order_imbalance,derived:calc.confluence_composite.order_imbalance,A strike's contracts bought less sold in the look-back over their sum; -1 to 1; an estimate; None when no trade with a known side is held
 calc.confluence_composite.Pressure,ranked_among,derived:calc.confluence_composite.pressure,How many strikes near the price a strike's pressure is ranked among
 calc.confluence_composite.Pressure,standing_inputs,derived:calc.confluence_composite.pressure,The names of the inputs a strike's standing pressure is the mean rank of; empty when none is known
-calc.confluence_composite.Pressure,standing_pressure,derived:calc.confluence_composite.pressure,A strike's standing pressure: the mean of its open interest's and its net GEX's size each ranked among the strikes near the price; 0 to 100; None when not known
+calc.confluence_composite.Pressure,standing_pressure,derived:calc.confluence_composite.pressure,"A strike's standing pressure: the mean of its open interest's and its total GEX's ranks among the strikes near the price, an input not known left out; 0 to 100; None when neither is known"
 calc.confluence_composite.PressureRecord,pressure_record,ours:calc.confluence_composite.pressure_record,What the record says of a ticker's pressure columns in a word: no edge where its inputs were measured and none found; untested where not measured
 calc.confluence_composite.PressureRecord,pressure_record_hover,ours:calc.confluence_composite.pressure_record,What was measured of a ticker's pressure columns in words: the sessions and hits and how often a strike held; shown on hover
 calc.confluence_composite.StrikeLookBack,bought,derived:calc.option_window.strike_look_back,"Contracts bought at the strike in the look-back, calls and puts; an estimate; None when not known"
@@ -66,6 +66,7 @@ calc.confluence_composite.StrikeReadings,oi_legs,derived:calc.math_exposure_core
 calc.confluence_composite.StrikeReadings,oi_new,derived:calc.confluence_composite.readings,Whether the prior day listed no contract at the strike
 calc.confluence_composite.StrikeReadings,pc_vol,derived:calc.math_exposure_core.put_call_volume_ratio,A strike's put volume over its call volume today; None when not known or no call traded
 calc.confluence_composite.StrikeReadings,strike_volume,derived:calc.math_exposure_core.strike_total_volume,"The strike's volume today, calls' and puts' total; None when not known"
+calc.confluence_composite.StrikeReadings,total_gex,derived:calc.math_exposure_core.total_gex_dollars_at_strike,"The strike's total gamma exposure in this expiry: the calls' size plus the puts', on no convention; in dollars per 1% move; None when a side's is not known"
 calc.confluence_composite.StrikeReadings,touches,derived:calc.liquidity_value_engine.visits,The regular session's touches at the strike so far; None before it has begun
 calc.confluence_composite.StrikeReadings,vanna,derived:calc.confluence_composite.readings,The strike's net vanna of the expiry in dollars at the price; None when not known
 calc.confluence_composite.StrikeReadings,visits_why,derived:calc.confluence_composite.readings,"Why a strike's touches and holds are not counted, in words; None when they are"

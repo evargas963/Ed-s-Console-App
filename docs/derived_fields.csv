@@ -177,7 +177,7 @@ column_names,The column names of an archive block's rows; a JSON list,ours:strea
 columns,"A database table's columns, as SQLite's table_info reports them",ours:db.inventory
 compared,Whether any strike has a net GEX on both days,derived:calc.terrain_engine.positioning_migration
 active_inputs,The names of the inputs a strike's active pressure is the mean rank of; empty when none is known,derived:calc.confluence_composite.pressure
-active_pressure,"A strike's active pressure: the mean of its look-back volume's and its premium traded's ranks among the strikes near the price, an input not known left out; 0 to 100; None when neither is known",derived:calc.confluence_composite.pressure
+active_pressure,A strike's active pressure: its look-back volume's rank among the strikes near the price; 0 to 100; None when it is not known,derived:calc.confluence_composite.pressure
 active_pressure_hover,What the active pressure says in words: the score; how many strikes it is ranked among and its inputs; shown on hover,ours:calc.confluence_composite._pressure_cells
 active_pressure_reason,Why the active pressure is a dash; None when known,ours:calc.confluence_composite._pressure_cells
 order_imbalance,A strike's contracts bought less sold in the look-back over their sum; -1 to 1; an estimate; None when no trade with a known side is held,derived:calc.confluence_composite.order_imbalance
@@ -188,7 +188,7 @@ pressure_record_hover,What was measured of a ticker's pressure columns in words:
 pressure_summary,The matrix's one line: the highest-pressure strike above the price and at or below it with its scores; None when none is scored,derived:calc.confluence_composite.pressure_summary
 ranked_among,How many strikes near the price a strike's pressure is ranked among,derived:calc.confluence_composite.pressure
 standing_inputs,The names of the inputs a strike's standing pressure is the mean rank of; empty when none is known,derived:calc.confluence_composite.pressure
-standing_pressure,A strike's standing pressure: the mean of its open interest's and its net GEX's size each ranked among the strikes near the price; 0 to 100; None when not known,derived:calc.confluence_composite.pressure
+standing_pressure,"A strike's standing pressure: the mean of its open interest's and its total GEX's ranks among the strikes near the price, an input not known left out; 0 to 100; None when neither is known",derived:calc.confluence_composite.pressure
 standing_pressure_hover,What the standing pressure says in words: the score; how many strikes it is ranked among and its inputs; shown on hover,ours:calc.confluence_composite._pressure_cells
 standing_pressure_reason,Why the standing pressure is a dash; None when known,ours:calc.confluence_composite._pressure_cells
 computed_ts_utc,Our clock when the chain the levels were computed from was received; in seconds since the epoch; a reprice on a kept chain does not move it; None before any levels,clock:chain-received
@@ -813,6 +813,7 @@ total_depth,The bid total plus the ask total; in shares; None when a side has no
 total_gamma,"The largest total gamma strike last known in each column, and the newest publication that moved it since the program started; its TotalGammaRecord",derived:calc.terrain_engine.total_gamma_record
 total_gamma_change,"The newest move of Gamma Total since the program started; its TotalGammaMoveText; None before any levels moved",ours:push.terrain.terrain|derived:calc.terrain_engine.total_gamma_record
 total_depth_text,The total as the screen shows it,text:total_depth
+total_gex,"The strike's total gamma exposure in this expiry: the calls' size plus the puts', on no convention; in dollars per 1% move; None when a side's is not known",derived:calc.math_exposure_core.total_gex_dollars_at_strike
 touch_state_text,The touch state as the card flags it; None with neither,text:touch_state
 touch_pct,The order book imbalance of each side's best level alone; in percent; None when a side has none,derived:calc.order_flow._views
 touch_state,CROSSED when the best bid is above the best ask; LOCKED when they are equal; None otherwise or with a side missing,derived:calc.order_flow._readout
@@ -857,7 +858,7 @@ vol_oi,The day's volume over the open interest at the strike; None with no open 
 vol_oi_reason,Why volume over open interest is a dash; None when known,ours:calc.confluence_composite._row
 vol_oi_text,Volume over open interest as the screen shows it,text:vol_oi
 volume_bar,The options book summary's volume bar: the calls' volume today against the puts'; its ServedSplit,ours:push.option_book._served_split|derived:calc.option_book.summary
-volume_hover,"The look-back's volume by leg, its premium traded with each leg's, and the day's volume by leg; shown on hover",derived:calc.option_window.strike_look_back|derived:calc.math_exposure_core.strike_volume_legs
+volume_hover,"The look-back's volume by leg, its premium traded with each leg's and each leg's average a contract, and the day's volume by leg; shown on hover",derived:calc.option_window.strike_look_back|derived:calc.math_exposure_core.strike_volume_legs
 volume_profile,The session's volume profile the value area is read from; its ProfileFields; None without one,derived:calc.liquidity_value_engine.compute_volume_profile_levels
 volume_reading,The options lean's volume reading: the calls' volume today less the puts' over their sum; -1 to +1; None when not known,derived:calc.option_book.lean
 volume_reading_text,The volume reading as the screen shows it: signed; to two decimals,text:volume_reading

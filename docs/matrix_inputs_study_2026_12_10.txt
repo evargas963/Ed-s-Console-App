@@ -1,0 +1,71 @@
+The pressure scores' inputs, measured again (operator, message 138), SPY same-day expiries, the
+Recorder's 22 sessions 2026-11-09 to 2026-12-09, the feature files of
+docs/matrix_inputs_study_2026_12_09.txt. Fixed before any outcome was read:
+  Band      the 11 listed strikes nearest the price at the minute's start (the rows shown).
+  Ranks     the matrix's own (calc.confluence_composite.percentile_ranks).
+  net       the size of a strike's call gamma x open interest less its put's; gross: the two added.
+  premium   each rise of a contract's TOTAL_VOLUME x the LAST_PRICE held then x 100, a scratch
+            reading used only to compare ranks (the app's own: calc.option_window.step_totals).
+  neutral   the in-minute least-squares residual of log(1 + input) on |ln(strike / price)|.
+  history   the hit strike's 5-minute volume over the median, at the same minute of the day, of
+            the nearest strike's on the sessions before it (5 or more earlier sessions).
+  Hit, bounce, move: as the study of 2026-12-09 (the app's visits rule, 15 minutes).
+  Test      hits cut at their own 80th percentile of the input, top against the rest: bounce by
+            a two-proportion z, move by Welch's t; sessions agreeing where both hold 5 hits.
+With the 106 tests of 2026-12-09 (103 with a p-value) these 14 make 120 (117 with one); 8 have
+p < 0.05 uncorrected, 5.9 expected by chance alone; the smallest of these 14 is 0.048, and none
+survives Bonferroni (0.05 / 117 = 0.000427).
+
+FIRST PASS (distance from the price; distance-neutral inputs)
+== A. Do the scores restate distance from the price? (22 sessions, every minute, 11 rows)
+  Spearman vol~near           median +0.85  minutes 8336
+  Spearman gex~near           median +0.49  minutes 8236
+  Spearman oi~near            median +0.04  minutes 8236
+  Spearman oi~gex             median +0.42  minutes 8236
+  Spearman neutral_vol~near   median +0.03  minutes 8336
+  top active       strike is one of the 2 nearest the price: 6939/8352 = 83.1%
+  top standing     strike is one of the 2 nearest the price: 3008/8236 = 36.5%
+  top neutral_vol  strike is one of the 2 nearest the price: 525/8352 = 6.3%
+  summary line above_is_nearest : 4577/8358 = 54.8%
+  summary line below_is_nearest : 4725/8358 = 56.5%
+  summary line both             : 2565/8358 = 30.7%
+== stability: the top strike changed from one minute to the next
+  raw_vol      1484/8323 = 17.8%
+  neutral_vol  3121/8323 = 37.5%
+  standing     382/8204 = 4.7%
+== C. distance-neutral inputs at the hit strike: top fifth of hits vs the rest
+  hits with a row: 1802; bounce overall 51.6%
+  neutral_vol  n=1799 top 49.4% (n=360) rest 52.1% (n=1439) diff -2.7 pts p=0.364 sessions top>rest 9/21 | move top 0.257 rest 0.255 p~0.894
+  neutral_gex  n=1768 top 47.7% (n=354) rest 52.8% (n=1414) diff -5.0 pts p=0.091 sessions top>rest 4/18 | move top 0.247 rest 0.257 p~0.460
+  vs_history   n=1494 top 56.9% (n=299) rest 50.5% (n=1195) diff +6.4 pts p=0.048 sessions top>rest 8/16 | move top 0.248 rest 0.255 p~0.670
+
+SECOND PASS (the gamma's size two ways; the premium against the volume; a cell's change a minute)
+sessions read: 22
+== ranks against each other, median Spearman over the minutes (11 rows)
+  net~gross                  median +0.68  minutes 8236
+  gross~near                 median +0.65  minutes 8236
+  oi~gross                   median +0.81  minutes 8236
+  prem~vol                   median +0.92  minutes 8219
+  prem~near                  median +0.91  minutes 8219
+  vol~near                   median +0.85  minutes 8336
+  neutral_prem~neutral_vol   median +0.77  minutes 8219
+  net_top_is_gross_top                 4855/8236 = 58.9%
+  standing_old_top_is_new_top          5853/8236 = 71.1%
+  standing_new_top_nearest2            3229/8236 = 39.2%
+  prem_top_is_vol_top                  6747/8229 = 82.0%
+  neutral_prem_top_is_neutral_vol_top  4009/8229 = 48.7%
+  prem_top_nearest2                    7119/8229 = 86.5%
+  cells whose |net| rank and gross rank differ by 30+ points: 26916/89888 = 29.9%
+  the largest gross-gamma strike ranks in the lower half on |net|: 646/8236 = 7.8%
+  standing_new top changed minute to minute: 502/8204
+== a cell's change from one minute to the next, in rank points
+  raw_vol_rank       median 0.0  p90 12.5  cells 89097
+  neutral_vol_rank   median 10.0  p90 30.0  cells 89049
+  standing_new       median 0.0  p90 5.0  cells 88168
+  standing_old       median 0.0  p90 5.0  cells 88168
+== hits: the hit strike's value, top fifth of hits vs the rest
+  hits: 1802; bounce overall 51.6%
+  gross_rank        n=1782 cut 90 top 50.5% (n=553) rest 52.2% (n=1229) diff -1.8 pts p=0.485 sessions 9/22 | move top 0.257 rest 0.254 p~0.767
+  standing_new      n=1782 cut 90 top 49.0% (n=392) rest 52.4% (n=1390) diff -3.5 pts p=0.225 sessions 8/22 | move top 0.258 rest 0.254 p~0.771
+  standing_old      n=1782 cut 85 top 49.3% (n=369) rest 52.3% (n=1413) diff -3.0 pts p=0.308 sessions 9/20 | move top 0.268 rest 0.251 p~0.220
+  neutral_vol_rank  n=1799 cut 80 top 51.1% (n=472) rest 51.8% (n=1327) diff -0.7 pts p=0.790 sessions 10/22 | move top 0.251 rest 0.257 p~0.602

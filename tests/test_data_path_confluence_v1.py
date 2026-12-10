@@ -294,9 +294,9 @@ def _rank_worked_out(sizes: dict[float, float | None], strike: float) -> float |
 def _standing_worked_out(m: Matrix, among: list[float], strike: float) -> float | None:
     """Return a strike's standing pressure by its definition: the mean of its known ranks."""
     oi = {s: m.readings[s].oi for s in among}
-    net = {s: None if (v := m.readings[s].net_gex) is None else abs(v) for s in among}
+    total = {s: m.readings[s].total_gex for s in among}
     ranks = [
-        r for r in (_rank_worked_out(oi, strike), _rank_worked_out(net, strike)) if r is not None
+        r for r in (_rank_worked_out(oi, strike), _rank_worked_out(total, strike)) if r is not None
     ]
     return sum(ranks) / len(ranks) if ranks else None
 
@@ -304,26 +304,26 @@ def _standing_worked_out(m: Matrix, among: list[float], strike: float) -> float 
 def test_a_gamma_schwab_did_not_send_leaves_the_strike_ranked_on_its_open_interest_alone():
     """NFLX's 2027-12-17 expiry (tests/real_chains.py NFLX, captured 2026-10-07).
 
-    As sent, every strike has a net gamma: the contracts Schwab sent with a volatility of -999
+    As sent, every strike has a total GEX: the contracts Schwab sent with a volatility of -999
     carry the gamma it sent beside it. A strike where Schwab sent no gamma (-999) on a contract
-    with open interest has no net gamma, so its standing pressure is its open interest's rank
+    with open interest has no total GEX, so its standing pressure is its open interest's rank
     alone and names that one input (INDUCED: the $3 call's gamma sent as -999, which none of
-    this chain's contracts was); every strike with a net gamma is the mean of both ranks, the
-    definition's (operator, messages 130 and 131: matrix decision 66).
+    this chain's contracts was); every strike with a total GEX is the mean of both ranks, the
+    definition's (operator, messages 130, 131 and 138: matrix decisions 66 and 67).
     """
     expiry, at = _NFLX_2027, NFLX.now.timestamp()
     sent = _published_matrix("NFLX", NFLX.chain, at, NFLX.spot, expiry)
-    assert all(r.net_gex is not None for r in sent.readings.values())
+    assert all(r.total_gex is not None for r in sent.readings.values())
     induced = [
         {**c, "gamma": -999.0} if c["symbol"] == "NFLX  271217C00003000" else c for c in NFLX.chain
     ]
     assert induced != NFLX.chain
     m = _published_matrix("NFLX", induced, at, NFLX.spot, expiry)
-    blank = [s for s, r in m.readings.items() if r.net_gex is None]
+    blank = [s for s, r in m.readings.items() if r.total_gex is None]
     known = {
-        s: r.net_gex
+        s: r.total_gex
         for s, r in m.readings.items()
-        if r.net_gex is not None and r.gamma_here is not None
+        if r.total_gex is not None and r.gamma_here is not None
     }
     assert blank == [3.0] and len(known) > 10
     ranked = pressure(m, m.strikes)
@@ -332,7 +332,7 @@ def test_a_gamma_schwab_did_not_send_leaves_the_strike_ranked_on_its_open_intere
         p = ranked[s]
         assert p.standing_pressure == pytest.approx(_standing_worked_out(m, m.strikes, s)), s
         assert p.ranked_among == len(m.strikes)
-    assert all(ranked[s].standing_inputs == ("open interest", "net GEX") for s in known)
+    assert all(ranked[s].standing_inputs == ("open interest", "total GEX") for s in known)
     # no look-back is held, so nothing is known to be trading: no active pressure, no imbalance
     assert all(p.active_pressure is None and p.order_imbalance is None for p in ranked.values())
     rows = at_price(window_rows(m, blank, None), m.strikes, None, None, ranked)
@@ -439,13 +439,14 @@ def test_each_strike_is_the_expirys_gamma_if_the_price_were_there():
         assert row["gamma_here_reason"] is None
 
 
-def test_the_standing_pressure_is_the_mean_rank_of_open_interest_and_net_gex_near_the_price():
+def test_the_standing_pressure_is_the_mean_rank_of_open_interest_and_total_gex_near_the_price():
     """SPY's captured 0DTE chain: each shown strike's pressure, worked out from the definition.
 
     Its standing pressure is the mean of two ranks among the strikes near the price (those within
-    one implied move of the live price, and the rows shown): its open interest's and its |net
-    GEX|'s, each 100 times the share of the other strikes below it (operator, messages 130 and
-    131: matrix decision 66). With no look-back held nothing is known to be trading, so the
+    one implied move of the live price, and the rows shown): its open interest's and its total
+    GEX's (the calls' size plus the puts', which rests on no convention), each 100 times the
+    share of the other strikes below it (operator, messages 130, 131 and 138: matrix decisions
+    66 and 67). With no look-back held nothing is known to be trading, so the
     active pressure and the order imbalance are "-" with why, and the one line above the rows
     names standing scores alone.
     """
@@ -471,7 +472,7 @@ def test_the_standing_pressure_is_the_mean_rank_of_open_interest_and_net_gex_nea
         said = row["standing_pressure_hover"]
         assert said is not None
         assert f"ranked among the {len(among)} strikes near the price" in said
-        assert "2 of 2 inputs: open interest, net GEX." in said
+        assert "2 of 2 inputs: open interest, total GEX." in said
         assert row["standing_pressure_reason"] is None
         assert row["active_pressure"] is None and row["active_pressure_reason"]
         assert row["order_imbalance"] is None and row["order_imbalance_reason"]
@@ -613,8 +614,9 @@ def test_a_negative_gamma_is_taken_as_sent_in_both_legs():
 
     Its gamma made negative (no capture holds a negative gamma; Schwab's -999 stays not sent
     in the reader). AGENTS rule 2: a gamma is taken as sent whatever its size, so that strike's
-    net gamma, and its size in the standing pressure, come from both legs as sent: each leg
-    gamma x open interest x multiplier x price^2 x 1%, worked out here from the raw chain.
+    net gamma, and its total in the standing pressure (the two legs' sizes added), come from
+    both legs as sent: each leg gamma x open interest x multiplier x price^2 x 1%, worked out
+    here from the raw chain.
     """
     held = SPY_0DTE
     strike = min({c["strikePrice"] for c in held.chain}, key=lambda k: abs(k - held.spot))
@@ -637,8 +639,9 @@ def test_a_negative_gamma_is_taken_as_sent_in_both_legs():
     matrix = _matrix_of("SPY", chain, held.spot, held.now)
     readings = matrix.readings[strike]
     assert readings.net_gex == pytest.approx(call - put, rel=1e-12)
+    assert readings.total_gex == pytest.approx(abs(call) + abs(put), rel=1e-12)
     ranked = pressure(matrix, matrix.strikes)[strike]
-    assert ranked.standing_inputs == ("open interest", "net GEX")
+    assert ranked.standing_inputs == ("open interest", "total GEX")
     assert ranked.standing_pressure == pytest.approx(
         _standing_worked_out(matrix, matrix.strikes, strike), rel=1e-12
     )
