@@ -30,8 +30,10 @@ const host = {
   querySelectorAll: () => [],
 };
 // the page's served metas: the scopes and market context the shell reads, and the level names,
-// streaming-state and connection words (none needed for the cell text)
+// streaming-state and connection words (none needed for the cell text), and the commit of the
+// program that served it (none known here)
 const METAS = {
+  "ed-running-commit": "null",
   "ed-scopes": '[{"key": "all"}]',
   "ed-market-context": "[]",
   "ed-level-names": "{}",

@@ -43,8 +43,11 @@ test("a page left open across a deploy loads itself again when its socket comes 
   page.on("framenavigated", (frame) => {
     if (frame === page.mainFrame()) loads += 1;
   });
+  // the page is read only once its new document has loaded: one being replaced cannot be asked
+  const loaded = page.waitForEvent("load");
   deploy("b".repeat(40));
-  await expect.poll(() => page.evaluate(() => window.edNotReloaded)).toBeUndefined();
+  await loaded;
+  expect(await page.evaluate(() => window.edNotReloaded)).toBeUndefined();
   await expect.poll(() => socket.subscribes.at(-1).running_commit).toBe("b".repeat(40));
   expect(loads).toBe(1);
 });
