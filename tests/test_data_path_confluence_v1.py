@@ -15,6 +15,8 @@ import live_market_plane as lmp
 import server
 from calc.confluence_composite import (
     IV_REASON,
+    NO_CALL_VOLUME,
+    NO_OPEN_INTEREST,
     NOT_HELD,
     SCORE_PEAKS,
     Matrix,
@@ -510,8 +512,6 @@ def _expiry(held, expiry: str) -> list:
 _REASONS = {
     "net_gex_text": ("net_reason", "net gamma is missing"),
     "oi_text": ("oi_reason", "open interest is missing"),
-    "pc_vol_text": ("pc_vol_reason", "put/call volume is missing"),
-    "vol_oi_text": ("vol_oi_reason", "volume/open interest is missing"),
     "dex_text": ("dex_reason", "delta exposure is missing"),
     "vanna_text": ("vanna_reason", "vanna is missing"),
     "iv_legs_text": ("iv_reason", IV_REASON),
@@ -565,6 +565,22 @@ def test_each_missing_column_says_why_and_an_unreported_count_is_not_called_zero
             assert row[reason] == (words if row[text] is None else None), (row["strikePrice"], text)
     for text in _REASONS:
         assert any(r[text] is None for r in rows) and any(r[text] is not None for r in rows), text
+    # the two ratios: over a count of 0 there is no ratio and the cell says that, a 0 being a
+    # value; "missing" is said only when a count was not reported (the shared rules: zero is a
+    # value, missing is unknown; the audit of 2026-12-09, D7; operator, message 138)
+    said: dict[str, set[str | None]] = {"pc_vol_reason": set(), "vol_oi_reason": set()}
+    for matrix in (nflx, close, with_bids):
+        for row in window_rows(matrix, matrix.strikes, None):
+            r = matrix.readings[row["strikePrice"]]
+            no_call = r.volume_legs is not None and r.volume_legs[0] == 0
+            want_pc = NO_CALL_VOLUME if no_call else "put/call volume is missing"
+            want_oi = NO_OPEN_INTEREST if r.oi == 0 else "volume/open interest is missing"
+            assert row["pc_vol_reason"] == (want_pc if row["pc_vol_text"] is None else None)
+            assert row["vol_oi_reason"] == (want_oi if row["vol_oi_text"] is None else None)
+            said["pc_vol_reason"].add(row["pc_vol_reason"])
+            said["vol_oi_reason"].add(row["vol_oi_reason"])
+    assert said["pc_vol_reason"] == {None, NO_CALL_VOLUME, "put/call volume is missing"}
+    assert said["vol_oi_reason"] == {None, NO_OPEN_INTEREST, "volume/open interest is missing"}
     counts = {
         r["strikePrice"]: (r["oi_text"], r["volume_hover"])
         for r in window_rows(close, close.strikes, None)

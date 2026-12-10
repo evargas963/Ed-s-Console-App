@@ -429,6 +429,7 @@ lookback,"The look-back: as the page chose it, by its choice_key; as served, its
 lost,How many messages neither the database nor a spill file took,ours:stream_spine.CaptureWriter.status
 lost_first_ts,Our clock when the earliest lost message was received; in seconds since the epoch; None when the disk refused none,clock:received
 lost_last_ts,Our clock when the latest lost message was received; in seconds since the epoch; None when the disk refused none,clock:received
+lowered,"Contracts by which Schwab lowered a volume at the strike within the look-back, 0 with none; above 0 the strike's volume, sides, flow and premium are not known; None when the strike was not held",derived:calc.option_window.strike_look_back
 lvp,Gamma Net Positive: the strike with the most positive net GEX; None when not known,derived:calc.math_exposure_core.pick_volatility_point_strikes
 lvp_text,Gamma Net Positive as the screen shows it,text:lvp
 main,How gaps in today's direction were followed (up before any today); its GapFollowed,derived:open_gap.open_gap_record
