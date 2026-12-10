@@ -4,7 +4,7 @@
     "2026-10-09T20:00:00.000+00:00": {
       "pressure_summary": null,
       "pressure_record": "untested",
-      "pressure_record_hover": "Record: not measured for this ticker. SPY alone has been (22 sessions to 12/09/2026).",
+      "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",
       "notes": ["no live price: the middle strikes of the chain"],
       "peaks": {
         "gamma_here": 62563654.764343746,
@@ -1095,7 +1095,7 @@
     "2026-10-16T20:00:00.000+00:00": {
       "pressure_summary": null,
       "pressure_record": "untested",
-      "pressure_record_hover": "Record: not measured for this ticker. SPY alone has been (22 sessions to 12/09/2026).",
+      "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",
       "notes": ["no live price: the middle strikes of the chain"],
       "peaks": {
         "gamma_here": 68837438.74416995,

@@ -434,7 +434,7 @@ class PressureRecord(TypedDict):
     pressure_record_hover: str
 
 
-#: the tickers whose pressure inputs have been measured against the record, each with what was
+#: the tickers whose same-day expiries' pressure inputs have been measured, each with what was
 #: found (operator, messages 133 to 135). SPY: the study of 2026-12-09 over the Recorder's 22
 #: sessions of same-day expiries, 2026-11-09 to 2026-12-09 (docs/matrix_inputs_study_2026_12_09.txt:
 #: 1,804 strike hits by the visits rule; a hit held when the close 15 minutes on was on the side
@@ -450,18 +450,23 @@ MEASURED_RECORDS: dict[str, PressureRecord] = {
         ),
     }
 }
-#: a ticker whose inputs have not been measured
+#: a ticker or an expiry whose inputs have not been measured
 UNMEASURED_RECORD: PressureRecord = {
     "pressure_record": "untested",
     "pressure_record_hover": (
-        "Record: not measured for this ticker. SPY alone has been (22 sessions to 12/09/2026)."
+        "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have "
+        "been (22 sessions to 12/09/2026)."
     ),
 }
 
 
-def pressure_record(ticker: str) -> PressureRecord:
-    """Return what the record says of `ticker`'s pressure columns: measured, or untested."""
-    return MEASURED_RECORDS.get(ticker, UNMEASURED_RECORD)
+def pressure_record(ticker: str, same_day: bool) -> PressureRecord:
+    """Return what the record says of the pressure columns of `ticker`'s expiry shown.
+
+    What was measured is a ticker's same-day expiries (`same_day`: the expiry shown expires on
+    the session's day); any other expiry of it, and any other ticker, is untested.
+    """
+    return MEASURED_RECORDS.get(ticker, UNMEASURED_RECORD) if same_day else UNMEASURED_RECORD
 
 
 def pressure_summary(pressures: Mapping[float, Pressure], spot: float | None) -> str | None:

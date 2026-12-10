@@ -67534,7 +67534,7 @@
   "confluence": {
     "pressure_summary": "Highest pressure above the price 270.00 (standing 100); at or below it 267.50 (standing 75). A size, not a direction.",
     "pressure_record": "untested",
-    "pressure_record_hover": "Record: not measured for this ticker. SPY alone has been (22 sessions to 12/09/2026).",
+    "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",
     "notes": [],
     "peaks": {
       "gamma_here": 215775133.407011,
@@ -68649,7 +68649,7 @@
   "confluence_second_expiry": {
     "pressure_summary": "Highest pressure above the price 275.00 (standing 100); at or below it 260.00 (standing 65). A size, not a direction.",
     "pressure_record": "untested",
-    "pressure_record_hover": "Record: not measured for this ticker. SPY alone has been (22 sessions to 12/09/2026).",
+    "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",
     "notes": [],
     "peaks": {
       "gamma_here": 31191423.076977354,

@@ -15549,8 +15549,8 @@
   },
   "confluence_second_expiry": {
     "pressure_summary": "Highest pressure above the price 760.00 (standing 100); at or below it 755.00 (standing 93). A size, not a direction.",
-    "pressure_record": "no edge",
-    "pressure_record_hover": "Record: measured on SPY same-day expiries, 22 sessions to 12/09/2026, 1,804 strike hits. Strikes held 51.7% of the time, arbitrary half-strikes 49.9%. A strike high on this column's inputs did not hold more often than one low on them. A first read: 10 of the 22 sessions recorded 40 to 70 contracts of the expiry.",
+    "pressure_record": "untested",
+    "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",
     "notes": [],
     "peaks": {
       "gamma_here": 3884194679.6497684,

@@ -765,7 +765,8 @@ def confluence_payload(
     fetched = published.computed_ts_utc
     live_spot, _src, _ts = resolve_spot(tk, now=now.timestamp())
     sigma_root_t = _sigma_root_t(published, tk, chosen, now)
-    markers = _confluence_markers(live, tk, now, expiration_day(chosen) == today)
+    same_day = expiration_day(chosen) == today
+    markers = _confluence_markers(live, tk, now, same_day)
     levels = _screen_levels(markers, live_spot, sigma_root_t)
     strikes = stored.strikes
     lo, hi, view = _held_window(strikes, live_spot, centre)
@@ -774,7 +775,7 @@ def confluence_payload(
     rows = at_price(shown, strikes, live_spot, sigma_root_t, pressures)
     return {
         "pressure_summary": pressure_summary(pressures, live_spot),
-        **pressure_record(tk),
+        **pressure_record(tk, same_day),
         "notes": [note for note in (view["note"], *left_out) if note is not None],
         "peaks": stored.peaks,
         # the strike the rows are centred on: the page asks with it again, so they hold

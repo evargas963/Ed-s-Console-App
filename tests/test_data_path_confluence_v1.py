@@ -479,8 +479,9 @@ def test_the_standing_pressure_is_the_mean_rank_of_open_interest_and_net_gex_nea
     assert (summary is None) == (spot is None)
     assert summary is None or ("standing" in summary and "active" not in summary)
     assert body["peaks"] == {**body["peaks"], **SCORE_PEAKS}
-    # the record of the pressure columns is the ticker's own: measured for SPY alone
-    assert body["pressure_record"] == ("no edge" if body["ticker"] == "SPY" else "untested")
+    # the record of the pressure columns: SPY's same-day expiry, the one shown, was measured
+    assert (body["ticker"], expiration_day(expiry)) == ("SPY", held.now.date())
+    assert body["pressure_record"] == "no edge"
     assert body["pressure_record_hover"].startswith("Record: ")
 
 

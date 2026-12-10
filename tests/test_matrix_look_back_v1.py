@@ -322,16 +322,17 @@ def test_the_record_says_what_was_measured_for_a_ticker_and_untested_for_one_not
 
     SPY's inputs were measured (docs/matrix_inputs_study_2026_12_09.txt: 22 sessions, 1,804
     strike hits, held 51.7% against 49.9% at half-strikes) and no edge was found; a ticker not
-    measured says untested, and names the one that was.
+    measured says untested, and names the one that was. What was measured is the same-day expiry:
+    a later expiry of SPY is untested too.
     """
-    spy = pressure_record("SPY")
+    spy = pressure_record("SPY", same_day=True)
     assert spy["pressure_record"] == "no edge"
     for fact in ("SPY", "22 sessions to 12/09/2026", "1,804 strike hits", "51.7%", "49.9%"):
         assert fact in spy["pressure_record_hover"]
-    for ticker in ("MRVL", "$SPX", "QQQ"):
-        other = pressure_record(ticker)
+    for ticker, same_day in (("MRVL", True), ("$SPX", True), ("QQQ", False), ("SPY", False)):
+        other = pressure_record(ticker, same_day)
         assert other["pressure_record"] == "untested"
-        assert "not measured for this ticker" in other["pressure_record_hover"]
+        assert "not measured for this ticker and expiry" in other["pressure_record_hover"]
     study = Path(__file__).resolve().parents[1] / "docs" / "matrix_inputs_study_2026_12_09.txt"
     written = study.read_text("utf-8")
     assert "all strike hits          51.7% [49.4%,54.0%] n=1804" in written
