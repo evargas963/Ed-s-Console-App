@@ -183,6 +183,8 @@ active_pressure_reason,Why the active pressure is a dash; None when known,ours:c
 order_imbalance,A strike's contracts bought less sold in the look-back over their sum; -1 to 1; an estimate; None when no trade with a known side is held,derived:calc.confluence_composite.order_imbalance
 order_imbalance_hover,How the order imbalance is read in words; shown on hover,ours:calc.confluence_composite._pressure_cells
 order_imbalance_reason,Why the order imbalance is a dash; None when known,ours:calc.confluence_composite._pressure_cells
+pressure_record,What the record says of a ticker's pressure columns in a word: no edge where its inputs were measured and none found; untested where not measured,ours:calc.confluence_composite.pressure_record
+pressure_record_hover,What was measured of a ticker's pressure columns in words: the sessions and hits and how often a strike held; shown on hover,ours:calc.confluence_composite.pressure_record
 pressure_summary,The matrix's one line: the highest-pressure strike above the price and at or below it with its scores; None when none is scored,derived:calc.confluence_composite.pressure_summary
 ranked_among,How many strikes near the price a strike's pressure is ranked among,derived:calc.confluence_composite.pressure
 standing_inputs,The names of the inputs a strike's standing pressure is the mean rank of; empty when none is known,derived:calc.confluence_composite.pressure

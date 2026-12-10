@@ -28,6 +28,7 @@ from calc.confluence_composite import (
     implied_move,
     near_price,
     pressure,
+    pressure_record,
     pressure_summary,
     side_volatility,
     window_rows,
@@ -688,6 +689,10 @@ class MatrixAnswer(Tags):
     status_text: str
     #: the highest-pressure strike above the price and below it, in words; None: none scored
     pressure_summary: str | None
+    #: what the record says of the pressure columns for this ticker: the word under each head,
+    #: and the head's hover (calc.confluence_composite.pressure_record)
+    pressure_record: str
+    pressure_record_hover: str
     kind_of_move: Headline
     lookback: Lookback
     cards: list[Card]
@@ -769,6 +774,7 @@ def confluence_payload(
     rows = at_price(shown, strikes, live_spot, sigma_root_t, pressures)
     return {
         "pressure_summary": pressure_summary(pressures, live_spot),
+        **pressure_record(tk),
         "notes": [note for note in (view["note"], *left_out) if note is not None],
         "peaks": stored.peaks,
         # the strike the rows are centred on: the page asks with it again, so they hold

@@ -479,6 +479,9 @@ def test_the_standing_pressure_is_the_mean_rank_of_open_interest_and_net_gex_nea
     assert (summary is None) == (spot is None)
     assert summary is None or ("standing" in summary and "active" not in summary)
     assert body["peaks"] == {**body["peaks"], **SCORE_PEAKS}
+    # the record of the pressure columns is the ticker's own: measured for SPY alone
+    assert body["pressure_record"] == ("no edge" if body["ticker"] == "SPY" else "untested")
+    assert body["pressure_record_hover"].startswith("Record: ")
 
 
 def _matrix_of(tk: str, contracts: list, spot: float, at: datetime):

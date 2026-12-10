@@ -1,0 +1,306 @@
+hit rule check against the app's touch_outcomes (levels equal / levels): [295, 295]
+
+== SESSIONS (SPY 0DTE)
+day        bars minutes stale>60s contracts strike_hits half_hits open low high close  note
+2026-11-09 376 390 39 64 48 54 741.68 741.16 755.42 752.65 
+2026-11-10 390 390 19 40 76 74 747.55 744.86 752.14 749.96 
+2026-11-11 390 390 23 40 46 47 757.07 754.9 762.51 759.79 
+2026-11-12 388 390 6 42 62 63 754.53 753.67 763.0 757.21 
+2026-11-13 390 390 19 52 75 82 758.96 745.2 760.12 754.25 
+2026-11-16 386 390 9 54 68 75 747.89 738.07 749.82 740.04 
+2026-11-17 390 390 7 50 95 92 738.3 727 739.76 732.38 
+2026-11-18 390 390 8 44 97 92 734.66 726.79 735.06 730.28 
+2026-11-19 390 390 35 70 144 153 738.07 715.65 739.9 715.84 
+2026-11-20 390 390 30 66 109 93 711.88 686.75 718.29 690.81 
+2026-11-23 389 390 8 402 122 127 722.39 713.53 727.98 722.42 
+2026-11-24 390 390 12 402 111 108 714.64 712.14 720.93 718.79 
+2026-11-25 390 390 3 402 147 141 702.63 695.45 718.43 716.75 
+2026-11-27 210 210 3 438 48 45 725.2 719.61 729.15 728.72 half day (13:00 close)
+2026-11-30 389 390 9 576 79 74 732.44 728.83 735.74 732.12 
+2026-12-01 390 390 3 322 58 63 735.86 733.44 740.24 739.13 
+2026-12-02 390 390 1 362 50 59 738.59 736.75 741.32 738.82 
+2026-12-03 390 390 1 282 63 67 734.06 732.98 740.74 739.06 
+2026-12-04 389 390 2 538 87 83 734.13 725.66 736.2 728.11 
+2026-12-07 390 390 1 346 70 73 723.27 718.92 725.64 721.05 
+2026-12-08 390 390 1 346 55 50 722.21 719.36 725.82 724.37 
+2026-12-09 390 390 1 346 94 92 723.25 714.55 727.64 724.64 FOMC decision 14:00 ET
+
+== BASELINES: bounce at +15 min
+all strike hits          51.7% [49.4%,54.0%] n=1804
+strike hits with inputs  52.2% [49.9%,54.5%] n=1745
+half-strike hits         49.9% [47.6%,52.2%] n=1807
+  morning   strike  50.4% [47.0%,53.9%] n=813 | half  50.6% [47.2%,54.0%] n=812
+  midday    strike  53.1% [49.8%,56.5%] n=843 | half  49.1% [45.7%,52.5%] n=839
+  last hour strike  50.0% [42.0%,58.0%] n=148 | half  50.6% [42.9%,58.4%] n=156
+  strike hits from above  51.8% [48.6%,55.0%] n=925
+  strike hits from below  51.5% [48.2%,54.8%] n=879
+per session: strike rate, half rate
+  2026-11-09 strike  35.4% n= 48  half  38.9% n= 54  
+  2026-11-10 strike  60.5% n= 76  half  51.4% n= 74  
+  2026-11-11 strike  45.7% n= 46  half  44.7% n= 47  
+  2026-11-12 strike  48.4% n= 62  half  46.0% n= 63  
+  2026-11-13 strike  56.0% n= 75  half  53.7% n= 82  
+  2026-11-16 strike  38.2% n= 68  half  48.0% n= 75  
+  2026-11-17 strike  46.3% n= 95  half  44.6% n= 92  
+  2026-11-18 strike  48.5% n= 97  half  45.7% n= 92  
+  2026-11-19 strike  45.8% n=144  half  42.5% n=153  
+  2026-11-20 strike  56.9% n=109  half  53.8% n= 93  
+  2026-11-23 strike  43.4% n=122  half  49.6% n=127  
+  2026-11-24 strike  60.4% n=111  half  58.3% n=108  
+  2026-11-25 strike  51.0% n=147  half  55.3% n=141  
+  2026-11-27 strike  60.4% n= 48  half  40.0% n= 45  half day (13:00 close)
+  2026-11-30 strike  57.0% n= 79  half  50.0% n= 74  
+  2026-12-01 strike  53.4% n= 58  half  50.8% n= 63  
+  2026-12-02 strike  50.0% n= 50  half  50.8% n= 59  
+  2026-12-03 strike  57.1% n= 63  half  56.7% n= 67  
+  2026-12-04 strike  58.6% n= 87  half  55.4% n= 83  
+  2026-12-07 strike  61.4% n= 70  half  53.4% n= 73  
+  2026-12-08 strike  56.4% n= 55  half  52.0% n= 50  
+  2026-12-09 strike  47.9% n= 94  half  48.9% n= 92  FOMC decision 14:00 ET
+sessions where strikes bounce more than half-strikes: 16 of 22
+
+== BOUNCE BY QUINTILE of each input (rank within the minute's +-1.5% cross-section); baseline all strike hits 51.7%, half-strike 49.9%
+input                 Q1(low)       Q2           Q3           Q4           Q5(high)  | Q5 95% Wilson | Q5 vs all-hits | Q5 vs half
+abs_net_gex          53.3%( 120)  50.3%( 159)  51.2%( 246)  53.5%( 482)  50.5%( 647) | [46.7%,54.4%] | inside | inside
+net_gex_signed       52.0%( 471)  56.9%( 360)  50.7%( 221)  49.0%( 288)  48.4%( 314) | [42.9%,53.9%] | inside | inside
+abs_gamma_here       55.5%( 256)  52.2%( 245)  48.9%( 710)  56.1%( 262)  49.1%( 230) | [42.7%,55.6%] | inside | inside
+gamma_here_signed    49.5%( 188)  57.2%( 222)  50.7%(1176)  53.0%(  66)  51.0%(  51) | [37.7%,64.1%] | inside | inside
+oi                   46.8%( 201)  55.2%( 397)  50.3%( 360)  54.4%( 338)  49.4%( 358) | [44.3%,54.6%] | inside | inside
+day_volume           50.0%(   8)  48.6%(  72)  50.9%( 275)  51.8%( 454)  51.8%( 894) | [48.5%,55.1%] | inside | inside
+look_volume_5m       50.0%(   2)  27.3%(  11)  49.1%(  57)  55.9%( 263)  51.0%(1362) | [48.3%,53.6%] | inside | inside
+bought_sold_signed   50.8%( 514)  52.2%( 299)  49.8%( 211)  53.3%( 276)  51.6%( 395) | [46.7%,56.5%] | inside | inside
+abs_bought_sold      53.3%( 169)  48.4%( 217)  51.9%( 287)  52.4%( 433)  51.3%( 589) | [47.2%,55.3%] | inside | inside
+hedge_flow_signed    49.6%( 550)  53.7%( 201)  51.3%( 119)  52.0%( 225)  52.3%( 600) | [48.3%,56.3%] | inside | inside
+abs_hedge_flow       55.7%(  79)  47.5%( 120)  47.9%( 192)  55.0%( 409)  50.8%( 895) | [47.6%,54.1%] | inside | inside
+iv_otm               53.6%( 513)  51.2%( 408)  50.9%( 735)  41.3%(  46)   0.0%(   1) | [ 0.0%,79.3%] | inside | inside
+iv_change_otm_signed 50.6%( 265)  55.1%( 392)  49.5%( 632)  53.0%( 266)  49.3%( 140) | [41.1%,57.5%] | inside | inside
+abs_iv_change_otm    54.7%( 274)  52.8%( 379)  50.2%( 504)  49.4%( 308)  51.3%( 230) | [44.9%,57.7%] | inside | inside
+abs_z_distance       51.7%(1660)  45.2%(  42)   0.0%(   1)   nan%(   0)   nan%(   0) | [ nan%, nan%] | inside | inside
+
+== TOP QUINTILE vs REST, bounce: effect, p (T1 z, T2 trend), sessions agreeing, session-bootstrap 95%
+abs_net_gex          diff   -1.9 pts  p1=0.4524  p2=0.7575  sessions top>rest 9/22  boot [-6.8,2.6] pts
+net_gex_signed       diff   -4.1 pts  p1=0.1956  p2=0.0968  sessions top>rest 8/16  boot [-11.0,2.7] pts
+abs_gamma_here       diff   -2.7 pts  p1=0.4399  p2=0.3965  sessions top>rest 5/12  boot [-9.1,3.4] pts
+gamma_here_signed    diff   -0.5 pts  p1=0.9402  p2=0.7865  sessions top>rest 2/3  boot [-8.1,47.4] pts
+oi                   diff   -2.9 pts  p1=0.3355  p2=0.9759  sessions top>rest 7/20  boot [-8.5,2.5] pts
+day_volume           diff   +0.6 pts  p1=0.7997  p2=0.6411  sessions top>rest 6/21  boot [-3.0,4.8] pts
+look_volume_5m       diff   -2.8 pts  p1=0.3596  p2=0.9502  sessions top>rest 2/15  boot [-6.8,1.0] pts
+bought_sold_signed   diff   +0.2 pts  p1=0.9489  p2=0.7233  sessions top>rest 14/22  boot [-5.2,5.6] pts
+abs_bought_sold      diff   -0.4 pts  p1=0.8895  p2=0.9387  sessions top>rest 5/22  boot [-4.5,4.0] pts
+hedge_flow_signed    diff   +1.3 pts  p1=0.6132  p2=0.4434  sessions top>rest 11/22  boot [-2.5,4.7] pts
+abs_hedge_flow       diff   -1.4 pts  p1=0.5615  p2=0.9798  sessions top>rest 7/22  boot [-4.7,1.7] pts
+iv_otm               diff  -51.5 pts  p1=0.3027  p2=0.1577  sessions top>rest 0/0  boot [-54.4,-49.1] pts
+iv_change_otm_signed diff   -2.4 pts  p1=0.5834  p2=0.628  sessions top>rest 7/13  boot [-9.4,6.9] pts
+abs_iv_change_otm    diff   -0.2 pts  p1=0.9479  p2=0.2453  sessions top>rest 7/18  boot [-5.8,6.2] pts
+abs_z_distance       diff    -     p1=None  p2=0.2744  sessions top>rest 0/0  boot [,] pts
+
+== SIGN INPUTS (bounce)
+bought_sold x side > 0        51.3% [47.8%,54.7%] n=788 | bought_sold x side < 0        52.9% [49.8%,56.1%] n=956
+flow x side > 0               52.4% [49.2%,55.5%] n=968 | flow x side < 0               51.9% [48.4%,55.4%] n=776
+iv_change_otm x side > 0      52.3% [48.9%,55.6%] n=849 | iv_change_otm x side < 0      52.1% [48.8%,55.3%] n=895
+net GEX > 0                   49.0% [45.1%,53.0%] n=624 | net GEX < 0                   53.3% [50.2%,56.3%] n=1030
+
+== KEY LEVELS (bounce): the hit strike is the expiry's largest ... vs is not
+call_gamma   is:  48.7% [41.7%,55.7%] n=193 | is not:  52.6% [50.2%,55.1%] n=1552 | sessions is>not 6/14
+             move (implied-move units) is: 0.262 n=193 | is not: 0.254 n=1552
+put_gamma    is:  49.8% [43.6%,56.0%] n=249 | is not:  52.6% [50.1%,55.1%] n=1496 | sessions is>not 5/15
+             move (implied-move units) is: 0.250 n=249 | is not: 0.256 n=1496
+total_gamma  is:  50.2% [44.4%,55.9%] n=289 | is not:  52.6% [50.0%,55.2%] n=1456 | sessions is>not 6/18
+             move (implied-move units) is: 0.254 n=289 | is not: 0.255 n=1456
+oi           is:  61.8% [48.6%,73.5%] n=55 | is not:  51.9% [49.5%,54.3%] n=1690 | sessions is>not 2/4
+             move (implied-move units) is: 0.181 n=55 | is not: 0.257 n=1690
+any          is:  49.2% [44.1%,54.3%] n=372 | is not:  53.0% [50.4%,55.7%] n=1373 | sessions is>not 8/21
+             move (implied-move units) is: 0.253 n=372 | is not: 0.256 n=1373
+
+== MOVE over the next 15 min, implied-move units: mean by quintile
+baseline: strike hits mean 0.256 median 0.200 n=1804 | half-strike mean 0.256 median 0.198 n=1807
+input                 Q1      Q2      Q3      Q4      Q5    | top-rest  p(T1 Welch)  spearman rho  p(T2) | sessions top>rest
+abs_net_gex            0.242   0.248   0.245   0.234   0.277 | 0.038  0.0017  0.05  0.0427 | 16/22
+net_gex_signed         0.278   0.242   0.249   0.218   0.271 | 0.021  0.1724  -0.035  0.1545 | 9/16
+abs_gamma_here         0.208   0.234   0.272   0.268   0.269 | 0.015  0.3563  0.087  0.0003 | 6/12
+gamma_here_signed      0.270   0.288   0.247   0.246   0.279 | 0.024  0.4515  -0.041  0.0885 | 1/3
+oi                     0.265   0.237   0.256   0.265   0.255 | 0.001  0.9547  0.01  0.684 | 10/20
+day_volume             0.180   0.257   0.290   0.243   0.252 | -0.007  0.5184  -0.035  0.1521 | 14/21
+look_volume_5m         0.370   0.406   0.242   0.257   0.255 | -0.005  0.6975  -0.037  0.1297 | 7/15
+bought_sold_signed     0.243   0.283   0.213   0.271   0.265 | 0.012  0.4299  0.013  0.5875 | 10/22
+abs_bought_sold        0.251   0.234   0.275   0.271   0.245 | -0.017  0.1438  -0.028  0.2574 | 8/22
+hedge_flow_signed      0.262   0.262   0.253   0.229   0.259 | 0.005  0.6902  -0.016  0.5207 | 10/22
+abs_hedge_flow         0.236   0.273   0.254   0.254   0.256 | 0.001  0.9115  -0.008  0.7373 | 16/22
+iv_otm                 0.300   0.233   0.232   0.351   0.244 | -0.012  None  -0.041  0.0904 | 0/0
+iv_change_otm_signed   0.246   0.279   0.257   0.237   0.241 | -0.016  0.3652  -0.017  0.4736 | 6/13
+abs_iv_change_otm      0.241   0.271   0.260   0.251   0.247 | -0.011  0.4958  -0.008  0.7373 | 8/18
+abs_z_distance         0.255   0.299   0.258     nan     nan | None  None  0.06  0.0138 | 0/0
+
+== CONTROLS (bounce): top quintile vs rest within time of day and within |z| at the minute's start
+buckets: all strike hits with inputs
+  morning    50.8% [47.3%,54.3%] n=787
+  midday     54.0% [50.6%,57.4%] n=811
+  last hour  49.7% [41.7%,57.6%] n=147
+  z<.10      52.2% [49.3%,55.0%] n=1171
+  z<.25      52.7% [48.5%,56.9%] n=533
+  z>=.25     46.3% [32.1%,61.3%] n=41
+abs_net_gex
+    morning   top  50.4% (n=246) rest  51.6% (n=506) diff  -1.2%
+    midday    top  52.2% (n=318) rest  53.3% (n=441) diff  -1.1%
+    last hour top  44.6% (n=83) rest  53.3% (n=60) diff  -8.8%
+    z<.10     top  49.3% (n=422) rest  52.8% (n=682) diff  -3.5%
+    z<.25     top  53.2% (n=205) rest  52.3% (n=304) diff  +0.9%
+    z>=.25    top  50.0% (n=20) rest  42.9% (n=21) diff  +7.1%
+net_gex_signed
+    morning   top  43.9% (n=148) rest  53.0% (n=604) diff  -9.1%
+    midday    top  52.5% (n=139) rest  52.9% (n=620) diff  -0.4%
+    last hour top  51.9% (n=27) rest  47.4% (n=116) diff  +4.4%
+    z<.10     top  46.5% (n=198) rest  52.5% (n=906) diff  -6.1%
+    z<.25     top  52.4% (n=103) rest  52.7% (n=406) diff  -0.3%
+    z>=.25    top  46.2% (n=13) rest  46.4% (n=28) diff  -0.3%
+abs_gamma_here
+    morning   top  50.0% (n=64) rest  50.9% (n=723) diff  -0.9%
+    midday    top  48.6% (n=138) rest  53.6% (n=634) diff  -5.1%
+    last hour top  50.0% (n=28) rest  48.3% (n=116) diff  +1.7%
+    z<.10     top  47.4% (n=156) rest  51.8% (n=981) diff  -4.3%
+    z<.25     top  55.1% (n=69) rest  52.2% (n=456) diff  +2.9%
+    z>=.25    top  20.0% (n=5) rest  50.0% (n=36) diff -30.0%
+gamma_here_signed
+    morning   top  47.4% (n=19) rest  50.9% (n=768) diff  -3.5%
+    midday    top  50.0% (n=28) rest  52.8% (n=744) diff  -2.8%
+    last hour top  75.0% (n=4) rest  47.9% (n=140) diff +27.1%
+    z<.10     top  45.7% (n=35) rest  51.4% (n=1102) diff  -5.6%
+    z<.25     top  66.7% (n=15) rest  52.2% (n=510) diff +14.5%
+    z>=.25    top   0.0% (n=1) rest  47.5% (n=40) diff -47.5%
+oi
+    morning   top  50.0% (n=168) rest  51.5% (n=584) diff  -1.5%
+    midday    top  50.6% (n=154) rest  53.4% (n=605) diff  -2.7%
+    last hour top  41.7% (n=36) rest  50.5% (n=107) diff  -8.8%
+    z<.10     top  47.5% (n=238) rest  52.5% (n=866) diff  -5.1%
+    z<.25     top  55.3% (n=114) rest  51.9% (n=395) diff  +3.4%
+    z>=.25    top  16.7% (n=6) rest  51.4% (n=35) diff -34.8%
+day_volume
+    morning   top  52.3% (n=434) rest  49.0% (n=353) diff  +3.3%
+    midday    top  52.2% (n=389) rest  53.3% (n=383) diff  -1.1%
+    last hour top  46.5% (n=71) rest  50.7% (n=73) diff  -4.2%
+    z<.10     top  53.0% (n=607) rest  49.1% (n=530) diff  +4.0%
+    z<.25     top  50.0% (n=272) rest  55.3% (n=253) diff  -5.3%
+    z>=.25    top  33.3% (n=15) rest  53.8% (n=26) diff -20.5%
+look_volume_5m
+    morning   top  50.3% (n=586) rest  52.6% (n=196) diff  -2.2%
+    midday    top  52.2% (n=650) rest  55.5% (n=119) diff  -3.3%
+    last hour top  47.6% (n=126) rest  55.6% (n=18) diff  -7.9%
+    z<.10     top  50.5% (n=921) rest  54.2% (n=212) diff  -3.8%
+    z<.25     top  52.2% (n=416) rest  54.7% (n=106) diff  -2.6%
+    z>=.25    top  48.0% (n=25) rest  40.0% (n=15) diff  +8.0%
+bought_sold_signed
+    morning   top  53.8% (n=145) rest  50.2% (n=637) diff  +3.6%
+    midday    top  52.9% (n=206) rest  52.6% (n=563) diff  +0.3%
+    last hour top  38.6% (n=44) rest  53.0% (n=100) diff -14.4%
+    z<.10     top  53.5% (n=254) rest  50.5% (n=879) diff  +3.0%
+    z<.25     top  46.0% (n=126) rest  54.8% (n=396) diff  -8.8%
+    z>=.25    top  66.7% (n=15) rest  32.0% (n=25) diff +34.7%
+abs_bought_sold
+    morning   top  51.6% (n=258) rest  50.6% (n=524) diff  +1.0%
+    midday    top  53.4% (n=281) rest  52.3% (n=488) diff  +1.1%
+    last hour top  38.0% (n=50) rest  54.3% (n=94) diff -16.3%
+    z<.10     top  50.7% (n=381) rest  51.5% (n=752) diff  -0.8%
+    z<.25     top  51.8% (n=195) rest  53.2% (n=327) diff  -1.4%
+    z>=.25    top  61.5% (n=13) rest  37.0% (n=27) diff +24.5%
+hedge_flow_signed
+    morning   top  47.8% (n=251) rest  52.4% (n=531) diff  -4.5%
+    midday    top  57.0% (n=286) rest  50.1% (n=483) diff  +6.9%
+    last hour top  49.2% (n=63) rest  48.1% (n=81) diff  +1.1%
+    z<.10     top  53.8% (n=403) rest  49.7% (n=730) diff  +4.1%
+    z<.25     top  48.6% (n=179) rest  54.8% (n=343) diff  -6.2%
+    z>=.25    top  55.6% (n=18) rest  36.4% (n=22) diff +19.2%
+abs_hedge_flow
+    morning   top  49.4% (n=348) rest  52.1% (n=434) diff  -2.6%
+    midday    top  53.2% (n=451) rest  51.9% (n=318) diff  +1.3%
+    last hour top  44.8% (n=96) rest  56.2% (n=48) diff -11.5%
+    z<.10     top  51.4% (n=591) rest  50.9% (n=542) diff  +0.5%
+    z<.25     top  49.1% (n=281) rest  56.8% (n=241) diff  -7.7%
+    z>=.25    top  56.5% (n=23) rest  29.4% (n=17) diff +27.1%
+iv_otm
+    morning   top   0.0% (n=1) rest  50.9% (n=786) diff -50.9%
+    midday    top n=0 rest n=772
+    last hour top n=0 rest n=144
+    z<.10     top   0.0% (n=1) rest  51.2% (n=1136) diff -51.2%
+    z<.25     top n=0 rest n=525
+    z>=.25    top n=0 rest n=41
+iv_change_otm_signed
+    morning   top  57.5% (n=73) rest  50.2% (n=709) diff  +7.3%
+    midday    top  40.6% (n=64) rest  53.8% (n=705) diff -13.1%
+    last hour top  33.3% (n=3) rest  48.9% (n=141) diff -15.6%
+    z<.10     top  47.1% (n=104) rest  51.6% (n=1029) diff  -4.5%
+    z<.25     top  57.1% (n=35) rest  52.4% (n=487) diff  +4.8%
+    z>=.25    top   0.0% (n=1) rest  46.2% (n=39) diff -46.2%
+abs_iv_change_otm
+    morning   top  60.0% (n=125) rest  49.2% (n=657) diff +10.8%
+    midday    top  39.6% (n=96) rest  54.5% (n=673) diff -14.9%
+    last hour top  55.6% (n=9) rest  48.1% (n=135) diff  +7.4%
+    z<.10     top  53.0% (n=166) rest  50.9% (n=967) diff  +2.1%
+    z<.25     top  45.6% (n=57) rest  53.5% (n=465) diff  -7.9%
+    z>=.25    top  57.1% (n=7) rest  42.4% (n=33) diff +14.7%
+abs_z_distance
+    morning   top n=0 rest n=787
+    midday    top n=0 rest n=772
+    last hour top n=0 rest n=144
+    z<.10     top n=0 rest n=1137
+    z<.25     top n=0 rest n=525
+    z>=.25    top n=0 rest n=41
+
+== ERA (bounce, top quintile vs rest): narrow subscription (to 11-20) | whole chain (from 11-23)
+abs_net_gex          narrow: top  46.2% (n=221) rest  49.3% (n=458) diff  -3.2% | whole: top  52.8% (n=426) rest  55.0% (n=549) diff  -2.2%
+net_gex_signed       narrow: top  45.2% (n=104) rest  48.9% (n=575) diff  -3.7% | whole: top  50.0% (n=210) rest  55.2% (n=765) diff  -5.2%
+abs_gamma_here       narrow: top  46.6% (n=176) rest  48.6% (n=552) diff  -2.0% | whole: top  57.4% (n=54) rest  53.9% (n=921) diff  +3.6%
+gamma_here_signed    narrow: top  52.5% (n=40) rest  47.8% (n=688) diff  +4.7% | whole: top  45.5% (n=11) rest  54.1% (n=964) diff  -8.7%
+oi                   narrow: top  45.3% (n=150) rest  49.1% (n=529) diff  -3.8% | whole: top  52.4% (n=208) rest  54.5% (n=767) diff  -2.1%
+day_volume           narrow: top  50.9% (n=267) rest  46.4% (n=461) diff  +4.5% | whole: top  52.2% (n=627) rest  57.5% (n=348) diff  -5.3%
+look_volume_5m       narrow: top  45.9% (n=482) rest  52.5% (n=238) diff  -6.7% | whole: top  53.8% (n=880) rest  56.8% (n=95) diff  -3.1%
+bought_sold_signed   narrow: top  47.6% (n=143) rest  48.2% (n=577) diff  -0.6% | whole: top  54.0% (n=252) rest  54.1% (n=723) diff  -0.1%
+abs_bought_sold      narrow: top  45.2% (n=168) rest  48.9% (n=552) diff  -3.7% | whole: top  53.7% (n=421) rest  54.3% (n=554) diff  -0.7%
+hedge_flow_signed    narrow: top  45.2% (n=228) rest  49.4% (n=492) diff  -4.2% | whole: top  56.7% (n=372) rest  52.4% (n=603) diff  +4.3%
+abs_hedge_flow       narrow: top  45.4% (n=280) rest  49.8% (n=440) diff  -4.4% | whole: top  53.3% (n=615) rest  55.3% (n=360) diff  -1.9%
+iv_otm               narrow: top n=0 rest n=728 | whole: top   0.0% (n=1) rest  54.1% (n=974) diff -54.1%
+iv_change_otm_signed narrow: top  44.7% (n=94) rest  48.6% (n=626) diff  -3.9% | whole: top  58.7% (n=46) rest  53.8% (n=929) diff  +4.9%
+abs_iv_change_otm    narrow: top  45.9% (n=122) rest  48.5% (n=598) diff  -2.6% | whole: top  57.4% (n=108) rest  53.6% (n=867) diff  +3.8%
+abs_z_distance       narrow: top n=0 rest n=728 | whole: top n=0 rest n=975
+
+== SENSITIVITY: without the unusual sessions ['2026-11-27', '2026-12-09']
+all strike hits  51.6% [49.2%,54.0%] n=1662 | half-strike  50.2% [47.8%,52.6%] n=1670
+
+== SUPPLEMENTARY (added after the one-session smoke test showed the fixed quintiles are lopsided, since every hit strike is at the money; before any pooled outcome was read): the same within-minute rank, cut at the hits' own 20/40/60/80th percentiles so cells are even
+input                 B1(low)       B2           B3           B4           B5(high)  | B5 Wilson | top-rest pts  p(T3)  sessions  boot95 | move: B1..B5 mean, p(T3 Welch)
+abs_net_gex          52.4%( 347)  49.7%( 352)  55.5%( 308)  50.5%( 323)  50.6%( 324) | [45.2%,56.0%] | -1.3  0.6657  8/19  [-8.1,5.1] | 0.249 0.234 0.235 0.283 0.271  0.156
+net_gex_signed       50.3%( 338)  58.9%( 326)  53.0%( 334)  48.0%( 342)  48.4%( 314) | [42.9%,53.9%] | -4.1  0.1956  8/16  [-11.0,2.7] | 0.281 0.252 0.247 0.222 0.271  0.1724
+abs_gamma_here       53.3%( 364)  54.0%( 324)  51.3%( 413)  46.6%( 277)  51.4%( 325) | [46.0%,56.8%] | -0.1  0.9639  9/13  [-7.2,6.6] | 0.217 0.240 0.285 0.258 0.276  0.0842
+gamma_here_signed    51.6%( 345)  51.7%( 544)  51.0%( 200)  50.4%( 278)  52.4%( 336) | [47.0%,57.7%] | 1.1  0.7176  8/13  [-8.1,10.4] | 0.274 0.254 0.235 0.247 0.258  0.8612
+oi                   48.1%( 378)  56.0%( 298)  50.6%( 320)  54.1%( 355)  50.2%( 303) | [44.6%,55.8%] | -1.9  0.5559  8/20  [-8.6,4.7] | 0.246 0.230 0.279 0.268 0.247  0.4757
+day_volume           50.6%( 344)  50.3%( 356)  56.1%( 351)  48.6%( 321)  51.7%( 331) | [46.3%,57.0%] | 0.2  0.9469  8/22  [-5.4,6.2] | 0.284 0.251 0.255 0.247 0.242  0.1819
+look_volume_5m       52.9%( 342)  49.3%( 373)  53.5%( 310)  48.8%( 373)  53.9%( 297) | [48.2%,59.5%] | 2.9  0.3687  6/12  [-1.3,7.5] | 0.258 0.271 0.248 0.257 0.241  0.231
+bought_sold_signed   49.9%( 347)  53.2%( 348)  50.5%( 325)  51.1%( 362)  53.0%( 313) | [47.5%,58.5%] | 1.9  0.5484  12/22  [-3.8,8.2] | 0.231 0.267 0.247 0.268 0.265  0.4791
+abs_bought_sold      49.4%( 360)  52.8%( 339)  51.8%( 357)  51.9%( 324)  51.7%( 315) | [46.2%,57.2%] | 0.3  0.9242  7/20  [-6.9,8.3] | 0.238 0.281 0.271 0.261 0.227  0.0068
+hedge_flow_signed    46.0%( 354)  55.7%( 325)  50.1%( 355)  54.1%( 362)  51.8%( 299) | [46.2%,57.4%] | 0.4  0.8984  10/22  [-4.7,5.5] | 0.259 0.265 0.240 0.260 0.256  0.9852
+abs_hedge_flow       50.6%( 340)  51.4%( 346)  53.7%( 354)  52.2%( 356)  49.2%( 299) | [43.5%,54.8%] | -2.8  0.3722  7/19  [-9.6,4.6] | 0.252 0.263 0.240 0.267 0.257  0.899
+iv_otm               52.3%( 350)  52.7%( 332)  51.6%( 353)  53.2%( 333)  47.8%( 335) | [42.5%,53.1%] | -4.7  0.1268  6/15  [-11.5,2.9] | 0.301 0.260 0.231 0.229 0.257  0.9359
+iv_change_otm_signed 51.4%( 350)  53.6%( 364)  51.3%( 351)  49.0%( 292)  51.8%( 338) | [46.5%,57.1%] | 0.3  0.9114  11/21  [-4.4,6.1] | 0.261 0.272 0.260 0.252 0.233  0.0201
+abs_iv_change_otm    54.9%( 357)  50.1%( 353)  53.6%( 336)  46.8%( 312)  51.6%( 337) | [46.3%,56.9%] | 0.2  0.9582  13/20  [-5.0,5.4] | 0.245 0.274 0.273 0.238 0.248  0.4541
+abs_z_distance       53.1%( 490)  53.5%( 198)  50.1%( 467)  54.9%( 257)  46.7%( 291) | [41.1%,52.5%] | -5.7  0.0743  5/14  [-11.3,-0.9] | 0.243 0.262 0.251 0.273 0.267  0.3691
+
+== MULTIPLE COMPARISONS
+tests run: 106 with a p-value: 103 | Bonferroni threshold 0.000485
+p < 0.05 uncorrected: 7 | expected by chance alone: 5.2
+survive Bonferroni: [('abs_gamma_here', 'move', 'T2 spearman', '3.34e-04')]
+survive Benjamini-Hochberg 5%: [('abs_gamma_here', 'move', 'T2 spearman', '3.34e-04')]
+the 15 smallest p-values:
+   abs_gamma_here                   move   T2 spearman      p=3.34e-04 effect=0.087
+   abs_net_gex                      move   T1 top-vs-rest   p=1.69e-03 effect=0.0376
+   key:oi                           move   Welch            p=2.47e-03 effect=-0.0766
+   abs_bought_sold                  move   T3 even top-vs-rest p=6.81e-03 effect=-0.0356
+   abs_z_distance                   move   T2 spearman      p=1.38e-02 effect=0.0597
+   iv_change_otm_signed             move   T3 even top-vs-rest p=2.01e-02 effect=-0.0283
+   abs_net_gex                      move   T2 spearman      p=4.27e-02 effect=0.0498
+   abs_z_distance                   bounce T3 even top-vs-rest p=7.43e-02 effect=-0.0574
+   abs_gamma_here                   move   T3 even top-vs-rest p=8.42e-02 effect=0.0247
+   gamma_here_signed                move   T2 spearman      p=8.85e-02 effect=-0.0413
+   iv_otm                           move   T2 spearman      p=9.04e-02 effect=-0.041
+   net GEX > 0 vs <0                bounce z                p=9.27e-02 effect=-0.0426
+   net_gex_signed                   bounce T2 trend         p=9.68e-02 effect=None
+   iv_otm                           bounce T3 even top-vs-rest p=1.27e-01 effect=-0.0465
+   look_volume_5m                   move   T2 spearman      p=1.30e-01 effect=-0.0368

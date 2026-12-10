@@ -32,7 +32,8 @@
   var COLS = [
     {
       head: "Standing",
-      unit: "0-100 · untested",
+      unit: "0-100",
+      record: true,
       title:
         "Standing pressure: the size already at the strike (open interest, net GEX), each ranked among the strikes near the price, 0 to 100, and averaged. A size, not a direction.",
       text: "standing_pressure_text",
@@ -44,7 +45,8 @@
     },
     {
       head: "Active",
-      unit: "0-100 · untested",
+      unit: "0-100",
+      record: true,
       title:
         "Active pressure: what is trading at the strike in the look-back (its volume), ranked among the strikes near the price, 0 to 100. A size, not a direction.",
       text: "active_pressure_text",
@@ -56,7 +58,8 @@
     },
     {
       head: "Buying / selling",
-      unit: "est. · look-back",
+      unit: "est.",
+      record: true,
       title:
         "Order imbalance in the look-back: contracts bought less sold, over their sum (est.: Schwab sends no trade side).",
       text: "order_imbalance_text",
@@ -647,13 +650,17 @@
       }).join("") +
       "</tr><tr>" +
       COLS.map(function (col) {
+        // a pressure column's head says the record's served word for this ticker beside its
+        // unit, and its hover the served record after what the column is
+        var unit = col.record ? col.unit + " · " + orDash(body.pressure_record) : col.unit;
+        var title = col.record ? col.title + " " + orDash(body.pressure_record_hover) : col.title;
         return (
           '<th tabindex="0"' +
-          (col.title ? ' title="' + esc(col.title) + '"' : "") +
+          (title ? ' title="' + esc(title) + '"' : "") +
           (col.th ? ' class="' + col.th + '"' : "") +
           ">" +
           esc(col.head) +
-          (col.unit ? "<small>" + esc(col.unit) + "</small>" : "") +
+          (unit ? "<small>" + esc(unit) + "</small>" : "") +
           "</th>"
         );
       }).join("") +

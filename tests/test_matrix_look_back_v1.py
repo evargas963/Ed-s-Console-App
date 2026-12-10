@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 
@@ -33,6 +34,7 @@ from calc.confluence_composite import (
     order_imbalance,
     percentile_ranks,
     pressure,
+    pressure_record,
     pressure_summary,
     side_volatility,
     strongest,
@@ -313,6 +315,25 @@ def test_the_one_line_names_the_highest_pressure_strike_above_the_price_and_belo
     )
     assert pressure_summary(scored, None) is None
     assert pressure_summary({99.0: NOT_RANKED}, 100.0) is None
+
+
+def test_the_record_says_what_was_measured_for_a_ticker_and_untested_for_one_not_measured():
+    """The pressure columns' record, by ticker (operator, messages 133 to 135).
+
+    SPY's inputs were measured (docs/matrix_inputs_study_2026_12_09.txt: 22 sessions, 1,804
+    strike hits, held 51.7% against 49.9% at half-strikes) and no edge was found; a ticker not
+    measured says untested, and names the one that was.
+    """
+    spy = pressure_record("SPY")
+    assert spy["pressure_record"] == "no edge"
+    for fact in ("SPY", "22 sessions to 12/09/2026", "1,804 strike hits", "51.7%", "49.9%"):
+        assert fact in spy["pressure_record_hover"]
+    for ticker in ("MRVL", "$SPX", "QQQ"):
+        other = pressure_record(ticker)
+        assert other["pressure_record"] == "untested"
+        assert "not measured for this ticker" in other["pressure_record_hover"]
+    study = Path(__file__).resolve().parents[1] / "docs" / "matrix_inputs_study_2026_12_09.txt"
+    assert "all strike hits          51.7% [49.4%,54.0%] n=1804" in study.read_text("utf-8")
 
 
 def test_the_recorded_windows_pressure_is_its_volumes_rank_and_its_sided_trades_imbalance():
