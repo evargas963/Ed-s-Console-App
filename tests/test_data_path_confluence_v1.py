@@ -2298,6 +2298,8 @@ def test_the_price_map_places_every_price_by_its_distance_in_implied_moves(name,
     on = [lv for lv in every if low <= lv["key_level_price"] <= high]
     marks = chart["map_levels"]
     assert sorted(m["mark_said"] for m in marks) == sorted(lv["text"] for lv in on)
+    # served in price order: the page lays the names out in the order served and sorts nothing
+    assert [m["at_pct"] for m in marks] == sorted(m["at_pct"] for m in marks)
     for lv in on:
         (mark,) = [m for m in marks if m["mark_said"] == lv["text"]]
         assert mark["at_pct"] == near(at(lv["key_level_price"]), rel=1e-6)

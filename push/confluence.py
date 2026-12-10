@@ -718,7 +718,9 @@ def _price_map(
     if scale is None or at is None:
         return None
     start, width = scale.span_pct(scale.range_low, scale.range_high)
-    placed = [(lv, scale.at_pct(lv["key_level_price"])) for lv in levels]
+    # in price order, the order the page lays the names out in (it sorts nothing)
+    by_price = sorted(levels, key=lambda lv: lv["key_level_price"])
+    placed = [(lv, scale.at_pct(lv["key_level_price"])) for lv in by_price]
     sized = [(m, scale.at_pct(m.strikePrice)) for m in marks]
     return {
         "price_at_pct": at,

@@ -14416,39 +14416,9 @@
       ],
       "map_levels": [
         {
-          "at_pct": 62.259988912890876,
-          "mark_said": "PDC 759.81",
-          "mark_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)]"
-        },
-        {
-          "at_pct": 47.3816782408549,
-          "mark_said": "VWAP 756.59",
-          "mark_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 63.136549229970115,
-          "mark_said": "Gamma Put 760.00",
-          "mark_hover": "Gamma Put 760.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 68.7765485148436,
-          "mark_said": "Gamma Flip 761.22",
-          "mark_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 63.136549229970115,
-          "mark_said": "Gamma Total 760.00",
-          "mark_hover": "Gamma Total 760.00 \u00b7 hold rate: no record yet"
-        },
-        {
           "at_pct": 44.68264781778094,
           "mark_said": "OI Pin 756.00",
           "mark_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 58.52307387692282,
-          "mark_said": "0DTE Gamma Call 759.00",
-          "mark_hover": "0DTE Gamma Call 759.00 \u00b7 hold rate: no record yet"
         },
         {
           "at_pct": 44.68264781778094,
@@ -14456,14 +14426,44 @@
           "mark_hover": "0DTE Gamma Put 756.00 \u00b7 hold rate: no record yet"
         },
         {
+          "at_pct": 44.68264781778094,
+          "mark_said": "0DTE Gamma Total 756.00",
+          "mark_hover": "0DTE Gamma Total 756.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 47.3816782408549,
+          "mark_said": "VWAP 756.59",
+          "mark_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 58.52307387692282,
+          "mark_said": "0DTE Gamma Call 759.00",
+          "mark_hover": "0DTE Gamma Call 759.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 62.259988912890876,
+          "mark_said": "PDC 759.81",
+          "mark_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)]"
+        },
+        {
           "at_pct": 62.54781779161107,
           "mark_said": "0DTE Gamma Flip 759.87",
           "mark_hover": "0DTE Gamma Flip 759.87 \u00b7 hold rate: no record yet"
         },
         {
-          "at_pct": 44.68264781778094,
-          "mark_said": "0DTE Gamma Total 756.00",
-          "mark_hover": "0DTE Gamma Total 756.00 \u00b7 hold rate: no record yet"
+          "at_pct": 63.136549229970115,
+          "mark_said": "Gamma Put 760.00",
+          "mark_hover": "Gamma Put 760.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 63.136549229970115,
+          "mark_said": "Gamma Total 760.00",
+          "mark_hover": "Gamma Total 760.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 68.7765485148436,
+          "mark_said": "Gamma Flip 761.22",
+          "mark_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
         }
       ],
       "sizes": [
@@ -15718,9 +15718,9 @@
       ],
       "map_levels": [
         {
-          "at_pct": 56.40656406166169,
-          "mark_said": "PDC 759.81",
-          "mark_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)]"
+          "at_pct": 46.58938577784074,
+          "mark_said": "OI Pin 756.00",
+          "mark_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet"
         },
         {
           "at_pct": 48.09683009000382,
@@ -15728,9 +15728,9 @@
           "mark_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
         },
         {
-          "at_pct": 95.54644283626611,
-          "mark_said": "Gamma Call 775.00",
-          "mark_hover": "Gamma Call 775.00 \u00b7 hold rate: no record yet"
+          "at_pct": 56.40656406166169,
+          "mark_said": "PDC 759.81",
+          "mark_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)]"
         },
         {
           "at_pct": 56.89613463224608,
@@ -15738,19 +15738,19 @@
           "mark_hover": "Gamma Put 760.00 \u00b7 hold rate: no record yet"
         },
         {
-          "at_pct": 60.046149085548656,
-          "mark_said": "Gamma Flip 761.22",
-          "mark_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
-        },
-        {
           "at_pct": 56.89613463224608,
           "mark_said": "Gamma Total 760.00",
           "mark_hover": "Gamma Total 760.00 \u00b7 hold rate: no record yet"
         },
         {
-          "at_pct": 46.58938577784074,
-          "mark_said": "OI Pin 756.00",
-          "mark_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet"
+          "at_pct": 60.046149085548656,
+          "mark_said": "Gamma Flip 761.22",
+          "mark_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 95.54644283626611,
+          "mark_said": "Gamma Call 775.00",
+          "mark_hover": "Gamma Call 775.00 \u00b7 hold rate: no record yet"
         }
       ],
       "sizes": [

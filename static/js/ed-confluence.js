@@ -640,24 +640,19 @@
     );
   }
 
-  // the map's level names, each under its own tick: one that would run into the name before it
-  // drops to the next line down, so every name is read whole
+  // the map's level names, each under its own tick, in the price order the program serves: one
+  // that would run into a name before it drops to the next line down, so every name is read whole
   function placeLevels() {
     var box = document.getElementById("cmMapLevels");
     if (!box) return;
     var ends = [];
-    Array.prototype.slice
-      .call(box.children)
-      .sort(function (a, b) {
-        return a.getBoundingClientRect().left - b.getBoundingClientRect().left;
-      })
-      .forEach(function (name) {
-        var rect = name.getBoundingClientRect();
-        var line = 0;
-        while (line < ends.length && rect.left < ends[line] + 8) line++;
-        ends[line] = rect.right;
-        name.style.top = line * 17 + "px";
-      });
+    Array.prototype.forEach.call(box.children, function (name) {
+      var rect = name.getBoundingClientRect();
+      var line = 0;
+      while (line < ends.length && rect.left < ends[line] + 8) line++;
+      ends[line] = rect.right;
+      name.style.top = line * 17 + "px";
+    });
     box.style.height = ends.length * 17 + "px";
   }
 

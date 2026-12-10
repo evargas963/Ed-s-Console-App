@@ -67592,11 +67592,6 @@
           "mark_hover": "Prior day close 266.17 \u00b7 hold rate: - (1 hits) [30 min: - (1 hits)]"
         },
         {
-          "at_pct": 53.59347528425447,
-          "mark_said": "VWAP 271.02",
-          "mark_hover": "VWAP 271.02 \u00b7 hold rate: no record yet"
-        },
-        {
           "at_pct": 50.3573718226818,
           "mark_said": "Gamma Call 270.00",
           "mark_hover": "Gamma Call 270.00 \u00b7 hold rate: no record yet"
@@ -67610,6 +67605,11 @@
           "at_pct": 50.3573718226818,
           "mark_said": "Gamma Total 270.00",
           "mark_hover": "Gamma Total 270.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 53.59347528425447,
+          "mark_said": "VWAP 271.02",
+          "mark_hover": "VWAP 271.02 \u00b7 hold rate: no record yet"
         }
       ],
       "sizes": [
@@ -68805,11 +68805,6 @@
           "mark_hover": "Prior day close 266.17 \u00b7 hold rate: - (1 hits) [30 min: - (1 hits)]"
         },
         {
-          "at_pct": 51.685917417902054,
-          "mark_said": "VWAP 271.02",
-          "mark_hover": "VWAP 271.02 \u00b7 hold rate: no record yet"
-        },
-        {
           "at_pct": 49.324503700457264,
           "mark_said": "Gamma Call 270.00",
           "mark_hover": "Gamma Call 270.00 \u00b7 hold rate: no record yet"
@@ -68823,6 +68818,11 @@
           "at_pct": 49.324503700457264,
           "mark_said": "Gamma Total 270.00",
           "mark_hover": "Gamma Total 270.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 51.685917417902054,
+          "mark_said": "VWAP 271.02",
+          "mark_hover": "VWAP 271.02 \u00b7 hold rate: no record yet"
         }
       ],
       "sizes": [
