@@ -34,6 +34,7 @@ from calc.obligations import (
     side_text,
     summary,
 )
+from numeric_contract import dollars_text
 from tests.feed_live_helper import price_history
 from tests.real_chains import SPY_0DTE, spy_0dte_book
 from time_et import ET, sessions
@@ -183,16 +184,17 @@ def test_a_same_day_expirys_unwind_is_each_contracts_delta_to_where_it_ends():
     """SPY's same-day chain, as Schwab sent each delta, open interest and multiplier."""
     contracts, spot = spy_0dte_book()
     got = expiry_unwind(contracts, spot)
-    want: dict[float, float | None] = {}
+    want: dict[float, float | None] = {float(c["strikePrice"]): 0.0 for c in SPY_0DTE.chain}
     for c in SPY_0DTE.chain:
         strike, call = float(c["strikePrice"]), c["putCall"] == "CALL"
         delta, oi, mult = c.get("delta"), c.get("openInterest"), c.get("multiplier")
-        if delta in (None, -999.0) or oi is None or mult is None or want.get(strike, 0.0) is None:
+        held = want[strike]
+        if delta in (None, -999.0) or oi is None or mult is None or held is None:
             want[strike] = None
             continue
         ends = (1.0 if call else -1.0) if (spot > strike if call else spot < strike) else 0.0
         position = (1.0 if call else -1.0) * oi * mult
-        want[strike] = want.get(strike, 0.0) - position * (ends - delta) * spot
+        want[strike] = held - position * (ends - delta) * spot
     assert got == pytest.approx(want)
     known = [v for v in got.values() if v is not None]
     assert len(known) == len(got) == 20  # every strike of the capture is priced
@@ -232,10 +234,10 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     net, gross = sum(due), sum(abs(v) for v in due)
     assert got["by_close"] == pytest.approx(net)
     assert got["by_close_text"] == (
-        f"Must {'buy' if net > 0 else 'sell'} {side_text(abs(net))[4:]} net by the close"
+        f"Must {'buy' if net > 0 else 'sell'} {dollars_text(abs(net))} net by the close"
     )
     assert got["pressure_score"] == pytest.approx(100 * net / gross)
-    assert -100 <= got["pressure_score"] <= 100
+    assert abs(100 * net / gross) <= 100
     by_name = {line["owed_by"]: line for line in got["lines"]}
     assert by_name["Dealers, unwinding hedges on today's expiry"]["owed"] == pytest.approx(net)
     assert by_name["Net by the close"]["owed_text"] == side_text(net)

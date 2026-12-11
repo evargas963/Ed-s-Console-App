@@ -630,7 +630,14 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   volatility; and the look-back's volume, volatility change, bought less sold and hedging flow
   (`calc.option_window`). The headline is the kind of move the whole book's gamma at the price
   makes, with each family's vote (`calc.confluence_composite.family_votes`), every reading untested.
-  Enforced by: `tests/test_data_path_confluence_v1.py`, `tests/test_matrix_look_back_v1.py`,
+  The table leads with what must trade (operator, messages 172 to 183; `calc.obligations`): the
+  dollars to get through each strike with its hold score and read, the dealers' trade there, what
+  the market traded there, the amplifier, the delta decay to the close, a same-day expiry's unwind
+  and the vanna trade; over the headline, the net by the close, the pressure score and the ledger
+  (`calc.obligations.summary`), and at the price line the dollars resting on Schwab's stock books
+  (`calc.order_flow.resting_dollars`). The readings these took the table's place of are said on the
+  selected strike. Enforced by: `tests/test_data_path_confluence_v1.py`,
+  `tests/test_matrix_look_back_v1.py`, `tests/test_matrix_obligations_v1.py`,
   `tests/e2e/console-confluence.spec.js`.
 - **The option look-back record.** LEVELONE_OPTIONS → the bus → the console's intake →
   `OrderFlowState._take_record`: for each contract, at the first message of each minute by Schwab's
