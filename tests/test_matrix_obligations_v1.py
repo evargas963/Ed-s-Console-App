@@ -24,15 +24,19 @@ from calc.obligations import (
     NOT_TODAY,
     NOT_TRADED,
     NOTHING_BY_CLOSE,
-    SETTLES_TODAY,
+    RUNS_AWAY,
+    SESSION_OVER,
     Absorption,
     ByTheClose,
     absorption,
+    closing_dollars,
+    delta_decay,
     expiry_unwind,
     obligation_cells,
     session_bars,
     side_text,
     summary,
+    unwind_today,
 )
 from numeric_contract import dollars_text
 from tests.feed_live_helper import price_history
@@ -114,13 +118,16 @@ def test_a_strike_the_price_never_traded_at_has_no_dollars_and_says_why():
     far = [float(round(high) + 50), float(round(high) + 51)]
     got = absorption(session_bars(_candles(), sessions(), NOON), far)
     assert got.per_move == dict.fromkeys(far)
-    cells = obligation_cells(far[0], high, (1e9, None, None), got, ByTheClose(0.1, None))
+    cells = obligation_cells(far[0], high, (1e9, None), got, NOTHING)
     assert cells["traded_per_move_text"] is None
     assert cells["traded_per_move_reason"] == NOT_TRADED
     assert cells["hold_score"] is None
     assert cells["hold_score_reason"] == NOT_TRADED
     assert cells["hold_read_text"] is None
 
+
+#: nothing to trade by the close: today's session has no time left and no expiry settles today
+NOTHING = ByTheClose({}, SESSION_OVER, None)
 
 #: the market trades $200M for a 0.1% move at 700; a tenth of the bars trade under $150M, half
 #: under $250M, and so on
@@ -129,8 +136,8 @@ ABSORBED = Absorption({700.0: 200e6, 701.0: 200e6}, [50e6, 150e6, 250e6, 350e6, 
 
 def test_positive_gamma_trades_against_a_move_and_the_strike_stalls():
     """$2B of gamma per 1% is $200M per 0.1%: as much as the market trades, the move halved."""
-    above = obligation_cells(701.0, 700.4, (2e9, None, None), ABSORBED, ByTheClose(None, None))
-    below = obligation_cells(700.0, 700.4, (2e9, None, None), ABSORBED, ByTheClose(None, None))
+    above = obligation_cells(701.0, 700.4, (2e9, None), ABSORBED, NOTHING)
+    below = obligation_cells(700.0, 700.4, (2e9, None), ABSORBED, NOTHING)
     assert above["dealer_hedge"] == -200e6
     assert above["dealer_hedge_text"] == "Sell $200.00M"
     assert below["dealer_hedge"] == 200e6
@@ -145,25 +152,26 @@ def test_positive_gamma_trades_against_a_move_and_the_strike_stalls():
 
 def test_negative_gamma_trades_with_a_move_and_the_strike_runs():
     """-$1B per 1% takes $100M off the $200M; at -$3B the dealers add more than the market takes."""
-    some = obligation_cells(701.0, 700.4, (-1e9, None, None), ABSORBED, ByTheClose(None, None))
+    some = obligation_cells(701.0, 700.4, (-1e9, None), ABSORBED, NOTHING)
     assert some["dealer_hedge_text"] == "Buy $100.00M"
     assert some["to_get_through"] == 100e6
     assert some["amplifier"] == 2.0
     assert some["hold_read_text"] == "Runs"
     assert some["hold_score"] == 20.0
-    more = obligation_cells(701.0, 700.4, (-3e9, None, None), ABSORBED, ByTheClose(None, None))
+    more = obligation_cells(701.0, 700.4, (-3e9, None), ABSORBED, NOTHING)
     assert more["to_get_through"] == 0.0
     assert more["amplifier"] is None
-    assert more["amplifier_text"] is None
+    # no bound: said as ten times or more, with why (operator, message 187: no blank cell)
+    assert (more["amplifier_text"], more["amplifier_reason"]) == ("×10+", RUNS_AWAY)
     assert more["hold_read_text"] == "Runs"
     assert more["hold_score"] == 0.0
 
 
 def test_a_small_positive_gamma_slows_and_a_missing_one_is_a_dash_with_why():
-    slows = obligation_cells(701.0, 700.4, (5e8, None, None), ABSORBED, ByTheClose(None, None))
+    slows = obligation_cells(701.0, 700.4, (5e8, None), ABSORBED, NOTHING)
     assert slows["amplifier"] == 0.8
     assert slows["hold_read_text"] == "Slows"
-    none = obligation_cells(701.0, 700.4, (None, None, None), ABSORBED, ByTheClose(None, None))
+    none = obligation_cells(701.0, 700.4, (None, None), ABSORBED, NOTHING)
     assert none["dealer_hedge_text"] is None
     assert none["dealer_hedge_reason"] == GAMMA_MISSING
     assert none["hold_score_reason"] == GAMMA_MISSING
@@ -172,7 +180,10 @@ def test_a_small_positive_gamma_slows_and_a_missing_one_is_a_dash_with_why():
 
 def test_the_delta_decay_to_the_close_is_the_charm_over_the_days_left_at_the_price():
     """1,000,000 delta-shares a day gained, a quarter day left, at 700: the dealers sell $175M."""
-    cells = obligation_cells(701.0, 700.0, (None, 1e6, -4e6), ABSORBED, ByTheClose(0.25, None))
+    # two later expiries at 701, one of them not priced there; 702 priced by neither
+    decay, why = delta_decay([{701.0: 1e6, 702.0: None}, {701.0: None}], 700.0, 0.25)
+    assert (decay, why) == ({701.0: -175e6, 702.0: None}, None)
+    cells = obligation_cells(701.0, 700.0, (None, -4e6), ABSORBED, ByTheClose(decay, why, None))
     assert cells["decay_to_close"] == -175e6
     assert cells["decay_to_close_text"] == "Sell $175.00M"
     assert cells["expiry_unwind_text"] is None
@@ -199,11 +210,21 @@ def test_a_same_day_expirys_unwind_is_each_contracts_delta_to_where_it_ends():
     known = [v for v in got.values() if v is not None]
     assert len(known) == len(got) == 20  # every strike of the capture is priced
     strike = min(got, key=lambda k: abs(k - spot))
-    cells = obligation_cells(strike, spot, (None, 5.0, None), ABSORBED, ByTheClose(0.1, got))
+    # beside it, a later expiry's decay at the same strike: both are owed by the close
+    # (operator, message 187: the mock-up's two by-the-close columns are both filled)
+    decay, why = delta_decay([{strike: 5.0}], spot, 0.1)
+    close = ByTheClose(decay, why, unwind_today([got]))
+    cells = obligation_cells(strike, spot, (None, None), ABSORBED, close)
     assert cells["expiry_unwind"] == got[strike]
     assert cells["expiry_unwind_text"] == side_text(got[strike])
-    assert cells["decay_to_close_text"] is None
-    assert cells["decay_to_close_reason"] == SETTLES_TODAY
+    assert cells["decay_to_close"] == pytest.approx(-5.0 * 0.1 * spot)
+    assert cells["decay_to_close_reason"] is None
+    # no session time left: no decay, and the reason says so; two expiries today add up
+    gone = ByTheClose(*delta_decay([{strike: 5.0}], spot, None), unwind_today([got, got]))
+    late = obligation_cells(strike, spot, (None, None), ABSORBED, gone)
+    assert (late["decay_to_close"], late["decay_to_close_reason"]) == (None, SESSION_OVER)
+    assert [late["expiry_unwind"]] == pytest.approx([v + v for v in [got[strike]] if v is not None])
+    assert unwind_today([]) is None
 
 
 def test_a_strike_with_a_delta_not_sent_has_no_unwind_and_says_why():
@@ -216,7 +237,8 @@ def test_a_strike_with_a_delta_not_sent_has_no_unwind_and_says_why():
     ]
     got = expiry_unwind(cut, spot)
     assert got[strike] is None
-    cells = obligation_cells(strike, spot, (None, None, None), ABSORBED, ByTheClose(0.1, got))
+    close = ByTheClose({}, SESSION_OVER, unwind_today([got]))
+    cells = obligation_cells(strike, spot, (None, None), ABSORBED, close)
     assert cells["expiry_unwind_text"] is None
     assert cells["expiry_unwind_reason"] == DELTA_MISSING
 
@@ -225,13 +247,16 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     """SPY's same-day chain: the net is the sum of the strikes' unwinds, the score its share."""
     contracts, spot = spy_0dte_book()
     unwind = expiry_unwind(contracts, spot)
-    cells = {
-        k: obligation_cells(k, spot, (None, None, 1e6), ABSORBED, ByTheClose(0.1, unwind))
-        for k in unwind
-    }
-    got = summary(cells, spot)
-    due = [v for v in unwind.values() if v is not None]
+    # a later expiry decays at a strike today's expiry does not list: it is in the net too
+    decay, why = delta_decay([{1.0: -2e6}], spot, 0.1)
+    close = ByTheClose(decay, why, unwind)
+    cells = {k: obligation_cells(k, spot, (None, 1e6), ABSORBED, close) for k in unwind}
+    got = summary(cells, spot, close, 4e9)
+    due = [v for v in (*unwind.values(), *decay.values()) if v is not None]
     net, gross = sum(due), sum(abs(v) for v in due)
+    assert got["by_close_share"] == pytest.approx(100 * abs(net) / 4e9)
+    assert f"That is {100 * abs(net) / 4e9:.0f}% of what" in str(got["by_close_share_text"])
+    assert summary(cells, spot, close, None)["by_close_share_text"] is None
     assert got["by_close"] == pytest.approx(net)
     assert got["by_close_text"] == (
         f"Must {'buy' if net > 0 else 'sell'} {dollars_text(abs(net))} net by the close"
@@ -239,28 +264,47 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     assert got["pressure_score"] == pytest.approx(100 * net / gross)
     assert abs(100 * net / gross) <= 100
     by_name = {line["owed_by"]: line for line in got["lines"]}
-    assert by_name["Dealers, unwinding hedges on today's expiry"]["owed"] == pytest.approx(net)
+    unwound = sum(v for v in unwind.values() if v is not None)
+    assert by_name["Dealers, unwinding hedges on today's expiry"]["owed"] == pytest.approx(unwound)
     assert by_name["Net by the close"]["owed_text"] == side_text(net)
-    # an expiry that settles today has no delta decay beside its unwind: a dash, with why
-    decay = by_name["Dealers, as option deltas decay (charm)"]
-    assert (decay["owed"], decay["owed_reason"]) == (None, SETTLES_TODAY)
+    decayed = by_name["Dealers, as later expiries' deltas decay (charm)"]
+    assert decayed["owed"] == pytest.approx(2e6 * 0.1 * spot)
     # no source of the leveraged funds' assets is chosen: a dash with why, never a number
     funds = by_name["Leveraged funds, rebalancing"]
     assert (funds["owed"], funds["owed_text"]) == (None, None)
     assert funds["owed_reason"] == LEVERAGED_FUNDS_MISSING
     assert by_name["If implied volatility falls 1 point (vanna)"]["owed"] == 1e6 * len(cells)
-    assert got["ledger_peak"] == max(abs(net), 1e6 * len(cells))
+    assert got["ledger_peak"] == max(abs(net), abs(unwound), 1e6 * len(cells))
 
 
 def test_the_nearest_stall_and_run_are_read_from_each_side_of_the_price():
     """A stall above the price and a run below it, each named; a side with none is left out."""
     cells = {
-        701.0: obligation_cells(701.0, 700.4, (2e9, None, None), ABSORBED, ByTheClose(None, None)),
-        700.0: obligation_cells(700.0, 700.4, (-2e9, None, None), ABSORBED, ByTheClose(None, None)),
+        701.0: obligation_cells(701.0, 700.4, (2e9, None), ABSORBED, NOTHING),
+        700.0: obligation_cells(700.0, 700.4, (-2e9, None), ABSORBED, NOTHING),
     }
-    got = summary(cells, 700.4)
+    got = summary(cells, 700.4, NOTHING, None)
     assert (got["stalls_text"], got["runs_text"]) == ("above 701.00", "below 700.00")
     # nothing is owed by the close: no net, no score, each said as not known
     assert (got["by_close"], got["by_close_text"], got["pressure_score_text"]) == (None, None, None)
     assert got["by_close_reason"] == NOTHING_BY_CLOSE
-    assert summary(cells, None)["stalls_text"] is None  # no live price: no side of it
+    assert summary(cells, None, NOTHING, None)["stalls_text"] is None  # no live price: no side
+
+
+def test_the_normal_closing_dollars_are_the_last_half_hour_of_each_closed_session():
+    """Schwab's SPY bars: each closed session's last 30 regular minutes, averaged."""
+    got = closing_dollars(_candles(), sessions(), NOON)
+    by_day: dict[str, float] = {}
+    for c in _sent():
+        at = datetime.fromtimestamp(c["datetime"] / 1000, ET)
+        day = sessions().get(et_date(at).isoformat())
+        if day is None or not day.regular_hours or day.regular_hours[-1][1] > NOON:
+            continue
+        left = (day.regular_hours[-1][1] - at).total_seconds()
+        if 0 < left <= 30 * 60:
+            by_day[et_date(at).isoformat()] = (
+                by_day.get(et_date(at).isoformat(), 0.0) + c["volume"] * c["close"]
+            )
+    assert len(by_day) >= 2
+    assert got == pytest.approx(sum(by_day.values()) / len(by_day))
+    assert closing_dollars([], sessions(), NOON) is None

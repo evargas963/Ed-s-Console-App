@@ -291,6 +291,20 @@ def window_start_ms(now_ms: float, window_sec: float) -> float:
     return now_ms - int(window_sec * 1000)
 
 
+def net_signed_size(prints: list[KeptPrint], window_sec: float, now_ms: float) -> float | None:
+    """Return the size bought less the size sold by the signed prints traded in the window.
+
+    The window is the `window_sec` before `now_ms` (window_start_ms, signed_walk): positive,
+    buyers took more than sellers. None when no signed print traded in it.
+    """
+    signed = [
+        s
+        for _x, _size, s in signed_walk(prints, window_start_ms(now_ms, window_sec))
+        if s is not None
+    ]
+    return sum(signed) if signed else None
+
+
 def compute_tape_pressure(
     prints: list[KeptPrint], window_sec: float, now_ms: float
 ) -> float | None:

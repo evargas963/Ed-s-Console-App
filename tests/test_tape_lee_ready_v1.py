@@ -214,6 +214,11 @@ def test_the_cumulative_delta_and_its_unsigned_share_are_served():
     )
     assert out["cum_delta_proxy"] == sum(signed)
     assert out["cum_delta_unsigned"] == unsigned / total
+    # the size bought less the size sold in a window that holds every print is that same sum,
+    # and a minute that begins after the last of them holds no signed print: not known, never 0
+    newest = max(p.TRADE_TIME_MILLIS for p in content if p.TRADE_TIME_MILLIS is not None)
+    assert l1.net_signed_size(content, 3600.0, newest) == sum(signed)
+    assert l1.net_signed_size(content, 60.0, newest + 3_600_000.0) is None
 
 
 def test_a_print_with_no_quote_is_unsigned_and_nothing_signed_is_no_value():

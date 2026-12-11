@@ -250,8 +250,9 @@ calc.micro_structure.Candle,VOLUME,schwab:streaming.ChartEquity.VOLUME|schwab:pr
 calc.micro_structure.Candle,bar_start_ts,schwab:streaming.ChartEquity.CHART_TIME_MILLIS|schwab:pricehistory.candles.*.datetime|ours:server._schwab_bar|derived:push.bars.aggregate_bars|schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|derived:calc.forming_bar.next_built,"A bar's start in seconds since the epoch: Schwab's 1-minute chart bar's or price-history candle's time as sent, a rolled-up bar's step start, or the minute of the trades a forming bar is built from"
 calc.obligations.Absorption,per_move,derived:calc.obligations.absorption,"At each strike, the dollars traded for each 0.1% the price moved while it was nearest the strike; None where it did not trade or did not move"
 calc.obligations.Absorption,per_move_by_bar,derived:calc.obligations.absorption,"Every regular-hours bar's own dollars traded per 0.1% it moved, ascending: the scale the hold score ranks on"
-calc.obligations.ByTheClose,days_left,derived:calc.obligations.days_to_close,"The calendar days from now to the close of today's regular session; None with no session today, or after its close"
-calc.obligations.ByTheClose,unwind,derived:calc.obligations.expiry_unwind,"For an expiry that settles today, each strike's expiry unwind in dollars; None for any other expiry"
+calc.obligations.ByTheClose,decay,derived:calc.obligations.delta_decay,"By strike, the dealers' trade against the delta decay to today's close of the expiries that do not settle today, in dollars; None at a strike none of them priced"
+calc.obligations.ByTheClose,decay_reason,ours:calc.obligations.delta_decay,Why the decay has no strike at all: no live price or no time left in today's session; None otherwise
+calc.obligations.ByTheClose,unwind,derived:calc.obligations.unwind_today,"By strike, the expiry unwind of the expiries that settle today, summed, in dollars; None with no such expiry"
 calc.option_book.BookRow,call,derived:calc.option_book.book_rows,The call listed at the strike: its Leg; None when none is listed
 calc.option_book.BookRow,put,derived:calc.option_book.book_rows,The put listed at the strike: its Leg; None when none is listed
 calc.option_book.BookRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.option_book.book_rows,The row's strike

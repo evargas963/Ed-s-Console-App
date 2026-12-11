@@ -433,10 +433,13 @@ push.confluence.MatrixUnavailable,reason,ours:push.confluence.confluence_payload
 push.confluence.MatrixUnavailable,ticker,asked:ticker,The ticker the page selected
 push.confluence.Obligations,book_ask_dollars,derived:calc.order_flow.resting_dollars,"The dollars resting to sell on Schwab's NYSE and Nasdaq books of the ticker: every level's shares at its price, a quote in both books counted once; None with no book"
 push.confluence.Obligations,book_bid_dollars,derived:calc.order_flow.resting_dollars,"The dollars resting to buy on Schwab's NYSE and Nasdaq books of the ticker: every level's shares at its price, a quote in both books counted once; None with no book"
+push.confluence.Obligations,book_hit_dollars,derived:calc.l1_trade_observation.net_signed_size,"The dollars a minute taken from the book: the size bought less the size sold by Schwab's stock trades of the last minute, each signed against its quote, at the live price; positive, buyers take the offers; None with no signed trade or no live price"
 push.confluence.Obligations,book_reason,ours:push.confluence._at_the_price,Why the book at the price is a dash; None when a book is held
 push.confluence.Obligations,book_text,ours:push.confluence._at_the_price,Both sides' resting dollars in words with the book's time as Schwab sent it and its age; None with no book
 push.confluence.Obligations,by_close,derived:calc.obligations.summary,"The dealers' net trade by the close over every strike of the expiry, the price standing still: each strike's delta decay and, of an expiry that settles today, its unwind; positive they buy; None when no strike has either"
 push.confluence.Obligations,by_close_reason,ours:calc.obligations.summary,Why the net by the close is a dash; None when known
+push.confluence.Obligations,by_close_share,derived:calc.obligations.closing_dollars,"The net by the close in percent of the dollars the last 30 minutes of a regular session traded, averaged over the newest 20 closed sessions' bars; None when either is not known"
+push.confluence.Obligations,by_close_share_text,text:by_close_share,The net's share of the normal closing dollars as the headline says it
 push.confluence.Obligations,by_close_text,text:by_close,The net by the close as the headline says it: Must buy or Must sell and the dollars
 push.confluence.Obligations,ledger_peak,derived:calc.obligations.summary,The largest line's size: the scale the ledger's bars are drawn on; None with no line known
 push.confluence.Obligations,lines,derived:calc.obligations.summary,What must trade by a time; each its LedgerLine
@@ -457,7 +460,8 @@ push.confluence.TaggedRow,active_pressure_hover,ours:calc.confluence_composite._
 push.confluence.TaggedRow,active_pressure_reason,ours:calc.confluence_composite._pressure_cells,Why the active pressure is a dash; None when known
 push.confluence.TaggedRow,active_pressure_text,text:active_pressure,The active pressure as the cell shows it: whole
 push.confluence.TaggedRow,amplifier,derived:calc.obligations.obligation_cells,"The market's own share of the dollars to get through the strike: under 1 the dealers' hedging dampens a move there, over 1 it adds to it; None when not known, or when the dealers add at least all the market absorbs"
-push.confluence.TaggedRow,amplifier_text,text:amplifier,The amplifier as the cell shows it: a multiple to one decimal
+push.confluence.TaggedRow,amplifier_reason,ours:calc.obligations.obligation_cells,Why the amplifier has no number; None when it has one
+push.confluence.TaggedRow,amplifier_text,text:amplifier,"The amplifier as the cell shows it: a multiple to one decimal, ×10+ at ten and past it or with no bound"
 push.confluence.TaggedRow,bought_sold,derived:calc.option_window.strike_look_back,Contracts bought less sold at the strike in the look-back; an estimate; None when not known
 push.confluence.TaggedRow,bought_sold_hover,derived:calc.option_window.strike_look_back,The contracts bought and sold and of unknown side with the unknown's share and how each is read; shown on hover; None when not known
 push.confluence.TaggedRow,bought_sold_reason,ours:calc.confluence_composite._look_cells,Why bought less sold is a dash; None when known

@@ -1047,13 +1047,17 @@ vanna_trade,"The dollars the dealers must trade if implied volatility falls one 
 vanna_trade_reason,Why the vanna trade is a dash; None when known,ours:calc.obligations.obligation_cells
 per_move,"At each strike, the dollars traded for each 0.1% the price moved while it was nearest the strike; None where it did not trade or did not move",derived:calc.obligations.absorption
 per_move_by_bar,"Every regular-hours bar's own dollars traded per 0.1% it moved, ascending: the scale the hold score ranks on",derived:calc.obligations.absorption
-days_left,"The calendar days from now to the close of today's regular session; None with no session today, or after its close",derived:calc.obligations.days_to_close
-unwind,"For an expiry that settles today, each strike's expiry unwind in dollars; None for any other expiry",derived:calc.obligations.expiry_unwind
+decay,"By strike, the dealers' trade against the delta decay to today's close of the expiries that do not settle today, in dollars; None at a strike none of them priced",derived:calc.obligations.delta_decay
+decay_reason,Why the decay has no strike at all: no live price or no time left in today's session; None otherwise,ours:calc.obligations.delta_decay
+unwind,"By strike, the expiry unwind of the expiries that settle today, summed, in dollars; None with no such expiry",derived:calc.obligations.unwind_today
 owed,"One line of what must trade by a time, in dollars over every strike of the expiry: positive the dealers buy; None when no strike has it",derived:calc.obligations.summary
 owed_by,Who must trade and why; the line's name,ours:calc.obligations.summary
 owed_reason,Why the line is a dash; None when known,ours:calc.obligations.summary
 by_close,"The dealers' net trade by the close over every strike of the expiry, the price standing still: each strike's delta decay and, of an expiry that settles today, its unwind; positive they buy; None when no strike has either",derived:calc.obligations.summary
 by_close_reason,Why the net by the close is a dash; None when known,ours:calc.obligations.summary
+by_close_share,"The net by the close in percent of the dollars the last 30 minutes of a regular session traded, averaged over the newest 20 closed sessions' bars; None when either is not known",derived:calc.obligations.closing_dollars
+book_hit_dollars,"The dollars a minute taken from the book: the size bought less the size sold by Schwab's stock trades of the last minute, each signed against its quote, at the live price; positive, buyers take the offers; None with no signed trade or no live price",derived:calc.l1_trade_observation.net_signed_size
+amplifier_reason,Why the amplifier has no number; None when it has one,ours:calc.obligations.obligation_cells
 ledger_peak,The largest line's size: the scale the ledger's bars are drawn on; None with no line known,derived:calc.obligations.summary
 lines,What must trade by a time; each its LedgerLine,derived:calc.obligations.summary
 pressure_score,"The net by the close over the sum of each strike's size, times 100: -100 every strike's trade is a sell, +100 every one a buy; None when nothing is owed",derived:calc.obligations.summary
