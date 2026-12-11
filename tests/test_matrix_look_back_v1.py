@@ -4,7 +4,8 @@ tests/fixtures/real_spy_option_stream_two_strikes_2026_11_23.json: every LEVELON
 the record kept of SPY's 0DTE calls and puts at 721 and 722, received 09:59:00-10:10:00 ET, put
 on a bus as the daemon's stream handler does and applied as the console does. Each expected value
 is worked out here from the raw items, outside the code: the values in force at the window's
-start, and each rise of TOTAL_VOLUME read by its last trade against the quote in force.
+start, and of each rise of TOTAL_VOLUME its last trade's own contracts read against the quote in
+force.
 """
 
 from __future__ import annotations

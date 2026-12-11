@@ -284,11 +284,12 @@ class OrderFlowState:
 
         At Schwab's time of the version (its newest message's), with its fields as the version
         carries them (read once per version, stream_spine.streamed_record): a rise of its
-        TOTAL_VOLUME is one step, read by the trade the version brought (`trade`, None for a
-        version that brought none) against the quote in force then
-        (calc.option_window.step_totals). A record of an earlier ET day is begun anew: Schwab's
-        volume counts from each day's start. A version with no time of Schwab's is not taken, and
-        logged: its minute is not known (none came on 2026-12-03, of 881,890 messages).
+        TOTAL_VOLUME is one step, of which the contracts of the trade the version brought
+        (`trade`, None for a version that brought none) are read against the quote in force then
+        and the others have no side (calc.option_window.step_totals). A record of an earlier ET
+        day is begun anew: Schwab's volume counts from each day's start. A version with no time
+        of Schwab's is not taken, and logged: its minute is not known (none came on 2026-12-03,
+        of 881,890 messages).
         """
         rec: LevelOneVersion = record[1]
         sent = rec["timestamp"]
@@ -662,7 +663,8 @@ def clear_all_live_state() -> None:
     kept for the heatmap and the Liquidity card (history.BOOKS, history.LEAN). Its one caller is
     the console's stop (streaming.stop_order_flow_stream). A reconnect of Schwab's stream keeps
     them: Schwab's counts run on, so a look-back's volume across the gap stays exact, and the
-    gap's trades arrive as one rise of volume, read by its last trade as any rise Schwab merges is.
+    gap's trades arrive as one rise of volume: its last trade's own contracts have a side and the
+    others none, as in any rise Schwab merges.
     """
     _LIVE_STATE.clear_all()
     history.BOOKS.clear()
