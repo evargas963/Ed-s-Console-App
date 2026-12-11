@@ -1233,10 +1233,11 @@ def test_the_dollars_resting_on_a_book_are_each_levels_shares_at_its_price():
     both = {v: ofls.read_book(_PAIR[v]["content"], v) for v in e.BOOK_VENUES}
     nq = _PAIR["NASDAQ_BOOK"]["content"]
     got = e.resting_dollars(both)
-    assert got is not None
+    assert got[0] is not None
     assert bid <= got[0] <= bid + sum(lv["BID_PRICE"] * lv["TOTAL_VOLUME"] for lv in nq["BIDS"])
     assert got[2] == min(sent["BOOK_TIME"], nq["BOOK_TIME"])
-    assert e.resting_dollars(dict.fromkeys(e.BOOK_VENUES)) is None  # no book: no number
+    # no book: no number on either side, never a 0
+    assert e.resting_dollars(dict.fromkeys(e.BOOK_VENUES)) == (None, None, None)
 
 
 def write_readout_e2e_fixtures() -> None:

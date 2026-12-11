@@ -616,22 +616,22 @@ def _composite_side(books: dict[str, Book], side: str) -> tuple[Levels, bool]:
     return sorted(sizes.items(), reverse=side == "BIDS"), partial
 
 
-def resting_dollars(books: Mapping[str, Book | None]) -> tuple[float, float, float | None] | None:
-    """Return the dollars resting on the composite of Schwab's stock books; None with no book.
+def resting_dollars(
+    books: Mapping[str, Book | None],
+) -> tuple[float | None, float | None, float | None]:
+    """Return the dollars resting on the composite of Schwab's stock books: (to buy, to sell, time).
 
-    (to buy, to sell, its time): every level of each side as Schwab sent it, its shares at its
-    price, a quote in two books counted once (_composite_side); the time is its older book's
-    BOOK_TIME, None when a book was sent none.
+    Every level of each side as Schwab sent it, its shares at its price, a quote in two books
+    counted once (_composite_side); the time is its older book's BOOK_TIME, None when a book was
+    sent none. With no book held, no side has a number.
     """
     held = {v: b for v in BOOK_VENUES if (b := books[v]) is not None}
-    if not held:
-        return None
     (bids, _), (asks, _) = (_composite_side(held, side) for side in ("BIDS", "ASKS"))
     times = [t for b in held.values() if (t := b.BOOK_TIME) is not None]
     return (
-        sum(price * size for price, size in bids),
-        sum(price * size for price, size in asks),
-        min(times) if len(times) == len(held) else None,
+        sum(price * size for price, size in bids) if held else None,
+        sum(price * size for price, size in asks) if held else None,
+        min(times) if held and len(times) == len(held) else None,
     )
 
 

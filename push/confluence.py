@@ -335,17 +335,13 @@ class AtThePrice(TypedDict):
     book_reason: str | None
 
 
+NO_STOCK_BOOK = "Schwab has sent no stock book of this ticker since the console started"
+
+
 def _at_the_price(tk: str, now: datetime) -> AtThePrice:
     """Return the dollars resting on Schwab's NYSE and Nasdaq books of `tk`, newest as held."""
-    resting = resting_dollars({v: newest_book(tk, v) for v in BOOK_VENUES})
-    if resting is None:
-        return {
-            "book_bid_dollars": None,
-            "book_ask_dollars": None,
-            "book_text": None,
-            "book_reason": "Schwab has sent no stock book of this ticker since the console started",
-        }
-    bid, ask, ms = resting
+    bid, ask, ms = resting_dollars({v: newest_book(tk, v) for v in BOOK_VENUES})
+    held = bid is not None and ask is not None
     when = (
         None if ms is None else when_age(ct_label(ms / 1000.0), book_age_sec(ms, now.timestamp()))
     )
@@ -353,8 +349,8 @@ def _at_the_price(tk: str, now: datetime) -> AtThePrice:
     return {
         "book_bid_dollars": bid,
         "book_ask_dollars": ask,
-        "book_text": said if when is None else f"{said} · Schwab's book {when}",
-        "book_reason": None,
+        "book_text": (said if when is None else f"{said} · Schwab's book {when}") if held else None,
+        "book_reason": None if held else NO_STOCK_BOOK,
     }
 
 
