@@ -17,39 +17,43 @@ const SPY_PANELS = require("./fixtures/panels_spy_two_day.json");
 const FRONT = "2026-10-09T20:00:00.000+00:00";
 const NEXT = "2026-10-16T20:00:00.000+00:00";
 // the columns in the order decision 62 reads them, the pressure near the price first (decision 66)
+// the obligations design the operator approved (messages 172 to 180): what it takes to get
+// through each price first, then what must trade there, by the close and if volatility moves
 const HEADS = [
-  "Standing",
-  "Active",
-  "Buying / selling",
+  "Hold score",
+  "Dollars",
+  "Read",
   "Strike",
   "Δ pts",
   "σ",
   "Key levels here",
-  "Gamma if here",
+  "Dealers must",
+  "Traded here",
+  "Amplifier",
+  "Delta decay",
+  "Today's expiry",
+  "Per −1 IV point",
+  "Bought−sold",
+  "Flow",
+  "Pace",
   "Visits",
   "Net GEX",
   "OI",
   "ΔOI 1d",
   "DEX",
-  "Charm",
-  "Vanna",
   "IV",
-  "IV chg",
   "Volume",
   "Vol/OI",
   "P/C vol",
-  "Pace",
-  "Bought−sold",
-  "Flow",
 ];
 const GROUPS = [
-  "Pressure near the price",
+  "To get through this price",
   "Price and levels",
-  "Gamma profile and levels",
-  "Positioning (open interest)",
-  "Second-order Greeks (charm, vanna, IV)",
-  "Volume and flow",
-  "Hedging flow (est.)",
+  "Must trade if the price gets here (est.)",
+  "Must trade by the close (est.)",
+  "If volatility moves",
+  "Flow now",
+  "Context, no obligation attached",
 ];
 
 function served(expiry) {
@@ -72,7 +76,7 @@ const countsSaid = (legs) => legs.map((n) => n.toLocaleString("en-US")).join(" /
 const cellOf = (page, i, head) =>
   page.locator('#cmRows tr[data-i="' + i + '"] td').nth(HEADS.indexOf(head));
 
-test("the groups and columns read left to right by importance, the pressure first", async ({
+test("the groups and columns read left to right by importance, the hold first", async ({
   page,
 }) => {
   await mockPriceSocket(page, [], undefined, { confluence: served(FRONT) });
@@ -134,20 +138,67 @@ test("a cell shades by its value against its column peak, in the theme heat colo
   expect(bg).toBe("rgb(" + a.map((x, k) => Math.round(x + (b[k] - x) * t)).join(", ") + ")");
 });
 
-test("a pressure cell says the served score and shades in the size colour against 100", async ({
+// INDUCED: MRVL's capture holds no 1-minute bars, so its rows' obligations are served "-" with
+// why; one row is given the cells the program serves for a strike it can price
+// (calc.obligations.obligation_cells; its numbers are proven on Schwab's SPY bars in
+// tests/test_matrix_obligations_v1.py), until a capture with bars replaces it
+const HELD = {
+  hold_score: 80,
+  hold_score_text: "80",
+  hold_score_reason: null,
+  hold_score_hover: "$400.00M to move the price 0.1% through this strike.",
+  to_get_through: 400e6,
+  to_get_through_text: "$400.00M",
+  hold_read: 1,
+  hold_read_text: "Stalls",
+  dealer_hedge: -200e6,
+  dealer_hedge_text: "Sell $200.00M",
+  dealer_hedge_reason: null,
+  traded_per_move: 200e6,
+  traded_per_move_text: "$200.00M",
+  traded_per_move_reason: null,
+  amplifier: 0.5,
+  amplifier_text: "×0.5",
+  decay_to_close: 50e6,
+  decay_to_close_text: "Buy $50.00M",
+  decay_to_close_reason: null,
+};
+const PEAKS = { dealer_hedge: 400e6, traded_per_move: 200e6, decay_to_close: 200e6 };
+
+test("a hold score says the served score and shades in the size colour against 100", async ({
   page,
 }) => {
-  const body = served(FRONT);
-  const i = body.rows.findIndex((r) => r.standing_pressure > 0 && r.standing_pressure < 100);
-  expect(i).toBeGreaterThanOrEqual(0);
+  const front = served(FRONT);
+  const i = 2;
+  const body = {
+    ...front,
+    peaks: { ...front.peaks, ...PEAKS },
+    rows: front.rows.map((r, n) => (n === i ? { ...r, ...HELD } : r)),
+  };
   await mockPriceSocket(page, [], undefined, { confluence: body });
   await openMatrix(page);
-  const cell = cellOf(page, i, "Standing");
-  await expect(cell).toHaveText(body.rows[i].standing_pressure_text);
-  await expect(cell).toHaveAttribute("title", body.rows[i].standing_pressure_hover);
+  const cell = cellOf(page, i, "Hold score");
+  await expect(cell).toHaveText("80");
+  await expect(cell).toHaveAttribute("title", HELD.hold_score_hover);
+  await expect(cellOf(page, i, "Dollars")).toHaveText("$400.00M");
+  await expect(cellOf(page, i, "Read")).toHaveText("Stalls");
+  await expect(cellOf(page, i, "Amplifier")).toHaveText("×0.5");
+  // a bar's length is its served number against its column's served peak: what must be sold
+  // grows left of the middle, bought right of it, a size from the left
+  const width = (head, part) =>
+    cellOf(page, i, head)
+      .locator(part)
+      .evaluate((el) => el.getBoundingClientRect().width / el.parentElement.clientWidth);
+  await expect(cellOf(page, i, "Dealers must")).toHaveText("Sell $200.00M");
+  expect(await width("Dealers must", ".cm-half.neg i")).toBeCloseTo(0.5, 1);
+  await expect(cellOf(page, i, "Dealers must").locator(".cm-half.pos i")).toHaveCount(0);
+  await expect(cellOf(page, i, "Traded here")).toHaveText("$200.00M");
+  expect(await width("Traded here", ".cm-inbar.size i")).toBeCloseTo(1, 1);
+  await expect(cellOf(page, i, "Delta decay")).toHaveText("Buy $50.00M");
+  expect(await width("Delta decay", ".cm-half.pos i")).toBeCloseTo(0.25, 1);
   // a size has one colour: the theme's zero toward its size hue by the score over 100, worked
   // out here from the served number and the page's own colour tokens; never green or red
-  expect(body.peaks.standing_pressure).toBe(100);
+  expect(body.peaks.hold_score).toBe(100);
   const [zero, size, bg] = await cell.evaluate((el) => {
     const cs = getComputedStyle(document.documentElement);
     return [
@@ -160,27 +211,26 @@ test("a pressure cell says the served score and shades in the size colour agains
     const n = parseInt(h.trim().slice(1), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   };
-  const t = body.rows[i].standing_pressure / 100,
+  const t = HELD.hold_score / 100,
     a = rgb(zero),
     b = rgb(size);
   expect(bg).toBe("rgb(" + a.map((x, k) => Math.round(x + (b[k] - x) * t)).join(", ") + ")");
-  // a score not known says why on hover, never a number: this capture holds no look-back
-  const blank = body.rows.findIndex((r) => r.active_pressure_text == null);
-  expect(blank).toBeGreaterThanOrEqual(0);
+  // a value not known says why on hover, never a number: this capture holds no bars
+  const blank = 0;
+  expect(front.rows[blank].hold_score_text).toBeNull();
   for (const [head, reason] of [
-    ["Active", "active_pressure_reason"],
-    ["Buying / selling", "order_imbalance_reason"],
+    ["Hold score", "hold_score_reason"],
+    ["Dollars", "hold_score_reason"],
+    ["Read", "hold_score_reason"],
+    ["Traded here", "traded_per_move_reason"],
+    ["Today's expiry", "expiry_unwind_reason"],
   ]) {
+    expect(front.rows[blank][reason]).toBeTruthy();
     await expect(cellOf(page, blank, head)).toHaveText("-");
-    await expect(cellOf(page, blank, head)).toHaveAttribute("title", body.rows[blank][reason]);
+    await expect(cellOf(page, blank, head)).toHaveAttribute("title", front.rows[blank][reason]);
   }
-  // each pressure column's head says the served record's word, and its hover the served record
+  // the strike's head has no unit
   const heads = page.locator("#cmFrame thead tr").nth(1).locator("th");
-  expect(body.pressure_record).toBe("untested");
-  for (const k of [0, 1, 2]) {
-    await expect(heads.nth(k).locator("small")).toContainText("· " + body.pressure_record);
-    expect(await heads.nth(k).getAttribute("title")).toContain(body.pressure_record_hover);
-  }
   await expect(heads.nth(3).locator("small")).toHaveCount(0);
   // the one line above the rows is drawn only when the program serves one
   expect(body.pressure_summary).toBeNull();

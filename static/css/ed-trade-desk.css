@@ -2233,6 +2233,21 @@
   border-right: 1px solid var(--ed-edge-strong);
 }
 
+/* a cell's bar beside its words: left of the middle to sell, right of it to buy; a size grows
+   from the left */
+.cm-page .cm-inbar {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  float: left;
+  width: 28%;
+  margin-top: 5px;
+}
+
+.cm-page .cm-inbar.size {
+  display: flex;
+  height: 8px;
+}
+
 /* calls against puts: one bar split by the two served counts */
 .cm-page .cm-leg {
   display: grid;
@@ -2277,6 +2292,7 @@
 }
 
 .cm-page .cm-key .size,
+.cm-page .cm-insize,
 .cm-page .calls {
   background: var(--ed-heat-size);
 }

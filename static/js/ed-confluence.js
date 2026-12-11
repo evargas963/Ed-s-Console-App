@@ -23,52 +23,44 @@
   // number, reason and hover, the served peak it shades against (the panel's `peaks`, by name), and
   // its cell's and head's classes (a group's last column has the edge)
   var GROUPS = [
-    ["Pressure near the price", 3, "group edge"],
+    ["To get through this price", 3, "group edge"],
     ["Price and levels", 4, "group edge"],
-    ["Gamma profile and levels", 2, "group edge"],
-    ["Positioning (open interest)", 4, "group edge"],
-    ["Second-order Greeks (charm, vanna, IV)", 4, "group edge"],
-    ["Volume and flow", 5, "group edge"],
-    ["Hedging flow (est.)", 1, "group"],
+    ["Must trade if the price gets here (est.)", 3, "group edge"],
+    ["Must trade by the close (est.)", 2, "group edge"],
+    ["If volatility moves", 1, "group edge"],
+    ["Flow now", 4, "group edge"],
+    ["Context, no obligation attached", 8, "group"],
   ];
   var COLS = [
     {
-      head: "Standing",
-      unit: "0-100",
-      record: true,
+      head: "Hold score",
+      unit: "0-100 · vs 20 sessions",
       title:
-        "Standing pressure: the size already at the strike (open interest, total GEX: the calls' gamma exposure plus the puts'), each ranked among the strikes near the price, 0 to 100, and averaged. A size, not a direction.",
-      text: "standing_pressure_text",
-      value: "standing_pressure",
-      peak: "standing_pressure",
-      reason: "standing_pressure_reason",
-      hover: "standing_pressure_hover",
+        "How hard this price is to get through: the dollars it takes to move the price 0.1% through the strike, ranked against what each regular-hours minute of the last 20 sessions traded for such a move. est.",
+      text: "hold_score_text",
+      value: "hold_score",
+      peak: "hold_score",
+      reason: "hold_score_reason",
+      hover: "hold_score_hover",
       size: true,
     },
     {
-      head: "Active",
-      unit: "0-100",
-      record: true,
+      head: "Dollars",
+      unit: "dealers + traded here",
       title:
-        "Active pressure: what is trading at the strike in the look-back, its volume ranked among the strikes near the price, 0 to 100. A size, not a direction.",
-      text: "active_pressure_text",
-      value: "active_pressure",
-      peak: "active_pressure",
-      reason: "active_pressure_reason",
-      hover: "active_pressure_hover",
-      size: true,
+        "The dollars it takes to move the price 0.1% through the strike: what the market traded for such a move here, plus what the dealers trade against it, less what they trade with it. est.",
+      text: "to_get_through_text",
+      reason: "hold_score_reason",
     },
     {
-      head: "Buying / selling",
-      unit: "est.",
-      record: true,
+      head: "Read",
+      unit: "",
       title:
-        "Order imbalance in the look-back: contracts bought less sold, over their sum (est.: Schwab sends no trade side).",
-      text: "order_imbalance_text",
-      value: "order_imbalance",
-      peak: "order_imbalance",
-      reason: "order_imbalance_reason",
-      hover: "order_imbalance_hover",
+        "Stalls: the dealers trade against a move here at least as much as the market itself absorbs. Slows: they trade against it, by less. Runs: they trade with it. est., on the convention: dealers long calls, short puts.",
+      text: "hold_read_text",
+      value: "hold_read",
+      peak: "hold_read",
+      reason: "hold_score_reason",
       cls: "comp edge",
       th: "edge",
     },
@@ -103,15 +95,105 @@
       th: "edge",
     },
     {
-      head: "Gamma if here",
-      unit: "model",
+      head: "Dealers must",
+      unit: "$ per 0.1% move",
       title:
-        "The expiry's net gamma if the price were at this strike, on the convention: dealers long calls, short puts.",
-      text: "gamma_here_text",
-      value: "gamma_here",
-      peak: "gamma_here",
-      reason: "gamma_here_reason",
+        "What the dealers must trade to stay hedged as the price moves 0.1% through this strike, away from the live price: the expiry's gamma if the price were here, on the convention: dealers long calls, short puts.",
+      text: "dealer_hedge_text",
+      value: "dealer_hedge",
+      peak: "dealer_hedge",
+      reason: "dealer_hedge_reason",
       hover: "gamma_here_hover",
+      bar: "signed",
+    },
+    {
+      head: "Traded here",
+      unit: "$ per 0.1% move",
+      title:
+        "The dollars the market traded for each 0.1% the price moved while it was nearest this strike, over the regular-hours 1-minute bars of the last 20 sessions. est.",
+      text: "traded_per_move_text",
+      value: "traded_per_move",
+      peak: "traded_per_move",
+      reason: "traded_per_move_reason",
+      bar: "size",
+    },
+    {
+      head: "Amplifier",
+      unit: "×1 = neutral",
+      title:
+        "The market's own share of the dollars to get through: under 1 the dealers' hedging dampens a move here, over 1 it adds to it. A dash with a read of Runs: the dealers add at least all the market absorbs.",
+      text: "amplifier_text",
+      value: "hold_read",
+      peak: "hold_read",
+      reason: "hold_score_reason",
+      cls: "edge",
+      th: "edge",
+    },
+    {
+      head: "Delta decay",
+      unit: "charm · $ to the close",
+      title:
+        "What the dealers must trade by today's regular close as their options' deltas decay, the price standing still: the strike's net charm over the time left, on the convention.",
+      text: "decay_to_close_text",
+      value: "decay_to_close",
+      peak: "decay_to_close",
+      reason: "decay_to_close_reason",
+      bar: "signed",
+    },
+    {
+      head: "Today's expiry",
+      unit: "hedge unwind · $",
+      title:
+        "For an expiry that settles today: what the dealers must trade by its settlement as each contract's delta ends at 0 or 1, the price standing still, on the convention.",
+      text: "expiry_unwind_text",
+      value: "expiry_unwind",
+      peak: "expiry_unwind",
+      reason: "expiry_unwind_reason",
+      bar: "signed",
+      cls: "edge",
+      th: "edge",
+    },
+    {
+      head: "Per −1 IV point",
+      unit: "vanna · $",
+      title:
+        "What the dealers must trade if implied volatility falls one point: the strike's vanna, on the convention.",
+      text: "vanna_trade_text",
+      value: "vanna_trade",
+      peak: "vanna",
+      reason: "vanna_trade_reason",
+      bar: "signed",
+      cls: "edge",
+      th: "edge",
+    },
+    {
+      head: "Bought−sold",
+      unit: "contracts · est.",
+      title: "Contracts traded above the middle of the quote less below it, in the look-back.",
+      text: "bought_sold_text",
+      value: "bought_sold",
+      peak: "bought_sold",
+      reason: "bought_sold_reason",
+      hover: "bought_sold_hover",
+    },
+    {
+      head: "Flow",
+      unit: "$ of stock · est.",
+      title:
+        "The stock the look-back's option trades would have the hedgers trade, on the convention.",
+      text: "flow_text",
+      value: "flow",
+      peak: "flow",
+      reason: "flow_reason",
+      hover: "flow_hover",
+    },
+    {
+      head: "Pace",
+      unit: "vs 20 sessions",
+      title: "The strike's volume in the look-back against the same time of day over 20 sessions.",
+      text: "pace_text",
+      reason: "pace_reason",
+      hover: "pace_hover",
     },
     {
       head: "Visits",
@@ -164,26 +246,6 @@
       value: "dex",
       peak: "dex",
       reason: "dex_reason",
-      cls: "edge",
-      th: "edge",
-    },
-    {
-      head: "Charm",
-      unit: "shares/day · model",
-      title: "The open interest's delta drift per day, in shares.",
-      text: "charm_text",
-      value: "charm",
-      peak: "charm",
-      reason: "charm_reason",
-    },
-    {
-      head: "Vanna",
-      unit: "$ / vol pt",
-      title: "Vanna in dollars per volatility point.",
-      text: "vanna_text",
-      value: "vanna",
-      peak: "vanna",
-      reason: "vanna_reason",
     },
     {
       head: "IV",
@@ -196,19 +258,6 @@
       size: true,
       reason: "iv_reason",
       hover: "iv_hover",
-    },
-    {
-      head: "IV chg",
-      unit: "vol pts · call / put · look-back",
-      title:
-        "The call's and the put's implied volatility now less at the look-back's start; shaded by the out-of-the-money side's.",
-      text: "iv_change_legs_text",
-      value: "iv_change",
-      peak: "iv_change",
-      reason: "iv_change_reason",
-      hover: "iv_change_hover",
-      cls: "edge",
-      th: "edge",
     },
     {
       head: "Volume",
@@ -240,48 +289,15 @@
       peak: "pc_vol_lean",
       reason: "pc_vol_reason",
     },
-    {
-      head: "Pace",
-      unit: "vs 20 sessions",
-      title: "The strike's volume in the look-back against the same time of day over 20 sessions.",
-      text: "pace_text",
-      value: "pace",
-      peak: "pace",
-      reason: "pace_reason",
-      hover: "pace_hover",
-    },
-    {
-      head: "Bought−sold",
-      unit: "contracts · est.",
-      title: "Contracts traded above the middle of the quote less below it, in the look-back.",
-      text: "bought_sold_text",
-      value: "bought_sold",
-      peak: "bought_sold",
-      reason: "bought_sold_reason",
-      hover: "bought_sold_hover",
-      cls: "edge",
-      th: "edge",
-    },
-    {
-      head: "Flow",
-      unit: "$ of stock · est.",
-      title:
-        "The stock the look-back's option trades would have the hedgers trade, on the convention.",
-      text: "flow_text",
-      value: "flow",
-      peak: "flow",
-      reason: "flow_reason",
-      hover: "flow_hover",
-    },
   ];
 
   // each column's share of the table's width, in 1700ths, one per column of COLUMNS in its order:
-  // the approved design's (mock-up version 4, decision 63), with the three pressure columns that
-  // took the Composite's place (decision 66) and room for a call's and a put's value side by
-  // side. The stylesheet turns a share into a width, so all the columns fit the screen's width
-  // (operator, message 150)
+  // the approved design's (the obligations mock-up, operator, messages 172 to 180), a column with
+  // a bar wide enough to draw it beside its words. The stylesheet turns a share into a width,
+  // so all the columns fit the screen's width (operator, message 150)
   var WIDTHS = [
-    64, 56, 86, 62, 54, 50, 190, 78, 54, 82, 62, 66, 82, 74, 70, 96, 88, 72, 54, 50, 54, 84, 72,
+    52, 64, 54, 56, 46, 42, 188, 104, 88, 46, 94, 94, 84, 84, 62, 54, 46, 66, 52, 54, 64, 70, 50,
+    44, 42,
   ];
 
   function state() {
@@ -433,7 +449,7 @@
     var peak = col.peak ? peaks[col.peak] : null;
     // a size has one colour, the theme's size hue; green and red are for a signed value alone
     var colors = col.size ? { pos: heat.size, neg: heat.size, zero: heat.zero } : heat;
-    var paint = missing || !col.value ? "" : shade(row[col.value], peak, colors);
+    var paint = missing || !col.value || col.bar ? "" : shade(row[col.value], peak, colors);
     return (
       '<td class="' +
       cls +
@@ -441,8 +457,27 @@
       (title ? ' title="' + esc(title) + '"' : "") +
       paint +
       ">" +
-      (missing ? "-" : esc(shown)) +
+      (missing ? "-" : col.bar ? cellBar(col.bar, row[col.value], peak) + esc(shown) : esc(shown)) +
       "</td>"
+    );
+  }
+
+  // a cell's bar beside its words: its length the served number against the column's served
+  // peak. A signed one grows left of the middle to sell and right of it to buy; a size from
+  // the left.
+  function cellBar(kind, value, peak) {
+    var bar =
+      '<i class="cm-insize" style="width:' +
+      window.EdDraw.pct(window.EdDraw.barWidth(value, peak)) +
+      '"></i>';
+    if (kind === "size") return '<span class="cm-inbar size">' + bar + "</span>";
+    var side = window.EdDraw.bySign(value, "pos", "neg", "");
+    return (
+      '<span class="cm-inbar"><span class="cm-half neg">' +
+      (side === "neg" ? bar : "") +
+      '</span><span class="cm-half pos">' +
+      (side === "pos" ? bar : "") +
+      "</span></span>"
     );
   }
 
@@ -470,8 +505,21 @@
         row.active_pressure_text,
         row.active_pressure_hover || row.active_pressure_reason,
       ],
+      [
+        "Buying / selling",
+        row.order_imbalance_text,
+        row.order_imbalance_hover || row.order_imbalance_reason,
+      ],
       ["Visits", row.visits_text, row.visits_hover || row.visits_reason],
       ["ΔOI 1d", row.oi_change_text, row.oi_change_hover || row.oi_change_reason],
+      ["Gamma if here", row.gamma_here_text, row.gamma_here_hover || row.gamma_here_reason],
+      ["Charm, shares a day", row.charm_text, row.charm_reason],
+      ["Vanna, $ a vol point", row.vanna_text, row.vanna_reason],
+      [
+        "IV change, call / put",
+        said(row.iv_change_legs_text),
+        row.iv_change_hover || row.iv_change_reason,
+      ],
     ];
     var tags = (Array.isArray(row.tags) ? row.tags : []).map(function (t) {
       return "<li>" + esc(t.hover) + "</li>";
@@ -509,9 +557,9 @@
   // what the cells' colours say, in place of a paragraph under the table
   var KEY =
     '<div><div class="eyebrow">Colour key</div><ul class="cm-key">' +
-    '<li><i class="size"></i>Size only: pressure, open interest, volume, Vol/OI, IV, Visits</li>' +
-    '<li><i class="pos"></i>Positive value, or P/C call-heavy</li>' +
-    '<li><i class="neg"></i>Negative value, or P/C put-heavy</li>' +
+    '<li><i class="size"></i>Size only: hold score, traded here, open interest, volume, Vol/OI, IV, Visits</li>' +
+    '<li><i class="pos"></i>Must buy, Stalls, a positive value, or P/C call-heavy</li>' +
+    '<li><i class="neg"></i>Must sell, Runs, a negative value, or P/C put-heavy</li>' +
     "<li>Each cell shades by its value against its column's largest on the expiry</li>" +
     "<li>est. and model rest on the convention: dealers long calls, short puts</li>" +
     "<li>Hover a head or a cell for what it is</li></ul></div>";
@@ -853,17 +901,13 @@
       }).join("") +
       "</tr><tr>" +
       COLS.map(function (col) {
-        // a pressure column's head says the record's served word for this ticker beside its
-        // unit, and its hover the served record after what the column is
-        var unit = col.record ? col.unit + " · " + orDash(body.pressure_record) : col.unit;
-        var title = col.record ? col.title + " " + orDash(body.pressure_record_hover) : col.title;
         return (
           '<th tabindex="0"' +
-          (title ? ' title="' + esc(title) + '"' : "") +
+          (col.title ? ' title="' + esc(col.title) + '"' : "") +
           (col.th ? ' class="' + col.th + '"' : "") +
           ">" +
           esc(col.head) +
-          (unit ? "<small>" + esc(unit) + "</small>" : "") +
+          (col.unit ? "<small>" + esc(col.unit) + "</small>" : "") +
           "</th>"
         );
       }).join("") +
