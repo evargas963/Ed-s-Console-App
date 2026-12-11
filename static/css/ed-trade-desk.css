@@ -1934,15 +1934,17 @@
   background: var(--ed-panel);
 }
 
+/* the columns share the screen's width; narrower than this a number would not fit its cell,
+   so the table then scrolls sideways */
 .cm-page .matrix-wrap {
   position: relative;
-  min-width: 1700px;
+  min-width: 1310px;
 }
 
 .cm-page table {
   border-collapse: collapse;
   width: 100%;
-  min-width: 1700px;
+  min-width: 1310px;
   table-layout: fixed;
   font-variant-numeric: tabular-nums;
 }
@@ -1971,7 +1973,7 @@
   letter-spacing: 0.6px;
   font-size: 11px;
   text-align: left;
-  padding-left: 15px;
+  padding-left: 10px;
   background: var(--ed-panel-3);
   border-bottom: 1px solid var(--ed-edge);
   font-weight: 750;

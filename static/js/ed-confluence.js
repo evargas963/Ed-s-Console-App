@@ -273,11 +273,13 @@
     },
   ];
 
-  // each column's width in pixels, one per column of COLUMNS in its order: the approved design's
-  // (mock-up version 4, decision 63), with the three pressure columns that took the Composite's
-  // place (decision 66) and room for a call's and a put's value side by side
+  // each column's share of the table's width, in 1700ths, one per column of COLUMNS in its order:
+  // the approved design's (mock-up version 4, decision 63), with the three pressure columns that
+  // took the Composite's place (decision 66) and room for a call's and a put's value side by
+  // side. The stylesheet turns a share into a width, so all the columns fit the screen's width
+  // (operator, message 150)
   var WIDTHS = [
-    64, 56, 96, 62, 54, 46, 190, 88, 58, 82, 62, 66, 82, 74, 70, 96, 88, 72, 54, 50, 54, 64, 72,
+    64, 56, 86, 62, 54, 50, 190, 78, 54, 82, 62, 66, 82, 74, 70, 96, 88, 72, 54, 50, 54, 84, 72,
   ];
 
   function state() {
@@ -787,7 +789,7 @@
     });
     var notes = Array.isArray(body.notes) ? body.notes : [];
     var cols = WIDTHS.map(function (w) {
-      return '<col style="width:' + w + 'px">';
+      return '<col style="width:calc(100% * ' + w + ' / 1700)">';
     }).join("");
     var table = rows.length
       ? '<div class="frame" id="cmFrame"><div class="matrix-wrap" id="cmWrap"><table><colgroup>' +
