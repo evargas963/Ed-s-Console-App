@@ -21,6 +21,7 @@ from calc.obligations import (
     DELTA_MISSING,
     GAMMA_MISSING,
     LEVERAGED_FUNDS_MISSING,
+    NO_PRICE,
     NOT_TODAY,
     NOT_TRADED,
     NOTHING_BY_CLOSE,
@@ -127,7 +128,7 @@ def test_a_strike_the_price_never_traded_at_has_no_dollars_and_says_why():
 
 
 #: nothing to trade by the close: today's session has no time left and no expiry settles today
-NOTHING = ByTheClose({}, SESSION_OVER, None)
+NOTHING = ByTheClose({}, SESSION_OVER, {}, NOT_TODAY)
 
 #: the market trades $200M for a 0.1% move at 700; a tenth of the bars trade under $150M, half
 #: under $250M, and so on
@@ -183,7 +184,9 @@ def test_the_delta_decay_to_the_close_is_the_charm_over_the_days_left_at_the_pri
     # two later expiries at 701, one of them not priced there; 702 priced by neither
     decay, why = delta_decay([{701.0: 1e6, 702.0: None}, {701.0: None}], 700.0, 0.25)
     assert (decay, why) == ({701.0: -175e6, 702.0: None}, None)
-    cells = obligation_cells(701.0, 700.0, (None, -4e6), ABSORBED, ByTheClose(decay, why, None))
+    cells = obligation_cells(
+        701.0, 700.0, (None, -4e6), ABSORBED, ByTheClose(decay, why, {}, NOT_TODAY)
+    )
     assert cells["decay_to_close"] == -175e6
     assert cells["decay_to_close_text"] == "Sell $175.00M"
     assert cells["expiry_unwind_text"] is None
@@ -213,18 +216,21 @@ def test_a_same_day_expirys_unwind_is_each_contracts_delta_to_where_it_ends():
     # beside it, a later expiry's decay at the same strike: both are owed by the close
     # (operator, message 187: the mock-up's two by-the-close columns are both filled)
     decay, why = delta_decay([{strike: 5.0}], spot, 0.1)
-    close = ByTheClose(decay, why, unwind_today([got]))
+    close = ByTheClose(decay, why, *unwind_today([contracts], spot))
     cells = obligation_cells(strike, spot, (None, None), ABSORBED, close)
     assert cells["expiry_unwind"] == got[strike]
     assert cells["expiry_unwind_text"] == side_text(got[strike])
     assert cells["decay_to_close"] == pytest.approx(-5.0 * 0.1 * spot)
     assert cells["decay_to_close_reason"] is None
     # no session time left: no decay, and the reason says so; two expiries today add up
-    gone = ByTheClose(*delta_decay([{strike: 5.0}], spot, None), unwind_today([got, got]))
+    twice = unwind_today([contracts, contracts], spot)
+    gone = ByTheClose(*delta_decay([{strike: 5.0}], spot, None), *twice)
     late = obligation_cells(strike, spot, (None, None), ABSORBED, gone)
     assert (late["decay_to_close"], late["decay_to_close_reason"]) == (None, SESSION_OVER)
     assert [late["expiry_unwind"]] == pytest.approx([v + v for v in [got[strike]] if v is not None])
-    assert unwind_today([]) is None
+    # no expiry settles today, or no live price: no strike, and the reason says which
+    assert unwind_today([], spot) == ({}, NOT_TODAY)
+    assert unwind_today([contracts], None) == ({}, NO_PRICE)
 
 
 def test_a_strike_with_a_delta_not_sent_has_no_unwind_and_says_why():
@@ -237,7 +243,7 @@ def test_a_strike_with_a_delta_not_sent_has_no_unwind_and_says_why():
     ]
     got = expiry_unwind(cut, spot)
     assert got[strike] is None
-    close = ByTheClose({}, SESSION_OVER, unwind_today([got]))
+    close = ByTheClose({}, SESSION_OVER, *unwind_today([cut], spot))
     cells = obligation_cells(strike, spot, (None, None), ABSORBED, close)
     assert cells["expiry_unwind_text"] is None
     assert cells["expiry_unwind_reason"] == DELTA_MISSING
@@ -249,7 +255,7 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     unwind = expiry_unwind(contracts, spot)
     # a later expiry decays at a strike today's expiry does not list: it is in the net too
     decay, why = delta_decay([{1.0: -2e6}], spot, 0.1)
-    close = ByTheClose(decay, why, unwind)
+    close = ByTheClose(decay, why, unwind, None)
     cells = {k: obligation_cells(k, spot, (None, 1e6), ABSORBED, close) for k in unwind}
     got = summary(cells, spot, close, 4e9)
     due = [v for v in (*unwind.values(), *decay.values()) if v is not None]

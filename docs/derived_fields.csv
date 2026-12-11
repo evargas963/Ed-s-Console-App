@@ -1049,7 +1049,8 @@ per_move,"At each strike, the dollars traded for each 0.1% the price moved while
 per_move_by_bar,"Every regular-hours bar's own dollars traded per 0.1% it moved, ascending: the scale the hold score ranks on",derived:calc.obligations.absorption
 decay,"By strike, the dealers' trade against the delta decay to today's close of the expiries that do not settle today, in dollars; None at a strike none of them priced",derived:calc.obligations.delta_decay
 decay_reason,Why the decay has no strike at all: no live price or no time left in today's session; None otherwise,ours:calc.obligations.delta_decay
-unwind,"By strike, the expiry unwind of the expiries that settle today, summed, in dollars; None with no such expiry",derived:calc.obligations.unwind_today
+unwind,"By strike, the expiry unwind of the expiries that settle today, summed, in dollars; no strike with no such expiry",derived:calc.obligations.unwind_today
+unwind_reason,Why the unwind has no strike at all: no expiry settles today or no live price; None otherwise,ours:calc.obligations.unwind_today
 owed,"One line of what must trade by a time, in dollars over every strike of the expiry: positive the dealers buy; None when no strike has it",derived:calc.obligations.summary
 owed_by,Who must trade and why; the line's name,ours:calc.obligations.summary
 owed_reason,Why the line is a dash; None when known,ours:calc.obligations.summary

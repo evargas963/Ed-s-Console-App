@@ -206,13 +206,14 @@ class ByTheClose:
     Over every open expiry of the chain, whichever one the rows show: the close does not wait
     for one expiry. `decay`: by strike, the dealers' trade against the delta decay of the
     expiries that do not settle today (delta_decay); `decay_reason`: why it has no strike at
-    all, else None; `unwind`: by strike, the expiry_unwind of the expiries that settle today,
-    None with none.
+    all, else None; `unwind`: by strike, the unwind of the expiries that settle today
+    (unwind_today), and `unwind_reason` why it has no strike at all, else None.
     """
 
     decay: Mapping[float, float | None]
     decay_reason: str | None
-    unwind: Mapping[float, float | None] | None
+    unwind: Mapping[float, float | None]
+    unwind_reason: str | None
 
 
 def delta_decay(
@@ -235,21 +236,25 @@ def delta_decay(
     return {k: -sum(v) * days_left * spot if v else None for k, v in held.items()}, None
 
 
-def unwind_today(maps: Sequence[Mapping[float, float | None]]) -> dict[float, float | None] | None:
-    """Return, by strike, the unwind of every expiry that settles today; None with no such expiry.
+def unwind_today(
+    books: Sequence[Iterable[OptionContract]], spot: float | None
+) -> tuple[dict[float, float | None], str | None]:
+    """Return (by strike, the unwind of every expiry that settles today; why none).
 
-    A strike is the sum of its expiries' expiry_unwind; None where any of them is not known,
-    never a part sum.
+    `books`: the contracts of each expiry that settles today. A strike is the sum of its
+    expiries' expiry_unwind at the price `spot`; None where any of them is not known, never a
+    part sum. With no such expiry or no live price there is no strike, and the reason says which.
     """
-    if not maps:
-        return None
+    if not books or spot is None:
+        return {}, NO_PRICE if books else NOT_TODAY
+    maps = [expiry_unwind(book, spot) for book in books]
     strikes = sorted({k for one in maps for k in one})
     out: dict[float, float | None] = {}
     for k in strikes:
         parts = [one[k] for one in maps if k in one]
         known = [v for v in parts if v is not None]
         out[k] = sum(known) if len(known) == len(parts) else None
-    return out
+    return out, None
 
 
 def days_to_close(sessions: Mapping[str, Session], now: datetime) -> float | None:
@@ -325,11 +330,11 @@ def _decay(strike: float, close: ByTheClose) -> tuple[float | None, str | None]:
 
 def _unwind(strike: float, close: ByTheClose) -> tuple[float | None, str | None]:
     """Return a strike's (unwind of the expiries that settle today, why it is not known)."""
-    if close.unwind is None:
-        return None, NOT_TODAY
     unwind = close.unwind.get(strike)
     if unwind is not None:
         return unwind, None
+    if close.unwind_reason is not None:
+        return None, close.unwind_reason
     return None, DELTA_MISSING if strike in close.unwind else NOT_LISTED_TODAY
 
 
@@ -531,7 +536,7 @@ def summary(
     """
     rows = list(cells.values())
     decay = list(close.decay.values())
-    unwind = [] if close.unwind is None else list(close.unwind.values())
+    unwind = list(close.unwind.values())
     due = [v for v in (*decay, *unwind) if v is not None]
     net = sum(due) if due else None
     gross = sum(abs(v) for v in due)
@@ -546,7 +551,7 @@ def summary(
         _line(
             "Dealers, unwinding hedges on today's expiry",
             unwind,
-            NOT_TODAY if close.unwind is None else NOTHING_BY_CLOSE,
+            close.unwind_reason or NOTHING_BY_CLOSE,
         ),
         _line("Leveraged funds, rebalancing", [], LEVERAGED_FUNDS_MISSING),
         _line(

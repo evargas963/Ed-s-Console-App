@@ -51,7 +51,6 @@ from calc.obligations import (
     closing_dollars,
     days_to_close,
     delta_decay,
-    expiry_unwind,
     obligation_cells,
     session_bars,
     summary,
@@ -432,12 +431,8 @@ def _by_the_close(
         for e in later
     )
     decay, decay_reason = delta_decay(charms, spot, days_to_close(sessions(), now))
-    unwinds = (
-        []
-        if spot is None
-        else [expiry_unwind(published.priced_by_expiry[e], spot) for e in settling]
-    )
-    return ByTheClose(decay, decay_reason, unwind_today(unwinds))
+    unwind, unwind_reason = unwind_today([published.priced_by_expiry[e] for e in settling], spot)
+    return ByTheClose(decay, decay_reason, unwind, unwind_reason)
 
 
 def _tags(
