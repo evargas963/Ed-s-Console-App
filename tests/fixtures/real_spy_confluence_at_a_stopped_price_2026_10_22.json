@@ -5,6 +5,7 @@
       "hover": null,
       "label": "SPOT",
       "live_price": true,
+      "on_price_map": true,
       "sub": null,
       "tone": null,
       "value_text": null
@@ -12,6 +13,7 @@
     {
       "hover": "The sign of the whole book's net gamma at the price, on the convention: dealers long calls, short puts.",
       "label": "GAMMA REGIME",
+      "on_price_map": true,
       "sub": "est. \u00b7 the convention's sign",
       "tone": "neg",
       "value_text": "Negative gamma"
@@ -19,6 +21,7 @@
     {
       "hover": "The modelled price where the whole book's net gamma changes sign; no published test of it as a level.",
       "label": "GAMMA FLIP",
+      "on_price_map": true,
       "sub": null,
       "tone": null,
       "value_text": null
@@ -259,6 +262,7 @@
       "oi_change_reason": "no prior day's chain is held",
       "oi_change_text": null,
       "oi_hover": "Open interest: calls 6,052 \u00b7 puts 1,061",
+      "oi_legs": [6052.0, 1061.0],
       "oi_reason": null,
       "oi_text": "7,113",
       "order_imbalance": null,
@@ -292,6 +296,7 @@
       "vol_oi_reason": null,
       "vol_oi_text": "2.39",
       "volume_hover": "Today: calls 16,611 \u00b7 puts 390",
+      "volume_legs": [16611.0, 390.0],
       "volume_reason": "the stream did not hold every contract at this strike over the whole look-back",
       "volume_text": null
     },
@@ -340,6 +345,7 @@
       "oi_change_reason": "no prior day's chain is held",
       "oi_change_text": null,
       "oi_hover": "Open interest: calls 4,934 \u00b7 puts 780",
+      "oi_legs": [4934.0, 780.0],
       "oi_reason": null,
       "oi_text": "5,714",
       "order_imbalance": null,
@@ -373,6 +379,7 @@
       "vol_oi_reason": null,
       "vol_oi_text": "3.62",
       "volume_hover": "Today: calls 20,099 \u00b7 puts 568",
+      "volume_legs": [20099.0, 568.0],
       "volume_reason": "the stream did not hold every contract at this strike over the whole look-back",
       "volume_text": null
     },
@@ -421,6 +428,7 @@
       "oi_change_reason": "no prior day's chain is held",
       "oi_change_text": null,
       "oi_hover": "Open interest: calls 17,145 \u00b7 puts 1,123",
+      "oi_legs": [17145.0, 1123.0],
       "oi_reason": null,
       "oi_text": "18,268",
       "order_imbalance": null,
@@ -454,6 +462,7 @@
       "vol_oi_reason": null,
       "vol_oi_text": "1.95",
       "volume_hover": "Today: calls 34,217 \u00b7 puts 1,323",
+      "volume_legs": [34217.0, 1323.0],
       "volume_reason": "the stream did not hold every contract at this strike over the whole look-back",
       "volume_text": null
     },
@@ -502,6 +511,7 @@
       "oi_change_reason": "no prior day's chain is held",
       "oi_change_text": null,
       "oi_hover": "Open interest: calls 10,174 \u00b7 puts 2,873",
+      "oi_legs": [10174.0, 2873.0],
       "oi_reason": null,
       "oi_text": "13,047",
       "order_imbalance": null,
@@ -535,6 +545,7 @@
       "vol_oi_reason": null,
       "vol_oi_text": "4.17",
       "volume_hover": "Today: calls 50,795 \u00b7 puts 3,636",
+      "volume_legs": [50795.0, 3636.0],
       "volume_reason": "the stream did not hold every contract at this strike over the whole look-back",
       "volume_text": null
     },
@@ -583,6 +594,7 @@
       "oi_change_reason": "no prior day's chain is held",
       "oi_change_text": null,
       "oi_hover": "Open interest: calls 6,408 \u00b7 puts 3,732",
+      "oi_legs": [6408.0, 3732.0],
       "oi_reason": null,
       "oi_text": "10,140",
       "order_imbalance": null,
@@ -616,6 +628,7 @@
       "vol_oi_reason": null,
       "vol_oi_text": "9.85",
       "volume_hover": "Today: calls 96,206 \u00b7 puts 3,640",
+      "volume_legs": [96206.0, 3640.0],
       "volume_reason": "the stream did not hold every contract at this strike over the whole look-back",
       "volume_text": null
     },
@@ -664,6 +677,7 @@
       "oi_change_reason": "no prior day's chain is held",
       "oi_change_text": null,
       "oi_hover": "Open interest: calls 5,529 \u00b7 puts 5,119",
+      "oi_legs": [5529.0, 5119.0],
       "oi_reason": null,
       "oi_text": "10,648",
       "order_imbalance": null,
@@ -697,6 +711,7 @@
       "vol_oi_reason": null,
       "vol_oi_text": "8.94",
       "volume_hover": "Today: calls 89,971 \u00b7 puts 5,242",
+      "volume_legs": [89971.0, 5242.0],
       "volume_reason": "the stream did not hold every contract at this strike over the whole look-back",
       "volume_text": null
     },
@@ -745,6 +760,7 @@
       "oi_change_reason": "no prior day's chain is held",
       "oi_change_text": null,
       "oi_hover": "Open interest: calls 4,404 \u00b7 puts 8,312",
+      "oi_legs": [4404.0, 8312.0],
       "oi_reason": null,
       "oi_text": "12,716",
       "order_imbalance": null,
@@ -778,6 +794,7 @@
       "vol_oi_reason": null,
       "vol_oi_text": "12.33",
       "volume_hover": "Today: calls 147,462 \u00b7 puts 9,270",
+      "volume_legs": [147462.0, 9270.0],
       "volume_reason": "the stream did not hold every contract at this strike over the whole look-back",
       "volume_text": null
     },
@@ -826,6 +843,7 @@
       "oi_change_reason": "no prior day's chain is held",
       "oi_change_text": null,
       "oi_hover": "Open interest: calls 6,969 \u00b7 puts 5,562",
+      "oi_legs": [6969.0, 5562.0],
       "oi_reason": null,
       "oi_text": "12,531",
       "order_imbalance": null,
@@ -859,6 +877,7 @@
       "vol_oi_reason": null,
       "vol_oi_text": "18.42",
       "volume_hover": "Today: calls 223,721 \u00b7 puts 7,105",
+      "volume_legs": [223721.0, 7105.0],
       "volume_reason": "the stream did not hold every contract at this strike over the whole look-back",
       "volume_text": null
     },
@@ -907,6 +926,7 @@
       "oi_change_reason": "no prior day's chain is held",
       "oi_change_text": null,
       "oi_hover": "Open interest: calls 6,767 \u00b7 puts 7,981",
+      "oi_legs": [6767.0, 7981.0],
       "oi_reason": null,
       "oi_text": "14,748",
       "order_imbalance": null,
@@ -940,6 +960,7 @@
       "vol_oi_reason": null,
       "vol_oi_text": "19.76",
       "volume_hover": "Today: calls 276,212 \u00b7 puts 15,229",
+      "volume_legs": [276212.0, 15229.0],
       "volume_reason": "the stream did not hold every contract at this strike over the whole look-back",
       "volume_text": null
     },
@@ -988,6 +1009,7 @@
       "oi_change_reason": "no prior day's chain is held",
       "oi_change_text": null,
       "oi_hover": "Open interest: calls 2,247 \u00b7 puts 5,044",
+      "oi_legs": [2247.0, 5044.0],
       "oi_reason": null,
       "oi_text": "7,291",
       "order_imbalance": null,
@@ -1021,6 +1043,7 @@
       "vol_oi_reason": null,
       "vol_oi_text": "39.59",
       "volume_hover": "Today: calls 260,993 \u00b7 puts 27,670",
+      "volume_legs": [260993.0, 27670.0],
       "volume_reason": "the stream did not hold every contract at this strike over the whole look-back",
       "volume_text": null
     },
@@ -1069,6 +1092,7 @@
       "oi_change_reason": "no prior day's chain is held",
       "oi_change_text": null,
       "oi_hover": "Open interest: calls 1,269 \u00b7 puts 6,022",
+      "oi_legs": [1269.0, 6022.0],
       "oi_reason": null,
       "oi_text": "7,291",
       "order_imbalance": null,
@@ -1102,6 +1126,7 @@
       "vol_oi_reason": null,
       "vol_oi_text": "57.93",
       "volume_hover": "Today: calls 390,153 \u00b7 puts 32,223",
+      "volume_legs": [390153.0, 32223.0],
       "volume_reason": "the stream did not hold every contract at this strike over the whole look-back",
       "volume_text": null
     }

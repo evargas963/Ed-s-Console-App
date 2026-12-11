@@ -1017,6 +1017,16 @@ def _legs_text(legs: tuple[float, float] | None, read: str) -> str | None:
     return f"{read}: calls {count_text(legs[0])} · puts {count_text(legs[1])}"
 
 
+def _legs_drawn(legs: tuple[float, float] | None) -> list[float] | None:
+    """Return a sum's parts as the page draws them side by side: (calls, puts), as Schwab sent.
+
+    None when the parts are not known.
+    """
+    if legs is None:
+        return None
+    return list(legs)
+
+
 #: the gamma profile's sign in the industry's words (decisions 29 and 53, AGENTS rule 17)
 GAMMA_WORDS = {-1: "Negative gamma", 0: "Zero gamma", 1: "Positive gamma"}
 #: what the hedging does to a move at that sign, on hover
@@ -1201,6 +1211,8 @@ class MatrixRow(Shades, GammaCells, LookCells, VisitsCells):
     oi_text: str | None
     oi_reason: str | None
     oi_hover: str | None
+    oi_legs: list[float] | None
+    volume_legs: list[float] | None
     oi_change_text: str | None
     oi_change_reason: str | None
     oi_change_hover: str | None
@@ -1245,6 +1257,8 @@ def _row(strike: float, r: StrikeReadings, at_the_money: float | None) -> Matrix
         "oi_text": count_text(r.oi),
         "oi_reason": _absent(r.oi, "open interest is missing"),
         "oi_hover": _legs_text(r.oi_legs, "Open interest"),
+        "oi_legs": _legs_drawn(r.oi_legs),
+        "volume_legs": _legs_drawn(r.volume_legs),
         "oi_change_text": NEW_TEXT if r.oi_new else signed_count_text(r.oi_change),
         "oi_change_reason": r.oi_change_why,
         "oi_change_hover": _legs_text(r.oi_change_legs, "Change since the prior day"),

@@ -6,6 +6,8 @@
 
   var selectedStrike = null;
   var lastRows = [];
+  // the served peaks each column shades against, by name
+  var lastPeaks = {};
   var bound = false;
   // the selected ticker's price row, the header's own; null before its first
   var quote = null;
@@ -444,7 +446,8 @@
     );
   }
 
-  // the selected strike's served readings, each with its served hover words
+  // the selected strike as a picture: its readings, its place in the shown strikes' net gamma, and
+  // its calls against its puts; every word and number served
   function showDetail(row) {
     var detail = document.getElementById("cmDetail");
     if (!detail) return;
@@ -455,7 +458,8 @@
         "</p>";
       return;
     }
-    var lines = [
+    // the readings no bar draws, each its served words, what it is on hover
+    var facts = [
       [
         "Standing pressure",
         row.standing_pressure_text,
@@ -466,43 +470,110 @@
         row.active_pressure_text,
         row.active_pressure_hover || row.active_pressure_reason,
       ],
-      [
-        "Buying / selling",
-        row.order_imbalance_text,
-        row.order_imbalance_hover || row.order_imbalance_reason,
-      ],
-      ["Gamma if here", row.gamma_here_text, row.gamma_here_hover || row.gamma_here_reason],
       ["Visits", row.visits_text, row.visits_hover || row.visits_reason],
-      ["Open interest", row.oi_text, row.oi_hover || row.oi_reason],
       ["ΔOI 1d", row.oi_change_text, row.oi_change_hover || row.oi_change_reason],
-      ["Volume", row.volume_text, row.volume_hover || row.volume_reason],
-      ["IV", said(row.iv_legs_text), row.iv_hover || row.iv_reason],
-      ["IV chg", said(row.iv_change_legs_text), row.iv_change_hover || row.iv_change_reason],
-      ["Bought−sold", row.bought_sold_text, row.bought_sold_hover || row.bought_sold_reason],
-      ["Flow", row.flow_text, row.flow_hover || row.flow_reason],
     ];
     var tags = (Array.isArray(row.tags) ? row.tags : []).map(function (t) {
       return "<li>" + esc(t.hover) + "</li>";
     });
     detail.innerHTML =
-      '<div class="eyebrow">Selected strike</div><h2>' +
+      '<div class="cm-pick"><div><div class="eyebrow">Selected strike</div><h2>' +
       esc(row.heading_said) +
-      '</h2><dl class="cm-lines">' +
-      lines
-        .map(function (l) {
+      '</h2><dl class="cm-facts">' +
+      facts
+        .map(function (f) {
           return (
             "<dt>" +
-            esc(l[0]) +
-            "</dt><dd><b>" +
-            esc(orDash(l[1])) +
-            "</b>" +
-            (l[2] ? " <span>" + esc(l[2]) + "</span>" : "") +
+            esc(f[0]) +
+            "</dt><dd" +
+            (f[2] ? ' title="' + esc(f[2]) + '"' : "") +
+            ">" +
+            esc(orDash(f[1])) +
             "</dd>"
           );
         })
         .join("") +
       "</dl>" +
-      (tags.length ? '<ul class="cm-taglist">' + tags.join("") + "</ul>" : "");
+      (tags.length ? '<ul class="cm-taglist">' + tags.join("") + "</ul>" : "") +
+      "</div>" +
+      profile(row) +
+      '<div class="cm-legs"><div class="eyebrow">Calls against puts at this strike</div>' +
+      legsBar("Open interest", row.oi_legs, row.oi_hover || row.oi_reason) +
+      legsBar("Volume today", row.volume_legs, row.volume_hover) +
+      '<p class="cm-key"><span><i class="calls"></i>Calls</span><span><i class="puts"></i>Puts' +
+      "</span></p></div>" +
+      KEY +
+      "</div>";
+  }
+
+  // what the cells' colours say, in place of a paragraph under the table
+  var KEY =
+    '<div><div class="eyebrow">Colour key</div><ul class="cm-key">' +
+    '<li><i class="size"></i>Size only: pressure, open interest, volume, Vol/OI, IV, Visits</li>' +
+    '<li><i class="pos"></i>Positive value, or P/C call-heavy</li>' +
+    '<li><i class="neg"></i>Negative value, or P/C put-heavy</li>' +
+    "<li>Each cell shades by its value against its column's largest on the expiry</li>" +
+    "<li>est. and model rest on the convention: dealers long calls, short puts</li>" +
+    "<li>Hover a head or a cell for what it is</li></ul></div>";
+
+  // the shown strikes' net gamma, one bar a strike: its length the served number against the
+  // column's served peak (the cell's own shade rule), left of the middle below zero and right of
+  // it above; the selected strike marked, and the strike the price line sits at
+  function profile(picked) {
+    return (
+      '<figure class="cm-profile"><figcaption class="eyebrow">Net gamma by strike · $ per 1% ' +
+      "move</figcaption>" +
+      lastRows
+        .map(function (r) {
+          var side = window.EdDraw.bySign(r.net_gex, "pos", "neg", "");
+          var bar =
+            '<i style="width:' +
+            window.EdDraw.pct(window.EdDraw.barWidth(r.net_gex, lastPeaks.net_gex)) +
+            '"></i>';
+          return (
+            '<div class="cm-bar' +
+            (r === picked ? " on" : "") +
+            (r.spot_line ? " at-price" : "") +
+            '"><span>' +
+            esc(r.strikePrice_text) +
+            '</span><span class="cm-half neg">' +
+            (side === "neg" ? bar : "") +
+            '</span><span class="cm-half pos">' +
+            (side === "pos" ? bar : "") +
+            "</span><span" +
+            (r.net_reason ? ' title="' + esc(r.net_reason) + '"' : "") +
+            ">" +
+            esc(orDash(r.net_gex_text)) +
+            "</span></div>"
+          );
+        })
+        .join("") +
+      "</figure>"
+    );
+  }
+
+  // a strike's calls against its puts as one split bar, each part as wide as its served count
+  // (the browser shares the width by the two counts), the counts above it in the page's one
+  // format; "-" when the parts are not known
+  function legsBar(name, legs, hover) {
+    var texts = Array.isArray(legs) ? legs.map(window.EdFormat.count) : null;
+    return (
+      '<div class="cm-leg"' +
+      (hover ? ' title="' + esc(hover) + '"' : "") +
+      "><span>" +
+      esc(name) +
+      "</span><b>" +
+      esc(orDash(said(texts))) +
+      "</b>" +
+      (texts
+        ? '<div class="cm-split"><i class="calls" style="flex-grow:' +
+          Number(legs[0]) +
+          '"></i><i class="puts" style="flex-grow:' +
+          Number(legs[1]) +
+          '"></i></div>'
+        : "") +
+      "</div>"
+    );
   }
 
   function onClick(e) {
@@ -562,7 +633,7 @@
   // the served price map: the live price's line among the gamma zones, the expected range, each
   // side's highest-pressure strike as tall as its served score, and every key level at its own
   // price, those past the map's ends named beside it; `summary` is the pressure's served line
-  function priceMap(m, summary) {
+  function priceMap(m, summary, facts) {
     if (!m) return summary ? '<div class="status" id="cmPressure">' + esc(summary) + "</div>" : "";
     var range = m.expected_range;
     var band =
@@ -634,10 +705,27 @@
       '</div><div class="offscreen">' +
       pastLevels(m.levels_low, "←") +
       pastLevels(m.levels_high, "→") +
-      "</div><figcaption><span>" +
+      "</div><figcaption><span data-live-price-when></span><span>" +
       esc(range.span_said) +
       "</span>" +
       (summary ? '<span id="cmPressure">' + esc(summary) + "</span>" : "") +
+      (Array.isArray(facts) ? facts : [])
+        .map(function (c) {
+          // a card the map does not draw (the program marks those it does), in one line
+          if (c.on_price_map) return "";
+          return (
+            '<span class="cm-fact"' +
+            (c.hover ? ' title="' + esc(c.hover) + '"' : "") +
+            ">" +
+            esc(c.label) +
+            " <b>" +
+            esc(orDash(c.value_text)) +
+            "</b>" +
+            (c.sub ? " " + esc(c.sub) : "") +
+            "</span>"
+          );
+        })
+        .join("") +
       "</figcaption></figure>"
     );
   }
@@ -658,7 +746,7 @@
     box.style.height = ends.length * 17 + "px";
   }
 
-  function headline(h, m, summary) {
+  function headline(h, m, summary, facts) {
     if (!h) return "";
     return (
       '<section class="cm-headline" aria-label="The kind of move"><div class="cm-read"><div>' +
@@ -674,7 +762,7 @@
       "</div>" +
       (h.record ? '<p class="cm-record">Record: ' + esc(h.record) + "</p>" : "") +
       "</div>" +
-      priceMap(m, summary) +
+      priceMap(m, summary, facts) +
       '<div class="cm-families">' +
       (Array.isArray(h.families) ? h.families : [])
         .map(function (f) {
@@ -691,6 +779,11 @@
         .join("") +
       "</div></section>"
     );
+  }
+
+  // a part the price map already draws: nothing while a map is served, itself with none
+  function unlessMapped(map, html) {
+    return map ? "" : html;
   }
 
   function cards(list) {
@@ -750,6 +843,7 @@
     var peaks = body.peaks,
       heat = window.EdShell.heatColors();
     lastRows = rows;
+    lastPeaks = peaks;
     var kept = keptRow(rows);
     var status = body.available ? orDash(body.status_text) : orDash(body.reason);
     var heads =
@@ -801,11 +895,15 @@
         '</tbody></table><div class="cm-spot" id="cmSpot" hidden><span data-live-price></span>' +
         "</div></div></div>"
       : '<div class="status">' + esc(orDash(body.reason)) + "</div>";
+    // with the price map served, it draws the price, the regime, the flip and every key level
+    // once: the cards of those and the strips of levels past the rows are then left out, and the
+    // cards the map does not draw are said under it
+    var map = body.price_map;
     box.innerHTML =
       '<div class="cm-page">' +
-      headline(body.kind_of_move, body.price_map, body.pressure_summary) +
+      headline(body.kind_of_move, map, body.pressure_summary, body.cards) +
       '<div class="summary">' +
-      cards(body.cards) +
+      unlessMapped(map, cards(body.cards)) +
       '</div><div class="status"><span>' +
       esc(status) +
       "</span>" +
@@ -813,12 +911,12 @@
       pick +
       "</div>" +
       '<div class="offscreen" id="cmAbove">' +
-      pastLevels(body.levels_above, "↑") +
+      unlessMapped(map, pastLevels(body.levels_above, "↑")) +
       "</div>" +
       table +
       '<div class="offscreen" id="cmBelow">' +
-      pastLevels(body.levels_below, "↓") +
-      '</div><div class="legend"><span>Read first, left to right by importance: the pressure near the price, where the strike is, what the hedging does there, the positions behind it, how time and volatility move them, the trading, and last the hedging-flow estimate.</span><span>Heat: each cell from the zero colour toward green (+) or red (−) by its value against its column\'s largest on the expiry; the pressure scores, open interest, volume, Vol/OI, IV and Visits are size only (blue, a score against 100); P/C red put-heavy, green call-heavy. est. and model rest on the convention: dealers long calls, short puts.</span></div><div class="detail" id="cmDetail"></div>' +
+      unlessMapped(map, pastLevels(body.levels_below, "↓")) +
+      '</div><div class="detail" id="cmDetail"></div>' +
       (notes.length ? '<p class="foot">' + esc(notes.join(" ")) + "</p>" : "") +
       "</div>";
     showDetail(kept);

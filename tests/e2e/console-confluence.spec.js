@@ -65,6 +65,9 @@ async function openMatrix(page) {
   await page.goto("/");
 }
 
+// a strike's two counts (calls, puts) as the selected strike's bar says them: thousands grouped
+const countsSaid = (legs) => legs.map((n) => n.toLocaleString("en-US")).join(" / ");
+
 // a strike row's cell of one column, by its head
 const cellOf = (page, i, head) =>
   page.locator('#cmRows tr[data-i="' + i + '"] td').nth(HEADS.indexOf(head));
@@ -410,8 +413,12 @@ test("the matrix redraws its served tags and readings as the chain updates, keep
   // a strike clicked: its served readings and their words
   const row = rows.find((r) => r.oi_hover && r.standing_pressure_hover);
   await page.locator('#cmBody tbody tr[data-i="' + rows.indexOf(row) + '"]').click();
-  await expect(page.locator("#cmDetail")).toContainText(row.standing_pressure_hover);
-  await expect(page.locator("#cmDetail")).toContainText(row.oi_hover);
+  const standing = page.locator("#cmDetail .cm-facts dd").first();
+  const openInterest = page.locator("#cmDetail .cm-leg").first();
+  await expect(standing).toHaveText(row.standing_pressure_text);
+  await expect(standing).toHaveAttribute("title", row.standing_pressure_hover);
+  await expect(openInterest).toHaveAttribute("title", row.oi_hover);
+  await expect(openInterest.locator("b")).toHaveText(countsSaid(row.oi_legs));
 
   // the panel sent again: the front expiry stays (the page asked All Expirations, null: the
   // program's front one), and so does the strike clicked
@@ -419,7 +426,7 @@ test("the matrix redraws its served tags and readings as the chain updates, keep
   await expect.poll(() => expiries.length).toBe(opened + 1);
   expect(expiries[expiries.length - 1]).toBeNull();
   await expect(page.locator("#cmBody .cm-exp")).toHaveText("Expiry " + body.expirationDate_text);
-  await expect(page.locator("#cmDetail")).toContainText(row.oi_hover);
+  await expect(openInterest).toHaveAttribute("title", row.oi_hover);
 
   // the one expiry dropdown's choice is the matrix's: asked around the price, then with the
   // centre its rows were served on
@@ -624,6 +631,86 @@ test("the price map draws the served places and every key level's name whole", a
   expect(served(FRONT).price_map).toBeNull();
   await expect(page.locator("#cmBody .cm-kind")).toBeVisible();
   await expect(page.locator("#cmBody .cm-map")).toHaveCount(0);
+});
+
+// operator, messages 153 and 156: with the price map served nothing it draws is drawn again (no
+// card of the price, the regime or the flip, no strip of levels past the rows), and the selected
+// strike is a picture. SPY's matrix as the route served it on its two-day capture.
+test("with a map the repeats are gone and the selected strike is drawn as bars", async ({
+  page,
+}) => {
+  const body = SPY_PANELS.confluence;
+  await mockPriceSocket(page, [priceRow("SPY", 757.07)], undefined, { confluence: body });
+  await page.addInitScript(() => {
+    localStorage.setItem("ed_ticker", "SPY");
+    localStorage.setItem("ed_ws", "trade-desk");
+    localStorage.setItem("ed_sub", "confluence");
+  });
+  await page.goto("/");
+  await expect(page.locator("#cmBody .cm-map")).toHaveCount(1);
+  await expect(page.locator("#cmBody .stat")).toHaveCount(0);
+  await expect(page.locator("#cmAbove .cm-past, #cmBelow .cm-past")).toHaveCount(0);
+  await expect(page.locator("#cmBody .legend")).toHaveCount(0);
+  // the cards the map does not draw are said under it, each its served words; the price's own
+  // words (its trade time, or why it is not live) are there too
+  const kept = body.cards.filter((c) => !c.on_price_map);
+  expect(body.cards.filter((c) => c.on_price_map).map((c) => c.label)).toEqual([
+    "SPOT",
+    "GAMMA REGIME",
+    "GAMMA FLIP",
+  ]);
+  expect(kept.length).toBe(2);
+  const facts = page.locator("#cmBody .cm-map .cm-fact");
+  await expect(facts).toHaveCount(kept.length);
+  for (const [k, card] of kept.entries()) {
+    await expect(facts.nth(k)).toContainText(card.label);
+    await expect(facts.nth(k).locator("b")).toHaveText(card.value_text);
+    await expect(facts.nth(k)).toContainText(card.sub);
+    await expect(facts.nth(k)).toHaveAttribute("title", card.hover);
+  }
+  await expect(page.locator("#cmBody .cm-map [data-live-price]")).toHaveText("757.07");
+  await expect(page.locator("#cmBody .cm-map [data-live-price-when]")).not.toHaveText("");
+  // a strike clicked: one bar a shown strike, as long as its served net gamma against the
+  // column's served peak, on the side of its sign, and the clicked one marked
+  const pick = body.rows.findIndex((r) => r.oi_legs && r.volume_legs && r.net_gex > 0);
+  expect(pick).toBeGreaterThan(-1);
+  await page.locator('#cmRows tr[data-i="' + pick + '"]').click();
+  const bars = page.locator("#cmDetail .cm-bar");
+  await expect(bars).toHaveCount(body.rows.length);
+  await expect(page.locator("#cmDetail .cm-bar.on")).toHaveCount(1);
+  await expect(bars.nth(pick)).toHaveClass(/on/);
+  for (const [k, r] of body.rows.entries()) {
+    await expect(bars.nth(k).locator("span").first()).toHaveText(r.strikePrice_text);
+    await expect(bars.nth(k).locator("span").last()).toHaveText(r.net_gex_text);
+    const side = r.net_gex > 0 ? ".pos" : ".neg";
+    const other = r.net_gex > 0 ? ".neg" : ".pos";
+    const width = await bars
+      .nth(k)
+      .locator(".cm-half" + side + " i")
+      .evaluate((el) => parseFloat(el.style.width));
+    expect(width).toBeCloseTo((100 * Math.abs(r.net_gex)) / body.peaks.net_gex, 1);
+    await expect(bars.nth(k).locator(".cm-half" + other + " i")).toHaveCount(0);
+  }
+  await expect(page.locator("#cmDetail .cm-bar.at-price")).toHaveCount(
+    body.rows.filter((r) => r.spot_line).length,
+  );
+  // calls against puts: each part of the split bar grows by its served count, the words served
+  const row = body.rows[pick];
+  // the page's count text is the program's own on hover, digit for digit
+  const [calls, puts] = countsSaid(row.oi_legs).split(" / ");
+  expect(row.oi_hover).toBe("Open interest: calls " + calls + " · puts " + puts);
+  for (const [k, legs] of [row.oi_legs, row.volume_legs].entries()) {
+    const leg = page.locator("#cmDetail .cm-leg").nth(k);
+    await expect(leg.locator("b")).toHaveText(countsSaid(legs));
+    const grown = await leg
+      .locator(".cm-split i")
+      .evaluateAll((els) => els.map((el) => Number(el.style.flexGrow)));
+    expect(grown).toEqual(legs);
+    const wide = await leg
+      .locator(".cm-split i")
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+    expect(wide[0] > wide[1]).toBe(legs[0] > legs[1]);
+  }
 });
 
 // operator, message 150: "lets see if we can fit on one screen". SPY's matrix as the route served

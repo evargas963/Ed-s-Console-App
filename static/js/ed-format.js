@@ -31,5 +31,12 @@
     return seconds == null ? null : DAY.format(new Date(seconds * 1000));
   }
 
-  window.EdFormat = { clock: clock, day: day };
+  var COUNT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+  // a count of whole things (contracts), its thousands grouped: "6,217"
+  function count(n) {
+    return n == null ? null : COUNT.format(n);
+  }
+
+  window.EdFormat = { clock: clock, day: day, count: count };
 })();

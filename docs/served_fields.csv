@@ -359,6 +359,7 @@ push.chain.ServedLadderRow,strikePrice_text,text:strikePrice,The strike as the s
 push.confluence.Card,hover,ours:push.confluence._cards,What the card's value is and what is known of it; shown on hover; None on the SPOT card and with no pin
 push.confluence.Card,label,ours:push.confluence._cards,The card's label: SPOT or GAMMA REGIME or GAMMA FLIP or OI PIN (EXPIRY DAY) or AT-THE-MONEY IV with the expiry
 push.confluence.Card,live_price,ours:push.confluence._cards,True on the SPOT card alone: the page draws the price row there; absent on the others
+push.confluence.Card,on_price_map,ours:push.confluence._cards,"True on a card whose value the price map draws (the price, the regime, the flip): the page leaves it out while a map is served; absent on the others"
 push.confluence.Card,sub,derived:calc.confluence_composite.distance,The line beneath: the level's distance from the live price in dollars and implied moves with what it is; the minutes to the close on the pin; None when not known
 push.confluence.Card,tone,derived:calc.terrain_read.build_terrain_read,The regime card's tone: neg in negative gamma and pos in positive; None on every other card and when the gamma is not known
 push.confluence.Card,value_text,derived:calc.terrain_read.build_terrain_read|derived:calc.math_levels.gamma_flip_from_profile|derived:calc.terrain_engine.compute_terrain,The card's value as the screen shows it: the regime's words or the flip's price or the pin's price or the expiry's at-the-money volatility; None on the SPOT card and when not known
@@ -477,6 +478,7 @@ push.confluence.TaggedRow,oi_change_hover,derived:calc.confluence_composite.read
 push.confluence.TaggedRow,oi_change_reason,derived:calc.confluence_composite.readings,Why the change is not known; None when it is or the strike is new
 push.confluence.TaggedRow,oi_change_text,text:oi_change,The change as the screen shows it; signed; the word new for a strike the prior day did not list
 push.confluence.TaggedRow,oi_hover,derived:calc.math_exposure_core.strike_oi_legs,The open interest by leg: calls and puts; shown on hover
+push.confluence.TaggedRow,oi_legs,derived:calc.math_exposure_core.strike_oi_legs,"The open interest by leg as Schwab sent it, (calls, puts), which the selected strike's split bar is drawn by; None when not known"
 push.confluence.TaggedRow,oi_reason,ours:calc.confluence_composite._row,Why the open interest is a dash; None when known
 push.confluence.TaggedRow,oi_text,text:oi,The open interest as the screen shows it
 push.confluence.TaggedRow,order_imbalance,derived:calc.confluence_composite.order_imbalance,A strike's contracts bought less sold in the look-back over their sum; -1 to 1; an estimate; None when no trade with a known side is held
@@ -510,6 +512,7 @@ push.confluence.TaggedRow,vol_oi,derived:calc.confluence_composite.readings,The 
 push.confluence.TaggedRow,vol_oi_reason,ours:calc.confluence_composite._row,Why volume over open interest is a dash; None when known
 push.confluence.TaggedRow,vol_oi_text,text:vol_oi,Volume over open interest as the screen shows it
 push.confluence.TaggedRow,volume_hover,derived:calc.option_window.strike_look_back|derived:calc.math_exposure_core.strike_volume_legs,"The look-back's volume by leg, its premium traded with each leg's and each leg's average a contract, and the day's volume by leg; shown on hover"
+push.confluence.TaggedRow,volume_legs,derived:calc.math_exposure_core.strike_volume_legs,"The day's volume by leg as Schwab sent it, (calls, puts), which the selected strike's split bar is drawn by; None when not known"
 push.confluence.TaggedRow,volume_reason,ours:calc.confluence_composite._look_cells,Why the look-back's volume is a dash; None when known
 push.confluence.TaggedRow,volume_text,text:look_volume,The look-back's volume as the screen shows it
 push.contract.ContractPanel,MARK,schwab:streaming.LevelOneOption.MARK,Schwab's mark price of the contract as the stream last sent it; None until it sends one
