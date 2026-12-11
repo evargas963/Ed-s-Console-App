@@ -982,7 +982,8 @@
         "</tr>";
     });
     var notes = Array.isArray(body.notes) ? body.notes : [];
-    var owed = body.obligations || {};
+    // served with every matrix that has rows; an answer with none draws neither it nor the band
+    var owed = body.obligations;
     var cols = WIDTHS.map(function (w) {
       return '<col style="width:calc(100% * ' + w + ' / 1700)">';
     }).join("");
