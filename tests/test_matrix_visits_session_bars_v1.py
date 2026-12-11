@@ -18,6 +18,7 @@ from calc.liquidity_value_engine import (
     visits,
 )
 from calc.micro_structure import Candle
+from calc.obligations import session_bars
 from push import confluence as push_confluence
 from state import bar_store, level_store
 from tests.feed_live_helper import price_history
@@ -71,7 +72,7 @@ def test_the_visits_read_only_the_sessions_bars_and_count_them_as_before():
 
 
 def test_a_matrix_build_reads_the_sessions_bars_not_every_bar_held():
-    """A build of the matrix puts only the session's bars in the bars' form, never all held.
+    """A build of the matrix reads the session's bars and the newest sessions', never all held.
 
     SPY's 2026-11-20 chain published as tests/test_rest_quotes_reach_the_levels_v1 publishes it,
     and SPY's captured bars held in the bar store; the matrix built twice at 13:00 ET on 10-06.
@@ -100,5 +101,11 @@ def test_a_matrix_build_reads_the_sessions_bars_not_every_bar_held():
     assert "rows" in first, first
     reads[0] = 0
     again = push_confluence.confluence_payload(_RQ_TK, expiry, NOON)
-    assert reads[0] == len(session), f"{reads[0]} bars read as bars, of {len(held)} held"
+    # the visits read the session's bars; what the market traded at each strike reads the
+    # regular-hours bars of the newest sessions (calc.obligations.session_bars), once each
+    traded = [b for b in session_bars(held, sessions(), NOON) if b.VOLUME is not None]
+    assert len(session) < len(traded) < len(held) // 4, "the newest sessions, never all held"
+    assert reads[0] == len(session) + len(traded), (
+        f"{reads[0]} bars read as bars, of {len(held)} held"
+    )
     assert again == first

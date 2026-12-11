@@ -438,6 +438,8 @@ push.confluence.TaggedRow,active_pressure,derived:calc.confluence_composite.pres
 push.confluence.TaggedRow,active_pressure_hover,ours:calc.confluence_composite._pressure_cells,What the active pressure says in words: the score; how many strikes it is ranked among and its inputs; shown on hover
 push.confluence.TaggedRow,active_pressure_reason,ours:calc.confluence_composite._pressure_cells,Why the active pressure is a dash; None when known
 push.confluence.TaggedRow,active_pressure_text,text:active_pressure,The active pressure as the cell shows it: whole
+push.confluence.TaggedRow,amplifier,derived:calc.obligations.obligation_cells,"The market's own share of the dollars to get through the strike: under 1 the dealers' hedging dampens a move there, over 1 it adds to it; None when not known, or when the dealers add at least all the market absorbs"
+push.confluence.TaggedRow,amplifier_text,text:amplifier,The amplifier as the cell shows it: a multiple to one decimal
 push.confluence.TaggedRow,bought_sold,derived:calc.option_window.strike_look_back,Contracts bought less sold at the strike in the look-back; an estimate; None when not known
 push.confluence.TaggedRow,bought_sold_hover,derived:calc.option_window.strike_look_back,The contracts bought and sold and of unknown side with the unknown's share and how each is read; shown on hover; None when not known
 push.confluence.TaggedRow,bought_sold_reason,ours:calc.confluence_composite._look_cells,Why bought less sold is a dash; None when known
@@ -445,10 +447,19 @@ push.confluence.TaggedRow,bought_sold_text,text:bought_sold,Bought less sold as 
 push.confluence.TaggedRow,charm,derived:calc.math_levels.compute_charm_by_strike,The strike's net charm of the expiry as its producer computed it; None when not known
 push.confluence.TaggedRow,charm_reason,ours:calc.confluence_composite._row,Why the charm is a dash; None when known
 push.confluence.TaggedRow,charm_text,text:charm,The charm as the screen shows it
+push.confluence.TaggedRow,dealer_hedge,derived:calc.obligations.obligation_cells,"The dollars the dealers must trade for a 0.1% move through the strike away from the price, from the expiry's gamma there on the convention; positive they buy; None when the gamma or the price is not known"
+push.confluence.TaggedRow,dealer_hedge_reason,ours:calc.obligations.obligation_cells,Why the dealers' trade is a dash; None when known
+push.confluence.TaggedRow,dealer_hedge_text,text:dealer_hedge,The dealers' trade as the cell shows it: Buy or Sell and the dollars
+push.confluence.TaggedRow,decay_to_close,derived:calc.obligations.obligation_cells,"The dollars the dealers must trade by today's regular close as their options' deltas decay: the strike's net charm over the days left, at the price; positive they buy; None for an expiry that settles today, with no time left, or when not known"
+push.confluence.TaggedRow,decay_to_close_reason,ours:calc.obligations.obligation_cells,Why the delta decay is a dash; None when known
+push.confluence.TaggedRow,decay_to_close_text,text:decay_to_close,The delta decay as the cell shows it: Buy or Sell and the dollars
 push.confluence.TaggedRow,dex,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net delta exposure of the expiry; in dollars; None when not known
 push.confluence.TaggedRow,dex_reason,ours:calc.confluence_composite._row,Why the delta exposure is a dash; None when known
 push.confluence.TaggedRow,dex_text,text:dex,The delta exposure as the screen shows it
 push.confluence.TaggedRow,distance_text,derived:calc.confluence_composite.distance,The strike less the live price; signed; as the screen shows it; None with no live price
+push.confluence.TaggedRow,expiry_unwind,derived:calc.obligations.expiry_unwind,"For an expiry that settles today: the dollars the dealers must trade by its settlement as each contract's delta ends at 0 or 1, the price standing still; positive they buy; None for any other expiry, or when a contract's delta or open interest was not sent"
+push.confluence.TaggedRow,expiry_unwind_reason,ours:calc.obligations.obligation_cells,Why today's expiry unwind is a dash; None when known
+push.confluence.TaggedRow,expiry_unwind_text,text:expiry_unwind,Today's expiry unwind as the cell shows it: Buy or Sell and the dollars
 push.confluence.TaggedRow,flow,derived:calc.option_window.strike_look_back,The hedging flow of the look-back's option trades at the strike; in dollars; an estimate; None when not known
 push.confluence.TaggedRow,flow_hover,derived:calc.option_window.strike_look_back,How the flow is estimated and how many contracts it leaves out; shown on hover; None when not known
 push.confluence.TaggedRow,flow_reason,ours:calc.confluence_composite._look_cells,Why the flow is a dash: the contracts were not held over the window; or Schwab's chain sent no multiplier; None when known
@@ -458,6 +469,12 @@ push.confluence.TaggedRow,gamma_here_hover,text:gamma_here,The model's value in 
 push.confluence.TaggedRow,gamma_here_reason,ours:calc.confluence_composite._gamma_cells,Why the gamma here is a dash; None when known
 push.confluence.TaggedRow,gamma_here_text,text:gamma_here,That gamma's sign in words
 push.confluence.TaggedRow,heading_said,ours:calc.confluence_composite.at_price,The selected strike's heading: the strike and its distance from the price when known
+push.confluence.TaggedRow,hold_read,derived:calc.obligations.obligation_cells,"A strike's read by its amplifier: 1 the move stalls (the dealers trade against it at least as much as the market absorbs), 0 it slows, -1 it runs (the dealers trade with it); None when the dollars to get through are not known"
+push.confluence.TaggedRow,hold_read_text,text:hold_read,"The read in a word: Stalls, Slows or Runs"
+push.confluence.TaggedRow,hold_score,derived:calc.obligations.obligation_cells,"The share of the last 20 sessions' regular-hours minutes that traded fewer dollars per 0.1% move than it takes to get through the strike; 0 to 100; None when not known"
+push.confluence.TaggedRow,hold_score_hover,ours:calc.obligations.obligation_cells,What the hold score says in words: the dollars to get through and the share of minutes under them; shown on hover
+push.confluence.TaggedRow,hold_score_reason,ours:calc.obligations.obligation_cells,Why the hold score is a dash; None when known
+push.confluence.TaggedRow,hold_score_text,text:hold_score,The hold score as the cell shows it: whole
 push.confluence.TaggedRow,iv,derived:calc.confluence_composite.out_of_the_money,"The strike's out-of-the-money side's volatility, Schwab's as sent; in percent; None when not known"
 push.confluence.TaggedRow,iv_change,derived:calc.confluence_composite.out_of_the_money,The strike's out-of-the-money side's volatility now less at the look-back's start; in vol points; None when not known
 push.confluence.TaggedRow,iv_change_hover,ours:calc.confluence_composite._look_cells,What the volatility change is and that it moves with the price too; shown on hover
@@ -501,9 +518,17 @@ push.confluence.TaggedRow,standing_pressure_text,text:standing_pressure,The stan
 push.confluence.TaggedRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike: Schwab's strike price of its contracts
 push.confluence.TaggedRow,strikePrice_text,text:strikePrice,The strike as the screen shows it
 push.confluence.TaggedRow,tags,derived:push.confluence._tags,The key levels whose price is nearest this strike; each its Level with its own price
+push.confluence.TaggedRow,to_get_through,derived:calc.obligations.obligation_cells,"The dollars it takes to move the price 0.1% through the strike: what the market traded for such a move there plus what the dealers trade against it (less what they trade with it), never under 0; None when either is not known"
+push.confluence.TaggedRow,to_get_through_text,text:to_get_through,The dollars to get through as the cell shows them
+push.confluence.TaggedRow,traded_per_move,derived:calc.obligations.absorption,"The dollars traded for each 0.1% the price moved while it was nearest the strike, over the regular-hours 1-minute bars of the last 20 sessions; est.; None when the price did not trade there"
+push.confluence.TaggedRow,traded_per_move_reason,ours:calc.obligations.obligation_cells,Why the dollars traded here are a dash; None when known
+push.confluence.TaggedRow,traded_per_move_text,text:traded_per_move,The dollars traded here per move as the cell shows them
 push.confluence.TaggedRow,vanna,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net vanna of the expiry; in dollars at the book's price; None when not known
 push.confluence.TaggedRow,vanna_reason,ours:calc.confluence_composite._row,Why the vanna is a dash; None when known
 push.confluence.TaggedRow,vanna_text,text:vanna,The vanna as the screen shows it
+push.confluence.TaggedRow,vanna_trade,derived:calc.obligations.obligation_cells,"The dollars the dealers must trade if implied volatility falls one point: the strike's vanna on the convention, bought back; positive they buy; None when the vanna is not known"
+push.confluence.TaggedRow,vanna_trade_reason,ours:calc.obligations.obligation_cells,Why the vanna trade is a dash; None when known
+push.confluence.TaggedRow,vanna_trade_text,text:vanna_trade,The vanna trade as the cell shows it: Buy or Sell and the dollars
 push.confluence.TaggedRow,visits,derived:calc.liquidity_value_engine.visits,Today's hits at the strike in the regular session so far; the cell shades by it; None before the session has begun
 push.confluence.TaggedRow,visits_hover,derived:calc.liquidity_value_engine.visits,Today's hits and bounces with what a hit and a bounce are; shown on hover; None when not counted
 push.confluence.TaggedRow,visits_reason,derived:calc.liquidity_value_engine.visits,Why there are no visits to show; None when counted

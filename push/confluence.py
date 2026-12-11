@@ -8,6 +8,7 @@ live price.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime
 from itertools import pairwise
 from typing import Literal, NotRequired, TypedDict
@@ -40,6 +41,17 @@ from calc.confluence_composite import (
 )
 from calc.liquidity_value_engine import regular_open, visits
 from calc.math_levels import expiry_gamma, unpriced_note
+from calc.micro_structure import Candle
+from calc.obligations import (
+    ByTheClose,
+    ObligationCells,
+    absorption,
+    days_to_close,
+    expiry_unwind,
+    obligation_cells,
+    session_bars,
+)
+from calc.obligations import peaks as obligation_peaks
 from calc.option_window import strike_look_back
 from calc.terrain_engine import (
     OPTION_LEVELS,
@@ -193,8 +205,8 @@ class Level(Distance):
     hover: str
 
 
-class TaggedRow(ShownRow):
-    """A shown row with the key levels nearest its strike tagged on it."""
+class TaggedRow(ShownRow, ObligationCells):
+    """A shown row with its obligations and the key levels nearest its strike tagged on it."""
 
     tags: list[Level]
 
@@ -309,10 +321,36 @@ def _screen_levels(
     return levels
 
 
-def _tags(levels: list[Level], rows: list[ShownRow]) -> Tags:
+def _obligations(
+    stored: Matrix,
+    shown: list[float],
+    spot: float | None,
+    candles: list[Candle],
+    unwind: dict[float, float | None] | None,
+    now: datetime,
+) -> dict[float, ObligationCells]:
+    """Return each shown strike's obligation cells at the live price (calc.obligations).
+
+    What the market traded for a move at each strike, from `candles` (the ticker's 1-minute bars
+    as the bar store holds them); the dealers' trade from the matrix's own gamma, charm and
+    vanna there; `unwind`: an expiry that settles today, each strike's expiry_unwind, else None.
+    """
+    absorbed = absorption(session_bars(candles, sessions(), now), shown)
+    close = ByTheClose(days_to_close(sessions(), now), unwind)
+    return {
+        k: obligation_cells(k, spot, (r.gamma_here, r.charm, r.vanna), absorbed, close)
+        for k in shown
+        for r in (stored.readings[k],)
+    }
+
+
+def _tags(
+    levels: list[Level], rows: list[ShownRow], cells: Mapping[float, ObligationCells]
+) -> Tags:
     """Place each key level against the shown strike rows (highest strike first).
 
-    A level inside the rows is a tag on the row of the strike nearest its price (the lower one on
+    Each row with its strike's obligation cells (`cells`). A level inside the rows is a tag on
+    the row of the strike nearest its price (the lower one on
     a tie; decision 64, O-5), with its own price (`rows`, each with its `tags`);
     `levels_above` / `levels_below`: the levels past the rows, in the levels' order. With no
     rows nothing is inside, above or below. Pure: the rows given are not changed.
@@ -328,7 +366,7 @@ def _tags(levels: list[Level], rows: list[ShownRow]) -> Tags:
         if at is not None:
             tags[at].append(lv)
     return {
-        "rows": [{**r, "tags": tags[k]} for r, k in zip(rows, strikes, strict=True)],
+        "rows": [{**r, **cells[k], "tags": tags[k]} for r, k in zip(rows, strikes, strict=True)],
         "levels_above": [lv for lv in levels if lv["key_level_price"] > top],
         "levels_below": [lv for lv in levels if lv["key_level_price"] < bottom],
     }
@@ -924,6 +962,14 @@ def confluence_payload(
     shown = window_rows(stored, strikes[lo : hi + 1], live.atm_iv_pct_by_expiry[chosen])
     pressures = pressure(stored, near_price(strikes, live_spot, sigma_root_t, strikes[lo : hi + 1]))
     rows = at_price(shown, strikes, live_spot, sigma_root_t, pressures)
+    # an expiry that settles today unwinds its whole hedge by the close, at the live price
+    unwind = (
+        expiry_unwind(published.priced_by_expiry[chosen], live_spot)
+        if same_day and live_spot is not None
+        else None
+    )
+    candles = bar_store.bars_1m(tk, bar_store.BARS_KEPT)
+    cells = _obligations(stored, strikes[lo : hi + 1], live_spot, candles, unwind, now)
     return {
         "price_map": _price_map(
             map_scale(live_spot, sigma_root_t),
@@ -936,7 +982,7 @@ def confluence_payload(
         "pressure_summary": pressure_summary(pressures, live_spot),
         **pressure_record(tk, same_day),
         "notes": [note for note in (view["note"], *left_out) if note is not None],
-        "peaks": stored.peaks,
+        "peaks": {**stored.peaks, **obligation_peaks(cells.values())},
         # the strike the rows are centred on: the page asks with it again, so they hold
         "view": {"centre": view["centre"]},
         "ticker": tk,
@@ -953,7 +999,7 @@ def confluence_payload(
             published.levels_ts_utc,
             now.timestamp(),
         ),
-        **_tags(levels, rows),
+        **_tags(levels, rows, cells),
         "kind_of_move": _headline(
             live,
             family_votes(
