@@ -181,8 +181,10 @@ def test_a_small_positive_gamma_slows_and_a_missing_one_is_a_dash_with_why():
 
 def test_the_delta_decay_to_the_close_is_the_charm_over_the_days_left_at_the_price():
     """1,000,000 delta-shares a day gained, a quarter day left, at 700: the dealers sell $175M."""
-    # two later expiries at 701, one of them not priced there; 702 priced by neither
-    decay, why = delta_decay([{701.0: 1e6, 702.0: None}, {701.0: None}], 700.0, 0.25)
+    # two later expiries at 701 add up; at 702 one of them is not priced: a dash, never a part
+    # sum (a wrong number is worse than "-")
+    charms = [{701.0: 6e5, 702.0: 1e6}, {701.0: 4e5, 702.0: None}]
+    decay, why = delta_decay(charms, 700.0, 0.25)
     assert (decay, why) == ({701.0: -175e6, 702.0: None}, None)
     cells = obligation_cells(
         701.0, 700.0, (None, -4e6), ABSORBED, ByTheClose(decay, why, {}, NOT_TODAY)

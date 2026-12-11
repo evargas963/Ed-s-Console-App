@@ -1047,7 +1047,7 @@ vanna_trade,"The dollars the dealers must trade if implied volatility falls one 
 vanna_trade_reason,Why the vanna trade is a dash; None when known,ours:calc.obligations.obligation_cells
 per_move,"At each strike, the dollars traded for each 0.1% the price moved while it was nearest the strike; None where it did not trade or did not move",derived:calc.obligations.absorption
 per_move_by_bar,"Every regular-hours bar's own dollars traded per 0.1% it moved, ascending: the scale the hold score ranks on",derived:calc.obligations.absorption
-decay,"By strike, the dealers' trade against the delta decay to today's close of the expiries that do not settle today, in dollars; None at a strike none of them priced",derived:calc.obligations.delta_decay
+decay,"By strike, the dealers' trade against the delta decay to today's close of the expiries that do not settle today, in dollars; None at a strike any of them could not price",derived:calc.obligations.delta_decay
 decay_reason,Why the decay has no strike at all: no live price or no time left in today's session; None otherwise,ours:calc.obligations.delta_decay
 unwind,"By strike, the expiry unwind of the expiries that settle today, summed, in dollars; no strike with no such expiry",derived:calc.obligations.unwind_today
 unwind_reason,Why the unwind has no strike at all: no expiry settles today or no live price; None otherwise,ours:calc.obligations.unwind_today

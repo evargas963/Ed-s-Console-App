@@ -222,18 +222,22 @@ def delta_decay(
     """Return (by strike, the dealers' trade against delta decay to today's close; why none).
 
     `charms`: each later expiry's net charm by strike (delta-shares a day, calls less puts, on
-    the matrix's convention). A strike's trade is its charm, summed over the expiries that
-    priced one, over `days_left` at the price `spot`: positive, they buy. None at a strike no
-    expiry could price. With no live price or no time left in today's session there is no
-    strike, and the reason says which.
+    the matrix's convention). A strike's trade is its charm, summed over the expiries that list
+    it, over `days_left` at the price `spot`: positive, they buy. None at a strike where any of
+    them could not be priced, never a part sum. With no live price or no time left in today's
+    session there is no strike, and the reason says which.
     """
     if spot is None or days_left is None:
         return {}, NO_PRICE if spot is None else SESSION_OVER
-    held: dict[float, list[float]] = {}
+    held: dict[float, list[float | None]] = {}
     for charm in charms:
         for strike, value in charm.items():
-            held.setdefault(strike, []).extend(v for v in (value,) if v is not None)
-    return {k: -sum(v) * days_left * spot if v else None for k, v in held.items()}, None
+            held.setdefault(strike, []).append(value)
+    out: dict[float, float | None] = {}
+    for strike, parts in held.items():
+        known = [v for v in parts if v is not None]
+        out[strike] = -sum(known) * days_left * spot if len(known) == len(parts) else None
+    return out, None
 
 
 def unwind_today(

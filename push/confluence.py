@@ -358,6 +358,8 @@ def _hitting(tk: str, spot: float | None, now: datetime) -> tuple[float | None, 
     if net is None or spot is None:
         return None, None
     dollars = net * spot * 60.0 / HIT_WINDOW_SEC
+    if dollars == 0:
+        return dollars, "buyers and sellers even at the book (est.)"
     who = "buyers" if dollars > 0 else "sellers"
     return dollars, f"{who} hitting the book at {dollars_text(abs(dollars))} a minute (est.)"
 
