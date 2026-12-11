@@ -13,7 +13,7 @@ from datetime import datetime
 from itertools import pairwise
 from typing import Literal, NotRequired, TypedDict
 
-from app.options.order_flow.state import look_back, newest_book
+from app.options.order_flow.state import look_back, newest_book, prints
 from calc.confluence_composite import (
     ASSUMPTION,
     Distance,
@@ -39,6 +39,7 @@ from calc.confluence_composite import (
     side_volatility,
     window_rows,
 )
+from calc.l1_trade_observation import KeptPrint, net_signed_size
 from calc.liquidity_value_engine import regular_open, visits
 from calc.math_levels import expiry_gamma, unpriced_note
 from calc.micro_structure import Candle
@@ -47,11 +48,13 @@ from calc.obligations import (
     ObligationCells,
     Summary,
     absorption,
+    closing_dollars,
     days_to_close,
-    expiry_unwind,
+    delta_decay,
     obligation_cells,
     session_bars,
     summary,
+    unwind_today,
 )
 from calc.obligations import peaks as obligation_peaks
 from calc.option_window import strike_look_back
@@ -330,6 +333,8 @@ class AtThePrice(TypedDict):
 
     book_bid_dollars: float | None
     book_ask_dollars: float | None
+    #: the dollars a minute taken from the book: positive, buyers take the offers (_hitting)
+    book_hit_dollars: float | None
     #: both sides in words with the book's time and age; None with no book, `book_reason` why
     book_text: str | None
     book_reason: str | None
@@ -338,18 +343,52 @@ class AtThePrice(TypedDict):
 NO_STOCK_BOOK = "Schwab has sent no stock book of this ticker since the console started"
 
 
-def _at_the_price(tk: str, now: datetime) -> AtThePrice:
-    """Return the dollars resting on Schwab's NYSE and Nasdaq books of `tk`, newest as held."""
+#: the seconds of Schwab's stock trades the price line's "hitting the book" is read over
+HIT_WINDOW_SEC = 60.0
+
+
+def hitting(
+    tape: list[KeptPrint], spot: float | None, now_ms: float
+) -> tuple[float | None, str | None]:
+    """Return (the dollars a minute taken from a ticker's book, its words); each None unknown.
+
+    `tape`: the ticker's stock trades as the console keeps them. The size bought less the size
+    sold by those of the HIT_WINDOW_SEC before `now_ms`, each signed against the quote it traded
+    at (calc.l1_trade_observation.net_signed_size), at the live price `spot` (est.): positive,
+    buyers are taking the offers.
+    """
+    net = net_signed_size(tape, HIT_WINDOW_SEC, now_ms)
+    if net is None or spot is None:
+        return None, None
+    dollars = net * spot * 60.0 / HIT_WINDOW_SEC
+    if dollars == 0:
+        return dollars, "buyers and sellers even at the book (est.)"
+    who = "buyers" if dollars > 0 else "sellers"
+    return dollars, f"{who} hitting the book at {dollars_text(abs(dollars))} a minute (est.)"
+
+
+def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
+    """Return what rests on Schwab's NYSE and Nasdaq books of `tk`, and what is taken from them."""
     bid, ask, ms = resting_dollars({v: newest_book(tk, v) for v in BOOK_VENUES})
     held = bid is not None and ask is not None
     when = (
         None if ms is None else when_age(ct_label(ms / 1000.0), book_age_sec(ms, now.timestamp()))
     )
-    said = f"{dollars_text(bid)} resting to buy · {dollars_text(ask)} resting to sell"
+    hit, hit_text = hitting(prints(tk), spot, now.timestamp() * 1000.0)
+    said = " · ".join(
+        part
+        for part in (
+            hit_text,
+            f"{dollars_text(bid)} resting to buy · {dollars_text(ask)} resting to sell",
+            None if when is None else f"Schwab's book {when}",
+        )
+        if part is not None
+    )
     return {
         "book_bid_dollars": bid,
         "book_ask_dollars": ask,
-        "book_text": (said if when is None else f"{said} · Schwab's book {when}") if held else None,
+        "book_hit_dollars": hit,
+        "book_text": said if held else None,
         "book_reason": None if held else NO_STOCK_BOOK,
     }
 
@@ -363,22 +402,42 @@ def _obligations(
     shown: list[float],
     spot: float | None,
     candles: list[Candle],
-    unwind: dict[float, float | None] | None,
+    close: ByTheClose,
     now: datetime,
 ) -> dict[float, ObligationCells]:
     """Return each shown strike's obligation cells at the live price (calc.obligations).
 
     What the market traded for a move at each strike, from `candles` (the ticker's 1-minute bars
-    as the bar store holds them); the dealers' trade from the matrix's own gamma, charm and
-    vanna there; `unwind`: an expiry that settles today, each strike's expiry_unwind, else None.
+    as the bar store holds them); the dealers' trade from the matrix's own gamma and vanna
+    there; `close`: what they must trade by the close, over every open expiry (_by_the_close).
     """
     absorbed = absorption(session_bars(candles, sessions(), now), shown)
-    close = ByTheClose(days_to_close(sessions(), now), unwind)
     return {
-        k: obligation_cells(k, spot, (r.gamma_here, r.charm, r.vanna), absorbed, close)
+        k: obligation_cells(k, spot, (r.gamma_here, r.vanna), absorbed, close)
         for k in shown
         for r in (stored.readings[k],)
     }
+
+
+def _by_the_close(
+    published: PublishedLevels, listed: list[ListedExpiry], spot: float | None, now: datetime
+) -> ByTheClose:
+    """Return what the dealers must trade by today's close, over every open expiry of the chain.
+
+    The expiries that settle today unwind their whole hedge at the live price (expiry_unwind);
+    every later one decays by its charm over the time left in today's regular session.
+    """
+    today = et_date(now)
+    open_today = [e["expirationDate"] for e in listed]
+    settling = [e for e in open_today if expiration_day(e) == today]
+    later = [e for e in open_today if expiration_day(e) != today]
+    charms = (
+        {k: bucket["net_charm"] for k, bucket in published.snap.charm_by_expiry[e].items()}
+        for e in later
+    )
+    decay, decay_reason = delta_decay(charms, spot, days_to_close(sessions(), now))
+    unwind, unwind_reason = unwind_today([published.priced_by_expiry[e] for e in settling], spot)
+    return ByTheClose(decay, decay_reason, unwind, unwind_reason)
 
 
 def _tags(
@@ -1001,17 +1060,16 @@ def confluence_payload(
     shown = window_rows(stored, strikes[lo : hi + 1], live.atm_iv_pct_by_expiry[chosen])
     pressures = pressure(stored, near_price(strikes, live_spot, sigma_root_t, strikes[lo : hi + 1]))
     rows = at_price(shown, strikes, live_spot, sigma_root_t, pressures)
-    # an expiry that settles today unwinds its whole hedge by the close, at the live price
-    unwind = (
-        expiry_unwind(published.priced_by_expiry[chosen], live_spot)
-        if same_day and live_spot is not None
-        else None
-    )
+    close = _by_the_close(published, listed, live_spot, now)
     candles = bar_store.bars_1m(tk, bar_store.BARS_KEPT)
-    # every strike of the expiry: the headline sums them all, the rows show the window's
-    cells = _obligations(stored, strikes, live_spot, candles, unwind, now)
+    # every strike of the expiry: the headline's reads are over them all, the rows the window's
+    cells = _obligations(stored, strikes, live_spot, candles, close, now)
+    closing = closing_dollars(candles, sessions(), now)
     return {
-        "obligations": {**summary(cells, live_spot), **_at_the_price(tk, now)},
+        "obligations": {
+            **summary(cells, live_spot, close, closing),
+            **_at_the_price(tk, live_spot, now),
+        },
         "price_map": _price_map(
             map_scale(live_spot, sigma_root_t),
             live_spot,

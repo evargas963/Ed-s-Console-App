@@ -27,6 +27,8 @@ from time_et import Session, et_date
 MOVE_PCT = 0.1
 #: the sessions whose regular-hours bars say what the market traded at a price
 ABSORB_SESSIONS = 20
+#: the minutes before a regular close whose dollars the net by the close is said against
+CLOSING_MINUTES = 30
 #: at or under this amplifier the dealers trade against a move at least as much as the market
 #: itself absorbs: the strike reads "Stalls"
 STALLS_AT = 0.5
@@ -36,11 +38,15 @@ HOLD_READS = {1: "Stalls", 0: "Slows", -1: "Runs"}
 GAMMA_MISSING = "no priced contract gives the gamma at this price"
 NOT_TRADED = f"the price has not traded at this strike in the last {ABSORB_SESSIONS} sessions' bars"
 NO_PRICE = "no live price is held"
-NOT_TODAY = "this expiry does not settle today"
-SETTLES_TODAY = "this expiry settles today: its whole hedge is under Today's expiry"
+NOT_TODAY = "no expiry of this chain settles today"
+NOT_LISTED_TODAY = "the expiry that settles today lists no contract at this strike"
+NO_LATER_EXPIRY = "no later expiry lists a contract at this strike"
 SESSION_OVER = "today's regular session has no time left"
 DELTA_MISSING = "Schwab sent no delta or open interest for a contract at this strike"
 CHARM_MISSING = "the charm could not be priced at this strike"
+RUNS_AWAY = "the dealers add more to a move here than the market traded for one"
+#: an amplifier at or past this, or with no bound, is said as "×10+"
+AMPLIFIER_SAID_TO = 10.0
 VANNA_MISSING = "the vanna is not known at this strike"
 
 
@@ -181,6 +187,7 @@ class ObligationCells(TypedDict):
     traded_per_move_reason: str | None
     amplifier: float | None
     amplifier_text: str | None
+    amplifier_reason: str | None
     decay_to_close: float | None
     decay_to_close_text: str | None
     decay_to_close_reason: str | None
@@ -196,13 +203,62 @@ class ObligationCells(TypedDict):
 class ByTheClose:
     """What decides a row's by-the-close cells (obligation_cells).
 
-    `days_left`: the calendar days from now to today's regular close (None: no session today, or
-    it has closed); `unwind`: for an expiry that settles today, each strike's expiry_unwind;
-    None for any other expiry.
+    Over every open expiry of the chain, whichever one the rows show: the close does not wait
+    for one expiry. `decay`: by strike, the dealers' trade against the delta decay of the
+    expiries that do not settle today (delta_decay); `decay_reason`: why it has no strike at
+    all, else None; `unwind`: by strike, the unwind of the expiries that settle today
+    (unwind_today), and `unwind_reason` why it has no strike at all, else None.
     """
 
-    days_left: float | None
-    unwind: Mapping[float, float | None] | None
+    decay: Mapping[float, float | None]
+    decay_reason: str | None
+    unwind: Mapping[float, float | None]
+    unwind_reason: str | None
+
+
+def delta_decay(
+    charms: Iterable[Mapping[float, float | None]], spot: float | None, days_left: float | None
+) -> tuple[dict[float, float | None], str | None]:
+    """Return (by strike, the dealers' trade against delta decay to today's close; why none).
+
+    `charms`: each later expiry's net charm by strike (delta-shares a day, calls less puts, on
+    the matrix's convention). A strike's trade is its charm, summed over the expiries that list
+    it, over `days_left` at the price `spot`: positive, they buy. None at a strike where any of
+    them could not be priced, never a part sum. With no live price or no time left in today's
+    session there is no strike, and the reason says which.
+    """
+    if spot is None or days_left is None:
+        return {}, NO_PRICE if spot is None else SESSION_OVER
+    held: dict[float, list[float | None]] = {}
+    for charm in charms:
+        for strike, value in charm.items():
+            held.setdefault(strike, []).append(value)
+    out: dict[float, float | None] = {}
+    for strike, parts in held.items():
+        known = [v for v in parts if v is not None]
+        out[strike] = -sum(known) * days_left * spot if len(known) == len(parts) else None
+    return out, None
+
+
+def unwind_today(
+    books: Sequence[Iterable[OptionContract]], spot: float | None
+) -> tuple[dict[float, float | None], str | None]:
+    """Return (by strike, the unwind of every expiry that settles today; why none).
+
+    `books`: the contracts of each expiry that settles today. A strike is the sum of its
+    expiries' expiry_unwind at the price `spot`; None where any of them is not known, never a
+    part sum. With no such expiry or no live price there is no strike, and the reason says which.
+    """
+    if not books or spot is None:
+        return {}, NO_PRICE if books else NOT_TODAY
+    maps = [expiry_unwind(book, spot) for book in books]
+    strikes = sorted({k for one in maps for k in one})
+    out: dict[float, float | None] = {}
+    for k in strikes:
+        parts = [one[k] for one in maps if k in one]
+        known = [v for v in parts if v is not None]
+        out[k] = sum(known) if len(known) == len(parts) else None
+    return out, None
 
 
 def days_to_close(sessions: Mapping[str, Session], now: datetime) -> float | None:
@@ -266,48 +322,67 @@ def _score(through: float | None, minutes: list[float]) -> float | None:
     return 100.0 * bisect_left(minutes, through) / len(minutes)
 
 
-def _decay(
-    strike: float, charm: float | None, spot: float | None, close: ByTheClose
-) -> tuple[float | None, str | None, float | None, str | None]:
-    """Return a strike's (decay to the close, why not, today's expiry unwind, why not).
+def _decay(strike: float, close: ByTheClose) -> tuple[float | None, str | None]:
+    """Return a strike's (delta decay to the close, why it is not known)."""
+    decay = close.decay.get(strike)
+    if decay is not None:
+        return decay, None
+    if close.decay_reason is not None:
+        return None, close.decay_reason
+    return None, CHARM_MISSING if strike in close.decay else NO_LATER_EXPIRY
 
-    The decay is the dealers' trade against their options' delta decay to today's close: the
-    strike's net charm (delta-shares a day, calls less puts) over the days left, at the price;
-    an expiry that settles today reads its whole unwind instead (expiry_unwind).
+
+def _unwind(strike: float, close: ByTheClose) -> tuple[float | None, str | None]:
+    """Return a strike's (unwind of the expiries that settle today, why it is not known)."""
+    unwind = close.unwind.get(strike)
+    if unwind is not None:
+        return unwind, None
+    if close.unwind_reason is not None:
+        return None, close.unwind_reason
+    return None, DELTA_MISSING if strike in close.unwind else NOT_LISTED_TODAY
+
+
+def _amplifier_said(
+    through: float | None, amplifier: float | None
+) -> tuple[str | None, str | None]:
+    """Return (the amplifier's words, why it has no number).
+
+    One with no bound (the dealers add at least all the market absorbs) or at AMPLIFIER_SAID_TO
+    and past it is said as "×10+", the first with its reason.
     """
-    if close.unwind is not None:
-        unwind = close.unwind.get(strike)
-        return None, SETTLES_TODAY, unwind, None if unwind is not None else DELTA_MISSING
-    if close.days_left is None:
-        return None, SESSION_OVER, None, NOT_TODAY
-    if charm is None or spot is None:
-        return None, CHARM_MISSING if spot is not None else NO_PRICE, None, NOT_TODAY
-    return -charm * close.days_left * spot, None, None, NOT_TODAY
+    if through is None:
+        return None, GAMMA_MISSING
+    top = f"×{fixed_text(AMPLIFIER_SAID_TO, 0)}+"
+    if amplifier is None:
+        return top, RUNS_AWAY
+    return (top if amplifier >= AMPLIFIER_SAID_TO else f"×{fixed_text(amplifier, 1)}"), None
 
 
 def obligation_cells(
     strike: float,
     spot: float | None,
-    greeks: tuple[float | None, float | None, float | None],
+    greeks: tuple[float | None, float | None],
     absorbed: Absorption,
     close: ByTheClose,
 ) -> ObligationCells:
     """Return one strike's obligation cells at the live price `spot`.
 
-    `greeks`: the expiry's gamma if the price were at the strike (dollars per 1% move), the
-    strike's net charm (delta-shares a day) and its vanna (dollars per vol point), each on the
-    matrix's convention. The dealers' trade is signed for a move through the strike away from
-    the price: positive, they buy. Their trade if implied volatility falls one point is the
-    vanna itself: their delta falls by it, so they buy it back.
+    `greeks`: the expiry's gamma if the price were at the strike (dollars per 1% move) and the
+    strike's vanna (dollars per vol point), each on the matrix's convention. The dealers' trade
+    is signed for a move through the strike away from the price: positive, they buy. Their
+    trade if implied volatility falls one point is the vanna itself: their delta falls by it,
+    so they buy it back. What they must trade by the close is over every open expiry (`close`).
     """
-    gamma_here, charm, vanna = greeks
+    gamma_here, vanna = greeks
     traded = absorbed.per_move.get(strike)
     through, amplifier = _hold(traded, gamma_here)
     score = _score(through, absorbed.per_move_by_bar)
     read = _read(through, amplifier)
     away = None if spot is None else (1.0 if strike >= spot else -1.0)
     hedge = None if gamma_here is None or away is None else -gamma_here * MOVE_PCT * away
-    decay, decay_why, unwind, unwind_why = _decay(strike, charm, spot, close)
+    decay, decay_why = _decay(strike, close)
+    unwind, unwind_why = _unwind(strike, close)
+    amplifier_text, amplifier_why = _amplifier_said(through, amplifier)
     return {
         "hold_score": score,
         "hold_score_text": fixed_text(score, 0),
@@ -338,7 +413,8 @@ def obligation_cells(
         "traded_per_move_text": dollars_text(traded),
         "traded_per_move_reason": None if traded is not None else NOT_TRADED,
         "amplifier": amplifier,
-        "amplifier_text": None if amplifier is None else f"×{fixed_text(amplifier, 1)}",
+        "amplifier_text": amplifier_text,
+        "amplifier_reason": amplifier_why if traded is not None else NOT_TRADED,
         "decay_to_close": decay,
         "decay_to_close_text": side_text(decay),
         "decay_to_close_reason": decay_why,
@@ -371,6 +447,9 @@ class Summary(TypedDict):
     by_close: float | None
     by_close_text: str | None
     by_close_reason: str | None
+    #: the net's size in percent of what a session's last CLOSING_MINUTES normally trade
+    by_close_share: float | None
+    by_close_share_text: str | None
     #: the net over the sum of each strike's size, -100 (all to sell) to +100 (all to buy)
     pressure_score: float | None
     pressure_score_text: str | None
@@ -408,32 +487,75 @@ def _line(name: str, amounts: Sequence[float | None], reason: str) -> LedgerLine
     }
 
 
-def summary(cells: Mapping[float, ObligationCells], spot: float | None) -> Summary:
-    """Return the headline of obligations over `cells`, every strike of the expiry.
+def closing_dollars(
+    candles: Sequence[Candle], sessions: Mapping[str, Session], now: datetime
+) -> float | None:
+    """Return the dollars a regular session's last CLOSING_MINUTES traded, on average.
 
-    By the close the dealers trade the sum of each strike's delta decay and, of an expiry that
-    settles today, its unwind; the pressure score is that net over the sum of the strikes' sizes,
-    so +100 says every strike's trade is a buy. The leveraged funds' rebalance reads "-" until a
-    source of their assets is chosen (the operator's decision).
+    Over the newest ABSORB_SESSIONS sessions that closed by `now`, each session's bars of its
+    last CLOSING_MINUTES as Schwab sent them (VOLUME at CLOSE_PRICE, est.); a session Schwab
+    sent no such bar with a volume for is not averaged. None with none.
+    """
+    closed = sorted(
+        s.regular_hours[-1][1].timestamp()
+        for s in sessions.values()
+        if s.regular_hours and s.regular_hours[-1][1] <= now
+    )
+    totals: list[float] = []
+    for close in closed[-ABSORB_SESSIONS:]:
+        lo, hi = (
+            bisect_left(candles, t, key=lambda c: c.bar_start_ts)
+            for t in (close - 60.0 * CLOSING_MINUTES, close)
+        )
+        traded = [c.VOLUME * c.CLOSE_PRICE for c in candles[lo:hi] if c.VOLUME is not None]
+        if traded:
+            totals.append(sum(traded))
+    return sum(totals) / len(totals) if totals else None
+
+
+def _share_said(net: float | None, closing: float | None) -> tuple[float | None, str | None]:
+    """Return (the net's size in percent of the normal closing dollars, its words)."""
+    if net is None or closing is None or closing <= 0:
+        return None, None
+    share = 100.0 * abs(net) / closing
+    return share, (
+        f"That is {fixed_text(share, 0)}% of what the last {CLOSING_MINUTES} minutes of a "
+        f"session normally trade ({dollars_text(closing)} on average)."
+    )
+
+
+def summary(
+    cells: Mapping[float, ObligationCells],
+    spot: float | None,
+    close: ByTheClose,
+    closing: float | None,
+) -> Summary:
+    """Return the headline of obligations: `close` over every open expiry, `cells` for the reads.
+
+    By the close the dealers trade the sum of every strike's delta decay and, of the expiries
+    that settle today, their unwind; the pressure score is that net over the sum of the strikes'
+    sizes, so +100 says every strike's trade is a buy. `closing`: closing_dollars, the size the
+    net is said against. The leveraged funds' rebalance reads "-" until a source of their
+    assets is chosen (the operator's decision).
     """
     rows = list(cells.values())
-    decay = [row["decay_to_close"] for row in rows]
-    unwind = [row["expiry_unwind"] for row in rows]
-    first = rows[0] if rows else None
+    decay = list(close.decay.values())
+    unwind = list(close.unwind.values())
     due = [v for v in (*decay, *unwind) if v is not None]
     net = sum(due) if due else None
     gross = sum(abs(v) for v in due)
     score = None if net is None or gross <= 0 else 100.0 * net / gross
+    share, share_text = _share_said(net, closing)
     lines = [
         _line(
-            "Dealers, as option deltas decay (charm)",
+            "Dealers, as later expiries' deltas decay (charm)",
             decay,
-            (first and first["decay_to_close_reason"]) or NOTHING_BY_CLOSE,
+            close.decay_reason or NOTHING_BY_CLOSE,
         ),
         _line(
             "Dealers, unwinding hedges on today's expiry",
             unwind,
-            (first and first["expiry_unwind_reason"]) or NOTHING_BY_CLOSE,
+            close.unwind_reason or NOTHING_BY_CLOSE,
         ),
         _line("Leveraged funds, rebalancing", [], LEVERAGED_FUNDS_MISSING),
         _line(
@@ -452,6 +574,8 @@ def summary(cells: Mapping[float, ObligationCells], spot: float | None) -> Summa
         if net == 0
         else f"Must {'buy' if net > 0 else 'sell'} {dollars_text(abs(net))} net by the close",
         "by_close_reason": None if net is not None else NOTHING_BY_CLOSE,
+        "by_close_share": share,
+        "by_close_share_text": share_text,
         "pressure_score": score,
         "pressure_score_text": signed_text(score, 0),
         "lines": lines,

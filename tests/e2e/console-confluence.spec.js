@@ -50,7 +50,7 @@ const GROUPS = [
   "To get through this price",
   "Price and levels",
   "Must trade if the price gets here (est.)",
-  "Must trade by the close (est.)",
+  "Must trade by the close · all open expiries (est.)",
   "If volatility moves",
   "Flow now",
   "Context, no obligation attached",
@@ -289,6 +289,9 @@ test("the headline says what must trade by the close, and the band the book at t
   const funds = owed.lines.findIndex((l) => l.owed_by === "Leveraged funds, rebalancing");
   expect(owed.lines[funds].owed_text).toBeNull();
   await expect(lines.nth(funds).locator("b")).toHaveText("-");
+  // the net against a normal close, in the program's words (message 187)
+  expect(owed.by_close_share_text).toMatch(/^That is \d+% of what the last 30 minutes/);
+  await expect(page.locator("#cmMust p")).toHaveText(owed.by_close_share_text);
   // the band at the price: the dollars resting on Schwab's NYSE and Nasdaq books of the capture,
   // with the book's time and age, in the program's words
   expect(owed.book_text).toMatch(

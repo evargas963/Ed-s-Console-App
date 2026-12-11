@@ -32,7 +32,9 @@ import app.options.order_flow.streaming as ofs
 import calc.l1_trade_observation as l1
 from app.options.order_flow import history
 from calc import order_flow as ofe
+from numeric_contract import dollars_text
 from option_contract import NO_GREEKS, NO_TOP
+from push.confluence import hitting
 from stream_spine import SERVICE_TOPIC, MessageBus, held_key, verbatim_msg
 
 _MSGS = json.loads(
@@ -214,6 +216,39 @@ def test_the_cumulative_delta_and_its_unsigned_share_are_served():
     )
     assert out["cum_delta_proxy"] == sum(signed)
     assert out["cum_delta_unsigned"] == unsigned / total
+    # the size bought less the size sold in a window that holds every print is that same sum,
+    # and a minute that begins after the last of them holds no signed print: not known, never 0
+    newest = max(p.TRADE_TIME_MILLIS for p in content if p.TRADE_TIME_MILLIS is not None)
+    assert l1.net_signed_size(content, 3600.0, newest) == sum(signed)
+    assert l1.net_signed_size(content, 60.0, newest + 3_600_000.0) is None
+
+
+def test_the_price_line_says_who_is_taking_the_book_and_at_how_many_dollars_a_minute():
+    """SPY's tape: the last minute's signed sizes, summed here, at a price of $700 a share."""
+    content = _tape()
+    newest = max(p.TRADE_TIME_MILLIS for p in content if p.TRADE_TIME_MILLIS is not None)
+    last_minute = [
+        signed
+        for t, _size, signed in l1.signed_walk(content, None)
+        if signed is not None and t >= newest - 60_000
+    ]
+    net = sum(last_minute)
+    assert len(last_minute) > 1 and net != 0  # the minute holds signed trades, and they net
+    dollars, said = hitting(content, 700.0, newest)
+    assert dollars == net * 700.0  # a window of one minute: dollars a minute
+    who = "buyers" if net > 0 else "sellers"
+    assert said == f"{who} hitting the book at {dollars_text(abs(net) * 700.0)} a minute (est.)"
+    # no live price, or no signed trade in the minute: not known, never $0
+    assert hitting(content, None, newest) == (None, None)
+    assert hitting(content, 700.0, newest + 3_600_000.0) == (None, None)
+    # INDUCED: one quoted print of the tape, traded once at its ask and once at its bid for the
+    # same size: the two net to nothing, said as even
+    quoted = next(p for p in content if p.BID_PRICE is not None and p.ASK_PRICE is not None)
+    pair = [
+        quoted._replace(LAST_PRICE=quoted.ASK_PRICE, LAST_SIZE=100.0, TRADE_TIME_MILLIS=1),
+        quoted._replace(LAST_PRICE=quoted.BID_PRICE, LAST_SIZE=100.0, TRADE_TIME_MILLIS=2),
+    ]
+    assert hitting(pair, 700.0, 2.0) == (0.0, "buyers and sellers even at the book (est.)")
 
 
 def test_a_print_with_no_quote_is_unsigned_and_nothing_signed_is_no_value():

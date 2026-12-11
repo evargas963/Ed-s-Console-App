@@ -26,7 +26,7 @@
     ["To get through this price", 3, "group edge"],
     ["Price and levels", 4, "group edge"],
     ["Must trade if the price gets here (est.)", 3, "group edge"],
-    ["Must trade by the close (est.)", 2, "group edge"],
+    ["Must trade by the close · all open expiries (est.)", 2, "group edge"],
     ["If volatility moves", 1, "group edge"],
     ["Flow now", 4, "group edge"],
     ["Context, no obligation attached", 8, "group"],
@@ -121,11 +121,12 @@
       head: "Amplifier",
       unit: "×1 = neutral",
       title:
-        "The market's own share of the dollars to get through: under 1 the dealers' hedging dampens a move here, over 1 it adds to it. A dash with a read of Runs: the dealers add at least all the market absorbs.",
+        "The market's own share of the dollars to get through: under 1 the dealers' hedging dampens a move here, over 1 it adds to it. ×10+ : ten times or more, or no bound at all (the dealers add at least all the market absorbs).",
       text: "amplifier_text",
       value: "hold_read",
       peak: "hold_read",
-      reason: "hold_score_reason",
+      reason: "amplifier_reason",
+      hover: "amplifier_reason",
       cls: "edge",
       th: "edge",
     },
@@ -834,7 +835,9 @@
       (o.by_close_reason ? ' title="' + esc(o.by_close_reason) + '"' : "") +
       ">" +
       esc(orDash(o.by_close_text)) +
-      ' <small>est.</small></div><div class="cm-tiles">' +
+      " <small>est.</small></div>" +
+      (o.by_close_share_text ? "<p>" + esc(o.by_close_share_text) + "</p>" : "") +
+      '<div class="cm-tiles">' +
       tile(
         "Pressure score · −100 sell to +100 buy",
         o.pressure_score_text,
