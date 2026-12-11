@@ -4,7 +4,8 @@ tests/fixtures/real_spy_option_stream_two_strikes_2026_11_23.json: every LEVELON
 the record kept of SPY's 0DTE calls and puts at 721 and 722, received 09:59:00-10:10:00 ET, put
 on a bus as the daemon's stream handler does and applied as the console does. Each expected value
 is worked out here from the raw items, outside the code: the values in force at the window's
-start, and each rise of TOTAL_VOLUME read by its last trade against the quote in force.
+start, and of each rise of TOTAL_VOLUME its last trade's own contracts read against the quote in
+force.
 """
 
 from __future__ import annotations
@@ -91,8 +92,10 @@ def _worked_out(start_ts: float) -> dict:
     TOTAL_VOLUME received from the start on: its last trade (LAST_PRICE, TRADE_TIME_MILLIS as
     held then) against the newest of the quote held then and the one it replaced (a quote is
     replaced when a quote field already held changes value) that Schwab timed at or before the
-    trade (same ET day); above their middle bought, below sold, else unknown; its flow per share
-    the contract is on the signed step x DELTA x UNDERLYING_PRICE as held then.
+    trade (same ET day); above their middle bought, below sold, else unknown, for the contracts
+    of that last trade alone (LAST_SIZE as held, at most the step), the step's others unknown;
+    its flow per share the contract is on those sided contracts x DELTA x UNDERLYING_PRICE as
+    held then.
     """
     held: dict[str, dict] = {}
     replaced: dict[str, dict] = {}
@@ -133,11 +136,18 @@ def _worked_out(start_ts: float) -> dict:
             mid = (bid + ask) / 2
             side = 1 if price > mid else -1 if price < mid else None
         delta, under = _number(was.get("DELTA")), _number(was.get("UNDERLYING_PRICE"))
-        s[{1: 0, -1: 1, None: 2}[side]] += step
-        if side is None or delta is None or under is None:
+        # the side is the last trade's own contracts alone (LAST_SIZE as held, at most the
+        # step); the step's others are unknown (operator, message 204)
+        size = _number(was.get("LAST_SIZE"))
+        seen = 0.0 if side is None or size is None or trade_ms is None else min(size, step)
+        if side is not None:
+            s[{1: 0, -1: 1}[side]] += seen
+        s[2] += step - seen
+        if side is None or seen == 0 or delta is None or under is None:
             s[4] += step
         else:
-            s[3] += side * step * delta * under
+            s[3] += side * seen * delta * under
+            s[4] += step - seen
         # the premium per share: the step at the last trade's price; a step with none apart
         if price is None:
             s[6] += step
@@ -174,6 +184,9 @@ def test_each_contract_over_the_window_is_schwabs_values_and_its_steps():
     assert traded > 0
     assert sum(e["totals"][0] for e in expected.values()) > 0
     assert sum(e["totals"][1] for e in expected.values()) > 0
+    # steps of several trades are in it: their other contracts have no side, and are counted
+    sided = sum(e["totals"][0] + e["totals"][1] for e in expected.values())
+    assert sum(e["totals"][2] for e in expected.values()) > 0 and sided < traded
 
 
 def test_a_console_behind_reads_each_step_by_its_own_trade():

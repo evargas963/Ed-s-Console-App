@@ -1138,8 +1138,9 @@ def _imbalance_said(imbalance: float | None) -> tuple[str | None, str | None]:
     return (
         f"{IMBALANCE_WORDS[_sign(imbalance)]} {share}",
         f"Bought less sold is {share} of the contracts traded with a known side in the "
-        "look-back. est.: each rise in a contract's volume read whole by its last trade against "
-        "the middle of the quote in force; one on the middle is in neither.",
+        "look-back. est.: Schwab shows the last trade of each rise in a contract's volume; that "
+        "trade's own contracts are read against the middle of the quote in force, one on the "
+        "middle is in neither, and the rise's other contracts have no side.",
     )
 
 
@@ -1374,8 +1375,9 @@ def _look_cells(r: StrikeReadings) -> LookCells:
         if unknown_share is None
         else (
             f"Bought {count_text(b)} · sold {count_text(s)} · unknown {count_text(u)} "
-            f"({unknown_share}). est.: each rise in a contract's volume read whole by its last "
-            "trade against the middle of the quote in force; on the middle, unknown."
+            f"({unknown_share}). est.: Schwab shows the last trade of each rise in a contract's "
+            "volume; that trade's own contracts are read against the middle of the quote in "
+            "force, and one on the middle and the rise's other contracts are unknown."
         ),
         "flow_text": dollars_text(look.flow),
         "flow_reason": _absent(look.flow, why if look.bought is None else NO_MULTIPLIER),
