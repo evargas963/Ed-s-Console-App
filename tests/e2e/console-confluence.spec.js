@@ -252,9 +252,11 @@ test("the headline says what must trade by the close, and the band the book at t
   await openMatrix(page);
   expect(owed.by_close_text).toMatch(/^Must (buy|sell) \$/);
   await expect(page.locator("#cmMust .cm-net")).toContainText(owed.by_close_text);
+  expect(owed.stalls_text).toBeNull();
   const tiles = page.locator("#cmMust .cm-tile b");
   await expect(tiles).toHaveText(
-    [owed.pressure_score_text, owed.stalls_text, owed.runs_text].map((t) => t ?? "-"),
+    // no strike of the capture reads Stalls: that tile is a dash
+    [owed.pressure_score_text, "-", owed.runs_text],
   );
   // the score's bar: left of the middle to sell, right of it to buy, its length the score of 100
   const side = owed.pressure_score > 0 ? ".pos" : ".neg";
@@ -266,7 +268,8 @@ test("the headline says what must trade by the close, and the band the book at t
   await expect(lines).toHaveCount(owed.lines.length);
   for (const [k, line] of owed.lines.entries()) {
     await expect(lines.nth(k).locator("span").first()).toHaveText(line.owed_by);
-    await expect(lines.nth(k).locator("b")).toHaveText(line.owed_text ?? "-");
+    // a line not known is a dash
+    await expect(lines.nth(k).locator("b")).toHaveText(line.owed === null ? "-" : line.owed_text);
     if (line.owed_reason) await expect(lines.nth(k)).toHaveAttribute("title", line.owed_reason);
   }
   // no source of the leveraged funds' assets is chosen: a dash that says why, never a number
