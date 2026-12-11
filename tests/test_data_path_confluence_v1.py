@@ -15,6 +15,7 @@ import app.options.order_flow.state as ofls
 import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import server
+from calc import obligations
 from calc.confluence_composite import (
     IV_REASON,
     NO_CALL_VOLUME,
@@ -1125,7 +1126,11 @@ def test_the_mrvl_answers_the_browser_draws_are_the_routes_own():
     )
     front = served["by_expiry"][_MRVL_FRONT]
     # every shaded column's peak, the scores' and the imbalance's too (the page holds none)
-    assert set(front["peaks"]) == Shades.__required_keys__ | set(SCORE_PEAKS)
+    assert set(front["peaks"]) == (
+        Shades.__required_keys__
+        | set(SCORE_PEAKS)
+        | {*obligations.SCALED, *obligations.FIXED_PEAKS}
+    )
     assert SCORE_PEAKS == {
         "standing_pressure": 100.0,
         "active_pressure": 100.0,

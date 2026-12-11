@@ -1029,3 +1029,38 @@ map_levels,The key levels on the price map; each at its own price; each its MapM
 levels_low,The key levels priced below the price map's low end; each its Level,derived:push.confluence._price_map
 levels_high,The key levels priced above the price map's high end; each its Level,derived:push.confluence._price_map
 on_price_map,"True on a card whose value the price map draws (the price, the regime, the flip): the page leaves it out while a map is served; absent on the others",ours:push.confluence._cards
+amplifier,"The market's own share of the dollars to get through the strike: under 1 the dealers' hedging dampens a move there, over 1 it adds to it; None when not known, or when the dealers add at least all the market absorbs",derived:calc.obligations.obligation_cells
+dealer_hedge,"The dollars the dealers must trade for a 0.1% move through the strike away from the price, from the expiry's gamma there on the convention; positive they buy; None when the gamma or the price is not known",derived:calc.obligations.obligation_cells
+dealer_hedge_reason,Why the dealers' trade is a dash; None when known,ours:calc.obligations.obligation_cells
+decay_to_close,"The dollars the dealers must trade by today's regular close as their options' deltas decay: the strike's net charm over the days left, at the price; positive they buy; None for an expiry that settles today, with no time left, or when not known",derived:calc.obligations.obligation_cells
+decay_to_close_reason,Why the delta decay is a dash; None when known,ours:calc.obligations.obligation_cells
+expiry_unwind,"For an expiry that settles today: the dollars the dealers must trade by its settlement as each contract's delta ends at 0 or 1, the price standing still; positive they buy; None for any other expiry, or when a contract's delta or open interest was not sent",derived:calc.obligations.expiry_unwind
+expiry_unwind_reason,Why today's expiry unwind is a dash; None when known,ours:calc.obligations.obligation_cells
+hold_read,"A strike's read by its amplifier: 1 the move stalls (the dealers trade against it at least as much as the market absorbs), 0 it slows, -1 it runs (the dealers trade with it); None when the dollars to get through are not known",derived:calc.obligations.obligation_cells
+hold_score,"The share of the last 20 sessions' regular-hours minutes that traded fewer dollars per 0.1% move than it takes to get through the strike; 0 to 100; None when not known",derived:calc.obligations.obligation_cells
+hold_score_hover,What the hold score says in words: the dollars to get through and the share of minutes under them; shown on hover,ours:calc.obligations.obligation_cells
+hold_score_reason,Why the hold score is a dash; None when known,ours:calc.obligations.obligation_cells
+to_get_through,"The dollars it takes to move the price 0.1% through the strike: what the market traded for such a move there plus what the dealers trade against it (less what they trade with it), never under 0; None when either is not known",derived:calc.obligations.obligation_cells
+traded_per_move,"The dollars traded for each 0.1% the price moved while it was nearest the strike, over the regular-hours 1-minute bars of the last 20 sessions; est.; None when the price did not trade there",derived:calc.obligations.absorption
+traded_per_move_reason,Why the dollars traded here are a dash; None when known,ours:calc.obligations.obligation_cells
+vanna_trade,"The dollars the dealers must trade if implied volatility falls one point: the strike's vanna on the convention, bought back; positive they buy; None when the vanna is not known",derived:calc.obligations.obligation_cells
+vanna_trade_reason,Why the vanna trade is a dash; None when known,ours:calc.obligations.obligation_cells
+per_move,"At each strike, the dollars traded for each 0.1% the price moved while it was nearest the strike; None where it did not trade or did not move",derived:calc.obligations.absorption
+per_move_by_bar,"Every regular-hours bar's own dollars traded per 0.1% it moved, ascending: the scale the hold score ranks on",derived:calc.obligations.absorption
+days_left,"The calendar days from now to the close of today's regular session; None with no session today, or after its close",derived:calc.obligations.days_to_close
+unwind,"For an expiry that settles today, each strike's expiry unwind in dollars; None for any other expiry",derived:calc.obligations.expiry_unwind
+owed,"One line of what must trade by a time, in dollars over every strike of the expiry: positive the dealers buy; None when no strike has it",derived:calc.obligations.summary
+owed_by,Who must trade and why; the line's name,ours:calc.obligations.summary
+owed_reason,Why the line is a dash; None when known,ours:calc.obligations.summary
+by_close,"The dealers' net trade by the close over every strike of the expiry, the price standing still: each strike's delta decay and, of an expiry that settles today, its unwind; positive they buy; None when no strike has either",derived:calc.obligations.summary
+by_close_reason,Why the net by the close is a dash; None when known,ours:calc.obligations.summary
+ledger_peak,The largest line's size: the scale the ledger's bars are drawn on; None with no line known,derived:calc.obligations.summary
+lines,What must trade by a time; each its LedgerLine,derived:calc.obligations.summary
+pressure_score,"The net by the close over the sum of each strike's size, times 100: -100 every strike's trade is a sell, +100 every one a buy; None when nothing is owed",derived:calc.obligations.summary
+book_ask_dollars,"The dollars resting to sell on Schwab's NYSE and Nasdaq books of the ticker: every level's shares at its price, a quote in both books counted once; None with no book",derived:calc.order_flow.resting_dollars
+book_bid_dollars,"The dollars resting to buy on Schwab's NYSE and Nasdaq books of the ticker: every level's shares at its price, a quote in both books counted once; None with no book",derived:calc.order_flow.resting_dollars
+book_reason,Why the book at the price is a dash; None when a book is held,ours:push.confluence._at_the_price
+book_text,Both sides' resting dollars in words with the book's time as Schwab sent it and its age; None with no book,ours:push.confluence._at_the_price
+runs_text,The nearest strike that reads Runs above the price and below it; None with none or no live price,ours:calc.obligations.summary
+stalls_text,The nearest strike that reads Stalls above the price and below it; None with none or no live price,ours:calc.obligations.summary
+obligations,"What must trade by the close over every strike of the expiry, the pressure score, and the book at the price; its Summary and its AtThePrice",derived:calc.obligations.summary
