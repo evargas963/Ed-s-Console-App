@@ -242,6 +242,19 @@ test("a hold score says the served score and shades in the size colour against 1
   await expect(page.locator("#cmPressure")).toHaveText("Highest pressure above the price 80.00.");
 });
 
+test("the strikes follow what must trade; the kind of move follows them (message 186)", async ({
+  page,
+}) => {
+  await mockPriceSocket(page, [], undefined, { confluence: SPY_PANELS.confluence });
+  await openMatrix(page);
+  const top = (id) => page.locator(id).evaluate((el) => el.getBoundingClientRect().top);
+  const tops = [await top("#cmMust"), await top("#cmFrame"), await top(".cm-headline")];
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  // every strike row is on a 1920 by 1080 screen with the headline, no scrolling
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect(page.locator("#cmRows tr[data-i]").last()).toBeInViewport({ ratio: 1 });
+});
+
 test("the headline says what must trade by the close, and the band the book at the price", async ({
   page,
 }) => {

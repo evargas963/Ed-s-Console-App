@@ -849,10 +849,9 @@
     );
   }
 
-  function headline(h, m, summary, facts, owed) {
+  function headline(h, m, summary, facts) {
     if (!h) return "";
     return (
-      must(owed) +
       '<section class="cm-headline" aria-label="The kind of move"><div class="cm-read"><div>' +
       '<div class="cm-kind ' +
       esc(h.tone) +
@@ -1007,11 +1006,10 @@
     // cards the map does not draw are said under it
     var map = body.price_map;
     box.innerHTML =
+      // what must trade, then the strikes it is owed at; the kind of move and its map follow them
       '<div class="cm-page">' +
-      headline(body.kind_of_move, map, body.pressure_summary, body.cards, owed) +
-      '<div class="summary">' +
-      unlessMapped(map, cards(body.cards)) +
-      '</div><div class="status"><span>' +
+      (body.kind_of_move ? must(owed) : "") +
+      '<div class="status"><span>' +
       esc(status) +
       "</span>" +
       lookbackPicker(body.lookback) +
@@ -1024,6 +1022,10 @@
       '<div class="offscreen" id="cmBelow">' +
       unlessMapped(map, pastLevels(body.levels_below, "↓")) +
       '</div><div class="detail" id="cmDetail"></div>' +
+      headline(body.kind_of_move, map, body.pressure_summary, body.cards) +
+      '<div class="summary">' +
+      unlessMapped(map, cards(body.cards)) +
+      "</div>" +
       (notes.length ? '<p class="foot">' + esc(notes.join(" ")) + "</p>" : "") +
       "</div>";
     showDetail(kept);
