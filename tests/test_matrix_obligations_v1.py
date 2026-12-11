@@ -306,7 +306,7 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     assert (got["option_flow"], got["option_flow_text"]) == (None, None)
     assert got["option_flow_reason"] == NO_SIDED_TRADE
     assert got["pressure_parts_text"] == (
-        f"by the close {100 * net / gross:+.0f} · option flow today not known · equal weight"
+        f"by the close {100 * net / gross:+.0f} · 1 of 2 parts known, equal weight"
     )
     # the dealers sold $300M of stock against the day's option trades, of $400M each way: the
     # flow's part is -75, and the score the two parts' mean (operator, message 191)
@@ -318,6 +318,10 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     )
     assert both["option_flow_known_text"] == "side known for 90% of today's 10,000 contracts"
     assert both["pressure_score"] == pytest.approx((100 * net / gross - 75.0) / 2)
+    assert both["pressure_parts_text"] == (
+        f"by the close {100 * net / gross:+.0f} · option flow today -75 · "
+        "2 of 2 parts known, equal weight"
+    )
     # INDUCED: a contract that traded has no multiplier: the flow is not known, and says why
     blind = summary(cells, spot, close, 4e9, OptionFlow(None, 0.0, 9_000.0, 10_000.0))
     assert (blind["option_flow"], blind["option_flow_reason"]) == (None, NO_MULTIPLIER)

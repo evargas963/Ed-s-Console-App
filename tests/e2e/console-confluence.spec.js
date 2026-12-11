@@ -289,7 +289,9 @@ test("the headline says what must trade by the close, and the band the book at t
   expect(width).toBeCloseTo(Math.abs(owed.pressure_score), 1);
   // the score's parts, each with its own score, under it; and the day's option flow, which this
   // capture holds no sided trade of: a dash that says why (operator, message 191)
-  expect(owed.pressure_parts_text).toMatch(/^by the close [+-]\d+ · option flow today /);
+  expect(owed.pressure_parts_text).toMatch(
+    /^by the close [+-]\d+ · 1 of 2 parts known, equal weight$/,
+  );
   await expect(page.locator("#cmPressureParts")).toHaveText(owed.pressure_parts_text);
   expect(owed.option_flow_text).toBeNull();
   await expect(page.locator("#cmOptionFlow")).toHaveText(

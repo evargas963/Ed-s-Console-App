@@ -651,10 +651,9 @@ def _pressure(by_close: float | None, flow: float | None) -> tuple[float | None,
     """Return the pressure score, its parts' equal-weight average, and the parts in words."""
     parts = (("by the close", by_close), ("option flow today", flow))
     held = [v for _name, v in parts if v is not None]
-    said = " · ".join(
-        f"{name} {'not known' if v is None else signed_text(v, 0)}" for name, v in parts
-    )
-    return (sum(held) / len(held) if held else None), f"{said} · equal weight"
+    said = [f"{name} {signed_text(v, 0)}" for name, v in parts if v is not None]
+    said.append(f"{len(held)} of {len(parts)} parts known, equal weight")
+    return (sum(held) / len(held) if held else None), " · ".join(said)
 
 
 def summary(

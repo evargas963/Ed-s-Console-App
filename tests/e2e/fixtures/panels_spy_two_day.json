@@ -14382,7 +14382,7 @@
       "option_flow_known_text": "side known for 0% of today's 2,683,916 contracts",
       "pressure_score": 92.44120484393098,
       "pressure_score_text": "+92",
-      "pressure_parts_text": "by the close +92 \u00b7 option flow today not known \u00b7 equal weight",
+      "pressure_parts_text": "by the close +92 \u00b7 1 of 2 parts known, equal weight",
       "lines": [
         {
           "owed_by": "Dealers, as later expiries' deltas decay (charm)",
@@ -16067,7 +16067,7 @@
       "option_flow_known_text": "side known for 0% of today's 2,683,916 contracts",
       "pressure_score": 92.44120484393098,
       "pressure_score_text": "+92",
-      "pressure_parts_text": "by the close +92 \u00b7 option flow today not known \u00b7 equal weight",
+      "pressure_parts_text": "by the close +92 \u00b7 1 of 2 parts known, equal weight",
       "lines": [
         {
           "owed_by": "Dealers, as later expiries' deltas decay (charm)",

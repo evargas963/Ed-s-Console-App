@@ -470,7 +470,8 @@ def test_each_scored_column_counts_by_the_recorded_strikes_own_reading():
     assert (sizes[721.0]["Delta decay"], sizes[722.0]["Delta decay"]) == (3e6, 1e6)
     assert (sizes[721.0]["Key levels here"], sizes[722.0]["Key levels here"]) == (2.0, 0.0)
     scores = hold_scores(sizes)
-    busier = max(sizes, key=lambda k: sizes[k]["Volume"] or 0.0)
+    volume = {k: r.look_volume for k, r in matrix.readings.items() if r.look_volume is not None}
+    busier = max(volume, key=volume.__getitem__)
     hover = scores[busier]["hold_score_hover"]
     assert hover is not None and "Market absorbs" in hover and "Due by the close" in hover
     assert "ranked among the 2 strikes near the price" in hover
