@@ -149,6 +149,7 @@ def test_positive_gamma_trades_against_a_move_and_the_strike_stalls():
     assert above["amplifier_text"] == "×0.5"
     assert above["hold_read_text"] == "Stalls"
     assert above["to_get_through_text"] == "$400.00M"
+    assert above["to_get_through_reason"] is None
 
 
 def test_negative_gamma_trades_with_a_move_and_the_strike_runs():
@@ -156,6 +157,7 @@ def test_negative_gamma_trades_with_a_move_and_the_strike_runs():
     some = obligation_cells(701.0, 700.4, (-1e9, None), ABSORBED, NOTHING)
     assert some["dealer_hedge_text"] == "Buy $100.00M"
     assert some["to_get_through"] == 100e6
+    assert some["to_get_through_text"] == "$100.00M"
     assert some["amplifier"] == 2.0
     assert some["hold_read_text"] == "Runs"
     more = obligation_cells(701.0, 700.4, (-3e9, None), ABSORBED, NOTHING)
