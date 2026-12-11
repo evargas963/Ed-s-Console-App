@@ -32,6 +32,7 @@ FLOW, UNPRICED, PREMIUM, NO_TRADE = 3, 4, 5, 6
 def step_totals(
     step: float,
     price: float | None,
+    size: float | None,
     bid: float | None,
     ask: float | None,
     delta: float | None,
@@ -39,23 +40,34 @@ def step_totals(
 ) -> tuple[float, ...]:
     """Return what one rise of a contract's TOTAL_VOLUME adds to its running totals (TOTALS).
 
-    The whole step is read by its last trade `price` against the middle of the quote in force
-    when it traded (`bid`, `ask`: calc.l1_trade_observation.quote_in_force): above, bought; below,
-    sold; on it or with no quote, unknown, never the tick test (decision 64, O-4). Its hedging
-    flow per share the contract is on is the signed step x Schwab's streamed `delta` x the stock
-    price the message carried (`underlying`): the stock the dealers on the other side would
-    trade, on the convention (confluence_composite.FLOW_ASSUMPTION); a step with no side, no delta
-    or no price is counted apart (`unpriced`), never guessed. Its premium per share is the step x
+    Schwab sends a contract's volume about once a second, so a step is often several trades
+    and shows only its last (LAST_PRICE, LAST_SIZE): on SPY's same-day expiry of 2026-12-09,
+    89% of 7,638,629 contracts came in such steps, and the next trade of a contract was on the
+    same side 52.5% of the time, so one trade's side says nothing of the others (operator,
+    message 204). The side is read for the contracts of that last trade alone (`size`, at most
+    the step): `price` against the middle of the quote in force when it traded (`bid`, `ask`:
+    calc.l1_trade_observation.quote_in_force): above, bought; below, sold; on it or with no
+    quote, unknown, never the tick test (decision 64, O-4). The step's other contracts, and all
+    of it when the trade's size was not sent, are unknown. Its hedging flow per share the
+    contract is on is those sided contracts x Schwab's streamed `delta` x the stock price the
+    message carried (`underlying`): the stock the dealers on the other side would trade, on the
+    convention (confluence_composite.FLOW_ASSUMPTION); contracts with no side, no delta or no
+    price are counted apart (`unpriced`), never guessed. Its premium per share is the step x
     `price`, every contract of the step at its last trade's price (est., decision T3); a step
     that came with no trade (`price` None) is counted apart (`no_trade`), never priced.
     """
     side = trade_sign(price, bid, ask, None)
     adds = [0.0] * len(TOTALS)
-    adds[SIDE_TOTAL[side]] += step
-    if side is None or delta is None or underlying is None:
-        adds[UNPRICED] += step
-    else:
-        adds[FLOW] += side * step * delta * underlying
+    seen = 0.0
+    if side is not None and size is not None:
+        seen = min(size, step)
+        adds[SIDE_TOTAL[side]] += seen
+    adds[SIDE_TOTAL[None]] += step - seen
+    priced = 0.0
+    if side is not None and seen > 0 and delta is not None and underlying is not None:
+        priced = seen
+        adds[FLOW] += side * seen * delta * underlying
+    adds[UNPRICED] += step - priced
     if price is None:
         adds[NO_TRADE] += step
     else:

@@ -672,11 +672,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   chain, so no minute is missing. The checkpoints are kept five sessions, by the daily keep
   (`stream_spine.KEPT_BY_TIME`; the operator's yes, message 542). A reconnect of Schwab's stream
   keeps it: Schwab's counts run on, so the window's volume stays exact, and the gap's trades arrive
-  as one rise of volume, read by its last trade as any rise Schwab merges is (on the day it was
-  measured, 2026-11-23, 63% of the first hour's volume came in rises larger than their last trade).
-  When the stream stops, the newest values stand and the header says OFFLINE. Read by the matrix
-  (`push.confluence._looks`) over the look-back the page picks. Enforced by:
-  `tests/test_matrix_look_back_v1.py`, `tests/test_look_back_restart_v1.py`.
+  as one rise of volume, of which the last trade's own contracts have a side and the others none, as
+  in any rise Schwab merges (on SPY's same-day expiry of 2026-12-09, 89% of the volume came in rises
+  larger than their last trade). When the stream stops, the newest values stand and the header says
+  OFFLINE. Read by the matrix (`push.confluence._looks`) over the look-back the page picks. Enforced
+  by: `tests/test_matrix_look_back_v1.py`, `tests/test_look_back_restart_v1.py`.
 - **Tape.** Every trade Schwab sends on LEVELONE, equities and options, reaches the tape: each
   message that brings one is its own item to the console (D3), taken in order however late, and the
   tape's prints come from these items alone, never from a record a later message made. A print is

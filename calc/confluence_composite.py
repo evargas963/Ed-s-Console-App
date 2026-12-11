@@ -1138,8 +1138,9 @@ def _imbalance_said(imbalance: float | None) -> tuple[str | None, str | None]:
     return (
         f"{IMBALANCE_WORDS[_sign(imbalance)]} {share}",
         f"Bought less sold is {share} of the contracts traded with a known side in the "
-        "look-back. est.: each rise in a contract's volume read whole by its last trade against "
-        "the middle of the quote in force; one on the middle is in neither.",
+        "look-back. est.: Schwab shows the last trade of each rise in a contract's volume; that "
+        "trade's own contracts are read against the middle of the quote in force, one on the "
+        "middle is in neither, and the rise's other contracts have no side.",
     )
 
 
