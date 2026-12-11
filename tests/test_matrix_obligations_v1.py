@@ -19,9 +19,13 @@ from calc.micro_structure import Candle
 from calc.obligations import (
     ABSORB_SESSIONS,
     DELTA_MISSING,
+    FAMILIES,
     GAMMA_MISSING,
     LEVERAGED_FUNDS_MISSING,
+    NO_COLUMN,
+    NO_MULTIPLIER,
     NO_PRICE,
+    NO_SIDED_TRADE,
     NOT_TODAY,
     NOT_TRADED,
     NOTHING_BY_CLOSE,
@@ -33,12 +37,14 @@ from calc.obligations import (
     closing_dollars,
     delta_decay,
     expiry_unwind,
+    hold_scores,
     obligation_cells,
     session_bars,
     side_text,
     summary,
     unwind_today,
 )
+from calc.option_window import OptionFlow
 from numeric_contract import dollars_text
 from tests.feed_live_helper import price_history
 from tests.real_chains import SPY_0DTE, spy_0dte_book
@@ -105,12 +111,6 @@ def test_a_strikes_dollars_per_move_are_its_bars_dollars_over_their_ranges():
         visited += 1
         assert got.per_move[strike] == pytest.approx(dollars / moves, rel=1e-12)
     assert visited >= 6
-    moved = [c for c in sent if c["high"] > c["low"]]
-    assert got.per_move_by_bar == sorted(got.per_move_by_bar)
-    assert len(got.per_move_by_bar) == len(moved)
-    assert sum(got.per_move_by_bar) == pytest.approx(
-        sum(c["volume"] * c["close"] / ((c["high"] - c["low"]) / c["close"] * 1000) for c in moved)
-    )
 
 
 def test_a_strike_the_price_never_traded_at_has_no_dollars_and_says_why():
@@ -122,17 +122,18 @@ def test_a_strike_the_price_never_traded_at_has_no_dollars_and_says_why():
     cells = obligation_cells(far[0], high, (1e9, None), got, NOTHING)
     assert cells["traded_per_move_text"] is None
     assert cells["traded_per_move_reason"] == NOT_TRADED
-    assert cells["hold_score"] is None
-    assert cells["hold_score_reason"] == NOT_TRADED
+    assert cells["to_get_through"] is None
+    assert cells["to_get_through_reason"] == NOT_TRADED
     assert cells["hold_read_text"] is None
 
 
 #: nothing to trade by the close: today's session has no time left and no expiry settles today
 NOTHING = ByTheClose({}, SESSION_OVER, {}, NOT_TODAY)
 
-#: the market trades $200M for a 0.1% move at 700; a tenth of the bars trade under $150M, half
-#: under $250M, and so on
-ABSORBED = Absorption({700.0: 200e6, 701.0: 200e6}, [50e6, 150e6, 250e6, 350e6, 450e6])
+#: the market trades $200M for a 0.1% move at 700 and at 701
+ABSORBED = Absorption({700.0: 200e6, 701.0: 200e6})
+#: no option trade of the day is held
+NO_FLOW = OptionFlow(0.0, 0.0, 0.0, 0.0)
 
 
 def test_positive_gamma_trades_against_a_move_and_the_strike_stalls():
@@ -147,8 +148,8 @@ def test_positive_gamma_trades_against_a_move_and_the_strike_stalls():
     assert above["amplifier"] == 0.5
     assert above["amplifier_text"] == "×0.5"
     assert above["hold_read_text"] == "Stalls"
-    assert above["hold_score"] == 80.0  # four of the five bars traded under $400M per move
-    assert above["hold_score_text"] == "80"
+    assert above["to_get_through_text"] == "$400.00M"
+    assert above["to_get_through_reason"] is None
 
 
 def test_negative_gamma_trades_with_a_move_and_the_strike_runs():
@@ -156,16 +157,53 @@ def test_negative_gamma_trades_with_a_move_and_the_strike_runs():
     some = obligation_cells(701.0, 700.4, (-1e9, None), ABSORBED, NOTHING)
     assert some["dealer_hedge_text"] == "Buy $100.00M"
     assert some["to_get_through"] == 100e6
+    assert some["to_get_through_text"] == "$100.00M"
     assert some["amplifier"] == 2.0
     assert some["hold_read_text"] == "Runs"
-    assert some["hold_score"] == 20.0
     more = obligation_cells(701.0, 700.4, (-3e9, None), ABSORBED, NOTHING)
-    assert more["to_get_through"] == 0.0
+    # the number as it is, never floored at $0 (operator, message 191): what the dealers add
+    assert more["to_get_through"] == -100e6
+    assert more["to_get_through_text"] == "Dealers add $100.00M"
     assert more["amplifier"] is None
     # no bound: said as ten times or more, with why (operator, message 187: no blank cell)
     assert (more["amplifier_text"], more["amplifier_reason"]) == ("×10+", RUNS_AWAY)
     assert more["hold_read_text"] == "Runs"
-    assert more["hold_score"] == 0.0
+
+
+def test_the_hold_score_is_every_column_ranked_its_families_at_equal_weight():
+    """Hand numbers (INDUCED), by the definition (calc.obligations.hold_scores, FAMILIES).
+
+    Four strikes near the price, four columns known among them. Dealers must 30, 20, 10 ranks
+    100, 50, 0; OI 10, 30, 20 ranks 0, 100, 50; the two strikes that traded rank 0 and 100, as
+    do the two with a flow. A family is its columns' mean, the score its families' mean: a
+    column not known is left out of its family, a family with none out of the score, and a
+    strike with no column known has no score and says why.
+    """
+    blank: dict[str, float | None] = dict.fromkeys(c for _f, cols in FAMILIES for c in cols)
+    sizes = {
+        700.0: {**blank, "Dealers must": 30.0, "OI": 10.0, "Traded here": 5.0, "Flow": 7.0},
+        701.0: {**blank, "Dealers must": 20.0, "OI": 30.0, "Traded here": 9.0},
+        702.0: {**blank, "Dealers must": 10.0, "OI": 20.0, "Flow": 3.0},
+        703.0: blank,
+    }
+    got = hold_scores(sizes)
+    assert got[700.0]["hold_score"] == (50.0 + 0.0 + 100.0) / 3
+    assert got[700.0]["hold_score_text"] == "50"
+    assert got[700.0]["hold_score_hover"] == (
+        "Dealer position 50 · Market absorbs 0 · Option flow 100 · 3 of 7 families, equal "
+        "weight; each column ranked among the 4 strikes near the price. A size, not a direction."
+    )
+    assert got[701.0]["hold_score"] == (75.0 + 100.0) / 2
+    assert got[702.0]["hold_score"] == (25.0 + 0.0) / 2
+    assert got[703.0] == {
+        "hold_score": None,
+        "hold_score_text": None,
+        "hold_score_reason": NO_COLUMN,
+        "hold_score_hover": None,
+    }
+    # every column on the screen that is a size at a strike is in exactly one family
+    columns = [c for _f, cols in FAMILIES for c in cols]
+    assert len(columns) == len(set(columns)) == 17 and len(FAMILIES) == 7
 
 
 def test_a_small_positive_gamma_slows_and_a_missing_one_is_a_dash_with_why():
@@ -175,7 +213,7 @@ def test_a_small_positive_gamma_slows_and_a_missing_one_is_a_dash_with_why():
     none = obligation_cells(701.0, 700.4, (None, None), ABSORBED, NOTHING)
     assert none["dealer_hedge_text"] is None
     assert none["dealer_hedge_reason"] == GAMMA_MISSING
-    assert none["hold_score_reason"] == GAMMA_MISSING
+    assert none["to_get_through_reason"] == GAMMA_MISSING
     assert none["traded_per_move_text"] == "$200.00M"
 
 
@@ -259,12 +297,37 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     decay, why = delta_decay([{1.0: -2e6}], spot, 0.1)
     close = ByTheClose(decay, why, unwind, None)
     cells = {k: obligation_cells(k, spot, (None, 1e6), ABSORBED, close) for k in unwind}
-    got = summary(cells, spot, close, 4e9)
+    got = summary(cells, spot, close, 4e9, NO_FLOW)
     due = [v for v in (*unwind.values(), *decay.values()) if v is not None]
     net, gross = sum(due), sum(abs(v) for v in due)
     assert got["by_close_share"] == pytest.approx(100 * abs(net) / 4e9)
     assert f"That is {100 * abs(net) / 4e9:.0f}% of what" in str(got["by_close_share_text"])
-    assert summary(cells, spot, close, None)["by_close_share_text"] is None
+    assert summary(cells, spot, close, None, NO_FLOW)["by_close_share_text"] is None
+    # no option trade held with a side: the flow is a dash with why, and the score is the
+    # by-the-close part alone, said
+    assert (got["option_flow"], got["option_flow_text"]) == (None, None)
+    assert got["option_flow_reason"] == NO_SIDED_TRADE
+    assert got["pressure_parts_text"] == (
+        f"by the close {100 * net / gross:+.0f} · 1 of 2 parts known, equal weight"
+    )
+    # the dealers sold $300M of stock against the day's option trades, of $400M each way: the
+    # flow's part is -75, and the score the two parts' mean (operator, message 191)
+    flow = OptionFlow(-300e6, 400e6, 9_000.0, 10_000.0)
+    both = summary(cells, spot, close, 4e9, flow)
+    assert both["option_flow"] == -300e6
+    assert both["option_flow_text"] == (
+        "Dealers sold $300.00M of stock against today's option trades (est.)"
+    )
+    assert both["option_flow_known_text"] == "side known for 90% of today's 10,000 contracts"
+    assert both["pressure_score"] == pytest.approx((100 * net / gross - 75.0) / 2)
+    assert both["pressure_parts_text"] == (
+        f"by the close {100 * net / gross:+.0f} · option flow today -75 · "
+        "2 of 2 parts known, equal weight"
+    )
+    # INDUCED: a contract that traded has no multiplier: the flow is not known, and says why
+    blind = summary(cells, spot, close, 4e9, OptionFlow(None, 0.0, 9_000.0, 10_000.0))
+    assert (blind["option_flow"], blind["option_flow_reason"]) == (None, NO_MULTIPLIER)
+    assert blind["pressure_score"] == got["pressure_score"]
     assert got["by_close"] == pytest.approx(net)
     assert got["by_close_text"] == (
         f"Must {'buy' if net > 0 else 'sell'} {dollars_text(abs(net))} net by the close"
@@ -291,12 +354,13 @@ def test_the_nearest_stall_and_run_are_read_from_each_side_of_the_price():
         701.0: obligation_cells(701.0, 700.4, (2e9, None), ABSORBED, NOTHING),
         700.0: obligation_cells(700.0, 700.4, (-2e9, None), ABSORBED, NOTHING),
     }
-    got = summary(cells, 700.4, NOTHING, None)
+    got = summary(cells, 700.4, NOTHING, None, NO_FLOW)
     assert (got["stalls_text"], got["runs_text"]) == ("above 701.00", "below 700.00")
     # nothing is owed by the close: no net, no score, each said as not known
     assert (got["by_close"], got["by_close_text"], got["pressure_score_text"]) == (None, None, None)
     assert got["by_close_reason"] == NOTHING_BY_CLOSE
-    assert summary(cells, None, NOTHING, None)["stalls_text"] is None  # no live price: no side
+    # no live price: no side
+    assert summary(cells, None, NOTHING, None, NO_FLOW)["stalls_text"] is None
 
 
 def test_the_normal_closing_dollars_are_the_last_half_hour_of_each_closed_session():

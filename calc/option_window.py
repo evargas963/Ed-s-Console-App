@@ -9,7 +9,7 @@ starts on a whole minute, the way a bar does, and says its own start (docs/deriv
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from calc.confluence_composite import NOT_HELD, SIDES, StrikeLookBack, has_bid
@@ -61,6 +61,55 @@ def step_totals(
     else:
         adds[PREMIUM] += step * price
     return tuple(adds)
+
+
+@dataclass(frozen=True)
+class OptionFlow:
+    """The day's option trades of a chain as the stock their hedge is, est. (option_flow).
+
+    `hedge`: the stock the dealers on the other side of the day's trades would have traded, in
+    dollars, positive bought; None when a contract that traded has no multiplier. `gross`: the
+    sum of each contract's size of it, the scale `hedge` is read on. `sided` of `traded`: the
+    contracts whose side is known, of all the day's.
+    """
+
+    hedge: float | None
+    gross: float
+    sided: float
+    traded: float
+
+
+def option_flow(contracts: Iterable[OptionContract], held: Mapping[str, LookBack]) -> OptionFlow:
+    """Return the day's hedging flow of `contracts` from each one's record of the day (`held`).
+
+    Each contract's running flow per share (TOTALS, the steps the stream held, each read by its
+    last trade against the quote in force) times the chain's multiplier, summed
+    (confluence_composite.FLOW_ASSUMPTION). The day's contracts are each contract's newest
+    TOTAL_VOLUME, the stream's where it has a record (the chain's is the older), else the
+    chain's; those with a side are the steps read as bought or sold, so a contract the stream
+    did not hold from its first trade lowers the share.
+    """
+    hedge: float | None = 0.0
+    gross = sided = traded = 0.0
+    for c in contracts:
+        if c.symbol is None or c.symbol not in held:
+            # not on the stream today: its trades count in the day's, none with a side
+            if c.TOTAL_VOLUME is not None:
+                traded += c.TOTAL_VOLUME
+            continue
+        look = held[c.symbol]
+        if look.volume_ends[1] is not None:
+            traded += look.volume_ends[1]
+        sided += look.window_totals[0] + look.window_totals[1]
+        per_share = look.window_totals[FLOW]
+        if per_share == 0:
+            continue
+        if c.multiplier is None or hedge is None:
+            hedge = None
+            continue
+        gross += abs(c.multiplier * per_share)
+        hedge += c.multiplier * per_share
+    return OptionFlow(hedge, gross, sided, traded)
 
 
 @dataclass(frozen=True)

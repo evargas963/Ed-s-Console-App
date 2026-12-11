@@ -12,14 +12,17 @@ function takes its inputs and `now` (AGENTS.md rule 11).
 
 from __future__ import annotations
 
+import math
 from bisect import bisect_left
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import TypedDict
 
+from calc.confluence_composite import StrikeReadings, percentile_ranks
 from calc.micro_structure import Candle
-from numeric_contract import dollars_text, fixed_text, price_text, signed_text
+from calc.option_window import OptionFlow
+from numeric_contract import count_text, dollars_text, fixed_text, price_text, signed_text
 from option_contract import OptionContract
 from time_et import Session, et_date
 
@@ -78,12 +81,10 @@ class Absorption:
     """What the market traded per move of MOVE_PCT percent (absorption).
 
     `per_move`: at each strike, the dollars traded while the price was nearest it for each such
-    move it made there (None: it did not trade there, or did not move); `per_move_by_bar`: every
-    bar's own dollars per move, ascending, the scale a strike's dollars are ranked on.
+    move it made there (None: it did not trade there, or did not move).
     """
 
     per_move: dict[float, float | None]
-    per_move_by_bar: list[float]
 
 
 def _strike_of(price: float, strikes: list[float]) -> float | None:
@@ -102,7 +103,7 @@ def _strike_of(price: float, strikes: list[float]) -> float | None:
 
 
 def absorption(bars: Iterable[Candle], strikes: Iterable[float]) -> Absorption:
-    """Return what the market traded per move of MOVE_PCT percent, at each strike and by bar.
+    """Return what the market traded per move of MOVE_PCT percent, at each strike.
 
     A bar's dollars are its VOLUME at its CLOSE_PRICE (est.: Schwab sends no price for each
     share), its moves its HIGH_PRICE less its LOW_PRICE in MOVE_PCT percents of that close; it
@@ -111,22 +112,14 @@ def absorption(bars: Iterable[Candle], strikes: Iterable[float]) -> Absorption:
     ordered = sorted(strikes)
     dollars = dict.fromkeys(ordered, 0.0)
     moves = dict.fromkeys(ordered, 0.0)
-    minutes: list[float] = []
     for bar in bars:
         if bar.VOLUME is None or bar.CLOSE_PRICE <= 0:
             continue
-        traded = bar.VOLUME * bar.CLOSE_PRICE
-        moved = 100.0 * (bar.HIGH_PRICE - bar.LOW_PRICE) / bar.CLOSE_PRICE / MOVE_PCT
-        if moved > 0:
-            minutes.append(traded / moved)
         strike = _strike_of(bar.CLOSE_PRICE, ordered)
         if strike is not None:
-            dollars[strike] += traded
-            moves[strike] += moved
-    minutes.sort()
-    return Absorption(
-        {k: dollars[k] / moves[k] if moves[k] > 0 else None for k in ordered}, minutes
-    )
+            dollars[strike] += bar.VOLUME * bar.CLOSE_PRICE
+            moves[strike] += 100.0 * (bar.HIGH_PRICE - bar.LOW_PRICE) / bar.CLOSE_PRICE / MOVE_PCT
+    return Absorption({k: dollars[k] / moves[k] if moves[k] > 0 else None for k in ordered})
 
 
 def expiry_unwind(contracts: Iterable[OptionContract], spot: float) -> dict[float, float | None]:
@@ -171,12 +164,9 @@ def side_text(dollars: float | None) -> str | None:
 class ObligationCells(TypedDict):
     """One strike's obligation cells: each its number, its words, and why it is "-"."""
 
-    hold_score: float | None
-    hold_score_text: str | None
-    hold_score_reason: str | None
-    hold_score_hover: str | None
     to_get_through: float | None
     to_get_through_text: str | None
+    to_get_through_reason: str | None
     hold_read: int | None
     hold_read_text: str | None
     dealer_hedge: float | None
@@ -296,14 +286,20 @@ def _hold(traded: float | None, gamma_here: float | None) -> tuple[float | None,
     The dealers trade `gamma_here` x MOVE_PCT against a move (with it when negative), beside
     what the market trades for one (`traded`). The amplifier is the market's share of the two:
     under 1 the dealers dampen the move, over 1 they add to it; None when they add at least all
-    the market absorbs, and the dollars to get through are then 0.
+    the market absorbs: the dollars to get through are then 0 or under it, by what they add
+    past it, the number as it is.
     """
     if traded is None or gamma_here is None:
         return None, None
     through = traded + gamma_here * MOVE_PCT
-    if through <= 0:
-        return 0.0, None
-    return through, traded / through
+    return through, (traded / through if through > 0 else None)
+
+
+def _through_said(through: float | None) -> str | None:
+    """Return the dollars to get through a strike in words; past 0, what the dealers add."""
+    if through is None or through > 0:
+        return dollars_text(through)
+    return f"Dealers add {dollars_text(-through)}"
 
 
 def _read(through: float | None, amplifier: float | None) -> int | None:
@@ -315,11 +311,105 @@ def _read(through: float | None, amplifier: float | None) -> int | None:
     return 1 if amplifier <= STALLS_AT else 0
 
 
-def _score(through: float | None, minutes: list[float]) -> float | None:
-    """Return the share of the bars' own dollars per move under `through`, 0 to 100; or None."""
-    if through is None or not minutes:
-        return None
-    return 100.0 * bisect_left(minutes, through) / len(minutes)
+#: the Hold score's families, each the columns it is the mean of (operator, message 191: every
+#: column counts). Columns built from the same inputs are one family, so one reading is not
+#: counted several times; the families weigh the same (docs/SOURCES.md dawes-1979,
+#: demiguel-garlappi-uppal-2009). The strike, its distance and its σ are the ruler the strikes
+#: near the price are chosen by, not sizes at a strike. Pace joins the option activity once its
+#: 20 sessions are held
+FAMILIES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Dealer position", ("Dealers must", "Net GEX", "OI", "DEX", "ΔOI 1d")),
+    ("Market absorbs", ("Traded here",)),
+    ("Due by the close", ("Delta decay", "Today's expiry")),
+    ("Option flow", ("Bought−sold", "Flow")),
+    ("Option activity", ("Volume", "Vol/OI", "P/C vol")),
+    ("Volatility", ("IV", "Per −1 IV point")),
+    ("Levels", ("Key levels here", "Visits")),
+)
+NO_COLUMN = "no column of this strike is known"
+
+
+def _size(value: float | None) -> float | None:
+    """Return a signed reading's size; None when it is not known."""
+    return None if value is None else abs(value)
+
+
+def column_sizes(
+    r: StrikeReadings, cells: ObligationCells, levels_here: int
+) -> dict[str, float | None]:
+    """Return the size of each scored column at one strike, by the column's name on screen.
+
+    A signed column counts by its size, whichever way it points (the score is how much stands
+    at the strike, not a direction); the put/call volume ratio by its distance from 1, on a log
+    scale, so twice the puts and twice the calls weigh the same; the key levels by how many are
+    tagged here (`levels_here`); the visits by the day's hits.
+    """
+    lopsided = None if r.pc_vol is None or r.pc_vol <= 0 else abs(math.log(r.pc_vol))
+    return {
+        "Dealers must": _size(cells["dealer_hedge"]),
+        "Net GEX": _size(r.net_gex),
+        "OI": r.oi,
+        "DEX": _size(r.dex),
+        "ΔOI 1d": _size(r.oi_change),
+        "Traded here": cells["traded_per_move"],
+        "Delta decay": _size(cells["decay_to_close"]),
+        "Today's expiry": _size(cells["expiry_unwind"]),
+        "Bought−sold": _size(r.bought_sold),
+        "Flow": _size(r.look.flow),
+        "Volume": r.look_volume,
+        "Vol/OI": r.vol_oi,
+        "P/C vol": lopsided,
+        "IV": r.iv,
+        "Per −1 IV point": _size(cells["vanna_trade"]),
+        "Key levels here": float(levels_here),
+        "Visits": None if r.touches is None else float(r.touches),
+    }
+
+
+class HoldScore(TypedDict):
+    """One strike's Hold score: its number, its words, why it is "-", and its families."""
+
+    hold_score: float | None
+    hold_score_text: str | None
+    hold_score_reason: str | None
+    hold_score_hover: str | None
+
+
+def hold_scores(sizes: Mapping[float, Mapping[str, float | None]]) -> dict[float, HoldScore]:
+    """Return each strike's Hold score, 0 to 100: how much stands at it, every column counted.
+
+    `sizes`: column_sizes of each strike near the price. A column is ranked among those strikes
+    (calc.confluence_composite.percentile_ranks); a family is the mean of its columns' ranks
+    known, the score the mean of the families known, each one equal weight, none fitted
+    (FAMILIES). A column not known at a strike is left out of its family, a family with none
+    out of the score, each said on the hover; None where no column is known.
+    """
+    ranks = {
+        column: percentile_ranks({k: row[column] for k, row in sizes.items()})
+        for _family, columns in FAMILIES
+        for column in columns
+    }
+    out: dict[float, HoldScore] = {}
+    for strike in sizes:
+        families = [
+            (name, [v for c in columns if (v := ranks[c][strike]) is not None])
+            for name, columns in FAMILIES
+        ]
+        held = [(name, sum(vs) / len(vs)) for name, vs in families if vs]
+        score = sum(v for _n, v in held) / len(held) if held else None
+        out[strike] = {
+            "hold_score": score,
+            "hold_score_text": fixed_text(score, 0),
+            "hold_score_reason": None if held else NO_COLUMN,
+            "hold_score_hover": None
+            if not held
+            else (
+                " · ".join(f"{name} {fixed_text(v, 0)}" for name, v in held)
+                + f" · {len(held)} of {len(FAMILIES)} families, equal weight; each column "
+                f"ranked among the {len(sizes)} strikes near the price. A size, not a direction."
+            ),
+        }
+    return out
 
 
 def _decay(strike: float, close: ByTheClose) -> tuple[float | None, str | None]:
@@ -376,7 +466,6 @@ def obligation_cells(
     gamma_here, vanna = greeks
     traded = absorbed.per_move.get(strike)
     through, amplifier = _hold(traded, gamma_here)
-    score = _score(through, absorbed.per_move_by_bar)
     read = _read(through, amplifier)
     away = None if spot is None else (1.0 if strike >= spot else -1.0)
     hedge = None if gamma_here is None or away is None else -gamma_here * MOVE_PCT * away
@@ -384,22 +473,13 @@ def obligation_cells(
     unwind, unwind_why = _unwind(strike, close)
     amplifier_text, amplifier_why = _amplifier_said(through, amplifier)
     return {
-        "hold_score": score,
-        "hold_score_text": fixed_text(score, 0),
-        "hold_score_reason": None
-        if score is not None
+        "to_get_through": through,
+        "to_get_through_text": _through_said(through),
+        "to_get_through_reason": None
+        if through is not None
         else NOT_TRADED
         if traded is None
         else GAMMA_MISSING,
-        "hold_score_hover": None
-        if score is None or through is None
-        else (
-            f"{dollars_text(through)} to move the price {MOVE_PCT}% through this strike: more "
-            f"than {fixed_text(score, 0)}% of the regular-hours minutes of the last "
-            f"{ABSORB_SESSIONS} sessions traded for such a move. est."
-        ),
-        "to_get_through": through,
-        "to_get_through_text": dollars_text(through),
         "hold_read": read,
         "hold_read_text": None if read is None else HOLD_READS[read],
         "dealer_hedge": hedge,
@@ -450,9 +530,19 @@ class Summary(TypedDict):
     #: the net's size in percent of what a session's last CLOSING_MINUTES normally trade
     by_close_share: float | None
     by_close_share_text: str | None
-    #: the net over the sum of each strike's size, -100 (all to sell) to +100 (all to buy)
+    #: the stock the dealers traded against the day's option trades, est.: positive, bought
+    option_flow: float | None
+    option_flow_text: str | None
+    option_flow_reason: str | None
+    #: the share of the day's contracts whose side is known, in words
+    option_flow_known_text: str | None
+    #: the equal-weight average of its parts, each -100 (all to sell) to +100 (all to buy): the
+    #: net by the close over the sum of each strike's size, and the day's option flow over the
+    #: sum of each contract's
     pressure_score: float | None
     pressure_score_text: str | None
+    #: each part's own score, in words
+    pressure_parts_text: str
     lines: list[LedgerLine]
     #: the largest line's size, the scale the lines' bars are drawn on; None with none
     ledger_peak: float | None
@@ -524,27 +614,74 @@ def _share_said(net: float | None, closing: float | None) -> tuple[float | None,
     )
 
 
+#: why the day's option flow is "-"
+NO_MULTIPLIER = "Schwab's chain sent no multiplier for a contract that traded today"
+NO_SIDED_TRADE = "the stream holds no option trade of today with a side"
+
+
+def _part(net: float | None, gross: float) -> float | None:
+    """Return a net over its gross size, -100 to +100; None when either is not known or 0."""
+    return None if net is None or gross <= 0 else 100.0 * net / gross
+
+
+def _flow_said(flow: OptionFlow) -> tuple[str | None, str | None, str | None]:
+    """Return the day's option flow in words: (its dollars, why "-", the share with a side)."""
+    known = (
+        None
+        if flow.traded <= 0
+        else f"side known for {fixed_text(100.0 * flow.sided / flow.traded, 0)}% of today's "
+        f"{count_text(flow.traded)} contracts"
+    )
+    if flow.hedge is None:
+        return None, NO_MULTIPLIER, known
+    if flow.sided <= 0:
+        return None, NO_SIDED_TRADE, known
+    if flow.hedge == 0:
+        return "Dealers' hedges of today's option trades net to nothing (est.)", None, known
+    did = "bought" if flow.hedge > 0 else "sold"
+    return (
+        f"Dealers {did} {dollars_text(abs(flow.hedge))} of stock against today's option trades "
+        "(est.)",
+        None,
+        known,
+    )
+
+
+def _pressure(by_close: float | None, flow: float | None) -> tuple[float | None, str]:
+    """Return the pressure score, its parts' equal-weight average, and the parts in words."""
+    parts = (("by the close", by_close), ("option flow today", flow))
+    held = [v for _name, v in parts if v is not None]
+    said = [f"{name} {signed_text(v, 0)}" for name, v in parts if v is not None]
+    said.append(f"{len(held)} of {len(parts)} parts known, equal weight")
+    return (sum(held) / len(held) if held else None), " · ".join(said)
+
+
 def summary(
     cells: Mapping[float, ObligationCells],
     spot: float | None,
     close: ByTheClose,
     closing: float | None,
+    flow: OptionFlow,
 ) -> Summary:
     """Return the headline of obligations: `close` over every open expiry, `cells` for the reads.
 
     By the close the dealers trade the sum of every strike's delta decay and, of the expiries
-    that settle today, their unwind; the pressure score is that net over the sum of the strikes'
-    sizes, so +100 says every strike's trade is a buy. `closing`: closing_dollars, the size the
-    net is said against. The leveraged funds' rebalance reads "-" until a source of their
-    assets is chosen (the operator's decision).
+    that settle today, their unwind. The pressure score is the equal-weight average of two
+    parts (docs/SOURCES.md dawes-1979, demiguel-garlappi-uppal-2009): that net over the sum of
+    the strikes' sizes, and the stock the dealers traded against the day's option trades
+    (`flow`, docs/SOURCES.md hu-2014) over the sum of the contracts' sizes; +100 says every
+    one is a buy, and a part not known is left out and said. `closing`: closing_dollars, the
+    size the net is said against. The leveraged funds' rebalance reads "-" until a source of
+    their assets is chosen (the operator's decision).
     """
     rows = list(cells.values())
     decay = list(close.decay.values())
     unwind = list(close.unwind.values())
     due = [v for v in (*decay, *unwind) if v is not None]
     net = sum(due) if due else None
-    gross = sum(abs(v) for v in due)
-    score = None if net is None or gross <= 0 else 100.0 * net / gross
+    flow_text, flow_reason, flow_known = _flow_said(flow)
+    hedge = flow.hedge if flow_text is not None else None
+    score, parts_text = _pressure(_part(net, sum(abs(v) for v in due)), _part(hedge, flow.gross))
     share, share_text = _share_said(net, closing)
     lines = [
         _line(
@@ -576,8 +713,13 @@ def summary(
         "by_close_reason": None if net is not None else NOTHING_BY_CLOSE,
         "by_close_share": share,
         "by_close_share_text": share_text,
+        "option_flow": hedge,
+        "option_flow_text": flow_text,
+        "option_flow_reason": flow_reason,
+        "option_flow_known_text": flow_known,
         "pressure_score": score,
         "pressure_score_text": signed_text(score, 0),
+        "pressure_parts_text": parts_text,
         "lines": lines,
         "ledger_peak": max(sizes) if sizes else None,
         "stalls_text": _nearest(cells, spot, 1),

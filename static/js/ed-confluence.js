@@ -34,9 +34,9 @@
   var COLS = [
     {
       head: "Hold score",
-      unit: "0-100 · vs 20 sessions",
+      unit: "0-100 · every column",
       title:
-        "How hard this price is to get through: the dollars it takes to move the price 0.1% through the strike, ranked against what each regular-hours minute of the last 20 sessions traded for such a move. est.",
+        "How much stands at this strike, every column counted: each is ranked among the strikes near the price, columns built from the same data form one family, and the seven families weigh the same. Its families are on the cell's hover. A size, not a direction. est.",
       text: "hold_score_text",
       value: "hold_score",
       peak: "hold_score",
@@ -48,9 +48,9 @@
       head: "Dollars",
       unit: "dealers + traded here",
       title:
-        "The dollars it takes to move the price 0.1% through the strike: what the market traded for such a move here, plus what the dealers trade against it, less what they trade with it. est.",
+        "The dollars it takes to move the price 0.1% through the strike: what the market traded for such a move here, plus what the dealers trade against it, less what they trade with it. Where the dealers trade with the move by more than the market traded, it says what they add. est.",
       text: "to_get_through_text",
-      reason: "hold_score_reason",
+      reason: "to_get_through_reason",
     },
     {
       head: "Read",
@@ -60,7 +60,7 @@
       text: "hold_read_text",
       value: "hold_read",
       peak: "hold_read",
-      reason: "hold_score_reason",
+      reason: "to_get_through_reason",
       cls: "comp edge",
       th: "edge",
     },
@@ -837,11 +837,20 @@
       esc(orDash(o.by_close_text)) +
       " <small>est.</small></div>" +
       (o.by_close_share_text ? "<p>" + esc(o.by_close_share_text) + "</p>" : "") +
+      '<p id="cmOptionFlow"' +
+      (o.option_flow_reason ? ' title="' + esc(o.option_flow_reason) + '"' : "") +
+      ">Option flow today: " +
+      esc(orDash(o.option_flow_text)) +
+      (o.option_flow_known_text ? " · " + esc(o.option_flow_known_text) : "") +
+      "</p>" +
       '<div class="cm-tiles">' +
       tile(
         "Pressure score · −100 sell to +100 buy",
         o.pressure_score_text,
-        cellBar("signed", o.pressure_score, 100),
+        cellBar("signed", o.pressure_score, 100) +
+          '<small id="cmPressureParts">' +
+          esc(o.pressure_parts_text) +
+          "</small>",
       ) +
       tile("Nearest stall", o.stalls_text, "") +
       tile("Nearest run", o.runs_text, "") +

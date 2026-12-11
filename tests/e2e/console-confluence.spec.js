@@ -146,9 +146,12 @@ const HELD = {
   hold_score: 80,
   hold_score_text: "80",
   hold_score_reason: null,
-  hold_score_hover: "$400.00M to move the price 0.1% through this strike.",
+  hold_score_hover:
+    "Dealer position 90 · Market absorbs 70 · 2 of 7 families, equal weight; each column " +
+    "ranked among the 11 strikes near the price. A size, not a direction.",
   to_get_through: 400e6,
   to_get_through_text: "$400.00M",
+  to_get_through_reason: null,
   hold_read: 1,
   hold_read_text: "Stalls",
   dealer_hedge: -200e6,
@@ -217,11 +220,18 @@ test("a hold score says the served score and shades in the size colour against 1
   expect(bg).toBe("rgb(" + a.map((x, k) => Math.round(x + (b[k] - x) * t)).join(", ") + ")");
   // a value not known says why on hover, never a number: this capture holds no bars
   const blank = 0;
-  expect(front.rows[blank].hold_score_text).toBeNull();
+  expect(front.rows[blank].to_get_through_text).toBeNull();
+  // its hold score is still a number: every column the capture does hold counts in it, and the
+  // hover names each family (operator, message 191)
+  await expect(cellOf(page, blank, "Hold score")).toHaveText(front.rows[blank].hold_score_text);
+  expect(front.rows[blank].hold_score_hover).toMatch(/of 7 families, equal weight/);
+  await expect(cellOf(page, blank, "Hold score")).toHaveAttribute(
+    "title",
+    front.rows[blank].hold_score_hover,
+  );
   for (const [head, reason] of [
-    ["Hold score", "hold_score_reason"],
-    ["Dollars", "hold_score_reason"],
-    ["Read", "hold_score_reason"],
+    ["Dollars", "to_get_through_reason"],
+    ["Read", "to_get_through_reason"],
     ["Traded here", "traded_per_move_reason"],
     ["Today's expiry", "expiry_unwind_reason"],
   ]) {
@@ -277,6 +287,18 @@ test("the headline says what must trade by the close, and the band the book at t
     .locator("#cmMust .cm-tile .cm-half" + side + " i")
     .evaluate((el) => parseFloat(el.style.width));
   expect(width).toBeCloseTo(Math.abs(owed.pressure_score), 1);
+  // the score's parts, each with its own score, under it; and the day's option flow, which this
+  // capture holds no sided trade of: a dash that says why (operator, message 191)
+  expect(owed.pressure_parts_text).toMatch(
+    /^by the close [+-]\d+ · 1 of 2 parts known, equal weight$/,
+  );
+  await expect(page.locator("#cmPressureParts")).toHaveText(owed.pressure_parts_text);
+  expect(owed.option_flow_text).toBeNull();
+  await expect(page.locator("#cmOptionFlow")).toHaveText(
+    "Option flow today: -" +
+      (owed.option_flow_known_text ? " · " + owed.option_flow_known_text : ""),
+  );
+  await expect(page.locator("#cmOptionFlow")).toHaveAttribute("title", owed.option_flow_reason);
   const lines = page.locator("#cmMust .cm-line");
   await expect(lines).toHaveCount(owed.lines.length);
   for (const [k, line] of owed.lines.entries()) {
@@ -291,7 +313,7 @@ test("the headline says what must trade by the close, and the band the book at t
   await expect(lines.nth(funds).locator("b")).toHaveText("-");
   // the net against a normal close, in the program's words (message 187)
   expect(owed.by_close_share_text).toMatch(/^That is \d+% of what the last 30 minutes/);
-  await expect(page.locator("#cmMust p")).toHaveText(owed.by_close_share_text);
+  await expect(page.locator("#cmMust p").first()).toHaveText(owed.by_close_share_text);
   // the band at the price: the dollars resting on Schwab's NYSE and Nasdaq books of the capture,
   // with the book's time and age, in the program's words
   expect(owed.book_text).toMatch(

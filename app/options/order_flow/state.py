@@ -501,6 +501,21 @@ class OrderFlowState:
                     out[sym] = look
         return out
 
+    def traded_today(self, symbols: Iterable[str], day: str) -> dict[str, LookBack]:
+        """Return each of `symbols`' record of ET day `day` from its start to now.
+
+        Its newest volume and volatility (the start's are not known: None) and its running
+        totals, every step the stream held of the day. A contract with no record of that day is
+        left out.
+        """
+        with self._lock:
+            return {
+                sym: LookBack((None, r.volume), (None, r.iv), tuple(r.totals))
+                for sym in symbols
+                for r in (self._records.get(ticker_storage_key(sym)),)
+                if r is not None and r.day == day
+            }
+
     def prints(self, symbol: str) -> list[KeptPrint]:
         """Return the symbol's tape: each print it kept, in receive order."""
         sym = ticker_storage_key(symbol)
@@ -575,6 +590,11 @@ def rest_quotes(symbols: Iterable[str]) -> dict[str, tuple[float, QuoteValues]]:
 def look_back(symbols: Iterable[str], day: str, start: int) -> dict[str, LookBack]:
     """Return the live singleton's look-back of each of `symbols` (OrderFlowState.look_back)."""
     return _LIVE_STATE.look_back(symbols, day, start)
+
+
+def traded_today(symbols: Iterable[str], day: str) -> dict[str, LookBack]:
+    """Return the live singleton's record of the day of each of `symbols` (traded_today)."""
+    return _LIVE_STATE.traded_today(symbols, day)
 
 
 def option_top(symbol: str) -> StreamedTop:
