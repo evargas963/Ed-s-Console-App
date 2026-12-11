@@ -296,8 +296,8 @@
   // a bar wide enough to draw it beside its words. The stylesheet turns a share into a width,
   // so all the columns fit the screen's width (operator, message 150)
   var WIDTHS = [
-    52, 64, 54, 56, 46, 42, 188, 104, 88, 46, 94, 94, 84, 84, 62, 54, 46, 66, 52, 54, 64, 70, 50,
-    44, 42,
+    52, 64, 50, 56, 46, 50, 176, 92, 76, 62, 86, 86, 66, 84, 60, 54, 54, 66, 62, 66, 64, 70, 72, 44,
+    42,
   ];
 
   function state() {

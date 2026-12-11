@@ -37,7 +37,7 @@ from calc.obligations import (
 from numeric_contract import dollars_text
 from tests.feed_live_helper import price_history
 from tests.real_chains import SPY_0DTE, spy_0dte_book
-from time_et import ET, sessions
+from time_et import ET, et_date, sessions
 
 #: 13:00 ET on Tuesday 2026-10-06, inside its regular session
 NOON = datetime(2026, 10, 6, 13, 0, tzinfo=ET)
@@ -58,10 +58,10 @@ def _candles() -> list[Candle]:
 def _regular(c: dict) -> bool:
     """Whether Schwab's bar began in a regular session Schwab's /markets lists, begun by NOON."""
     at = datetime.fromtimestamp(c["datetime"] / 1000, ET)
-    day = sessions().get(at.date().isoformat())
+    day = sessions().get(et_date(at).isoformat())
     return (
         day is not None
-        and at.date() <= NOON.date()
+        and et_date(at) <= et_date(NOON)
         and any(opened <= at < closed for opened, closed in day.regular_hours)
     )
 
@@ -71,7 +71,7 @@ def test_the_bars_read_are_the_regular_sessions_begun_by_now():
     bars = session_bars(_candles(), sessions(), NOON)
     want = [c["datetime"] / 1000 for c in _sent() if _regular(c)]
     assert [b.bar_start_ts for b in bars] == want
-    days = {datetime.fromtimestamp(t, ET).date().isoformat() for t in want}
+    days = {et_date(datetime.fromtimestamp(t, ET)).isoformat() for t in want}
     assert days == {"2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06"}
     assert len(days) < ABSORB_SESSIONS
 
