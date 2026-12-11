@@ -214,7 +214,7 @@ def test_a_same_day_expirys_unwind_is_each_contracts_delta_to_where_it_ends():
     assert len(known) == len(got) == 20  # every strike of the capture is priced
     strike = min(got, key=lambda k: abs(k - spot))
     # beside it, a later expiry's decay at the same strike: both are owed by the close
-    # (operator, message 187: the mock-up's two by-the-close columns are both filled)
+    # (operator, message 187: the approved design's two by-the-close columns are both filled)
     decay, why = delta_decay([{strike: 5.0}], spot, 0.1)
     close = ByTheClose(decay, why, *unwind_today([contracts], spot))
     cells = obligation_cells(strike, spot, (None, None), ABSORBED, close)
