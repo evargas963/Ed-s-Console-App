@@ -1028,3 +1028,4 @@ sizes,Each side's highest-pressure strike on the price map; each its MapSize; a 
 map_levels,The key levels on the price map; each at its own price; each its MapMark,derived:push.confluence._price_map
 levels_low,The key levels priced below the price map's low end; each its Level,derived:push.confluence._price_map
 levels_high,The key levels priced above the price map's high end; each its Level,derived:push.confluence._price_map
+on_price_map,"True on a card whose value the price map draws (the price, the regime, the flip): the page leaves it out while a map is served; absent on the others",ours:push.confluence._cards

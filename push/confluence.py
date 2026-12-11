@@ -534,7 +534,9 @@ def _kind_note(live: TerrainSnapshot, effect: str, live_spot: float | None) -> s
 class Card(TypedDict):
     """One summary card: its label, value as the screen shows it, line beneath, tone and hover.
 
-    `live_price`: the SPOT card, where the page draws the price row.
+    `live_price`: the SPOT card, where the page draws the price row. `on_price_map`: a card whose
+    value the price map draws (the price, the regime's zone, the flip's level), which the page
+    leaves out while a map is served.
     """
 
     label: str
@@ -543,6 +545,7 @@ class Card(TypedDict):
     tone: str | None
     hover: str | None
     live_price: NotRequired[bool]
+    on_price_map: NotRequired[bool]
 
 
 def _cards(
@@ -570,6 +573,7 @@ def _cards(
             "tone": None,
             "hover": None,
             "live_price": True,
+            "on_price_map": True,
         },
         {
             "label": "GAMMA REGIME",
@@ -577,6 +581,7 @@ def _cards(
             "sub": "est. · the convention's sign",
             "tone": tone,
             "hover": f"The sign of the whole book's net gamma at the price, on {ASSUMPTION}.",
+            "on_price_map": True,
         },
         {
             "label": "GAMMA FLIP",
@@ -589,6 +594,7 @@ def _cards(
             "tone": None,
             "hover": "The modelled price where the whole book's net gamma changes sign; no "
             "published test of it as a level.",
+            "on_price_map": True,
         },
         {
             "label": "OI PIN (EXPIRY DAY)",

@@ -1760,10 +1760,25 @@
   min-width: 320px;
 }
 
-.cm-page .cm-kind {
-  font-size: 30px;
+/* the read's words in the page's ink, its tone on the edge beside them: red where the gamma
+   accelerates moves, green where it dampens them */
+.cm-page .cm-kind,
+.cm-page .cm-kind.neg,
+.cm-page .cm-kind.pos {
+  padding-left: 10px;
+  color: var(--ed-ink);
+  font-size: 24px;
   font-weight: 750;
   line-height: 1.15;
+  border-left: 4px solid var(--ed-edge-strong);
+}
+
+.cm-page .cm-kind.neg {
+  border-left-color: var(--ed-neg);
+}
+
+.cm-page .cm-kind.pos {
+  border-left-color: var(--ed-pos);
 }
 
 .cm-page .cm-kind small {
@@ -1790,24 +1805,30 @@
 
 .cm-page .cm-map-plot {
   position: relative;
-  height: 126px;
+  height: 112px;
 }
 
 .cm-page .cm-map-band {
   position: absolute;
-  inset: 38px 0 22px;
+  inset: 30px 0 22px;
 }
 
+/* a zone's name at its outer end, clear of the price's line in the middle of the map */
 .cm-page .cm-zone {
   position: absolute;
   top: 0;
   bottom: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 3px 8px;
   overflow: hidden;
   font-size: 12px;
   white-space: nowrap;
+}
+
+.cm-page .cm-zone + .cm-zone {
+  justify-content: flex-end;
 }
 
 .cm-page .cm-zone.neg {
@@ -1852,7 +1873,7 @@
 
 .cm-page .cm-map-price {
   position: absolute;
-  top: 30px;
+  top: 22px;
   bottom: 16px;
   width: 3px;
   margin-left: -1.5px;
@@ -1890,6 +1911,10 @@
   font-size: 11px;
 }
 
+.cm-page .cm-fact b {
+  font-weight: 750;
+}
+
 /* each family: what it read and its vote, a red edge for wider and continuing */
 .cm-page .cm-families {
   display: grid;
@@ -1915,6 +1940,52 @@
 .cm-page .cm-family.pos {
   color: var(--ed-ink);
   border-left-color: var(--ed-pos);
+}
+
+/* with the price map served, the read and its families sit beside it: one row, so the table
+   under it starts high on the screen */
+.cm-page .cm-headline:has(.cm-map) {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 0 28px;
+  align-items: start;
+  margin-bottom: 4px;
+  padding: 10px 16px 8px;
+}
+
+.cm-page .cm-headline:has(.cm-map) .cm-read {
+  display: block;
+  grid-column: 1;
+}
+
+.cm-page .cm-headline:has(.cm-map) .cm-read p {
+  font-size: 12px;
+}
+
+.cm-page .cm-headline:has(.cm-map) .cm-record {
+  display: inline-block;
+  max-width: none;
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.cm-page .cm-headline:has(.cm-map) .cm-map {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  margin: 0;
+  padding: 0 30px;
+}
+
+.cm-page .cm-headline:has(.cm-map) .cm-families {
+  grid-column: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+.cm-page .cm-headline:has(.cm-map) .cm-family {
+  font-size: 11px;
 }
 
 /* a served tone: red where the gamma accelerates moves, green where it dampens them */
@@ -1954,9 +2025,9 @@
   color: var(--ed-ink);
   font-size: 11px;
   background: var(--ed-panel-2);
-  height: 44px;
+  height: 38px;
   text-align: center;
-  padding: 4px;
+  padding: 3px 4px;
 }
 
 .cm-page .stat small {
@@ -1968,10 +2039,8 @@
 }
 
 .cm-page th.group {
-  height: 30px;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  font-size: 11px;
+  height: 24px;
+  font-size: 12px;
   text-align: left;
   padding-left: 10px;
   background: var(--ed-panel-3);
@@ -1979,12 +2048,14 @@
   font-weight: 750;
 }
 
+/* a row as tall as its words need: a strike holding several key levels grows for them */
 .cm-page td {
-  height: 52px;
+  height: 34px;
   border: 1px solid var(--ed-panel);
   text-align: center;
   font-size: 12px;
-  padding: 4px;
+  line-height: 1.2;
+  padding: 2px 4px;
   font-weight: 700;
   color: var(--ed-ink);
 }
@@ -2089,41 +2160,145 @@
 }
 
 .cm-page .missing {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--ed-panel-2),
-    var(--ed-panel-2) 5px,
-    var(--ed-panel-3) 5px,
-    var(--ed-panel-3) 6px
-  );
+  background: var(--ed-panel);
   color: var(--ed-ink);
 }
 
-.cm-page .legend {
-  display: flex;
-  justify-content: space-between;
-  gap: 25px;
-  line-height: 1.6;
-  margin: 12px 0;
-  color: var(--ed-ink);
-  font-size: 12px;
-  font-weight: 600;
-}
-
+/* the selected strike, under the table and joined to it by the selection's own blue */
 .cm-page .detail {
-  margin-top: 18px;
-  padding: 20px;
-  background: var(--ed-panel-2);
-  border: 1px solid var(--ed-edge);
-  border-radius: 4px;
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-top: 2px solid var(--ed-accent);
+}
+
+.cm-page .cm-pick {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.cm-page .cm-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+
+.cm-page .cm-facts dd {
+  margin: 0;
+  font-weight: 750;
+}
+
+/* net gamma by strike: a bar left of the middle below zero, right of it above */
+.cm-page .cm-profile {
+  margin: 0;
+}
+
+.cm-page .cm-bar {
+  display: grid;
+  grid-template-columns: 54px 1fr 1fr 74px;
+  align-items: center;
+  height: 14px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-page .cm-bar > span:last-child {
+  text-align: right;
+}
+
+.cm-page .cm-bar.on {
+  background: var(--ed-accent-bg);
+  box-shadow: inset 2px 0 var(--ed-accent);
+}
+
+.cm-page .cm-bar > span:first-child {
+  padding-left: 6px;
+}
+
+/* the strike the price sits under: the price line's own amber, under its row */
+.cm-page .cm-bar.at-price {
+  border-bottom: 1px solid var(--ed-warn);
+}
+
+.cm-page .cm-half {
+  display: flex;
+  height: 8px;
+}
+
+.cm-page .cm-half.neg {
+  justify-content: flex-end;
+  border-right: 1px solid var(--ed-edge-strong);
+}
+
+/* calls against puts: one bar split by the two served counts */
+.cm-page .cm-leg {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 8px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.cm-page .cm-split {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 2px;
+  height: 10px;
+}
+
+.cm-page .cm-split i {
+  flex-basis: 0;
+}
+
+.cm-page .cm-key {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 11px;
+  list-style: none;
+}
+
+.cm-page p.cm-key {
+  flex-direction: row;
+  gap: 14px;
+}
+
+.cm-page .cm-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+
+.cm-page .cm-key .size,
+.cm-page .calls {
+  background: var(--ed-heat-size);
+}
+
+.cm-page .puts {
+  background: var(--ed-warn);
+}
+
+.cm-page .cm-key .pos,
+.cm-page .cm-half.pos i {
+  background: var(--ed-heat-pos);
+}
+
+.cm-page .cm-key .neg,
+.cm-page .cm-half.neg i {
+  background: var(--ed-heat-neg);
 }
 
 .cm-page .detail .eyebrow {
-  font-size: 11px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--ed-ink);
-  font-weight: 600;
+  font-weight: 750;
 }
 
 .cm-page .detail h2 {
@@ -2133,27 +2308,12 @@
   color: var(--ed-ink);
 }
 
-/* the selected strike's readings, each with its served words */
-.cm-page .cm-lines {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 6px 14px;
-  margin: 10px 0 0;
-}
-
-.cm-page .cm-lines dt {
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.cm-page .cm-lines dd {
-  margin: 0;
-  font-size: 12px;
-}
-
-.cm-page .cm-lines dd span,
 .cm-page .cm-taglist {
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 11px;
   font-weight: 600;
+  list-style: none;
 }
 
 .cm-page .foot {

@@ -698,6 +698,11 @@ def test_the_matrix_reads_the_priced_book_and_the_open_interest_as_sent():
         for c in SPY_CLOSE.chain
         if c["expirationDate"] == _CLOSE_EXPIRY
     }
+    traded = {
+        (c["strikePrice"], c["putCall"]): c["totalVolume"]
+        for c in SPY_CLOSE.chain
+        if c["expirationDate"] == _CLOSE_EXPIRY
+    }
     checked = held = 0
     for row in body["rows"]:
         bucket = book[row["strikePrice"]]
@@ -711,6 +716,11 @@ def test_the_matrix_reads_the_priced_book_and_the_open_interest_as_sent():
         calls, puts = sent[(row["strikePrice"], "CALL")], sent[(row["strikePrice"], "PUT")]
         assert row["oi"] == calls + puts
         assert row["oi_hover"] == f"Open interest: calls {calls:,} · puts {puts:,}"
+        # the legs the selected strike's split bar is drawn by: Schwab's two counts, as sent
+        assert row["oi_legs"] == [calls, puts]
+        assert row["volume_legs"] == [
+            traded[(row["strikePrice"], side)] for side in ("CALL", "PUT")
+        ]
         held += calls + puts > 0
     assert checked > 5 and held > 5
 
@@ -2139,6 +2149,9 @@ def test_the_matrix_shows_the_live_price():
     # the SPOT card is the price row's place: no value of the matrix's own
     (spot,) = [c for c in body["cards"] if c.get("live_price")]
     assert (spot["label"], spot["value_text"], spot["sub"]) == ("SPOT", None, None)
+    # the cards whose value the price map draws, which the page leaves out beside a map
+    on_map = [c["label"] for c in body["cards"] if c.get("on_price_map")]
+    assert on_map == ["SPOT", "GAMMA REGIME", "GAMMA FLIP"]
     assert all(
         r["distance_text"] is not None
         and abs(float(r["distance_text"]) - (r["strikePrice"] - live)) <= 0.005
