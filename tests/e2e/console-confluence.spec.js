@@ -626,6 +626,28 @@ test("the price map draws the served places and every key level's name whole", a
   await expect(page.locator("#cmBody .cm-map")).toHaveCount(0);
 });
 
+// operator, message 150: "lets see if we can fit on one screen". SPY's matrix as the route served
+// it on its two-day capture, in a window 1920 pixels wide: every column is on screen with no
+// sideways scroll, and no head or cell is cut. In the page's first font (Arial Narrow) the same
+// holds from 1600 pixels, measured by hand; a machine without that font draws a wider one, so
+// the width asserted here is the one that holds in either.
+for (const width of [1920]) {
+  test(`every column fits a ${width}px window, none cut`, async ({ page }) => {
+    await page.setViewportSize({ width: width, height: 900 });
+    await mockPriceSocket(page, [], undefined, { confluence: SPY_PANELS.confluence });
+    await openMatrix(page);
+    await expect(page.locator("#cmFrame thead tr").nth(1).locator("th")).toHaveCount(HEADS.length);
+    const fit = await page.locator("#cmFrame").evaluate((frame) => ({
+      over: frame.scrollWidth - frame.clientWidth,
+      cut: Array.from(frame.querySelectorAll("th, td"))
+        .filter((c) => c.scrollWidth > c.clientWidth + 1)
+        .map((c) => c.innerText),
+    }));
+    expect(fit.over).toBe(0);
+    expect(fit.cut).toEqual([]);
+  });
+}
+
 test("a ticker switch leaves nothing of the last ticker's matrix", async ({ page }) => {
   await openSpyMatrix(page, []);
   await expect(page.locator("#cmRows tr[data-i]").first()).toBeVisible();
