@@ -13,7 +13,7 @@ from datetime import datetime
 from itertools import pairwise
 from typing import Literal, NotRequired, TypedDict
 
-from app.options.order_flow.state import look_back, newest_book, prints
+from app.options.order_flow.state import look_back, newest_book, prints, traded_today
 from calc.confluence_composite import (
     ASSUMPTION,
     Distance,
@@ -45,19 +45,22 @@ from calc.math_levels import expiry_gamma, unpriced_note
 from calc.micro_structure import Candle
 from calc.obligations import (
     ByTheClose,
+    HoldScore,
     ObligationCells,
     Summary,
     absorption,
     closing_dollars,
+    column_sizes,
     days_to_close,
     delta_decay,
+    hold_scores,
     obligation_cells,
     session_bars,
     summary,
     unwind_today,
 )
 from calc.obligations import peaks as obligation_peaks
-from calc.option_window import strike_look_back
+from calc.option_window import OptionFlow, option_flow, strike_look_back
 from calc.order_flow import BOOK_VENUES, book_age_sec, resting_dollars
 from calc.terrain_engine import (
     OPTION_LEVELS,
@@ -212,7 +215,11 @@ class Level(Distance):
     hover: str
 
 
-class TaggedRow(ShownRow, ObligationCells):
+class ScoredCells(ObligationCells, HoldScore):
+    """A strike's obligation cells with its Hold score (calc.obligations.hold_scores)."""
+
+
+class TaggedRow(ShownRow, ScoredCells):
     """A shown row with its obligations and the key levels nearest its strike tagged on it."""
 
     tags: list[Level]
@@ -440,14 +447,40 @@ def _by_the_close(
     return ByTheClose(decay, decay_reason, unwind, unwind_reason)
 
 
-def _tags(
-    levels: list[Level], rows: list[ShownRow], cells: Mapping[float, ObligationCells]
-) -> Tags:
+def _option_flow(
+    published: PublishedLevels, listed: list[ListedExpiry], now: datetime
+) -> OptionFlow:
+    """Return the day's option flow over every open expiry of the chain (calc.option_window)."""
+    contracts = [c for e in listed for c in published.chain_by_expiry[e["expirationDate"]]]
+    held = traded_today([c.symbol for c in contracts if c.symbol], et_date(now).isoformat())
+    return option_flow(contracts, held)
+
+
+def _scored(
+    stored: Matrix, near: list[float], cells: Mapping[float, ObligationCells], levels: list[Level]
+) -> dict[float, ScoredCells]:
+    """Return the cells of each strike `near` the price with its Hold score, ranked among them.
+
+    Every scored column's size at the strike (calc.obligations.column_sizes); a key level
+    counts at the strike nearest its price, as its tag is placed (_tags).
+    """
+    here = [
+        nearest_strike(near, price)
+        for lv in levels
+        if near and near[0] <= (price := lv["key_level_price"]) <= near[-1]
+    ]
+    scores = hold_scores(
+        {k: column_sizes(stored.readings[k], cells[k], here.count(k)) for k in near}
+    )
+    return {k: {**cells[k], **scores[k]} for k in near}
+
+
+def _tags(levels: list[Level], rows: list[ShownRow], cells: Mapping[float, ScoredCells]) -> Tags:
     """Place each key level against the shown strike rows (highest strike first).
 
-    Each row with its strike's obligation cells (`cells`). A level inside the rows is a tag on
-    the row of the strike nearest its price (the lower one on
-    a tie; decision 64, O-5), with its own price (`rows`, each with its `tags`);
+    Each row with its strike's obligation cells and Hold score (`cells`). A level inside the
+    rows is a tag on the row of the strike nearest its price (the lower one on a tie; decision
+    64, O-5), with its own price (`rows`, each with its `tags`);
     `levels_above` / `levels_below`: the levels past the rows, in the levels' order. With no
     rows nothing is inside, above or below. Pure: the rows given are not changed.
     """
@@ -1058,7 +1091,8 @@ def confluence_payload(
     strikes = stored.strikes
     lo, hi, view = _held_window(strikes, live_spot, centre)
     shown = window_rows(stored, strikes[lo : hi + 1], live.atm_iv_pct_by_expiry[chosen])
-    pressures = pressure(stored, near_price(strikes, live_spot, sigma_root_t, strikes[lo : hi + 1]))
+    near = near_price(strikes, live_spot, sigma_root_t, strikes[lo : hi + 1])
+    pressures = pressure(stored, near)
     rows = at_price(shown, strikes, live_spot, sigma_root_t, pressures)
     close = _by_the_close(published, listed, live_spot, now)
     candles = bar_store.bars_1m(tk, bar_store.BARS_KEPT)
@@ -1067,7 +1101,7 @@ def confluence_payload(
     closing = closing_dollars(candles, sessions(), now)
     return {
         "obligations": {
-            **summary(cells, live_spot, close, closing),
+            **summary(cells, live_spot, close, closing, _option_flow(published, listed, now)),
             **_at_the_price(tk, live_spot, now),
         },
         "price_map": _price_map(
@@ -1098,7 +1132,7 @@ def confluence_payload(
             published.levels_ts_utc,
             now.timestamp(),
         ),
-        **_tags(levels, rows, cells),
+        **_tags(levels, rows, _scored(stored, near, cells, levels)),
         "kind_of_move": _headline(
             live,
             family_votes(

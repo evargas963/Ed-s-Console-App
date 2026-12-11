@@ -443,7 +443,12 @@ push.confluence.Obligations,by_close_share_text,text:by_close_share,The net's sh
 push.confluence.Obligations,by_close_text,text:by_close,The net by the close as the headline says it: Must buy or Must sell and the dollars
 push.confluence.Obligations,ledger_peak,derived:calc.obligations.summary,The largest line's size: the scale the ledger's bars are drawn on; None with no line known
 push.confluence.Obligations,lines,derived:calc.obligations.summary,What must trade by a time; each its LedgerLine
-push.confluence.Obligations,pressure_score,derived:calc.obligations.summary,"The net by the close over the sum of each strike's size, times 100: -100 every strike's trade is a sell, +100 every one a buy; None when nothing is owed"
+push.confluence.Obligations,option_flow,derived:calc.option_window.option_flow,"The stock the dealers traded against the day's option trades over every open expiry, in dollars: each contract's signed steps x Schwab's delta x its multiplier x the stock's price, the dealers on the other side of each trade; positive, bought; est.; None when not known"
+push.confluence.Obligations,option_flow_known_text,ours:calc.obligations.summary,"The share of the day's contracts whose side is known, and the day's contracts, in words; None with no contract traded"
+push.confluence.Obligations,option_flow_reason,ours:calc.obligations.summary,Why the day's option flow is a dash; None when known
+push.confluence.Obligations,option_flow_text,text:option_flow,The day's option flow as the headline says it: the dealers bought or sold and the dollars
+push.confluence.Obligations,pressure_parts_text,ours:calc.obligations.summary,"Each part of the pressure score with its own score, in words"
+push.confluence.Obligations,pressure_score,derived:calc.obligations.summary,"The equal-weight mean of its parts known, each -100 (all to sell) to +100 (all to buy): the net by the close over the sum of each strike's size, and the day's option flow over the sum of each contract's; None when neither is known"
 push.confluence.Obligations,pressure_score_text,text:pressure_score,The pressure score as the tile shows it: signed and whole
 push.confluence.Obligations,runs_text,ours:calc.obligations.summary,The nearest strike that reads Runs above the price and below it; None with none or no live price
 push.confluence.Obligations,stalls_text,ours:calc.obligations.summary,The nearest strike that reads Stalls above the price and below it; None with none or no live price
@@ -493,9 +498,9 @@ push.confluence.TaggedRow,gamma_here_text,text:gamma_here,That gamma's sign in w
 push.confluence.TaggedRow,heading_said,ours:calc.confluence_composite.at_price,The selected strike's heading: the strike and its distance from the price when known
 push.confluence.TaggedRow,hold_read,derived:calc.obligations.obligation_cells,"A strike's read by its amplifier: 1 the move stalls (the dealers trade against it at least as much as the market absorbs), 0 it slows, -1 it runs (the dealers trade with it); None when the dollars to get through are not known"
 push.confluence.TaggedRow,hold_read_text,text:hold_read,"The read in a word: Stalls, Slows or Runs"
-push.confluence.TaggedRow,hold_score,derived:calc.obligations.obligation_cells,"The share of the last 20 sessions' regular-hours minutes that traded fewer dollars per 0.1% move than it takes to get through the strike; 0 to 100; None when not known"
-push.confluence.TaggedRow,hold_score_hover,ours:calc.obligations.obligation_cells,What the hold score says in words: the dollars to get through and the share of minutes under them; shown on hover
-push.confluence.TaggedRow,hold_score_reason,ours:calc.obligations.obligation_cells,Why the hold score is a dash; None when known
+push.confluence.TaggedRow,hold_score,derived:calc.obligations.hold_scores,"How much stands at the strike, 0 to 100: each scored column ranked among the strikes near the price, a family the mean of its columns' ranks, the score the mean of its families, each one equal weight; None when no column is known"
+push.confluence.TaggedRow,hold_score_hover,ours:calc.obligations.hold_scores,"The hold score's families, each with its own score, how many of the seven are known and how many strikes the columns are ranked among; shown on hover"
+push.confluence.TaggedRow,hold_score_reason,ours:calc.obligations.hold_scores,Why the hold score is a dash; None when known
 push.confluence.TaggedRow,hold_score_text,text:hold_score,The hold score as the cell shows it: whole
 push.confluence.TaggedRow,iv,derived:calc.confluence_composite.out_of_the_money,"The strike's out-of-the-money side's volatility, Schwab's as sent; in percent; None when not known"
 push.confluence.TaggedRow,iv_change,derived:calc.confluence_composite.out_of_the_money,The strike's out-of-the-money side's volatility now less at the look-back's start; in vol points; None when not known
@@ -540,7 +545,8 @@ push.confluence.TaggedRow,standing_pressure_text,text:standing_pressure,The stan
 push.confluence.TaggedRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike: Schwab's strike price of its contracts
 push.confluence.TaggedRow,strikePrice_text,text:strikePrice,The strike as the screen shows it
 push.confluence.TaggedRow,tags,derived:push.confluence._tags,The key levels whose price is nearest this strike; each its Level with its own price
-push.confluence.TaggedRow,to_get_through,derived:calc.obligations.obligation_cells,"The dollars it takes to move the price 0.1% through the strike: what the market traded for such a move there plus what the dealers trade against it (less what they trade with it), never under 0; None when either is not known"
+push.confluence.TaggedRow,to_get_through,derived:calc.obligations.obligation_cells,"The dollars it takes to move the price 0.1% through the strike: what the market traded for such a move there plus what the dealers trade against it (less what they trade with it); under 0 where they trade with it by more than the market traded; None when either is not known"
+push.confluence.TaggedRow,to_get_through_reason,ours:calc.obligations.obligation_cells,Why the dollars to get through and the read are a dash; None when known
 push.confluence.TaggedRow,to_get_through_text,text:to_get_through,The dollars to get through as the cell shows them
 push.confluence.TaggedRow,traded_per_move,derived:calc.obligations.absorption,"The dollars traded for each 0.1% the price moved while it was nearest the strike, over the regular-hours 1-minute bars of the last 20 sessions; est.; None when the price did not trade there"
 push.confluence.TaggedRow,traded_per_move_reason,ours:calc.obligations.obligation_cells,Why the dollars traded here are a dash; None when known

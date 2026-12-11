@@ -41,7 +41,15 @@ from calc.confluence_composite import (
     window_rows,
 )
 from calc.math_exposure_core import compute_exposures_by_strike
-from calc.option_window import strike_look_back
+from calc.obligations import (
+    NOT_TODAY,
+    Absorption,
+    ByTheClose,
+    column_sizes,
+    hold_scores,
+    obligation_cells,
+)
+from calc.option_window import option_flow, strike_look_back
 from calc.terrain_engine import compute_terrain
 from calc.terrain_read import build_terrain_read
 from numeric_contract import dollars_text
@@ -424,6 +432,90 @@ def test_the_recorded_windows_pressure_is_its_volumes_rank_and_its_sided_trades_
         assert word == ("Buying" if want > 0 else "Selling" if want < 0 else "Balanced")
         assert round(abs(float(share.rstrip("%")))) == round(abs(100.0 * want))
         assert f"Bought less sold is {share} of the contracts traded with a known side" in hover
+
+
+def test_each_scored_column_counts_by_the_recorded_strikes_own_reading():
+    """Strikes 721 and 722 of the recorded window: what each scored column counts for.
+
+    The matrix's own readings of the window, with what the market absorbs, what is due by the
+    close and the gamma there INDUCED: a signed reading counts by its size, a reading not known
+    is not counted, and the busier strike's look-back volume ranks it the higher on the option
+    activity.
+    """
+    looks = _replayed().look_back(FX["symbols"], DAY, START)
+    chain = read_chain(FX["chain_rows"])
+    now = datetime(2026, 11, 23, 10, 12, tzinfo=ET)
+    book, _diagnostics = compute_exposures_by_strike(chain, now=now, sessions=sessions())
+    by_strike = {
+        k: strike_look_back([c for c in chain if c.strikePrice == k], looks) for k in (721.0, 722.0)
+    }
+    matrix = build_matrix(
+        book, {}, side_volatility(chain), _underlying(None), {}, None, {}, by_strike
+    )
+    close = ByTheClose({721.0: 3e6, 722.0: -1e6}, None, {}, NOT_TODAY)
+    absorbed = Absorption({721.0: 2e8, 722.0: 1e8})
+    cells = {k: obligation_cells(k, 721.4, (-1e9, None), absorbed, close) for k in (721.0, 722.0)}
+    sizes = {
+        k: column_sizes(matrix.readings[k], cells[k], here) for k, here in ((721.0, 2), (722.0, 0))
+    }
+    for k, r in matrix.readings.items():
+        assert r.bought_sold is not None and r.look.flow is not None
+        assert sizes[k]["Volume"] == r.look_volume
+        assert sizes[k]["Bought−sold"] == abs(r.bought_sold)
+        assert sizes[k]["Flow"] == abs(r.look.flow)
+        assert sizes[k]["OI"] == r.oi
+        assert sizes[k]["Dealers must"] == 1e8  # $1B per 1% is $100M per 0.1%, either way
+        assert sizes[k]["Traded here"] == absorbed.per_move[k]
+        assert sizes[k]["Today's expiry"] is None and sizes[k]["Visits"] is None
+    assert (sizes[721.0]["Delta decay"], sizes[722.0]["Delta decay"]) == (3e6, 1e6)
+    assert (sizes[721.0]["Key levels here"], sizes[722.0]["Key levels here"]) == (2.0, 0.0)
+    scores = hold_scores(sizes)
+    busier = max(sizes, key=lambda k: sizes[k]["Volume"] or 0.0)
+    hover = scores[busier]["hold_score_hover"]
+    assert hover is not None and "Market absorbs" in hover and "Due by the close" in hover
+    assert "ranked among the 2 strikes near the price" in hover
+    assert all(
+        0.0 <= s["hold_score"] <= 100.0 for s in scores.values() if s["hold_score"] is not None
+    )
+    assert scores[721.0]["hold_score"] != scores[722.0]["hold_score"]
+
+
+def test_the_days_option_flow_is_every_step_the_stream_held_of_each_contract():
+    """The four contracts' whole record: the stock their trades' hedge is, and the share sided.
+
+    Each contract's totals are its steps over every message of the record, worked out from the
+    raw items; the flow is each one's per share times the chain's multiplier, summed; the
+    contracts with a side are those read as bought or sold, of the chain's TOTAL_VOLUME. A
+    contract with no record adds its volume and no side; one that traded with no multiplier
+    leaves the flow not known (INDUCED).
+    """
+    state = _replayed()
+    held = state.traded_today(FX["symbols"], DAY)
+    expected = _worked_out(0.0)
+    assert sorted(held) == sorted(FX["symbols"])
+    assert state.traded_today(FX["symbols"], "2026-11-24") == {}
+    for sym, look in held.items():
+        assert look.volume_ends == (None, expected[sym]["now"][0]), sym
+        assert look.window_totals == pytest.approx(expected[sym]["totals"], abs=1e-9), sym
+    chain = [c for c in read_chain(FX["chain_rows"]) if c.symbol in held]
+    got = option_flow(chain, held)
+    per_share = {c.symbol: expected[c.symbol]["totals"][3] for c in chain}
+    assert got.hedge == pytest.approx(sum(c.multiplier * per_share[c.symbol] for c in chain))
+    assert got.gross == pytest.approx(sum(abs(c.multiplier * per_share[c.symbol]) for c in chain))
+    assert got.hedge is not None
+    assert got.gross >= abs(got.hedge) > 0
+    assert got.sided == sum(e["totals"][0] + e["totals"][1] for e in expected.values()) > 0
+    # the stream's newest volume, past the chain's older one
+    assert got.traded == sum(e["now"][0] for e in expected.values()) >= got.sided
+    # one contract off the stream: the chain's volume counts in the day's, with no side
+    first = chain[0].symbol
+    less = option_flow(chain, {s: look for s, look in held.items() if s != first})
+    assert less.traded == got.traded - expected[first]["now"][0] + chain[0].TOTAL_VOLUME
+    assert less.sided == got.sided - sum(expected[first]["totals"][:2])
+    # INDUCED: a contract that traded, sent with no multiplier: the flow is not known
+    traded = next(c for c in chain if per_share[c.symbol] != 0)
+    bare = [replace(c, multiplier=None) if c is traded else c for c in chain]
+    assert option_flow(bare, held).hedge is None
 
 
 def test_a_record_of_another_day_is_not_read():
