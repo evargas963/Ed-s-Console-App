@@ -98,7 +98,7 @@ calc.liquidity_value_engine.LevelProvenance,semantic_scope,ours:calc.liquidity_v
 calc.liquidity_value_engine.LevelProvenance,session_scope,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict,The trading-session character of the hours the level is read over
 calc.liquidity_value_engine.LevelProvenance,vendor_basis,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict,Which of Schwab's data the level was read from in words: its daily candle as sent or its 1-minute bars
 calc.liquidity_value_engine.LevelProvenance,window,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict,The dates and hours the level was read over in words
-calc.obligations.LedgerLine,owed,derived:calc.obligations.summary,"One line of what must trade by a time, in dollars over every strike of the expiry: positive the dealers buy; None when no strike has it"
+calc.obligations.LedgerLine,owed,derived:calc.obligations.summary,"One line of what must trade by a time, in dollars over every strike of every open expiry: positive the dealers buy; None when no strike has it"
 calc.obligations.LedgerLine,owed_by,ours:calc.obligations.summary,Who must trade and why; the line's name
 calc.obligations.LedgerLine,owed_reason,ours:calc.obligations.summary,Why the line is a dash; None when known
 calc.obligations.LedgerLine,owed_text,text:owed,The line's dollars as the screen shows them: Buy or Sell and the dollars
@@ -414,7 +414,7 @@ push.confluence.MatrixAnswer,levels_above,derived:push.confluence._tags,The key 
 push.confluence.MatrixAnswer,levels_below,derived:push.confluence._tags,The key levels priced below the bottom row; each its Level
 push.confluence.MatrixAnswer,lookback,ours:push.confluence._lookback,The look-back as served; its Lookback
 push.confluence.MatrixAnswer,notes,ours:push.confluence._matrix,What the rows leave out in words: the window's note and the contracts the gamma could not price and those each exposure sum leaves out; none when nothing is
-push.confluence.MatrixAnswer,obligations,derived:calc.obligations.summary,"What must trade by the close over every strike of the expiry, the pressure score, and the book at the price; its Summary and its AtThePrice"
+push.confluence.MatrixAnswer,obligations,derived:calc.obligations.summary,"What must trade by the close over every strike of every open expiry, the pressure score, and the book at the price; its Summary and its AtThePrice"
 push.confluence.MatrixAnswer,peaks,derived:calc.confluence_composite.build_matrix,Each shaded column's largest size over the expiry: what a cell is shaded against
 push.confluence.MatrixAnswer,pressure_record,ours:calc.confluence_composite.pressure_record,What the record says of a ticker's pressure columns in a word: no edge where its inputs were measured and none found; untested where not measured
 push.confluence.MatrixAnswer,pressure_record_hover,ours:calc.confluence_composite.pressure_record,What was measured of a ticker's pressure columns in words: the sessions and hits and how often a strike held; shown on hover
@@ -436,7 +436,7 @@ push.confluence.Obligations,book_bid_dollars,derived:calc.order_flow.resting_dol
 push.confluence.Obligations,book_hit_dollars,derived:calc.l1_trade_observation.net_signed_size,"The dollars a minute taken from the book: the size bought less the size sold by Schwab's stock trades of the last minute, each signed against its quote, at the live price; positive, buyers take the offers; None with no signed trade or no live price"
 push.confluence.Obligations,book_reason,ours:push.confluence._at_the_price,Why the book at the price is a dash; None when a book is held
 push.confluence.Obligations,book_text,ours:push.confluence._at_the_price,Both sides' resting dollars in words with the book's time as Schwab sent it and its age; None with no book
-push.confluence.Obligations,by_close,derived:calc.obligations.summary,"The dealers' net trade by the close over every strike of the expiry, the price standing still: each strike's delta decay and, of an expiry that settles today, its unwind; positive they buy; None when no strike has either"
+push.confluence.Obligations,by_close,derived:calc.obligations.summary,"The dealers' net trade by the close over every strike of every open expiry, the price standing still: the later expiries' delta decay and the unwind of the expiries that settle today; positive they buy; None when no strike has either"
 push.confluence.Obligations,by_close_reason,ours:calc.obligations.summary,Why the net by the close is a dash; None when known
 push.confluence.Obligations,by_close_share,derived:calc.obligations.closing_dollars,"The net by the close in percent of the dollars the last 30 minutes of a regular session traded, averaged over the newest 20 closed sessions' bars; None when either is not known"
 push.confluence.Obligations,by_close_share_text,text:by_close_share,The net's share of the normal closing dollars as the headline says it

@@ -39,7 +39,7 @@ from calc.confluence_composite import (
     side_volatility,
     window_rows,
 )
-from calc.l1_trade_observation import net_signed_size
+from calc.l1_trade_observation import KeptPrint, net_signed_size
 from calc.liquidity_value_engine import regular_open, visits
 from calc.math_levels import expiry_gamma, unpriced_note
 from calc.micro_structure import Candle
@@ -347,14 +347,17 @@ NO_STOCK_BOOK = "Schwab has sent no stock book of this ticker since the console 
 HIT_WINDOW_SEC = 60.0
 
 
-def _hitting(tk: str, spot: float | None, now: datetime) -> tuple[float | None, str | None]:
-    """Return (the dollars a minute taken from the book of `tk`, its words); each None unknown.
+def hitting(
+    tape: list[KeptPrint], spot: float | None, now_ms: float
+) -> tuple[float | None, str | None]:
+    """Return (the dollars a minute taken from a ticker's book, its words); each None unknown.
 
-    The size bought less the size sold by Schwab's stock trades of the last HIT_WINDOW_SEC, each
-    signed against the quote it traded at (calc.l1_trade_observation.net_signed_size), at the
-    live price (est.): positive, buyers are taking the offers.
+    `tape`: the ticker's stock trades as the console keeps them. The size bought less the size
+    sold by those of the HIT_WINDOW_SEC before `now_ms`, each signed against the quote it traded
+    at (calc.l1_trade_observation.net_signed_size), at the live price `spot` (est.): positive,
+    buyers are taking the offers.
     """
-    net = net_signed_size(prints(tk), HIT_WINDOW_SEC, now.timestamp() * 1000.0)
+    net = net_signed_size(tape, HIT_WINDOW_SEC, now_ms)
     if net is None or spot is None:
         return None, None
     dollars = net * spot * 60.0 / HIT_WINDOW_SEC
@@ -371,7 +374,7 @@ def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
     when = (
         None if ms is None else when_age(ct_label(ms / 1000.0), book_age_sec(ms, now.timestamp()))
     )
-    hit, hit_text = _hitting(tk, spot, now)
+    hit, hit_text = hitting(prints(tk), spot, now.timestamp() * 1000.0)
     said = " · ".join(
         part
         for part in (
