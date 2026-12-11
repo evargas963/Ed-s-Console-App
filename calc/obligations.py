@@ -132,12 +132,16 @@ def expiry_unwind(contracts: Iterable[OptionContract], spot: float) -> dict[floa
     Positive: they buy. None at a strike where a contract's DELTA, open interest or multiplier
     was not sent.
     """
-    out: dict[float, float | None] = {}
-    for c in contracts:
+    listed = list(contracts)
+    # each listed strike begins with nothing to trade; its contracts add to it
+    out: dict[float, float | None] = {
+        c.strikePrice: 0.0 for c in listed if c.strikePrice is not None and c.putCall is not None
+    }
+    for c in listed:
         if c.strikePrice is None or c.putCall is None:
             continue
         call = c.putCall == "CALL"
-        held = out.get(c.strikePrice, 0.0)
+        held = out[c.strikePrice]
         if held is None or c.DELTA is None or c.openInterest is None or c.multiplier is None:
             out[c.strikePrice] = None
             continue
