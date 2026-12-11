@@ -19,7 +19,7 @@ from datetime import datetime
 from typing import TypedDict
 
 from calc.micro_structure import Candle
-from numeric_contract import dollars_text, fixed_text, signed_text
+from numeric_contract import dollars_text, fixed_text, price_text, signed_text
 from option_contract import OptionContract
 from time_et import Session, et_date
 
@@ -379,16 +379,17 @@ class Summary(TypedDict):
 
 
 def _nearest(cells: Mapping[float, ObligationCells], spot: float | None, read: int) -> str | None:
-    """Return the nearest strike of `read` above the price and below it: "706.00 / 700.00"."""
-    if spot is None:
-        return None
-    above = [k for k, row in cells.items() if row["hold_read"] == read and k >= spot]
-    below = [k for k, row in cells.items() if row["hold_read"] == read and k < spot]
-    if not above and not below:
-        return None
-    return " / ".join(
-        fixed_text(side, 2) or "-" for side in (min(above, default=None), max(below, default=None))
-    )
+    """Return the nearest strike of `read` each side of the price: "above 706.00 · below 700.00".
+
+    A side with no such strike is left out; None with neither, or with no live price.
+    """
+    held = sorted(k for k, row in cells.items() if row["hold_read"] == read)
+    above = [k for k in held if spot is not None and k >= spot][:1]
+    below = [k for k in held if spot is not None and k < spot][-1:]
+    said = [
+        f"{side} {price_text(k)}" for side, ks in (("above", above), ("below", below)) for k in ks
+    ]
+    return " · ".join(said) if said else None
 
 
 def _line(name: str, amounts: Sequence[float | None], reason: str) -> LedgerLine:

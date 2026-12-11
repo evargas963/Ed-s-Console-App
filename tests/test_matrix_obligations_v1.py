@@ -253,13 +253,13 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
 
 
 def test_the_nearest_stall_and_run_are_read_from_each_side_of_the_price():
-    """A stall above the price and a run below it, each named; a side with none is a dash."""
+    """A stall above the price and a run below it, each named; a side with none is left out."""
     cells = {
         701.0: obligation_cells(701.0, 700.4, (2e9, None, None), ABSORBED, ByTheClose(None, None)),
         700.0: obligation_cells(700.0, 700.4, (-2e9, None, None), ABSORBED, ByTheClose(None, None)),
     }
     got = summary(cells, 700.4)
-    assert (got["stalls_text"], got["runs_text"]) == ("701.00 / -", "- / 700.00")
+    assert (got["stalls_text"], got["runs_text"]) == ("above 701.00", "below 700.00")
     # nothing is owed by the close: no net, no score, each said as not known
     assert (got["by_close"], got["by_close_text"], got["pressure_score_text"]) == (None, None, None)
     assert got["by_close_reason"] == NOTHING_BY_CLOSE

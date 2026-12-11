@@ -840,8 +840,8 @@
         o.pressure_score_text,
         cellBar("signed", o.pressure_score, 100),
       ) +
-      tile("Nearest stall above / below", o.stalls_text, "") +
-      tile("Nearest run above / below", o.runs_text, "") +
+      tile("Nearest stall", o.stalls_text, "") +
+      tile("Nearest run", o.runs_text, "") +
       '</div></div><div class="cm-ledger"><div class="eyebrow">Must trade by a time, even if the ' +
       "price stands still</div>" +
       lines +
