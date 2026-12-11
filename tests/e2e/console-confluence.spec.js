@@ -242,6 +242,52 @@ test("a hold score says the served score and shades in the size colour against 1
   await expect(page.locator("#cmPressure")).toHaveText("Highest pressure above the price 80.00.");
 });
 
+test("the headline says what must trade by the close, and the band the book at the price", async ({
+  page,
+}) => {
+  // SPY's matrix as the route served it on its two-day capture: every word and number served
+  const body = SPY_PANELS.confluence;
+  const owed = body.obligations;
+  await mockPriceSocket(page, [], undefined, { confluence: body });
+  await openMatrix(page);
+  expect(owed.by_close_text).toMatch(/^Must (buy|sell) \$/);
+  await expect(page.locator("#cmMust .cm-net")).toContainText(owed.by_close_text);
+  const tiles = page.locator("#cmMust .cm-tile b");
+  await expect(tiles).toHaveText(
+    [owed.pressure_score_text, owed.stalls_text, owed.runs_text].map((t) => t ?? "-"),
+  );
+  // the score's bar: left of the middle to sell, right of it to buy, its length the score of 100
+  const side = owed.pressure_score > 0 ? ".pos" : ".neg";
+  const width = await page
+    .locator("#cmMust .cm-tile .cm-half" + side + " i")
+    .evaluate((el) => parseFloat(el.style.width));
+  expect(width).toBeCloseTo(Math.abs(owed.pressure_score), 1);
+  const lines = page.locator("#cmMust .cm-line");
+  await expect(lines).toHaveCount(owed.lines.length);
+  for (const [k, line] of owed.lines.entries()) {
+    await expect(lines.nth(k).locator("span").first()).toHaveText(line.owed_by);
+    await expect(lines.nth(k).locator("b")).toHaveText(line.owed_text ?? "-");
+    if (line.owed_reason) await expect(lines.nth(k)).toHaveAttribute("title", line.owed_reason);
+  }
+  // no source of the leveraged funds' assets is chosen: a dash that says why, never a number
+  const funds = owed.lines.findIndex((l) => l.owed_by === "Leveraged funds, rebalancing");
+  expect(owed.lines[funds].owed_text).toBeNull();
+  await expect(lines.nth(funds).locator("b")).toHaveText("-");
+  // the band at the price: the dollars resting on Schwab's NYSE and Nasdaq books of the capture,
+  // with the book's time and age, in the program's words
+  expect(owed.book_text).toMatch(
+    /^\$[\d.]+[KMB] resting to buy · \$[\d.]+[KMB] resting to sell · /,
+  );
+  await expect(page.locator("#cmBook")).toHaveText("Price is here · " + owed.book_text);
+  // MRVL's capture holds no stock book: the band says "-" and why
+  const none = served(FRONT);
+  expect(none.obligations.book_text).toBeNull();
+  await mockPriceSocket(page, [], undefined, { confluence: none });
+  await openMatrix(page);
+  await expect(page.locator("#cmBook")).toHaveText("Price is here · -");
+  await expect(page.locator("#cmBook")).toHaveAttribute("title", none.obligations.book_reason);
+});
+
 // AGENTS rule 5: the confluence panel as the real code serves it on SPY's 2026-10-22 close
 // publication, its 16:39 print the last price and the daemon's connection ended, read at 18:00
 // (tests/test_level_crosses_wire.py keeps this file equal to the program's answer); the price row

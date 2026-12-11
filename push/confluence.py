@@ -13,7 +13,7 @@ from datetime import datetime
 from itertools import pairwise
 from typing import Literal, NotRequired, TypedDict
 
-from app.options.order_flow.state import look_back
+from app.options.order_flow.state import look_back, newest_book
 from calc.confluence_composite import (
     ASSUMPTION,
     Distance,
@@ -45,14 +45,17 @@ from calc.micro_structure import Candle
 from calc.obligations import (
     ByTheClose,
     ObligationCells,
+    Summary,
     absorption,
     days_to_close,
     expiry_unwind,
     obligation_cells,
     session_bars,
+    summary,
 )
 from calc.obligations import peaks as obligation_peaks
 from calc.option_window import strike_look_back
+from calc.order_flow import BOOK_VENUES, book_age_sec, resting_dollars
 from calc.terrain_engine import (
     OPTION_LEVELS,
     SAME_DAY_LEVELS,
@@ -72,7 +75,7 @@ from calc.terrain_read import (
     REGIME_TEXT,
     REGIME_UNAVAILABLE,
 )
-from numeric_contract import fixed_text, iv_text, price_text, strike_text
+from numeric_contract import dollars_text, fixed_text, iv_text, price_text, strike_text
 from option_contract import OptionContract
 from push.answers import NotAvailable, not_available
 from push.asked import PanelAsk
@@ -93,6 +96,7 @@ from time_et import (
     option_close_product,
     sessions,
     time_to_expiry_years,
+    when_age,
 )
 
 #: the look-back windows the page offers (decision 11): minutes, or since the regular open; each
@@ -319,6 +323,43 @@ def _screen_levels(
             }
         )
     return levels
+
+
+class AtThePrice(TypedDict):
+    """What rests on Schwab's stock books at the price, in dollars (_at_the_price)."""
+
+    book_bid_dollars: float | None
+    book_ask_dollars: float | None
+    #: both sides in words with the book's time and age; None with no book, `book_reason` why
+    book_text: str | None
+    book_reason: str | None
+
+
+def _at_the_price(tk: str, now: datetime) -> AtThePrice:
+    """Return the dollars resting on Schwab's NYSE and Nasdaq books of `tk`, newest as held."""
+    resting = resting_dollars({v: newest_book(tk, v) for v in BOOK_VENUES})
+    if resting is None:
+        return {
+            "book_bid_dollars": None,
+            "book_ask_dollars": None,
+            "book_text": None,
+            "book_reason": "Schwab has sent no stock book of this ticker since the console started",
+        }
+    bid, ask, ms = resting
+    when = (
+        None if ms is None else when_age(ct_label(ms / 1000.0), book_age_sec(ms, now.timestamp()))
+    )
+    said = f"{dollars_text(bid)} resting to buy · {dollars_text(ask)} resting to sell"
+    return {
+        "book_bid_dollars": bid,
+        "book_ask_dollars": ask,
+        "book_text": said if when is None else f"{said} · Schwab's book {when}",
+        "book_reason": None,
+    }
+
+
+class Obligations(Summary, AtThePrice):
+    """The matrix's headline of obligations and the book at the price."""
 
 
 def _obligations(
@@ -881,6 +922,8 @@ class MatrixAnswer(Tags):
     pressure_record: str
     pressure_record_hover: str
     kind_of_move: Headline
+    #: what must trade by the close, the pressure score and the book at the price
+    obligations: Obligations
     #: the price map under the headline; None while the live price or its implied move is not known
     price_map: PriceMap | None
     lookback: Lookback
@@ -969,8 +1012,10 @@ def confluence_payload(
         else None
     )
     candles = bar_store.bars_1m(tk, bar_store.BARS_KEPT)
-    cells = _obligations(stored, strikes[lo : hi + 1], live_spot, candles, unwind, now)
+    # every strike of the expiry: the headline sums them all, the rows show the window's
+    cells = _obligations(stored, strikes, live_spot, candles, unwind, now)
     return {
+        "obligations": {**summary(cells, live_spot), **_at_the_price(tk, now)},
         "price_map": _price_map(
             map_scale(live_spot, sigma_root_t),
             live_spot,
@@ -982,7 +1027,7 @@ def confluence_payload(
         "pressure_summary": pressure_summary(pressures, live_spot),
         **pressure_record(tk, same_day),
         "notes": [note for note in (view["note"], *left_out) if note is not None],
-        "peaks": {**stored.peaks, **obligation_peaks(cells.values())},
+        "peaks": {**stored.peaks, **obligation_peaks(cells[k] for k in strikes[lo : hi + 1])},
         # the strike the rows are centred on: the page asks with it again, so they hold
         "view": {"centre": view["centre"]},
         "ticker": tk,

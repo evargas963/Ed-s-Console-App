@@ -14370,6 +14370,52 @@
     "left_out_said": null
   },
   "confluence": {
+    "obligations": {
+      "by_close": 1209262022.9756117,
+      "by_close_text": "Must buy $1.21B net by the close",
+      "by_close_reason": null,
+      "pressure_score": 93.48259875073423,
+      "pressure_score_text": "+93",
+      "lines": [
+        {
+          "owed_by": "Dealers, as option deltas decay (charm)",
+          "owed": null,
+          "owed_text": null,
+          "owed_reason": "this expiry settles today: its whole hedge is under Today's expiry"
+        },
+        {
+          "owed_by": "Dealers, unwinding hedges on today's expiry",
+          "owed": 1209262022.9756117,
+          "owed_text": "Buy $1.21B",
+          "owed_reason": null
+        },
+        {
+          "owed_by": "Leveraged funds, rebalancing",
+          "owed": null,
+          "owed_text": null,
+          "owed_reason": "no source of the leveraged funds' assets is chosen yet"
+        },
+        {
+          "owed_by": "If implied volatility falls 1 point (vanna)",
+          "owed": 61166559.64870854,
+          "owed_text": "Buy $61.17M",
+          "owed_reason": null
+        },
+        {
+          "owed_by": "Net by the close",
+          "owed": 1209262022.9756117,
+          "owed_text": "Buy $1.21B",
+          "owed_reason": null
+        }
+      ],
+      "ledger_peak": 1209262022.9756117,
+      "stalls_text": null,
+      "runs_text": "758.00 / 757.00",
+      "book_bid_dollars": 2036013.4000000001,
+      "book_ask_dollars": 2108666.2,
+      "book_text": "$2.04M resting to buy \u00b7 $2.11M resting to sell \u00b7 Schwab's book Thu 11/12 09:30 AM CT \u00b7 53s",
+      "book_reason": null
+    },
     "price_map": {
       "price_at_pct": 49.64213382230699,
       "gamma_zones": [
@@ -15979,6 +16025,52 @@
     ]
   },
   "confluence_second_expiry": {
+    "obligations": {
+      "by_close": 295612516.90152085,
+      "by_close_text": "Must buy $295.61M net by the close",
+      "by_close_reason": null,
+      "pressure_score": 82.15666843882471,
+      "pressure_score_text": "+82",
+      "lines": [
+        {
+          "owed_by": "Dealers, as option deltas decay (charm)",
+          "owed": 295612516.90152085,
+          "owed_text": "Buy $295.61M",
+          "owed_reason": null
+        },
+        {
+          "owed_by": "Dealers, unwinding hedges on today's expiry",
+          "owed": null,
+          "owed_text": null,
+          "owed_reason": "this expiry does not settle today"
+        },
+        {
+          "owed_by": "Leveraged funds, rebalancing",
+          "owed": null,
+          "owed_text": null,
+          "owed_reason": "no source of the leveraged funds' assets is chosen yet"
+        },
+        {
+          "owed_by": "If implied volatility falls 1 point (vanna)",
+          "owed": 147360522.19783062,
+          "owed_text": "Buy $147.36M",
+          "owed_reason": null
+        },
+        {
+          "owed_by": "Net by the close",
+          "owed": 295612516.90152085,
+          "owed_text": "Buy $295.61M",
+          "owed_reason": null
+        }
+      ],
+      "ledger_peak": 295612516.90152085,
+      "stalls_text": null,
+      "runs_text": "758.00 / 757.00",
+      "book_bid_dollars": 2036013.4000000001,
+      "book_ask_dollars": 2108666.2,
+      "book_text": "$2.04M resting to buy \u00b7 $2.11M resting to sell \u00b7 Schwab's book Thu 11/12 09:30 AM CT \u00b7 53s",
+      "book_reason": null
+    },
     "price_map": {
       "price_at_pct": 49.359324532462296,
       "gamma_zones": [

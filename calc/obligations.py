@@ -19,7 +19,7 @@ from datetime import datetime
 from typing import TypedDict
 
 from calc.micro_structure import Candle
-from numeric_contract import dollars_text, fixed_text
+from numeric_contract import dollars_text, fixed_text, signed_text
 from option_contract import OptionContract
 from time_et import Session, et_date
 
@@ -344,4 +344,113 @@ def obligation_cells(
         "vanna_trade": vanna,
         "vanna_trade_text": side_text(vanna),
         "vanna_trade_reason": None if vanna is not None else VANNA_MISSING,
+    }
+
+
+LEVERAGED_FUNDS_MISSING = "no source of the leveraged funds' assets is chosen yet"
+NOTHING_BY_CLOSE = "no strike of this expiry has a trade by the close that could be priced"
+
+
+class LedgerLine(TypedDict):
+    """One line of what must trade by a time: its name, its dollars and words, or why "-"."""
+
+    owed_by: str
+    owed: float | None
+    owed_text: str | None
+    owed_reason: str | None
+
+
+class Summary(TypedDict):
+    """The matrix's headline of obligations, over every strike of the expiry (summary)."""
+
+    #: the dealers' net trade by the close, the price standing still: positive, they buy
+    by_close: float | None
+    by_close_text: str | None
+    by_close_reason: str | None
+    #: the net over the sum of each strike's size, -100 (all to sell) to +100 (all to buy)
+    pressure_score: float | None
+    pressure_score_text: str | None
+    lines: list[LedgerLine]
+    #: the largest line's size, the scale the lines' bars are drawn on; None with none
+    ledger_peak: float | None
+    #: the nearest strike that reads Stalls above the price and below it, and that reads Runs
+    stalls_text: str | None
+    runs_text: str | None
+
+
+def _nearest(cells: Mapping[float, ObligationCells], spot: float | None, read: int) -> str | None:
+    """Return the nearest strike of `read` above the price and below it: "706.00 / 700.00"."""
+    if spot is None:
+        return None
+    above = [k for k, row in cells.items() if row["hold_read"] == read and k >= spot]
+    below = [k for k, row in cells.items() if row["hold_read"] == read and k < spot]
+    if not above and not below:
+        return None
+    return " / ".join(
+        fixed_text(side, 2) or "-" for side in (min(above, default=None), max(below, default=None))
+    )
+
+
+def _line(name: str, amounts: Sequence[float | None], reason: str) -> LedgerLine:
+    """Return one line: the sum of the strikes' amounts that are known, or why there is none."""
+    held = [v for v in amounts if v is not None]
+    dollars = sum(held) if held else None
+    return {
+        "owed_by": name,
+        "owed": dollars,
+        "owed_text": side_text(dollars),
+        "owed_reason": None if held else reason,
+    }
+
+
+def summary(cells: Mapping[float, ObligationCells], spot: float | None) -> Summary:
+    """Return the headline of obligations over `cells`, every strike of the expiry.
+
+    By the close the dealers trade the sum of each strike's delta decay and, of an expiry that
+    settles today, its unwind; the pressure score is that net over the sum of the strikes' sizes,
+    so +100 says every strike's trade is a buy. The leveraged funds' rebalance reads "-" until a
+    source of their assets is chosen (the operator's decision).
+    """
+    rows = list(cells.values())
+    decay = [row["decay_to_close"] for row in rows]
+    unwind = [row["expiry_unwind"] for row in rows]
+    first = rows[0] if rows else None
+    due = [v for v in (*decay, *unwind) if v is not None]
+    net = sum(due) if due else None
+    gross = sum(abs(v) for v in due)
+    score = None if net is None or gross <= 0 else 100.0 * net / gross
+    lines = [
+        _line(
+            "Dealers, as option deltas decay (charm)",
+            decay,
+            (first and first["decay_to_close_reason"]) or NOTHING_BY_CLOSE,
+        ),
+        _line(
+            "Dealers, unwinding hedges on today's expiry",
+            unwind,
+            (first and first["expiry_unwind_reason"]) or NOTHING_BY_CLOSE,
+        ),
+        _line("Leveraged funds, rebalancing", [], LEVERAGED_FUNDS_MISSING),
+        _line(
+            "If implied volatility falls 1 point (vanna)",
+            [row["vanna_trade"] for row in rows],
+            VANNA_MISSING,
+        ),
+        _line("Net by the close", due, NOTHING_BY_CLOSE),
+    ]
+    sizes = [abs(v) for line in lines if (v := line["owed"]) is not None]
+    return {
+        "by_close": net,
+        "by_close_text": None
+        if net is None
+        else "Nothing must trade by the close"
+        if net == 0
+        else f"Must {'buy' if net > 0 else 'sell'} {dollars_text(abs(net))} net by the close",
+        "by_close_reason": None if net is not None else NOTHING_BY_CLOSE,
+        "pressure_score": score,
+        "pressure_score_text": signed_text(score, 0),
+        "lines": lines,
+        "ledger_peak": max(sizes) if sizes else None,
+        "stalls_text": _nearest(cells, spot, 1),
+        "runs_text": _nearest(cells, spot, -1),
     }

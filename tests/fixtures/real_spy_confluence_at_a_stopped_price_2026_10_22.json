@@ -191,6 +191,52 @@
     "start_text": "since Thu 10/22 04:55 PM CT"
   },
   "notes": ["The gamma curve leaves out 219 contracts it cannot price: 219 settled."],
+  "obligations": {
+    "book_ask_dollars": null,
+    "book_bid_dollars": null,
+    "book_reason": "Schwab has sent no stock book of this ticker since the console started",
+    "book_text": null,
+    "by_close": 1883819989.1163507,
+    "by_close_reason": null,
+    "by_close_text": "Must buy $1.88B net by the close",
+    "ledger_peak": 1883819989.1163507,
+    "lines": [
+      {
+        "owed": null,
+        "owed_by": "Dealers, as option deltas decay (charm)",
+        "owed_reason": "this expiry settles today: its whole hedge is under Today's expiry",
+        "owed_text": null
+      },
+      {
+        "owed": 1883819989.1163507,
+        "owed_by": "Dealers, unwinding hedges on today's expiry",
+        "owed_reason": null,
+        "owed_text": "Buy $1.88B"
+      },
+      {
+        "owed": null,
+        "owed_by": "Leveraged funds, rebalancing",
+        "owed_reason": "no source of the leveraged funds' assets is chosen yet",
+        "owed_text": null
+      },
+      {
+        "owed": null,
+        "owed_by": "If implied volatility falls 1 point (vanna)",
+        "owed_reason": "the vanna is not known at this strike",
+        "owed_text": null
+      },
+      {
+        "owed": 1883819989.1163507,
+        "owed_by": "Net by the close",
+        "owed_reason": null,
+        "owed_text": "Buy $1.88B"
+      }
+    ],
+    "pressure_score": 87.08033934199607,
+    "pressure_score_text": "+87",
+    "runs_text": null,
+    "stalls_text": null
+  },
   "peaks": {
     "active_pressure": 100.0,
     "bought_sold": null,

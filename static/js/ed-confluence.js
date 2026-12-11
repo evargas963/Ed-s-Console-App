@@ -794,9 +794,65 @@
     box.style.height = ends.length * 17 + "px";
   }
 
-  function headline(h, m, summary, facts) {
+  // one tile of the obligations' headline: its label, its served words, and why they are "-"
+  function tile(label, text, extra) {
+    return (
+      '<div class="cm-tile"><small>' +
+      esc(label) +
+      "</small><b>" +
+      esc(orDash(text)) +
+      "</b>" +
+      extra +
+      "</div>"
+    );
+  }
+
+  // what must trade by the close, over every strike of the expiry: the net in words, the
+  // pressure score, the nearest stall and run, and each line of the ledger with its bar; every
+  // word and number served (calc.obligations.summary)
+  function must(o) {
+    if (!o) return "";
+    var lines = (Array.isArray(o.lines) ? o.lines : [])
+      .map(function (l) {
+        return (
+          '<div class="cm-line"' +
+          (l.owed_reason ? ' title="' + esc(l.owed_reason) + '"' : "") +
+          "><span>" +
+          esc(l.owed_by) +
+          "</span>" +
+          cellBar("signed", l.owed, o.ledger_peak) +
+          "<b>" +
+          esc(orDash(l.owed_text)) +
+          "</b></div>"
+        );
+      })
+      .join("");
+    return (
+      '<section class="cm-must" id="cmMust" aria-label="What must trade"><div><div class="cm-net ' +
+      window.EdDraw.bySign(o.by_close, "pos", "neg", "") +
+      '"' +
+      (o.by_close_reason ? ' title="' + esc(o.by_close_reason) + '"' : "") +
+      ">" +
+      esc(orDash(o.by_close_text)) +
+      ' <small>est.</small></div><div class="cm-tiles">' +
+      tile(
+        "Pressure score · −100 sell to +100 buy",
+        o.pressure_score_text,
+        cellBar("signed", o.pressure_score, 100),
+      ) +
+      tile("Nearest stall above / below", o.stalls_text, "") +
+      tile("Nearest run above / below", o.runs_text, "") +
+      '</div></div><div class="cm-ledger"><div class="eyebrow">Must trade by a time, even if the ' +
+      "price stands still</div>" +
+      lines +
+      "</div></section>"
+    );
+  }
+
+  function headline(h, m, summary, facts, owed) {
     if (!h) return "";
     return (
+      must(owed) +
       '<section class="cm-headline" aria-label="The kind of move"><div class="cm-read"><div>' +
       '<div class="cm-kind ' +
       esc(h.tone) +
@@ -926,6 +982,7 @@
         "</tr>";
     });
     var notes = Array.isArray(body.notes) ? body.notes : [];
+    var owed = body.obligations || {};
     var cols = WIDTHS.map(function (w) {
       return '<col style="width:calc(100% * ' + w + ' / 1700)">';
     }).join("");
@@ -937,7 +994,12 @@
         '</thead><tbody id="cmRows">' +
         bodyRows +
         '</tbody></table><div class="cm-spot" id="cmSpot" hidden><span data-live-price></span>' +
-        "</div></div></div>"
+        // what rests on Schwab's stock books at the price, in the program's words; why when "-"
+        '<em id="cmBook"' +
+        (owed.book_reason ? ' title="' + esc(owed.book_reason) + '"' : "") +
+        ">Price is here · " +
+        esc(orDash(owed.book_text)) +
+        "</em></div></div></div>"
       : '<div class="status">' + esc(orDash(body.reason)) + "</div>";
     // with the price map served, it draws the price, the regime, the flip and every key level
     // once: the cards of those and the strips of levels past the rows are then left out, and the
@@ -945,7 +1007,7 @@
     var map = body.price_map;
     box.innerHTML =
       '<div class="cm-page">' +
-      headline(body.kind_of_move, map, body.pressure_summary, body.cards) +
+      headline(body.kind_of_move, map, body.pressure_summary, body.cards, owed) +
       '<div class="summary">' +
       unlessMapped(map, cards(body.cards)) +
       '</div><div class="status"><span>' +

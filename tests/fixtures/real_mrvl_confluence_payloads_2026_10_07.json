@@ -2,6 +2,52 @@
   "source": "/api/confluence (push.confluence.confluence_payload) on MRVL's full chain captured 2026-10-07 10:31:20 ET (tests/fixtures/real_mrvl_full_chain_2026_10_07.json), published as the stored capture at the price Schwab sent; no live price row (spot absent). by_expiry: each expiry asked at the capture instant; front_passed: the front expiry asked on Sunday 2026-10-11, after it passed. Written by tests/test_data_path_confluence_v1.py write_mrvl_e2e_fixture.",
   "by_expiry": {
     "2026-10-09T20:00:00.000+00:00": {
+      "obligations": {
+        "by_close": null,
+        "by_close_text": null,
+        "by_close_reason": "no strike of this expiry has a trade by the close that could be priced",
+        "pressure_score": null,
+        "pressure_score_text": null,
+        "lines": [
+          {
+            "owed_by": "Dealers, as option deltas decay (charm)",
+            "owed": null,
+            "owed_text": null,
+            "owed_reason": "no live price is held"
+          },
+          {
+            "owed_by": "Dealers, unwinding hedges on today's expiry",
+            "owed": null,
+            "owed_text": null,
+            "owed_reason": "this expiry does not settle today"
+          },
+          {
+            "owed_by": "Leveraged funds, rebalancing",
+            "owed": null,
+            "owed_text": null,
+            "owed_reason": "no source of the leveraged funds' assets is chosen yet"
+          },
+          {
+            "owed_by": "If implied volatility falls 1 point (vanna)",
+            "owed": 2349860.1971222283,
+            "owed_text": "Buy $2.35M",
+            "owed_reason": null
+          },
+          {
+            "owed_by": "Net by the close",
+            "owed": null,
+            "owed_text": null,
+            "owed_reason": "no strike of this expiry has a trade by the close that could be priced"
+          }
+        ],
+        "ledger_peak": 2349860.1971222283,
+        "stalls_text": null,
+        "runs_text": null,
+        "book_bid_dollars": null,
+        "book_ask_dollars": null,
+        "book_text": null,
+        "book_reason": "Schwab has sent no stock book of this ticker since the console started"
+      },
       "price_map": null,
       "pressure_summary": null,
       "pressure_record": "untested",
@@ -1401,6 +1447,52 @@
       ]
     },
     "2026-10-16T20:00:00.000+00:00": {
+      "obligations": {
+        "by_close": null,
+        "by_close_text": null,
+        "by_close_reason": "no strike of this expiry has a trade by the close that could be priced",
+        "pressure_score": null,
+        "pressure_score_text": null,
+        "lines": [
+          {
+            "owed_by": "Dealers, as option deltas decay (charm)",
+            "owed": null,
+            "owed_text": null,
+            "owed_reason": "no live price is held"
+          },
+          {
+            "owed_by": "Dealers, unwinding hedges on today's expiry",
+            "owed": null,
+            "owed_text": null,
+            "owed_reason": "this expiry does not settle today"
+          },
+          {
+            "owed_by": "Leveraged funds, rebalancing",
+            "owed": null,
+            "owed_text": null,
+            "owed_reason": "no source of the leveraged funds' assets is chosen yet"
+          },
+          {
+            "owed_by": "If implied volatility falls 1 point (vanna)",
+            "owed": 5096272.060905313,
+            "owed_text": "Buy $5.10M",
+            "owed_reason": null
+          },
+          {
+            "owed_by": "Net by the close",
+            "owed": null,
+            "owed_text": null,
+            "owed_reason": "no strike of this expiry has a trade by the close that could be priced"
+          }
+        ],
+        "ledger_peak": 5096272.060905313,
+        "stalls_text": null,
+        "runs_text": null,
+        "book_bid_dollars": null,
+        "book_ask_dollars": null,
+        "book_text": null,
+        "book_reason": "Schwab has sent no stock book of this ticker since the console started"
+      },
       "price_map": null,
       "pressure_summary": null,
       "pressure_record": "untested",

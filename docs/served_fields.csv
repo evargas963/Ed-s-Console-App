@@ -98,6 +98,10 @@ calc.liquidity_value_engine.LevelProvenance,semantic_scope,ours:calc.liquidity_v
 calc.liquidity_value_engine.LevelProvenance,session_scope,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict,The trading-session character of the hours the level is read over
 calc.liquidity_value_engine.LevelProvenance,vendor_basis,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict,Which of Schwab's data the level was read from in words: its daily candle as sent or its 1-minute bars
 calc.liquidity_value_engine.LevelProvenance,window,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict,The dates and hours the level was read over in words
+calc.obligations.LedgerLine,owed,derived:calc.obligations.summary,"One line of what must trade by a time, in dollars over every strike of the expiry: positive the dealers buy; None when no strike has it"
+calc.obligations.LedgerLine,owed_by,ours:calc.obligations.summary,Who must trade and why; the line's name
+calc.obligations.LedgerLine,owed_reason,ours:calc.obligations.summary,Why the line is a dash; None when known
+calc.obligations.LedgerLine,owed_text,text:owed,The line's dollars as the screen shows them: Buy or Sell and the dollars
 calc.order_flow.AskLevel,ASK_PRICE,schwab:streaming.content.*.ASKS.*.ASK_PRICE,The ask level's price as Schwab sent it
 calc.order_flow.AskLevel,ASK_PRICE_text,text:ASK_PRICE,The ask level's price as the screen shows it
 calc.order_flow.AskLevel,TOTAL_VOLUME,schwab:streaming.content.*.ASKS.*.TOTAL_VOLUME,The ask level's size as Schwab sent it
@@ -410,6 +414,7 @@ push.confluence.MatrixAnswer,levels_above,derived:push.confluence._tags,The key 
 push.confluence.MatrixAnswer,levels_below,derived:push.confluence._tags,The key levels priced below the bottom row; each its Level
 push.confluence.MatrixAnswer,lookback,ours:push.confluence._lookback,The look-back as served; its Lookback
 push.confluence.MatrixAnswer,notes,ours:push.confluence._matrix,What the rows leave out in words: the window's note and the contracts the gamma could not price and those each exposure sum leaves out; none when nothing is
+push.confluence.MatrixAnswer,obligations,derived:calc.obligations.summary,"What must trade by the close over every strike of the expiry, the pressure score, and the book at the price; its Summary and its AtThePrice"
 push.confluence.MatrixAnswer,peaks,derived:calc.confluence_composite.build_matrix,Each shaded column's largest size over the expiry: what a cell is shaded against
 push.confluence.MatrixAnswer,pressure_record,ours:calc.confluence_composite.pressure_record,What the record says of a ticker's pressure columns in a word: no edge where its inputs were measured and none found; untested where not measured
 push.confluence.MatrixAnswer,pressure_record_hover,ours:calc.confluence_composite.pressure_record,What was measured of a ticker's pressure columns in words: the sessions and hits and how often a strike held; shown on hover
@@ -426,6 +431,19 @@ push.confluence.MatrixUnavailable,levels_above,ours:push.confluence._unavailable
 push.confluence.MatrixUnavailable,levels_below,ours:push.confluence._unavailable,Always empty: no matrix places no level
 push.confluence.MatrixUnavailable,reason,ours:push.confluence.confluence_payload,Why no matrix is held in words
 push.confluence.MatrixUnavailable,ticker,asked:ticker,The ticker the page selected
+push.confluence.Obligations,book_ask_dollars,derived:calc.order_flow.resting_dollars,"The dollars resting to sell on Schwab's NYSE and Nasdaq books of the ticker: every level's shares at its price, a quote in both books counted once; None with no book"
+push.confluence.Obligations,book_bid_dollars,derived:calc.order_flow.resting_dollars,"The dollars resting to buy on Schwab's NYSE and Nasdaq books of the ticker: every level's shares at its price, a quote in both books counted once; None with no book"
+push.confluence.Obligations,book_reason,ours:push.confluence._at_the_price,Why the book at the price is a dash; None when a book is held
+push.confluence.Obligations,book_text,ours:push.confluence._at_the_price,Both sides' resting dollars in words with the book's time as Schwab sent it and its age; None with no book
+push.confluence.Obligations,by_close,derived:calc.obligations.summary,"The dealers' net trade by the close over every strike of the expiry, the price standing still: each strike's delta decay and, of an expiry that settles today, its unwind; positive they buy; None when no strike has either"
+push.confluence.Obligations,by_close_reason,ours:calc.obligations.summary,Why the net by the close is a dash; None when known
+push.confluence.Obligations,by_close_text,text:by_close,The net by the close as the headline says it: Must buy or Must sell and the dollars
+push.confluence.Obligations,ledger_peak,derived:calc.obligations.summary,The largest line's size: the scale the ledger's bars are drawn on; None with no line known
+push.confluence.Obligations,lines,derived:calc.obligations.summary,What must trade by a time; each its LedgerLine
+push.confluence.Obligations,pressure_score,derived:calc.obligations.summary,"The net by the close over the sum of each strike's size, times 100: -100 every strike's trade is a sell, +100 every one a buy; None when nothing is owed"
+push.confluence.Obligations,pressure_score_text,text:pressure_score,The pressure score as the tile shows it: signed and whole
+push.confluence.Obligations,runs_text,ours:calc.obligations.summary,The nearest strike that reads Runs above the price and below it; None with none or no live price
+push.confluence.Obligations,stalls_text,ours:calc.obligations.summary,The nearest strike that reads Stalls above the price and below it; None with none or no live price
 push.confluence.PriceMap,expected_range,derived:calc.confluence_composite.map_scale,The stretch one implied move each side of the live price; its MapSpan
 push.confluence.PriceMap,gamma_zones,derived:push.confluence._zones,The regime each side of the gamma flip; an estimate; each its MapSpan; empty while the regime is not known
 push.confluence.PriceMap,levels_high,derived:push.confluence._price_map,The key levels priced above the map's high end; each its Level

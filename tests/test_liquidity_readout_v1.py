@@ -1219,6 +1219,26 @@ _E2E_FILES = {
 }
 
 
+def test_the_dollars_resting_on_a_book_are_each_levels_shares_at_its_price():
+    """SPY's NYSE book as sent: every level's TOTAL_VOLUME at its price, each side summed."""
+    sent = _PAIR["NYSE_BOOK"]["content"]
+    held = {"NYSE_BOOK": ofls.read_book(sent, "NYSE_BOOK"), "NASDAQ_BOOK": None}
+    bid = sum(lv["BID_PRICE"] * lv["TOTAL_VOLUME"] for lv in sent["BIDS"])
+    ask = sum(lv["ASK_PRICE"] * lv["TOTAL_VOLUME"] for lv in sent["ASKS"])
+    assert bid > 0
+    assert ask > 0
+    assert e.resting_dollars(held) == pytest.approx((bid, ask, sent["BOOK_TIME"]))
+    # both books: a quote in both is counted once, so never more than the two summed; its time
+    # is the older book's
+    both = {v: ofls.read_book(_PAIR[v]["content"], v) for v in e.BOOK_VENUES}
+    nq = _PAIR["NASDAQ_BOOK"]["content"]
+    got = e.resting_dollars(both)
+    assert got is not None
+    assert bid <= got[0] <= bid + sum(lv["BID_PRICE"] * lv["TOTAL_VOLUME"] for lv in nq["BIDS"])
+    assert got[2] == min(sent["BOOK_TIME"], nq["BOOK_TIME"])
+    assert e.resting_dollars(dict.fromkeys(e.BOOK_VENUES)) is None  # no book: no number
+
+
 def write_readout_e2e_fixtures() -> None:
     """Regeneration utility (never called by a test).
 

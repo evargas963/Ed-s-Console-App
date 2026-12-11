@@ -1762,6 +1762,7 @@
 
 /* the read's words in the page's ink, its tone on the edge beside them: red where the gamma
    accelerates moves, green where it dampens them */
+.cm-page .cm-net,
 .cm-page .cm-kind,
 .cm-page .cm-kind.neg,
 .cm-page .cm-kind.pos {
@@ -1773,17 +1774,70 @@
   border-left: 4px solid var(--ed-edge-strong);
 }
 
+.cm-page .cm-net.neg,
 .cm-page .cm-kind.neg {
   border-left-color: var(--ed-neg);
 }
 
+.cm-page .cm-net.pos,
 .cm-page .cm-kind.pos {
   border-left-color: var(--ed-pos);
 }
 
+.cm-page .cm-net small,
 .cm-page .cm-kind small {
   font-size: 13px;
   font-weight: 600;
+}
+
+/* what must trade by the close: the net, three tiles, and the ledger's lines with their bars */
+.cm-page .cm-must {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 0 28px;
+  margin-bottom: 4px;
+  padding: 8px 16px;
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-edge);
+  border-radius: 4px;
+}
+
+.cm-page .cm-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.cm-page .cm-tile {
+  padding: 3px 8px;
+  border: 1px solid var(--ed-edge);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.cm-page .cm-tile b {
+  display: block;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-page .cm-line {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-page .cm-line b {
+  text-align: right;
+}
+
+.cm-page .cm-line:last-child {
+  margin-top: 3px;
+  border-top: 1px solid var(--ed-edge-strong);
 }
 
 .cm-page .cm-record {
@@ -2129,6 +2183,22 @@
   line-height: 16px;
 }
 
+/* the band at the price: what rests on Schwab's stock books there, beside the price's label */
+.cm-page .cm-spot em {
+  position: absolute;
+  right: 12px;
+  top: -10px;
+  padding: 1px 8px;
+  border-radius: 3px;
+  background: var(--ed-accent-bg);
+  color: var(--ed-ink);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
 /* not live (the price row's word, painted by the shell on its label): dashed and grey */
 .cm-page .cm-spot:has(span.stale) {
   border-top-style: dashed;
@@ -2246,6 +2316,14 @@
 .cm-page .cm-inbar.size {
   display: flex;
   height: 8px;
+}
+
+/* in the headline a bar has its own track, the whole of it */
+.cm-page .cm-tile .cm-inbar,
+.cm-page .cm-line .cm-inbar {
+  float: none;
+  width: 100%;
+  margin: 0;
 }
 
 /* calls against puts: one bar split by the two served counts */

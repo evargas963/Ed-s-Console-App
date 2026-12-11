@@ -20,8 +20,10 @@ from calc.obligations import (
     ABSORB_SESSIONS,
     DELTA_MISSING,
     GAMMA_MISSING,
+    LEVERAGED_FUNDS_MISSING,
     NOT_TODAY,
     NOT_TRADED,
+    NOTHING_BY_CLOSE,
     SETTLES_TODAY,
     Absorption,
     ByTheClose,
@@ -30,6 +32,7 @@ from calc.obligations import (
     obligation_cells,
     session_bars,
     side_text,
+    summary,
 )
 from tests.feed_live_helper import price_history
 from tests.real_chains import SPY_0DTE, spy_0dte_book
@@ -214,3 +217,48 @@ def test_a_strike_with_a_delta_not_sent_has_no_unwind_and_says_why():
     cells = obligation_cells(strike, spot, (None, None, None), ABSORBED, ByTheClose(0.1, got))
     assert cells["expiry_unwind_text"] is None
     assert cells["expiry_unwind_reason"] == DELTA_MISSING
+
+
+def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
+    """SPY's same-day chain: the net is the sum of the strikes' unwinds, the score its share."""
+    contracts, spot = spy_0dte_book()
+    unwind = expiry_unwind(contracts, spot)
+    cells = {
+        k: obligation_cells(k, spot, (None, None, 1e6), ABSORBED, ByTheClose(0.1, unwind))
+        for k in unwind
+    }
+    got = summary(cells, spot)
+    due = [v for v in unwind.values() if v is not None]
+    net, gross = sum(due), sum(abs(v) for v in due)
+    assert got["by_close"] == pytest.approx(net)
+    assert got["by_close_text"] == (
+        f"Must {'buy' if net > 0 else 'sell'} {side_text(abs(net))[4:]} net by the close"
+    )
+    assert got["pressure_score"] == pytest.approx(100 * net / gross)
+    assert -100 <= got["pressure_score"] <= 100
+    by_name = {line["owed_by"]: line for line in got["lines"]}
+    assert by_name["Dealers, unwinding hedges on today's expiry"]["owed"] == pytest.approx(net)
+    assert by_name["Net by the close"]["owed_text"] == side_text(net)
+    # an expiry that settles today has no delta decay beside its unwind: a dash, with why
+    decay = by_name["Dealers, as option deltas decay (charm)"]
+    assert (decay["owed"], decay["owed_reason"]) == (None, SETTLES_TODAY)
+    # no source of the leveraged funds' assets is chosen: a dash with why, never a number
+    funds = by_name["Leveraged funds, rebalancing"]
+    assert (funds["owed"], funds["owed_text"]) == (None, None)
+    assert funds["owed_reason"] == LEVERAGED_FUNDS_MISSING
+    assert by_name["If implied volatility falls 1 point (vanna)"]["owed"] == 1e6 * len(cells)
+    assert got["ledger_peak"] == max(abs(net), 1e6 * len(cells))
+
+
+def test_the_nearest_stall_and_run_are_read_from_each_side_of_the_price():
+    """A stall above the price and a run below it, each named; a side with none is a dash."""
+    cells = {
+        701.0: obligation_cells(701.0, 700.4, (2e9, None, None), ABSORBED, ByTheClose(None, None)),
+        700.0: obligation_cells(700.0, 700.4, (-2e9, None, None), ABSORBED, ByTheClose(None, None)),
+    }
+    got = summary(cells, 700.4)
+    assert (got["stalls_text"], got["runs_text"]) == ("701.00 / -", "- / 700.00")
+    # nothing is owed by the close: no net, no score, each said as not known
+    assert (got["by_close"], got["by_close_text"], got["pressure_score_text"]) == (None, None, None)
+    assert got["by_close_reason"] == NOTHING_BY_CLOSE
+    assert summary(cells, None)["stalls_text"] is None  # no live price: no side of it
