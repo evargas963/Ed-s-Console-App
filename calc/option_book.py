@@ -53,6 +53,28 @@ def leg(symbol: str, book: Book | None, volume: float | None) -> Leg:
     )
 
 
+def strike_resting(
+    listed: Sequence[tuple[float, Leg]],
+) -> dict[float, tuple[float | None, float | None]]:
+    """Return each strike's contracts resting to buy and to sell on its option books.
+
+    `listed`: each contract of one expiry as (its strike, its cells). A strike's resting bid is
+    the sum of its contracts' resting bids, the call's and the put's together, its resting ask
+    likewise; each is unknown while a contract listed at the strike has no book, never the sum
+    of the rest (calc.terrain_engine.side_total).
+    """
+    by_strike: dict[float, list[Leg]] = {}
+    for strike, cells in listed:
+        by_strike.setdefault(strike, []).append(cells)
+    return {
+        strike: (
+            side_total([x.resting_bid for x in legs]),
+            side_total([x.resting_ask for x in legs]),
+        )
+        for strike, legs in by_strike.items()
+    }
+
+
 @dataclass(frozen=True)
 class BookRow:
     """One row of the Book: a strike, the call and the put listed at it (None: none listed).

@@ -14696,7 +14696,11 @@
         "hold_score": 42.23809523809524,
         "hold_score_text": "42",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 62 \u00b7 Market absorbs 71 \u00b7 Due by the close 45 \u00b7 Option activity 50 \u00b7 Volatility 25 \u00b7 Levels 0 \u00b7 6 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 62 \u00b7 Market absorbs 71 \u00b7 Due by the close 45 \u00b7 Option activity 50 \u00b7 Volatility 25 \u00b7 Levels 0 \u00b7 6 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": []
       },
       {
@@ -14806,7 +14810,11 @@
         "hold_score": 47.85714285714286,
         "hold_score_text": "48",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 40 \u00b7 Market absorbs 57 \u00b7 Due by the close 55 \u00b7 Option activity 60 \u00b7 Volatility 40 \u00b7 Levels 35 \u00b7 6 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 40 \u00b7 Market absorbs 57 \u00b7 Due by the close 55 \u00b7 Option activity 60 \u00b7 Volatility 40 \u00b7 Levels 35 \u00b7 6 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": [
           {
             "lane": "options",
@@ -14929,7 +14937,11 @@
         "hold_score": 52.0,
         "hold_score_text": "52",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 32 \u00b7 Market absorbs 100 \u00b7 Due by the close 50 \u00b7 Option activity 70 \u00b7 Volatility 10 \u00b7 Levels 50 \u00b7 6 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 32 \u00b7 Market absorbs 100 \u00b7 Due by the close 50 \u00b7 Option activity 70 \u00b7 Volatility 10 \u00b7 Levels 50 \u00b7 6 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": [
           {
             "lane": "session",
@@ -15088,7 +15100,11 @@
         "hold_score": 44.452380952380956,
         "hold_score_text": "44",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 46 \u00b7 Market absorbs 86 \u00b7 Due by the close 25 \u00b7 Option activity 40 \u00b7 Volatility 35 \u00b7 Levels 35 \u00b7 6 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 46 \u00b7 Market absorbs 86 \u00b7 Due by the close 25 \u00b7 Option activity 40 \u00b7 Volatility 35 \u00b7 Levels 35 \u00b7 6 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": [
           {
             "lane": "options",
@@ -15211,7 +15227,11 @@
         "hold_score": 37.80952380952381,
         "hold_score_text": "38",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 34 \u00b7 Market absorbs 43 \u00b7 Due by the close 30 \u00b7 Option activity 55 \u00b7 Volatility 25 \u00b7 Levels 40 \u00b7 6 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 34 \u00b7 Market absorbs 43 \u00b7 Due by the close 30 \u00b7 Option activity 55 \u00b7 Volatility 25 \u00b7 Levels 40 \u00b7 6 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": []
       },
       {
@@ -15321,7 +15341,11 @@
         "hold_score": 49.38095238095238,
         "hold_score_text": "49",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 62 \u00b7 Market absorbs 14 \u00b7 Due by the close 50 \u00b7 Option activity 50 \u00b7 Volatility 35 \u00b7 Levels 85 \u00b7 6 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 62 \u00b7 Market absorbs 14 \u00b7 Due by the close 50 \u00b7 Option activity 50 \u00b7 Volatility 35 \u00b7 Levels 85 \u00b7 6 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": [
           {
             "lane": "session",
@@ -15444,7 +15468,11 @@
         "hold_score": 54.5,
         "hold_score_text": "55",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 92 \u00b7 Market absorbs 0 \u00b7 Due by the close 55 \u00b7 Option activity 10 \u00b7 Volatility 80 \u00b7 Levels 90 \u00b7 6 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 92 \u00b7 Market absorbs 0 \u00b7 Due by the close 55 \u00b7 Option activity 10 \u00b7 Volatility 80 \u00b7 Levels 90 \u00b7 6 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": [
           {
             "lane": "options",
@@ -15591,7 +15619,11 @@
         "hold_score": 58.01190476190476,
         "hold_score_text": "58",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 72 \u00b7 Market absorbs 29 \u00b7 Due by the close 90 \u00b7 Option activity 50 \u00b7 Volatility 75 \u00b7 Levels 33 \u00b7 6 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 72 \u00b7 Market absorbs 29 \u00b7 Due by the close 90 \u00b7 Option activity 50 \u00b7 Volatility 75 \u00b7 Levels 33 \u00b7 6 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": []
       },
       {
@@ -15701,7 +15733,11 @@
         "hold_score": 40.1,
         "hold_score_text": "40",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 38 \u00b7 Due by the close 25 \u00b7 Option activity 50 \u00b7 Volatility 55 \u00b7 Levels 33 \u00b7 5 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 38 \u00b7 Due by the close 25 \u00b7 Option activity 50 \u00b7 Volatility 55 \u00b7 Levels 33 \u00b7 5 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": []
       },
       {
@@ -15811,7 +15847,11 @@
         "hold_score": 50.8,
         "hold_score_text": "51",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 44 \u00b7 Due by the close 75 \u00b7 Option activity 45 \u00b7 Volatility 90 \u00b7 Levels 0 \u00b7 5 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 44 \u00b7 Due by the close 75 \u00b7 Option activity 45 \u00b7 Volatility 90 \u00b7 Levels 0 \u00b7 5 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": []
       },
       {
@@ -15921,7 +15961,11 @@
         "hold_score": 45.6,
         "hold_score_text": "46",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 28 \u00b7 Due by the close 50 \u00b7 Option activity 70 \u00b7 Volatility 80 \u00b7 Levels 0 \u00b7 5 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 28 \u00b7 Due by the close 50 \u00b7 Option activity 70 \u00b7 Volatility 80 \u00b7 Levels 0 \u00b7 5 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": []
       }
     ],
@@ -16353,7 +16397,11 @@
         "hold_score": 41.1904761904762,
         "hold_score_text": "41",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 47 \u00b7 Market absorbs 71 \u00b7 Due by the close 43 \u00b7 Option activity 46 \u00b7 Volatility 39 \u00b7 Levels 0 \u00b7 6 of 7 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 47 \u00b7 Market absorbs 71 \u00b7 Due by the close 43 \u00b7 Option activity 46 \u00b7 Volatility 39 \u00b7 Levels 0 \u00b7 6 of 8 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": []
       },
       {
@@ -16463,7 +16511,11 @@
         "hold_score": 47.85714285714286,
         "hold_score_text": "48",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 51 \u00b7 Market absorbs 57 \u00b7 Due by the close 54 \u00b7 Option activity 46 \u00b7 Volatility 36 \u00b7 Levels 43 \u00b7 6 of 7 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 51 \u00b7 Market absorbs 57 \u00b7 Due by the close 54 \u00b7 Option activity 46 \u00b7 Volatility 36 \u00b7 Levels 43 \u00b7 6 of 8 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": [
           {
             "lane": "options",
@@ -16586,7 +16638,11 @@
         "hold_score": 60.35714285714286,
         "hold_score_text": "60",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 80 \u00b7 Market absorbs 100 \u00b7 Due by the close 50 \u00b7 Option activity 18 \u00b7 Volatility 64 \u00b7 Levels 50 \u00b7 6 of 7 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 80 \u00b7 Market absorbs 100 \u00b7 Due by the close 50 \u00b7 Option activity 18 \u00b7 Volatility 64 \u00b7 Levels 50 \u00b7 6 of 8 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": [
           {
             "lane": "session",
@@ -16733,7 +16789,11 @@
         "hold_score": 33.57142857142857,
         "hold_score_text": "34",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 23 \u00b7 Market absorbs 86 \u00b7 Due by the close 29 \u00b7 Option activity 46 \u00b7 Volatility 18 \u00b7 Levels 0 \u00b7 6 of 7 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 23 \u00b7 Market absorbs 86 \u00b7 Due by the close 29 \u00b7 Option activity 46 \u00b7 Volatility 18 \u00b7 Levels 0 \u00b7 6 of 8 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": []
       },
       {
@@ -16843,7 +16903,11 @@
         "hold_score": 40.595238095238095,
         "hold_score_text": "41",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 47 \u00b7 Market absorbs 43 \u00b7 Due by the close 29 \u00b7 Option activity 50 \u00b7 Volatility 32 \u00b7 Levels 43 \u00b7 6 of 7 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 47 \u00b7 Market absorbs 43 \u00b7 Due by the close 29 \u00b7 Option activity 50 \u00b7 Volatility 32 \u00b7 Levels 43 \u00b7 6 of 8 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": []
       },
       {
@@ -16953,7 +17017,11 @@
         "hold_score": 49.642857142857146,
         "hold_score_text": "50",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 59 \u00b7 Market absorbs 14 \u00b7 Due by the close 50 \u00b7 Option activity 50 \u00b7 Volatility 32 \u00b7 Levels 93 \u00b7 6 of 7 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 59 \u00b7 Market absorbs 14 \u00b7 Due by the close 50 \u00b7 Option activity 50 \u00b7 Volatility 32 \u00b7 Levels 93 \u00b7 6 of 8 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": [
           {
             "lane": "session",
@@ -17076,7 +17144,11 @@
         "hold_score": 43.69047619047618,
         "hold_score_text": "44",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 37 \u00b7 Market absorbs 0 \u00b7 Due by the close 54 \u00b7 Option activity 50 \u00b7 Volatility 32 \u00b7 Levels 89 \u00b7 6 of 7 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 37 \u00b7 Market absorbs 0 \u00b7 Due by the close 54 \u00b7 Option activity 50 \u00b7 Volatility 32 \u00b7 Levels 89 \u00b7 6 of 8 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": [
           {
             "lane": "options",
@@ -17199,7 +17271,11 @@
         "hold_score": 59.10714285714286,
         "hold_score_text": "59",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 89 \u00b7 Market absorbs 29 \u00b7 Due by the close 93 \u00b7 Option activity 29 \u00b7 Volatility 79 \u00b7 Levels 38 \u00b7 6 of 7 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 89 \u00b7 Market absorbs 29 \u00b7 Due by the close 93 \u00b7 Option activity 29 \u00b7 Volatility 79 \u00b7 Levels 38 \u00b7 6 of 8 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": []
       },
       {
@@ -17309,7 +17385,11 @@
         "hold_score": 40.92857142857143,
         "hold_score_text": "41",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 39 \u00b7 Due by the close 18 \u00b7 Option activity 61 \u00b7 Volatility 50 \u00b7 Levels 38 \u00b7 5 of 7 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 39 \u00b7 Due by the close 18 \u00b7 Option activity 61 \u00b7 Volatility 50 \u00b7 Levels 38 \u00b7 5 of 8 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": []
       },
       {
@@ -17419,7 +17499,11 @@
         "hold_score": 49.0,
         "hold_score_text": "49",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 63 \u00b7 Due by the close 71 \u00b7 Option activity 32 \u00b7 Volatility 79 \u00b7 Levels 0 \u00b7 5 of 7 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 63 \u00b7 Due by the close 71 \u00b7 Option activity 32 \u00b7 Volatility 79 \u00b7 Levels 0 \u00b7 5 of 8 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": []
       },
       {
@@ -17529,7 +17613,11 @@
         "hold_score": 38.42857142857143,
         "hold_score_text": "38",
         "hold_score_reason": null,
-        "hold_score_hover": "Dealer position 24 \u00b7 Due by the close 46 \u00b7 Option activity 57 \u00b7 Volatility 64 \u00b7 Levels 0 \u00b7 5 of 7 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "hold_score_hover": "Dealer position 24 \u00b7 Due by the close 46 \u00b7 Option activity 57 \u00b7 Volatility 64 \u00b7 Levels 0 \u00b7 5 of 8 families, equal weight; each column ranked among the 15 strikes near the price. A size, not a direction.",
+        "option_book_bid": null,
+        "option_book_ask": null,
+        "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+        "option_book_hover": null,
         "tags": []
       }
     ],

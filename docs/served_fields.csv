@@ -499,7 +499,7 @@ push.confluence.TaggedRow,heading_said,ours:calc.confluence_composite.at_price,T
 push.confluence.TaggedRow,hold_read,derived:calc.obligations.obligation_cells,"A strike's read by its amplifier: 1 the move stalls (the dealers trade against it at least as much as the market absorbs), 0 it slows, -1 it runs (the dealers trade with it); None when the dollars to get through are not known"
 push.confluence.TaggedRow,hold_read_text,text:hold_read,"The read in a word: Stalls, Slows or Runs"
 push.confluence.TaggedRow,hold_score,derived:calc.obligations.hold_scores,"How much stands at the strike, 0 to 100: each scored column ranked among the strikes near the price, a family the mean of its columns' ranks, the score the mean of its families, each one equal weight; None when no column is known"
-push.confluence.TaggedRow,hold_score_hover,ours:calc.obligations.hold_scores,"The hold score's families, each with its own score, how many of the seven are known and how many strikes the columns are ranked among; shown on hover"
+push.confluence.TaggedRow,hold_score_hover,ours:calc.obligations.hold_scores,"The hold score's families, each with its own score, how many of the eight are known and how many strikes the columns are ranked among; shown on hover"
 push.confluence.TaggedRow,hold_score_reason,ours:calc.obligations.hold_scores,Why the hold score is a dash; None when known
 push.confluence.TaggedRow,hold_score_text,text:hold_score,The hold score as the cell shows it: whole
 push.confluence.TaggedRow,iv,derived:calc.confluence_composite.out_of_the_money,"The strike's out-of-the-money side's volatility, Schwab's as sent; in percent; None when not known"
@@ -525,6 +525,10 @@ push.confluence.TaggedRow,oi_hover,derived:calc.math_exposure_core.strike_oi_leg
 push.confluence.TaggedRow,oi_legs,derived:calc.math_exposure_core.strike_oi_legs,"The open interest by leg as Schwab sent it, (calls, puts), which the selected strike's split bar is drawn by; None when not known"
 push.confluence.TaggedRow,oi_reason,ours:calc.confluence_composite._row,Why the open interest is a dash; None when known
 push.confluence.TaggedRow,oi_text,text:oi,The open interest as the screen shows it
+push.confluence.TaggedRow,option_book_ask,derived:calc.option_book.strike_resting,"The contracts resting to sell on Schwab's option books at the strike: its call's and its put's resting ask, summed; None while a contract listed there has no book"
+push.confluence.TaggedRow,option_book_bid,derived:calc.option_book.strike_resting,"The contracts resting to buy on Schwab's option books at the strike: its call's and its put's resting bid, summed; None while a contract listed there has no book"
+push.confluence.TaggedRow,option_book_hover,ours:push.confluence._option_books,What the strike's resting contracts sum and the oldest of its books' times as Schwab sent it with its age; shown on hover; None when not known
+push.confluence.TaggedRow,option_book_reason,ours:push.confluence._option_books,Why the strike's resting contracts are a dash; None when known
 push.confluence.TaggedRow,order_imbalance,derived:calc.confluence_composite.order_imbalance,A strike's contracts bought less sold in the look-back over their sum; -1 to 1; an estimate; None when no trade with a known side is held
 push.confluence.TaggedRow,order_imbalance_hover,ours:calc.confluence_composite._pressure_cells,How the order imbalance is read in words; shown on hover
 push.confluence.TaggedRow,order_imbalance_reason,ours:calc.confluence_composite._pressure_cells,Why the order imbalance is a dash; None when known

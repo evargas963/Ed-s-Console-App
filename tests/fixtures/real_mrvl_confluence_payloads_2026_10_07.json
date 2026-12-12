@@ -205,7 +205,11 @@
           "hold_score": 58.75,
           "hold_score_text": "59",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 90 \u00b7 Option activity 45 \u00b7 Volatility 100 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 90 \u00b7 Option activity 45 \u00b7 Volatility 100 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -315,7 +319,11 @@
           "hold_score": 33.333333333333336,
           "hold_score_text": "33",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 43 \u00b7 Option activity 70 \u00b7 Volatility 20 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 43 \u00b7 Option activity 70 \u00b7 Volatility 20 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -425,7 +433,11 @@
           "hold_score": 67.91666666666667,
           "hold_score_text": "68",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 97 \u00b7 Option activity 45 \u00b7 Volatility 80 \u00b7 Levels 50 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 97 \u00b7 Option activity 45 \u00b7 Volatility 80 \u00b7 Levels 50 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": [
             {
               "lane": "options",
@@ -548,7 +560,11 @@
           "hold_score": 15.416666666666666,
           "hold_score_text": "15",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 7 \u00b7 Option activity 55 \u00b7 Volatility 0 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 7 \u00b7 Option activity 55 \u00b7 Volatility 0 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -658,7 +674,11 @@
           "hold_score": 53.75,
           "hold_score_text": "54",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 70 \u00b7 Option activity 95 \u00b7 Volatility 50 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 70 \u00b7 Option activity 95 \u00b7 Volatility 50 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -768,7 +788,11 @@
           "hold_score": 38.333333333333336,
           "hold_score_text": "38",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 43 \u00b7 Option activity 50 \u00b7 Volatility 60 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 43 \u00b7 Option activity 50 \u00b7 Volatility 60 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -878,7 +902,11 @@
           "hold_score": 52.08333333333333,
           "hold_score_text": "52",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 83 \u00b7 Option activity 35 \u00b7 Volatility 90 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 83 \u00b7 Option activity 35 \u00b7 Volatility 90 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -988,7 +1016,11 @@
           "hold_score": 24.166666666666668,
           "hold_score_text": "24",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 7 \u00b7 Option activity 60 \u00b7 Volatility 30 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 7 \u00b7 Option activity 60 \u00b7 Volatility 30 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -1098,7 +1130,11 @@
           "hold_score": 30.416666666666664,
           "hold_score_text": "30",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 37 \u00b7 Option activity 45 \u00b7 Volatility 40 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 37 \u00b7 Option activity 45 \u00b7 Volatility 40 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -1208,7 +1244,11 @@
           "hold_score": 12.916666666666668,
           "hold_score_text": "13",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 17 \u00b7 Option activity 25 \u00b7 Volatility 10 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 17 \u00b7 Option activity 25 \u00b7 Volatility 10 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -1318,7 +1358,11 @@
           "hold_score": 37.916666666666664,
           "hold_score_text": "38",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 57 \u00b7 Option activity 25 \u00b7 Volatility 70 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 57 \u00b7 Option activity 25 \u00b7 Volatility 70 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         }
       ],
@@ -1680,7 +1724,11 @@
           "hold_score": 37.65873015873016,
           "hold_score_text": "38",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 40 \u00b7 Option activity 71 \u00b7 Volatility 40 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 40 \u00b7 Option activity 71 \u00b7 Volatility 40 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -1790,7 +1838,11 @@
           "hold_score": 0.0,
           "hold_score_text": "0",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 0 \u00b7 Volatility 0 \u00b7 Levels 0 \u00b7 3 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 0 \u00b7 Volatility 0 \u00b7 Levels 0 \u00b7 3 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -1900,7 +1952,11 @@
           "hold_score": 54.007936507936506,
           "hold_score_text": "54",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 80 \u00b7 Option activity 46 \u00b7 Volatility 90 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 80 \u00b7 Option activity 46 \u00b7 Volatility 90 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -2010,7 +2066,11 @@
           "hold_score": 16.666666666666668,
           "hold_score_text": "17",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 0 \u00b7 Option activity 67 \u00b7 Volatility 0 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 0 \u00b7 Option activity 67 \u00b7 Volatility 0 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -2120,7 +2180,11 @@
           "hold_score": 36.30952380952381,
           "hold_score_text": "36",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 50 \u00b7 Option activity 45 \u00b7 Volatility 50 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 50 \u00b7 Option activity 45 \u00b7 Volatility 50 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -2230,7 +2294,11 @@
           "hold_score": 0.0,
           "hold_score_text": "0",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 0 \u00b7 Option activity 0 \u00b7 Volatility 0 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 0 \u00b7 Option activity 0 \u00b7 Volatility 0 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -2340,7 +2408,11 @@
           "hold_score": 83.92857142857143,
           "hold_score_text": "84",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 100 \u00b7 Option activity 86 \u00b7 Volatility 100 \u00b7 Levels 50 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 100 \u00b7 Option activity 86 \u00b7 Volatility 100 \u00b7 Levels 50 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": [
             {
               "lane": "options",
@@ -2475,7 +2547,11 @@
           "hold_score": 33.888888888888886,
           "hold_score_text": "34",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 60 \u00b7 Option activity 6 \u00b7 Volatility 70 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 60 \u00b7 Option activity 6 \u00b7 Volatility 70 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -2585,7 +2661,11 @@
           "hold_score": 48.96825396825397,
           "hold_score_text": "49",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 70 \u00b7 Option activity 66 \u00b7 Volatility 60 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 70 \u00b7 Option activity 66 \u00b7 Volatility 60 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -2695,7 +2775,11 @@
           "hold_score": 33.05555555555556,
           "hold_score_text": "33",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 30 \u00b7 Option activity 72 \u00b7 Volatility 30 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 30 \u00b7 Option activity 72 \u00b7 Volatility 30 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         },
         {
@@ -2805,7 +2889,11 @@
           "hold_score": 48.84920634920635,
           "hold_score_text": "49",
           "hold_score_reason": null,
-          "hold_score_hover": "Dealer position 90 \u00b7 Option activity 25 \u00b7 Volatility 80 \u00b7 Levels 0 \u00b7 4 of 7 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "hold_score_hover": "Dealer position 90 \u00b7 Option activity 25 \u00b7 Volatility 80 \u00b7 Levels 0 \u00b7 4 of 8 families, equal weight; each column ranked among the 11 strikes near the price. A size, not a direction.",
+          "option_book_bid": null,
+          "option_book_ask": null,
+          "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
+          "option_book_hover": null,
           "tags": []
         }
       ],

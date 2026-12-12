@@ -469,7 +469,8 @@ def test_each_scored_column_counts_by_the_recorded_strikes_own_reading():
     absorbed = Absorption({721.0: 2e8, 722.0: 1e8})
     cells = {k: obligation_cells(k, 721.4, (-1e9, None), absorbed, close) for k in (721.0, 722.0)}
     sizes = {
-        k: column_sizes(matrix.readings[k], cells[k], here) for k, here in ((721.0, 2), (722.0, 0))
+        k: column_sizes(matrix.readings[k], cells[k], (40.0, None), here)
+        for k, here in ((721.0, 2), (722.0, 0))
     }
     for k, r in matrix.readings.items():
         assert r.bought_sold is not None and r.look.flow is not None
@@ -480,6 +481,8 @@ def test_each_scored_column_counts_by_the_recorded_strikes_own_reading():
         assert sizes[k]["Dealers must"] == 1e8  # $1B per 1% is $100M per 0.1%, either way
         assert sizes[k]["Traded here"] == absorbed.per_move[k]
         assert sizes[k]["Today's expiry"] is None and sizes[k]["Visits"] is None
+        # what rests on the strike's option books, each side as given: an unknown side stays so
+        assert (sizes[k]["Resting to buy"], sizes[k]["Resting to sell"]) == (40.0, None)
     assert (sizes[721.0]["Delta decay"], sizes[722.0]["Delta decay"]) == (3e6, 1e6)
     assert (sizes[721.0]["Key levels here"], sizes[722.0]["Key levels here"]) == (2.0, 0.0)
     scores = hold_scores(sizes)

@@ -67,8 +67,9 @@ from calc.obligations import (
     unwind_today,
 )
 from calc.obligations import peaks as obligation_peaks
+from calc.option_book import leg, strike_resting
 from calc.option_window import OptionFlow, option_flow, strike_look_back
-from calc.order_flow import BOOK_VENUES, book_age_sec, resting_dollars
+from calc.order_flow import BOOK_VENUES, Book, book_age_sec, resting_dollars
 from calc.terrain_engine import (
     OPTION_LEVELS,
     SAME_DAY_LEVELS,
@@ -95,6 +96,7 @@ from push.answers import NotAvailable, not_available
 from push.asked import PanelAsk
 from push.levels import pin_note
 from push.liquidity import held_counts, level_hold_text
+from push.option_book import OPTIONS_BOOK
 from push.spot import resolve_spot
 from push.strike_rows import WindowView, centre_asked, expiry_chosen, left_out_said, window
 from push.verdict import LevelsVerdict, terrain_staleness
@@ -223,8 +225,63 @@ class Level(Distance):
     hover: str
 
 
-class ScoredCells(ObligationCells, HoldScore):
-    """A strike's obligation cells with its Hold score (calc.obligations.hold_scores)."""
+class BookCells(TypedDict):
+    """What rests on Schwab's option books at one strike of the expiry (_option_books)."""
+
+    #: the contracts resting to buy and to sell, the call's and the put's books together
+    option_book_bid: float | None
+    option_book_ask: float | None
+    #: why both are "-"; None when known
+    option_book_reason: str | None
+    #: what is summed, and the oldest book's time as Schwab sent it with its age
+    option_book_hover: str | None
+
+
+NO_OPTION_BOOK = "Schwab has sent no book for a contract listed at this strike"
+
+
+def _option_books(
+    contracts: list[OptionContract], strikes: list[float], now: float
+) -> dict[float, BookCells]:
+    """Return what rests on the option books at each of `strikes`, from the expiry's `contracts`.
+
+    Each contract's newest OPTIONS_BOOK as the console holds it, every level summed
+    (calc.option_book.leg), the strike's contracts together (strike_resting): unknown while one
+    of them has no book. The hover carries the oldest of the strike's books' times.
+    """
+    held: dict[float, list[tuple[str, Book | None]]] = {k: [] for k in strikes}
+    for c in contracts:
+        if c.symbol and c.strikePrice in held:
+            held[c.strikePrice].append((c.symbol, newest_book(c.symbol, OPTIONS_BOOK)))
+    resting = strike_resting(
+        [(k, leg(symbol, book, None)) for k, books in held.items() for symbol, book in books]
+    )
+    out: dict[float, BookCells] = {}
+    for k, books in held.items():
+        bid, ask = resting[k] if books else (None, None)
+        times = [b.BOOK_TIME for _s, b in books if b is not None and b.BOOK_TIME is not None]
+        oldest = min(times) if times else None
+        when = (
+            None
+            if oldest is None
+            else when_age(ct_label(oldest / 1000.0), book_age_sec(oldest, now))
+        )
+        said = "every level of the call's and the put's book at this strike, summed"
+        out[k] = {
+            "option_book_bid": bid,
+            "option_book_ask": ask,
+            "option_book_reason": None if bid is not None else NO_OPTION_BOOK,
+            "option_book_hover": None
+            if bid is None
+            else said
+            if when is None
+            else f"{said} · Schwab's oldest book {when}",
+        }
+    return out
+
+
+class ScoredCells(ObligationCells, HoldScore, BookCells):
+    """A strike's obligation and option-book cells with its Hold score (hold_scores)."""
 
 
 class TaggedRow(ShownRow, ScoredCells):
@@ -484,12 +541,17 @@ def _option_flow(
 
 
 def _scored(
-    stored: Matrix, near: list[float], cells: Mapping[float, ObligationCells], levels: list[Level]
+    stored: Matrix,
+    near: list[float],
+    cells: Mapping[float, ObligationCells],
+    books: Mapping[float, BookCells],
+    levels: list[Level],
 ) -> dict[float, ScoredCells]:
     """Return the cells of each strike `near` the price with its Hold score, ranked among them.
 
-    Every scored column's size at the strike (calc.obligations.column_sizes); a key level
-    counts at the strike nearest its price, as its tag is placed (_tags).
+    Every scored column's size at the strike (calc.obligations.column_sizes), what rests on its
+    option books among them (`books`); a key level counts at the strike nearest its price, as
+    its tag is placed (_tags).
     """
     here = [
         nearest_strike(near, price)
@@ -497,9 +559,17 @@ def _scored(
         if near and near[0] <= (price := lv["key_level_price"]) <= near[-1]
     ]
     scores = hold_scores(
-        {k: column_sizes(stored.readings[k], cells[k], here.count(k)) for k in near}
+        {
+            k: column_sizes(
+                stored.readings[k],
+                cells[k],
+                (books[k]["option_book_bid"], books[k]["option_book_ask"]),
+                here.count(k),
+            )
+            for k in near
+        }
     )
-    return {k: {**cells[k], **scores[k]} for k in near}
+    return {k: {**cells[k], **scores[k], **books[k]} for k in near}
 
 
 def _tags(levels: list[Level], rows: list[ShownRow], cells: Mapping[float, ScoredCells]) -> Tags:
@@ -1126,6 +1196,7 @@ def confluence_payload(
     # every strike of the expiry: the headline's reads are over them all, the rows the window's
     cells = _obligations(stored, strikes, live_spot, candles, close, now)
     closing = closing_dollars(candles, sessions(), now)
+    books = _option_books(published.priced_by_expiry[chosen], strikes, now.timestamp())
     return {
         "obligations": {
             **summary(
@@ -1166,7 +1237,7 @@ def confluence_payload(
             published.levels_ts_utc,
             now.timestamp(),
         ),
-        **_tags(levels, rows, _scored(stored, near, cells, levels)),
+        **_tags(levels, rows, _scored(stored, near, cells, books, levels)),
         "kind_of_move": _headline(
             live,
             family_votes(

@@ -323,6 +323,7 @@ FAMILIES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Due by the close", ("Delta decay", "Today's expiry")),
     ("Option flow", ("Bought−sold", "Flow")),
     ("Option activity", ("Volume", "Vol/OI", "P/C vol")),
+    ("Option book", ("Resting to buy", "Resting to sell")),
     ("Volatility", ("IV", "Per −1 IV point")),
     ("Levels", ("Key levels here", "Visits")),
 )
@@ -335,9 +336,14 @@ def _size(value: float | None) -> float | None:
 
 
 def column_sizes(
-    r: StrikeReadings, cells: ObligationCells, levels_here: int
+    r: StrikeReadings,
+    cells: ObligationCells,
+    resting: tuple[float | None, float | None],
+    levels_here: int,
 ) -> dict[str, float | None]:
     """Return the size of each scored column at one strike, by the column's name on screen.
+
+    `resting`: the contracts resting to buy and to sell on the strike's option books.
 
     A signed column counts by its size, whichever way it points (the score is how much stands
     at the strike, not a direction); the put/call volume ratio by its distance from 1, on a log
@@ -359,6 +365,8 @@ def column_sizes(
         "Volume": r.look_volume,
         "Vol/OI": r.vol_oi,
         "P/C vol": lopsided,
+        "Resting to buy": resting[0],
+        "Resting to sell": resting[1],
         "IV": r.iv,
         "Per −1 IV point": _size(cells["vanna_trade"]),
         "Key levels here": float(levels_here),
