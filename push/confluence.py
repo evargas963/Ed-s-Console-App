@@ -576,6 +576,22 @@ class Agrees(TypedDict):
     agree_hover: str
 
 
+#: a reading's side: its tone on the page and its words on hover
+AGREE_SIDES = {
+    1: ("pos", "to buy"),
+    -1: ("neg", "to sell"),
+    0: ("", "even"),
+    None: ("", "not known"),
+}
+
+
+def _side(value: float | None) -> int | None:
+    """Return the side a signed amount points: 1 a buy, -1 a sell, 0 even; None, not known."""
+    if value is None:
+        return None
+    return (value > 0) - (value < 0)
+
+
 def _agreement(owed: Summary, book: AtThePrice) -> list[Agrees]:
     """Return which way each independent reading points: positioning, trades, options, book."""
     bid, ask = book["book_bid_dollars"], book["book_ask_dollars"]
@@ -592,17 +608,8 @@ def _agreement(owed: Summary, book: AtThePrice) -> list[Agrees]:
     return [
         {
             "agree_part": name,
-            "agree_tone": "" if not value else "pos" if value > 0 else "neg",
-            "agree_hover": f"{what}: "
-            + (
-                "not known"
-                if value is None
-                else "even"
-                if value == 0
-                else "to buy"
-                if value > 0
-                else "to sell"
-            ),
+            "agree_tone": AGREE_SIDES[_side(value)][0],
+            "agree_hover": f"{what}: {AGREE_SIDES[_side(value)][1]}",
         }
         for name, value, what in parts
     ]

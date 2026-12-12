@@ -387,12 +387,10 @@ def _hold_said(carried: float, pushed: float, odds: float | None) -> str:
         else f"{dollars_text(pushed)} must trade toward it by the close"
         + ("" if carried <= 0 else f", {fixed_text(100.0 * pushed / carried, 0)}% of that")
     )
-    touch = (
-        []
-        if odds is None
-        else [f"odds of touching it by the close {fixed_text(odds, 0)}% (implied volatility)"]
-    )
-    return " · ".join([stands, pushes, *touch, "est., in dollars of stock, no weights"])
+    said = [stands, pushes]
+    if odds is not None:
+        said.append(f"odds of touching it by the close {fixed_text(odds, 0)}% (implied volatility)")
+    return " · ".join([*said, "est., in dollars of stock, no weights"])
 
 
 def hold_scores(
