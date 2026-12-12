@@ -28,8 +28,8 @@ FUNDS: Mapping[str, tuple[str, ...]] = {
 }
 
 NO_FUNDS = "no leveraged fund is listed for this ticker"
-FUNDS_NOT_SENT = "Schwab has not sent the leveraged funds' shares and leverage yet"
-NO_CHANGE = "Schwab has sent no change on the day for this ticker"
+FUNDS_NOT_SENT = "Schwab has not sent every listed fund's shares, leverage and close today"
+NO_CHANGE = "Schwab has sent no regular-session change on the day for this ticker"
 SESSION_OVER = "today's regular session has no time left"
 
 
@@ -62,16 +62,21 @@ def owed(fund: Fund, moved: float) -> float:
 
 
 def rebalance(
-    funds: Iterable[Fund], change_percent: float | None, days_left: float | None
+    listed: Iterable[str],
+    funds: Iterable[Fund],
+    change_percent: float | None,
+    days_left: float | None,
 ) -> tuple[float | None, str | None]:
     """Return (the funds' net trade by today's close in dollars, positive a buy; why none).
 
-    `funds`: the ticker's listed funds Schwab has sent; `change_percent`: Schwab's change on
-    the day for the ticker, in percent, which moves the trade with every tick; `days_left`: the
-    time left in today's regular session, None when it has none (the funds have traded).
+    `listed`: the ticker's funds; `funds`: those of them Schwab has sent today, and with one
+    missing there is no trade, never a part sum; `change_percent`: Schwab's regular-session
+    change on the day for the ticker, in percent, which moves the trade with every tick;
+    `days_left`: the time left in today's regular session, None when it has none (the funds
+    have traded).
     """
     held = list(funds)
-    if not held:
+    if {f.symbol for f in held} != set(listed):
         return None, FUNDS_NOT_SENT
     if change_percent is None:
         return None, NO_CHANGE

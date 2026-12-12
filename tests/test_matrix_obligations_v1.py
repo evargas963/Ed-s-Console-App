@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import json
 import threading
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -385,7 +385,7 @@ def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_ch
     # an inverse fund buys on an up day too: -3 squared less -3 is 12
     sqqq = by_symbol["SQQQ"]
     assets = sqqq.sharesOutstanding * sqqq.closePrice
-    assert rebalance([sqqq], 1.0, 0.1) == (pytest.approx(assets * 12 * 0.01), None)
+    assert rebalance(["SQQQ"], [sqqq], 1.0, 0.1) == (pytest.approx(assets * 12 * 0.01), None)
     # worked from Schwab's fields: shares x close x (leverage squared less leverage) x the move
     owed = sum(
         sent[s]["fundamental"]["sharesOutstanding"]
@@ -394,14 +394,17 @@ def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_ch
         * -0.0125
         for s in FUNDS["QQQ"]
     )
-    got, why = rebalance(held, -1.25, 0.1)
+    listed = FUNDS["QQQ"]
+    got, why = rebalance(listed, held, -1.25, 0.1)
     assert (got, why) == (pytest.approx(owed), None)
     assert owed < 0  # a down day: every fund sells
-    # each way there is none, said: none sent, no change sent, the session over
-    assert rebalance([], -1.25, 0.1) == (None, FUNDS_NOT_SENT)
-    assert rebalance(held, None, 0.1) == (None, NO_CHANGE)
-    assert rebalance(held, -1.25, None) == (None, FUNDS_SESSION_OVER)
-    assert rebalance(held, 0.0, 0.1) == (0.0, None)
+    # each way there is none, said: none sent, one of them not sent (never a part sum), no
+    # change sent, the session over
+    assert rebalance(listed, [], -1.25, 0.1) == (None, FUNDS_NOT_SENT)
+    assert rebalance(listed, held[1:], -1.25, 0.1) == (None, FUNDS_NOT_SENT)
+    assert rebalance(listed, held, None, 0.1) == (None, NO_CHANGE)
+    assert rebalance(listed, held, -1.25, None) == (None, FUNDS_SESSION_OVER)
+    assert rebalance(listed, held, 0.0, 0.1) == (0.0, None)
     # INDUCED: a fund Schwab sent no shares for, and one it left out, are no fund
     cut = {**tqqq, "fundamental": {**tqqq["fundamental"], "sharesOutstanding": None}}
     less = {s: e for s, e in sent.items() if s != "SQQQ"}
@@ -480,9 +483,13 @@ def test_the_funds_are_asked_once_a_day_recorded_as_sent_and_held_by_the_console
     try:
         for topic, msg in forwarded:
             ofs._ingest_pushed(topic, msg)  # the bus message, as the console's _bus_loop hands it
-        held = funds_held(FUNDS["SPY"])
+        held = funds_held(FUNDS["SPY"], date(2026, 12, 11))
+        # the next day they are yesterday's shares and close: none is held for it
+        stale = funds_held(FUNDS["SPY"], date(2026, 12, 12))
     finally:
         ofls._FUNDS.clear()  # the funds this test held are not left for the next
+        ofls._FUNDS_DAY.clear()
+    assert stale == []
     sent = json.loads(body)
     assert [f.symbol for f in held] == list(FUNDS["SPY"])
     upro = sent["UPRO"]

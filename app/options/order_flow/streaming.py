@@ -386,7 +386,7 @@ def _apply_rest_quotes(msg: dict[str, Any]) -> None:
 
 def _apply_fund_quotes(msg: dict[str, Any]) -> None:
     """Take the leveraged funds of a /quotes answer: each fund's fields as Schwab sent them."""
-    push_funds(msg["funds"])
+    push_funds(msg["funds"], msg["ts_recv"])
 
 
 def _answer_watchlist_request(msg: WatchlistMessage) -> None:

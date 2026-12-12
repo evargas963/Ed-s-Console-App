@@ -16,6 +16,7 @@ from array import array
 from bisect import bisect_left
 from collections import defaultdict, deque
 from collections.abc import Iterable
+from datetime import date
 from typing import Any
 
 from app.options.order_flow import history
@@ -565,17 +566,31 @@ _rest_lock = threading.Lock()
 
 #: each leveraged fund as Schwab's newest /quotes answer for it reads (calc.leveraged_funds)
 _FUNDS: dict[str, Fund] = {}
+#: the ET date Schwab answered them: a fund's shares and close are that day's
+_FUNDS_DAY: list[date] = []
 
 
-def push_funds(funds: Iterable[Fund]) -> None:
-    """Keep the leveraged funds of one /quotes answer, as Feed read them (chain_sweep)."""
+def push_funds(funds: Iterable[Fund], received: float) -> None:
+    """Keep the leveraged funds of one /quotes answer, as Feed read them (chain_sweep).
+
+    The answer received at `received` is the whole of what is held: a fund an earlier answer
+    sent and this one did not is dropped.
+    """
     with _rest_lock:
+        _FUNDS.clear()
         _FUNDS.update({fund.symbol: fund for fund in funds})
+        _FUNDS_DAY[:] = [et_date(received)]
 
 
-def funds_held(symbols: Iterable[str]) -> list[Fund]:
-    """Return each of `symbols`' fund as Schwab last sent it; one never sent is left out."""
+def funds_held(symbols: Iterable[str], day: date) -> list[Fund]:
+    """Return each of `symbols`' fund as Schwab sent it on ET date `day`.
+
+    One not sent is left out, and so is every fund of an answer of another day: yesterday's
+    shares and close are not today's.
+    """
     with _rest_lock:
+        if day not in _FUNDS_DAY:
+            return []
         return [_FUNDS[s] for s in symbols if s in _FUNDS]
 
 

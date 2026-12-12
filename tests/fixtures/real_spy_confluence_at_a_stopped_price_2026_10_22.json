@@ -219,7 +219,7 @@
       {
         "owed": null,
         "owed_by": "Leveraged funds, rebalancing (est.)",
-        "owed_reason": "Schwab has not sent the leveraged funds' shares and leverage yet",
+        "owed_reason": "Schwab has not sent every listed fund's shares, leverage and close today",
         "owed_text": null
       },
       {

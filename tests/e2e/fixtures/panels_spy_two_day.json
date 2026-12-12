@@ -14400,7 +14400,7 @@
           "owed_by": "Leveraged funds, rebalancing (est.)",
           "owed": null,
           "owed_text": null,
-          "owed_reason": "Schwab has not sent the leveraged funds' shares and leverage yet"
+          "owed_reason": "Schwab has not sent every listed fund's shares, leverage and close today"
         },
         {
           "owed_by": "If implied volatility falls 1 point (vanna)",
@@ -16085,7 +16085,7 @@
           "owed_by": "Leveraged funds, rebalancing (est.)",
           "owed": null,
           "owed_text": null,
-          "owed_reason": "Schwab has not sent the leveraged funds' shares and leverage yet"
+          "owed_reason": "Schwab has not sent every listed fund's shares, leverage and close today"
         },
         {
           "owed_by": "If implied volatility falls 1 point (vanna)",

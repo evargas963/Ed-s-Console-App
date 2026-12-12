@@ -458,14 +458,20 @@ def _by_the_close(
 def _funds_rebalance(tk: str, now: datetime) -> tuple[float | None, str | None]:
     """Return the leveraged funds' trade by today's close for `tk`, or why there is none.
 
-    Each listed fund as Schwab sent it, at Schwab's change on the day for `tk`
-    (NET_CHANGE_PERCENT of its price row), while today's regular session has time left.
+    Each listed fund as Schwab sent it today, at Schwab's regular-session change on the day for
+    `tk` (REGULAR_MARKET_CHANGE_PERCENT of its price row: the funds follow the session's return,
+    not a pre-market move), while today's regular session has time left.
     """
     listed = FUNDS.get(tk)
     if listed is None:
         return None, NO_FUNDS
     row: PriceRow = price_row(tk, now.timestamp())
-    return rebalance(funds_held(listed), row["NET_CHANGE_PERCENT"], days_to_close(sessions(), now))
+    return rebalance(
+        listed,
+        funds_held(listed, et_date(now)),
+        row["REGULAR_MARKET_CHANGE_PERCENT"],
+        days_to_close(sessions(), now),
+    )
 
 
 def _option_flow(
