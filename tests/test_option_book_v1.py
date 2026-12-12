@@ -36,6 +36,7 @@ from calc.option_book import ZONES, lean, split
 from calc.order_flow import STATE_WORDS
 from feed.schwab_client import flatten_chain_contracts
 from option_contract import read_chain
+from push import confluence as push_confluence
 from push import option_book as push_option_book
 from push import strike_rows
 from push.asked import PanelAsk
@@ -221,6 +222,54 @@ def test_each_contract_shows_its_book_summed_and_its_volume_as_sent():
     for x in shown:
         assert x["TOTAL_VOLUME"] == _volume(x["symbol"])
         assert x["TOTAL_VOLUME_text"] == counted(_volume(x["symbol"]))
+
+
+def _matrix_sent() -> dict:
+    """Return SPY's matrix at AT at the front expiry, as it is sent on the socket."""
+    at = datetime.fromtimestamp(AT, time_et.ET)
+    return json.loads(json.dumps(push_confluence.confluence_payload(TK, None, at)))
+
+
+def test_the_matrix_shows_each_strikes_resting_contracts_summed_from_the_raw_books():
+    """The matrix's rows carry what rests on the option books at each strike, and score it.
+
+    Each row's resting to buy is its call's and its put's raw bid levels summed, its resting to
+    sell their ask levels; a strike with a contract Schwab sent no book for says why, never a
+    part sum; and the hold score names the Option book family where the books are held.
+    """
+    with held():
+        got = _matrix_sent()
+    assert got["available"] is True
+    # the capture is one expiry's chain: a strike's contracts are its call and its put
+    at = {
+        row["strikePrice"]: [c["symbol"] for c in LISTED if c["strikePrice"] == row["strikePrice"]]
+        for row in got["rows"]
+    }
+    known = 0
+    for row in got["rows"]:
+        symbols = at[row["strikePrice"]]
+        assert symbols
+        if all(s in BOOKS for s in symbols):
+            known += 1
+            bid = sum(_resting(s, "BIDS") for s in symbols)
+            ask = sum(_resting(s, "ASKS") for s in symbols)
+            assert (row["option_book_bid"], row["option_book_ask"]) == (bid, ask)
+            assert row["option_book_reason"] is None
+            assert row["option_book_hover"].startswith("every level of the call's and the put's")
+            assert "Option book" in row["hold_score_hover"]
+        else:
+            assert (row["option_book_bid"], row["option_book_ask"]) == (None, None)
+            assert row["option_book_reason"] == push_confluence.NO_OPTION_BOOK
+            assert row["option_book_hover"] is None
+    assert known > 0
+    # INDUCED: no book taken in: every strike says why, and no family of the score is the book's
+    with held(books=[]):
+        bare = _matrix_sent()
+    for row in bare["rows"]:
+        assert row["option_book_bid"] is None
+        assert row["option_book_reason"] == push_confluence.NO_OPTION_BOOK
+        hover = row["hold_score_hover"]
+        assert hover is None or "Option book" not in hover
 
 
 def test_a_contract_with_no_book_streamed_is_unknown_never_zero():

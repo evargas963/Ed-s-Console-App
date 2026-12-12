@@ -29,6 +29,7 @@
     ["Must trade by the close · all open expiries (est.)", 2, "group edge"],
     ["If volatility moves", 1, "group edge"],
     ["Flow now", 4, "group edge"],
+    ["Resting", 1, "group edge"],
     ["Context, no obligation attached", 8, "group"],
   ];
   var COLS = [
@@ -36,7 +37,7 @@
       head: "Hold score",
       unit: "0-100 · every column",
       title:
-        "How much stands at this strike, every column counted: each is ranked among the strikes near the price, columns built from the same data form one family, and the seven families weigh the same. Its families are on the cell's hover. A size, not a direction. est.",
+        "How much stands at this strike, every column counted: each is ranked among the strikes near the price, columns built from the same data form one family, and the eight families weigh the same. Its families are on the cell's hover. A size, not a direction. est.",
       text: "hold_score_text",
       value: "hold_score",
       peak: "hold_score",
@@ -210,6 +211,17 @@
       th: "edge",
     },
     {
+      head: "Option book",
+      unit: "to buy / to sell",
+      title:
+        "Contracts resting to buy and to sell on Schwab's option books at the strike, the call's and the put's together.",
+      counts: ["option_book_bid", "option_book_ask"],
+      reason: "option_book_reason",
+      hover: "option_book_hover",
+      cls: "edge",
+      th: "edge",
+    },
+    {
       head: "Net GEX",
       unit: "$ / 1%",
       title: "Net gamma exposure in dollars per 1% move.",
@@ -292,13 +304,13 @@
     },
   ];
 
-  // each column's share of the table's width, in 1700ths, one per column of COLUMNS in its order:
+  // each column's share of the table's width, in 1802ths, one per column of COLUMNS in its order:
   // the approved design's (the obligations mock-up, operator, messages 172 to 180), a column with
   // a bar wide enough to draw it beside its words. The stylesheet turns a share into a width,
   // so all the columns fit the screen's width (operator, message 150)
   var WIDTHS = [
-    52, 64, 50, 56, 46, 50, 176, 92, 76, 62, 86, 86, 66, 84, 60, 54, 54, 66, 62, 66, 64, 70, 72, 44,
-    42,
+    52, 64, 50, 56, 46, 50, 176, 92, 76, 62, 86, 86, 66, 84, 60, 58, 54, 90, 70, 62, 66, 68, 70, 72,
+    44, 42,
   ];
 
   function state() {
@@ -443,7 +455,18 @@
 
   function cell(col, row, peaks, heat) {
     if (col.tags) return tagsCell(col, row);
-    var shown = said(row[col.text]);
+    // served counts, known together, are turned into their text here, the one way (EdFormat), and
+    // drawn side by side; every other text is served
+    var held = col.counts && row[col.counts[0]] != null;
+    var shown = col.counts
+      ? held
+        ? said(
+            col.counts.map(function (key) {
+              return window.EdFormat.count(row[key]);
+            }),
+          )
+        : null
+      : said(row[col.text]);
     var missing = shown == null || shown === "";
     var cls = [col.cls, missing ? "missing" : null].filter(Boolean).join(" ");
     var title = missing ? row[col.reason] : col.hover ? row[col.hover] : null;
@@ -996,7 +1019,7 @@
     // served with every matrix that has rows; an answer with none draws neither it nor the band
     var owed = body.obligations;
     var cols = WIDTHS.map(function (w) {
-      return '<col style="width:calc(100% * ' + w + ' / 1700)">';
+      return '<col style="width:calc(100% * ' + w + ' / 1802)">';
     }).join("");
     var table = rows.length
       ? '<div class="frame" id="cmFrame"><div class="matrix-wrap" id="cmWrap"><table><colgroup>' +

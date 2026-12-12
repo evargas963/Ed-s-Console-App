@@ -37,6 +37,7 @@ const HEADS = [
   "Flow",
   "Pace",
   "Visits",
+  "Option book",
   "Net GEX",
   "OI",
   "ΔOI 1d",
@@ -53,6 +54,7 @@ const GROUPS = [
   "Must trade by the close · all open expiries (est.)",
   "If volatility moves",
   "Flow now",
+  "Resting",
   "Context, no obligation attached",
 ];
 
@@ -147,7 +149,7 @@ const HELD = {
   hold_score_text: "80",
   hold_score_reason: null,
   hold_score_hover:
-    "Dealer position 90 · Market absorbs 70 · 2 of 7 families, equal weight; each column " +
+    "Dealer position 90 · Market absorbs 70 · 2 of 8 families, equal weight; each column " +
     "ranked among the 11 strikes near the price. A size, not a direction.",
   to_get_through: 400e6,
   to_get_through_text: "$400.00M",
@@ -224,7 +226,7 @@ test("a hold score says the served score and shades in the size colour against 1
   // its hold score is still a number: every column the capture does hold counts in it, and the
   // hover names each family (operator, message 191)
   await expect(cellOf(page, blank, "Hold score")).toHaveText(front.rows[blank].hold_score_text);
-  expect(front.rows[blank].hold_score_hover).toMatch(/of 7 families, equal weight/);
+  expect(front.rows[blank].hold_score_hover).toMatch(/of 8 families, equal weight/);
   await expect(cellOf(page, blank, "Hold score")).toHaveAttribute(
     "title",
     front.rows[blank].hold_score_hover,

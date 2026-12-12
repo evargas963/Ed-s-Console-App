@@ -214,7 +214,7 @@ def test_the_hold_score_is_every_column_ranked_its_families_at_equal_weight():
     assert got[700.0]["hold_score"] == (50.0 + 0.0 + 100.0) / 3
     assert got[700.0]["hold_score_text"] == "50"
     assert got[700.0]["hold_score_hover"] == (
-        "Dealer position 50 · Market absorbs 0 · Option flow 100 · 3 of 7 families, equal "
+        "Dealer position 50 · Market absorbs 0 · Option flow 100 · 3 of 8 families, equal "
         "weight; each column ranked among the 4 strikes near the price. A size, not a direction."
     )
     assert got[701.0]["hold_score"] == (75.0 + 100.0) / 2
@@ -227,7 +227,7 @@ def test_the_hold_score_is_every_column_ranked_its_families_at_equal_weight():
     }
     # every column on the screen that is a size at a strike is in exactly one family
     columns = [c for _f, cols in FAMILIES for c in cols]
-    assert len(columns) == len(set(columns)) == 17 and len(FAMILIES) == 7
+    assert len(columns) == len(set(columns)) == 19 and len(FAMILIES) == 8
 
 
 def test_a_small_positive_gamma_slows_and_a_missing_one_is_a_dash_with_why():
