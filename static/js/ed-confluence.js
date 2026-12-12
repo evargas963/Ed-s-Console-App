@@ -304,12 +304,12 @@
     },
   ];
 
-  // each column's share of the table's width, in 1798ths, one per column of COLUMNS in its order:
+  // each column's share of the table's width, in 1802ths, one per column of COLUMNS in its order:
   // the approved design's (the obligations mock-up, operator, messages 172 to 180), a column with
   // a bar wide enough to draw it beside its words. The stylesheet turns a share into a width,
   // so all the columns fit the screen's width (operator, message 150)
   var WIDTHS = [
-    52, 64, 50, 56, 46, 50, 176, 92, 76, 62, 86, 86, 66, 84, 60, 58, 54, 90, 66, 62, 66, 68, 70, 72,
+    52, 64, 50, 56, 46, 50, 176, 92, 76, 62, 86, 86, 66, 84, 60, 58, 54, 90, 70, 62, 66, 68, 70, 72,
     44, 42,
   ];
 
@@ -1019,7 +1019,7 @@
     // served with every matrix that has rows; an answer with none draws neither it nor the band
     var owed = body.obligations;
     var cols = WIDTHS.map(function (w) {
-      return '<col style="width:calc(100% * ' + w + ' / 1798)">';
+      return '<col style="width:calc(100% * ' + w + ' / 1802)">';
     }).join("");
     var table = rows.length
       ? '<div class="frame" id="cmFrame"><div class="matrix-wrap" id="cmWrap"><table><colgroup>' +
