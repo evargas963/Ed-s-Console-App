@@ -360,6 +360,9 @@ push.chain.ServedLadderRow,put_itm,derived:calc.terrain_engine.chain_ladder,Whet
 push.chain.ServedLadderRow,series,ours:push.chain._series,The row's contract-level fields; each once for its call and put
 push.chain.ServedLadderRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price: its call's and its put's strikePrice as sent
 push.chain.ServedLadderRow,strikePrice_text,text:strikePrice,The strike as the screen shows it: to the cent with no trailing zeros
+push.confluence.Agrees,agree_hover,ours:push.confluence._agreement,What the reading is and which way it points; shown on hover
+push.confluence.Agrees,agree_part,ours:push.confluence._agreement,"The reading whose side is shown: positioning, trades, option flow or book"
+push.confluence.Agrees,agree_tone,ours:push.confluence._agreement,"The side the reading points: pos to buy, neg to sell, empty when even or not known"
 push.confluence.Card,hover,ours:push.confluence._cards,What the card's value is and what is known of it; shown on hover; None on the SPOT card and with no pin
 push.confluence.Card,label,ours:push.confluence._cards,The card's label: SPOT or GAMMA REGIME or GAMMA FLIP or OI PIN (EXPIRY DAY) or AT-THE-MONEY IV with the expiry
 push.confluence.Card,live_price,ours:push.confluence._cards,True on the SPOT card alone: the page draws the price row there; absent on the others
@@ -431,9 +434,11 @@ push.confluence.MatrixUnavailable,levels_above,ours:push.confluence._unavailable
 push.confluence.MatrixUnavailable,levels_below,ours:push.confluence._unavailable,Always empty: no matrix places no level
 push.confluence.MatrixUnavailable,reason,ours:push.confluence.confluence_payload,Why no matrix is held in words
 push.confluence.MatrixUnavailable,ticker,asked:ticker,The ticker the page selected
+push.confluence.Obligations,agree,ours:push.confluence._agreement,"Which way each independent reading points: positioning, trades, option flow, book; each its Agrees"
 push.confluence.Obligations,book_ask_dollars,derived:calc.order_flow.resting_dollars,"The dollars resting to sell on Schwab's NYSE and Nasdaq books of the ticker: every level's shares at its price, a quote in both books counted once; None with no book"
 push.confluence.Obligations,book_bid_dollars,derived:calc.order_flow.resting_dollars,"The dollars resting to buy on Schwab's NYSE and Nasdaq books of the ticker: every level's shares at its price, a quote in both books counted once; None with no book"
 push.confluence.Obligations,book_hit_dollars,derived:calc.l1_trade_observation.net_signed_size,"The dollars a minute taken from the book: the size bought less the size sold by Schwab's stock trades of the last minute, each signed against its quote, at the live price; positive, buyers take the offers; None with no signed trade or no live price"
+push.confluence.Obligations,book_hit_text,ours:push.confluence.hitting,The dollars a minute taken from the book in words; None when not known
 push.confluence.Obligations,book_reason,ours:push.confluence._at_the_price,Why the book at the price is a dash; None when a book is held
 push.confluence.Obligations,book_text,ours:push.confluence._at_the_price,Both sides' resting dollars in words with the book's time as Schwab sent it and its age; None with no book
 push.confluence.Obligations,by_close,derived:calc.obligations.summary,"The net trade by the close: the dealers' over every strike of every open expiry, the price standing still (the later expiries' delta decay and the unwind of the expiries that settle today), and the leveraged funds' rebalance; positive they buy; None when none of them is known"
@@ -450,8 +455,11 @@ push.confluence.Obligations,option_flow_text,text:option_flow,The day's option f
 push.confluence.Obligations,pressure_parts_text,ours:calc.obligations.summary,"Each part of the pressure score with its own score, in words"
 push.confluence.Obligations,pressure_score,derived:calc.obligations.summary,"The equal-weight mean of its parts known, each -100 (all to sell) to +100 (all to buy): the net by the close over the sum of each strike's size, and the day's option flow over the sum of each contract's; None when neither is known"
 push.confluence.Obligations,pressure_score_text,text:pressure_score,The pressure score as the tile shows it: signed and whole
+push.confluence.Obligations,reach_reason,ours:calc.obligations.summary,Why how far the close carries the price is a dash; None when known
+push.confluence.Obligations,reach_text,ours:calc.obligations.summary,"How far what must trade by the close carries the price: the furthest strike its dollars carry it through, or the first one's dollars when it does not reach it; None when not known"
 push.confluence.Obligations,runs_text,ours:calc.obligations.summary,The nearest strike that reads Runs above the price and below it; None with none or no live price
 push.confluence.Obligations,stalls_text,ours:calc.obligations.summary,The nearest strike that reads Stalls above the price and below it; None with none or no live price
+push.confluence.Obligations,story_text,ours:calc.obligations.story,"The road in one line: how far the price runs each way before a strike stands in it, and which way the close pushes; None with no live price or no read"
 push.confluence.PriceMap,expected_range,derived:calc.confluence_composite.map_scale,The stretch one implied move each side of the live price; its MapSpan
 push.confluence.PriceMap,gamma_zones,derived:push.confluence._zones,The regime each side of the gamma flip; an estimate; each its MapSpan; empty while the regime is not known
 push.confluence.PriceMap,levels_high,derived:push.confluence._price_map,The key levels priced above the map's high end; each its Level
@@ -498,8 +506,8 @@ push.confluence.TaggedRow,gamma_here_text,text:gamma_here,That gamma's sign in w
 push.confluence.TaggedRow,heading_said,ours:calc.confluence_composite.at_price,The selected strike's heading: the strike and its distance from the price when known
 push.confluence.TaggedRow,hold_read,derived:calc.obligations.obligation_cells,"A strike's read by its amplifier: 1 the move stalls (the dealers trade against it at least as much as the market absorbs), 0 it slows, -1 it runs (the dealers trade with it); None when the dollars to get through are not known"
 push.confluence.TaggedRow,hold_read_text,text:hold_read,"The read in a word: Stalls, Slows or Runs"
-push.confluence.TaggedRow,hold_score,derived:calc.obligations.hold_scores,"How much stands at the strike, 0 to 100: each scored column ranked among the strikes near the price, a family the mean of its columns' ranks, the score the mean of its families, each one equal weight; None when no column is known"
-push.confluence.TaggedRow,hold_score_hover,ours:calc.obligations.hold_scores,"The hold score's families, each with its own score, how many of the eight are known and how many strikes the columns are ranked among; shown on hover"
+push.confluence.TaggedRow,hold_score,derived:calc.obligations.hold_scores,"The share, 0 to 100, of the dollars it takes to carry the price through the strike that what must trade by the close toward it does not cover, every amount in dollars of stock; None while those dollars, the push or the live price is not known"
+push.confluence.TaggedRow,hold_score_hover,ours:calc.obligations.hold_scores,"The hold score's parts: the dollars that carry the price through the strike, the dollars that must trade toward it by the close, and the odds of the price touching it by the close; shown on hover"
 push.confluence.TaggedRow,hold_score_reason,ours:calc.obligations.hold_scores,Why the hold score is a dash; None when known
 push.confluence.TaggedRow,hold_score_text,text:hold_score,The hold score as the cell shows it: whole
 push.confluence.TaggedRow,iv,derived:calc.confluence_composite.out_of_the_money,"The strike's out-of-the-money side's volatility, Schwab's as sent; in percent; None when not known"
@@ -539,6 +547,7 @@ push.confluence.TaggedRow,pace_text,ours:calc.confluence_composite._look_cells,A
 push.confluence.TaggedRow,pc_vol_lean,derived:calc.math_exposure_core.put_call_volume_ratio,What the put/call volume cell shades by: 1 less the strike's put/call volume ratio; positive call-heavy; None when not known
 push.confluence.TaggedRow,pc_vol_reason,ours:calc.confluence_composite._row,Why the put/call volume is a dash; None when known
 push.confluence.TaggedRow,pc_vol_text,derived:calc.math_exposure_core.put_call_volume_ratio,The strike's put/call volume ratio as the screen shows it
+push.confluence.TaggedRow,price_side,ours:calc.obligations.obligation_cells,"Which side of the live price the strike is: 1 at it or above, -1 below; None with no live price"
 push.confluence.TaggedRow,sigma,derived:calc.confluence_composite.distance,The strike's distance from the live price in the expiry's implied moves; None when not known
 push.confluence.TaggedRow,sigma_text,text:sigma,That distance as the screen shows it
 push.confluence.TaggedRow,spot_line,ours:calc.confluence_composite.at_price,Whether the live price sits under this strike: where the spot line is drawn

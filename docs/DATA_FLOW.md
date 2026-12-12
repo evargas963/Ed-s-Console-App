@@ -631,7 +631,7 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (`calc.option_window`). The headline is the kind of move the whole book's gamma at the price
   makes, with each family's vote (`calc.confluence_composite.family_votes`), every reading untested.
   The table leads with what must trade (operator, messages 172 to 183; `calc.obligations`): the hold
-  score (every column counted, by family: `calc.obligations.hold_scores`), the dollars to get
+  score (in dollars of stock, no weights: `calc.obligations.hold_scores`), the dollars to get
   through each strike and its read, the dealers' trade there, what the market traded there, the
   amplifier, the delta decay to the close, a same-day expiry's unwind and the vanna trade; over the
   headline, the net by the close, the pressure score and the ledger (`calc.obligations.summary`),

@@ -57,12 +57,13 @@ from calc.obligations import (
     Summary,
     absorption,
     closing_dollars,
-    column_sizes,
     days_to_close,
     delta_decay,
     hold_scores,
+    net_push,
     obligation_cells,
     session_bars,
+    story,
     summary,
     unwind_today,
 )
@@ -407,6 +408,8 @@ class AtThePrice(TypedDict):
     book_ask_dollars: float | None
     #: the dollars a minute taken from the book: positive, buyers take the offers (_hitting)
     book_hit_dollars: float | None
+    #: the same in words; None when not known
+    book_hit_text: str | None
     #: both sides in words with the book's time and age; None with no book, `book_reason` why
     book_text: str | None
     book_reason: str | None
@@ -460,13 +463,19 @@ def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
         "book_bid_dollars": bid,
         "book_ask_dollars": ask,
         "book_hit_dollars": hit,
+        "book_hit_text": hit_text,
         "book_text": said if held else None,
         "book_reason": None if held else NO_STOCK_BOOK,
     }
 
 
 class Obligations(Summary, AtThePrice):
-    """The matrix's headline of obligations and the book at the price."""
+    """The matrix's headline of obligations, the book at the price and who agrees."""
+
+    agree: list[Agrees]
+    #: the road in one line: how far the price runs each way before a strike stands in it, and
+    #: which way the close pushes (calc.obligations.story); None with no live price or no read
+    story_text: str | None
 
 
 def _obligations(
@@ -541,35 +550,62 @@ def _option_flow(
 
 
 def _scored(
-    stored: Matrix,
-    near: list[float],
     cells: Mapping[float, ObligationCells],
     books: Mapping[float, BookCells],
-    levels: list[Level],
+    spot: float | None,
+    push: tuple[float | None, str | None],
+    sigma_to_close: float | None,
 ) -> dict[float, ScoredCells]:
-    """Return the cells of each strike `near` the price with its Hold score, ranked among them.
+    """Return each strike's cells with its Hold score and what rests on its option books.
 
-    Every scored column's size at the strike (calc.obligations.column_sizes), what rests on its
-    option books among them (`books`); a key level counts at the strike nearest its price, as
-    its tag is placed (_tags).
+    The score is in dollars of stock (calc.obligations.hold_scores): the dollars to carry the
+    live price `spot` through the strike against `push`, what must trade by the close, with
+    the odds of touching the strike over `sigma_to_close`.
     """
-    here = [
-        nearest_strike(near, price)
-        for lv in levels
-        if near and near[0] <= (price := lv["key_level_price"]) <= near[-1]
-    ]
-    scores = hold_scores(
-        {
-            k: column_sizes(
-                stored.readings[k],
-                cells[k],
-                (books[k]["option_book_bid"], books[k]["option_book_ask"]),
-                here.count(k),
-            )
-            for k in near
-        }
+    through = {k: row["to_get_through"] for k, row in cells.items()}
+    scores = hold_scores(through, spot, push, sigma_to_close)
+    return {k: {**cells[k], **scores[k], **books[k]} for k in cells}
+
+
+class Agrees(TypedDict):
+    """One reading's side, for the strip's "who agrees": its name, its tone and what it is."""
+
+    agree_part: str
+    #: "pos": to buy; "neg": to sell; "": even, or not known
+    agree_tone: str
+    agree_hover: str
+
+
+def _agreement(owed: Summary, book: AtThePrice) -> list[Agrees]:
+    """Return which way each independent reading points: positioning, trades, options, book."""
+    bid, ask = book["book_bid_dollars"], book["book_ask_dollars"]
+    parts = (
+        ("positioning", owed["by_close"], "what must trade by the close"),
+        ("trades", book["book_hit_dollars"], "Schwab's stock trades of the last minute"),
+        ("option flow", owed["option_flow"], "the dealers' hedges of today's option trades"),
+        (
+            "book",
+            None if bid is None or ask is None else bid - ask,
+            "the dollars resting to buy less those resting to sell on Schwab's stock books",
+        ),
     )
-    return {k: {**cells[k], **scores[k], **books[k]} for k in near}
+    return [
+        {
+            "agree_part": name,
+            "agree_tone": "" if not value else "pos" if value > 0 else "neg",
+            "agree_hover": f"{what}: "
+            + (
+                "not known"
+                if value is None
+                else "even"
+                if value == 0
+                else "to buy"
+                if value > 0
+                else "to sell"
+            ),
+        }
+        for name, value, what in parts
+    ]
 
 
 def _tags(levels: list[Level], rows: list[ShownRow], cells: Mapping[float, ScoredCells]) -> Tags:
@@ -1197,17 +1233,20 @@ def confluence_payload(
     cells = _obligations(stored, strikes, live_spot, candles, close, now)
     closing = closing_dollars(candles, sessions(), now)
     books = _option_books(published.priced_by_expiry[chosen], strikes, now.timestamp())
+    funds = _funds_rebalance(tk, now)
+    owed = summary(cells, live_spot, close, closing, _option_flow(published, listed, now), funds)
+    resting = _at_the_price(tk, live_spot, now)
+    # the move the at-the-money volatility implies from now to today's close, a share of the price
+    left = days_to_close(sessions(), now)
+    sigma_to_close = implied_move(
+        live.atm_iv_pct_by_expiry[chosen], None if left is None else left / 365.0
+    )
     return {
         "obligations": {
-            **summary(
-                cells,
-                live_spot,
-                close,
-                closing,
-                _option_flow(published, listed, now),
-                _funds_rebalance(tk, now),
-            ),
-            **_at_the_price(tk, live_spot, now),
+            **owed,
+            **resting,
+            "agree": _agreement(owed, resting),
+            "story_text": story(cells, near, live_spot, owed["by_close"]),
         },
         "price_map": _price_map(
             map_scale(live_spot, sigma_root_t),
@@ -1237,7 +1276,11 @@ def confluence_payload(
             published.levels_ts_utc,
             now.timestamp(),
         ),
-        **_tags(levels, rows, _scored(stored, near, cells, books, levels)),
+        **_tags(
+            levels,
+            rows,
+            _scored(cells, books, live_spot, net_push(close, funds), sigma_to_close),
+        ),
         "kind_of_move": _headline(
             live,
             family_votes(

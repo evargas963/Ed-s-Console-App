@@ -114,6 +114,10 @@
   function middleY(rect, within) {
     return rect.top - within.top + rect.height / 2;
   }
+  // the middle of a drawn box `rect`, measured from the left of `within`
+  function middleX(rect, within) {
+    return rect.left - within.left + rect.width / 2;
+  }
   // a card's small chart, as the reference draws it (line or bars), of served series in a W x H
   // box: sets [{ys, xs (served x values; else evenly spaced), color, kind: 'line'|'bars', colors
   // (bars: one per y)}]; a null y is a gap. The SVG's inner markup, or null when no
@@ -297,6 +301,7 @@
     fitCount: fitCount,
     priceY: priceY,
     middleY: middleY,
+    middleX: middleX,
     sparkline: sparkline,
     tapeSeconds: tapeSeconds,
     wrappedAway: wrappedAway,
