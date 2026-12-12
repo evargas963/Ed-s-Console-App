@@ -268,7 +268,8 @@ def test_the_matrix_shows_each_strikes_resting_contracts_summed_from_the_raw_boo
     for row in bare["rows"]:
         assert row["option_book_bid"] is None
         assert row["option_book_reason"] == push_confluence.NO_OPTION_BOOK
-        assert "Option book" not in (row["hold_score_hover"] or "")
+        hover = row["hold_score_hover"]
+        assert hover is None or "Option book" not in hover
 
 
 def test_a_contract_with_no_book_streamed_is_unknown_never_zero():
