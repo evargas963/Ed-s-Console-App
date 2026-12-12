@@ -26,10 +26,8 @@ from calc.leveraged_funds import (
     FUNDS,
     FUNDS_NOT_SENT,
     NO_CHANGE,
-    NO_FUNDS,
     Fund,
     fund_symbols,
-    read_fund,
     rebalance,
 )
 from calc.leveraged_funds import SESSION_OVER as FUNDS_SESSION_OVER
@@ -62,7 +60,7 @@ from calc.obligations import (
     unwind_today,
 )
 from calc.option_window import OptionFlow
-from feed.chain_sweep import ChainSweep
+from feed.chain_sweep import ChainSweep, funds_sent
 from numeric_contract import dollars_text
 from stream_spine import CaptureWriter
 from tests.feed_live_helper import price_history
@@ -376,19 +374,17 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
 def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_change():
     """Schwab's /quotes answer for the funds, 2026-12-11: each fund's trade, summed, in the net."""
     sent = fixture_json("real_leveraged_fund_quotes_2026_12_11.json")
-    funds = [read_fund(s, sent[s]) for s in FUNDS["QQQ"]]
-    assert all(f is not None for f in funds)
+    by_symbol = {f.symbol: f for f in funds_sent(sent)}
+    assert sorted(by_symbol) == fund_symbols()  # every listed fund, each with its three fields
+    held = [by_symbol[s] for s in FUNDS["QQQ"]]
     # TQQQ as sent: 300 percent, 604,050,000 shares, closed 44.38
     tqqq = sent["TQQQ"]
-    assert (tqqq["fundamental"]["fundLeverageFactor"], tqqq["quote"]["closePrice"]) == (
-        300.0,
-        44.38,
-    )
-    assert funds[0] == Fund("TQQQ", 3.0, 604_050_000 * 44.38)
+    assert held[0] == Fund("TQQQ", 300.0, 604_050_000, 44.38)
+    assert tqqq["fundamental"]["fundLeverageFactor"] == held[0].fundLeverageFactor
     # an inverse fund buys on an up day too: -3 squared less -3 is 12
-    sqqq = next(f for f in funds if f is not None and f.symbol == "SQQQ")
-    assert rebalance(True, [sqqq], 1.0, 0.1) == (pytest.approx(sqqq.assets * 12 * 0.01), None)
-    held = [f for f in funds if f is not None]
+    sqqq = by_symbol["SQQQ"]
+    assets = sqqq.sharesOutstanding * sqqq.closePrice
+    assert rebalance([sqqq], 1.0, 0.1) == (pytest.approx(assets * 12 * 0.01), None)
     # worked from Schwab's fields: shares x close x (leverage squared less leverage) x the move
     owed = sum(
         sent[s]["fundamental"]["sharesOutstanding"]
@@ -397,18 +393,20 @@ def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_ch
         * -0.0125
         for s in FUNDS["QQQ"]
     )
-    got, why = rebalance(True, held, -1.25, 0.1)
+    got, why = rebalance(held, -1.25, 0.1)
     assert (got, why) == (pytest.approx(owed), None)
     assert owed < 0  # a down day: every fund sells
-    # each way there is none, said: no fund listed, none sent, no change sent, the session over
-    assert rebalance(False, [], -1.25, 0.1) == (None, NO_FUNDS)
-    assert rebalance(True, [], -1.25, 0.1) == (None, FUNDS_NOT_SENT)
-    assert rebalance(True, held, None, 0.1) == (None, NO_CHANGE)
-    assert rebalance(True, held, -1.25, None) == (None, FUNDS_SESSION_OVER)
-    assert rebalance(True, held, 0.0, 0.1) == (0.0, None)
-    # a fund Schwab sent no shares for is no fund
+    # each way there is none, said: none sent, no change sent, the session over
+    assert rebalance([], -1.25, 0.1) == (None, FUNDS_NOT_SENT)
+    assert rebalance(held, None, 0.1) == (None, NO_CHANGE)
+    assert rebalance(held, -1.25, None) == (None, FUNDS_SESSION_OVER)
+    assert rebalance(held, 0.0, 0.1) == (0.0, None)
+    # INDUCED: a fund Schwab sent no shares for, and one it left out, are no fund
     cut = {**tqqq, "fundamental": {**tqqq["fundamental"], "sharesOutstanding": None}}
-    assert read_fund("TQQQ", cut) is None
+    less = {s: e for s, e in sent.items() if s != "SQQQ"}
+    assert "TQQQ" not in {f.symbol for f in funds_sent({**sent, "TQQQ": cut})}
+    assert "SQQQ" not in {f.symbol for f in funds_sent(less)}
+    assert len(funds_sent(less)) == len(fund_symbols()) - 1
     # in the headline: the funds' line, and the net over the dealers and the funds
     line = summary({}, 640.0, NOTHING, None, NO_FLOW, (got, why))
     by_name = {row["owed_by"]: row for row in line["lines"]}
@@ -483,5 +481,6 @@ def test_the_funds_are_asked_once_a_day_recorded_as_sent_and_held_by_the_console
     sent = json.loads(body)
     held = funds_held(FUNDS["SPY"])
     assert [f.symbol for f in held] == list(FUNDS["SPY"])
-    assert held[0] == read_fund("UPRO", sent["UPRO"])
-    assert held[0].assets == 38_600_000 * 109.4
+    upro = sent["UPRO"]
+    assert held[0] == Fund("UPRO", 300.0, 38_600_000, upro["quote"]["closePrice"])
+    assert held[0].sharesOutstanding == upro["fundamental"]["sharesOutstanding"]

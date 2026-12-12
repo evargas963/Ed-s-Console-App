@@ -43,7 +43,7 @@ from app.options.order_flow.state import (
     look_back_checkpoint,
     newest_book,
     push_book,
-    push_fund_quotes,
+    push_funds,
     push_level_one,
     push_rest_quotes,
     take_held_look_back,
@@ -341,8 +341,8 @@ def _ingest_pushed(topic: str, msg: Any) -> None:
       optquote.SYM LEVELONE_OPTIONS -> order-flow state for the contract
       optquotes    Schwab's /quotes answer for option contracts -> each contract's newest values
                    (state.push_rest_quotes), at the answer's receive time
-      fundquotes   Schwab's /quotes answer for the leveraged funds -> each fund's leverage and
-                   assets (state.push_fund_quotes)
+      fundquotes   the leveraged funds of Schwab's /quotes answer -> each fund's leverage,
+                   shares and close (state.push_funds)
       markets.DATE Schwab's /markets answer -> nothing: the chain sweep that took it holds it as
                    that date's sessions (time_et), their one writer in the one program
 
@@ -385,8 +385,8 @@ def _apply_rest_quotes(msg: dict[str, Any]) -> None:
 
 
 def _apply_fund_quotes(msg: dict[str, Any]) -> None:
-    """Take the leveraged funds' /quotes answer: each fund's leverage and assets as sent."""
-    push_fund_quotes(msg["answer"])
+    """Take the leveraged funds of a /quotes answer: each fund's fields as Schwab sent them."""
+    push_funds(msg["funds"])
 
 
 def _answer_watchlist_request(msg: WatchlistMessage) -> None:

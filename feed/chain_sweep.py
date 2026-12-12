@@ -33,7 +33,7 @@ from typing import Any
 from schwab.client import Client
 
 import time_et
-from calc.leveraged_funds import fund_symbols
+from calc.leveraged_funds import Fund, fund_symbols
 from calibration.complete_chain_capture import capture_message
 from feed.schwab_client import (
     REQUESTS_AT_ONCE,
@@ -336,6 +336,28 @@ def quotes_answer_message(resp: Answer, fetched_ts: float) -> tuple[str, QuotesA
         "status_code": resp.status_code,
         "quotes": resp.text,
     }
+
+
+def funds_sent(answer: dict[str, Any]) -> list[Fund]:
+    """Return each listed fund of a /quotes answer, its three fields as Schwab sent them.
+
+    A fund Schwab left out, or sent no number for one of its leverage, shares or close, is no
+    fund and is said.
+    """
+    funds: list[Fund] = []
+    for symbol in fund_symbols():
+        entry = answer.get(symbol)
+        if entry is None or "fundamental" not in entry or "quote" not in entry:
+            log.warning("/quotes sent no fundamental and quote for fund %s", symbol)
+            continue
+        factor = schwab_number(entry["fundamental"].get("fundLeverageFactor"))
+        shares = schwab_number(entry["fundamental"].get("sharesOutstanding"))
+        close = schwab_number(entry["quote"].get("closePrice"))
+        if factor is None or shares is None or close is None:
+            log.warning("/quotes sent fund %s without its leverage, shares or close", symbol)
+            continue
+        funds.append(Fund(symbol, factor, shares, close))
+    return funds
 
 
 def chain_failure_message(ticker: str, reason: str, ts: float) -> tuple[str, dict[str, Any]]:
@@ -650,7 +672,8 @@ class ChainSweep:
             return
         self._funds_day = today
         self.publish(
-            "fundquotes", {"src": "schwab_fund_quotes", "ts_recv": self.clock(), "answer": answer}
+            "fundquotes",
+            {"src": "schwab_fund_quotes", "ts_recv": self.clock(), "funds": funds_sent(answer)},
         )
 
     def rotation(

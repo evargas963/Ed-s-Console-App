@@ -46,7 +46,7 @@ from calc.confluence_composite import (
     window_rows,
 )
 from calc.l1_trade_observation import KeptPrint, net_signed_size
-from calc.leveraged_funds import FUNDS, rebalance
+from calc.leveraged_funds import FUNDS, NO_FUNDS, rebalance
 from calc.liquidity_value_engine import regular_open, visits
 from calc.math_levels import expiry_gamma, unpriced_note
 from calc.micro_structure import Candle
@@ -88,7 +88,7 @@ from calc.terrain_read import (
     REGIME_TEXT,
     REGIME_UNAVAILABLE,
 )
-from live_price_rows import price_row
+from live_price_rows import PriceRow, price_row
 from numeric_contract import dollars_text, fixed_text, iv_text, price_text, strike_text
 from option_contract import OptionContract
 from push.answers import NotAvailable, not_available
@@ -461,13 +461,11 @@ def _funds_rebalance(tk: str, now: datetime) -> tuple[float | None, str | None]:
     Each listed fund as Schwab sent it, at Schwab's change on the day for `tk`
     (NET_CHANGE_PERCENT of its price row), while today's regular session has time left.
     """
-    listed = FUNDS.get(tk, ())
-    return rebalance(
-        bool(listed),
-        funds_held(listed),
-        price_row(tk, now.timestamp())["NET_CHANGE_PERCENT"],
-        days_to_close(sessions(), now),
-    )
+    listed = FUNDS.get(tk)
+    if listed is None:
+        return None, NO_FUNDS
+    row: PriceRow = price_row(tk, now.timestamp())
+    return rebalance(funds_held(listed), row["NET_CHANGE_PERCENT"], days_to_close(sessions(), now))
 
 
 def _option_flow(

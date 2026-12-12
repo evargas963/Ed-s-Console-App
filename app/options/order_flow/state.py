@@ -27,7 +27,7 @@ from calc.l1_trade_observation import (
     is_adjacent_restatement,
     quote_in_force,
 )
-from calc.leveraged_funds import Fund, read_fund
+from calc.leveraged_funds import Fund
 from calc.option_window import TOTALS, LookBack, step_totals
 from calc.order_flow import Book
 from instrument_identity import ticker_storage_key
@@ -567,17 +567,10 @@ _rest_lock = threading.Lock()
 _FUNDS: dict[str, Fund] = {}
 
 
-def push_fund_quotes(answer: dict[str, Any]) -> None:
-    """Keep the leveraged funds of one /quotes answer (symbol -> Schwab's entry).
-
-    A fund Schwab sent no leverage, shares or close for is not kept and is said; the `errors`
-    entry Schwab puts beside the symbols it does not know is no fund.
-    """
-    read = {sym: read_fund(sym, entry) for sym, entry in answer.items() if sym != "errors"}
-    for sym in sorted(s for s, fund in read.items() if fund is None):
-        log.warning("/quotes answer for fund %s lacks its leverage, shares or close", sym)
+def push_funds(funds: Iterable[Fund]) -> None:
+    """Keep the leveraged funds of one /quotes answer, as Feed read them (chain_sweep)."""
     with _rest_lock:
-        _FUNDS.update({sym: fund for sym, fund in read.items() if fund is not None})
+        _FUNDS.update({fund.symbol: fund for fund in funds})
 
 
 def funds_held(symbols: Iterable[str]) -> list[Fund]:
