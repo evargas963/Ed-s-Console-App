@@ -2417,3 +2417,191 @@
   color: var(--ed-ink);
   white-space: pre-line;
 }
+
+/* the road ahead of the price: its one-line story, one cell a shown strike from the lowest (a
+   run as an arrow, a wall as a bar with its dollars), the live price as the car, and the strip */
+.cm-page .cm-road {
+  margin-bottom: 4px;
+  padding: 6px 12px 8px;
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-edge);
+  border-radius: 4px;
+}
+
+.cm-page .cm-story {
+  margin: 0 0 4px;
+  color: var(--ed-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cm-page .cm-story small {
+  margin-left: 12px;
+  color: var(--ed-ink);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.cm-page .cm-story small.neg {
+  color: var(--ed-neg-ink);
+}
+
+.cm-page .cm-story small.pos {
+  color: var(--ed-pos-ink);
+}
+
+.cm-page .cm-road-plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 88px;
+  margin-bottom: 18px;
+  border-bottom: 2px solid var(--ed-edge-strong);
+}
+
+.cm-page .cm-road-cell {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 100%;
+  color: var(--ed-ink);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-page .cm-wall {
+  display: block;
+  width: 36%;
+  min-height: 3px;
+  max-height: 52%;
+  background: var(--ed-warn);
+  border-radius: 3px 3px 0 0;
+}
+
+.cm-page .cm-run {
+  margin-bottom: 4px;
+  color: var(--ed-pos-ink);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cm-page .cm-road-strike {
+  width: 100%;
+  background: var(--ed-panel-2);
+  font-weight: 700;
+  text-align: center;
+}
+
+.cm-page .cm-road-cell small {
+  position: absolute;
+  top: 100%;
+  max-width: 100%;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--ed-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-page .cm-car {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 0;
+  border-left: 2px solid var(--ed-ink);
+  pointer-events: none;
+}
+
+.cm-page .cm-car-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 6px;
+  color: var(--ed-panel);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+  background: var(--ed-ink);
+  border-radius: 3px;
+  transform: translateX(-50%);
+}
+
+.cm-page .cm-car-label.stale {
+  color: var(--ed-ink);
+  background: var(--ed-panel-2);
+  border: 1px dashed var(--ed-quiet);
+}
+
+.cm-page .cm-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cm-page .cm-strip-tile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  align-items: center;
+  min-width: 0;
+  padding: 3px 8px;
+  color: var(--ed-ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--ed-edge);
+  border-radius: 4px;
+}
+
+.cm-page .cm-strip-tile small {
+  flex: 1 0 100%;
+  color: var(--ed-ink);
+}
+
+.cm-page .cm-strip-tile b.pos {
+  color: var(--ed-pos-ink);
+}
+
+.cm-page .cm-strip-tile b.neg {
+  color: var(--ed-neg-ink);
+}
+
+.cm-page .cm-strip-tile .cm-split {
+  flex: 1 1 40px;
+}
+
+.cm-page .cm-split .pos {
+  background: var(--ed-heat-pos);
+}
+
+.cm-page .cm-split .neg {
+  background: var(--ed-heat-neg);
+}
+
+.cm-page .cm-agree {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  margin-right: 8px;
+}
+
+.cm-page .cm-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--ed-quiet);
+  border-radius: 50%;
+}
+
+.cm-page .cm-agree.pos .cm-dot {
+  background: var(--ed-heat-pos);
+}
+
+.cm-page .cm-agree.neg .cm-dot {
+  background: var(--ed-heat-neg);
+}

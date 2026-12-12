@@ -62,12 +62,15 @@ function served(expiry) {
   return FX.by_expiry[expiry] || FX.by_expiry[FRONT];
 }
 
-async function openMatrix(page) {
-  await page.addInitScript(() => {
+// the matrix with every column: the context group is drawn past the first scope (Wider), which
+// `scope` picks; "auto" is the page's own first view, without it (operator, messages 216, 222)
+async function openMatrix(page, scope = "wider") {
+  await page.addInitScript((picked) => {
     localStorage.setItem("ed_ticker", "MRVL");
     localStorage.setItem("ed_ws", "trade-desk");
     localStorage.setItem("ed_sub", "confluence");
-  });
+    localStorage.setItem("ed_scope", picked);
+  }, scope);
   await page.goto("/");
 }
 
@@ -149,8 +152,8 @@ const HELD = {
   hold_score_text: "80",
   hold_score_reason: null,
   hold_score_hover:
-    "Dealer position 90 · Market absorbs 70 · 2 of 8 families, equal weight; each column " +
-    "ranked among the 11 strikes near the price. A size, not a direction.",
+    "$500.00M carries the price through here · $100.00M must trade toward it by the close, " +
+    "20% of that · est., in dollars of stock, no weights",
   to_get_through: 400e6,
   to_get_through_text: "$400.00M",
   to_get_through_reason: null,
@@ -223,13 +226,14 @@ test("a hold score says the served score and shades in the size colour against 1
   // a value not known says why on hover, never a number: this capture holds no bars
   const blank = 0;
   expect(front.rows[blank].to_get_through_text).toBeNull();
-  // its hold score is still a number: every column the capture does hold counts in it, and the
-  // hover names each family (operator, message 191)
-  await expect(cellOf(page, blank, "Hold score")).toHaveText(front.rows[blank].hold_score_text);
-  expect(front.rows[blank].hold_score_hover).toMatch(/of 8 families, equal weight/);
+  // its hold score is in dollars (operator, messages 220, 222): with the dollars to get through
+  // not known it is not known either, and says why
+  expect(front.rows[blank].hold_score_text).toBeNull();
+  expect(front.rows[blank].hold_score_reason).toBeTruthy();
+  await expect(cellOf(page, blank, "Hold score")).toHaveText("-");
   await expect(cellOf(page, blank, "Hold score")).toHaveAttribute(
     "title",
-    front.rows[blank].hold_score_hover,
+    front.rows[blank].hold_score_reason,
   );
   for (const [head, reason] of [
     ["Dollars", "to_get_through_reason"],
@@ -260,7 +264,14 @@ test("the strikes follow what must trade; the kind of move follows them (message
   await mockPriceSocket(page, [], undefined, { confluence: SPY_PANELS.confluence });
   await openMatrix(page);
   const top = (id) => page.locator(id).evaluate((el) => el.getBoundingClientRect().top);
-  const tops = [await top("#cmMust"), await top("#cmFrame"), await top(".cm-headline")];
+  // the road and its strip lead, the strikes under them, then the ledger line by line and the
+  // kind of move (the picture the operator agreed, messages 214 to 216, 222)
+  const tops = [
+    await top("#cmRoad"),
+    await top("#cmFrame"),
+    await top("#cmMust"),
+    await top(".cm-headline"),
+  ];
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
   // every strike row is on a 1920 by 1080 screen with the headline, no scrolling
   await page.setViewportSize({ width: 1920, height: 1080 });
@@ -873,6 +884,63 @@ for (const width of [1920]) {
     expect(fit.cut).toEqual([]);
   });
 }
+
+test("the road, the strip and the first view without the context columns (message 222)", async ({
+  page,
+}) => {
+  const body = SPY_PANELS.confluence,
+    owed = body.obligations;
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await mockPriceSocket(page, [], undefined, { confluence: body });
+  await openMatrix(page, "auto");
+  // the first view: every group but the context, each column whole; Wider draws them all
+  const heads = page.locator("#cmFrame thead tr").nth(1).locator("th");
+  await expect(heads).toHaveCount(HEADS.length - 8);
+  await expect(page.locator("#cmFrame thead tr").first().locator("th")).toHaveText(
+    GROUPS.slice(0, -1),
+  );
+  const fit = await page.locator("#cmFrame").evaluate((frame) => ({
+    over: frame.scrollWidth - frame.clientWidth,
+    cut: Array.from(frame.querySelectorAll("th, td"))
+      .filter((c) => c.scrollWidth > c.clientWidth + 1)
+      .map((c) => c.innerText),
+  }));
+  expect(fit).toEqual({ over: 0, cut: [] });
+  // the road: the program's story, one cell a row from the lowest strike, a wall with its served
+  // dollars where the read is not Runs, an arrow where it is
+  expect(owed.story_text).toBeTruthy();
+  await expect(page.locator("#cmStory")).toContainText(owed.story_text);
+  const cells = page.locator("#cmRoadPlot .cm-road-cell");
+  await expect(cells).toHaveCount(body.rows.length);
+  const lowFirst = [...body.rows].reverse();
+  for (let k = 0; k < lowFirst.length; k++) {
+    const row = lowFirst[k];
+    await expect(cells.nth(k).locator(".cm-road-strike")).toHaveText(row.strikePrice_text);
+    if (row.hold_read == null) await expect(cells.nth(k).locator(".cm-road-none")).toHaveText("-");
+    else if (row.hold_read < 0)
+      await expect(cells.nth(k).locator(".cm-run")).toHaveText(row.price_side > 0 ? "»" : "«");
+    else await expect(cells.nth(k).locator("b")).toHaveText(row.to_get_through_text);
+  }
+  expect(lowFirst.some((r) => r.hold_read === -1)).toBe(true);
+  expect(lowFirst.some((r) => r.hold_read != null && r.hold_read >= 0)).toBe(true);
+  // the strip: each tile the program's words, the selected strike's counts in the page's format
+  await expect(page.locator("#cmStripClose b")).toHaveText(owed.by_close_text);
+  expect(owed.reach_text).toBeTruthy();
+  await expect(page.locator("#cmStripReach b")).toHaveText(owed.reach_text);
+  await expect(page.locator("#cmStripAgree .cm-agree")).toHaveText(
+    owed.agree.map((a) => a.agree_part),
+  );
+  const picked = body.rows.find((r) => r.spot_line);
+  await expect(page.locator("#cmStripPick")).toContainText("Strike " + picked.strikePrice_text);
+  await expect(page.locator("#cmStripPick b").first()).toHaveText(
+    picked.volume_legs[0].toLocaleString("en-US"),
+  );
+  // the road, the strip and every strike row are on one 1920 by 1080 screen, no scrolling
+  await expect(page.locator("#cmRows tr[data-i]").last()).toBeInViewport({ ratio: 1 });
+  // Wider: the same answer drawn again with the context columns
+  await page.evaluate(() => window.EdShell.setScope("wider"));
+  await expect(heads).toHaveCount(HEADS.length);
+});
 
 test("a ticker switch leaves nothing of the last ticker's matrix", async ({ page }) => {
   await openSpyMatrix(page, []);

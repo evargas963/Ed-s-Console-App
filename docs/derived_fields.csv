@@ -1037,8 +1037,8 @@ decay_to_close_reason,Why the delta decay is a dash; None when known,ours:calc.o
 expiry_unwind,"For an expiry that settles today: the dollars the dealers must trade by its settlement as each contract's delta ends at 0 or 1, the price standing still; positive they buy; None for any other expiry, or when a contract's delta or open interest was not sent",derived:calc.obligations.expiry_unwind
 expiry_unwind_reason,Why today's expiry unwind is a dash; None when known,ours:calc.obligations.obligation_cells
 hold_read,"A strike's read by its amplifier: 1 the move stalls (the dealers trade against it at least as much as the market absorbs), 0 it slows, -1 it runs (the dealers trade with it); None when the dollars to get through are not known",derived:calc.obligations.obligation_cells
-hold_score,"How much stands at the strike, 0 to 100: each scored column ranked among the strikes near the price, a family the mean of its columns' ranks, the score the mean of its families, each one equal weight; None when no column is known",derived:calc.obligations.hold_scores
-hold_score_hover,"The hold score's families, each with its own score, how many of the eight are known and how many strikes the columns are ranked among; shown on hover",ours:calc.obligations.hold_scores
+hold_score,"The share, 0 to 100, of the dollars it takes to carry the price through the strike that what must trade by the close toward it does not cover, every amount in dollars of stock; None while those dollars, the push or the live price is not known",derived:calc.obligations.hold_scores
+hold_score_hover,"The hold score's parts: the dollars that carry the price through the strike, the dollars that must trade toward it by the close, and the odds of the price touching it by the close; shown on hover",ours:calc.obligations.hold_scores
 hold_score_reason,Why the hold score is a dash; None when known,ours:calc.obligations.hold_scores
 to_get_through,"The dollars it takes to move the price 0.1% through the strike: what the market traded for such a move there plus what the dealers trade against it (less what they trade with it); under 0 where they trade with it by more than the market traded; None when either is not known",derived:calc.obligations.obligation_cells
 to_get_through_reason,Why the dollars to get through and the read are a dash; None when known,ours:calc.obligations.obligation_cells
@@ -1081,3 +1081,12 @@ option_book_ask,"The contracts resting to sell on Schwab's option books at a str
 option_book_bid,"The contracts resting to buy on Schwab's option books at a strike of the expiry: its call's and its put's resting bid, summed; None while a contract listed there has no book",derived:calc.option_book.strike_resting
 option_book_hover,What the strike's resting contracts sum and the oldest of its books' times as Schwab sent it with its age; shown on hover; None when not known,ours:push.confluence._option_books
 option_book_reason,Why the strike's resting contracts are a dash; None when known,ours:push.confluence._option_books
+agree,"Which way each independent reading points: positioning, trades, option flow, book; each its Agrees",ours:push.confluence._agreement
+agree_hover,What the reading is and which way it points; shown on hover,ours:push.confluence._agreement
+agree_part,"The reading whose side is shown: positioning, trades, option flow or book",ours:push.confluence._agreement
+agree_tone,"The side the reading points: pos to buy, neg to sell, empty when even or not known",ours:push.confluence._agreement
+book_hit_text,The dollars a minute taken from the book in words; None when not known,ours:push.confluence.hitting
+price_side,"Which side of the live price the strike is: 1 at it or above, -1 below; None with no live price",ours:calc.obligations.obligation_cells
+reach_reason,Why how far the close carries the price is a dash; None when known,ours:calc.obligations.summary
+reach_text,"How far what must trade by the close carries the price: the furthest strike its dollars carry it through, or the first one's dollars when it does not reach it; None when not known",ours:calc.obligations.summary
+story_text,"The road in one line: how far the price runs each way before a strike stands in it, and which way the close pushes; None with no live price or no read",ours:calc.obligations.story

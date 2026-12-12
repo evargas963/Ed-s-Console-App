@@ -8,6 +8,8 @@
   var lastRows = [];
   // the served peaks each column shades against, by name
   var lastPeaks = {};
+  // the answer last drawn, drawn again when the scope changes
+  var lastBody = null;
   var bound = false;
   // the selected ticker's price row, the header's own; null before its first
   var quote = null;
@@ -35,9 +37,9 @@
   var COLS = [
     {
       head: "Hold score",
-      unit: "0-100 · every column",
+      unit: "0-100 · in dollars",
       title:
-        "How much stands at this strike, every column counted: each is ranked among the strikes near the price, columns built from the same data form one family, and the eight families weigh the same. Its families are on the cell's hover. A size, not a direction. est.",
+        "The share of the dollars standing between the price and this strike that what must trade by the close does not cover: 100, nothing pushes at it; 0, the push covers it all, or the dealers themselves carry the price here. Every part is dollars of stock and none is given a weight; they are on the cell's hover, with the odds of the price touching the strike by the close. est.",
       text: "hold_score_text",
       value: "hold_score",
       peak: "hold_score",
@@ -308,6 +310,11 @@
   // the approved design's (the obligations mock-up, operator, messages 172 to 180), a column with
   // a bar wide enough to draw it beside its words. The stylesheet turns a share into a width,
   // so all the columns fit the screen's width (operator, message 150)
+  // the columns of the last group, the context: drawn past the first scope alone
+  var CONTEXT_COLS = 8;
+  // the shares' sums: every column's, and the columns' before the context
+  var WIDTHS_ALL = 1802,
+    WIDTHS_MAIN = 1308;
   var WIDTHS = [
     52, 64, 50, 56, 46, 50, 176, 92, 76, 62, 86, 86, 66, 84, 60, 58, 54, 90, 70, 62, 66, 68, 70, 72,
     44, 42,
@@ -405,12 +412,35 @@
     line.hidden = y == null;
     if (y != null) line.style.top = y + "px";
   }
-  // every streamed price row: the selected ticker's moves the line at once, nothing else
+  // the live price on the road (the car): at its place between the middles of the two strikes'
+  // cells that hold it, from the price row; none while it lies outside the road or none has come
+  function placeCar() {
+    var car = document.getElementById("cmCar"),
+      plot = document.getElementById("cmRoadPlot");
+    if (!car || !plot) return;
+    var within = plot.getBoundingClientRect();
+    var points = [];
+    plot.querySelectorAll("[data-strike]").forEach(function (el) {
+      // the cells run from the lowest strike; the place is read highest first
+      points.unshift({
+        price: Number(el.getAttribute("data-strike")),
+        y: window.EdDraw.middleX(el.getBoundingClientRect(), within),
+      });
+    });
+    var x =
+      quote && quote.LAST_PRICE != null ? window.EdDraw.priceY(quote.LAST_PRICE, points) : null;
+    car.hidden = x == null;
+    if (x != null) car.style.left = x + "px";
+  }
+  // every streamed price row: the selected ticker's moves the line and the car at once
   window.addEventListener("ed:quote_tick", function (e) {
     var q = e.detail;
     if (!q || q.ticker !== state().key) return;
     quote = q;
-    if (isMatrix()) placeLine();
+    if (isMatrix()) {
+      placeLine();
+      placeCar();
+    }
   });
 
   // a cell's shade: its served number against its column's served peak, by the shell's one
@@ -510,6 +540,7 @@
   function showDetail(row) {
     var detail = document.getElementById("cmDetail");
     if (!detail) return;
+    pickTile(row);
     if (!row) {
       detail.innerHTML =
         '<div class="eyebrow">Selected strike</div><p>' +
@@ -571,7 +602,7 @@
       profile(row) +
       '<div class="cm-legs"><div class="eyebrow">Calls against puts at this strike</div>' +
       legsBar("Open interest", row.oi_legs, row.oi_hover || row.oi_reason) +
-      legsBar("Volume today", row.volume_legs, row.volume_hover) +
+      legsBar("Options volume today", row.volume_legs, row.volume_hover) +
       '<p class="cm-key"><span><i class="calls"></i>Calls</span><span><i class="puts"></i>Puts' +
       "</span></p></div>" +
       KEY +
@@ -952,6 +983,171 @@
       .join("");
   }
 
+  // two served counts side by side with one bar split between them, each part as wide as its
+  // count (the browser shares the width), in the page's one count format; "-" with none
+  function pairBar(pair, classes) {
+    if (!Array.isArray(pair) || pair[0] == null || pair[1] == null) return "<b>-</b>";
+    return (
+      "<b>" +
+      esc(window.EdFormat.count(pair[0])) +
+      '</b><span class="cm-split"><i class="' +
+      classes[0] +
+      '" style="flex-grow:' +
+      Number(pair[0]) +
+      '"></i><i class="' +
+      classes[1] +
+      '" style="flex-grow:' +
+      Number(pair[1]) +
+      '"></i></span><b>' +
+      esc(window.EdFormat.count(pair[1])) +
+      "</b>"
+    );
+  }
+
+  // one tile of the strip under the road: its label, its drawn value, what it is on hover
+  function stripTile(id, label, html, hover) {
+    return (
+      '<div class="cm-strip-tile" id="' +
+      id +
+      '"' +
+      (hover ? ' title="' + esc(hover) + '"' : "") +
+      "><small>" +
+      esc(label) +
+      "</small>" +
+      html +
+      "</div>"
+    );
+  }
+
+  // the selected strike's tile: its option volume and its open interest, calls against puts
+  function pickTile(row) {
+    var tile = document.getElementById("cmStripPick");
+    if (!tile) return;
+    tile.innerHTML = row
+      ? "<small>Strike " +
+        esc(row.strikePrice_text) +
+        " · options volume, calls / puts</small>" +
+        pairBar(row.volume_legs, ["calls", "puts"]) +
+        "<small>Open interest, calls / puts</small>" +
+        pairBar(row.oi_legs, ["calls", "puts"])
+      : "<small>Selected strike</small><b>-</b>";
+  }
+
+  // the strip under the road, each tile one glance: what rests on the option book at the price,
+  // the stock traded at the book, what must trade by the close and how far it carries the
+  // price, which way each independent reading points, and the selected strike; all served
+  function strip(rows, owed) {
+    var here = null;
+    rows.forEach(function (r) {
+      if (r.spot_line) here = r;
+    });
+    var agree = (Array.isArray(owed.agree) ? owed.agree : [])
+      .map(function (a) {
+        return (
+          '<span class="cm-agree ' +
+          esc(a.agree_tone) +
+          '" title="' +
+          esc(a.agree_hover) +
+          '"><i class="cm-dot"></i>' +
+          esc(a.agree_part) +
+          "</span>"
+        );
+      })
+      .join("");
+    return (
+      '<div class="cm-strip" id="cmStrip">' +
+      stripTile(
+        "cmStripBook",
+        "Option book at " + (here ? here.strikePrice_text : "-") + " · to buy / to sell",
+        pairBar(here ? [here.option_book_bid, here.option_book_ask] : null, ["pos", "neg"]),
+        here ? here.option_book_hover || here.option_book_reason : null,
+      ) +
+      stripTile(
+        "cmStripHit",
+        "Stock traded at the book, last minute",
+        "<b>" + esc(orDash(owed.book_hit_text)) + "</b>",
+        owed.book_reason,
+      ) +
+      stripTile(
+        "cmStripClose",
+        "By the close",
+        '<b class="' +
+          window.EdDraw.bySign(owed.by_close, "pos", "neg", "") +
+          '">' +
+          esc(orDash(owed.by_close_text)) +
+          "</b>",
+        owed.by_close_reason,
+      ) +
+      stripTile(
+        "cmStripReach",
+        "How far that carries the price",
+        "<b>" + esc(orDash(owed.reach_text)) + "</b>",
+        owed.reach_reason,
+      ) +
+      stripTile("cmStripAgree", "Who agrees · green buy, red sell", agree, null) +
+      stripTile("cmStripPick", "", "", null) +
+      "</div>"
+    );
+  }
+
+  // one strike's cell on the road: a strike the price runs through as an arrow pointing away
+  // from the price, one that stands in its way as a wall as tall as its served dollars against
+  // the column's served peak, with those dollars; "-" where its read is not known
+  function roadCell(row, peaks) {
+    var wall =
+      "<b>" +
+      esc(orDash(row.to_get_through_text)) +
+      '</b><i class="cm-wall" style="height:' +
+      window.EdDraw.pct(window.EdDraw.barWidth(row.to_get_through, peaks.to_get_through)) +
+      '"></i>';
+    var run =
+      '<span class="cm-run">' + window.EdDraw.bySign(row.price_side, "»", "«", "") + "</span>";
+    var tags = (Array.isArray(row.tags) ? row.tags : []).map(function (t) {
+      return t.text;
+    });
+    return (
+      '<div class="cm-road-cell" data-strike="' +
+      Number(row.strikePrice) +
+      '" title="' +
+      esc(orDash(row.hold_score_hover || row.hold_score_reason)) +
+      '">' +
+      (row.hold_read == null
+        ? '<span class="cm-road-none">-</span>'
+        : window.EdDraw.bySign(row.hold_read, wall, run, wall)) +
+      '<span class="cm-road-strike">' +
+      esc(row.strikePrice_text) +
+      "</span><small>" +
+      esc(tags.join(", ")) +
+      "</small></div>"
+    );
+  }
+
+  // the road ahead of the price: the program's one-line story, the gamma the price is in, one
+  // cell a shown strike from the lowest, the live price as the car among them, the expected
+  // range, and the strip; every word, number and tone served
+  function road(rows, owed, kind, map, peaks) {
+    var cells = "";
+    rows.forEach(function (row) {
+      cells = roadCell(row, peaks) + cells;
+    });
+    return (
+      '<section class="cm-road" id="cmRoad" aria-label="The road ahead of the price">' +
+      '<p class="cm-story" id="cmStory">' +
+      esc(orDash(owed.story_text)) +
+      ' <small class="' +
+      esc(kind.tone) +
+      '">' +
+      esc(orDash(kind.text)) +
+      "</small>" +
+      (map ? "<small>" + esc(map.expected_range.span_said) + "</small>" : "") +
+      '</p><div class="cm-road-plot" id="cmRoadPlot">' +
+      cells +
+      '<div class="cm-car" id="cmCar" hidden><span class="cm-car-label" data-live-price></span></div></div>' +
+      strip(rows, owed) +
+      "</section>"
+    );
+  }
+
   // the row that stays selected across redraws: the one chosen while it is drawn, else the row at
   // the price, else the first; none with no row
   function keptRow(rows) {
@@ -984,23 +1180,34 @@
     lastPeaks = peaks;
     var kept = keptRow(rows);
     var status = body.available ? orDash(body.status_text) : orDash(body.reason);
+    // the context group, the last, is drawn once the scope is past the first (Wider): without
+    // it the columns with an obligation have the screen's width (operator, messages 216, 222)
+    lastBody = body;
+    var wide = window.EdShell.scopeWidened();
+    var groups = wide ? GROUPS : GROUPS.slice(0, -1);
+    var shownCols = wide ? COLS : COLS.slice(0, -CONTEXT_COLS);
+    var widths = wide ? WIDTHS : WIDTHS.slice(0, -CONTEXT_COLS);
     var heads =
       "<tr>" +
-      GROUPS.map(function (g) {
-        return '<th class="' + g[2] + '" colspan="' + g[1] + '">' + esc(g[0]) + "</th>";
-      }).join("") +
+      groups
+        .map(function (g) {
+          return '<th class="' + g[2] + '" colspan="' + g[1] + '">' + esc(g[0]) + "</th>";
+        })
+        .join("") +
       "</tr><tr>" +
-      COLS.map(function (col) {
-        return (
-          '<th tabindex="0"' +
-          (col.title ? ' title="' + esc(col.title) + '"' : "") +
-          (col.th ? ' class="' + col.th + '"' : "") +
-          ">" +
-          esc(col.head) +
-          (col.unit ? "<small>" + esc(col.unit) + "</small>" : "") +
-          "</th>"
-        );
-      }).join("") +
+      shownCols
+        .map(function (col) {
+          return (
+            '<th tabindex="0"' +
+            (col.title ? ' title="' + esc(col.title) + '"' : "") +
+            (col.th ? ' class="' + col.th + '"' : "") +
+            ">" +
+            esc(col.head) +
+            (col.unit ? "<small>" + esc(col.unit) + "</small>" : "") +
+            "</th>"
+          );
+        })
+        .join("") +
       "</tr>";
     var bodyRows = "";
     rows.forEach(function (row, i) {
@@ -1010,17 +1217,23 @@
         '" data-i="' +
         i +
         '">' +
-        COLS.map(function (col) {
-          return cell(col, row, peaks, heat);
-        }).join("") +
+        shownCols
+          .map(function (col) {
+            return cell(col, row, peaks, heat);
+          })
+          .join("") +
         "</tr>";
     });
     var notes = Array.isArray(body.notes) ? body.notes : [];
     // served with every matrix that has rows; an answer with none draws neither it nor the band
     var owed = body.obligations;
-    var cols = WIDTHS.map(function (w) {
-      return '<col style="width:calc(100% * ' + w + ' / 1802)">';
-    }).join("");
+    var cols = widths
+      .map(function (w) {
+        return (
+          '<col style="width:calc(100% * ' + w + " / " + (wide ? WIDTHS_ALL : WIDTHS_MAIN) + ')">'
+        );
+      })
+      .join("");
     var table = rows.length
       ? '<div class="frame" id="cmFrame"><div class="matrix-wrap" id="cmWrap"><table><colgroup>' +
         cols +
@@ -1041,9 +1254,10 @@
     // cards the map does not draw are said under it
     var map = body.price_map;
     box.innerHTML =
-      // what must trade, then the strikes it is owed at; the kind of move and its map follow them
+      // the road ahead of the price and its strip, then the strikes; what must trade by the
+      // close line by line, the kind of move and its map follow them
       '<div class="cm-page">' +
-      (body.kind_of_move ? must(owed) : "") +
+      (body.kind_of_move ? road(rows, owed, body.kind_of_move, map, peaks) : "") +
       '<div class="status"><span>' +
       esc(status) +
       "</span>" +
@@ -1057,6 +1271,7 @@
       '<div class="offscreen" id="cmBelow">' +
       unlessMapped(map, pastLevels(body.levels_below, "↓")) +
       '</div><div class="detail" id="cmDetail"></div>' +
+      (body.kind_of_move ? must(owed) : "") +
       headline(body.kind_of_move, map, body.pressure_summary, body.cards) +
       '<div class="summary">' +
       unlessMapped(map, cards(body.cards)) +
@@ -1067,7 +1282,13 @@
     window.EdShell.paintLivePrice(box);
     placeLevels();
     placeLine();
+    placeCar();
   }
+
+  // a new scope chosen: the same answer drawn again, with or without its context columns
+  document.addEventListener("ed:scope", function () {
+    if (isMatrix() && lastBody) draw(lastBody);
+  });
 
   // the view opened again keeps its rows where they were (the program centres them on the price
   // once it has left them)

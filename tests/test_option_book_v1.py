@@ -235,7 +235,7 @@ def test_the_matrix_shows_each_strikes_resting_contracts_summed_from_the_raw_boo
 
     Each row's resting to buy is its call's and its put's raw bid levels summed, its resting to
     sell their ask levels; a strike with a contract Schwab sent no book for says why, never a
-    part sum; and the hold score names the Option book family where the books are held.
+    part sum; they are shown, not scored: the hold score, in dollars of stock, names no book.
     """
     with held():
         got = _matrix_sent()
@@ -256,13 +256,15 @@ def test_the_matrix_shows_each_strikes_resting_contracts_summed_from_the_raw_boo
             assert (row["option_book_bid"], row["option_book_ask"]) == (bid, ask)
             assert row["option_book_reason"] is None
             assert row["option_book_hover"].startswith("every level of the call's and the put's")
-            assert "Option book" in row["hold_score_hover"]
+            # shown, not scored: the hold score is in dollars of stock and names no book
+            scored = row["hold_score_hover"]
+            assert scored is None or "Option book" not in scored
         else:
             assert (row["option_book_bid"], row["option_book_ask"]) == (None, None)
             assert row["option_book_reason"] == push_confluence.NO_OPTION_BOOK
             assert row["option_book_hover"] is None
     assert known > 0
-    # INDUCED: no book taken in: every strike says why, and no family of the score is the book's
+    # INDUCED: no book taken in: every strike says why, and the score names no book
     with held(books=[]):
         bare = _matrix_sent()
     for row in bare["rows"]:

@@ -406,7 +406,11 @@
     // server windows by it.
     var scp = document.getElementById("scopeCtl");
     if (!scp) return;
-    scp.hidden = !(state.workspace === "options" && !!MEASURE_BY_SUBVIEW[state.subview]);
+    // and on the Confluence matrix, which shows its context columns past the first scope
+    scp.hidden = !(
+      (state.workspace === "options" && !!MEASURE_BY_SUBVIEW[state.subview]) ||
+      (state.workspace === "trade-desk" && state.subview === "confluence")
+    );
     if (!scp.hidden) reflectScope();
   }
 
@@ -1993,6 +1997,10 @@
     setScope: setScope,
     getScope: function () {
       return state.scope;
+    },
+    // whether the scope chosen is past the first served one (Wider, All available)
+    scopeWidened: function () {
+      return state.scope !== SCOPE_MODES[0];
     },
     windowAtExpiry: windowAtExpiry,
     showPanel: showPanel,

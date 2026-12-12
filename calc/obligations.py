@@ -19,7 +19,6 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TypedDict
 
-from calc.confluence_composite import StrikeReadings, percentile_ranks
 from calc.micro_structure import Candle
 from calc.option_window import OptionFlow
 from numeric_contract import count_text, dollars_text, fixed_text, price_text, signed_text
@@ -169,6 +168,8 @@ class ObligationCells(TypedDict):
     to_get_through_reason: str | None
     hold_read: int | None
     hold_read_text: str | None
+    #: which side of the live price the strike is: 1 at it or above, -1 below; None, no price
+    price_side: int | None
     dealer_hedge: float | None
     dealer_hedge_text: str | None
     dealer_hedge_reason: str | None
@@ -311,71 +312,61 @@ def _read(through: float | None, amplifier: float | None) -> int | None:
     return 1 if amplifier <= STALLS_AT else 0
 
 
-#: the Hold score's families, each the columns it is the mean of (operator, message 191: every
-#: column counts). Columns built from the same inputs are one family, so one reading is not
-#: counted several times; the families weigh the same (docs/SOURCES.md dawes-1979,
-#: demiguel-garlappi-uppal-2009). The strike, its distance and its σ are the ruler the strikes
-#: near the price are chosen by, not sizes at a strike. Pace joins the option activity once its
-#: 20 sessions are held
-FAMILIES: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("Dealer position", ("Dealers must", "Net GEX", "OI", "DEX", "ΔOI 1d")),
-    ("Market absorbs", ("Traded here",)),
-    ("Due by the close", ("Delta decay", "Today's expiry")),
-    ("Option flow", ("Bought−sold", "Flow")),
-    ("Option activity", ("Volume", "Vol/OI", "P/C vol")),
-    ("Option book", ("Resting to buy", "Resting to sell")),
-    ("Volatility", ("IV", "Per −1 IV point")),
-    ("Levels", ("Key levels here", "Visits")),
-)
-NO_COLUMN = "no column of this strike is known"
+#: why a Hold score is "-"
+CARRY_UNKNOWN = "the dollars to get through a strike between the price and this one are not known"
 
 
-def _size(value: float | None) -> float | None:
-    """Return a signed reading's size; None when it is not known."""
-    return None if value is None else abs(value)
+def carry(through: Mapping[float, float | None], spot: float | None) -> dict[float, float | None]:
+    """Return, by strike, the dollars it takes to carry the price from `spot` through it (est.).
 
-
-def column_sizes(
-    r: StrikeReadings,
-    cells: ObligationCells,
-    resting: tuple[float | None, float | None],
-    levels_here: int,
-) -> dict[str, float | None]:
-    """Return the size of each scored column at one strike, by the column's name on screen.
-
-    `resting`: the contracts resting to buy and to sell on the strike's option books.
-
-    A signed column counts by its size, whichever way it points (the score is how much stands
-    at the strike, not a direction); the put/call volume ratio by its distance from 1, on a log
-    scale, so twice the puts and twice the calls weigh the same; the key levels by how many are
-    tagged here (`levels_here`); the visits by the day's hits.
+    `through`: each strike's dollars to move the price MOVE_PCT through it (obligation_cells'
+    to_get_through: what the market traded for such a move there, with the dealers' trade
+    against it or with it). The price pays each strike on the way for the stretch that ends at
+    it, so the dollars to a strike are the sum, from the price out, of each strike's dollars
+    per MOVE_PCT times its stretch in MOVE_PCTs: a price moves by the net dollars pushed at it
+    over the depth that meets them (docs/SOURCES.md cont-kukanov-stoikov-2014). A strike where
+    the dealers add more than the market absorbs takes dollars off the sum, as it is. None past
+    a strike whose dollars are not known, and with no live price.
     """
-    lopsided = None if r.pc_vol is None or r.pc_vol <= 0 else abs(math.log(r.pc_vol))
-    return {
-        "Dealers must": _size(cells["dealer_hedge"]),
-        "Net GEX": _size(r.net_gex),
-        "OI": r.oi,
-        "DEX": _size(r.dex),
-        "ΔOI 1d": _size(r.oi_change),
-        "Traded here": cells["traded_per_move"],
-        "Delta decay": _size(cells["decay_to_close"]),
-        "Today's expiry": _size(cells["expiry_unwind"]),
-        "Bought−sold": _size(r.bought_sold),
-        "Flow": _size(r.look.flow),
-        "Volume": r.look_volume,
-        "Vol/OI": r.vol_oi,
-        "P/C vol": lopsided,
-        "Resting to buy": resting[0],
-        "Resting to sell": resting[1],
-        "IV": r.iv,
-        "Per −1 IV point": _size(cells["vanna_trade"]),
-        "Key levels here": float(levels_here),
-        "Visits": None if r.touches is None else float(r.touches),
-    }
+    out: dict[float, float | None] = dict.fromkeys(through)
+    if spot is None:
+        return out
+    held = sorted(through)
+    for side in ([k for k in held if k >= spot], [k for k in reversed(held) if k < spot]):
+        total: float | None = 0.0
+        at = spot
+        for k in side:
+            step = through[k]
+            stretch = abs(k - at) / spot * 100.0 / MOVE_PCT
+            total = None if total is None or step is None else total + step * stretch
+            out[k] = total
+            at = k
+    return out
+
+
+def touch_odds(strike: float, spot: float | None, sigma_to_close: float | None) -> float | None:
+    """Return the odds, in percent, that the price touches `strike` before today's close.
+
+    A price with no drift whose log moves by `sigma_to_close` (the at-the-money implied
+    volatility times the square root of the time left to the close, a share of the price)
+    touches a level |ln(strike / spot)| away with twice the odds it ends beyond it: the
+    reflection principle (docs/SOURCES.md reflection-principle). None with no price or no move
+    left.
+    """
+    if spot is None or not sigma_to_close:
+        return None
+    return 100.0 * math.erfc(abs(math.log(strike / spot)) / sigma_to_close / math.sqrt(2.0))
+
+
+def toward(strike: float, spot: float, push: float) -> float:
+    """Return the dollars of `push` (positive, a buy) that push the price toward `strike`."""
+    if push > 0 and strike >= spot:
+        return push
+    return -push if push < 0 and strike < spot else 0.0
 
 
 class HoldScore(TypedDict):
-    """One strike's Hold score: its number, its words, why it is "-", and its families."""
+    """One strike's Hold score: its number, its words, why it is "-", and what it is made of."""
 
     hold_score: float | None
     hold_score_text: str | None
@@ -383,38 +374,62 @@ class HoldScore(TypedDict):
     hold_score_hover: str | None
 
 
-def hold_scores(sizes: Mapping[float, Mapping[str, float | None]]) -> dict[float, HoldScore]:
-    """Return each strike's Hold score, 0 to 100: how much stands at it, every column counted.
+def _hold_said(carried: float, pushed: float, odds: float | None) -> str:
+    """Return a Hold score's hover: the dollars standing, the dollars pushing, the odds."""
+    stands = (
+        f"{dollars_text(carried)} carries the price through here"
+        if carried > 0
+        else f"the dealers add {dollars_text(-carried)} more than the market absorbs on the way"
+    )
+    pushes = (
+        "nothing due by the close pushes toward it"
+        if pushed <= 0
+        else f"{dollars_text(pushed)} must trade toward it by the close"
+        + ("" if carried <= 0 else f", {fixed_text(100.0 * pushed / carried, 0)}% of that")
+    )
+    said = [stands, pushes]
+    if odds is not None:
+        said.append(f"odds of touching it by the close {fixed_text(odds, 0)}% (implied volatility)")
+    return " · ".join([*said, "est., in dollars of stock, no weights"])
 
-    `sizes`: column_sizes of each strike near the price. A column is ranked among those strikes
-    (calc.confluence_composite.percentile_ranks); a family is the mean of its columns' ranks
-    known, the score the mean of the families known, each one equal weight, none fitted
-    (FAMILIES). A column not known at a strike is left out of its family, a family with none
-    out of the score, each said on the hover; None where no column is known.
+
+def hold_scores(
+    through: Mapping[float, float | None],
+    spot: float | None,
+    push: tuple[float | None, str | None],
+    sigma_to_close: float | None,
+) -> dict[float, HoldScore]:
+    """Return each strike's Hold score, 0 to 100: the share of the dollars standing that holds.
+
+    Every amount is dollars of stock, so nothing is weighed by a chosen weight (operator,
+    messages 220, 222). Standing: the dollars to carry the price through the strike (carry).
+    Pushing: what must trade by the close toward it (`push`: the dealers' and the leveraged
+    funds' net, or why it is not known; toward). The score is the share of the standing dollars
+    the push does not cover: 100, nothing pushes at the strike; 0, the push covers it all, or
+    the dealers themselves carry the price there. The odds of the price touching the strike by
+    the close (touch_odds over `sigma_to_close`) are said beside them. None while the standing
+    dollars, the push or the live price is not known, with why.
     """
-    ranks = {
-        column: percentile_ranks({k: row[column] for k, row in sizes.items()})
-        for _family, columns in FAMILIES
-        for column in columns
-    }
+    carried = carry(through, spot)
     out: dict[float, HoldScore] = {}
-    for strike in sizes:
-        families = [
-            (name, [v for c in columns if (v := ranks[c][strike]) is not None])
-            for name, columns in FAMILIES
-        ]
-        held = [(name, sum(vs) / len(vs)) for name, vs in families if vs]
-        score = sum(v for _n, v in held) / len(held) if held else None
+    for strike, dollars in carried.items():
+        if spot is None or dollars is None or push[0] is None:
+            why = NO_PRICE if spot is None else CARRY_UNKNOWN if dollars is None else push[1]
+            out[strike] = {
+                "hold_score": None,
+                "hold_score_text": None,
+                "hold_score_reason": why,
+                "hold_score_hover": None,
+            }
+            continue
+        pushed = toward(strike, spot, push[0])
+        score = 0.0 if dollars <= 0 else 100.0 * max(0.0, 1.0 - pushed / dollars)
         out[strike] = {
             "hold_score": score,
             "hold_score_text": fixed_text(score, 0),
-            "hold_score_reason": None if held else NO_COLUMN,
-            "hold_score_hover": None
-            if not held
-            else (
-                " · ".join(f"{name} {fixed_text(v, 0)}" for name, v in held)
-                + f" · {len(held)} of {len(FAMILIES)} families, equal weight; each column "
-                f"ranked among the {len(sizes)} strikes near the price. A size, not a direction."
+            "hold_score_reason": None,
+            "hold_score_hover": _hold_said(
+                dollars, pushed, touch_odds(strike, spot, sigma_to_close)
             ),
         }
     return out
@@ -490,6 +505,7 @@ def obligation_cells(
         else GAMMA_MISSING,
         "hold_read": read,
         "hold_read_text": None if read is None else HOLD_READS[read],
+        "price_side": None if away is None else int(away),
         "dealer_hedge": hedge,
         "dealer_hedge_text": side_text(hedge),
         "dealer_hedge_reason": None
@@ -556,6 +572,97 @@ class Summary(TypedDict):
     #: the nearest strike that reads Stalls above the price and below it, and that reads Runs
     stalls_text: str | None
     runs_text: str | None
+    #: how far what must trade by the close carries the price (carry); None with `reach_reason`
+    reach_text: str | None
+    reach_reason: str | None
+
+
+def due_by_close(close: ByTheClose, funds: tuple[float | None, str | None]) -> list[float]:
+    """Return every amount that must trade by the close: each strike's, and the funds'."""
+    return [v for v in (*close.decay.values(), *close.unwind.values(), funds[0]) if v is not None]
+
+
+def net_push(
+    close: ByTheClose, funds: tuple[float | None, str | None]
+) -> tuple[float | None, str | None]:
+    """Return (the net that must trade by the close: positive, a buy; why there is none)."""
+    due = due_by_close(close, funds)
+    return (sum(due), None) if due else (None, close.decay_reason or NOTHING_BY_CLOSE)
+
+
+def _side_said(
+    cells: Mapping[float, ObligationCells], side: Sequence[float], word: str
+) -> str | None:
+    """Return one side of the road in words, `side` its strikes from the price out."""
+    reads = [cells[k]["hold_read"] for k in side]
+    if not side:
+        return None
+    stop = next((i for i, read in enumerate(reads) if read != -1), None)
+    if stop is None:
+        return f"Runs all the way {word}."
+    if stop == 0:
+        return None if reads[0] is None else f"Walls from {price_text(side[0])} {word}."
+    ran = f"Runs {word} to {price_text(side[stop - 1])}"
+    if reads[stop] is None:
+        return f"{ran}, not known past it."
+    return f"{ran}, walls from {price_text(side[stop])}."
+
+
+def story(
+    cells: Mapping[float, ObligationCells],
+    near: Sequence[float],
+    spot: float | None,
+    net: float | None,
+) -> str | None:
+    """Return the road in one line over the strikes `near` the price (ascending), or None.
+
+    Each way from the price: the strikes that read Runs, then the first that does not (a wall:
+    the dealers trade against a move there). Then which way the close pushes, from `net`.
+    """
+    if spot is None:
+        return None
+    said = [
+        line
+        for line in (
+            _side_said(cells, [k for k in near if k >= spot], "up"),
+            _side_said(cells, [k for k in reversed(near) if k < spot], "down"),
+        )
+        if line is not None
+    ]
+    if net:
+        said.append(f"{'Buying' if net > 0 else 'Selling'} builds into the close.")
+    return " ".join(said) if said else None
+
+
+def _reach(
+    cells: Mapping[float, ObligationCells], spot: float | None, net: float | None
+) -> tuple[str | None, str | None]:
+    """Return (how far what must trade by the close carries the price, why it is not known).
+
+    The furthest strike, the way `net` pushes, that it carries the price through (carry); the
+    first one's dollars when it does not reach it.
+    """
+    if spot is None or net is None:
+        return None, NO_PRICE if spot is None else NOTHING_BY_CLOSE
+    if net == 0:
+        return "Nothing due by the close pushes the price", None
+    carried = carry({k: row["to_get_through"] for k, row in cells.items()}, spot)
+    side = [k for k in sorted(carried, reverse=net < 0) if (k >= spot) == (net > 0)]
+    if not side or (first := carried[side[0]]) is None:
+        return None, CARRY_UNKNOWN
+    reached = None
+    for k in side:
+        dollars = carried[k]
+        if dollars is None or dollars > abs(net):
+            break
+        reached = k
+    due = f"{dollars_text(abs(net))} due by the close"
+    if reached is None:
+        return (
+            f"{due} does not carry the price to {price_text(side[0])}, "
+            f"which takes {dollars_text(first)} (est.)"
+        ), None
+    return f"{due} carries the price through {price_text(reached)} (est.)", None
 
 
 def _nearest(cells: Mapping[float, ObligationCells], spot: float | None, read: int) -> str | None:
@@ -686,8 +793,9 @@ def summary(
     rows = list(cells.values())
     decay = list(close.decay.values())
     unwind = list(close.unwind.values())
-    due = [v for v in (*decay, *unwind, funds[0]) if v is not None]
-    net = sum(due) if due else None
+    due = due_by_close(close, funds)
+    net = net_push(close, funds)[0]
+    reach_text, reach_reason = _reach(cells, spot, net)
     flow_text, flow_reason, flow_known = _flow_said(flow)
     hedge = flow.hedge if flow_text is not None else None
     score, parts_text = _pressure(_part(net, sum(abs(v) for v in due)), _part(hedge, flow.gross))
@@ -733,4 +841,6 @@ def summary(
         "ledger_peak": max(sizes) if sizes else None,
         "stalls_text": _nearest(cells, spot, 1),
         "runs_text": _nearest(cells, spot, -1),
+        "reach_text": reach_text,
+        "reach_reason": reach_reason,
     }

@@ -12,9 +12,11 @@ for such a move from the expiry's gamma there; the hedge a same-day expiry still
 from __future__ import annotations
 
 import json
+import math
 import threading
 from datetime import date, datetime
 from pathlib import Path
+from statistics import NormalDist
 from typing import Any
 
 import pytest
@@ -35,10 +37,9 @@ from calc.leveraged_funds import SESSION_OVER as FUNDS_SESSION_OVER
 from calc.micro_structure import Candle
 from calc.obligations import (
     ABSORB_SESSIONS,
+    CARRY_UNKNOWN,
     DELTA_MISSING,
-    FAMILIES,
     GAMMA_MISSING,
-    NO_COLUMN,
     NO_MULTIPLIER,
     NO_PRICE,
     NO_SIDED_TRADE,
@@ -50,6 +51,7 @@ from calc.obligations import (
     Absorption,
     ByTheClose,
     absorption,
+    carry,
     closing_dollars,
     delta_decay,
     expiry_unwind,
@@ -57,7 +59,9 @@ from calc.obligations import (
     obligation_cells,
     session_bars,
     side_text,
+    story,
     summary,
+    touch_odds,
     unwind_today,
 )
 from calc.option_window import OptionFlow
@@ -194,40 +198,77 @@ def test_negative_gamma_trades_with_a_move_and_the_strike_runs():
     assert more["hold_read_text"] == "Runs"
 
 
-def test_the_hold_score_is_every_column_ranked_its_families_at_equal_weight():
-    """Hand numbers (INDUCED), by the definition (calc.obligations.hold_scores, FAMILIES).
+#: the dollars to move the price 0.1% through each strike, the price at 700: 703 not known, and
+#: at 699 the dealers add $50M more than the market absorbs
+THROUGH = {699.0: -50e6, 701.0: 100e6, 702.0: 300e6, 703.0: None}
+#: a strike is 1/700 of the price from the last: that many 0.1% moves
+STRETCH = 1.0 / 700.0 * 1000.0
 
-    Four strikes near the price, four columns known among them. Dealers must 30, 20, 10 ranks
-    100, 50, 0; OI 10, 30, 20 ranks 0, 100, 50; the two strikes that traded rank 0 and 100, as
-    do the two with a flow. A family is its columns' mean, the score its families' mean: a
-    column not known is left out of its family, a family with none out of the score, and a
-    strike with no column known has no score and says why.
+
+def test_the_dollars_to_carry_the_price_to_a_strike_are_each_strikes_on_the_way():
+    """Hand numbers (INDUCED), by the definition (calc.obligations.carry)."""
+    got = carry(THROUGH, 700.0)
+    assert got[701.0] == pytest.approx(100e6 * STRETCH)
+    assert got[702.0] == pytest.approx(400e6 * STRETCH)
+    # past a strike whose dollars are not known, not known: never the sum of the rest
+    assert got[703.0] is None
+    # the number as it is where the dealers add: under zero
+    assert got[699.0] == pytest.approx(-50e6 * STRETCH)
+    assert carry(THROUGH, None) == dict.fromkeys(THROUGH)
+
+
+def test_the_hold_score_is_the_share_of_the_standing_dollars_the_push_does_not_cover():
+    """Hand numbers (INDUCED), by the definition (calc.obligations.hold_scores): no weights.
+
+    $200M must be bought by the close. It covers all of the $142.86M to 701 (score 0) and 35%
+    of the $571.43M to 702 (score 65); at 699 the dealers themselves carry the price (0). A
+    sell pushes at nothing above the price (100). With no push known, or no dollars on the
+    way, there is no score, and why.
     """
-    blank: dict[str, float | None] = dict.fromkeys(c for _f, cols in FAMILIES for c in cols)
-    sizes = {
-        700.0: {**blank, "Dealers must": 30.0, "OI": 10.0, "Traded here": 5.0, "Flow": 7.0},
-        701.0: {**blank, "Dealers must": 20.0, "OI": 30.0, "Traded here": 9.0},
-        702.0: {**blank, "Dealers must": 10.0, "OI": 20.0, "Flow": 3.0},
-        703.0: blank,
-    }
-    got = hold_scores(sizes)
-    assert got[700.0]["hold_score"] == (50.0 + 0.0 + 100.0) / 3
-    assert got[700.0]["hold_score_text"] == "50"
-    assert got[700.0]["hold_score_hover"] == (
-        "Dealer position 50 · Market absorbs 0 · Option flow 100 · 3 of 8 families, equal "
-        "weight; each column ranked among the 4 strikes near the price. A size, not a direction."
+    got = hold_scores(THROUGH, 700.0, (200e6, None), 0.01)
+    assert got[701.0]["hold_score"] == 0.0
+    assert got[702.0]["hold_score"] == pytest.approx(100.0 * (1.0 - 200.0 / (400.0 * STRETCH)))
+    assert got[702.0]["hold_score_text"] == "65"
+    hover = got[702.0]["hold_score_hover"]
+    assert hover is not None
+    assert hover.startswith(
+        "$571.43M carries the price through here · $200.00M must trade toward it by the close, "
+        "35% of that · odds of touching it by the close "
     )
-    assert got[701.0]["hold_score"] == (75.0 + 100.0) / 2
-    assert got[702.0]["hold_score"] == (25.0 + 0.0) / 2
+    assert hover.endswith("% (implied volatility) · est., in dollars of stock, no weights")
+    assert got[699.0]["hold_score"] == 0.0
     assert got[703.0] == {
         "hold_score": None,
         "hold_score_text": None,
-        "hold_score_reason": NO_COLUMN,
+        "hold_score_reason": CARRY_UNKNOWN,
         "hold_score_hover": None,
     }
-    # every column on the screen that is a size at a strike is in exactly one family
-    columns = [c for _f, cols in FAMILIES for c in cols]
-    assert len(columns) == len(set(columns)) == 19 and len(FAMILIES) == 8
+    sold = hold_scores(THROUGH, 700.0, (-100e6, None), None)
+    assert sold[702.0]["hold_score"] == 100.0
+    assert sold[702.0]["hold_score_hover"] == (
+        "$571.43M carries the price through here · nothing due by the close pushes toward it "
+        "· est., in dollars of stock, no weights"
+    )
+    assert sold[699.0]["hold_score_hover"] == (
+        "the dealers add $71.43M more than the market absorbs on the way · $100.00M must "
+        "trade toward it by the close · est., in dollars of stock, no weights"
+    )
+    closed = hold_scores(THROUGH, 700.0, (None, SESSION_OVER), 0.01)
+    assert closed[701.0]["hold_score"] is None
+    assert closed[701.0]["hold_score_reason"] == SESSION_OVER
+    assert hold_scores(THROUGH, None, (200e6, None), 0.01)[701.0]["hold_score_reason"] == NO_PRICE
+
+
+def test_the_odds_of_touching_a_strike_are_twice_the_odds_of_ending_past_it():
+    """The reflection principle, against the standard library's normal distribution."""
+    sigma = 0.01
+    for strike in (695.0, 700.0, 702.0, 710.0):
+        z = abs(math.log(strike / 700.0)) / sigma
+        want = 200.0 * (1.0 - NormalDist().cdf(z))
+        assert touch_odds(strike, 700.0, sigma) == pytest.approx(want, abs=1e-9)
+    assert touch_odds(700.0, 700.0, sigma) == 100.0
+    assert touch_odds(702.0, None, sigma) is None
+    assert touch_odds(702.0, 700.0, None) is None
 
 
 def test_a_small_positive_gamma_slows_and_a_missing_one_is_a_dash_with_why():
@@ -432,6 +473,48 @@ def test_the_nearest_stall_and_run_are_read_from_each_side_of_the_price():
     assert got["by_close_reason"] == NOTHING_BY_CLOSE
     # no live price: no side
     assert summary(cells, None, NOTHING, None, NO_FLOW, NOT_SENT)["stalls_text"] is None
+
+
+def test_the_road_says_how_far_the_price_runs_each_way_and_how_far_the_close_carries_it():
+    """Hand numbers (INDUCED): the reads each way from the price, then the push by the close.
+
+    The market trades $200M per 0.1% at every strike. With -$1B of gamma per 1% a strike takes
+    $100M and reads Runs; with +$500M it takes $250M and Slows; with +$2B it Stalls. From 700.40
+    the price runs up to 701 and down to 699. 701 is 0.6 away, 0.857 of a 0.1% move: $85.67M
+    carries the price through it, so $30M due by the close does not and $100M does, but not
+    through 702 ($442.63M).
+    """
+    strikes = [698.0, 699.0, 700.0, 701.0, 702.0, 703.0]
+    gamma = dict(zip(strikes, (5e8, -1e9, -1e9, -1e9, 5e8, 2e9), strict=True))
+    absorbed = Absorption(dict.fromkeys(strikes, 200e6))
+    cells = {k: obligation_cells(k, 700.4, (gamma[k], None), absorbed, NOTHING) for k in strikes}
+    assert story(cells, strikes, 700.4, 30e6) == (
+        "Runs up to 701.00, walls from 702.00. Runs down to 699.00, walls from 698.00. "
+        "Buying builds into the close."
+    )
+    assert story(cells, [699.0, 700.0, 701.0], 700.4, -1.0) == (
+        "Runs all the way up. Runs all the way down. Selling builds into the close."
+    )
+    assert story(cells, [702.0, 703.0], 700.4, None) == "Walls from 702.00 up."
+    assert story(cells, strikes, None, 30e6) is None
+    short = summary(
+        cells, 700.4, ByTheClose({701.0: 30e6}, None, {}, NOT_TODAY), None, NO_FLOW, NOT_SENT
+    )
+    assert (short["reach_text"], short["reach_reason"]) == (
+        "$30.00M due by the close does not carry the price to 701.00, which takes $85.67M (est.)",
+        None,
+    )
+    far = summary(
+        cells, 700.4, ByTheClose({701.0: 100e6}, None, {}, NOT_TODAY), None, NO_FLOW, NOT_SENT
+    )
+    assert far["reach_text"] == "$100.00M due by the close carries the price through 701.00 (est.)"
+    sold = summary(
+        cells, 700.4, ByTheClose({701.0: -150e6}, None, {}, NOT_TODAY), None, NO_FLOW, NOT_SENT
+    )
+    # down: 700 is 0.4 away ($57.11M), 699 another 1.0 ($142.78M more): through 700, not 699
+    assert sold["reach_text"] == "$150.00M due by the close carries the price through 700.00 (est.)"
+    none = summary(cells, 700.4, NOTHING, None, NO_FLOW, NOT_SENT)
+    assert (none["reach_text"], none["reach_reason"]) == (None, NOTHING_BY_CLOSE)
 
 
 def test_the_normal_closing_dollars_are_the_last_half_hour_of_each_closed_session():
