@@ -13,7 +13,13 @@ from datetime import datetime
 from itertools import pairwise
 from typing import Literal, NotRequired, TypedDict
 
-from app.options.order_flow.state import look_back, newest_book, prints, traded_today
+from app.options.order_flow.state import (
+    funds_held,
+    look_back,
+    newest_book,
+    prints,
+    traded_today,
+)
 from calc.confluence_composite import (
     ASSUMPTION,
     Distance,
@@ -40,6 +46,7 @@ from calc.confluence_composite import (
     window_rows,
 )
 from calc.l1_trade_observation import KeptPrint, net_signed_size
+from calc.leveraged_funds import FUNDS, NO_FUNDS, rebalance
 from calc.liquidity_value_engine import regular_open, visits
 from calc.math_levels import expiry_gamma, unpriced_note
 from calc.micro_structure import Candle
@@ -81,6 +88,7 @@ from calc.terrain_read import (
     REGIME_TEXT,
     REGIME_UNAVAILABLE,
 )
+from live_price_rows import PriceRow, price_row
 from numeric_contract import dollars_text, fixed_text, iv_text, price_text, strike_text
 from option_contract import OptionContract
 from push.answers import NotAvailable, not_available
@@ -445,6 +453,25 @@ def _by_the_close(
     decay, decay_reason = delta_decay(charms, spot, days_to_close(sessions(), now))
     unwind, unwind_reason = unwind_today([published.priced_by_expiry[e] for e in settling], spot)
     return ByTheClose(decay, decay_reason, unwind, unwind_reason)
+
+
+def _funds_rebalance(tk: str, now: datetime) -> tuple[float | None, str | None]:
+    """Return the leveraged funds' trade by today's close for `tk`, or why there is none.
+
+    Each listed fund as Schwab sent it today, at Schwab's regular-session change on the day for
+    `tk` (REGULAR_MARKET_CHANGE_PERCENT of its price row: the funds follow the session's return,
+    not a pre-market move), while today's regular session has time left.
+    """
+    listed = FUNDS.get(tk)
+    if listed is None:
+        return None, NO_FUNDS
+    row: PriceRow = price_row(tk, now.timestamp())
+    return rebalance(
+        listed,
+        funds_held(listed, et_date(now)),
+        row["REGULAR_MARKET_CHANGE_PERCENT"],
+        days_to_close(sessions(), now),
+    )
 
 
 def _option_flow(
@@ -1101,7 +1128,14 @@ def confluence_payload(
     closing = closing_dollars(candles, sessions(), now)
     return {
         "obligations": {
-            **summary(cells, live_spot, close, closing, _option_flow(published, listed, now)),
+            **summary(
+                cells,
+                live_spot,
+                close,
+                closing,
+                _option_flow(published, listed, now),
+                _funds_rebalance(tk, now),
+            ),
             **_at_the_price(tk, live_spot, now),
         },
         "price_map": _price_map(

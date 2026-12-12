@@ -75,7 +75,13 @@ from tests.feed_live_helper import (
     pushed,
     stream_daemon_bars,
 )
-from tests.schwab_rest_standin import SERVER_ERROR_BODY, SPY_QUOTES, TOKEN, LocalSchwab
+from tests.schwab_rest_standin import (
+    FUND_FIELDS,
+    SERVER_ERROR_BODY,
+    SPY_QUOTES,
+    TOKEN,
+    LocalSchwab,
+)
 from tests.shared_helpers import et_ts, until
 from time_et import ET, ct_label
 
@@ -656,9 +662,12 @@ def test_d5_the_quotes_of_the_ticker_a_page_shows_are_asked_two_requests_togethe
     swept.sweep.publish = lambda topic, msg: (published.append((topic, msg)), publish(topic, msg))
     try:
         chains = swept.until(1)
-        quotes = [r for r in swept.schwab.requests if r[0] == "/marketdata/v1/quotes"]
+        asked = [r for r in swept.schwab.requests if r[0] == "/marketdata/v1/quotes"]
     finally:
         swept.close()
+    # the contracts' quotes; the leveraged funds' one request a day is asked after them, apart
+    quotes = [r for r in asked if r[1]["fields"] != FUND_FIELDS]
+    assert [r[1]["fields"] for r in asked[len(quotes) :]] in ([], [FUND_FIELDS])
     assert chains == ["SPY"] and len(quotes) == 2
     (_p, _q, _s, first_answered, *_), (_p2, _q2, second_started, *_) = quotes
     assert second_started < first_answered, "the second was sent before the first was answered"

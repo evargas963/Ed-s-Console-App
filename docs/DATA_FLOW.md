@@ -714,6 +714,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   before the first bar of the span its chart asks (`markers_off_chart`, the `bars` panel's
   `push.bars.chart_bars`). Enforced by: `tests/test_level_crosses_wire.py`,
   `tests/test_trade_desk_served_v1.py`.
+- **Leveraged funds.** The chain sweep asks `GET /quotes` once each ET date for the listed leveraged
+  and inverse funds, their quote and fundamental fields (`ChainSweep.fetch_funds`) → the bus: the
+  answer as sent (`quotesanswer`) → the Recorder (`rest_quotes_raw`), and `fundquotes` → the
+  console's store (`state.push_funds`) → `calc.leveraged_funds.rebalance` at the ticker's streamed
+  change on the day → the matrix's line of what must trade by the close.
 - **Market session.** The chain sweep asks `GET /markets` for today, the 7 days before it and each
   chain expiry date within a year (`ChainSweep.fetch_markets`) → the bus (`markets.<date>`) → the
   Recorder (`stream_markets_raw`) and `time_et.record_markets`. At startup the recorded answers are

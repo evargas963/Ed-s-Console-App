@@ -106,6 +106,10 @@ calc.l1_trade_observation.SentPrint,TRADE_TIME_MILLIS,schwab:streaming.LevelOneE
 calc.l1_trade_observation.TradePrint,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE|schwab:streaming.LevelOneOption.LAST_PRICE,The last trade's price the message carries; as sent
 calc.l1_trade_observation.TradePrint,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE|schwab:streaming.LevelOneOption.LAST_SIZE,The last trade's size; as sent; None when not sent or sent as no number
 calc.l1_trade_observation.TradePrint,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,The last trade's time in milliseconds since the epoch; None when not sent
+calc.leveraged_funds.Fund,closePrice,schwab:quotes.quote.closePrice,The fund's prior close; as Schwab sent it
+calc.leveraged_funds.Fund,fundLeverageFactor,schwab:quotes.fundamental.fundLeverageFactor,The fund's multiple of its index's daily return in percent; as Schwab sent it
+calc.leveraged_funds.Fund,sharesOutstanding,schwab:quotes.fundamental.sharesOutstanding,The fund's shares outstanding; as Schwab sent it
+calc.leveraged_funds.Fund,symbol,schwab:quotes.symbol,The fund's symbol
 calc.liquidity_models.PlaybookConfig,clustering_threshold_pct,ours:push.liquidity.liquidity_snapshot,How near adjacent levels merge into one zone
 calc.liquidity_models.PlaybookConfig,max_zone_width,ours:push.liquidity.liquidity_snapshot,The widest a zone may be; 0: no cap
 calc.liquidity_models.SnapshotOutput,snapshot_type,ours:calc.liquidity_value_engine.build_zone_snapshot,Premarket or live

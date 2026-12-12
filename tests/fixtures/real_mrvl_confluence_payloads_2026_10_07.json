@@ -29,10 +29,10 @@
             "owed_reason": "no expiry of this chain settles today"
           },
           {
-            "owed_by": "Leveraged funds, rebalancing",
+            "owed_by": "Leveraged funds, rebalancing (est.)",
             "owed": null,
             "owed_text": null,
-            "owed_reason": "no source of the leveraged funds' assets is chosen yet"
+            "owed_reason": "no leveraged fund is listed for this ticker"
           },
           {
             "owed_by": "If implied volatility falls 1 point (vanna)",
@@ -1504,10 +1504,10 @@
             "owed_reason": "no expiry of this chain settles today"
           },
           {
-            "owed_by": "Leveraged funds, rebalancing",
+            "owed_by": "Leveraged funds, rebalancing (est.)",
             "owed": null,
             "owed_text": null,
-            "owed_reason": "no source of the leveraged funds' assets is chosen yet"
+            "owed_reason": "no leveraged fund is listed for this ticker"
           },
           {
             "owed_by": "If implied volatility falls 1 point (vanna)",

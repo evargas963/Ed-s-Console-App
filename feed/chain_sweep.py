@@ -33,12 +33,14 @@ from typing import Any
 from schwab.client import Client
 
 import time_et
+from calc.leveraged_funds import Fund, fund_symbols
 from calibration.complete_chain_capture import capture_message
 from feed.schwab_client import (
     REQUESTS_AT_ONCE,
     Answer,
     FeedClient,
     flatten_chain_contracts,
+    get_fund_quotes,
     get_market_hours,
     get_price_history,
     option_expiries,
@@ -336,6 +338,28 @@ def quotes_answer_message(resp: Answer, fetched_ts: float) -> tuple[str, QuotesA
     }
 
 
+def funds_sent(answer: dict[str, Any]) -> list[Fund]:
+    """Return each listed fund of a /quotes answer, its three fields as Schwab sent them.
+
+    A fund Schwab left out, or sent no number for one of its leverage, shares or close, is no
+    fund and is said.
+    """
+    funds: list[Fund] = []
+    for symbol in fund_symbols():
+        entry = answer.get(symbol)
+        if entry is None or "fundamental" not in entry or "quote" not in entry:
+            log.warning("/quotes sent no fundamental and quote for fund %s", symbol)
+            continue
+        factor = schwab_number(entry["fundamental"].get("fundLeverageFactor"))
+        shares = schwab_number(entry["fundamental"].get("sharesOutstanding"))
+        close = schwab_number(entry["quote"].get("closePrice"))
+        if factor is None or shares is None or close is None:
+            log.warning("/quotes sent fund %s without its leverage, shares or close", symbol)
+            continue
+        funds.append(Fund(symbol, factor, shares, close))
+    return funds
+
+
 def chain_failure_message(ticker: str, reason: str, ts: float) -> tuple[str, dict[str, Any]]:
     """Return a failed fetch as its one bus message: part 0 of 1, with Schwab's answer or error."""
     return f"chain.{ticker}", {
@@ -461,6 +485,7 @@ class ChainSweep:
         #: value, so the daemon's status never reads a reason beside another's cause
         self.wait: tuple[str, str] | None = None
         self._markets_day: dict[str, date] = {}  # market date -> the ET date Schwab answered it
+        self._funds_day: date | None = None  # the ET date Schwab answered the leveraged funds
         self._optioned: set[str] = set()  # tickers Schwab has answered a chain for
         self._fetched: dict[str, float] = {}  # ticker -> when its newest delivered chain began
         # (ticker, series) -> when its newest answered request began
@@ -507,6 +532,7 @@ class ChainSweep:
         if chains:
             self.rotation(schwab_client, chains, stop, candles)
         self.candles(schwab_client, candles, stop)  # of the tickers whose chain is not due
+        self.fetch_funds(schwab_client, stop)  # last: no chain or candle waits for the funds
         return asked
 
     def waits(self, schwab_client: _SchwabClient) -> str | None:
@@ -621,6 +647,34 @@ class ChainSweep:
             if resp.status_code in MARKETS_ANSWERED:
                 self._markets_day[day] = today
             self.publish(*markets_message(day, resp.status_code, answer, self.clock()))
+
+    def fetch_funds(self, schwab_client: _SchwabClient, stop: threading.Event) -> None:
+        """Schwab's /quotes answer for the leveraged funds, once each ET date.
+
+        One request for every listed fund (calc.leveraged_funds.fund_symbols), its quote and
+        fundamental fields, sent again while Schwab answers 429: the answer is published as
+        sent for the daemon's writer (quotes_answer_message) and, a 200, to the console (topic
+        `fundquotes`). Any other answer, or none, is asked again the next time.
+        """
+        today = et_date(self.clock())
+        if self._funds_day == today:
+            return
+        try:
+            resp = asked_again_if_refused(
+                partial(get_fund_quotes, schwab_client(), fund_symbols()), stop
+            )
+            self.publish(*quotes_answer_message(resp, self.clock()))
+            if resp.status_code != HTTPStatus.OK:
+                return
+            answer = resp.json()
+        except Exception as e:  # the answer is the failure; it is asked again
+            log.warning("leveraged fund quotes failed: %s: %s", type(e).__name__, e, exc_info=True)
+            return
+        self._funds_day = today
+        self.publish(
+            "fundquotes",
+            {"src": "schwab_fund_quotes", "ts_recv": self.clock(), "funds": funds_sent(answer)},
+        )
 
     def rotation(
         self,

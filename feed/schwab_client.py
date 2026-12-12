@@ -830,6 +830,15 @@ def safe_get_quotes(client: Client, symbols: "list[str]") -> httpx2.Response:
     return client.get_quotes(symbols, fields=["quote"])
 
 
+def get_fund_quotes(client: Client, symbols: "list[str]") -> httpx2.Response:
+    """One request to Schwab's quotes endpoint for funds: their quote and fundamental fields.
+
+    The fundamental block carries a fund's fundLeverageFactor and sharesOutstanding; Schwab's
+    response.
+    """
+    return client.get_quotes(symbols, fields=["quote", "fundamental"])
+
+
 def not_answered(resp: httpx2.Response) -> bool:
     """Tell whether Schwab refused a request (429) or failed it (a server error, 5xx).
 

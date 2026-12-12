@@ -507,7 +507,6 @@ def obligation_cells(
     }
 
 
-LEVERAGED_FUNDS_MISSING = "no source of the leveraged funds' assets is chosen yet"
 NOTHING_BY_CLOSE = "no strike of this expiry has a trade by the close that could be priced"
 
 
@@ -523,7 +522,7 @@ class LedgerLine(TypedDict):
 class Summary(TypedDict):
     """The matrix's headline of obligations, over every strike of the expiry (summary)."""
 
-    #: the dealers' net trade by the close, the price standing still: positive, they buy
+    #: the dealers' and the leveraged funds' net trade by the close: positive, they buy
     by_close: float | None
     by_close_text: str | None
     by_close_reason: str | None
@@ -662,22 +661,24 @@ def summary(
     close: ByTheClose,
     closing: float | None,
     flow: OptionFlow,
+    funds: tuple[float | None, str | None],
 ) -> Summary:
     """Return the headline of obligations: `close` over every open expiry, `cells` for the reads.
 
     By the close the dealers trade the sum of every strike's delta decay and, of the expiries
-    that settle today, their unwind. The pressure score is the equal-weight average of two
+    that settle today, their unwind, and the leveraged funds their rebalance (`funds`: its
+    dollars or why none, calc.leveraged_funds.rebalance); the net is over them all. The
+    pressure score is the equal-weight average of two
     parts (docs/SOURCES.md dawes-1979, demiguel-garlappi-uppal-2009): that net over the sum of
     the strikes' sizes, and the stock the dealers traded against the day's option trades
     (`flow`, docs/SOURCES.md hu-2014) over the sum of the contracts' sizes; +100 says every
     one is a buy, and a part not known is left out and said. `closing`: closing_dollars, the
-    size the net is said against. The leveraged funds' rebalance reads "-" until a source of
-    their assets is chosen (the operator's decision).
+    size the net is said against.
     """
     rows = list(cells.values())
     decay = list(close.decay.values())
     unwind = list(close.unwind.values())
-    due = [v for v in (*decay, *unwind) if v is not None]
+    due = [v for v in (*decay, *unwind, funds[0]) if v is not None]
     net = sum(due) if due else None
     flow_text, flow_reason, flow_known = _flow_said(flow)
     hedge = flow.hedge if flow_text is not None else None
@@ -694,7 +695,7 @@ def summary(
             unwind,
             close.unwind_reason or NOTHING_BY_CLOSE,
         ),
-        _line("Leveraged funds, rebalancing", [], LEVERAGED_FUNDS_MISSING),
+        _line("Leveraged funds, rebalancing (est.)", [funds[0]], funds[1] or NOTHING_BY_CLOSE),
         _line(
             "If implied volatility falls 1 point (vanna)",
             [row["vanna_trade"] for row in rows],
