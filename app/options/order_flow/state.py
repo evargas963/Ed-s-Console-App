@@ -27,6 +27,7 @@ from calc.l1_trade_observation import (
     is_adjacent_restatement,
     quote_in_force,
 )
+from calc.leveraged_funds import Fund, read_fund
 from calc.option_window import TOTALS, LookBack, step_totals
 from calc.order_flow import Book
 from instrument_identity import ticker_storage_key
@@ -560,6 +561,29 @@ def bind_bus(current: dict[str, tuple[str, Any]]) -> None:
 #: its quoteTime and tradeTime, in seconds; its values as option_contract.quote_values reads them)
 _REST_QUOTES: dict[str, tuple[float, QuoteValues]] = {}
 _rest_lock = threading.Lock()
+
+
+#: each leveraged fund as Schwab's newest /quotes answer for it reads (calc.leveraged_funds)
+_FUNDS: dict[str, Fund] = {}
+
+
+def push_fund_quotes(answer: dict[str, Any]) -> None:
+    """Keep the leveraged funds of one /quotes answer (symbol -> Schwab's entry).
+
+    A fund Schwab sent no leverage, shares or close for is not kept and is said; the `errors`
+    entry Schwab puts beside the symbols it does not know is no fund.
+    """
+    read = {sym: read_fund(sym, entry) for sym, entry in answer.items() if sym != "errors"}
+    for sym in sorted(s for s, fund in read.items() if fund is None):
+        log.warning("/quotes answer for fund %s lacks its leverage, shares or close", sym)
+    with _rest_lock:
+        _FUNDS.update({sym: fund for sym, fund in read.items() if fund is not None})
+
+
+def funds_held(symbols: Iterable[str]) -> list[Fund]:
+    """Return each of `symbols`' fund as Schwab last sent it; one never sent is left out."""
+    with _rest_lock:
+        return [_FUNDS[s] for s in symbols if s in _FUNDS]
 
 
 def push_rest_quotes(answer: dict[str, Any]) -> None:

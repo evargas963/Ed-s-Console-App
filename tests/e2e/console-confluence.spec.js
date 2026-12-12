@@ -307,8 +307,8 @@ test("the headline says what must trade by the close, and the band the book at t
     await expect(lines.nth(k).locator("b")).toHaveText(line.owed === null ? "-" : line.owed_text);
     if (line.owed_reason) await expect(lines.nth(k)).toHaveAttribute("title", line.owed_reason);
   }
-  // no source of the leveraged funds' assets is chosen: a dash that says why, never a number
-  const funds = owed.lines.findIndex((l) => l.owed_by === "Leveraged funds, rebalancing");
+  // Schwab's fund answer is not in this capture: a dash that says why, never a number
+  const funds = owed.lines.findIndex((l) => l.owed_by === "Leveraged funds, rebalancing (est.)");
   expect(owed.lines[funds].owed_text).toBeNull();
   await expect(lines.nth(funds).locator("b")).toHaveText("-");
   // the net against a normal close, in the program's words (message 187)

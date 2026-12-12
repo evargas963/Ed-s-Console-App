@@ -11,17 +11,34 @@ for such a move from the expiry's gamma there; the hedge a same-day expiry still
 
 from __future__ import annotations
 
+import json
+import threading
 from datetime import datetime
+from pathlib import Path
+from typing import Any
 
 import pytest
 
+from app.market_data.schwab.streaming.live_push import is_forwarded
+from app.options.order_flow import streaming as ofs
+from app.options.order_flow.state import funds_held
+from calc.leveraged_funds import (
+    FUNDS,
+    FUNDS_NOT_SENT,
+    NO_CHANGE,
+    NO_FUNDS,
+    Fund,
+    fund_symbols,
+    read_fund,
+    rebalance,
+)
+from calc.leveraged_funds import SESSION_OVER as FUNDS_SESSION_OVER
 from calc.micro_structure import Candle
 from calc.obligations import (
     ABSORB_SESSIONS,
     DELTA_MISSING,
     FAMILIES,
     GAMMA_MISSING,
-    LEVERAGED_FUNDS_MISSING,
     NO_COLUMN,
     NO_MULTIPLIER,
     NO_PRICE,
@@ -45,10 +62,16 @@ from calc.obligations import (
     unwind_today,
 )
 from calc.option_window import OptionFlow
+from feed.chain_sweep import ChainSweep
 from numeric_contract import dollars_text
+from stream_spine import CaptureWriter
 from tests.feed_live_helper import price_history
 from tests.real_chains import SPY_0DTE, spy_0dte_book
+from tests.schwab_rest_standin import LocalSchwab
+from tests.shared_helpers import fixture_json
 from time_et import ET, et_date, sessions
+
+FX = Path(__file__).resolve().parent / "fixtures"
 
 #: 13:00 ET on Tuesday 2026-10-06, inside its regular session
 NOON = datetime(2026, 10, 6, 13, 0, tzinfo=ET)
@@ -134,6 +157,8 @@ NOTHING = ByTheClose({}, SESSION_OVER, {}, NOT_TODAY)
 ABSORBED = Absorption({700.0: 200e6, 701.0: 200e6})
 #: no option trade of the day is held
 NO_FLOW = OptionFlow(0.0, 0.0, 0.0, 0.0)
+#: the leveraged funds while Schwab has not sent them: no dollars, and why
+NOT_SENT = (None, FUNDS_NOT_SENT)
 
 
 def test_positive_gamma_trades_against_a_move_and_the_strike_stalls():
@@ -297,12 +322,12 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     decay, why = delta_decay([{1.0: -2e6}], spot, 0.1)
     close = ByTheClose(decay, why, unwind, None)
     cells = {k: obligation_cells(k, spot, (None, 1e6), ABSORBED, close) for k in unwind}
-    got = summary(cells, spot, close, 4e9, NO_FLOW)
+    got = summary(cells, spot, close, 4e9, NO_FLOW, NOT_SENT)
     due = [v for v in (*unwind.values(), *decay.values()) if v is not None]
     net, gross = sum(due), sum(abs(v) for v in due)
     assert got["by_close_share"] == pytest.approx(100 * abs(net) / 4e9)
     assert f"That is {100 * abs(net) / 4e9:.0f}% of what" in str(got["by_close_share_text"])
-    assert summary(cells, spot, close, None, NO_FLOW)["by_close_share_text"] is None
+    assert summary(cells, spot, close, None, NO_FLOW, NOT_SENT)["by_close_share_text"] is None
     # no option trade held with a side: the flow is a dash with why, and the score is the
     # by-the-close part alone, said
     assert (got["option_flow"], got["option_flow_text"]) == (None, None)
@@ -313,7 +338,7 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     # the dealers sold $300M of stock against the day's option trades, of $400M each way: the
     # flow's part is -75, and the score the two parts' mean (operator, message 191)
     flow = OptionFlow(-300e6, 400e6, 9_000.0, 10_000.0)
-    both = summary(cells, spot, close, 4e9, flow)
+    both = summary(cells, spot, close, 4e9, flow, NOT_SENT)
     assert both["option_flow"] == -300e6
     assert both["option_flow_text"] == (
         "Dealers sold $300.00M of stock against today's option trades (est.)"
@@ -325,7 +350,7 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
         "2 of 2 parts known, equal weight"
     )
     # INDUCED: a contract that traded has no multiplier: the flow is not known, and says why
-    blind = summary(cells, spot, close, 4e9, OptionFlow(None, 0.0, 9_000.0, 10_000.0))
+    blind = summary(cells, spot, close, 4e9, OptionFlow(None, 0.0, 9_000.0, 10_000.0), NOT_SENT)
     assert (blind["option_flow"], blind["option_flow_reason"]) == (None, NO_MULTIPLIER)
     assert blind["pressure_score"] == got["pressure_score"]
     assert got["by_close"] == pytest.approx(net)
@@ -340,12 +365,56 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     assert by_name["Net by the close"]["owed_text"] == side_text(net)
     decayed = by_name["Dealers, as later expiries' deltas decay (charm)"]
     assert decayed["owed"] == pytest.approx(2e6 * 0.1 * spot)
-    # no source of the leveraged funds' assets is chosen: a dash with why, never a number
-    funds = by_name["Leveraged funds, rebalancing"]
+    # Schwab has not sent the leveraged funds yet: a dash with why, never a number
+    funds = by_name["Leveraged funds, rebalancing (est.)"]
     assert (funds["owed"], funds["owed_text"]) == (None, None)
-    assert funds["owed_reason"] == LEVERAGED_FUNDS_MISSING
+    assert funds["owed_reason"] == FUNDS_NOT_SENT
     assert by_name["If implied volatility falls 1 point (vanna)"]["owed"] == 1e6 * len(cells)
     assert got["ledger_peak"] == max(abs(net), abs(unwound), 1e6 * len(cells))
+
+
+def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_change():
+    """Schwab's /quotes answer for the funds, 2026-12-11: each fund's trade, summed, in the net."""
+    sent = fixture_json("real_leveraged_fund_quotes_2026_12_11.json")
+    funds = [read_fund(s, sent[s]) for s in FUNDS["QQQ"]]
+    assert all(f is not None for f in funds)
+    # TQQQ as sent: 300 percent, 604,050,000 shares, closed 44.38
+    tqqq = sent["TQQQ"]
+    assert (tqqq["fundamental"]["fundLeverageFactor"], tqqq["quote"]["closePrice"]) == (
+        300.0,
+        44.38,
+    )
+    assert funds[0] == Fund("TQQQ", 3.0, 604_050_000 * 44.38)
+    # an inverse fund buys on an up day too: -3 squared less -3 is 12
+    sqqq = next(f for f in funds if f is not None and f.symbol == "SQQQ")
+    assert rebalance(True, [sqqq], 1.0, 0.1) == (pytest.approx(sqqq.assets * 12 * 0.01), None)
+    held = [f for f in funds if f is not None]
+    # worked from Schwab's fields: shares x close x (leverage squared less leverage) x the move
+    owed = sum(
+        sent[s]["fundamental"]["sharesOutstanding"]
+        * sent[s]["quote"]["closePrice"]
+        * ((lev := sent[s]["fundamental"]["fundLeverageFactor"] / 100) ** 2 - lev)
+        * -0.0125
+        for s in FUNDS["QQQ"]
+    )
+    got, why = rebalance(True, held, -1.25, 0.1)
+    assert (got, why) == (pytest.approx(owed), None)
+    assert owed < 0  # a down day: every fund sells
+    # each way there is none, said: no fund listed, none sent, no change sent, the session over
+    assert rebalance(False, [], -1.25, 0.1) == (None, NO_FUNDS)
+    assert rebalance(True, [], -1.25, 0.1) == (None, FUNDS_NOT_SENT)
+    assert rebalance(True, held, None, 0.1) == (None, NO_CHANGE)
+    assert rebalance(True, held, -1.25, None) == (None, FUNDS_SESSION_OVER)
+    assert rebalance(True, held, 0.0, 0.1) == (0.0, None)
+    # a fund Schwab sent no shares for is no fund
+    cut = {**tqqq, "fundamental": {**tqqq["fundamental"], "sharesOutstanding": None}}
+    assert read_fund("TQQQ", cut) is None
+    # in the headline: the funds' line, and the net over the dealers and the funds
+    line = summary({}, 640.0, NOTHING, None, NO_FLOW, (got, why))
+    by_name = {row["owed_by"]: row for row in line["lines"]}
+    assert by_name["Leveraged funds, rebalancing (est.)"]["owed_text"] == side_text(owed)
+    assert line["by_close"] == pytest.approx(owed)
+    assert by_name["Net by the close"]["owed_text"] == side_text(owed)
 
 
 def test_the_nearest_stall_and_run_are_read_from_each_side_of_the_price():
@@ -354,13 +423,13 @@ def test_the_nearest_stall_and_run_are_read_from_each_side_of_the_price():
         701.0: obligation_cells(701.0, 700.4, (2e9, None), ABSORBED, NOTHING),
         700.0: obligation_cells(700.0, 700.4, (-2e9, None), ABSORBED, NOTHING),
     }
-    got = summary(cells, 700.4, NOTHING, None, NO_FLOW)
+    got = summary(cells, 700.4, NOTHING, None, NO_FLOW, NOT_SENT)
     assert (got["stalls_text"], got["runs_text"]) == ("above 701.00", "below 700.00")
     # nothing is owed by the close: no net, no score, each said as not known
     assert (got["by_close"], got["by_close_text"], got["pressure_score_text"]) == (None, None, None)
     assert got["by_close_reason"] == NOTHING_BY_CLOSE
     # no live price: no side
-    assert summary(cells, None, NOTHING, None, NO_FLOW)["stalls_text"] is None
+    assert summary(cells, None, NOTHING, None, NO_FLOW, NOT_SENT)["stalls_text"] is None
 
 
 def test_the_normal_closing_dollars_are_the_last_half_hour_of_each_closed_session():
@@ -380,3 +449,39 @@ def test_the_normal_closing_dollars_are_the_last_half_hour_of_each_closed_sessio
     assert len(by_day) >= 2
     assert got == pytest.approx(sum(by_day.values()) / len(by_day))
     assert closing_dollars([], sessions(), NOON) is None
+
+
+def test_the_funds_are_asked_once_a_day_recorded_as_sent_and_held_by_the_console(tmp_path):
+    """The sweep's one /quotes request for the funds: recorded whole, each fund kept as sent."""
+    body = (FX / "real_leveraged_fund_quotes_2026_12_11.json").read_bytes()
+    published: list[tuple[str, Any]] = []
+    schwab = LocalSchwab()
+    schwab.quotes_body = body
+    sweep = ChainSweep(
+        tmp_path / "ed_console.db",
+        [],
+        lambda topic, msg: published.append((topic, msg)),
+        clock=lambda: datetime(2026, 12, 11, 10, 0, tzinfo=ET).timestamp(),
+        failures=CaptureWriter(tmp_path / "ed_console.db"),
+        streamed=lambda _symbol: None,
+    )
+    try:
+        client = schwab.client(tmp_path, 100)
+        sweep.fetch_funds(lambda: client, threading.Event())
+        sweep.fetch_funds(lambda: client, threading.Event())  # the same ET date: not asked again
+    finally:
+        schwab.close()
+    asked = schwab.asked("/marketdata/v1/quotes")
+    assert [q["symbols"] for q in asked] == [",".join(fund_symbols())]
+    assert asked[0]["fields"] == "quote,fundamental"
+    assert [topic for topic, _msg in published] == ["quotesanswer", "fundquotes"]
+    assert published[0][1]["quotes"].encode() == body  # the record: Schwab's answer as sent
+    forwarded = [(topic, msg) for topic, msg in published if is_forwarded(topic, msg)]
+    assert [topic for topic, _msg in forwarded] == ["fundquotes"]
+    for topic, msg in forwarded:
+        ofs._ingest_pushed(topic, msg)  # the bus message, as the console's _bus_loop hands it
+    sent = json.loads(body)
+    held = funds_held(FUNDS["SPY"])
+    assert [f.symbol for f in held] == list(FUNDS["SPY"])
+    assert held[0] == read_fund("UPRO", sent["UPRO"])
+    assert held[0].assets == 38_600_000 * 109.4

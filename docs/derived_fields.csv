@@ -1062,7 +1062,7 @@ unwind_reason,Why the unwind has no strike at all: no expiry settles today or no
 owed,"One line of what must trade by a time, in dollars over every strike of every open expiry: positive the dealers buy; None when no strike has it",derived:calc.obligations.summary
 owed_by,Who must trade and why; the line's name,ours:calc.obligations.summary
 owed_reason,Why the line is a dash; None when known,ours:calc.obligations.summary
-by_close,"The dealers' net trade by the close over every strike of every open expiry, the price standing still: the later expiries' delta decay and the unwind of the expiries that settle today; positive they buy; None when no strike has either",derived:calc.obligations.summary
+by_close,"The net trade by the close: the dealers' over every strike of every open expiry, the price standing still (the later expiries' delta decay and the unwind of the expiries that settle today), and the leveraged funds' rebalance; positive they buy; None when none of them is known",derived:calc.obligations.summary
 by_close_reason,Why the net by the close is a dash; None when known,ours:calc.obligations.summary
 by_close_share,"The net by the close in percent of the dollars the last 30 minutes of a regular session traded, averaged over the newest 20 closed sessions' bars; None when either is not known",derived:calc.obligations.closing_dollars
 book_hit_dollars,"The dollars a minute taken from the book: the size bought less the size sold by Schwab's stock trades of the last minute, each signed against its quote, at the live price; positive, buyers take the offers; None with no signed trade or no live price",derived:calc.l1_trade_observation.net_signed_size

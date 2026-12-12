@@ -218,8 +218,8 @@
       },
       {
         "owed": null,
-        "owed_by": "Leveraged funds, rebalancing",
-        "owed_reason": "no source of the leveraged funds' assets is chosen yet",
+        "owed_by": "Leveraged funds, rebalancing (est.)",
+        "owed_reason": "Schwab has not sent the leveraged funds' shares and leverage yet",
         "owed_text": null
       },
       {

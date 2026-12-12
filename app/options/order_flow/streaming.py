@@ -43,6 +43,7 @@ from app.options.order_flow.state import (
     look_back_checkpoint,
     newest_book,
     push_book,
+    push_fund_quotes,
     push_level_one,
     push_rest_quotes,
     take_held_look_back,
@@ -340,6 +341,8 @@ def _ingest_pushed(topic: str, msg: Any) -> None:
       optquote.SYM LEVELONE_OPTIONS -> order-flow state for the contract
       optquotes    Schwab's /quotes answer for option contracts -> each contract's newest values
                    (state.push_rest_quotes), at the answer's receive time
+      fundquotes   Schwab's /quotes answer for the leveraged funds -> each fund's leverage and
+                   assets (state.push_fund_quotes)
       markets.DATE Schwab's /markets answer -> nothing: the chain sweep that took it holds it as
                    that date's sessions (time_et), their one writer in the one program
 
@@ -379,6 +382,11 @@ def _apply_rest_quotes(msg: dict[str, Any]) -> None:
     push_rest_quotes(msg["answer"])
     for sym in msg["answer"]:
         _tick(sym)
+
+
+def _apply_fund_quotes(msg: dict[str, Any]) -> None:
+    """Take the leveraged funds' /quotes answer: each fund's leverage and assets as sent."""
+    push_fund_quotes(msg["answer"])
 
 
 def _answer_watchlist_request(msg: WatchlistMessage) -> None:
@@ -462,7 +470,11 @@ _APPLY_BY_KIND: dict[str, Callable[[str, Any], None]] = {
     "optquote": _apply_option_quote,
 }
 #: a whole-topic message (no one symbol), and what applies it (_ingest_pushed)
-_APPLY_BY_TOPIC = {"watchlist": _answer_watchlist_request, "optquotes": _apply_rest_quotes}
+_APPLY_BY_TOPIC = {
+    "watchlist": _answer_watchlist_request,
+    "optquotes": _apply_rest_quotes,
+    "fundquotes": _apply_fund_quotes,
+}
 #: the records the console applies in one turn of its loop (_bus_loop): about 4 ms of work at
 #: the 20-44 us one takes (tests/fixtures/real_stream_mix_2026_10_05_1400ct.json through
 #: _ingest_pushed), the interpreter's switch interval
