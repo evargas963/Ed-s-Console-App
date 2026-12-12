@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 
 from app.market_data.schwab.streaming.live_push import is_forwarded
+from app.options.order_flow import state as ofls
 from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import funds_held
 from calc.leveraged_funds import (
@@ -476,10 +477,13 @@ def test_the_funds_are_asked_once_a_day_recorded_as_sent_and_held_by_the_console
     assert published[0][1]["quotes"].encode() == body  # the record: Schwab's answer as sent
     forwarded = [(topic, msg) for topic, msg in published if is_forwarded(topic, msg)]
     assert [topic for topic, _msg in forwarded] == ["fundquotes"]
-    for topic, msg in forwarded:
-        ofs._ingest_pushed(topic, msg)  # the bus message, as the console's _bus_loop hands it
+    try:
+        for topic, msg in forwarded:
+            ofs._ingest_pushed(topic, msg)  # the bus message, as the console's _bus_loop hands it
+        held = funds_held(FUNDS["SPY"])
+    finally:
+        ofls._FUNDS.clear()  # the funds this test held are not left for the next
     sent = json.loads(body)
-    held = funds_held(FUNDS["SPY"])
     assert [f.symbol for f in held] == list(FUNDS["SPY"])
     upro = sent["UPRO"]
     assert held[0] == Fund("UPRO", 300.0, 38_600_000, upro["quote"]["closePrice"])
