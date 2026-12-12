@@ -525,7 +525,6 @@ class ChainSweep:
             [(today - timedelta(days=n)).isoformat() for n in range(MARKETS_DAYS_BACK, -1, -1)],
             stop,
         )
-        self.fetch_funds(schwab_client, stop)
         now = datetime.fromtimestamp(self.clock(), ET)
         chains = [t for t in sorted(self.watchlist) if self.chain_due(t, now)]
         candles = {t: due for t in sorted(self.watchlist) if (due := self.candles_due(t, now))}
@@ -533,6 +532,7 @@ class ChainSweep:
         if chains:
             self.rotation(schwab_client, chains, stop, candles)
         self.candles(schwab_client, candles, stop)  # of the tickers whose chain is not due
+        self.fetch_funds(schwab_client, stop)  # last: no chain or candle waits for the funds
         return asked
 
     def waits(self, schwab_client: _SchwabClient) -> str | None:

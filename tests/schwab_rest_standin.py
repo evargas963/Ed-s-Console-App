@@ -18,8 +18,10 @@ and TSLA's weekly and monthly /pricehistory answers of 2026-11-12
 (fixtures/real_pricehistory_weekly_monthly_2026_11_12.json), and
 Schwab's /quotes answer for each of SPY, TSLA, SPCX, META, QQQ, IWM and ZQZQZ asked alone, as the
 daemon's watchlist check asks (fixtures/real_schwab_quotes_watchlist_check_2026_10_07.json; ZQZQZ is
-named in errors.invalidSymbols), Schwab's /markets answer for every date it answered on
-2026-10-07 (fixtures/real_schwab_markets_2026_10_07.json), each chain's isIndex from a /chains
+named in errors.invalidSymbols), Schwab's /quotes answer for the leveraged funds with their
+fundamental fields (fixtures/real_leveraged_fund_quotes_2026_12_11.json), Schwab's /markets
+answer for every date it answered on 2026-10-07
+(fixtures/real_schwab_markets_2026_10_07.json), each chain's isIndex from a /chains
 answer Schwab sent for the ticker on 2026-10-08
 (fixtures/real_schwab_chain_top_level_spy_tsla_2026_10_08.json), and Schwab's edge 403 page
 (fixtures/real_schwab_akamai_403_2026_10_03.json).
@@ -88,6 +90,12 @@ MARKETS_ANSWERS = json.loads(
     (FX / "real_schwab_markets_2026_10_07.json").read_text(encoding="utf-8")
 )["answers"]
 PREFERENCES = "/trader/v1/userPreference"
+#: Schwab's /quotes answer for the leveraged funds, quote and fundamental, of 2026-12-11, and the
+#: `fields` such a request carries
+FUND_QUOTES = json.loads(
+    (FX / "real_leveraged_fund_quotes_2026_12_11.json").read_text(encoding="utf-8")
+)
+FUND_FIELDS = "quote,fundamental"
 #: ticker -> Schwab's captured /quotes answer to it asked alone (status and body)
 CHECKS = {
     a["ticker"]: a
@@ -523,6 +531,12 @@ class LocalSchwab:
         }
 
     def _quotes(self, query: dict) -> tuple[int, dict | bytes]:
+        if query.get("fields") == FUND_FIELDS and self.quotes_body is None:
+            # the leveraged funds' request (ChainSweep.fetch_funds): Schwab's captured answer
+            # for the funds asked, apart from the contracts' quotes the controls below shape
+            if self.quotes_status != 200:
+                return self.quotes_status, self.quotes_error
+            return 200, {s: FUND_QUOTES[s] for s in query["symbols"].split(",") if s in FUND_QUOTES}
         if self.quotes_together is not None:
             try:
                 self.quotes_together.wait(5)
