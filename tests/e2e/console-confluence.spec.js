@@ -37,8 +37,7 @@ const HEADS = [
   "Flow",
   "Pace",
   "Visits",
-  "To buy",
-  "To sell",
+  "Option book",
   "Net GEX",
   "OI",
   "ΔOI 1d",
@@ -55,7 +54,7 @@ const GROUPS = [
   "Must trade by the close · all open expiries (est.)",
   "If volatility moves",
   "Flow now",
-  "Resting on the option book",
+  "Resting",
   "Context, no obligation attached",
 ];
 
