@@ -37,7 +37,7 @@
       head: "Hold score",
       unit: "0-100 · every column",
       title:
-        "How much stands at this strike, every column counted: each is ranked among the strikes near the price, columns built from the same data form one family, and the seven families weigh the same. Its families are on the cell's hover. A size, not a direction. est.",
+        "How much stands at this strike, every column counted: each is ranked among the strikes near the price, columns built from the same data form one family, and the eight families weigh the same. Its families are on the cell's hover. A size, not a direction. est.",
       text: "hold_score_text",
       value: "hold_score",
       peak: "hold_score",
