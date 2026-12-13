@@ -19,7 +19,12 @@ const NEXT = "2026-10-16T20:00:00.000+00:00";
 // the columns in the order decision 62 reads them, the pressure near the price first (decision 66)
 // the obligations design the operator approved (messages 172 to 180): what it takes to get
 // through each price first, then what must trade there, by the close and if volatility moves
+// the score the operator agreed leads them (message 282): the probability of touch, its edge over
+// the plain odds, and the odds of a hold once touched
 const HEADS = [
+  "Probability of touch",
+  "Edge",
+  "Hold if touched",
   "Hold score",
   "Dollars",
   "Read",
@@ -48,6 +53,7 @@ const HEADS = [
   "P/C vol",
 ];
 const GROUPS = [
+  "Probability (est.)",
   "To get through this price",
   "Price and levels",
   "Must trade if the price gets here (est.)",
@@ -81,7 +87,7 @@ const countsSaid = (legs) => legs.map((n) => n.toLocaleString("en-US")).join(" /
 const cellOf = (page, i, head) =>
   page.locator('#cmRows tr[data-i="' + i + '"] td').nth(HEADS.indexOf(head));
 
-test("the groups and columns read left to right by importance, the hold first", async ({
+test("the groups and columns read left to right by importance, the score first", async ({
   page,
 }) => {
   await mockPriceSocket(page, [], undefined, { confluence: served(FRONT) });
@@ -247,7 +253,7 @@ test("a hold score says the served score and shades in the size colour against 1
   }
   // the strike's head has no unit
   const heads = page.locator("#cmFrame thead tr").nth(1).locator("th");
-  await expect(heads.nth(3).locator("small")).toHaveCount(0);
+  await expect(heads.nth(HEADS.indexOf("Strike")).locator("small")).toHaveCount(0);
   // the one line above the rows is drawn only when the program serves one
   expect(body.pressure_summary).toBeNull();
   await expect(page.locator("#cmPressure")).toHaveCount(0);
@@ -256,6 +262,71 @@ test("a hold score says the served score and shades in the size colour against 1
   });
   await openMatrix(page);
   await expect(page.locator("#cmPressure")).toHaveText("Highest pressure above the price 80.00.");
+});
+
+// INDUCED: MRVL's capture holds no live price, so its rows' scores are served "-" with why; one
+// row is given the cells the program serves for a strike it can score
+// (calc.obligations.touch_scores; its numbers are proven by hand in
+// tests/test_matrix_obligations_v1.py), until a capture with a live price replaces it
+const SCORED = {
+  touch_close: 64.10350275359018,
+  touch_close_text: "64",
+  touch_near: 16.609435376260144,
+  touch_near_text: "17",
+  touch_reason: null,
+  touch_baseline: 56.826146431530475,
+  touch_baseline_text: "57",
+  touch_edge: 7.277356322059703,
+  touch_edge_text: "+7",
+  hold_if_touched: 50.65782547502422,
+  hold_if_touched_text: "51",
+  hold_if_touched_reason: null,
+};
+
+test("a strike's score draws its served odds: the bar, the plain odds' tick, the next 15 minutes", async ({
+  page,
+}) => {
+  const front = served(FRONT);
+  const i = 2;
+  const body = { ...front, rows: front.rows.map((r, n) => (n === i ? { ...r, ...SCORED } : r)) };
+  expect(body.peaks.touch_close).toBe(100);
+  expect(body.peaks.hold_if_touched).toBe(100);
+  await mockPriceSocket(page, [], undefined, { confluence: body });
+  await openMatrix(page);
+  const touch = cellOf(page, i, "Probability of touch");
+  await expect(touch).toHaveText("64 17");
+  // each mark's place is its served number over the served peak, 100
+  const share = (part, side) =>
+    touch.locator(part).evaluate((el, edge) => {
+      const box = el.getBoundingClientRect(),
+        track = el.parentElement.getBoundingClientRect();
+      return ((edge === "left" ? box.left - track.left : box.width) / track.width) * 100;
+    }, side);
+  expect(await share(".cm-odds-close", "width")).toBeCloseTo(SCORED.touch_close, 0);
+  expect(await share(".cm-odds-near", "width")).toBeCloseTo(SCORED.touch_near, 0);
+  expect(await share(".cm-odds-base", "left")).toBeCloseTo(SCORED.touch_baseline, 0);
+  await expect(cellOf(page, i, "Edge")).toHaveText("+7");
+  const hold = cellOf(page, i, "Hold if touched");
+  await expect(hold).toHaveText("51");
+  expect(
+    await hold
+      .locator(".cm-inbar.size i")
+      .evaluate(
+        (el) =>
+          (el.getBoundingClientRect().width / el.parentElement.getBoundingClientRect().width) * 100,
+      ),
+  ).toBeCloseTo(SCORED.hold_if_touched, 0);
+  // a score not known says why on hover, never a number: this capture holds no live price
+  const blank = 0;
+  for (const [head, reason] of [
+    ["Probability of touch", "touch_reason"],
+    ["Edge", "touch_reason"],
+    ["Hold if touched", "hold_if_touched_reason"],
+  ]) {
+    expect(front.rows[blank][reason]).toBeTruthy();
+    await expect(cellOf(page, blank, head)).toHaveText("-");
+    await expect(cellOf(page, blank, head)).toHaveAttribute("title", front.rows[blank][reason]);
+  }
 });
 
 test("the strikes follow what must trade; the kind of move follows them (message 186)", async ({

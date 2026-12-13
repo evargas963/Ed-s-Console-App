@@ -268,7 +268,12 @@ def days_to_close(sessions: Mapping[str, Session], now: datetime) -> float | Non
 #: the cells a column of bars or shades is scaled by, each against the largest shown
 SCALED = ("to_get_through", "dealer_hedge", "traded_per_move", "decay_to_close", "expiry_unwind")
 #: the scales that are fixed: a score is of 100; an amplifier shades by its distance from 1
-FIXED_PEAKS = {"hold_score": 100.0, "hold_read": 1.0}
+FIXED_PEAKS = {
+    "hold_score": 100.0,
+    "hold_read": 1.0,
+    "touch_close": 100.0,
+    "hold_if_touched": 100.0,
+}
 
 
 def peaks(cells: Iterable[ObligationCells]) -> dict[str, float | None]:
@@ -392,7 +397,7 @@ IMPACT_CONSTANT = 0.15 * math.sqrt(8.0 / math.pi)
 NEAR_MINUTES = 15
 
 DRIFT_UNKNOWN = "the stock's usual day volume or its expected move for the day is not known"
-AMPLIFIER_AT_PRICE = "the amplifier at the price is not known"
+AMPLIFIER_AT_PRICE = "the amplifier at the price is not known, or is ×10 or more: no bound"
 AMPLIFIER_HERE = "the amplifier at this strike is not known"
 NO_STRIKE_BEYOND = "the chain lists no strike beyond this one"
 NO_TOUCH = "the odds of the price touching this strike are 0"
@@ -519,7 +524,8 @@ def touch_scores(
     hedging flow's drift; by the close, and within NEAR_MINUTES (the move and the drift taken
     for that share of the time left). The edge is the score less the baseline, in points. The
     odds that a touched strike holds are _hold_if_touched's. None, with why, while the price,
-    the drift or the amplifier at the price is not known.
+    the drift or the amplifier at the price is not known, or that amplifier is
+    AMPLIFIER_SAID_TO or more.
     """
     held = sorted(amplifiers)
     at_price = None if spot is None else _strike_of(spot, held)
@@ -532,7 +538,8 @@ def touch_scores(
             why = NO_PRICE if spot is None else SESSION_OVER
         elif moves.drift is None or moves.sigma_to_close is None or moves.near_share is None:
             why = moves.drift_reason
-        elif stretch is None:
+        elif stretch is None or stretch >= AMPLIFIER_SAID_TO:
+            # a move stretched ten times or more reads every strike as certain: not a number
             why = AMPLIFIER_AT_PRICE
         else:
             sigma = moves.sigma_to_close * stretch

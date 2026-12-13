@@ -2318,6 +2318,44 @@
   height: 8px;
 }
 
+/* the probability of touch: the odds by the close as a bar, a tick at the plain odds, and the
+   odds within 15 minutes as a thinner bar under it */
+.cm-page .cm-odds {
+  position: relative;
+  float: left;
+  width: 44%;
+  height: 14px;
+  margin-top: 2px;
+}
+
+.cm-page .cm-odds i {
+  position: absolute;
+  left: 0;
+}
+
+.cm-page .cm-odds-close {
+  top: 0;
+  height: 8px;
+  background: var(--ed-heat-size);
+}
+
+.cm-page .cm-odds .cm-odds-base {
+  top: -1px;
+  width: 2px;
+  height: 10px;
+  background: var(--ed-ink);
+}
+
+.cm-page .cm-odds-near {
+  top: 10px;
+  height: 4px;
+  background: var(--ed-warn);
+}
+
+.cm-page .cm-near {
+  color: var(--ed-warn-ink);
+}
+
 /* in the headline a bar has its own track, the whole of it */
 .cm-page .cm-tile .cm-inbar,
 .cm-page .cm-line .cm-inbar {

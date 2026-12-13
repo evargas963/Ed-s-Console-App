@@ -363,6 +363,11 @@ def test_a_touch_score_with_an_unknown_input_is_a_dash_with_why_and_keeps_its_ba
     assert touch_scores(AMPLIFIERS, None, MOVES)[702.0]["touch_reason"] == NO_PRICE
     # the amplifier at the price is not known: the strike nearest 703.6 is 704
     assert touch_scores(AMPLIFIERS, 703.6, MOVES)[702.0]["touch_reason"] == AMPLIFIER_AT_PRICE
+    # an amplifier of 10 or more at the price has no bound: SPY's capture of 2026-11-12 holds 46.7
+    # at the price, which would read every strike as certain
+    wild = touch_scores({**AMPLIFIERS, 700.0: 46.693951500677834}, 700.0, MOVES)[702.0]
+    assert (wild["touch_close"], wild["touch_reason"]) == (None, AMPLIFIER_AT_PRICE)
+    assert wild["touch_baseline"] == pytest.approx(56.826146431530475, abs=1e-9)
     # a strike whose own amplifier is not known has no odds of a hold, and says why
     unknown = touch_scores({**AMPLIFIERS, 702.0: None}, 700.0, MOVES)[702.0]
     assert (unknown["hold_if_touched"], unknown["hold_if_touched_reason"]) == (None, AMPLIFIER_HERE)

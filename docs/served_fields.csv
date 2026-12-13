@@ -566,7 +566,7 @@ push.confluence.TaggedRow,to_get_through_reason,ours:calc.obligations.obligation
 push.confluence.TaggedRow,to_get_through_text,text:to_get_through,The dollars to get through as the cell shows them
 push.confluence.TaggedRow,touch_baseline,derived:calc.obligations.touch_scores,"The plain odds, in percent, that the price touches the strike before today's close: the move implied to the close with no drift and no dealers; None with no price or no time left"
 push.confluence.TaggedRow,touch_baseline_text,text:touch_baseline,The plain odds of a touch as the cell shows them: whole
-push.confluence.TaggedRow,touch_close,derived:calc.obligations.touch_scores,"The odds, in percent, that the price touches the strike before today's close (est.): first passage over the move implied to the close, stretched by the amplifier at the price, with the drift of the net hedging flow; None while the price, the drift or that amplifier is not known"
+push.confluence.TaggedRow,touch_close,derived:calc.obligations.touch_scores,"The odds, in percent, that the price touches the strike before today's close (est.): first passage over the move implied to the close, stretched by the amplifier at the price, with the drift of the net hedging flow; None while the price, the drift or that amplifier is not known, or that amplifier is 10 or more"
 push.confluence.TaggedRow,touch_close_text,text:touch_close,The odds of a touch by the close as the cell shows them: whole
 push.confluence.TaggedRow,touch_edge,derived:calc.obligations.touch_scores,"The odds of a touch by the close less the plain odds, in points; None when either is not known"
 push.confluence.TaggedRow,touch_edge_text,text:touch_edge,"The edge over the plain odds as the cell shows it: whole, signed"
