@@ -51,21 +51,29 @@ from calc.liquidity_value_engine import regular_open, visits
 from calc.math_levels import expiry_gamma, unpriced_note
 from calc.micro_structure import Candle
 from calc.obligations import (
+    DRIFT_UNKNOWN,
+    NEAR_MINUTES,
     ByTheClose,
     HoldScore,
+    Moves,
     ObligationCells,
     Summary,
+    TouchScore,
     absorption,
     closing_dollars,
     days_to_close,
     delta_decay,
+    drift_to_close,
     hold_scores,
     net_push,
     obligation_cells,
     session_bars,
+    session_days,
     story,
     summary,
+    touch_scores,
     unwind_today,
+    usual_day_volume,
 )
 from calc.obligations import peaks as obligation_peaks
 from calc.option_book import leg, strike_resting
@@ -281,8 +289,8 @@ def _option_books(
     return out
 
 
-class ScoredCells(ObligationCells, HoldScore, BookCells):
-    """A strike's obligation and option-book cells with its Hold score (hold_scores)."""
+class ScoredCells(ObligationCells, HoldScore, TouchScore, BookCells):
+    """A strike's obligation and option-book cells with its Hold score and its touch score."""
 
 
 class TaggedRow(ShownRow, ScoredCells):
@@ -554,17 +562,47 @@ def _scored(
     books: Mapping[float, BookCells],
     spot: float | None,
     push: tuple[float | None, str | None],
-    sigma_to_close: float | None,
+    moves: Moves,
 ) -> dict[float, ScoredCells]:
-    """Return each strike's cells with its Hold score and what rests on its option books.
+    """Return each strike's cells with its scores and what rests on its option books.
 
-    The score is in dollars of stock (calc.obligations.hold_scores): the dollars to carry the
-    live price `spot` through the strike against `push`, what must trade by the close, with
-    the odds of touching the strike over `sigma_to_close`.
+    The Hold score is in dollars of stock (calc.obligations.hold_scores): the dollars to carry
+    the live price `spot` through the strike against `push`, what must trade by the close.
+    The touch score is the odds of the price touching the strike over `moves`, and of the
+    strike holding once touched (calc.obligations.touch_scores).
     """
     through = {k: row["to_get_through"] for k, row in cells.items()}
-    scores = hold_scores(through, spot, push, sigma_to_close)
-    return {k: {**cells[k], **scores[k], **books[k]} for k in cells}
+    scores = hold_scores(through, spot, push, moves.sigma_to_close)
+    touches = touch_scores({k: row["amplifier"] for k, row in cells.items()}, spot, moves)
+    return {k: {**cells[k], **scores[k], **touches[k], **books[k]} for k in cells}
+
+
+def _moves(
+    atm_iv_pct: float | None,
+    spot: float | None,
+    push: tuple[float | None, str | None],
+    candles: list[Candle],
+    now: datetime,
+) -> Moves:
+    """Return what the price can do from `now` to today's close (calc.obligations.Moves).
+
+    The move the at-the-money volatility `atm_iv_pct` implies to the close and over a whole
+    session, each a share of the price; the drift of `push`, what must trade by the close,
+    against the stock's usual day volume in `candles`.
+    """
+    left, whole = days_to_close(sessions(), now), session_days(sessions(), now)
+    drift = drift_to_close(
+        push[0],
+        spot,
+        implied_move(atm_iv_pct, None if whole is None else whole / 365.0),
+        usual_day_volume(candles, sessions(), now),
+    )
+    return Moves(
+        sigma_to_close=implied_move(atm_iv_pct, None if left is None else left / 365.0),
+        drift=drift,
+        drift_reason=push[1] if push[0] is None else None if drift is not None else DRIFT_UNKNOWN,
+        near_share=None if left is None else min(1.0, NEAR_MINUTES / 1440.0 / left),
+    )
 
 
 class Agrees(TypedDict):
@@ -1243,11 +1281,8 @@ def confluence_payload(
     funds = _funds_rebalance(tk, now)
     owed = summary(cells, live_spot, close, closing, _option_flow(published, listed, now), funds)
     resting = _at_the_price(tk, live_spot, now)
-    # the move the at-the-money volatility implies from now to today's close, a share of the price
-    left = days_to_close(sessions(), now)
-    sigma_to_close = implied_move(
-        live.atm_iv_pct_by_expiry[chosen], None if left is None else left / 365.0
-    )
+    push = net_push(close, funds)
+    moves = _moves(live.atm_iv_pct_by_expiry[chosen], live_spot, push, candles, now)
     return {
         "obligations": {
             **owed,
@@ -1286,7 +1321,7 @@ def confluence_payload(
         **_tags(
             levels,
             rows,
-            _scored(cells, books, live_spot, net_push(close, funds), sigma_to_close),
+            _scored(cells, books, live_spot, push, moves),
         ),
         "kind_of_move": _headline(
             live,
