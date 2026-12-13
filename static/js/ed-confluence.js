@@ -339,23 +339,80 @@
     },
   ];
 
-  // each column's share of the table's width, one per column of COLUMNS in its order: the
-  // approved design's (the obligations mock-up, operator, messages 172 to 180), a column with
-  // a bar wide enough to draw it beside its words. The stylesheet turns a share into a width,
-  // so the columns drawn fit the screen's width (operator, message 150)
-  // the columns of the first group, the score: drawn in the first scope alone, where there is
-  // room for them; a machine without the page's narrow font has none past it (measured: the 26
-  // other columns fill a 1920px window there)
+  // the columns of the first group, the score: drawn in the first view alone; a machine without
+  // the page's narrow font has no room for them past it (measured: the 26 other columns fill a
+  // 1920px window there)
   var SCORE_COLS = 3;
-  // the columns of the last group, the context: drawn past the first scope alone
-  var CONTEXT_COLS = 8;
-  // the shares' sums: the columns' past the score (Wider), and the columns' before the context
-  var WIDTHS_WIDER = 1802,
-    WIDTHS_MAIN = 1546;
+  // each column's share of the table's width past the first view (Wider), one per column after
+  // the score in its order: the approved design's (the obligations mock-up, operator, messages
+  // 172 to 180). The stylesheet turns a share into a width, so the columns drawn fit the
+  // screen's width (operator, message 150)
   var WIDTHS = [
-    116, 44, 78, 52, 64, 50, 56, 46, 50, 176, 92, 76, 62, 86, 86, 66, 84, 60, 58, 54, 90, 70, 62,
-    66, 68, 70, 72, 44, 42,
+    52, 64, 50, 56, 46, 50, 176, 92, 76, 62, 86, 86, 66, 84, 60, 58, 54, 90, 70, 62, 66, 68, 70, 72,
+    44, 42,
   ];
+  // the shares' sums: Wider's, and the first view's
+  var WIDTHS_WIDER = 1802,
+    FIRST_SHARES = 1410;
+
+  // the first view, the page the operator agreed (message 282): the strike, its score, why (the
+  // strike's feedback, the dealers' position) and its key levels; every other column is past it
+  // (Wider). Each column by its head: its share of the width, whether it ends its group, and
+  // what it draws here beside its words (the dollars to get through as a bar)
+  var FIRST_GROUPS = [
+    ["Price", 2, "group edge"],
+    ["The score: ahead, to the close (est.)", 4, "group edge"],
+    ["Why: the strike's feedback (est.)", 3, "group edge"],
+    ["Why: dealer position", 1, "group edge"],
+    ["Context", 1, "group"],
+  ];
+  var FIRST = [
+    ["Strike", 60, false],
+    ["Δ pts", 60, true],
+    ["Probability of touch", 190, false],
+    ["Edge", 60, false],
+    ["Hold if touched", 130, false],
+    ["Read", 70, true],
+    ["Dollars", 150, false, { value: "to_get_through", peak: "to_get_through", bar: "size" }],
+    ["Dealers must", 150, false],
+    ["Amplifier", 130, true, { value: "amplifier_place", bar: "gauge" }],
+    ["Bought−sold", 150, true, { bar: "signed" }],
+    ["Key levels here", 260, false],
+  ];
+
+  // a column as the first view draws it: itself, ending its group or not, with what it adds
+  function firstCol(entry) {
+    var col = COLS.filter(function (c) {
+      return c.head === entry[0];
+    })[0];
+    var cls = String(col.cls || "")
+      .split(" ")
+      .filter(function (word) {
+        return word && word !== "edge";
+      })
+      .concat(entry[2] ? ["edge"] : [])
+      .join(" ");
+    return Object.assign({}, col, entry[3], { cls: cls, th: entry[2] ? "edge" : "" });
+  }
+
+  // the columns a view draws, their groups and their shares of the width
+  function viewOf(wide) {
+    return wide
+      ? {
+          groups: GROUPS.slice(1),
+          cols: COLS.slice(SCORE_COLS),
+          widths: WIDTHS,
+          shares: WIDTHS_WIDER,
+        }
+      : {
+          shares: FIRST_SHARES,
+          groups: FIRST_GROUPS,
+          cols: FIRST.map(firstCol),
+          widths: FIRST.map(function (entry) {
+            return entry[1];
+          }),
+        };
+  }
 
   function state() {
     return window.EdShell.getState();
@@ -556,7 +613,20 @@
   // a known cell's content: its bar, when its column has one, and its words
   function content(col, row, peak, shown) {
     if (col.bar === "odds") return oddsBar(row, peak);
+    if (col.bar === "gauge") return gauge(row) + esc(shown);
     return (col.bar ? cellBar(col.bar, row[col.value], peak) : "") + esc(shown);
+  }
+
+  // a strike's amplifier as a dot on its gauge, at its served place: left of the middle (×1) the
+  // dealers dampen a move there, right of it they add to it; the dot's colour is the served read
+  function gauge(row) {
+    return (
+      '<span class="cm-gauge"><i class="cm-gauge-dot ' +
+      window.EdDraw.bySign(row.hold_read, "pos", "neg", "pos") +
+      '" style="left:' +
+      Number(row.amplifier_place) +
+      '%"></i></span>'
+    );
   }
 
   // the probability of touch as a bar: its length the served odds by the close against the
@@ -804,59 +874,10 @@
   function priceMap(m, summary, facts) {
     if (!m) return summary ? '<div class="status" id="cmPressure">' + esc(summary) + "</div>" : "";
     var range = m.expected_range;
-    var band =
-      m.gamma_zones
-        .map(function (z) {
-          return (
-            '<div class="cm-zone ' +
-            esc(z.span_tone) +
-            '" style="left:' +
-            Number(z.from_pct) +
-            "%;width:" +
-            Number(z.width_pct) +
-            '%">' +
-            esc(z.span_said) +
-            "</div>"
-          );
-        })
-        .join("") +
-      '<div class="cm-range" title="' +
-      esc(range.span_said) +
-      '" style="left:' +
-      Number(range.from_pct) +
-      "%;width:" +
-      Number(range.width_pct) +
-      '%"></div>' +
-      m.map_levels
-        .map(function (lv) {
-          return '<i class="cm-level-tick"' + along(lv) + "></i>";
-        })
-        .join("") +
-      m.sizes
-        .map(function (s) {
-          return (
-            '<i class="cm-size" title="' +
-            esc(s.size_hover) +
-            '" style="left:' +
-            Number(s.at_pct) +
-            "%;height:" +
-            Number(s.height_pct) +
-            '%"></i>'
-          );
-        })
-        .join("");
     return (
-      '<figure class="cm-map"><div class="cm-map-plot"><div class="cm-map-band">' +
-      band +
-      "</div>" +
-      m.ticks
-        .map(function (t) {
-          return '<span class="cm-axis"' + along(t) + ">" + esc(t.mark_said) + "</span>";
-        })
-        .join("") +
-      '<div class="cm-map-price" style="left:' +
-      Number(m.price_at_pct) +
-      '%"><span data-live-price></span></div></div><div class="cm-map-levels" id="cmMapLevels">' +
+      '<figure class="cm-map">' +
+      mapPlot(m, null) +
+      '<div class="cm-map-levels" id="cmMapLevels">' +
       m.map_levels
         .map(function (lv) {
           return (
@@ -895,6 +916,80 @@
         })
         .join("") +
       "</figcaption></figure>"
+    );
+  }
+
+  // the map's plot: the gamma zones, the expected range, each key level's tick (its name on
+  // hover) and each side's highest-pressure strike, over the axis, with the live price's line;
+  // `lean`: the served stretch the net hedging flow carries the price by the close, or none
+  function mapPlot(m, lean) {
+    var range = m.expected_range;
+    var band =
+      m.gamma_zones
+        .map(function (z) {
+          return (
+            '<div class="cm-zone ' +
+            esc(z.span_tone) +
+            '" style="left:' +
+            Number(z.from_pct) +
+            "%;width:" +
+            Number(z.width_pct) +
+            '%">' +
+            esc(z.span_said) +
+            "</div>"
+          );
+        })
+        .join("") +
+      '<div class="cm-range" title="' +
+      esc(range.span_said) +
+      '" style="left:' +
+      Number(range.from_pct) +
+      "%;width:" +
+      Number(range.width_pct) +
+      '%"></div>' +
+      (lean
+        ? '<div class="cm-lean ' +
+          esc(lean.span_tone) +
+          '" style="left:' +
+          Number(lean.from_pct) +
+          "%;width:" +
+          Number(lean.width_pct) +
+          '%"><span class="cm-lean-said ' +
+          esc(lean.span_tone) +
+          '">' +
+          esc(lean.span_said) +
+          "</span></div>"
+        : "") +
+      m.map_levels
+        .map(function (lv) {
+          return '<i class="cm-level-tick" title="' + esc(lv.mark_said) + '"' + along(lv) + "></i>";
+        })
+        .join("") +
+      m.sizes
+        .map(function (s) {
+          return (
+            '<i class="cm-size" title="' +
+            esc(s.size_hover) +
+            '" style="left:' +
+            Number(s.at_pct) +
+            "%;height:" +
+            Number(s.height_pct) +
+            '%"></i>'
+          );
+        })
+        .join("");
+    return (
+      '<div class="cm-map-plot"><div class="cm-map-band">' +
+      band +
+      "</div>" +
+      m.ticks
+        .map(function (t) {
+          return '<span class="cm-axis"' + along(t) + ">" + esc(t.mark_said) + "</span>";
+        })
+        .join("") +
+      '<div class="cm-map-price" style="left:' +
+      Number(m.price_at_pct) +
+      '%"><span data-live-price></span></div></div>'
     );
   }
 
@@ -1098,14 +1193,109 @@
       : "<small>Selected strike</small><b>-</b>";
   }
 
-  // the strip under the road, each tile one glance: what rests on the option book at the price,
-  // the stock traded at the book, what must trade by the close and how far it carries the
-  // price, which way each independent reading points, and the selected strike; all served
-  function strip(rows, owed) {
+  // a served amount in the colour of its side: green to buy or up, red to sell or down
+  function sided(value, text) {
+    return (
+      '<b class="' +
+      window.EdDraw.bySign(value, "pos", "neg", "") +
+      '">' +
+      esc(orDash(text)) +
+      "</b>"
+    );
+  }
+
+  // Now, what has just happened, each tile one glance: the stock traded at the book in the last
+  // minute, the gamma the price is in with the amplifier at the strike nearest it, what rests
+  // on the option book there, and the selected strike; all served
+  function nowPanel(rows, owed, kind) {
     var here = null;
     rows.forEach(function (r) {
       if (r.spot_line) here = r;
     });
+    return (
+      '<section class="cm-now" id="cmNow" aria-label="Now: what has just happened">' +
+      '<p class="cm-story">Now <small>what has just happened</small></p><div class="cm-strip">' +
+      stripTile(
+        "cmStripHit",
+        "Stock traded at the book, last minute",
+        sided(owed.book_hit_dollars, owed.book_hit_text),
+        owed.book_reason,
+      ) +
+      stripTile(
+        "cmNowRegime",
+        "Gamma regime · amplifier at " + (here ? here.strikePrice_text : "-"),
+        '<b class="' +
+          esc(kind.tone) +
+          '">' +
+          esc(orDash(kind.text)) +
+          "</b>" +
+          (here && here.amplifier_place != null ? gauge(here) : "") +
+          '<span class="cm-tile-note" id="cmNowAmp">' +
+          esc(here ? orDash(here.amplifier_text) : "-") +
+          "</span>",
+        here ? here.amplifier_reason : null,
+      ) +
+      stripTile(
+        "cmStripBook",
+        "Option book at " + (here ? here.strikePrice_text : "-") + " · to buy / to sell",
+        pairBar(here ? [here.option_book_bid, here.option_book_ask] : null, ["pos", "neg"]),
+        here ? here.option_book_hover || here.option_book_reason : null,
+      ) +
+      stripTile("cmStripPick", "", "", null) +
+      "</div></section>"
+    );
+  }
+
+  // the odds of a close above the price against below it, as one bar split between them, each
+  // part as wide as its served odds (the browser shares the width); "-" with why when not known
+  function lean(owed) {
+    if (owed.lean_up == null) return "<b>-</b>";
+    return (
+      '<b class="pos">up ' +
+      esc(owed.lean_up_text) +
+      '</b><span class="cm-split"><i class="pos" style="flex-grow:' +
+      Number(owed.lean_up) +
+      '"></i><i class="neg" style="flex-grow:' +
+      Number(owed.lean_down) +
+      '"></i></span><b class="neg">down ' +
+      esc(owed.lean_down_text) +
+      "</b>"
+    );
+  }
+
+  // under the road, where the price is likely to be at the close: its lean, the net hedging
+  // flow and what that is worth a share, how far it carries the price, and the move left
+  function aheadFacts(owed) {
+    return (
+      '<div class="cm-strip">' +
+      stripTile("cmLean", "Lean at the close · est.", lean(owed), owed.lean_reason) +
+      stripTile(
+        "cmStripClose",
+        "Net hedging flow to the close · est.",
+        sided(owed.by_close, owed.by_close_text) +
+          '<span class="cm-tile-note" id="cmDrift">worth ' +
+          esc(orDash(owed.drift_dollars_text)) +
+          " a share</span>",
+        owed.by_close_reason,
+      ) +
+      stripTile(
+        "cmStripReach",
+        "How far that carries the price",
+        "<b>" + esc(orDash(owed.reach_text)) + "</b>",
+        owed.reach_reason,
+      ) +
+      stripTile(
+        "cmMoveLeft",
+        "Expected move left · one standard deviation",
+        "<b>± " + esc(orDash(owed.move_left_text)) + "</b>",
+        owed.lean_reason,
+      ) +
+      "</div>"
+    );
+  }
+
+  // which way each independent reading points into the close, one line under the two panels
+  function into(owed) {
     var agree = (Array.isArray(owed.agree) ? owed.agree : [])
       .map(function (a) {
         return (
@@ -1120,37 +1310,9 @@
       })
       .join("");
     return (
-      '<div class="cm-strip" id="cmStrip">' +
-      stripTile(
-        "cmStripBook",
-        "Option book at " + (here ? here.strikePrice_text : "-") + " · to buy / to sell",
-        pairBar(here ? [here.option_book_bid, here.option_book_ask] : null, ["pos", "neg"]),
-        here ? here.option_book_hover || here.option_book_reason : null,
-      ) +
-      stripTile(
-        "cmStripHit",
-        "Stock traded at the book, last minute",
-        "<b>" + esc(orDash(owed.book_hit_text)) + "</b>",
-        owed.book_reason,
-      ) +
-      stripTile(
-        "cmStripClose",
-        "By the close",
-        '<b class="' +
-          window.EdDraw.bySign(owed.by_close, "pos", "neg", "") +
-          '">' +
-          esc(orDash(owed.by_close_text)) +
-          "</b>",
-        owed.by_close_reason,
-      ) +
-      stripTile(
-        "cmStripReach",
-        "How far that carries the price",
-        "<b>" + esc(orDash(owed.reach_text)) + "</b>",
-        owed.reach_reason,
-      ) +
-      stripTile("cmStripAgree", "Who agrees · green buy, red sell", agree, null) +
-      stripTile("cmStripPick", "", "", null) +
+      '<div class="cm-into" id="cmStripAgree"><small>Into the close · who agrees, green buy, ' +
+      "red sell</small>" +
+      agree +
       "</div>"
     );
   }
@@ -1187,9 +1349,34 @@
     );
   }
 
+  // the top of the page, as the operator agreed it (message 282): Now beside Ahead, to the
+  // close, and under them which way each reading points into the close
+  function lead(body, rows, owed) {
+    return (
+      '<div class="cm-top">' +
+      nowPanel(rows, owed, body.kind_of_move) +
+      // Ahead, to the close: the price on its ruler with the expected range, the lean and each
+      // key level's tick (the served price map's plot; the levels' names are on the map under
+      // the strikes and in their rows), and under it what the close holds
+      '<section class="cm-ahead" id="cmAhead" aria-label="Ahead, to the close">' +
+      '<p class="cm-story">Ahead, to the close <small>where the price is likely to be, and ' +
+      "which way it leans</small></p>" +
+      (body.price_map
+        ? '<div class="cm-ruler" id="cmRuler" title="' +
+          esc(body.price_map.expected_range.span_said) +
+          '">' +
+          mapPlot(body.price_map, body.price_map.close_lean) +
+          "</div>"
+        : "") +
+      aheadFacts(owed) +
+      "</section></div>" +
+      into(owed)
+    );
+  }
+
   // the road ahead of the price: the program's one-line story, the gamma the price is in, one
-  // cell a shown strike from the lowest, the live price as the car among them, the expected
-  // range, and the strip; every word, number and tone served
+  // cell a shown strike from the lowest, the live price as the car among them, and the
+  // expected range; every word, number and tone served
   function road(rows, owed, kind, map, peaks) {
     var cells = "";
     rows.forEach(function (row) {
@@ -1208,7 +1395,6 @@
       '</p><div class="cm-road-plot" id="cmRoadPlot">' +
       cells +
       '<div class="cm-car" id="cmCar" hidden><span class="cm-car-label" data-live-price></span></div></div>' +
-      strip(rows, owed) +
       "</section>"
     );
   }
@@ -1245,16 +1431,15 @@
     lastPeaks = peaks;
     var kept = keptRow(rows);
     var status = body.available ? orDash(body.status_text) : orDash(body.reason);
-    // the first scope leads with the score and ends before the context; past it (Wider) the
-    // context group, the last, is drawn and the score is not: each view's columns have the
-    // screen's width (operator, messages 216, 222, 282)
+    // the first view is the agreed page's table: the strike, its score and why; past it (Wider)
+    // every other column is drawn and the score is not: each view's columns have the screen's
+    // width (operator, messages 216, 222, 282)
     lastBody = body;
-    var wide = window.EdShell.scopeWidened();
-    var from = wide ? SCORE_COLS : 0,
-      to = wide ? COLS.length : COLS.length - CONTEXT_COLS;
-    var groups = wide ? GROUPS.slice(1) : GROUPS.slice(0, -1);
-    var shownCols = COLS.slice(from, to);
-    var widths = WIDTHS.slice(from, to);
+    var view = viewOf(window.EdShell.scopeWidened());
+    var groups = view.groups,
+      shownCols = view.cols,
+      widths = view.widths;
+    var shares = view.shares;
     var heads =
       "<tr>" +
       groups
@@ -1297,9 +1482,7 @@
     var owed = body.obligations;
     var cols = widths
       .map(function (w) {
-        return (
-          '<col style="width:calc(100% * ' + w + " / " + (wide ? WIDTHS_WIDER : WIDTHS_MAIN) + ')">'
-        );
+        return '<col style="width:calc(100% * ' + w + " / " + shares + ')">';
       })
       .join("");
     var table = rows.length
@@ -1325,7 +1508,7 @@
       // the road ahead of the price and its strip, then the strikes; what must trade by the
       // close line by line, the kind of move and its map follow them
       '<div class="cm-page">' +
-      (body.kind_of_move ? road(rows, owed, body.kind_of_move, map, peaks) : "") +
+      (body.kind_of_move ? lead(body, rows, owed) : "") +
       '<div class="status"><span>' +
       esc(status) +
       "</span>" +
@@ -1339,7 +1522,7 @@
       '<div class="offscreen" id="cmBelow">' +
       unlessMapped(map, pastLevels(body.levels_below, "↓")) +
       '</div><div class="detail" id="cmDetail"></div>' +
-      (body.kind_of_move ? must(owed) : "") +
+      (body.kind_of_move ? road(rows, owed, body.kind_of_move, map, peaks) + must(owed) : "") +
       headline(body.kind_of_move, map, body.pressure_summary, body.cards) +
       '<div class="summary">' +
       unlessMapped(map, cards(body.cards)) +

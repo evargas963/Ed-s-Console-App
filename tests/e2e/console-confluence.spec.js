@@ -50,8 +50,28 @@ const HEADS = [
 // the score the operator agreed leads the first view (message 282): the probability of touch, its
 // edge over the plain odds, and the odds of a hold once touched; past it (Wider) the context
 // columns are drawn in its place, as a window without the page's narrow font holds no more
-const SCORE_HEADS = ["Probability of touch", "Edge", "Hold if touched"];
-const SCORE_GROUP = "Probability (est.)";
+// the first view is the page he agreed (message 282, the picture
+// matrix_scoring_graphic_2026_12_12.png): the strike, its score, why, and its key levels
+const FIRST_HEADS = [
+  "Strike",
+  "Δ pts",
+  "Probability of touch",
+  "Edge",
+  "Hold if touched",
+  "Read",
+  "Dollars",
+  "Dealers must",
+  "Amplifier",
+  "Bought−sold",
+  "Key levels here",
+];
+const FIRST_GROUPS = [
+  "Price",
+  "The score: ahead, to the close (est.)",
+  "Why: the strike's feedback (est.)",
+  "Why: dealer position",
+  "Context",
+];
 const GROUPS = [
   "To get through this price",
   "Price and levels",
@@ -294,7 +314,7 @@ test("a strike's score draws its served odds: the bar, the plain odds' tick, the
   // the score leads the first view; Wider does not draw it
   await openMatrix(page, "auto");
   const cellOf = (page, n, head) =>
-    page.locator('#cmRows tr[data-i="' + n + '"] td').nth(SCORE_HEADS.indexOf(head));
+    page.locator('#cmRows tr[data-i="' + n + '"] td').nth(FIRST_HEADS.indexOf(head));
   const touch = cellOf(page, i, "Probability of touch");
   await expect(touch).toHaveText("64 17");
   // each mark's place is its served number over the served peak, 100
@@ -342,11 +362,12 @@ test("the strikes follow what must trade; the kind of move follows them (message
   await mockPriceSocket(page, [], undefined, { confluence: SPY_PANELS.confluence });
   await openMatrix(page);
   const top = (id) => page.locator(id).evaluate((el) => el.getBoundingClientRect().top);
-  // the road and its strip lead, the strikes under them, then the ledger line by line and the
-  // kind of move (the picture the operator agreed, messages 214 to 216, 222)
+  // Now and Ahead, to the close lead, the strikes under them (the picture the operator agreed,
+  // message 282); then the road, the ledger line by line and the kind of move
   const tops = [
-    await top("#cmRoad"),
+    await top("#cmAhead"),
     await top("#cmFrame"),
+    await top("#cmRoad"),
     await top("#cmMust"),
     await top(".cm-headline"),
   ];
@@ -971,17 +992,87 @@ test("the road, the strip and the first view without the context columns (messag
   await page.setViewportSize({ width: 1920, height: 1080 });
   await mockPriceSocket(page, [], undefined, { confluence: body });
   await openMatrix(page, "auto");
-  // the first view: the score, then every group but the context, each column whole; Wider
-  // draws the context in the score's place
+  // the first view: the agreed page's table, each column whole; Wider draws every other column
   const heads = page.locator("#cmFrame thead tr").nth(1).locator("th");
-  await expect(heads).toHaveCount(SCORE_HEADS.length + HEADS.length - 8);
-  for (let k = 0; k < SCORE_HEADS.length; k++) {
-    await expect(heads.nth(k)).toContainText(SCORE_HEADS[k]);
+  await expect(heads).toHaveCount(FIRST_HEADS.length);
+  for (let k = 0; k < FIRST_HEADS.length; k++) {
+    await expect(heads.nth(k)).toContainText(FIRST_HEADS[k]);
   }
-  await expect(page.locator("#cmFrame thead tr").first().locator("th")).toHaveText([
-    SCORE_GROUP,
-    ...GROUPS.slice(0, -1),
+  await expect(page.locator("#cmFrame thead tr").first().locator("th")).toHaveText(FIRST_GROUPS);
+  // the dollars to get through a strike are a bar here, as long as they are of the served peak
+  const through = body.rows.find((r) => r.to_get_through != null && r.to_get_through > 0);
+  expect(
+    await page
+      .locator('#cmRows tr[data-i="' + body.rows.indexOf(through) + '"] td')
+      .nth(FIRST_HEADS.indexOf("Dollars"))
+      .locator(".cm-inbar.size i")
+      .evaluate(
+        (el) =>
+          (el.getBoundingClientRect().width / el.parentElement.getBoundingClientRect().width) * 100,
+      ),
+  ).toBeCloseTo((through.to_get_through / body.peaks.to_get_through) * 100, 0);
+  // Now beside Ahead, to the close: the gamma the price is in with the amplifier at the price,
+  // the lean as the served odds and one bar split between them, what the net hedging flow is
+  // worth a share, and the move left; every word served
+  const here = body.rows.find((r) => r.spot_line);
+  await expect(page.locator("#cmNowRegime b")).toHaveText(body.kind_of_move.text);
+  await expect(page.locator("#cmNowAmp")).toHaveText(here.amplifier_text);
+  // the amplifier's dot stands at its served place along its gauge, in the tile and in its row
+  const placed = (dot) =>
+    dot.evaluate((el) => {
+      const box = el.getBoundingClientRect(),
+        track = el.parentElement.getBoundingClientRect();
+      return ((box.left + box.width / 2 - track.left) / track.width) * 100;
+    });
+  expect(await placed(page.locator("#cmNowRegime .cm-gauge-dot"))).toBeCloseTo(
+    here.amplifier_place,
+    0,
+  );
+  expect(
+    await placed(
+      page
+        .locator('#cmRows tr[data-i="' + body.rows.indexOf(here) + '"] td')
+        .nth(FIRST_HEADS.indexOf("Amplifier"))
+        .locator(".cm-gauge-dot"),
+    ),
+  ).toBeCloseTo(here.amplifier_place, 0);
+  // Ahead's ruler: the lean from the price's line, as far and on the side the program serves
+  const lean = body.price_map.close_lean;
+  expect(lean).not.toBeNull();
+  await expect(page.locator("#cmRuler .cm-lean span")).toHaveText(lean.span_said);
+  const drawn = await page.locator("#cmRuler .cm-lean").evaluate((el) => {
+    const box = el.getBoundingClientRect(),
+      band = el.parentElement.getBoundingClientRect();
+    return [
+      ((box.left - band.left) / band.width) * 100,
+      (box.width / band.width) * 100,
+      el.className,
+    ];
+  });
+  expect(drawn[0]).toBeCloseTo(lean.from_pct, 0);
+  expect(drawn[1]).toBeCloseTo(lean.width_pct, 0);
+  expect(drawn[2]).toContain(lean.span_tone);
+  expect(owed.lean_up).not.toBeNull();
+  await expect(page.locator("#cmLean b")).toHaveText([
+    "up " + owed.lean_up_text,
+    "down " + owed.lean_down_text,
   ]);
+  const parts = await page
+    .locator("#cmLean .cm-split i")
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+  expect((parts[0] / (parts[0] + parts[1])) * 100).toBeCloseTo(owed.lean_up, 0);
+  await expect(page.locator("#cmDrift")).toHaveText(
+    "worth " + owed.drift_dollars_text + " a share",
+  );
+  await expect(page.locator("#cmMoveLeft b")).toHaveText("± " + owed.move_left_text);
+  const boxes = await Promise.all(
+    ["#cmNow", "#cmAhead", "#cmStripAgree", "#cmFrame"].map((id) =>
+      page.locator(id).evaluate((el) => el.getBoundingClientRect().toJSON()),
+    ),
+  );
+  expect(boxes[0].right).toBeLessThanOrEqual(boxes[1].left);
+  expect(boxes[2].top).toBeGreaterThanOrEqual(Math.max(boxes[0].bottom, boxes[1].bottom));
+  expect(boxes[3].top).toBeGreaterThanOrEqual(boxes[2].bottom);
   const fit = await page.locator("#cmFrame").evaluate((frame) => ({
     over: frame.scrollWidth - frame.clientWidth,
     cut: Array.from(frame.querySelectorAll("th, td"))

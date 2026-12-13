@@ -53,6 +53,7 @@ from calc.micro_structure import Candle
 from calc.obligations import (
     DRIFT_UNKNOWN,
     NEAR_MINUTES,
+    Ahead,
     ByTheClose,
     HoldScore,
     Moves,
@@ -60,6 +61,7 @@ from calc.obligations import (
     Summary,
     TouchScore,
     absorption,
+    ahead,
     closing_dollars,
     days_to_close,
     delta_decay,
@@ -477,8 +479,8 @@ def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
     }
 
 
-class Obligations(Summary, AtThePrice):
-    """The matrix's headline of obligations, the book at the price and who agrees."""
+class Obligations(Summary, AtThePrice, Ahead):
+    """The matrix's headline of obligations, the book at the price, the close and who agrees."""
 
     agree: list[Agrees]
     #: the road in one line: how far the price runs each way before a strike stands in it, and
@@ -1007,6 +1009,8 @@ class PriceMap(TypedDict):
     price_at_pct: float
     gamma_zones: list[MapSpan]
     expected_range: MapSpan
+    #: from the live price to where the net hedging flow carries it by the close; None: not known
+    close_lean: MapSpan | None
     ticks: list[MapMark]
     map_levels: list[MapMark]
     sizes: list[MapSize]
@@ -1052,6 +1056,23 @@ def _zones(scale: MapScale, live: TerrainSnapshot, priced_at: float) -> list[Map
     return zones
 
 
+def _lean(scale: MapScale, spot: float | None, close: Ahead) -> MapSpan | None:
+    """Return the map's stretch from `spot` to where the close's drift carries it; None with none.
+
+    Its tone is the drift's side: up "pos", down "neg", none at exactly 0.
+    """
+    drift = close["drift_dollars"]
+    if spot is None or drift is None:
+        return None
+    start, width = scale.span_pct(min(spot, spot + drift), max(spot, spot + drift))
+    return {
+        "from_pct": start,
+        "width_pct": width,
+        "span_said": f"lean {close['drift_dollars_text']}",
+        "span_tone": "pos" if drift > 0 else "neg" if drift < 0 else None,
+    }
+
+
 def _price_map(
     scale: MapScale | None,
     live_spot: float | None,
@@ -1059,11 +1080,13 @@ def _price_map(
     priced_at: float,
     levels: list[Level],
     marks: tuple[PressureMark, ...],
+    close: Ahead,
 ) -> PriceMap | None:
     """Return the matrix's price map around the live price; None when it has no axis.
 
     Every key level is on it or named past one of its ends, none left out; each side's
-    highest-pressure strike stands as tall as its score.
+    highest-pressure strike stands as tall as its score. `close`: where the price leans by the
+    close (calc.obligations.ahead), drawn from the price to the price plus its drift.
     """
     at = None if scale is None or live_spot is None else scale.at_pct(live_spot)
     if scale is None or at is None:
@@ -1083,6 +1106,7 @@ def _price_map(
             f"{price_text(scale.range_high)}: one implied move each side of the price",
             "span_tone": None,
         },
+        "close_lean": _lean(scale, live_spot, close),
         "ticks": [
             {"at_pct": where, "mark_said": strike_text(tick), "mark_hover": None}
             for tick in scale.ticks()
@@ -1283,10 +1307,12 @@ def confluence_payload(
     resting = _at_the_price(tk, live_spot, now)
     push = net_push(close, funds)
     moves = _moves(live.atm_iv_pct_by_expiry[chosen], live_spot, push, candles, now)
+    leans = ahead(live_spot, moves)
     return {
         "obligations": {
             **owed,
             **resting,
+            **leans,
             "agree": _agreement(owed, resting),
             "story_text": story(cells, near, live_spot, owed["by_close"]),
         },
@@ -1297,6 +1323,7 @@ def confluence_payload(
             priced_at,
             levels,
             pressure_marks(pressures, live_spot),
+            leans,
         ),
         "pressure_summary": pressure_summary(pressures, live_spot),
         **pressure_record(tk, same_day),

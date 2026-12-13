@@ -57,6 +57,7 @@ from calc.obligations import (
     ByTheClose,
     Moves,
     absorption,
+    ahead,
     carry,
     closing_dollars,
     delta_decay,
@@ -200,6 +201,8 @@ def test_positive_gamma_trades_against_a_move_and_the_strike_stalls():
     assert above["to_get_through"] == 400e6
     assert above["amplifier"] == 0.5
     assert above["amplifier_text"] == "×0.5"
+    # on its gauge ×1 is the middle, 50: ×0.5 is a quarter of the way along
+    assert above["amplifier_place"] == 25.0
     assert above["hold_read_text"] == "Stalls"
     assert above["to_get_through_text"] == "$400.00M"
     assert above["to_get_through_reason"] is None
@@ -220,6 +223,10 @@ def test_negative_gamma_trades_with_a_move_and_the_strike_runs():
     assert more["amplifier"] is None
     # no bound: said as ten times or more, with why (operator, message 187: no blank cell)
     assert (more["amplifier_text"], more["amplifier_reason"]) == ("×10+", RUNS_AWAY)
+    # ×2 and past it, or no bound, is the gauge's amplified end
+    assert (some["amplifier_place"], more["amplifier_place"]) == (100.0, 100.0)
+    unknown = obligation_cells(701.0, 700.4, (None, None), ABSORBED, NOTHING)
+    assert (unknown["amplifier"], unknown["amplifier_place"]) == (None, None)
     assert more["hold_read_text"] == "Runs"
 
 
@@ -378,6 +385,29 @@ def test_a_touch_score_with_an_unknown_input_is_a_dash_with_why_and_keeps_its_ba
     far = touch_scores({700.0: 1.0, 1900.0: 1.0, 1901.0: 1.0}, 700.0, MOVES)[1900.0]
     assert (far["touch_close"], far["hold_if_touched"]) == (0.0, None)
     assert far["hold_if_touched_reason"] == NO_TOUCH
+
+
+def test_the_close_leans_with_the_drift_and_says_its_move_left_in_dollars():
+    # by hand: the drift 0.0004 over the move left 0.005 is 0.08 standard deviations, and the
+    # standard normal is under 0.08 with odds 0.5319; in dollars of a 700.00 price the drift is
+    # 0.28 and the move left 3.50
+    got = ahead(700.0, MOVES)
+    assert got["lean_up"] == pytest.approx(100.0 * NormalDist().cdf(0.08), abs=1e-9)
+    assert got["lean_up"] == pytest.approx(53.188, abs=1e-3)
+    assert got["lean_down"] == pytest.approx(100.0 - 100.0 * NormalDist().cdf(0.08), abs=1e-9)
+    assert (got["lean_up_text"], got["lean_down_text"], got["lean_reason"]) == ("53", "47", None)
+    assert got["drift_dollars"] == pytest.approx(0.28, abs=1e-12)
+    assert (got["drift_dollars_text"], got["move_left_text"]) == ("+0.28", "3.50")
+    assert got["move_left"] == pytest.approx(3.5, abs=1e-12)
+    # no drift: the price leans neither way
+    assert ahead(700.0, Moves(0.005, 0.0, None, 0.125))["lean_up"] == 50.0
+    # not known says why and is never a number; the move left stands without the drift
+    no_drift = ahead(700.0, Moves(0.005, None, SESSION_OVER, 0.125))
+    assert (no_drift["lean_up"], no_drift["lean_down"], no_drift["drift_dollars"]) == (None,) * 3
+    assert (no_drift["lean_reason"], no_drift["move_left_text"]) == (SESSION_OVER, "3.50")
+    assert ahead(None, MOVES)["lean_reason"] == NO_PRICE
+    shut = ahead(700.0, Moves(None, None, SESSION_OVER, None))
+    assert (shut["lean_up"], shut["move_left"], shut["lean_reason"]) == (None, None, SESSION_OVER)
 
 
 def test_a_small_positive_gamma_slows_and_a_missing_one_is_a_dash_with_why():

@@ -2042,6 +2042,101 @@
   font-size: 11px;
 }
 
+/* Ahead, to the close: the price map's plot is its ruler, close under its heading */
+.cm-page .cm-ruler {
+  margin: 0 0 6px;
+  padding: 0 30px;
+}
+
+.cm-page .cm-ruler .cm-map-plot {
+  height: 88px;
+}
+
+.cm-page .cm-ruler .cm-map-band {
+  inset: 28px 0 18px;
+}
+
+/* where the net hedging flow carries the price by the close: an arrow from the price's line,
+   green up and red down, its served words beside its head */
+.cm-page .cm-lean {
+  position: absolute;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  background: var(--ed-ink);
+}
+
+.cm-page .cm-lean.pos {
+  background: var(--ed-pos);
+}
+
+.cm-page .cm-lean.neg {
+  background: var(--ed-neg);
+}
+
+.cm-page .cm-lean-said {
+  position: absolute;
+  top: -8px;
+  left: 100%;
+  margin-left: 6px;
+  color: var(--ed-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.cm-page .cm-lean-said.neg {
+  right: 100%;
+  left: auto;
+  margin: 0 6px 0 0;
+}
+
+/* an amplifier on its gauge: a track with ×1 marked at its middle, the dot at the served place */
+.cm-page .cm-gauge {
+  position: relative;
+  float: left;
+  width: 52%;
+  height: 12px;
+  margin-top: 3px;
+  background: linear-gradient(var(--ed-edge-strong), var(--ed-edge-strong)) center / 100% 2px
+    no-repeat;
+}
+
+.cm-page .cm-gauge::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  content: "";
+  background: var(--ed-ink);
+}
+
+.cm-page .cm-gauge-dot {
+  position: absolute;
+  top: 1px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: var(--ed-quiet);
+  border-radius: 50%;
+}
+
+.cm-page .cm-gauge-dot.pos {
+  background: var(--ed-heat-pos);
+}
+
+.cm-page .cm-gauge-dot.neg {
+  background: var(--ed-heat-neg);
+}
+
+.cm-page .cm-strip-tile .cm-gauge {
+  flex: 1 1 60px;
+  float: none;
+  margin: 0;
+}
+
 /* a served tone: red where the gamma accelerates moves, green where it dampens them */
 .cm-page .neg {
   color: var(--ed-neg-ink);
@@ -2579,8 +2674,47 @@
 
 .cm-page .cm-strip {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+}
+
+/* the top of the page: Now beside Ahead, to the close, and under them who agrees into the close */
+.cm-page .cm-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 8px;
+}
+
+.cm-page .cm-now,
+.cm-page .cm-ahead {
+  margin-bottom: 4px;
+  padding: 6px 12px 8px;
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-edge);
+  border-radius: 4px;
+}
+
+.cm-page .cm-now .cm-strip {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cm-page .cm-tile-note {
+  color: var(--ed-ink);
+}
+
+.cm-page .cm-into {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  margin-bottom: 4px;
+  padding: 4px 12px;
+  color: var(--ed-ink);
+  font-size: 12px;
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-edge);
+  border-left: 3px solid var(--ed-warn);
+  border-radius: 4px;
 }
 
 .cm-page .cm-strip-tile {

@@ -446,8 +446,17 @@ push.confluence.Obligations,by_close_reason,ours:calc.obligations.summary,Why th
 push.confluence.Obligations,by_close_share,derived:calc.obligations.closing_dollars,"The net by the close in percent of the dollars the last 30 minutes of a regular session traded, averaged over the newest 20 closed sessions' bars; None when either is not known"
 push.confluence.Obligations,by_close_share_text,text:by_close_share,The net's share of the normal closing dollars as the headline says it
 push.confluence.Obligations,by_close_text,text:by_close,The net by the close as the headline says it: Must buy or Must sell and the dollars
+push.confluence.Obligations,drift_dollars,derived:calc.obligations.ahead,"What the net hedging flow moves the price by today's close, in dollars a share, positive up (est.): the drift times the live price; None when either is not known"
+push.confluence.Obligations,drift_dollars_text,text:drift_dollars,"The drift in dollars as the page shows it: signed, to the cent"
+push.confluence.Obligations,lean_down,derived:calc.obligations.ahead,"The odds, in percent, that today's close is below the price now (est.): 100 less lean_up; None when it is not known"
+push.confluence.Obligations,lean_down_text,text:lean_down,The odds of a close below the price as the page shows them: whole
+push.confluence.Obligations,lean_reason,ours:calc.obligations.ahead,Why the lean at the close is a dash; None when known
+push.confluence.Obligations,lean_up,derived:calc.obligations.ahead,"The odds, in percent, that today's close is above the price now (est.): the standard normal's distribution function at the drift over the move left to the close; None with no live price, no move left or no drift"
+push.confluence.Obligations,lean_up_text,text:lean_up,The odds of a close above the price as the page shows them: whole
 push.confluence.Obligations,ledger_peak,derived:calc.obligations.summary,The largest line's size: the scale the ledger's bars are drawn on; None with no line known
 push.confluence.Obligations,lines,derived:calc.obligations.summary,What must trade by a time; each its LedgerLine
+push.confluence.Obligations,move_left,derived:calc.obligations.ahead,"The expected move left to today's close, one standard deviation, in dollars a share: the move the at-the-money implied volatility gives times the live price; None when either is not known"
+push.confluence.Obligations,move_left_text,text:move_left,The expected move left as the page shows it: to the cent
 push.confluence.Obligations,option_flow,derived:calc.option_window.option_flow,"The stock the dealers traded against the day's option trades over every open expiry, in dollars: each contract's signed steps x Schwab's delta x its multiplier x the stock's price, the dealers on the other side of each trade; positive, bought; est.; None when not known"
 push.confluence.Obligations,option_flow_known_text,ours:calc.obligations.summary,"The share of the day's contracts whose side is known, and the day's contracts, in words; None with no contract traded"
 push.confluence.Obligations,option_flow_reason,ours:calc.obligations.summary,Why the day's option flow is a dash; None when known
@@ -460,6 +469,7 @@ push.confluence.Obligations,reach_text,ours:calc.obligations.summary,"How far wh
 push.confluence.Obligations,runs_text,ours:calc.obligations.summary,The nearest strike that reads Runs above the price and below it; None with none or no live price
 push.confluence.Obligations,stalls_text,ours:calc.obligations.summary,The nearest strike that reads Stalls above the price and below it; None with none or no live price
 push.confluence.Obligations,story_text,ours:calc.obligations.story,"The road in one line: how far the price runs each way before a strike stands in it, and which way the close pushes; None with no live price or no read"
+push.confluence.PriceMap,close_lean,derived:push.confluence._price_map,"The stretch of the price map from the live price to where the net hedging flow carries it by the close (est.): the price plus drift_dollars, cut at the map's ends; its MapSpan; None when the drift is not known"
 push.confluence.PriceMap,expected_range,derived:calc.confluence_composite.map_scale,The stretch one implied move each side of the live price; its MapSpan
 push.confluence.PriceMap,gamma_zones,derived:push.confluence._zones,The regime each side of the gamma flip; an estimate; each its MapSpan; empty while the regime is not known
 push.confluence.PriceMap,levels_high,derived:push.confluence._price_map,The key levels priced above the map's high end; each its Level
@@ -473,6 +483,7 @@ push.confluence.TaggedRow,active_pressure_hover,ours:calc.confluence_composite._
 push.confluence.TaggedRow,active_pressure_reason,ours:calc.confluence_composite._pressure_cells,Why the active pressure is a dash; None when known
 push.confluence.TaggedRow,active_pressure_text,text:active_pressure,The active pressure as the cell shows it: whole
 push.confluence.TaggedRow,amplifier,derived:calc.obligations.obligation_cells,"The market's own share of the dollars to get through the strike: under 1 the dealers' hedging dampens a move there, over 1 it adds to it; None when not known, or when the dealers add at least all the market absorbs"
+push.confluence.TaggedRow,amplifier_place,derived:calc.obligations.obligation_cells,"The amplifier's place on its gauge, 0 to 100: x1 the middle, x0 the dampened end, x2 and past it or no bound the amplified end; None when the amplifier is not known"
 push.confluence.TaggedRow,amplifier_reason,ours:calc.obligations.obligation_cells,Why the amplifier has no number; None when it has one
 push.confluence.TaggedRow,amplifier_text,text:amplifier,"The amplifier as the cell shows it: a multiple to one decimal, ×10+ at ten and past it or with no bound"
 push.confluence.TaggedRow,bought_sold,derived:calc.option_window.strike_look_back,Contracts bought less sold at the strike in the look-back; an estimate; None when not known
