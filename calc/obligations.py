@@ -179,6 +179,8 @@ class ObligationCells(TypedDict):
     amplifier: float | None
     amplifier_text: str | None
     amplifier_reason: str | None
+    #: the amplifier's place on its gauge, 0 to 100 (_amplifier_place); None when not known
+    amplifier_place: float | None
     decay_to_close: float | None
     decay_to_close_text: str | None
     decay_to_close_reason: str | None
@@ -470,6 +472,55 @@ class Moves:
     near_share: float | None
 
 
+class Ahead(TypedDict):
+    """Where the price is likely to be at today's close, and which way it leans (ahead)."""
+
+    #: the odds, in percent, that the close is above the price now, and below it
+    lean_up: float | None
+    lean_up_text: str | None
+    lean_down: float | None
+    lean_down_text: str | None
+    lean_reason: str | None
+    #: what the net hedging flow moves the price by the close, in dollars a share: positive up
+    drift_dollars: float | None
+    drift_dollars_text: str | None
+    #: the expected move left to the close, one standard deviation, in dollars a share
+    move_left: float | None
+    move_left_text: str | None
+
+
+def ahead(spot: float | None, moves: Moves) -> Ahead:
+    """Return where the price is likely to be at the close (est.): its lean and its move left.
+
+    A price with `moves.drift` over a move of `moves.sigma_to_close` closes above where it is
+    with odds Φ(drift / sigma), the end of the same Wiener process touch_odds reads; below it
+    with the rest. The drift and the move in dollars are each its share times `spot`. None,
+    with why, while the price, the move left or the drift is not known.
+    """
+    sigma, drift = moves.sigma_to_close, moves.drift
+    why = up = None
+    if spot is None or not sigma:
+        why = NO_PRICE if spot is None else SESSION_OVER
+    elif drift is None:
+        why = moves.drift_reason
+    else:
+        up = 100.0 * _phi(drift / sigma)
+    down = None if up is None else 100.0 - up
+    pushed = None if spot is None or drift is None else spot * drift
+    left = spot * sigma if spot is not None and sigma else None
+    return {
+        "lean_up": up,
+        "lean_up_text": fixed_text(up, 0),
+        "lean_down": down,
+        "lean_down_text": fixed_text(down, 0),
+        "lean_reason": why,
+        "drift_dollars": pushed,
+        "drift_dollars_text": signed_text(pushed, 2),
+        "move_left": left,
+        "move_left_text": fixed_text(left, 2),
+    }
+
+
 class TouchScore(TypedDict):
     """One strike's score: the odds of a touch, the plain odds, and the odds it holds."""
 
@@ -682,6 +733,18 @@ def _amplifier_said(
     return (top if amplifier >= AMPLIFIER_SAID_TO else f"×{fixed_text(amplifier, 1)}"), None
 
 
+def _amplifier_place(traded: float | None, through: float | None) -> float | None:
+    """Return the amplifier's place on its gauge, 0 to 100; None when it is not known.
+
+    The amplifier is `traded` over `through` (_hold). ×1, where the dealers neither dampen nor
+    add, is the middle, 50; ×0 the dampened end, 0; ×2 and past it, no bound included (the
+    dollars to get through at or under half of what the market trades), the amplified end, 100.
+    """
+    if traded is None or through is None:
+        return None
+    return 100.0 if 2.0 * through <= traded else 50.0 * traded / through
+
+
 def obligation_cells(
     strike: float,
     spot: float | None,
@@ -730,6 +793,7 @@ def obligation_cells(
         "amplifier": amplifier,
         "amplifier_text": amplifier_text,
         "amplifier_reason": amplifier_why if traded is not None else NOT_TRADED,
+        "amplifier_place": _amplifier_place(traded, through),
         "decay_to_close": decay,
         "decay_to_close_text": side_text(decay),
         "decay_to_close_reason": decay_why,

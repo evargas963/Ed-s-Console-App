@@ -633,13 +633,17 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   The table leads with what must trade (operator, messages 172 to 183; `calc.obligations`): the hold
   score (in dollars of stock, no weights: `calc.obligations.hold_scores`), each strike's touch score
   (the odds of a touch by the close and within 15 minutes against the plain odds, and of a hold once
-  touched, est.: `calc.obligations.touch_scores`; the table's first three columns), the dollars to
-  get through each strike and its read, the dealers' trade there, what the market traded there, the
+  touched, est.: `calc.obligations.touch_scores`; the first view's table is the strike, this score,
+  why, and its key levels, every other column past it, operator, message 282), the dollars to get
+  through each strike and its read, the dealers' trade there, what the market traded there, the
   amplifier, the delta decay to the close, a same-day expiry's unwind and the vanna trade; over the
-  headline, the net by the close, the pressure score and the ledger (`calc.obligations.summary`),
-  and at the price line the dollars resting on Schwab's stock books
-  (`calc.order_flow.resting_dollars`). The readings these took the table's place of are said on the
-  selected strike. Enforced by: `tests/test_data_path_confluence_v1.py`,
+  headline, the net by the close, the pressure score and the ledger (`calc.obligations.summary`);
+  over the table, Now beside Ahead, to the close, with the close's lean and the move left
+  (`calc.obligations.ahead`), that lean drawn from the price along the price map's scale
+  (`push.confluence._lean`), and each amplifier's place along its gauge
+  (`calc.obligations.obligation_cells`); at the price line the dollars resting on Schwab's stock
+  books (`calc.order_flow.resting_dollars`). The readings these took the table's place of are said
+  on the selected strike. Enforced by: `tests/test_data_path_confluence_v1.py`,
   `tests/test_matrix_look_back_v1.py`, `tests/test_matrix_obligations_v1.py`,
   `tests/e2e/console-confluence.spec.js`.
 - **The option look-back record.** LEVELONE_OPTIONS → the bus → the console's intake →
