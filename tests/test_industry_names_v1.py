@@ -26,6 +26,7 @@ STATIC = ROOT / "static"
 SERVED = (
     "tests/e2e/fixtures/panels_spy_two_day.json",
     "tests/e2e/fixtures/panels_amzn_two_day.json",
+    "tests/e2e/fixtures/panels_spy_closed_market.json",
     "tests/e2e/fixtures/vanna_charm_panels_crwd.json",
     "tests/e2e/fixtures/liquidity_readout_live.json",
     "tests/fixtures/real_mrvl_confluence_payloads_2026_10_07.json",

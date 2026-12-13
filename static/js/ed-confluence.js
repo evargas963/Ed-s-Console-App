@@ -137,7 +137,7 @@
       head: "Delta decay",
       unit: "charm · $ to the close",
       title:
-        "What the dealers must trade by today's regular close as their options' deltas decay, the price standing still: the strike's net charm over the time left, on the convention.",
+        "What the dealers must trade by the next regular close as their options' deltas decay, the price standing still: the strike's net charm over the time left, on the convention.",
       text: "decay_to_close_text",
       value: "decay_to_close",
       peak: "decay_to_close",
@@ -145,10 +145,10 @@
       bar: "signed",
     },
     {
-      head: "Today's expiry",
+      head: "Settling expiry",
       unit: "hedge unwind · $",
       title:
-        "For an expiry that settles today: what the dealers must trade by its settlement as each contract's delta ends at 0 or 1, the price standing still, on the convention.",
+        "For an expiry that settles at the next regular close: what the dealers must trade by its settlement as each contract's delta ends at 0 or 1, the price standing still, on the convention.",
       text: "expiry_unwind_text",
       value: "expiry_unwind",
       peak: "expiry_unwind",
@@ -1279,7 +1279,7 @@
   // the Ahead panel's one price ruler: the expected range to the close as a box with its words,
   // the axis and its served prices, each key level as a dashed mark with its name under the
   // axis, the live price's line with the header's own price, and the lean's arrow. With no live
-  // price or no move left to today's close the program serves none: its place holds a dash and
+  // price or no move left to the next close the program serves none: its place holds a dash and
   // `why`, the reason the close's lean has none either
   function ruler(r, drift, why) {
     if (!r)
@@ -1476,7 +1476,7 @@
     '<th class="cms-grp" colspan="2">Context and grade</th></tr><tr>' +
     '<th class="cms-l" title="Listed strike.">Strike</th>' +
     '<th title="Strike minus the live price.">Δ pts</th>' +
-    '<th class="cms-l cms-s" title="The probability of a touch: that the price trades at this strike before today\'s close (the blue bar and the first number) and within the next 15 minutes (the yellow bar and the second number). The white tick is the baseline, the plain odds: the move the options imply, with no dealers and no flow. The score stretches that move by the amplifier at the price and leans it by the net hedging flow to the close. est.">Probability of touch<small>by the close, then next 15 min</small></th>' +
+    '<th class="cms-l cms-s" title="The probability of a touch: that the price trades at this strike before the next regular close (the blue bar and the first number) and within the next 15 minutes (the yellow bar and the second number; a dash while the regular session is closed). The white tick is the baseline, the plain odds: the move the options imply, with no dealers and no flow. The score stretches that move by the amplifier at the price and leans it by the net hedging flow to the close. est.">Probability of touch<small>by the close, then next 15 min</small></th>' +
     '<th title="The probability of touch less the baseline, in points: what the dealers and the flow add to or take from the odds the options alone imply.">Edge<small>over baseline</small></th>' +
     '<th class="cms-l" title="The odds that the price, once it trades at this strike, does not go on to the next strike out by the close: from this strike\'s own amplifier. est.">Hold if touched</th>' +
     '<th class="cms-l" title="Stalls: the dealers trade against a move here at least as much as the market itself absorbs. Slows: they trade against it, by less. Runs: they trade with it. est., on the convention: dealers long calls, short puts.">Read</th>' +
@@ -1495,9 +1495,12 @@
 
   // a strike's probability of touch as the picture draws it: the blue bar to the served odds by
   // the close with the white tick at the served baseline, the yellow bar under it to the
-  // served odds within 15 minutes, and the two served numbers
+  // served odds within 15 minutes, and the two served numbers. Served no odds within 15 minutes
+  // (the regular session is closed), their bar is left empty and their number is a dash, why
+  // on its hover
   function touchCell(row) {
     if (row.touch_close == null) return none("cms-l cms-s", row.touch_reason);
+    var soon = row.touch_near != null;
     return (
       '<td class="cms-l cms-s"><span class="cms-cell"><svg class="cms-svg" width="104" ' +
       'height="22"><rect class="cms-track" x="0" y="2" width="104" height="8" rx="2"/>' +
@@ -1508,13 +1511,18 @@
       '" y1="0" x2="' +
       at(row.touch_baseline) +
       '" y2="12"/><rect class="cms-track" x="0" y="15" width="104" height="5" rx="2"/>' +
-      '<rect class="cms-near" x="0" y="15" width="' +
-      at(row.touch_near) +
-      '" height="5" rx="2"/></svg><span class="cms-num">' +
+      (soon
+        ? '<rect class="cms-near" x="0" y="15" width="' +
+          at(row.touch_near) +
+          '" height="5" rx="2"/>'
+        : "") +
+      '</svg><span class="cms-num">' +
       esc(row.touch_close_text) +
-      '%</span><span class="cms-num cms-est">' +
-      esc(row.touch_near_text) +
-      "%</span></span></td>"
+      "%</span>" +
+      (soon
+        ? '<span class="cms-num cms-est">' + esc(row.touch_near_text) + "%</span>"
+        : '<span class="cms-num cms-missing"' + hover(row.touch_reason) + ">-</span>") +
+      "</span></td>"
     );
   }
 

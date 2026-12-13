@@ -413,7 +413,7 @@ push.confluence.MatrixAnswer,cards,ours:push.confluence._cards,The summary's car
 push.confluence.MatrixAnswer,expirationDate,asked:expirationDate|derived:calc.terrain_engine.front_expiry,The expirationDate the matrix reads: the one the page chose; the front one still open with All Expirations
 push.confluence.MatrixAnswer,expirationDate_text,text:expirationDate,The expiry as the matrix's header names it: MM/DD/YYYY
 push.confluence.MatrixAnswer,expiry_said,ours:push.confluence.confluence_payload,"The expiry in the header's words: same-day expiry, or expiry and its date"
-push.confluence.MatrixAnswer,into_from_text,ours:push.confluence.confluence_payload,"The time the into-the-close line reads from, an hour before today's regular close, in Central Time; None when the close is not known"
+push.confluence.MatrixAnswer,into_from_text,ours:push.confluence.confluence_payload,"The time the into-the-close line reads from, an hour before the next regular close, in Central Time, with its day when that is not today; None when the close is not known"
 push.confluence.MatrixAnswer,kind_of_move,derived:push.confluence._headline,The matrix's headline: the kind of move the gamma at the price makes; its tone and note; and each family's card
 push.confluence.MatrixAnswer,levels_above,derived:push.confluence._tags,The key levels priced above the top row; each its Level
 push.confluence.MatrixAnswer,levels_below,derived:push.confluence._tags,The key levels priced below the bottom row; each its Level
@@ -427,10 +427,10 @@ push.confluence.MatrixAnswer,pressure_summary,derived:calc.confluence_composite.
 push.confluence.MatrixAnswer,price_map,derived:push.confluence._price_map,The matrix's price map; its PriceMap; None while the live price or its implied move is not known
 push.confluence.MatrixAnswer,reason,ours:push.confluence.confluence_payload,Always None: a matrix is held
 push.confluence.MatrixAnswer,rows,derived:calc.confluence_composite.build_matrix,The shown strikes' rows highest first; each its TaggedRow
-push.confluence.MatrixAnswer,ruler,derived:push.confluence._ruler,The Ahead panel's price ruler to today's close; its Ruler; None while the live price or the move left is not known
+push.confluence.MatrixAnswer,ruler,derived:push.confluence._ruler,The Ahead panel's price ruler to the next regular close; its Ruler; None while the live price or the move left is not known
 push.confluence.MatrixAnswer,status_text,derived:push.verdict.terrain_staleness,The levels' verdict with the newest of Schwab's times on the values priced and its age; and why when not LIVE or CLOSE
 push.confluence.MatrixAnswer,ticker,asked:ticker,The ticker the page selected
-push.confluence.MatrixAnswer,to_close_text,ours:push.confluence.confluence_payload,"The time left to today's regular close in words, hours and minutes; None when the close is not known"
+push.confluence.MatrixAnswer,to_close_text,ours:push.confluence.confluence_payload,"The time left to the next regular close in words, hours and minutes, the close named when it is not today's; None when the close is not known"
 push.confluence.MatrixAnswer,view,ours:push.confluence._held_window,The strike the rows are centred on; its Centre
 push.confluence.MatrixUnavailable,available,ours:push.confluence._unavailable,Always false: no matrix is held
 push.confluence.MatrixUnavailable,expirationDate,asked:expirationDate,The expirationDate the page chose when the chain lists no open contract for it; absent otherwise
@@ -448,14 +448,14 @@ push.confluence.Obligations,book_hit_dollars,derived:calc.l1_trade_observation.n
 push.confluence.Obligations,book_hit_text,ours:push.confluence.hitting,The dollars a minute taken from the book in words; None when not known
 push.confluence.Obligations,book_reason,ours:push.confluence._at_the_price,Why the book at the price is a dash; None when a book is held
 push.confluence.Obligations,book_text,ours:push.confluence._at_the_price,Both sides' resting dollars in words with the book's time as Schwab sent it and its age; None with no book
-push.confluence.Obligations,by_close,derived:calc.obligations.summary,"The net trade by the close: the dealers' over every strike of every open expiry, the price standing still (the later expiries' delta decay and the unwind of the expiries that settle today), and the leveraged funds' rebalance; positive they buy; None when none of them is known"
+push.confluence.Obligations,by_close,derived:calc.obligations.summary,"The net trade by the close: the dealers' over every strike of every open expiry, the price standing still (the later expiries' delta decay and the unwind of the expiries that settle at it), and the leveraged funds' rebalance; positive they buy; None when none of them is known"
 push.confluence.Obligations,by_close_reason,ours:calc.obligations.summary,Why the net by the close is a dash; None when known
 push.confluence.Obligations,by_close_share,derived:calc.obligations.closing_dollars,"The net by the close in percent of the dollars the last 30 minutes of a regular session traded, averaged over the newest 20 closed sessions' bars; None when either is not known"
 push.confluence.Obligations,by_close_share_text,text:by_close_share,The net's share of the normal closing dollars as the headline says it
 push.confluence.Obligations,by_close_shares,derived:calc.obligations.shares_due,"The net hedging flow to the close in shares of stock: the dollars that must trade by the close, net, over the live price; positive to buy; None when either is not known"
 push.confluence.Obligations,by_close_shares_text,text:by_close_shares,"The net hedging flow in shares as the page shows it: signed, compact, and to buy or to sell"
 push.confluence.Obligations,by_close_text,text:by_close,The net by the close as the headline says it: Must buy or Must sell and the dollars
-push.confluence.Obligations,drift_dollars,derived:calc.obligations.ahead,"What the net hedging flow moves the price by today's close, in dollars a share, positive up (est.): the drift times the live price; None when either is not known"
+push.confluence.Obligations,drift_dollars,derived:calc.obligations.ahead,"What the net hedging flow moves the price by the next regular close, in dollars a share, positive up (est.): the drift times the live price; None when either is not known"
 push.confluence.Obligations,drift_dollars_text,text:drift_dollars,"The drift as the page shows it: signed, in whole cents a share"
 push.confluence.Obligations,gamma_regime_dot_tone,ours:push.confluence._regime,"The tone of the gamma gauge's dot, the amplifier's own at the strike nearest the price: pos where the dealers dampen a move, neg where they add to one; None with no such strike"
 push.confluence.Obligations,gamma_regime_place,derived:calc.obligations.obligation_cells,"The dot's place on the gamma gauge, 0 to 100: the amplifier's place at the strike nearest the live price; None with no such strike or no amplifier"
@@ -471,14 +471,14 @@ push.confluence.Obligations,into_regime_text,ours:calc.obligations.into_close,Th
 push.confluence.Obligations,into_verdict_text,ours:calc.obligations.into_close,"What the regime, the day's change and the leveraged funds say together: all three point, they do not agree, long gamma works against the other two, or one is not known"
 push.confluence.Obligations,into_verdict_tone,ours:calc.obligations.into_close,"The tone of the way the three point when they agree: pos up, neg down; empty otherwise"
 push.confluence.Obligations,into_verdict_way,ours:calc.obligations.into_close,The way the three point when they agree: up into the close or down into the close; None otherwise
-push.confluence.Obligations,lean_down,derived:calc.obligations.ahead,"The odds, in percent, that today's close is below the price now (est.): 100 less lean_up; None when it is not known"
+push.confluence.Obligations,lean_down,derived:calc.obligations.ahead,"The odds, in percent, that the next regular close is below the price now (est.): 100 less lean_up; None when it is not known"
 push.confluence.Obligations,lean_down_text,text:lean_down,The odds of a close below the price as the page shows them: whole
 push.confluence.Obligations,lean_reason,ours:calc.obligations.ahead,Why the lean at the close is a dash; None when known
-push.confluence.Obligations,lean_up,derived:calc.obligations.ahead,"The odds, in percent, that today's close is above the price now (est.): the standard normal's distribution function at the drift over the move left to the close; None with no live price, no move left or no drift"
+push.confluence.Obligations,lean_up,derived:calc.obligations.ahead,"The odds, in percent, that the next regular close is above the price now (est.): the standard normal's distribution function at the drift over the move left to the close; None with no live price, no move left or no drift"
 push.confluence.Obligations,lean_up_text,text:lean_up,The odds of a close above the price as the page shows them: whole
 push.confluence.Obligations,ledger_peak,derived:calc.obligations.summary,The largest line's size: the scale the ledger's bars are drawn on; None with no line known
 push.confluence.Obligations,lines,derived:calc.obligations.summary,What must trade by a time; each its LedgerLine
-push.confluence.Obligations,move_left,derived:calc.obligations.ahead,"The expected move left to today's close, one standard deviation, in dollars a share: the move the at-the-money implied volatility gives times the live price; None when either is not known"
+push.confluence.Obligations,move_left,derived:calc.obligations.ahead,"The expected move left to the next regular close, one standard deviation, in dollars a share: the move the at-the-money implied volatility gives times the live price; None when either is not known"
 push.confluence.Obligations,move_left_text,text:move_left,The expected move left as the page shows it: to the cent
 push.confluence.Obligations,option_flow,derived:calc.option_window.option_flow,"The stock the dealers traded against the day's option trades over every open expiry, in dollars: each contract's signed steps x Schwab's delta x its multiplier x the stock's price, the dealers on the other side of each trade; positive, bought; est.; None when not known"
 push.confluence.Obligations,option_flow_known_text,ours:calc.obligations.summary,"The share of the day's contracts whose side is known, and the day's contracts, in words; None with no contract traded"
@@ -510,7 +510,7 @@ push.confluence.PriceMap,map_levels,derived:push.confluence._price_map,The key l
 push.confluence.PriceMap,price_at_pct,derived:calc.confluence_composite.map_scale,Where the live price lies along the map's axis; 0 to 100
 push.confluence.PriceMap,sizes,derived:calc.confluence_composite.pressure_marks,Each side's highest-pressure strike; each its MapSize
 push.confluence.PriceMap,ticks,derived:calc.confluence_composite.map_scale,The round prices the axis names; each its MapMark
-push.confluence.Ruler,expected_range,derived:calc.confluence_composite.map_scale,The stretch one expected move to today's close each side of the live price; its MapSpan
+push.confluence.Ruler,expected_range,derived:calc.confluence_composite.map_scale,The stretch one expected move to the next regular close each side of the live price; its MapSpan
 push.confluence.Ruler,lean_text,ours:push.confluence._ruler,"The lean in words: lean and the drift in cents, signed; None while the drift is not known"
 push.confluence.Ruler,price_at_pct,derived:calc.confluence_composite.map_scale,Where the live price lies along the ruler's axis; 0 to 100
 push.confluence.Ruler,ruler_levels,derived:push.confluence._ruler,"The key levels on the ruler, in price order, one mark a price under the first level's short name and how many more are at that price, each named on its hover; one past the ruler's ends is not on it; each its MapMark"
@@ -540,15 +540,15 @@ push.confluence.TaggedRow,dealer_against_text,text:dealer_against,"The dealers' 
 push.confluence.TaggedRow,dealer_hedge,derived:calc.obligations.obligation_cells,"The dollars the dealers must trade for a 0.1% move through the strike away from the price, from the expiry's gamma there on the convention; positive they buy; None when the gamma or the price is not known"
 push.confluence.TaggedRow,dealer_hedge_reason,ours:calc.obligations.obligation_cells,Why the dealers' trade is a dash; None when known
 push.confluence.TaggedRow,dealer_hedge_text,text:dealer_hedge,The dealers' trade as the cell shows it: Buy or Sell and the dollars
-push.confluence.TaggedRow,decay_to_close,derived:calc.obligations.obligation_cells,"The dollars the dealers must trade by today's regular close as their options' deltas decay: the strike's net charm over the days left, at the price; positive they buy; None for an expiry that settles today, with no time left, or when not known"
+push.confluence.TaggedRow,decay_to_close,derived:calc.obligations.obligation_cells,"The dollars the dealers must trade by the next regular close as their options' deltas decay: the strike's net charm over the days to it, at the price; positive they buy; None for an expiry that settles by that close, with no close ahead, or when not known"
 push.confluence.TaggedRow,decay_to_close_reason,ours:calc.obligations.obligation_cells,Why the delta decay is a dash; None when known
 push.confluence.TaggedRow,decay_to_close_text,text:decay_to_close,The delta decay as the cell shows it: Buy or Sell and the dollars
 push.confluence.TaggedRow,dex,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net delta exposure of the expiry; in dollars; None when not known
 push.confluence.TaggedRow,dex_reason,ours:calc.confluence_composite._row,Why the delta exposure is a dash; None when known
 push.confluence.TaggedRow,dex_text,text:dex,The delta exposure as the screen shows it
 push.confluence.TaggedRow,distance_text,derived:calc.confluence_composite.distance,The strike less the live price; signed; as the screen shows it; None with no live price
-push.confluence.TaggedRow,expiry_unwind,derived:calc.obligations.expiry_unwind,"For an expiry that settles today: the dollars the dealers must trade by its settlement as each contract's delta ends at 0 or 1, the price standing still; positive they buy; None for any other expiry, or when a contract's delta or open interest was not sent"
-push.confluence.TaggedRow,expiry_unwind_reason,ours:calc.obligations.obligation_cells,Why today's expiry unwind is a dash; None when known
+push.confluence.TaggedRow,expiry_unwind,derived:calc.obligations.expiry_unwind,"For an expiry that settles at the next regular close: the dollars the dealers must trade by its settlement as each contract's delta ends at 0 or 1, the price standing still; positive they buy; None for any other expiry, or when a contract's delta or open interest was not sent"
+push.confluence.TaggedRow,expiry_unwind_reason,ours:calc.obligations.obligation_cells,Why the settling expiry's unwind is a dash; None when known
 push.confluence.TaggedRow,expiry_unwind_text,text:expiry_unwind,Today's expiry unwind as the cell shows it: Buy or Sell and the dollars
 push.confluence.TaggedRow,flow,derived:calc.option_window.strike_look_back,The hedging flow of the look-back's option trades at the strike; in dollars; an estimate; None when not known
 push.confluence.TaggedRow,flow_hover,derived:calc.option_window.strike_look_back,How the flow is estimated and how many contracts it leaves out; shown on hover; None when not known
@@ -624,14 +624,14 @@ push.confluence.TaggedRow,tags_said,ours:push.confluence._tags,"The tags on one 
 push.confluence.TaggedRow,to_get_through,derived:calc.obligations.obligation_cells,"The dollars it takes to move the price 0.1% through the strike: what the market traded for such a move there plus what the dealers trade against it (less what they trade with it); under 0 where they trade with it by more than the market traded; None when either is not known"
 push.confluence.TaggedRow,to_get_through_reason,ours:calc.obligations.obligation_cells,Why the dollars to get through and the read are a dash; None when known
 push.confluence.TaggedRow,to_get_through_text,text:to_get_through,The dollars to get through as the cell shows them
-push.confluence.TaggedRow,touch_baseline,derived:calc.obligations.touch_scores,"The plain odds, in percent, that the price touches the strike before today's close: the move implied to the close with no drift and no dealers; None with no price or no time left"
+push.confluence.TaggedRow,touch_baseline,derived:calc.obligations.touch_scores,"The plain odds, in percent, that the price touches the strike before the next regular close: the move implied to the close with no drift and no dealers; None with no price or no move to the close"
 push.confluence.TaggedRow,touch_baseline_text,text:touch_baseline,The plain odds of a touch as the cell shows them: whole
-push.confluence.TaggedRow,touch_close,derived:calc.obligations.touch_scores,"The odds, in percent, that the price touches the strike before today's close (est.): first passage over the move implied to the close, stretched by the amplifier at the price, with the drift of the net hedging flow; None while the price, the drift or that amplifier is not known, or that amplifier is 10 or more"
+push.confluence.TaggedRow,touch_close,derived:calc.obligations.touch_scores,"The odds, in percent, that the price touches the strike before the next regular close (est.): first passage over the move implied to the close, stretched by the amplifier at the price, with the drift of the net hedging flow; None while the price, the drift or that amplifier is not known, or that amplifier is 10 or more"
 push.confluence.TaggedRow,touch_close_text,text:touch_close,The odds of a touch by the close as the cell shows them: whole
 push.confluence.TaggedRow,touch_edge,derived:calc.obligations.touch_scores,"The odds of a touch by the close less the plain odds, in points; None when either is not known"
 push.confluence.TaggedRow,touch_edge_marked,derived:calc.obligations.touch_scores,Whether the edge is 7 points or more and the page writes it bright; None when the edge is not known
 push.confluence.TaggedRow,touch_edge_text,text:touch_edge,"The edge over the plain odds as the cell shows it: whole, signed"
-push.confluence.TaggedRow,touch_near,derived:calc.obligations.touch_scores,"The odds, in percent, that the price touches the strike within the next 15 minutes (est.): touch_close's method over that share of the time left; None when not known"
+push.confluence.TaggedRow,touch_near,derived:calc.obligations.touch_scores,"The odds, in percent, that the price touches the strike within the next 15 minutes (est.): touch_close's method over that share of the time left; None outside a regular session, or when not known"
 push.confluence.TaggedRow,touch_near_baseline,derived:calc.obligations.touch_scores,"The plain odds, in percent, that the price touches the strike within the next 15 minutes: touch_baseline's method over that share of the time left; None when not known"
 push.confluence.TaggedRow,touch_near_text,text:touch_near,The odds of a touch within 15 minutes as the cell shows them: whole
 push.confluence.TaggedRow,touch_reason,ours:calc.obligations.touch_scores,Why the odds of a touch are a dash; None when known

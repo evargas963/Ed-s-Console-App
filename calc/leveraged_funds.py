@@ -30,7 +30,7 @@ FUNDS: Mapping[str, tuple[str, ...]] = {
 NO_FUNDS = "no leveraged fund is listed for this ticker"
 FUNDS_NOT_SENT = "Schwab has not sent every listed fund's shares, leverage and close today"
 NO_CHANGE = "Schwab has sent no regular-session change on the day for this ticker"
-SESSION_OVER = "today's regular session has no time left"
+SESSION_OVER = "no regular session is left today"
 
 
 @dataclass(frozen=True)

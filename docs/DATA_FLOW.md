@@ -644,16 +644,19 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   touched, est.: `calc.obligations.touch_scores`; the first view's table is the strike, this score,
   why, and its key levels, every other column past it, operator, message 282), the dollars to get
   through each strike and its read, the dealers' trade there, what the market traded there, the
-  amplifier, the delta decay to the close, a same-day expiry's unwind and the vanna trade; over the
-  headline, the net by the close, the pressure score and the ledger (`calc.obligations.summary`);
-  over the table, Now beside Ahead, to the close, with the close's lean and the move left
+  amplifier, the delta decay to the close, the settling expiry's unwind and the vanna trade; over
+  the headline, the net by the close, the pressure score and the ledger
+  (`calc.obligations.summary`); the close is the next regular close (`calc.obligations.horizon`): in
+  a regular session today's, from now; with the market closed the next session's, from the levels'
+  own valuation, named in the heading, the 15-minute odds a dash (operator 2026-12-13); over the
+  table, Now beside Ahead, to the close, with the close's lean and the move left
   (`calc.obligations.ahead`), that lean said at the price on the Ahead panel's ruler, whose axis is
   the price map's scale (`push.confluence._ruler`), and each amplifier's place along its gauge
   (`calc.obligations.obligation_cells`); at the price line the dollars resting on Schwab's stock
   books (`calc.order_flow.resting_dollars`). The readings these took the table's place of are said
   on the selected strike. Enforced by: `tests/test_data_path_confluence_v1.py`,
   `tests/test_matrix_look_back_v1.py`, `tests/test_matrix_obligations_v1.py`,
-  `tests/e2e/console-confluence.spec.js`.
+  `tests/test_matrix_closed_market_v1.py`, `tests/e2e/console-confluence.spec.js`.
 - **The option look-back record.** LEVELONE_OPTIONS → the bus → the console's intake →
   `OrderFlowState._take_record`: for each contract, at the first message of each minute by Schwab's
   time (the minute Schwab sent it, never the one it reached us; operator, message 584), its volume,
@@ -733,7 +736,8 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   answer as sent (`quotesanswer`) → the Recorder (`rest_quotes_raw`), and `fundquotes` → the
   console's store (`state.push_funds`) → `calc.leveraged_funds.rebalance` at the ticker's streamed
   change on the day → the matrix's line of what must trade by the close.
-- **Market session.** The chain sweep asks `GET /markets` for today, the 7 days before it and each
+- **Market session.** The chain sweep asks `GET /markets` for today, the 7 days before it, the 7
+  after it (the next regular close is read date by date, never a date taken for closed) and each
   chain expiry date within a year (`ChainSweep.fetch_markets`) → the bus (`markets.<date>`) → the
   Recorder (`stream_markets_raw`) and `time_et.record_markets`. At startup the recorded answers are
   read once (`server._load_stored_sessions`). The session label rides each beat

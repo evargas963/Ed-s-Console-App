@@ -55,12 +55,12 @@ from calc.micro_structure import Candle
 from calc.obligations import (
     DRIFT_UNKNOWN,
     GAMMA_SIDES,
-    NEAR_MINUTES,
+    NO_CLOSE_AHEAD,
     NO_IMPLIED_MOVE,
-    SESSION_OVER,
     Ahead,
     ByTheClose,
     HoldScore,
+    Horizon,
     IntoClose,
     Moves,
     ObligationCells,
@@ -74,6 +74,7 @@ from calc.obligations import (
     delta_decay,
     drift_to_close,
     hold_scores,
+    horizon,
     into_close,
     net_push,
     obligation_cells,
@@ -83,7 +84,7 @@ from calc.obligations import (
     story,
     summary,
     touch_scores,
-    unwind_today,
+    unwind_settling,
     usual_day_volume,
 )
 from calc.obligations import peaks as obligation_peaks
@@ -627,23 +628,27 @@ def _obligations(
 
 
 def _by_the_close(
-    published: PublishedLevels, listed: list[ListedExpiry], spot: float | None, now: datetime
+    published: PublishedLevels, listed: list[ListedExpiry], spot: float | None, span: Horizon
 ) -> ByTheClose:
-    """Return what the dealers must trade by today's close, over every open expiry of the chain.
+    """Return what the dealers must trade by the next close, over every open expiry of the chain.
 
-    The expiries that settle today unwind their whole hedge at the live price (expiry_unwind);
-    every later one decays by its charm over the time left in today's regular session.
+    `span`: the levels' Horizon. The expiries that settle on its close's day unwind their whole
+    hedge at the live price (expiry_unwind); every later one decays by its charm over its days;
+    one that settled before it (today's, read after its close) owes nothing more. With no close
+    ahead nothing is owed by one, and both reasons say so.
     """
-    today = et_date(now)
-    open_today = [e["expirationDate"] for e in listed]
-    settling = [e for e in open_today if expiration_day(e) == today]
-    later = [e for e in open_today if expiration_day(e) != today]
+    if span.horizon_close is None or span.horizon_days is None:
+        return ByTheClose({}, NO_CLOSE_AHEAD, {}, NO_CLOSE_AHEAD)
+    closing = et_date(span.horizon_close)
+    days = {e["expirationDate"]: expiration_day(e["expirationDate"]) for e in listed}
+    settling = [e for e, day in days.items() if day == closing]
     charms = (
         {k: bucket["net_charm"] for k, bucket in published.snap.charm_by_expiry[e].items()}
-        for e in later
+        for e, day in days.items()
+        if day > closing
     )
-    decay, decay_reason = delta_decay(charms, spot, days_to_close(sessions(), now))
-    unwind, unwind_reason = unwind_today([published.priced_by_expiry[e] for e in settling], spot)
+    decay, decay_reason = delta_decay(charms, spot, span.horizon_days)
+    unwind, unwind_reason = unwind_settling([published.priced_by_expiry[e] for e in settling], spot)
     return ByTheClose(decay, decay_reason, unwind, unwind_reason)
 
 
@@ -699,31 +704,43 @@ def _moves(
     atm_iv_pct: float | None,
     spot: float | None,
     push: tuple[float | None, str | None],
-    candles: list[Candle],
-    now: datetime,
+    day_volume: float | None,
+    span: Horizon,
 ) -> Moves:
-    """Return what the price can do from `now` to today's close (calc.obligations.Moves).
+    """Return what the price can do over the levels' Horizon `span` (calc.obligations.Moves).
 
-    The move the at-the-money volatility `atm_iv_pct` implies to the close and over a whole
-    session, each a share of the price; the drift of `push`, what must trade by the close,
-    against the stock's usual day volume in `candles`. With no move to the close, why: the
-    session has no time left, or it has and the volatility gives none.
+    The move the at-the-money volatility `atm_iv_pct` implies over its days and over its close's
+    whole session, each a share of the price; the drift of `push`, what must trade by the
+    close, against the stock's usual day volume `day_volume`. With no move to the close, why:
+    no close is ahead, or one is and the volatility gives none.
     """
-    left, whole = days_to_close(sessions(), now), session_days(sessions(), now)
+    shut, left = span.horizon_close, span.horizon_days
+    whole = None if shut is None else session_days(sessions(), shut)
     drift = drift_to_close(
         push[0],
         spot,
         implied_move(atm_iv_pct, None if whole is None else whole / 365.0),
-        usual_day_volume(candles, sessions(), now),
+        day_volume,
     )
     sigma = implied_move(atm_iv_pct, None if left is None else left / 365.0)
     return Moves(
         sigma_to_close=sigma,
         drift=drift,
         drift_reason=push[1] if push[0] is None else None if drift is not None else DRIFT_UNKNOWN,
-        near_share=None if left is None else min(1.0, NEAR_MINUTES / 1440.0 / left),
-        sigma_reason=None if sigma else SESSION_OVER if left is None else NO_IMPLIED_MOVE,
+        near_share=span.near_share,
+        sigma_reason=None if sigma else NO_CLOSE_AHEAD if left is None else NO_IMPLIED_MOVE,
     )
+
+
+def _to_close_text(shut: datetime | None, now: datetime) -> str | None:
+    """Return the time from `now` to the close `shut` in words, the close named when not today's.
+
+    "2 h 00 m to the close"; "25 h 03 m to the close, Mon 12/14 03:00 PM CT". None with none.
+    """
+    if shut is None:
+        return None
+    left = f"{time_left_text((shut - now).total_seconds())} to the close"
+    return left if et_date(shut) == et_date(now) else f"{left}, {ct_label(shut.timestamp())}"
 
 
 class Agrees(TypedDict):
@@ -1217,7 +1234,7 @@ RULER_TICKS = 17
 
 
 class Ruler(TypedDict):
-    """The Ahead panel's price ruler, to today's close (_ruler).
+    """The Ahead panel's price ruler, to the next regular close (_ruler).
 
     The live price's place, the expected range to the close, the axis's prices, the key levels
     on it, and the way the net hedging flow leans the price by the close.
@@ -1234,7 +1251,7 @@ class Ruler(TypedDict):
 def _ruler(
     spot: float | None, moves: Moves, strikes: list[float], levels: list[Level], close: Ahead
 ) -> Ruler | None:
-    """Return the price ruler around `spot` over the move left to today's close; None with none.
+    """Return the price ruler around `spot` over the move left to the close; None with none.
 
     Its axis reaches RULER_REACH_MOVES of `moves.sigma_to_close` each side; it names each of the
     expiry's `strikes` on it, or round prices when they are more than RULER_TICKS; the key levels
@@ -1410,15 +1427,15 @@ class MatrixAnswer(Tags):
     obligations: Obligations
     #: the price map under the headline; None while the live price or its implied move is not known
     price_map: PriceMap | None
-    #: the Ahead panel's ruler to today's close; None with no live price or no time left today,
-    #: and the obligations' lean_reason says which
+    #: the Ahead panel's ruler to the next regular close; None with no live price or no move
+    #: to it, and the obligations' lean_reason says which
     ruler: Ruler | None
-    #: the expiry against today ("same-day expiry", or its date) and the time left to today's
-    #: regular close in words; the second None when today's session has none left
+    #: the expiry against today ("same-day expiry", or its date) and the time left to the next
+    #: regular close in words, the close named when it is not today's; the second None with none
     expiry_said: str
     to_close_text: str | None
-    #: when the into-the-close line's stretch begins, INTO_CLOSE_SEC before today's regular
-    #: close as Schwab's /markets sent it, in Central Time; None when today has no time left
+    #: when the into-the-close line's stretch begins, INTO_CLOSE_SEC before the next regular
+    #: close as Schwab's /markets sent it, in Central Time; None with no close ahead held
     into_from_text: str | None
     lookback: Lookback
     cards: list[Card]
@@ -1500,7 +1517,10 @@ def confluence_payload(
     near = near_price(strikes, live_spot, sigma_root_t, strikes[lo : hi + 1])
     pressures = pressure(stored, near)
     rows: list[ShownRow] = at_price(shown, strikes, live_spot, sigma_root_t, pressures)
-    close = _by_the_close(published, listed, live_spot, now)
+    # the scores run to the next regular close: from now in a session, and from the levels'
+    # own valuation once the market has closed and they stand (calc.obligations.Horizon)
+    span = horizon(sessions(), valued_at, now)
+    close = _by_the_close(published, listed, live_spot, span)
     candles = bar_store.bars_1m(tk, bar_store.BARS_KEPT)
     # every strike of the expiry: the headline's reads are over them all, the rows the window's
     cells = _obligations(stored, strikes, live_spot, candles, close, now)
@@ -1510,12 +1530,17 @@ def confluence_payload(
     owed = summary(cells, live_spot, close, closing, _option_flow(published, listed, now), funds)
     resting = _at_the_price(tk, live_spot, now)
     push = net_push(close, funds)
-    moves = _moves(live.atm_iv_pct_by_expiry[chosen], live_spot, push, candles, now)
+    usual = usual_day_volume(candles, sessions(), now)
+    # an expiry that settles before that close prices no move to it
+    open_then = span.horizon_close is not None and expiration_day(chosen) >= et_date(
+        span.horizon_close
+    )
+    priced_move = live.atm_iv_pct_by_expiry[chosen] if open_then else None
+    moves = _moves(priced_move, live_spot, push, usual, span)
     leans = ahead(live_spot, moves)
     flow = quote_flow(*quote_steps(tk), live_spot, now.timestamp() * 1000.0)
     short_gamma = SHORT_GAMMA[live.regime]
     here = nearest_strike(strikes, live_spot)
-    left = days_to_close(sessions(), now)
     return {
         "obligations": {
             **owed,
@@ -1542,12 +1567,10 @@ def confluence_payload(
         ),
         "ruler": _ruler(live_spot, moves, strikes, levels, leans),
         "expiry_said": "same-day expiry" if same_day else f"expiry {expiration_text(chosen)}",
-        "to_close_text": None
-        if left is None
-        else f"{time_left_text(left * 86_400.0)} to the close",
+        "to_close_text": _to_close_text(span.horizon_close, now),
         "into_from_text": None
-        if left is None
-        else ct_dated(now.timestamp() + left * 86_400.0 - INTO_CLOSE_SEC, now.timestamp()),
+        if span.horizon_close is None
+        else ct_dated(span.horizon_close.timestamp() - INTO_CLOSE_SEC, now.timestamp()),
         "pressure_summary": pressure_summary(pressures, live_spot),
         **pressure_record(tk, same_day),
         "notes": [note for note in (view["note"], *left_out) if note is not None],

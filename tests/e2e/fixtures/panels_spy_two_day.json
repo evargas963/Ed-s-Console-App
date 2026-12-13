@@ -14391,7 +14391,7 @@
           "owed_reason": null
         },
         {
-          "owed_by": "Dealers, unwinding hedges on today's expiry",
+          "owed_by": "Dealers, unwinding hedges on the settling expiry",
           "owed": 1209262022.9756117,
           "owed_text": "Buy $1.21B",
           "owed_reason": null
@@ -16631,7 +16631,7 @@
           "owed_reason": null
         },
         {
-          "owed_by": "Dealers, unwinding hedges on today's expiry",
+          "owed_by": "Dealers, unwinding hedges on the settling expiry",
           "owed": 1209262022.9756117,
           "owed_text": "Buy $1.21B",
           "owed_reason": null

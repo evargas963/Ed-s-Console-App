@@ -2498,15 +2498,17 @@ def test_no_price_map_is_served_while_the_expiry_has_no_implied_move():
 def test_with_no_move_left_no_ruler_is_served_and_the_lean_says_why():
     """The agreed page's ruler has no axis without a move left to the close (message 307).
 
-    SPY's 2026-10-22 close capture read at 18:00, the session over; MRVL's with no live price:
-    each serves no ruler, and the lean's reason, which the page writes in the ruler's place,
-    says which. INDUCED on SPY's same-day capture (12:32 ET, Schwab's /markets sessions as
-    sent): an at-the-money volatility not known while the session has time left, which no
-    capture holds; then the volatility is why, never the session.
+    SPY's 2026-10-22 expiry read at 18:00 that evening, settled: the close ahead is the next
+    session's (operator 2026-12-13), which that expiry's volatility prices no move to; MRVL's
+    with no live price: each serves no ruler, and the lean's reason, which the page writes in
+    the ruler's place, says which. INDUCED on SPY's same-day capture (12:32 ET, Schwab's
+    /markets sessions as sent): an at-the-money volatility not known while the session has time
+    left, which no capture holds; then the volatility is why, never the close.
     """
     stopped = fixture_json("real_spy_confluence_at_a_stopped_price_2026_10_22.json")
     assert stopped["ruler"] is None
-    assert stopped["obligations"]["lean_reason"] == obligations.SESSION_OVER
+    assert stopped["obligations"]["lean_reason"] == obligations.NO_IMPLIED_MOVE
+    assert stopped["to_close_text"] == "21 h 59 m to the close, Fri 10/23 03:00 PM CT"
     for answer in mrvl_answers()["by_expiry"].values():
         assert (answer["ruler"], answer["obligations"]["lean_reason"]) == (
             None,
@@ -2514,11 +2516,23 @@ def test_with_no_move_left_no_ruler_is_served_and_the_lean_says_why():
         )
     nothing = (None, obligations.NOTHING_BY_CLOSE)
     open_at, spot = SPY_0DTE.now, SPY_0DTE.spot
-    known = push_confluence._moves(20.0, spot, nothing, [], open_at)
+    in_session = obligations.horizon(sessions(), open_at, open_at)
+    known = push_confluence._moves(20.0, spot, nothing, None, in_session)
     assert known.sigma_to_close is not None and known.sigma_reason is None
-    unknown = push_confluence._moves(None, spot, nothing, [], open_at)
+    unknown = push_confluence._moves(None, spot, nothing, None, in_session)
     assert (unknown.sigma_to_close, unknown.sigma_reason) == (None, obligations.NO_IMPLIED_MOVE)
     assert obligations.ahead(spot, unknown)["lean_reason"] == obligations.NO_IMPLIED_MOVE
+    # read that evening the session's levels stand from its close: the same volatility over the
+    # whole day to the next session's close, and no next 15 minutes
+    evening = open_at + timedelta(hours=6)
+    stood = push_confluence._moves(
+        20.0, spot, nothing, None, obligations.horizon(sessions(), open_at, evening)
+    )
+    assert (stood.sigma_reason, stood.near_share) == (None, None)
+    assert stood.sigma_to_close == pytest.approx(0.20 * math.sqrt(1.0 / 365.0), rel=1e-12)
+    # INDUCED: no /markets answer held: no close is ahead, which is why, whatever the volatility
     for iv in (20.0, None):
-        shut = push_confluence._moves(iv, spot, nothing, [], open_at + timedelta(hours=6))
-        assert (shut.sigma_to_close, shut.sigma_reason) == (None, obligations.SESSION_OVER)
+        shut = push_confluence._moves(
+            iv, spot, nothing, None, obligations.horizon({}, open_at, evening)
+        )
+        assert (shut.sigma_to_close, shut.sigma_reason) == (None, obligations.NO_CLOSE_AHEAD)

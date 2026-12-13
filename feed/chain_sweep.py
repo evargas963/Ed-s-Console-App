@@ -260,6 +260,11 @@ def price_history_message(
 #: Schwab answers GET /markets for a date as far as 7 days back ("Date cannot be more than 7 days
 #: in the past.", its 400 for a date 8 days back; 1 day back answered 200)
 MARKETS_DAYS_BACK = 7
+#: the days after today whose sessions are asked too: with the market closed, the next regular
+#: close is found by reading each date to it from Schwab's own answer, never taking one for
+#: closed (calc.obligations.next_close), and a weekend's dates are no chain's expiry. A week,
+#: as back: a closure longer than that has no next close held, and the page says so
+MARKETS_DAYS_AHEAD = 7
 #: Schwab answers GET /markets for a date as far as a year ahead ("Valid date range is from
 #: currentdate to 1 year from today",
 #: docs/schwab/schwab_market_data_parameters_pricehistory_markets.txt line 17; its 400 "Date
@@ -440,9 +445,9 @@ class ChainSweep:
     The price history (candles, fetch_price_history): each watchlist ticker's series of
     PRICE_HISTORY, each when it is due (series_due).
 
-    The market's sessions (fetch_markets): Schwab's /markets answer for today and the
-    MARKETS_DAYS_BACK days before it, and for each expiry date of the chains, each date asked
-    once per ET date, whatever the number of tickers.
+    The market's sessions (fetch_markets): Schwab's /markets answer for today, the
+    MARKETS_DAYS_BACK days before it and the MARKETS_DAYS_AHEAD after it, and for each expiry
+    date of the chains, each date asked once per ET date, whatever the number of tickers.
 
     A ticker's chain is asked for (chain_due) inside the option windows of Schwab's answer for
     today, pre-market included, to the last close (16:15 ET, when the options on the exchanges'
@@ -522,7 +527,10 @@ class ChainSweep:
         today = et_date(self.clock())
         self.fetch_markets(
             schwab_client,
-            [(today - timedelta(days=n)).isoformat() for n in range(MARKETS_DAYS_BACK, -1, -1)],
+            [
+                (today + timedelta(days=n)).isoformat()
+                for n in range(-MARKETS_DAYS_BACK, MARKETS_DAYS_AHEAD + 1)
+            ],
             stop,
         )
         now = datetime.fromtimestamp(self.clock(), ET)

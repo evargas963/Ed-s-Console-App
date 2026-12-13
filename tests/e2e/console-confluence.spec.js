@@ -12,6 +12,7 @@ const { holdClock } = require("./fixtures/settled");
 const { decimals, dash } = require("./fixtures/numbers");
 const FX = require("../fixtures/real_mrvl_confluence_payloads_2026_10_07.json");
 const SPY_PANELS = require("./fixtures/panels_spy_two_day.json");
+const CLOSED = require("./fixtures/panels_spy_closed_market.json");
 
 // MRVL's first two expiries, Schwab's expirationDate as sent (the fixture's by_expiry keys)
 const FRONT = "2026-10-09T20:00:00.000+00:00";
@@ -31,7 +32,7 @@ const HEADS = [
   "Traded here",
   "Amplifier",
   "Delta decay",
-  "Today's expiry",
+  "Settling expiry",
   "Per −1 IV point",
   "Bought−sold",
   "Flow",
@@ -265,7 +266,7 @@ test("a hold score says the served score and shades in the size colour against 1
     ["Dollars", "to_get_through_reason"],
     ["Read", "to_get_through_reason"],
     ["Traded here", "traded_per_move_reason"],
-    ["Today's expiry", "expiry_unwind_reason"],
+    ["Settling expiry", "expiry_unwind_reason"],
   ]) {
     expect(front.rows[blank][reason]).toBeTruthy();
     await expect(cellOf(page, blank, head)).toHaveText("-");
@@ -1296,6 +1297,46 @@ test("each row of the agreed page draws its served cells: the read, the dealers'
     await expect(cellAt("Grade")).toHaveAttribute("title", row.record_grade_reason);
   }
   expect(body.rows.filter((r) => r.tags.length > 1).length).toBeGreaterThan(0);
+});
+
+test("with the market closed the agreed page reads the next session: its close named, the ruler drawn, no next 15 minutes (operator 2026-12-13)", async ({
+  page,
+}) => {
+  // SPY on Sunday 2026-12-13 as the server answers it from Friday's close values
+  // (tests/test_matrix_closed_market_v1.py): scored to Monday's close, the levels' time and age
+  // in the heading
+  const body = CLOSED.confluence,
+    owed = body.obligations;
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await mockPriceSocket(page, [], undefined, { confluence: body });
+  await openMatrix(page, "auto");
+  expect(body.to_close_text).toBe("24 h 50 m to the close, Mon 12/14 03:00 PM CT");
+  await expect(page.locator("#cmMeta")).toHaveText(
+    [body.status_text, body.expiry_said, body.to_close_text].join(", "),
+  );
+  // the ruler is drawn, with its range, the lean and the move left: none a dash
+  await expect(page.locator("#cmRuler svg")).toHaveCount(1);
+  await expect(page.locator("#cmRange")).toHaveText(body.ruler.expected_range.span_said);
+  await expect(page.locator("#cmLeanArrow text")).toHaveText(body.ruler.lean_text);
+  await expect(page.locator("#cmLean .cms-big")).toHaveText(
+    "up " + owed.lean_up_text + " / down " + owed.lean_down_text,
+  );
+  await expect(page.locator("#cmMoveLeft .cms-big")).toHaveText("± " + owed.move_left_text);
+  await expect(page.locator("#cmInto")).toContainText(
+    "Into the close (from " + body.into_from_text + ")",
+  );
+  // each strike's odds of a touch by that close as its bar and number; the next 15 minutes a
+  // dash that says why on hover, with no bar: the regular session is closed
+  for (const [k, row] of body.rows.entries()) {
+    const touch = page
+      .locator('#cmRows tr[data-i="' + k + '"] td')
+      .nth(FIRST_HEADS.indexOf("Probability of touch"));
+    expect(row.touch_near).toBeNull();
+    await expect(touch).toHaveText(row.touch_close_text + "%-");
+    await expect(touch.locator(".cms-touch")).toHaveCount(1);
+    await expect(touch.locator(".cms-near")).toHaveCount(0);
+    await expect(touch.locator(".cms-missing")).toHaveAttribute("title", row.touch_reason);
+  }
 });
 
 test("a ticker switch leaves nothing of the last ticker's matrix", async ({ page }) => {

@@ -1,0 +1,187 @@
+"""With the market closed, the Confluence matrix reads the next regular session.
+
+Real data, read-only from production on Sunday 2026-12-13, the market closed since Friday
+(tests/fixtures/real_spy_closed_market_2026_12_13.json.gz): SPY's close capture of Friday
+2026-12-11 (begun 16:15:18 ET), every expiry and row as stored, with the chain's spot; the
+LEVELONE_EQUITIES message Schwab sent its subscription on Sunday at 14:56:41 ET, every field;
+Schwab's newest /pricehistory answers of the regular sessions' minutes and of the days; and its
+/markets answers for 2026-11-12 to 2026-12-14, the weekend's two dates among them. The capture
+is stored by the Recorder's writer, read back and published as a start with the market closed
+publishes it (the close values stand, valued at the option close), and the matrix is read at
+Sunday 15:10 ET, as the operator's screen read it (operator 2026-12-13: with the market closed
+the page shows the next session).
+
+INDUCED: the same levels read again on Monday with nothing renewed: a minute before the open,
+at the open, and after Monday's close, past the last date whose hours the set holds.
+"""
+
+from __future__ import annotations
+
+import gzip
+import json
+import math
+import tempfile
+from datetime import datetime
+from pathlib import Path
+
+import live_market_plane as lmp
+import server
+import time_et
+from calc.obligations import NEAR_CLOSED, NO_CLOSE_AHEAD
+from db import last_capture_per_day
+from live_price_rows import price_row
+from push import confluence as push_confluence
+from tests.capture_store import store_capture
+from tests.feed_live_helper import ROUND_SEC, daemon_status
+from tests.test_e2e_panels_two_day_v1 import _clear
+from tests.test_order_flow_book_payload_v1 import _same
+
+_FX = Path(__file__).resolve().parent / "fixtures"
+_PANELS = Path(__file__).resolve().parent / "e2e" / "fixtures" / "panels_spy_closed_market.json"
+REAL = json.loads(gzip.decompress((_FX / "real_spy_closed_market_2026_12_13.json.gz").read_bytes()))
+#: the instant the set was read at, a Sunday afternoon
+SUNDAY = datetime.fromtimestamp(REAL["at"], time_et.ET)
+#: INDUCED, nothing renewed: a minute before Monday's open, the open, and after Monday's close
+PRE_MARKET = datetime(2026, 12, 14, 9, 29, tzinfo=time_et.ET)
+OPEN = datetime(2026, 12, 14, 9, 30, tzinfo=time_et.ET)
+PAST = datetime(2026, 12, 14, 16, 5, tzinfo=time_et.ET)
+#: from the levels' valuation, the option close of Friday 16:15 ET, to Monday's 16:00 close; and
+#: Monday's whole regular session, in days
+STANDING_DAYS = (2 * 24 + 23 + 45 / 60) / 24
+SESSION_DAYS = 6.5 / 24
+
+
+def closed_market_panels(folder: Path, *instants: datetime) -> list[dict]:
+    """Return the matrix panel and the price row the page's socket sends at each of `instants`.
+
+    `folder` holds the database the capture is stored in. The set is taken once, as a start on
+    that Sunday takes it: Schwab's /markets answers, its quote, its price histories through the
+    bar writer, and the stored close capture published at the first instant.
+    """
+    tk = server.ticker_storage_key(REAL["ticker"])
+    db = folder / "ed_console.db"
+    for capture in REAL["captures"]:
+        for row in capture["rows"]:
+            store_capture(
+                db,
+                ticker=tk,
+                expiry=row["expiry"],
+                contracts=row["contracts"],
+                spot=row["spot"],
+                completeness_basis=capture["completeness_basis"],
+                ts_utc=capture["ts_utc"],
+                chain_spot=capture["chain_spot"],
+                chain_spot_ts=capture["chain_spot_ts"],
+            )
+    held = time_et.HELD.sessions
+    time_et.HELD.sessions = {}  # the set's own answers, whatever else a test run holds
+    _clear(tk)
+    try:
+        for answer in REAL["markets"]:
+            time_et.record_markets(answer["body"])
+        quote = REAL["quote"]
+        lmp.record_from_level_one_equity(tk, quote["content"], received_ts=quote["ts_recv"])
+        lmp.record_feed_heartbeat(
+            daemon_status(
+                instants[0].timestamp(),
+                schwab_socket_open=True,
+                held_symbols={"LEVELONE_EQUITIES": [tk]},
+                chain_round_sec=ROUND_SEC,
+            )
+        )
+        server._write_streamed_bars(
+            [(f"pricehistory.{tk}.{row['history_series']}", row) for row in REAL["pricehistory"]],
+            instants[0],
+        )
+        server._publish_levels(tk, captures=last_capture_per_day(db, tk, 2), now=instants[0])
+        return json.loads(
+            json.dumps(
+                [
+                    {
+                        "confluence": push_confluence.confluence(
+                            tk, now, {"expirationDate": None, "centre": None}
+                        ),
+                        "price_row": price_row(tk, now.timestamp()),
+                    }
+                    for now in instants
+                ]
+            )
+        )
+    finally:
+        _clear(tk)
+        time_et.HELD.sessions = held
+
+
+def write_closed_market_panels() -> None:
+    """Regeneration utility (never called by a test), then Prettier, which sets a JSON's layout.
+
+    python -c "import tests.conftest, tests.test_matrix_closed_market_v1 as t;
+    t.write_closed_market_panels()"
+    npx prettier --write tests/e2e/fixtures/panels_spy_closed_market.json
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        (sunday,) = closed_market_panels(Path(folder), SUNDAY)
+    _PANELS.write_text(json.dumps(sunday, indent=2) + "\n", encoding="utf-8")
+
+
+def _move_left(panel: dict) -> float:
+    return panel["confluence"]["obligations"]["move_left"]
+
+
+def test_with_the_market_closed_the_matrix_reads_the_next_session(tmp_path):
+    """Sunday's page is scored to Monday's close from Friday's levels, marked with their age."""
+    sunday, pre_market, opened, past = closed_market_panels(
+        tmp_path, SUNDAY, PRE_MARKET, OPEN, PAST
+    )
+    # the browser tests' file is this answer; a float to 1e-9 relative (Windows against Linux)
+    assert _same(json.loads(_PANELS.read_text(encoding="utf-8")), sunday), (
+        "the browser tests' file drifted from the server; regenerate with "
+        "write_closed_market_panels()"
+    )
+    matrix, owed = sunday["confluence"], sunday["confluence"]["obligations"]
+    # what the set is: Friday's close values standing, Schwab's last trade not live
+    assert matrix["status_text"] == "CLOSE · chain as of Fri 12/11 03:15 PM CT, 47h old"
+    assert sunday["price_row"]["LAST_PRICE"] == REAL["quote"]["content"]["LAST_PRICE"] == 708.17
+    assert sunday["price_row"]["feed_live"] is False
+    # the close the page reads is Monday's, named, with the real time left to it
+    assert matrix["to_close_text"] == "24 h 50 m to the close, Mon 12/14 03:00 PM CT"
+    assert matrix["into_from_text"] == "Mon 12/14 02:00 PM CT"
+    assert matrix["expirationDate_text"] == "12/14/2026"
+    # the ruler, the lean and the move left are served, none a dash
+    assert matrix["ruler"] is not None and owed["lean_reason"] is None
+    assert owed["lean_up"] + owed["lean_down"] == 100.0
+    assert matrix["ruler"]["lean_text"] == "lean " + owed["drift_dollars_text"]
+    # every strike's odds of a touch by that close, the nearest the price the likeliest; the
+    # next 15 minutes are not scored while the regular session is closed, and the cell says why
+    rows = matrix["rows"]
+    assert all(0.0 < row["touch_close"] <= 100.0 for row in rows)
+    nearest = min(rows, key=lambda row: abs(row["strikePrice"] - 708.17))
+    assert max(rows, key=lambda row: row["touch_close"]) is nearest
+    assert {(row["touch_near"], row["touch_reason"]) for row in rows} == {(None, NEAR_CLOSED)}
+    assert {row["hold_if_touched_reason"] for row in rows} == {None}
+    # the dealers' trade by that close: Monday's expiry unwinds, the later ones decay; the set
+    # holds no leveraged fund's answer, so the net is the dealers' alone
+    decay, unwind, funds = (line["owed"] for line in owed["lines"][:3])
+    assert owed["lines"][1]["owed_by"] == "Dealers, unwinding hedges on the settling expiry"
+    assert decay is not None and unwind is not None and funds is None
+    assert math.isclose(owed["by_close"], decay + unwind, rel_tol=1e-12)
+    # the levels stand, and so does what they say: a minute before Monday's open the move left
+    # is Sunday's, the time to the close alone counted down
+    assert _move_left(pre_market) == _move_left(sunday)
+    assert pre_market["confluence"]["to_close_text"] == "6 h 31 m to the close"
+    assert pre_market["confluence"]["rows"][0]["touch_reason"] == NEAR_CLOSED
+    # the move runs over the days from the levels' valuation to the close; at the open the clock
+    # is now, the session's own length, and the next 15 minutes are scored
+    assert math.isclose(
+        _move_left(sunday) / _move_left(opened),
+        math.sqrt(STANDING_DAYS / SESSION_DAYS),
+        rel_tol=1e-12,
+    )
+    assert opened["confluence"]["to_close_text"] == "6 h 30 m to the close"
+    assert all(row["touch_near"] is not None for row in opened["confluence"]["rows"])
+    # past the last date whose hours are held no close is ahead: a dash and why, never a guess
+    late = past["confluence"]
+    assert (late["ruler"], late["to_close_text"], late["into_from_text"]) == (None, None, None)
+    assert late["obligations"]["lean_reason"] == NO_CLOSE_AHEAD
+    assert {row["touch_reason"] for row in late["rows"]} == {NO_CLOSE_AHEAD}
+    assert late["obligations"]["lines"][0]["owed_reason"] == NO_CLOSE_AHEAD
