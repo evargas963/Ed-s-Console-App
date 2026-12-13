@@ -676,7 +676,7 @@ def test_a_same_day_expirys_unwind_is_each_contracts_delta_to_where_it_ends():
     assert (late["decay_to_close"], late["decay_to_close_reason"]) == (None, NO_CLOSE_AHEAD)
     assert delta_decay([{strike: 5.0}], None, 0.1) == ({}, NO_PRICE)
     assert [late["expiry_unwind"]] == pytest.approx([v + v for v in [got[strike]] if v is not None])
-    # no expiry settles today, or no live price: no strike, and the reason says which
+    # no expiry settles by the next close, or no live price: no strike, and the reason says which
     assert unwind_settling([], spot) == ({}, NONE_SETTLES)
     assert unwind_settling([contracts], None) == ({}, NO_PRICE)
 

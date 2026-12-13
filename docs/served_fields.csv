@@ -549,7 +549,7 @@ push.confluence.TaggedRow,dex_text,text:dex,The delta exposure as the screen sho
 push.confluence.TaggedRow,distance_text,derived:calc.confluence_composite.distance,The strike less the live price; signed; as the screen shows it; None with no live price
 push.confluence.TaggedRow,expiry_unwind,derived:calc.obligations.expiry_unwind,"For an expiry that settles at the next regular close: the dollars the dealers must trade by its settlement as each contract's delta ends at 0 or 1, the price standing still; positive they buy; None for any other expiry, or when a contract's delta or open interest was not sent"
 push.confluence.TaggedRow,expiry_unwind_reason,ours:calc.obligations.obligation_cells,Why the settling expiry's unwind is a dash; None when known
-push.confluence.TaggedRow,expiry_unwind_text,text:expiry_unwind,Today's expiry unwind as the cell shows it: Buy or Sell and the dollars
+push.confluence.TaggedRow,expiry_unwind_text,text:expiry_unwind,The settling expiry's unwind as the cell shows it: Buy or Sell and the dollars
 push.confluence.TaggedRow,flow,derived:calc.option_window.strike_look_back,The hedging flow of the look-back's option trades at the strike; in dollars; an estimate; None when not known
 push.confluence.TaggedRow,flow_hover,derived:calc.option_window.strike_look_back,How the flow is estimated and how many contracts it leaves out; shown on hover; None when not known
 push.confluence.TaggedRow,flow_reason,ours:calc.confluence_composite._look_cells,Why the flow is a dash: the contracts were not held over the window; or Schwab's chain sent no multiplier; None when known
