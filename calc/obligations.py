@@ -741,7 +741,9 @@ def _amplifier_place(through: float | None, amplifier: float | None) -> float | 
     """
     if through is None:
         return None
-    return 100.0 if amplifier is None else min(100.0, 50.0 * amplifier)
+    if amplifier is None:  # no bound: the dealers' trade is all of what it takes
+        return 100.0
+    return min(100.0, 50.0 * amplifier)
 
 
 def obligation_cells(

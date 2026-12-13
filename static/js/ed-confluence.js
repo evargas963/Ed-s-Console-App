@@ -385,7 +385,9 @@
     var col = COLS.filter(function (c) {
       return c.head === entry[0];
     })[0];
-    var cls = String(col.cls || "")
+    var cls = [col.cls]
+      .filter(Boolean)
+      .join(" ")
       .split(" ")
       .filter(function (word) {
         return word && word !== "edge";
