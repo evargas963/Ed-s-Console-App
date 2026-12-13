@@ -25,6 +25,7 @@
   // number, reason and hover, the served peak it shades against (the panel's `peaks`, by name), and
   // its cell's and head's classes (a group's last column has the edge)
   var GROUPS = [
+    ["Probability (est.)", 3, "group edge"],
     ["To get through this price", 3, "group edge"],
     ["Price and levels", 4, "group edge"],
     ["Must trade if the price gets here (est.)", 3, "group edge"],
@@ -35,6 +36,38 @@
     ["Context, no obligation attached", 8, "group"],
   ];
   var COLS = [
+    {
+      head: "Probability of touch",
+      unit: "% by the close · next 15 min",
+      title:
+        "The probability of a touch: that the price trades at this strike before today's close (the bar and the first number) and within the next 15 minutes (the thin bar and the second number). The tick is the plain odds: the move the options imply, with no dealers and no flow. The score stretches that move by the amplifier at the price and leans it by what must trade by the close. est., not yet graded.",
+      text: "touch_close_text",
+      value: "touch_close",
+      peak: "touch_close",
+      reason: "touch_reason",
+      bar: "odds",
+    },
+    {
+      head: "Edge",
+      unit: "points",
+      title:
+        "The probability of touch less the plain odds, in points: what the dealers and the flow add to or take from the odds the options alone imply.",
+      text: "touch_edge_text",
+      reason: "touch_reason",
+    },
+    {
+      head: "Hold if touched",
+      unit: "%",
+      title:
+        "The odds that the price, once it trades at this strike, does not go on to the next strike out by the close: from this strike's own amplifier. est., not yet graded.",
+      text: "hold_if_touched_text",
+      value: "hold_if_touched",
+      peak: "hold_if_touched",
+      reason: "hold_if_touched_reason",
+      bar: "size",
+      cls: "edge",
+      th: "edge",
+    },
     {
       head: "Hold score",
       unit: "0-100 · in dollars",
@@ -306,18 +339,22 @@
     },
   ];
 
-  // each column's share of the table's width, in 1802ths, one per column of COLUMNS in its order:
-  // the approved design's (the obligations mock-up, operator, messages 172 to 180), a column with
+  // each column's share of the table's width, one per column of COLUMNS in its order: the
+  // approved design's (the obligations mock-up, operator, messages 172 to 180), a column with
   // a bar wide enough to draw it beside its words. The stylesheet turns a share into a width,
-  // so all the columns fit the screen's width (operator, message 150)
+  // so the columns drawn fit the screen's width (operator, message 150)
+  // the columns of the first group, the score: drawn in the first scope alone, where there is
+  // room for them; a machine without the page's narrow font has none past it (measured: the 26
+  // other columns fill a 1920px window there)
+  var SCORE_COLS = 3;
   // the columns of the last group, the context: drawn past the first scope alone
   var CONTEXT_COLS = 8;
-  // the shares' sums: every column's, and the columns' before the context
-  var WIDTHS_ALL = 1802,
-    WIDTHS_MAIN = 1308;
+  // the shares' sums: the columns' past the score (Wider), and the columns' before the context
+  var WIDTHS_WIDER = 1802,
+    WIDTHS_MAIN = 1546;
   var WIDTHS = [
-    52, 64, 50, 56, 46, 50, 176, 92, 76, 62, 86, 86, 66, 84, 60, 58, 54, 90, 70, 62, 66, 68, 70, 72,
-    44, 42,
+    116, 44, 78, 52, 64, 50, 56, 46, 50, 176, 92, 76, 62, 86, 86, 66, 84, 60, 58, 54, 90, 70, 62,
+    66, 68, 70, 72, 44, 42,
   ];
 
   function state() {
@@ -511,8 +548,36 @@
       (title ? ' title="' + esc(title) + '"' : "") +
       paint +
       ">" +
-      (missing ? "-" : col.bar ? cellBar(col.bar, row[col.value], peak) + esc(shown) : esc(shown)) +
+      (missing ? "-" : content(col, row, peak, shown)) +
       "</td>"
+    );
+  }
+
+  // a known cell's content: its bar, when its column has one, and its words
+  function content(col, row, peak, shown) {
+    if (col.bar === "odds") return oddsBar(row, peak);
+    return (col.bar ? cellBar(col.bar, row[col.value], peak) : "") + esc(shown);
+  }
+
+  // the probability of touch as a bar: its length the served odds by the close against the
+  // column's served peak, a tick at the served plain odds, the served odds within 15 minutes as a
+  // thinner bar under it, and the two served numbers beside them
+  function oddsBar(row, peak) {
+    function at(key) {
+      return window.EdDraw.pct(window.EdDraw.barWidth(row[key], peak));
+    }
+    return (
+      '<span class="cm-odds"><i class="cm-odds-close" style="width:' +
+      at("touch_close") +
+      '"></i><i class="cm-odds-base" style="left:' +
+      at("touch_baseline") +
+      '"></i><i class="cm-odds-near" style="width:' +
+      at("touch_near") +
+      '"></i></span>' +
+      esc(row.touch_close_text) +
+      ' <span class="cm-near">' +
+      esc(orDash(row.touch_near_text)) +
+      "</span>"
     );
   }
 
@@ -1180,13 +1245,16 @@
     lastPeaks = peaks;
     var kept = keptRow(rows);
     var status = body.available ? orDash(body.status_text) : orDash(body.reason);
-    // the context group, the last, is drawn once the scope is past the first (Wider): without
-    // it the columns with an obligation have the screen's width (operator, messages 216, 222)
+    // the first scope leads with the score and ends before the context; past it (Wider) the
+    // context group, the last, is drawn and the score is not: each view's columns have the
+    // screen's width (operator, messages 216, 222, 282)
     lastBody = body;
     var wide = window.EdShell.scopeWidened();
-    var groups = wide ? GROUPS : GROUPS.slice(0, -1);
-    var shownCols = wide ? COLS : COLS.slice(0, -CONTEXT_COLS);
-    var widths = wide ? WIDTHS : WIDTHS.slice(0, -CONTEXT_COLS);
+    var from = wide ? SCORE_COLS : 0,
+      to = wide ? COLS.length : COLS.length - CONTEXT_COLS;
+    var groups = wide ? GROUPS.slice(1) : GROUPS.slice(0, -1);
+    var shownCols = COLS.slice(from, to);
+    var widths = WIDTHS.slice(from, to);
     var heads =
       "<tr>" +
       groups
@@ -1230,7 +1298,7 @@
     var cols = widths
       .map(function (w) {
         return (
-          '<col style="width:calc(100% * ' + w + " / " + (wide ? WIDTHS_ALL : WIDTHS_MAIN) + ')">'
+          '<col style="width:calc(100% * ' + w + " / " + (wide ? WIDTHS_WIDER : WIDTHS_MAIN) + ')">'
         );
       })
       .join("");

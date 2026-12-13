@@ -37,12 +37,17 @@ from calc.leveraged_funds import SESSION_OVER as FUNDS_SESSION_OVER
 from calc.micro_structure import Candle
 from calc.obligations import (
     ABSORB_SESSIONS,
+    AMPLIFIER_AT_PRICE,
+    AMPLIFIER_HERE,
     CARRY_UNKNOWN,
     DELTA_MISSING,
     GAMMA_MISSING,
+    IMPACT_CONSTANT,
     NO_MULTIPLIER,
     NO_PRICE,
     NO_SIDED_TRADE,
+    NO_STRIKE_BEYOND,
+    NO_TOUCH,
     NOT_TODAY,
     NOT_TRADED,
     NOTHING_BY_CLOSE,
@@ -50,19 +55,24 @@ from calc.obligations import (
     SESSION_OVER,
     Absorption,
     ByTheClose,
+    Moves,
     absorption,
     carry,
     closing_dollars,
     delta_decay,
+    drift_to_close,
     expiry_unwind,
     hold_scores,
     obligation_cells,
     session_bars,
+    session_days,
     side_text,
     story,
     summary,
     touch_odds,
+    touch_scores,
     unwind_today,
+    usual_day_volume,
 )
 from calc.option_window import OptionFlow
 from feed.chain_sweep import ChainSweep, funds_sent
@@ -111,6 +121,21 @@ def test_the_bars_read_are_the_regular_sessions_begun_by_now():
     days = {et_date(datetime.fromtimestamp(t, ET)).isoformat() for t in want}
     assert days == {"2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06"}
     assert len(days) < ABSORB_SESSIONS
+
+
+def test_the_usual_day_volume_is_the_mean_of_the_closed_sessions_captured_bars():
+    """SPY's captured bars: the four sessions closed by NOON, today's own left out."""
+    by_day: dict[str, float] = {}
+    for c in _sent():
+        day = et_date(datetime.fromtimestamp(c["datetime"] / 1000, ET)).isoformat()
+        if _regular(c) and day != "2026-10-06" and c["volume"] is not None:
+            by_day[day] = by_day.get(day, 0.0) + c["volume"]
+    assert sorted(by_day) == ["2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05"]
+    got = usual_day_volume(_candles(), sessions(), NOON)
+    assert got == pytest.approx(sum(by_day.values()) / 4, rel=1e-12)
+    assert usual_day_volume([], sessions(), NOON) is None
+    assert session_days(sessions(), NOON) == pytest.approx(6.5 / 24.0, abs=1e-12)
+    assert session_days({}, NOON) is None
 
 
 def test_a_strikes_dollars_per_move_are_its_bars_dollars_over_their_ranges():
@@ -265,10 +290,94 @@ def test_the_odds_of_touching_a_strike_are_twice_the_odds_of_ending_past_it():
     for strike in (695.0, 700.0, 702.0, 710.0):
         z = abs(math.log(strike / 700.0)) / sigma
         want = 200.0 * (1.0 - NormalDist().cdf(z))
-        assert touch_odds(strike, 700.0, sigma) == pytest.approx(want, abs=1e-9)
-    assert touch_odds(700.0, 700.0, sigma) == 100.0
-    assert touch_odds(702.0, None, sigma) is None
-    assert touch_odds(702.0, 700.0, None) is None
+        assert touch_odds(strike, 700.0, sigma, 0.0) == pytest.approx(want, abs=1e-9)
+    assert touch_odds(700.0, 700.0, sigma, 0.0) == 100.0
+    assert touch_odds(702.0, None, sigma, 0.0) is None
+    assert touch_odds(702.0, 700.0, None, 0.0) is None
+
+
+def test_a_drift_toward_a_strike_raises_its_odds_of_a_touch_and_lowers_the_far_side():
+    """First passage with drift, each value worked by hand from the formula's two terms."""
+    sigma, drift = 0.005 * 1.15, 0.0004
+    assert touch_odds(702.0, 700.0, sigma, drift) == pytest.approx(64.10350275359018, abs=1e-9)
+    assert touch_odds(704.0, 700.0, sigma, drift) == pytest.approx(34.422932348425114, abs=1e-9)
+    assert touch_odds(698.0, 700.0, sigma, drift) == pytest.approx(59.72478947350033, abs=1e-9)
+    # the same push down is the mirror: the strike below gains what the one above had
+    down = touch_odds(698.0, 700.0, sigma, -drift)
+    assert down == pytest.approx(touch_odds(702.0, 700.0, sigma, drift), abs=0.3)
+    assert down is not None and down > 59.72478947350033
+    # INDUCED: a move so small against the drift that the second term's two factors leave a
+    # float's range; the odds are still a share of 100
+    assert touch_odds(735.0, 700.0, 1e-4, 0.01) == pytest.approx(0.0, abs=1e-9)
+    assert touch_odds(700.5, 700.0, 1e-5, 0.01) == pytest.approx(100.0, abs=1e-9)
+
+
+def test_the_net_hedging_flow_moves_the_price_by_the_square_root_of_its_share_of_the_day():
+    """The constant x the day's move x sqrt(shares / day's volume): $70M at $700 is 100,000 shares.
+
+    The constant: the paper's 0.15 against a day's range, x sqrt(8 / pi), a range's mean size
+    in standard deviations: 0.2394. sqrt(100,000 / 40,000,000) is 0.05.
+    """
+    assert pytest.approx(0.23936536824085963, abs=1e-15) == IMPACT_CONSTANT
+    want = 0.23936536824085963 * 0.01 * 0.05
+    assert drift_to_close(70e6, 700.0, 0.01, 40e6) == pytest.approx(want, abs=1e-15)
+    assert drift_to_close(-70e6, 700.0, 0.01, 40e6) == pytest.approx(-want, abs=1e-15)
+    assert drift_to_close(0.0, 700.0, 0.01, 40e6) == 0.0
+    for missing in ((None, 700.0, 0.01, 40e6), (70e6, None, 0.01, 40e6), (70e6, 700.0, None, 40e6)):
+        assert drift_to_close(*missing) is None
+    assert drift_to_close(70e6, 700.0, 0.01, None) is None
+
+
+AMPLIFIERS = {697.0: 1.3, 698.0: 1.0, 700.0: 1.15, 702.0: 0.8, 703.0: 1.0, 704.0: None}
+MOVES = Moves(sigma_to_close=0.005, drift=0.0004, drift_reason=None, near_share=0.125)
+
+
+def test_a_strike_scores_its_odds_of_a_touch_against_the_plain_odds_and_its_odds_of_a_hold():
+    """The move is stretched by the amplifier at the strike nearest the price (700: x1.15)."""
+    got = touch_scores(AMPLIFIERS, 700.0, MOVES)
+    row = got[702.0]
+    assert row["touch_close"] == pytest.approx(64.10350275359018, abs=1e-9)
+    assert row["touch_baseline"] == pytest.approx(56.826146431530475, abs=1e-9)
+    assert row["touch_edge"] == pytest.approx(64.10350275359018 - 56.826146431530475, abs=1e-9)
+    assert row["touch_near"] == pytest.approx(16.609435376260144, abs=1e-9)
+    # holds: 1 less the odds of 703 under 702's own amplifier (x0.8) over the odds of 702
+    assert row["hold_if_touched"] == pytest.approx(50.65782547502422, abs=1e-9)
+    assert (row["touch_close_text"], row["touch_baseline_text"]) == ("64", "57")
+    assert (row["touch_edge_text"], row["touch_near_text"]) == ("+7", "17")
+    assert (row["hold_if_touched_text"], row["touch_reason"]) == ("51", None)
+    # below the price the next strike out is the one under it, and its own amplifier (x1.3) widens
+    assert got[698.0]["hold_if_touched"] is not None
+    assert got[697.0]["hold_if_touched_reason"] == NO_STRIKE_BEYOND
+    assert got[704.0]["touch_close"] == pytest.approx(34.422932348425114, abs=1e-9)
+    assert got[704.0]["hold_if_touched"] is None
+    assert got[704.0]["hold_if_touched_reason"] == NO_STRIKE_BEYOND
+
+
+def test_a_touch_score_with_an_unknown_input_is_a_dash_with_why_and_keeps_its_baseline():
+    no_drift = Moves(0.005, None, SESSION_OVER, 0.125)
+    row = touch_scores(AMPLIFIERS, 700.0, no_drift)[702.0]
+    assert (row["touch_close"], row["touch_near"], row["hold_if_touched"]) == (None, None, None)
+    assert row["touch_reason"] == SESSION_OVER
+    assert row["touch_baseline"] == pytest.approx(56.826146431530475, abs=1e-9)
+    assert row["touch_edge"] is None
+    assert touch_scores(AMPLIFIERS, None, MOVES)[702.0]["touch_reason"] == NO_PRICE
+    # the amplifier at the price is not known: the strike nearest 703.6 is 704
+    assert touch_scores(AMPLIFIERS, 703.6, MOVES)[702.0]["touch_reason"] == AMPLIFIER_AT_PRICE
+    # an amplifier of 10 or more at the price has no bound: SPY's capture of 2026-11-12 holds 46.7
+    # at the price, which would read every strike as certain
+    wild = touch_scores({**AMPLIFIERS, 700.0: 46.693951500677834}, 700.0, MOVES)[702.0]
+    assert (wild["touch_close"], wild["touch_reason"]) == (None, AMPLIFIER_AT_PRICE)
+    assert wild["touch_baseline"] == pytest.approx(56.826146431530475, abs=1e-9)
+    # a strike whose own amplifier is not known has no odds of a hold, and says why
+    unknown = touch_scores({**AMPLIFIERS, 702.0: None}, 700.0, MOVES)[702.0]
+    assert (unknown["hold_if_touched"], unknown["hold_if_touched_reason"]) == (None, AMPLIFIER_HERE)
+    # INDUCED: an amplifier of 0, the dealers meeting the whole move: nothing goes past the strike
+    met = touch_scores({**AMPLIFIERS, 702.0: 0.0}, 700.0, MOVES)[702.0]
+    assert (met["hold_if_touched"], met["hold_if_touched_reason"]) == (100.0, None)
+    # INDUCED: a strike 200 standard deviations off is touched with odds 0, so none of a hold
+    far = touch_scores({700.0: 1.0, 1900.0: 1.0, 1901.0: 1.0}, 700.0, MOVES)[1900.0]
+    assert (far["touch_close"], far["hold_if_touched"]) == (0.0, None)
+    assert far["hold_if_touched_reason"] == NO_TOUCH
 
 
 def test_a_small_positive_gamma_slows_and_a_missing_one_is_a_dash_with_why():

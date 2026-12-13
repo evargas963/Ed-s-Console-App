@@ -47,6 +47,11 @@ const HEADS = [
   "Vol/OI",
   "P/C vol",
 ];
+// the score the operator agreed leads the first view (message 282): the probability of touch, its
+// edge over the plain odds, and the odds of a hold once touched; past it (Wider) the context
+// columns are drawn in its place, as a window without the page's narrow font holds no more
+const SCORE_HEADS = ["Probability of touch", "Edge", "Hold if touched"];
+const SCORE_GROUP = "Probability (est.)";
 const GROUPS = [
   "To get through this price",
   "Price and levels",
@@ -256,6 +261,79 @@ test("a hold score says the served score and shades in the size colour against 1
   });
   await openMatrix(page);
   await expect(page.locator("#cmPressure")).toHaveText("Highest pressure above the price 80.00.");
+});
+
+// INDUCED: MRVL's capture holds no live price, so its rows' scores are served "-" with why; one
+// row is given the cells the program serves for a strike it can score
+// (calc.obligations.touch_scores; its numbers are proven by hand in
+// tests/test_matrix_obligations_v1.py), until a capture with a live price replaces it
+const SCORED = {
+  touch_close: 64.10350275359018,
+  touch_close_text: "64",
+  touch_near: 16.609435376260144,
+  touch_near_text: "17",
+  touch_reason: null,
+  touch_baseline: 56.826146431530475,
+  touch_baseline_text: "57",
+  touch_edge: 7.277356322059703,
+  touch_edge_text: "+7",
+  hold_if_touched: 50.65782547502422,
+  hold_if_touched_text: "51",
+  hold_if_touched_reason: null,
+};
+
+test("a strike's score draws its served odds: the bar, the plain odds' tick, the next 15 minutes", async ({
+  page,
+}) => {
+  const front = served(FRONT);
+  const i = 2;
+  const body = { ...front, rows: front.rows.map((r, n) => (n === i ? { ...r, ...SCORED } : r)) };
+  expect(body.peaks.touch_close).toBe(100);
+  expect(body.peaks.hold_if_touched).toBe(100);
+  await mockPriceSocket(page, [], undefined, { confluence: body });
+  // the score leads the first view; Wider does not draw it
+  await openMatrix(page, "auto");
+  const cellOf = (page, n, head) =>
+    page.locator('#cmRows tr[data-i="' + n + '"] td').nth(SCORE_HEADS.indexOf(head));
+  const touch = cellOf(page, i, "Probability of touch");
+  await expect(touch).toHaveText("64 17");
+  // each mark's place is its served number over the served peak, 100
+  const share = (part, side) =>
+    touch.locator(part).evaluate((el, edge) => {
+      const box = el.getBoundingClientRect(),
+        track = el.parentElement.getBoundingClientRect();
+      return ((edge === "left" ? box.left - track.left : box.width) / track.width) * 100;
+    }, side);
+  expect(await share(".cm-odds-close", "width")).toBeCloseTo(SCORED.touch_close, 0);
+  expect(await share(".cm-odds-near", "width")).toBeCloseTo(SCORED.touch_near, 0);
+  expect(await share(".cm-odds-base", "left")).toBeCloseTo(SCORED.touch_baseline, 0);
+  await expect(cellOf(page, i, "Edge")).toHaveText("+7");
+  const hold = cellOf(page, i, "Hold if touched");
+  await expect(hold).toHaveText("51");
+  expect(
+    await hold
+      .locator(".cm-inbar.size i")
+      .evaluate(
+        (el) =>
+          (el.getBoundingClientRect().width / el.parentElement.getBoundingClientRect().width) * 100,
+      ),
+  ).toBeCloseTo(SCORED.hold_if_touched, 0);
+  // a score not known says why on hover, never a number: this capture holds no live price
+  const blank = 0;
+  for (const [head, reason] of [
+    ["Probability of touch", "touch_reason"],
+    ["Edge", "touch_reason"],
+    ["Hold if touched", "hold_if_touched_reason"],
+  ]) {
+    expect(front.rows[blank][reason]).toBeTruthy();
+    await expect(cellOf(page, blank, head)).toHaveText("-");
+    await expect(cellOf(page, blank, head)).toHaveAttribute("title", front.rows[blank][reason]);
+  }
+  // past the first view the context is drawn in the score's place
+  await openMatrix(page);
+  await expect(page.locator("#cmFrame thead tr").nth(1).locator("th").first()).toContainText(
+    HEADS[0],
+  );
 });
 
 test("the strikes follow what must trade; the kind of move follows them (message 186)", async ({
@@ -893,12 +971,17 @@ test("the road, the strip and the first view without the context columns (messag
   await page.setViewportSize({ width: 1920, height: 1080 });
   await mockPriceSocket(page, [], undefined, { confluence: body });
   await openMatrix(page, "auto");
-  // the first view: every group but the context, each column whole; Wider draws them all
+  // the first view: the score, then every group but the context, each column whole; Wider
+  // draws the context in the score's place
   const heads = page.locator("#cmFrame thead tr").nth(1).locator("th");
-  await expect(heads).toHaveCount(HEADS.length - 8);
-  await expect(page.locator("#cmFrame thead tr").first().locator("th")).toHaveText(
-    GROUPS.slice(0, -1),
-  );
+  await expect(heads).toHaveCount(SCORE_HEADS.length + HEADS.length - 8);
+  for (let k = 0; k < SCORE_HEADS.length; k++) {
+    await expect(heads.nth(k)).toContainText(SCORE_HEADS[k]);
+  }
+  await expect(page.locator("#cmFrame thead tr").first().locator("th")).toHaveText([
+    SCORE_GROUP,
+    ...GROUPS.slice(0, -1),
+  ]);
   const fit = await page.locator("#cmFrame").evaluate((frame) => ({
     over: frame.scrollWidth - frame.clientWidth,
     cut: Array.from(frame.querySelectorAll("th, td"))

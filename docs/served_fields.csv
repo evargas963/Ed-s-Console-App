@@ -504,6 +504,9 @@ push.confluence.TaggedRow,gamma_here_hover,text:gamma_here,The model's value in 
 push.confluence.TaggedRow,gamma_here_reason,ours:calc.confluence_composite._gamma_cells,Why the gamma here is a dash; None when known
 push.confluence.TaggedRow,gamma_here_text,text:gamma_here,That gamma's sign in words
 push.confluence.TaggedRow,heading_said,ours:calc.confluence_composite.at_price,The selected strike's heading: the strike and its distance from the price when known
+push.confluence.TaggedRow,hold_if_touched,derived:calc.obligations.touch_scores,"The odds, in percent, that a touched strike holds (est.): 1 less the odds of the price touching the next strike out, the move there shaped by this strike's own amplifier, over the odds of touching this one; None when not known"
+push.confluence.TaggedRow,hold_if_touched_reason,ours:calc.obligations.touch_scores,Why the odds of a hold are a dash; None when known
+push.confluence.TaggedRow,hold_if_touched_text,text:hold_if_touched,The odds of a hold as the cell shows them: whole
 push.confluence.TaggedRow,hold_read,derived:calc.obligations.obligation_cells,"A strike's read by its amplifier: 1 the move stalls (the dealers trade against it at least as much as the market absorbs), 0 it slows, -1 it runs (the dealers trade with it); None when the dollars to get through are not known"
 push.confluence.TaggedRow,hold_read_text,text:hold_read,"The read in a word: Stalls, Slows or Runs"
 push.confluence.TaggedRow,hold_score,derived:calc.obligations.hold_scores,"The share, 0 to 100, of the dollars it takes to carry the price through the strike that what must trade by the close toward it does not cover, every amount in dollars of stock; None while those dollars, the push or the live price is not known"
@@ -561,6 +564,15 @@ push.confluence.TaggedRow,tags,derived:push.confluence._tags,The key levels whos
 push.confluence.TaggedRow,to_get_through,derived:calc.obligations.obligation_cells,"The dollars it takes to move the price 0.1% through the strike: what the market traded for such a move there plus what the dealers trade against it (less what they trade with it); under 0 where they trade with it by more than the market traded; None when either is not known"
 push.confluence.TaggedRow,to_get_through_reason,ours:calc.obligations.obligation_cells,Why the dollars to get through and the read are a dash; None when known
 push.confluence.TaggedRow,to_get_through_text,text:to_get_through,The dollars to get through as the cell shows them
+push.confluence.TaggedRow,touch_baseline,derived:calc.obligations.touch_scores,"The plain odds, in percent, that the price touches the strike before today's close: the move implied to the close with no drift and no dealers; None with no price or no time left"
+push.confluence.TaggedRow,touch_baseline_text,text:touch_baseline,The plain odds of a touch as the cell shows them: whole
+push.confluence.TaggedRow,touch_close,derived:calc.obligations.touch_scores,"The odds, in percent, that the price touches the strike before today's close (est.): first passage over the move implied to the close, stretched by the amplifier at the price, with the drift of the net hedging flow; None while the price, the drift or that amplifier is not known, or that amplifier is 10 or more"
+push.confluence.TaggedRow,touch_close_text,text:touch_close,The odds of a touch by the close as the cell shows them: whole
+push.confluence.TaggedRow,touch_edge,derived:calc.obligations.touch_scores,"The odds of a touch by the close less the plain odds, in points; None when either is not known"
+push.confluence.TaggedRow,touch_edge_text,text:touch_edge,"The edge over the plain odds as the cell shows it: whole, signed"
+push.confluence.TaggedRow,touch_near,derived:calc.obligations.touch_scores,"The odds, in percent, that the price touches the strike within the next 15 minutes (est.): touch_close's method over that share of the time left; None when not known"
+push.confluence.TaggedRow,touch_near_text,text:touch_near,The odds of a touch within 15 minutes as the cell shows them: whole
+push.confluence.TaggedRow,touch_reason,ours:calc.obligations.touch_scores,Why the odds of a touch are a dash; None when known
 push.confluence.TaggedRow,traded_per_move,derived:calc.obligations.absorption,"The dollars traded for each 0.1% the price moved while it was nearest the strike, over the regular-hours 1-minute bars of the last 20 sessions; est.; None when the price did not trade there"
 push.confluence.TaggedRow,traded_per_move_reason,ours:calc.obligations.obligation_cells,Why the dollars traded here are a dash; None when known
 push.confluence.TaggedRow,traded_per_move_text,text:traded_per_move,The dollars traded here per move as the cell shows them

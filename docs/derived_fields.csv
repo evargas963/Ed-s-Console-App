@@ -1090,3 +1090,14 @@ price_side,"Which side of the live price the strike is: 1 at it or above, -1 bel
 reach_reason,Why how far the close carries the price is a dash; None when known,ours:calc.obligations.summary
 reach_text,"How far what must trade by the close carries the price: the furthest strike its dollars carry it through, or the first one's dollars when it does not reach it; None when not known",ours:calc.obligations.summary
 story_text,"The road in one line: how far the price runs each way before a strike stands in it, and which way the close pushes; None with no live price or no read",ours:calc.obligations.story
+touch_close,"The odds, in percent, that the price touches the strike before today's close (est.): first passage over the move implied to the close, stretched by the amplifier at the price, with the drift of the net hedging flow; None while the price, the drift or that amplifier is not known, or that amplifier is 10 or more",derived:calc.obligations.touch_scores
+touch_near,"The odds, in percent, that the price touches the strike within the next 15 minutes (est.): touch_close's method over that share of the time left; None when not known",derived:calc.obligations.touch_scores
+touch_reason,Why the odds of a touch are a dash; None when known,ours:calc.obligations.touch_scores
+touch_baseline,"The plain odds, in percent, that the price touches the strike before today's close: the move implied to the close with no drift and no dealers; None with no price or no time left",derived:calc.obligations.touch_scores
+touch_edge,"The odds of a touch by the close less the plain odds, in points; None when either is not known",derived:calc.obligations.touch_scores
+hold_if_touched,"The odds, in percent, that a touched strike holds (est.): 1 less the odds of the price touching the next strike out, the move there shaped by this strike's own amplifier, over the odds of touching this one; None when not known",derived:calc.obligations.touch_scores
+hold_if_touched_reason,Why the odds of a hold are a dash; None when known,ours:calc.obligations.touch_scores
+drift,"What the net hedging flow moves the price by today's close, a share of the price, positive up (est.): 0.24 x the session's implied move x the square root of the flow's shares over the stock's usual day volume; None when not known",derived:calc.obligations.drift_to_close
+drift_reason,Why the drift is not known; None when it is,ours:push.confluence._moves
+near_share,"The share of the time left to today's close that 15 minutes are, 1 at most; None with no time left",ours:push.confluence._moves
+sigma_to_close,"The move the at-the-money implied volatility gives from now to today's close, one standard deviation, a share of the price; None when not known",ours:push.confluence._moves

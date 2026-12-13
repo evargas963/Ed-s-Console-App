@@ -268,7 +268,12 @@ def days_to_close(sessions: Mapping[str, Session], now: datetime) -> float | Non
 #: the cells a column of bars or shades is scaled by, each against the largest shown
 SCALED = ("to_get_through", "dealer_hedge", "traded_per_move", "decay_to_close", "expiry_unwind")
 #: the scales that are fixed: a score is of 100; an amplifier shades by its distance from 1
-FIXED_PEAKS = {"hold_score": 100.0, "hold_read": 1.0}
+FIXED_PEAKS = {
+    "hold_score": 100.0,
+    "hold_read": 1.0,
+    "touch_close": 100.0,
+    "hold_if_touched": 100.0,
+}
 
 
 def peaks(cells: Iterable[ObligationCells]) -> dict[str, float | None]:
@@ -344,18 +349,224 @@ def carry(through: Mapping[float, float | None], spot: float | None) -> dict[flo
     return out
 
 
-def touch_odds(strike: float, spot: float | None, sigma_to_close: float | None) -> float | None:
-    """Return the odds, in percent, that the price touches `strike` before today's close.
+def _phi(x: float) -> float:
+    """Return the standard normal's distribution function at `x`."""
+    return 0.5 * math.erfc(-x / math.sqrt(2.0))
 
-    A price with no drift whose log moves by `sigma_to_close` (the at-the-money implied
-    volatility times the square root of the time left to the close, a share of the price)
-    touches a level |ln(strike / spot)| away with twice the odds it ends beyond it: the
-    reflection principle (docs/SOURCES.md reflection-principle). None with no price or no move
-    left.
+
+def _log_phi(x: float) -> float:
+    """Return the log of the standard normal's distribution function at `x`.
+
+    Far in the lower tail the function itself is 0 to a float, so its log is taken from the
+    tail's expansion, ln Φ(x) = -x²/2 - ln(-x) - ln(2π)/2, good to 1 part in x² there.
     """
-    if spot is None or not sigma_to_close:
+    if x > -30.0:
+        return math.log(_phi(x))
+    return -0.5 * x * x - math.log(-x) - 0.5 * math.log(2.0 * math.pi)
+
+
+def touch_odds(
+    strike: float, spot: float | None, sigma: float | None, drift: float
+) -> float | None:
+    """Return the odds, in percent, that the price touches `strike` within a stretch of time.
+
+    `sigma`: the move the price's log makes over the stretch, one standard deviation, a share
+    of the price; `drift`: what it is pushed over the same stretch, a share of the price,
+    positive up. A level a = |ln(strike / spot)| away, with m the drift toward it, is touched
+    with odds Φ((m - a) / s) + e^(2ma / s²) Φ((-a - m) / s): the first passage of a Wiener
+    process with drift (docs/SOURCES.md first-passage-with-drift). With no drift that is twice
+    the odds of ending beyond the level, the reflection principle (docs/SOURCES.md
+    reflection-principle). None with no price or no move left.
+    """
+    if spot is None or not sigma:
         return None
-    return 100.0 * math.erfc(abs(math.log(strike / spot)) / sigma_to_close / math.sqrt(2.0))
+    away = abs(math.log(strike / spot))
+    pushed = drift if strike >= spot else -drift
+    tilt = 2.0 * pushed * away / sigma**2
+    back = (-away - pushed) / sigma
+    comes_back = math.exp(tilt + _log_phi(back)) if tilt else _phi(back)
+    return 100.0 * (_phi((pushed - away) / sigma) + comes_back)
+
+
+#: the square-root law's constant against a day's standard deviation (est.), 0.24: the fit on
+#: US stocks is 0.15 against a day's range over its open (docs/SOURCES.md zarinelli-2015), and
+#: a driftless price's range over a day is on average sqrt(8 / pi) of its standard deviation
+#: (its high and its low are each the size of its end, docs/SOURCES.md reflection-principle)
+IMPACT_CONSTANT = 0.15 * math.sqrt(8.0 / math.pi)
+#: the minutes of the near score: the odds of a touch within them
+NEAR_MINUTES = 15
+
+DRIFT_UNKNOWN = "the stock's usual day volume or its expected move for the day is not known"
+AMPLIFIER_AT_PRICE = "the amplifier at the price is not known, or is ×10 or more: no bound"
+AMPLIFIER_HERE = "the amplifier at this strike is not known"
+NO_STRIKE_BEYOND = "the chain lists no strike beyond this one"
+NO_TOUCH = "the odds of the price touching this strike are 0"
+
+
+def usual_day_volume(
+    candles: Sequence[Candle], sessions: Mapping[str, Session], now: datetime
+) -> float | None:
+    """Return the mean shares of a regular session, over the newest ABSORB_SESSIONS closed ones.
+
+    `candles` are oldest first; a session's bars are found by its open and close as Schwab's
+    /markets sent them, and one whose bars carry no volume is not counted. None with none.
+    """
+    closed = sorted(
+        (s.regular_hours[0][0], s.regular_hours[-1][1])
+        for s in sessions.values()
+        if s.regular_hours and s.regular_hours[-1][1] <= now
+    )
+    days: list[float] = []
+    for opened, shut in closed[-ABSORB_SESSIONS:]:
+        lo, hi = (
+            bisect_left(candles, t.timestamp(), key=lambda c: c.bar_start_ts)
+            for t in (opened, shut)
+        )
+        volumes = [c.VOLUME for c in candles[lo:hi] if c.VOLUME is not None]
+        if volumes:
+            days.append(float(sum(volumes)))
+    return sum(days) / len(days) if days else None
+
+
+def session_days(sessions: Mapping[str, Session], now: datetime) -> float | None:
+    """Return the length of `now`'s ET date's regular session in calendar days; None with none."""
+    today = sessions.get(et_date(now).isoformat())
+    if today is None or not today.regular_hours:
+        return None
+    opened, shut = today.regular_hours[0][0], today.regular_hours[-1][1]
+    return (shut - opened).total_seconds() / 86_400.0
+
+
+def drift_to_close(
+    push: float | None, spot: float | None, day_sigma: float | None, day_volume: float | None
+) -> float | None:
+    """Return what the net hedging flow moves the price by the close, a share of it (est.).
+
+    `push`: the dollars that must still trade by the close, positive a buy (net_push);
+    `day_sigma`: the stock's expected move over a whole session, a share of the price;
+    `day_volume`: the shares of a usual session. A large order moves the price by
+    IMPACT_CONSTANT x the day's move x the square root of its share of the day's volume, on
+    the order's side: the square-root law (docs/SOURCES.md zarinelli-2015). None when any is
+    not known.
+    """
+    if push is None or spot is None or not day_sigma or not day_volume:
+        return None
+    shares = abs(push) / spot
+    return math.copysign(IMPACT_CONSTANT * day_sigma * math.sqrt(shares / day_volume), push)
+
+
+@dataclass(frozen=True)
+class Moves:
+    """What the price can do from now: the inputs of touch_scores, each a share of the price.
+
+    `sigma_to_close`: one standard deviation to today's close, with no dealers (implied
+    volatility); `drift`: the net hedging flow's push by the close (drift_to_close), or None
+    with `drift_reason`; `near_share`: the share of the time left that NEAR_MINUTES are.
+    """
+
+    sigma_to_close: float | None
+    drift: float | None
+    drift_reason: str | None
+    near_share: float | None
+
+
+class TouchScore(TypedDict):
+    """One strike's score: the odds of a touch, the plain odds, and the odds it holds."""
+
+    touch_close: float | None
+    touch_close_text: str | None
+    touch_near: float | None
+    touch_near_text: str | None
+    touch_reason: str | None
+    touch_baseline: float | None
+    touch_baseline_text: str | None
+    touch_edge: float | None
+    touch_edge_text: str | None
+    hold_if_touched: float | None
+    hold_if_touched_text: str | None
+    hold_if_touched_reason: str | None
+
+
+def _beyond(strike: float, held: Sequence[float], spot: float) -> float | None:
+    """Return the strike of `held` (ascending) next past `strike`, away from `spot`; else None."""
+    i = bisect_left(held, strike)
+    j = i + 1 if strike >= spot else i - 1
+    return held[j] if 0 <= j < len(held) else None
+
+
+def _hold_if_touched(
+    beyond: float | None, here: float | None, touch: float, at: tuple[float, Moves]
+) -> tuple[float | None, str | None]:
+    """Return (the odds, in percent, that a touched strike holds; why they are not known).
+
+    Holds: the price does not go on to `beyond`, the next strike out, by the close. That is 1
+    less the odds of touching `beyond`, the move there shaped by this strike's own amplifier
+    `here`, over the odds `touch` of touching the strike at all; never under 0.
+    """
+    spot, moves = at
+    if beyond is None or here is None or moves.sigma_to_close is None or moves.drift is None:
+        return None, NO_STRIKE_BEYOND if beyond is None else AMPLIFIER_HERE
+    if touch <= 0:
+        return None, NO_TOUCH
+    # an amplifier of 0 is a strike where the dealers meet the whole move: nothing goes past it
+    past = touch_odds(beyond, spot, moves.sigma_to_close * here, moves.drift) if here else 0.0
+    return (None, SESSION_OVER) if past is None else (100.0 * max(0.0, 1.0 - past / touch), None)
+
+
+def touch_scores(
+    amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves
+) -> dict[float, TouchScore]:
+    """Return each strike's score (est.): its odds of a touch, the plain odds, and of a hold.
+
+    `amplifiers`: each strike's amplifier (obligation_cells). The plain odds, the baseline:
+    touch_odds over the move to the close with no drift and no dealers. The score: the same
+    over the move stretched by the amplifier at the strike nearest the price, with the net
+    hedging flow's drift; by the close, and within NEAR_MINUTES (the move and the drift taken
+    for that share of the time left). The edge is the score less the baseline, in points. The
+    odds that a touched strike holds are _hold_if_touched's. None, with why, while the price,
+    the drift or the amplifier at the price is not known, or that amplifier is
+    AMPLIFIER_SAID_TO or more.
+    """
+    held = sorted(amplifiers)
+    at_price = None if spot is None else _strike_of(spot, held)
+    stretch = None if at_price is None else amplifiers[at_price]
+    out: dict[float, TouchScore] = {}
+    for strike in held:
+        base = touch_odds(strike, spot, moves.sigma_to_close, 0.0)
+        close = near = hold = why = hold_why = None
+        if spot is None or base is None:
+            why = NO_PRICE if spot is None else SESSION_OVER
+        elif moves.drift is None or moves.sigma_to_close is None or moves.near_share is None:
+            why = moves.drift_reason
+        elif stretch is None or stretch >= AMPLIFIER_SAID_TO:
+            # a move stretched ten times or more reads every strike as certain: not a number
+            why = AMPLIFIER_AT_PRICE
+        else:
+            sigma = moves.sigma_to_close * stretch
+            close = touch_odds(strike, spot, sigma, moves.drift)
+            near = touch_odds(
+                strike, spot, sigma * math.sqrt(moves.near_share), moves.drift * moves.near_share
+            )
+        if spot is not None and close is not None:
+            hold, hold_why = _hold_if_touched(
+                _beyond(strike, held, spot), amplifiers[strike], close, (spot, moves)
+            )
+        edge = None if close is None or base is None else close - base
+        out[strike] = {
+            "touch_close": close,
+            "touch_close_text": fixed_text(close, 0),
+            "touch_near": near,
+            "touch_near_text": fixed_text(near, 0),
+            "touch_reason": why,
+            "touch_baseline": base,
+            "touch_baseline_text": fixed_text(base, 0),
+            "touch_edge": edge,
+            "touch_edge_text": signed_text(edge, 0),
+            "hold_if_touched": hold,
+            "hold_if_touched_text": fixed_text(hold, 0),
+            "hold_if_touched_reason": hold_why if close is not None else why,
+        }
+    return out
 
 
 def toward(strike: float, spot: float, push: float) -> float:
@@ -429,7 +640,7 @@ def hold_scores(
             "hold_score_text": fixed_text(score, 0),
             "hold_score_reason": None,
             "hold_score_hover": _hold_said(
-                dollars, pushed, touch_odds(strike, spot, sigma_to_close)
+                dollars, pushed, touch_odds(strike, spot, sigma_to_close, 0.0)
             ),
         }
     return out
