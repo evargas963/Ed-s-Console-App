@@ -339,14 +339,18 @@
     },
   ];
 
-  // each column's share of the table's width, in 2040ths, one per column of COLUMNS in its order:
-  // the approved design's (the obligations mock-up, operator, messages 172 to 180), a column with
+  // each column's share of the table's width, one per column of COLUMNS in its order: the
+  // approved design's (the obligations mock-up, operator, messages 172 to 180), a column with
   // a bar wide enough to draw it beside its words. The stylesheet turns a share into a width,
-  // so all the columns fit the screen's width (operator, message 150)
+  // so the columns drawn fit the screen's width (operator, message 150)
+  // the columns of the first group, the score: drawn in the first scope alone, where there is
+  // room for them; a machine without the page's narrow font has none past it (measured: the 26
+  // other columns fill a 1920px window there)
+  var SCORE_COLS = 3;
   // the columns of the last group, the context: drawn past the first scope alone
   var CONTEXT_COLS = 8;
-  // the shares' sums: every column's, and the columns' before the context
-  var WIDTHS_ALL = 2040,
+  // the shares' sums: the columns' past the score (Wider), and the columns' before the context
+  var WIDTHS_WIDER = 1802,
     WIDTHS_MAIN = 1546;
   var WIDTHS = [
     116, 44, 78, 52, 64, 50, 56, 46, 50, 176, 92, 76, 62, 86, 86, 66, 84, 60, 58, 54, 90, 70, 62,
@@ -1241,13 +1245,16 @@
     lastPeaks = peaks;
     var kept = keptRow(rows);
     var status = body.available ? orDash(body.status_text) : orDash(body.reason);
-    // the context group, the last, is drawn once the scope is past the first (Wider): without
-    // it the columns with an obligation have the screen's width (operator, messages 216, 222)
+    // the first scope leads with the score and ends before the context; past it (Wider) the
+    // context group, the last, is drawn and the score is not: each view's columns have the
+    // screen's width (operator, messages 216, 222, 282)
     lastBody = body;
     var wide = window.EdShell.scopeWidened();
-    var groups = wide ? GROUPS : GROUPS.slice(0, -1);
-    var shownCols = wide ? COLS : COLS.slice(0, -CONTEXT_COLS);
-    var widths = wide ? WIDTHS : WIDTHS.slice(0, -CONTEXT_COLS);
+    var from = wide ? SCORE_COLS : 0,
+      to = wide ? COLS.length : COLS.length - CONTEXT_COLS;
+    var groups = wide ? GROUPS.slice(1) : GROUPS.slice(0, -1);
+    var shownCols = COLS.slice(from, to);
+    var widths = WIDTHS.slice(from, to);
     var heads =
       "<tr>" +
       groups
@@ -1291,7 +1298,7 @@
     var cols = widths
       .map(function (w) {
         return (
-          '<col style="width:calc(100% * ' + w + " / " + (wide ? WIDTHS_ALL : WIDTHS_MAIN) + ')">'
+          '<col style="width:calc(100% * ' + w + " / " + (wide ? WIDTHS_WIDER : WIDTHS_MAIN) + ')">'
         );
       })
       .join("");

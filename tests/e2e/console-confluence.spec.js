@@ -19,12 +19,7 @@ const NEXT = "2026-10-16T20:00:00.000+00:00";
 // the columns in the order decision 62 reads them, the pressure near the price first (decision 66)
 // the obligations design the operator approved (messages 172 to 180): what it takes to get
 // through each price first, then what must trade there, by the close and if volatility moves
-// the score the operator agreed leads them (message 282): the probability of touch, its edge over
-// the plain odds, and the odds of a hold once touched
 const HEADS = [
-  "Probability of touch",
-  "Edge",
-  "Hold if touched",
   "Hold score",
   "Dollars",
   "Read",
@@ -52,8 +47,12 @@ const HEADS = [
   "Vol/OI",
   "P/C vol",
 ];
+// the score the operator agreed leads the first view (message 282): the probability of touch, its
+// edge over the plain odds, and the odds of a hold once touched; past it (Wider) the context
+// columns are drawn in its place, as a window without the page's narrow font holds no more
+const SCORE_HEADS = ["Probability of touch", "Edge", "Hold if touched"];
+const SCORE_GROUP = "Probability (est.)";
 const GROUPS = [
-  "Probability (est.)",
   "To get through this price",
   "Price and levels",
   "Must trade if the price gets here (est.)",
@@ -87,7 +86,7 @@ const countsSaid = (legs) => legs.map((n) => n.toLocaleString("en-US")).join(" /
 const cellOf = (page, i, head) =>
   page.locator('#cmRows tr[data-i="' + i + '"] td').nth(HEADS.indexOf(head));
 
-test("the groups and columns read left to right by importance, the score first", async ({
+test("the groups and columns read left to right by importance, the hold first", async ({
   page,
 }) => {
   await mockPriceSocket(page, [], undefined, { confluence: served(FRONT) });
@@ -253,7 +252,7 @@ test("a hold score says the served score and shades in the size colour against 1
   }
   // the strike's head has no unit
   const heads = page.locator("#cmFrame thead tr").nth(1).locator("th");
-  await expect(heads.nth(HEADS.indexOf("Strike")).locator("small")).toHaveCount(0);
+  await expect(heads.nth(3).locator("small")).toHaveCount(0);
   // the one line above the rows is drawn only when the program serves one
   expect(body.pressure_summary).toBeNull();
   await expect(page.locator("#cmPressure")).toHaveCount(0);
@@ -292,7 +291,10 @@ test("a strike's score draws its served odds: the bar, the plain odds' tick, the
   expect(body.peaks.touch_close).toBe(100);
   expect(body.peaks.hold_if_touched).toBe(100);
   await mockPriceSocket(page, [], undefined, { confluence: body });
-  await openMatrix(page);
+  // the score leads the first view; Wider does not draw it
+  await openMatrix(page, "auto");
+  const cellOf = (page, n, head) =>
+    page.locator('#cmRows tr[data-i="' + n + '"] td').nth(SCORE_HEADS.indexOf(head));
   const touch = cellOf(page, i, "Probability of touch");
   await expect(touch).toHaveText("64 17");
   // each mark's place is its served number over the served peak, 100
@@ -327,6 +329,11 @@ test("a strike's score draws its served odds: the bar, the plain odds' tick, the
     await expect(cellOf(page, blank, head)).toHaveText("-");
     await expect(cellOf(page, blank, head)).toHaveAttribute("title", front.rows[blank][reason]);
   }
+  // past the first view the context is drawn in the score's place
+  await openMatrix(page);
+  await expect(page.locator("#cmFrame thead tr").nth(1).locator("th").first()).toContainText(
+    HEADS[0],
+  );
 });
 
 test("the strikes follow what must trade; the kind of move follows them (message 186)", async ({
@@ -964,12 +971,17 @@ test("the road, the strip and the first view without the context columns (messag
   await page.setViewportSize({ width: 1920, height: 1080 });
   await mockPriceSocket(page, [], undefined, { confluence: body });
   await openMatrix(page, "auto");
-  // the first view: every group but the context, each column whole; Wider draws them all
+  // the first view: the score, then every group but the context, each column whole; Wider
+  // draws the context in the score's place
   const heads = page.locator("#cmFrame thead tr").nth(1).locator("th");
-  await expect(heads).toHaveCount(HEADS.length - 8);
-  await expect(page.locator("#cmFrame thead tr").first().locator("th")).toHaveText(
-    GROUPS.slice(0, -1),
-  );
+  await expect(heads).toHaveCount(SCORE_HEADS.length + HEADS.length - 8);
+  for (let k = 0; k < SCORE_HEADS.length; k++) {
+    await expect(heads.nth(k)).toContainText(SCORE_HEADS[k]);
+  }
+  await expect(page.locator("#cmFrame thead tr").first().locator("th")).toHaveText([
+    SCORE_GROUP,
+    ...GROUPS.slice(0, -1),
+  ]);
   const fit = await page.locator("#cmFrame").evaluate((frame) => ({
     over: frame.scrollWidth - frame.clientWidth,
     cut: Array.from(frame.querySelectorAll("th, td"))
