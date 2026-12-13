@@ -490,7 +490,7 @@ def _beyond(strike: float, held: Sequence[float], spot: float) -> float | None:
 
 
 def _hold_if_touched(
-    strike: float, beyond: float | None, here: float | None, touch: float, at: tuple[float, Moves]
+    beyond: float | None, here: float | None, touch: float, at: tuple[float, Moves]
 ) -> tuple[float | None, str | None]:
     """Return (the odds, in percent, that a touched strike holds; why they are not known).
 
@@ -542,7 +542,7 @@ def touch_scores(
             )
         if spot is not None and close is not None:
             hold, hold_why = _hold_if_touched(
-                strike, _beyond(strike, held, spot), amplifiers[strike], close, (spot, moves)
+                _beyond(strike, held, spot), amplifiers[strike], close, (spot, moves)
             )
         edge = None if close is None or base is None else close - base
         out[strike] = {
