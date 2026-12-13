@@ -494,8 +494,11 @@ def test_the_first_status_of_each_quarter_hour_is_recorded_as_said_once(recorded
         lmp._by_ticker.pop("SPY", None)
 
 
-def test_with_no_price_from_schwab_no_call_is_made(recorded):
-    """The same chain published with no SPY price received: nothing was said, nothing recorded."""
+def test_with_no_price_from_schwab_no_call_is_made_until_it_comes(recorded):
+    """The same chain published with no SPY price received: nothing was said, nothing recorded.
+
+    The price comes a minute later: the next status of the same quarter hour makes the call.
+    """
     at = SPY_0DTE.now
     try:
         publish_capture(
@@ -505,9 +508,13 @@ def test_with_no_price_from_schwab_no_call_is_made(recorded):
         assert push_report_card.call_sheet("SPY", at) is None
         assert _calls_stored(recorded) == []
         assert matrix_record_store.calls("SPY") == (None, [])
+        late = at + timedelta(minutes=1)
+        _status_with_spy(late)
+        assert [row[0] for row in _calls_stored(recorded)] == [late.timestamp()]
     finally:
         with level_store._lock:
             level_store._levels.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
 
 
 def _hold_the_day(bars: list[Candle], sheets: list[CallSheet] = SHEETS) -> None:
