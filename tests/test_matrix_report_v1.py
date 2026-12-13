@@ -581,9 +581,9 @@ def test_a_session_whose_bars_are_not_held_from_the_open_is_not_marked(recorded)
 
 
 def test_calls_whose_session_hours_schwab_has_not_answered_are_not_judged(recorded):
-    """INDUCED: the calls and the bars are held, and no /markets answer is, as in a program
-    that has just started, before the daemon's first: nothing is judged or marked, and the card
-    says why.
+    """INDUCED: no /markets answer is held, as in a program that has just started.
+
+    The calls and the bars are held: nothing is judged or marked, and the card says why.
     """
     time_et.HELD.sessions = {}
     for sheet in SHEETS:
