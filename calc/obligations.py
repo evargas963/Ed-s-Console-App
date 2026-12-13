@@ -733,17 +733,16 @@ def _amplifier_said(
     return (top if amplifier >= AMPLIFIER_SAID_TO else f"×{fixed_text(amplifier, 1)}"), None
 
 
-def _amplifier_place(through: float | None, amplifier: float | None) -> float | None:
+def _amplifier_place(traded: float | None, through: float | None) -> float | None:
     """Return the amplifier's place on its gauge, 0 to 100; None when it is not known.
 
-    ×1, where the dealers neither dampen nor add, is the middle, 50; ×0 the dampened end, 0;
-    ×2 and past it, or no bound (_amplifier_said's "×10+"), the amplified end, 100.
+    The amplifier is `traded` over `through` (_hold). ×1, where the dealers neither dampen nor
+    add, is the middle, 50; ×0 the dampened end, 0; ×2 and past it, no bound included (the
+    dollars to get through at or under half of what the market trades), the amplified end, 100.
     """
-    if through is None:
+    if traded is None or through is None:
         return None
-    if amplifier is None:  # no bound: the dealers' trade is all of what it takes
-        return 100.0
-    return min(100.0, 50.0 * amplifier)
+    return 100.0 if 2.0 * through <= traded else 50.0 * traded / through
 
 
 def obligation_cells(
@@ -794,7 +793,7 @@ def obligation_cells(
         "amplifier": amplifier,
         "amplifier_text": amplifier_text,
         "amplifier_reason": amplifier_why if traded is not None else NOT_TRADED,
-        "amplifier_place": _amplifier_place(through, amplifier),
+        "amplifier_place": _amplifier_place(traded, through),
         "decay_to_close": decay,
         "decay_to_close_text": side_text(decay),
         "decay_to_close_reason": decay_why,
