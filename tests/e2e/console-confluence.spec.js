@@ -59,18 +59,19 @@ const FIRST_HEADS = [
   "Edge",
   "Hold if touched",
   "Read",
-  "Dollars",
+  "To get through",
   "Dealers must",
   "Amplifier",
-  "Bought−sold",
-  "Key levels here",
+  "Bought − sold",
+  "Key levels",
+  "Grade",
 ];
 const FIRST_GROUPS = [
-  "Price",
-  "The score: ahead, to the close (est.)",
-  "Why: the strike's feedback (est.)",
+  "",
+  "The score: ahead, to the close",
+  "Why: the strike's feedback",
   "Why: dealer position",
-  "Context",
+  "Context and grade",
 ];
 const GROUPS = [
   "To get through this price",
@@ -297,6 +298,7 @@ const SCORED = {
   touch_baseline_text: "57",
   touch_edge: 7.277356322059703,
   touch_edge_text: "+7",
+  touch_edge_marked: true,
   hold_if_touched: 50.65782547502422,
   hold_if_touched_text: "51",
   hold_if_touched_reason: null,
@@ -316,28 +318,25 @@ test("a strike's score draws its served odds: the bar, the plain odds' tick, the
   const cellOf = (page, n, head) =>
     page.locator('#cmRows tr[data-i="' + n + '"] td').nth(FIRST_HEADS.indexOf(head));
   const touch = cellOf(page, i, "Probability of touch");
-  await expect(touch).toHaveText("64 17");
-  // each mark's place is its served number over the served peak, 100
-  const share = (part, side) =>
-    touch.locator(part).evaluate((el, edge) => {
+  // the agreed page says each of the odds as a percent (message 282, the picture)
+  await expect(touch).toHaveText("64%17%");
+  // each mark's place is its served number over the served peak, 100: along its own track
+  const share = (cell, part, side) =>
+    cell.locator(part).evaluate((el, edge) => {
       const box = el.getBoundingClientRect(),
-        track = el.parentElement.getBoundingClientRect();
-      return ((edge === "left" ? box.left - track.left : box.width) / track.width) * 100;
+        track = el.ownerSVGElement.querySelector(".cms-track").getBoundingClientRect();
+      const left = box.left + (edge === "middle" ? box.width / 2 : 0) - track.left;
+      return ((edge === "width" ? box.width : left) / track.width) * 100;
     }, side);
-  expect(await share(".cm-odds-close", "width")).toBeCloseTo(SCORED.touch_close, 0);
-  expect(await share(".cm-odds-near", "width")).toBeCloseTo(SCORED.touch_near, 0);
-  expect(await share(".cm-odds-base", "left")).toBeCloseTo(SCORED.touch_baseline, 0);
+  expect(await share(touch, ".cms-touch", "width")).toBeCloseTo(SCORED.touch_close, 0);
+  expect(await share(touch, ".cms-near", "width")).toBeCloseTo(SCORED.touch_near, 0);
+  expect(await share(touch, ".cms-base", "middle")).toBeCloseTo(SCORED.touch_baseline, 0);
+  // an edge of 7 points or more is written bright, as the picture writes it
   await expect(cellOf(page, i, "Edge")).toHaveText("+7");
+  await expect(cellOf(page, i, "Edge")).toHaveClass(/cms-strong/);
   const hold = cellOf(page, i, "Hold if touched");
-  await expect(hold).toHaveText("51");
-  expect(
-    await hold
-      .locator(".cm-inbar.size i")
-      .evaluate(
-        (el) =>
-          (el.getBoundingClientRect().width / el.parentElement.getBoundingClientRect().width) * 100,
-      ),
-  ).toBeCloseTo(SCORED.hold_if_touched, 0);
+  await expect(hold).toHaveText("51%");
+  expect(await share(hold, ".cms-hold", "width")).toBeCloseTo(SCORED.hold_if_touched, 0);
   // a score not known says why on hover, never a number: this capture holds no live price
   const blank = 0;
   for (const [head, reason] of [
@@ -372,8 +371,13 @@ test("the strikes follow what must trade; the kind of move follows them (message
     await top(".cm-headline"),
   ];
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
-  // every strike row is on a 1920 by 1080 screen with the headline, no scrolling
+  // every strike row is on a 1920 by 1080 screen, no scrolling: on the agreed page, the first
+  // view (message 307); past it the context columns stand under the same Now and Ahead
   await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.evaluate(() => window.EdShell.setScope("auto"));
+  await expect(page.locator("#cmFrame thead tr").nth(1).locator("th")).toHaveCount(
+    FIRST_HEADS.length,
+  );
   await expect(page.locator("#cmRows tr[data-i]").last()).toBeInViewport({ ratio: 1 });
 });
 
@@ -454,17 +458,21 @@ const STOPPED_ROW = priceRow("SPY", 773.1269, {
   trade_age_text: "1h 21m",
 });
 
-async function openSpyMatrix(page, rows) {
+// SPY's matrix at its stopped price: the price's line over the context columns and the SPOT card
+// are drawn past the first view (Wider), which `scope` picks; "auto" is the agreed page, whose
+// price is a row of its table (message 307)
+async function openSpyMatrix(page, rows, scope = "wider") {
   const errs = [];
   page.on("pageerror", (e) => errs.push(e.message));
   const sock = await mockPriceSocket(page, rows, undefined, {
     confluence: (key) => (key === "SPY" ? STOPPED : undefined), // another ticker's is not sent
   });
-  await page.addInitScript(() => {
+  await page.addInitScript((picked) => {
     localStorage.setItem("ed_ticker", "SPY");
     localStorage.setItem("ed_ws", "trade-desk");
     localStorage.setItem("ed_sub", "confluence");
-  });
+    localStorage.setItem("ed_scope", picked);
+  }, scope);
   await page.goto("/");
   return { sock, errs };
 }
@@ -574,6 +582,69 @@ test("a new price moves only its line; the rows hold, and a price past them hide
   expect(errs).toEqual([]);
 });
 
+test("on the agreed page the price is a dashed row among the strikes, with its tag and message", async ({
+  page,
+}) => {
+  // message 307, the picture: the price is one thin dashed row of the table, between the two
+  // strikes that hold it, the header's own price in its tag (one producer) and one line of
+  // served words; while not live the tag says so with the row's word, time and age
+  await holdClock(page);
+  const strikes = STOPPED.rows.map((r) => r.strikePrice);
+  const { sock, errs } = await openSpyMatrix(page, [STOPPED_ROW], "auto");
+  const line = page.locator("#cmSpot");
+  await expect(line).toBeVisible();
+  const tag = line.locator(".cms-tag");
+  await expect(tag).toHaveText("773.13");
+  await expect(tag).toHaveClass(/stale/);
+  await expect(tag).toHaveAttribute(
+    "title",
+    "OFFLINE: Schwab's stock quotes feed down during After-Hours · last trade Thu 10/22 03:39 PM CT · 1h 21m",
+  );
+  expect(
+    await line.locator(".cms-pl").evaluate((el) => getComputedStyle(el, "::before").borderTopStyle),
+  ).toBe("dashed");
+  const owed = STOPPED.obligations;
+  // the session is over, so no ruler is served: its place holds a dash and the served reason
+  expect(STOPPED.ruler).toBeNull();
+  const noRuler = page.locator("#cmRuler");
+  await expect(noRuler).toHaveText("- " + owed.lean_reason);
+  await expect(noRuler).toHaveAttribute("title", owed.lean_reason);
+  await expect(noRuler.locator("svg")).toHaveCount(0);
+  await expect(page.locator("#cmAhead .cms-facts")).toBeVisible();
+  await expect(page.locator("#cmBook")).toHaveText(
+    "Price is here, order flow imbalance " +
+      (owed.quote_flow_text ?? "-") +
+      " in the last minute, net hedging flow to the close worth " +
+      (owed.drift_dollars_text ?? "-") +
+      " est.",
+  );
+  // its place: under the last strike above the price, over the first strike under it
+  const around = (price) => {
+    const under = strikes.findIndex((s) => s < price);
+    return [String(under - 1), String(under)];
+  };
+  const beside = () =>
+    line.evaluate((tr) => [
+      tr.previousElementSibling.getAttribute("data-i"),
+      tr.nextElementSibling.getAttribute("data-i"),
+    ]);
+  expect(await beside()).toEqual(around(773.1269));
+  // no strike's row is the price's: every strike is drawn, and the price's row is one more
+  await expect(page.locator("#cmRows tr[data-i]")).toHaveCount(STOPPED.rows.length);
+  await expect(page.locator("#cmRows tr")).toHaveCount(STOPPED.rows.length + 1);
+  // a new price moves only that row: the strikes' rows hold, and a price past them hides it
+  await page.locator('#cmRows tr[data-i="0"]').evaluate((tr) => (tr.dataset.kept = "yes"));
+  const moved = (strikes[1] + strikes[2]) / 2;
+  sock.quotes([priceRow("SPY", moved)]);
+  await expect(tag).toHaveText(decimals(moved, 2));
+  await expect(tag).not.toHaveClass(/stale/);
+  await expect.poll(beside).toEqual(around(moved));
+  await expect(page.locator('#cmRows tr[data-i="0"]')).toHaveAttribute("data-kept", "yes");
+  sock.quotes([priceRow("SPY", strikes[0] + 5)]);
+  await expect(line).toBeHidden();
+  expect(errs).toEqual([]);
+});
+
 // The matrix's own state, no strike chosen, is said in the words served with the page
 // (server.PAGE_WORDS choose_strike); a strike chosen, its heading is the row's served sentence
 // (heading_said). INDUCED: the served list words the prompt otherwise, and the first panel holds
@@ -635,7 +706,8 @@ test("the matrix redraws its served tags and readings as the chain updates, keep
     .toBe(JSON.stringify({ expirationDate: null, lookback: null, centre: body.view.centre }));
   await expect(page.locator("#cmBody")).toContainText(rows[0].strikePrice_text);
   await expect(page.locator("#cmBody td", { hasText: /^-$/ }).first()).toBeVisible();
-  await expect(page.locator("#cmBody h1")).toHaveCount(0);
+  // the agreed page's one heading (message 307), and no other
+  await expect(page.locator("#cmBody h1")).toHaveText(body.ticker + " Confluence");
   // served: the day of the expirationDate, as the program writes it
   await expect(page.locator("#cmBody .cm-exp")).toHaveText("Expiry " + body.expirationDate_text);
   expect(body.expirationDate_text).toBe("10/09/2026");
@@ -894,6 +966,7 @@ test("with a map the repeats are gone and the selected strike is drawn as bars",
     localStorage.setItem("ed_ticker", "SPY");
     localStorage.setItem("ed_ws", "trade-desk");
     localStorage.setItem("ed_sub", "confluence");
+    localStorage.setItem("ed_scope", "wider"); // the full price map is drawn past the first view
   });
   await page.goto("/");
   await expect(page.locator("#cmBody .cm-map")).toHaveCount(1);
@@ -984,14 +1057,28 @@ for (const width of [1920]) {
   });
 }
 
-test("the road, the strip and the first view without the context columns (message 222)", async ({
+// the agreed page, the matrix's first view, of SPY's served panel on one 1920 by 1080 screen
+async function openAgreedPage(page) {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await mockPriceSocket(page, [], undefined, { confluence: SPY_PANELS.confluence });
+  await openMatrix(page, "auto");
+}
+
+// a mark's width, or the place of its middle, along the drawing it is in, in percent
+const along = (mark, edge) =>
+  mark.evaluate((el, side) => {
+    const box = el.getBoundingClientRect(),
+      track = el.ownerSVGElement.getBoundingClientRect();
+    const middle = box.left + box.width / 2 - track.left;
+    return ((side === "width" ? box.width : middle) / track.width) * 100;
+  }, edge);
+
+test("the agreed page as the first view; the road and the strip behind Wider (messages 222, 307)", async ({
   page,
 }) => {
   const body = SPY_PANELS.confluence,
     owed = body.obligations;
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await mockPriceSocket(page, [], undefined, { confluence: body });
-  await openMatrix(page, "auto");
+  await openAgreedPage(page);
   // the first view: the agreed page's table, each column whole; Wider draws every other column
   const heads = page.locator("#cmFrame thead tr").nth(1).locator("th");
   await expect(heads).toHaveCount(FIRST_HEADS.length);
@@ -1002,71 +1089,23 @@ test("the road, the strip and the first view without the context columns (messag
   // the dollars to get through a strike are a bar here, as long as they are of the served peak
   const through = body.rows.find((r) => r.to_get_through != null && r.to_get_through > 0);
   expect(
-    await page
-      .locator('#cmRows tr[data-i="' + body.rows.indexOf(through) + '"] td')
-      .nth(FIRST_HEADS.indexOf("Dollars"))
-      .locator(".cm-inbar.size i")
-      .evaluate(
-        (el) =>
-          (el.getBoundingClientRect().width / el.parentElement.getBoundingClientRect().width) * 100,
-      ),
-  ).toBeCloseTo((through.to_get_through / body.peaks.to_get_through) * 100, 0);
-  // Now beside Ahead, to the close: the gamma the price is in with the amplifier at the price,
-  // the lean as the served odds and one bar split between them, what the net hedging flow is
-  // worth a share, and the move left; every word served
-  const here = body.rows.find((r) => r.spot_line);
-  await expect(page.locator("#cmNowRegime b")).toHaveText(body.kind_of_move.text);
-  await expect(page.locator("#cmNowAmp")).toHaveText(here.amplifier_text);
-  // the amplifier's dot stands at its served place along its gauge, in the tile and in its row
-  const placed = (dot) =>
-    dot.evaluate((el) => {
-      const box = el.getBoundingClientRect(),
-        track = el.parentElement.getBoundingClientRect();
-      return ((box.left + box.width / 2 - track.left) / track.width) * 100;
-    });
-  expect(await placed(page.locator("#cmNowRegime .cm-gauge-dot"))).toBeCloseTo(
-    here.amplifier_place,
-    0,
-  );
-  expect(
-    await placed(
+    await along(
       page
-        .locator('#cmRows tr[data-i="' + body.rows.indexOf(here) + '"] td')
-        .nth(FIRST_HEADS.indexOf("Amplifier"))
-        .locator(".cm-gauge-dot"),
+        .locator('#cmRows tr[data-i="' + body.rows.indexOf(through) + '"] td')
+        .nth(FIRST_HEADS.indexOf("To get through"))
+        .locator(".cms-through"),
+      "width",
     ),
-  ).toBeCloseTo(here.amplifier_place, 0);
-  // Ahead's ruler: the lean from the price's line, as far and on the side the program serves
-  const lean = body.price_map.close_lean;
-  expect(lean).not.toBeNull();
-  await expect(page.locator("#cmRuler .cm-lean span")).toHaveText(lean.span_said);
-  const drawn = await page.locator("#cmRuler .cm-lean").evaluate((el) => {
-    const box = el.getBoundingClientRect(),
-      band = el.parentElement.getBoundingClientRect();
-    return [
-      ((box.left - band.left) / band.width) * 100,
-      (box.width / band.width) * 100,
-      el.className,
-    ];
-  });
-  expect(drawn[0]).toBeCloseTo(lean.from_pct, 0);
-  expect(drawn[1]).toBeCloseTo(lean.width_pct, 0);
-  expect(drawn[2]).toContain(lean.span_tone);
-  expect(owed.lean_up).not.toBeNull();
-  await expect(page.locator("#cmLean b")).toHaveText([
-    "up " + owed.lean_up_text,
-    "down " + owed.lean_down_text,
-  ]);
-  const parts = await page
-    .locator("#cmLean .cm-split i")
-    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
-  expect((parts[0] / (parts[0] + parts[1])) * 100).toBeCloseTo(owed.lean_up, 0);
-  await expect(page.locator("#cmDrift")).toHaveText(
-    "worth " + owed.drift_dollars_text + " a share",
+  ).toBeCloseTo((through.to_get_through / body.peaks.to_get_through) * 100, 0);
+  // the heading: the ticker the answer is for (the socket serves it under the one asked, MRVL),
+  // and what the matrix reads
+  await expect(page.locator("#cmBody h1")).toHaveText("MRVL Confluence");
+  await expect(page.locator("#cmMeta")).toHaveText(
+    [body.status_text, body.expiry_said, body.to_close_text].join(", "),
   );
-  await expect(page.locator("#cmMoveLeft b")).toHaveText("± " + owed.move_left_text);
+  // Now beside Ahead, the into-the-close line under both, the table under it; no column cut
   const boxes = await Promise.all(
-    ["#cmNow", "#cmAhead", "#cmStripAgree", "#cmFrame"].map((id) =>
+    ["#cmNow", "#cmAhead", "#cmInto", "#cmFrame"].map((id) =>
       page.locator(id).evaluate((el) => el.getBoundingClientRect().toJSON()),
     ),
   );
@@ -1080,6 +1119,14 @@ test("the road, the strip and the first view without the context columns (messag
       .map((c) => c.innerText),
   }));
   expect(fit).toEqual({ over: 0, cut: [] });
+  // the legend names each mark of the table
+  await expect(page.locator("#cmBody .cms-key span").first()).toHaveText("probability of touch");
+  // every strike row of the agreed page is on one 1920 by 1080 screen, no scrolling
+  await expect(page.locator("#cmRows tr[data-i]").last()).toBeInViewport({ ratio: 1 });
+  // Wider: the same answer drawn again with the context columns, and under them the road and
+  // the strip
+  await page.evaluate(() => window.EdShell.setScope("wider"));
+  await expect(heads).toHaveCount(HEADS.length);
   // the road: the program's story, one cell a row from the lowest strike, a wall with its served
   // dollars where the read is not Runs, an arrow where it is
   expect(owed.story_text).toBeTruthy();
@@ -1109,11 +1156,146 @@ test("the road, the strip and the first view without the context columns (messag
   await expect(page.locator("#cmStripPick b").first()).toHaveText(
     picked.volume_legs[0].toLocaleString("en-US"),
   );
-  // the road, the strip and every strike row are on one 1920 by 1080 screen, no scrolling
-  await expect(page.locator("#cmRows tr[data-i]").last()).toBeInViewport({ ratio: 1 });
-  // Wider: the same answer drawn again with the context columns
-  await page.evaluate(() => window.EdShell.setScope("wider"));
-  await expect(heads).toHaveCount(HEADS.length);
+});
+
+test("Now on the agreed page: the gamma regime with the amplifier at the price, the order flow and the price response (message 307)", async ({
+  page,
+}) => {
+  const body = SPY_PANELS.confluence,
+    owed = body.obligations;
+  await openAgreedPage(page);
+  // Now beside Ahead, to the close, as the agreed picture draws them. Now: the gamma the price
+  // is in with the amplifier at the price in one served line; the order flow imbalance and the
+  // price response, which this capture holds no quote change for: "-", why on hover; every word
+  // served. The amplifier at the price is the one of the strike nearest it: one of the two
+  // rows the price line lies between
+  const line = body.rows.findIndex((r) => r.spot_line);
+  const here = body.rows.slice(line, line + 2).find((r) => r.amplifier === owed.amplifier);
+  expect(here).toBeTruthy();
+  expect(owed.gamma_regime_text).toBe("Short gamma, moves " + here.amplifier_text);
+  await expect(page.locator("#cmRegime")).toHaveText(owed.gamma_regime_text);
+  await expect(page.locator("#cmRegime")).toHaveClass(new RegExp(owed.gamma_regime_tone));
+  expect(owed.quote_flow_text).toBeNull();
+  await expect(page.locator("#cmFlow")).toHaveText("-");
+  await expect(page.locator("#cmFlowBar")).toHaveCount(0);
+  await expect(page.locator("#cmFlow").locator("xpath=..")).toHaveAttribute(
+    "title",
+    owed.quote_flow_reason,
+  );
+  await expect(page.locator("#cmResponse")).toHaveText("-");
+  await expect(page.locator("#cmResponse")).toHaveAttribute("title", owed.price_response_reason);
+  // the amplifier's dot stands at its served place along its gauge, in Now and in its row
+  expect(owed.gamma_regime_place).toBe(here.amplifier_place);
+  expect(await along(page.locator("#cmRegimeDot"), "middle")).toBeCloseTo(
+    owed.gamma_regime_place,
+    0,
+  );
+  const dot = page
+    .locator('#cmRows tr[data-i="' + body.rows.indexOf(here) + '"] td')
+    .nth(FIRST_HEADS.indexOf("Amplifier"))
+    .locator(".cms-amp-dot");
+  expect(await along(dot, "middle")).toBeCloseTo(here.amplifier_place, 0);
+  await expect(dot).toHaveClass(new RegExp(here.amplifier_tone));
+});
+
+test("Ahead on the agreed page: the price ruler, the lean, the net hedging flow, the move left and the into-the-close line (message 307)", async ({
+  page,
+}) => {
+  const body = SPY_PANELS.confluence,
+    owed = body.obligations;
+  await openAgreedPage(page);
+  // Ahead's one price ruler: the price's line at its served place, the expected range at its
+  // served place and width with its words, each strike named on the axis, each key level's
+  // mark at its served place under its served name, and the lean's arrow from the price's line
+  // on the side and in the words the program serves
+  const ruler = body.ruler;
+  const placed = (css, attr) =>
+    page
+      .locator("#cmRuler " + css)
+      .evaluateAll((els, name) => els.map((el) => parseFloat(el.getAttribute(name))), attr);
+  expect((await placed(".cms-last", "x1"))[0]).toBeCloseTo(ruler.price_at_pct, 3);
+  expect((await placed(".cms-range", "x"))[0]).toBeCloseTo(ruler.expected_range.from_pct, 3);
+  expect((await placed(".cms-range", "width"))[0]).toBeCloseTo(ruler.expected_range.width_pct, 3);
+  await expect(page.locator("#cmRange")).toHaveText(ruler.expected_range.span_said);
+  const ticks = await placed(".cms-tick", "x1");
+  expect(ticks.length).toBe(ruler.ticks.length);
+  for (const [k, tick] of ruler.ticks.entries()) expect(ticks[k]).toBeCloseTo(tick.at_pct, 3);
+  const marks = await placed(".cms-level", "x1");
+  expect(ruler.ruler_levels.length).toBeGreaterThan(5);
+  expect(marks.length).toBe(ruler.ruler_levels.length);
+  const names = page.locator("#cmRulerLevels .cms-level-name");
+  for (const [k, level] of ruler.ruler_levels.entries()) {
+    expect(marks[k]).toBeCloseTo(level.at_pct, 3);
+    await expect(names.nth(k)).toHaveText(level.mark_said + level.mark_hover);
+    await expect(names.nth(k).locator("title")).toHaveText(level.mark_hover);
+  }
+  // no name runs into another: one that would is on the next line down
+  const named = await names.evaluateAll((els) =>
+    els.map((el) => el.getBoundingClientRect().toJSON()),
+  );
+  for (const [i, a] of named.entries()) {
+    for (const b of named.slice(i + 1)) {
+      const apart =
+        a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+      expect(apart, JSON.stringify([a, b])).toBe(true);
+    }
+  }
+  expect(ruler.lean_text).toBe("lean " + owed.drift_dollars_text);
+  await expect(page.locator("#cmLeanArrow text")).toHaveText(ruler.lean_text);
+  expect((await placed(".cms-lean", "x"))[0]).toBeCloseTo(ruler.price_at_pct, 3);
+  expect(owed.drift_dollars).toBeGreaterThan(0);
+  await expect(page.locator("#cmLeanArrow")).toHaveClass(/pos/);
+  // under it: the lean as the served odds with the heavier side marked, the net hedging flow
+  // in shares and what it is worth a share, and the move left
+  expect(owed.lean_up).not.toBeNull();
+  await expect(page.locator("#cmLean .cms-big")).toHaveText(
+    "up " + owed.lean_up_text + " / down " + owed.lean_down_text,
+  );
+  await expect(page.locator("#cmLean b")).toHaveText("up " + owed.lean_up_text);
+  await expect(page.locator("#cmLean b")).toHaveClass(/pos/);
+  await expect(page.locator("#cmHedge .cms-big")).toHaveText(owed.by_close_shares_text);
+  await expect(page.locator("#cmDrift")).toHaveText("worth " + owed.drift_dollars_text);
+  await expect(page.locator("#cmMoveLeft .cms-big")).toHaveText("± " + owed.move_left_text);
+  // the into-the-close line: the regime, Schwab's change on the day, and the leveraged funds,
+  // whose answer this capture does not hold: "-", why on hover, and the verdict says so
+  expect(owed.into_funds_said).toBeNull();
+  await expect(page.locator("#cmInto")).toHaveText(
+    "Into the close (from " +
+      body.into_from_text +
+      ")" +
+      owed.into_regime_text +
+      ", " +
+      owed.REGULAR_MARKET_CHANGE_PERCENT_text +
+      " on the day, leveraged funds - est. → " +
+      owed.into_verdict_text,
+  );
+  await expect(page.locator("#cmInto span[title]")).toHaveAttribute(
+    "title",
+    owed.into_funds_reason,
+  );
+});
+
+test("each row of the agreed page draws its served cells: the read, the dealers' trade, the key levels and the grade (message 307)", async ({
+  page,
+}) => {
+  const body = SPY_PANELS.confluence;
+  await openAgreedPage(page);
+  // each row's cells as served: the read's pill, what the dealers trade against a move, the
+  // key levels on one line with each named on hover, and a dash with why where not known
+  for (const [k, row] of body.rows.entries()) {
+    const cells = page.locator('#cmRows tr[data-i="' + k + '"] td');
+    const cellAt = (head) => cells.nth(FIRST_HEADS.indexOf(head));
+    await expect(cellAt("Strike")).toHaveText(row.strikePrice_text);
+    await expect(cellAt("Read")).toHaveText(row.hold_read_text ?? "-");
+    await expect(cellAt("Dealers must")).toHaveText(row.dealer_against_text ?? "-");
+    await expect(cellAt("Key levels")).toHaveText(row.tags_said);
+    if (row.tags_hover) await expect(cellAt("Key levels")).toHaveAttribute("title", row.tags_hover);
+    // no record of marked sessions yet: the grade is a dash that says why
+    expect(row.record_grade_text).toBeNull();
+    await expect(cellAt("Grade")).toHaveText("-");
+    await expect(cellAt("Grade")).toHaveAttribute("title", row.record_grade_reason);
+  }
+  expect(body.rows.filter((r) => r.tags.length > 1).length).toBeGreaterThan(0);
 });
 
 test("a ticker switch leaves nothing of the last ticker's matrix", async ({ page }) => {

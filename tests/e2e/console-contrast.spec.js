@@ -43,6 +43,7 @@ const DATA_PAGES = [
   ["trade-desk", "right-now", "", "#tdBody .td-stage"],
   ["liquidity", "map", "", "#liqmBody .tvc-plot"],
   ["trade-desk", "confluence", "", "#cmSpot span.stale"],
+  ["trade-desk", "report-card", "", "#rcTweaks .rc-chip.neg"],
 ];
 // SPY's price as the program sends it after its feed stopped on 2026-10-22, at the matrix's price
 // (console-confluence.spec.js)
@@ -67,6 +68,8 @@ for (const theme of ["dark", "light"]) {
       READOUT_OFFLINE.venue,
     );
     deskPanels().confluence = require("../fixtures/real_spy_confluence_at_a_stopped_price_2026_10_22.json");
+    // the report card with a record: every tone of a score, a grade and a tweak line drawn
+    deskPanels().report_card = require("./fixtures/report_card_spy_2026_12_11.json").record_of_nine;
     await page.addInitScript((t) => localStorage.setItem("ed_theme", t), theme);
     const found = [];
     for (const [ws, sub, view, drawn] of DATA_PAGES) {

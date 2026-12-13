@@ -1,0 +1,1645 @@
+{
+  "none": {
+    "ticker": "SPY",
+    "session_text": "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of the regular session",
+    "verdict_lead_text": "Not judged yet today",
+    "verdict_tone": "",
+    "verdict_rest_text": "on any score. No session of the record is marked yet.",
+    "near_tile": {
+      "tile_title": "Touch, next 15 minutes",
+      "tile_calls_text": "0 calls",
+      "tile_value_text": null,
+      "tile_tone": "",
+      "tile_reason": "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of the regular session",
+      "brier_text": null,
+      "brier_width_pct": null,
+      "brier_baseline_text": null,
+      "brier_baseline_width_pct": null
+    },
+    "close_tile": {
+      "tile_title": "Touch by the close",
+      "tile_calls_text": "0 calls",
+      "tile_value_text": null,
+      "tile_tone": "",
+      "tile_reason": "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of the regular session",
+      "brier_text": null,
+      "brier_width_pct": null,
+      "brier_baseline_text": null,
+      "brier_baseline_width_pct": null
+    },
+    "hold_tile": {
+      "tile_title": "Hold if touched",
+      "tile_calls_text": "0 touches today",
+      "tile_value_text": null,
+      "tile_tone": "",
+      "tile_reason": "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of the regular session",
+      "tile_sub_text": null,
+      "touch_tones": []
+    },
+    "way_tile": {
+      "tile_title": "Direction",
+      "tile_calls_text": "the lean, and the into-the-close line",
+      "tile_value_text": null,
+      "tile_tone": "",
+      "tile_reason": "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of the regular session",
+      "way_lines": []
+    },
+    "chart_dots": [],
+    "strikes_said_text": "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of the regular session",
+    "strike_lines": [],
+    "record_days": [
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      }
+    ],
+    "tweak_rule_text": "Each line tests one number inside the method. The green zone is where that number is doing its job. A line asks for action only after it has sat outside the zone for 5 days, so one odd day changes nothing.",
+    "tweak_lines": [
+      {
+        "tweak_part": "Expected move",
+        "tweak_test": "the move that happened \u00f7 the move expected",
+        "zone_from_pct": 33.33333333333333,
+        "zone_width_pct": 37.499999999999986,
+        "middle_at_pct": 49.99999999999999,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "No session has measured it yet."
+      },
+      {
+        "tweak_part": "Amplifier",
+        "tweak_test": "the stretch measured \u00f7 the stretch it said",
+        "zone_from_pct": 37.499999999999986,
+        "zone_width_pct": 24.99999999999999,
+        "middle_at_pct": 49.99999999999999,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "No session has measured it yet."
+      },
+      {
+        "tweak_part": "Net hedging flow, size",
+        "tweak_test": "cents the price drifted \u00f7 cents it predicted",
+        "zone_from_pct": 29.16666666666666,
+        "zone_width_pct": 45.833333333333336,
+        "middle_at_pct": 49.99999999999999,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "No session has measured it yet."
+      },
+      {
+        "tweak_part": "Net hedging flow, direction",
+        "tweak_test": "days the lean pointed the right way",
+        "zone_from_pct": 55.0,
+        "zone_width_pct": 45.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "No session has measured it yet."
+      },
+      {
+        "tweak_part": "Dealer position",
+        "tweak_test": "strikes where the estimate agreed with the next day's change in open interest",
+        "zone_from_pct": 60.0,
+        "zone_width_pct": 40.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
+      },
+      {
+        "tweak_part": "Hold if touched",
+        "tweak_test": "touches called right",
+        "zone_from_pct": 55.0,
+        "zone_width_pct": 45.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "No session has measured it yet."
+      },
+      {
+        "tweak_part": "First hour",
+        "tweak_test": "first-hour calls that beat the plain odds",
+        "zone_from_pct": 50.0,
+        "zone_width_pct": 50.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "No session has measured it yet."
+      }
+    ]
+  },
+  "so_far": {
+    "ticker": "SPY",
+    "session_text": "Fri Dec 11, so far at 12:15 PM CT",
+    "verdict_lead_text": "Behind the plain odds today",
+    "verdict_tone": "neg",
+    "verdict_rest_text": "on 1 of 1 score so far. No session of the record is marked yet.",
+    "near_tile": {
+      "tile_title": "Touch, next 15 minutes",
+      "tile_calls_text": "66 calls: 6 of 14 windows \u00d7 11 strikes",
+      "tile_value_text": "312% worse",
+      "tile_tone": "neg",
+      "tile_reason": null,
+      "brier_text": "0.171",
+      "brier_width_pct": 68.49273724008515,
+      "brier_baseline_text": "0.042",
+      "brier_baseline_width_pct": 16.62730842713744
+    },
+    "close_tile": {
+      "tile_title": "Touch by the close",
+      "tile_calls_text": "0 calls",
+      "tile_value_text": null,
+      "tile_tone": "",
+      "tile_reason": "judged once its window has passed",
+      "brier_text": null,
+      "brier_width_pct": null,
+      "brier_baseline_text": null,
+      "brier_baseline_width_pct": null
+    },
+    "hold_tile": {
+      "tile_title": "Hold if touched",
+      "tile_calls_text": "0 touches today",
+      "tile_value_text": null,
+      "tile_tone": "",
+      "tile_reason": "judged once its window has passed",
+      "tile_sub_text": null,
+      "touch_tones": []
+    },
+    "way_tile": {
+      "tile_title": "Direction",
+      "tile_calls_text": "the lean, and the into-the-close line",
+      "tile_value_text": null,
+      "tile_tone": "",
+      "tile_reason": "judged once its window has passed",
+      "way_lines": []
+    },
+    "chart_dots": [
+      {
+        "at_x_pct": 5.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 5.87082869338697,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 5%, happened 0% of 14 calls"
+      },
+      {
+        "at_x_pct": 15.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 5.224744871391589,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 15%, happened 0% of 6 calls"
+      },
+      {
+        "at_x_pct": 25.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 5.118033988749895,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 25%, happened 0% of 5 calls"
+      },
+      {
+        "at_x_pct": 35.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 5.414213562373095,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 35%, happened 0% of 8 calls"
+      },
+      {
+        "at_x_pct": 45.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 5.414213562373095,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 45%, happened 0% of 8 calls"
+      },
+      {
+        "at_x_pct": 55.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 5.118033988749895,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 55%, happened 0% of 5 calls"
+      },
+      {
+        "at_x_pct": 65.0,
+        "at_y_pct": 60.0,
+        "dot_radius": 5.118033988749895,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 65%, happened 40% of 5 calls"
+      },
+      {
+        "at_x_pct": 75.0,
+        "at_y_pct": 83.33333333333333,
+        "dot_radius": 5.224744871391589,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 75%, happened 17% of 6 calls"
+      },
+      {
+        "at_x_pct": 85.0,
+        "at_y_pct": 50.0,
+        "dot_radius": 5.0,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 85%, happened 50% of 4 calls"
+      },
+      {
+        "at_x_pct": 95.0,
+        "at_y_pct": 20.0,
+        "dot_radius": 5.118033988749895,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 95%, happened 80% of 5 calls"
+      }
+    ],
+    "strikes_said_text": "the call of 01:00 PM CT is not made yet",
+    "strike_lines": [],
+    "record_days": [
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      }
+    ],
+    "tweak_rule_text": "Each line tests one number inside the method. The green zone is where that number is doing its job. A line asks for action only after it has sat outside the zone for 5 days, so one odd day changes nothing.",
+    "tweak_lines": [
+      {
+        "tweak_part": "Expected move",
+        "tweak_test": "the move that happened \u00f7 the move expected",
+        "zone_from_pct": 33.33333333333333,
+        "zone_width_pct": 37.499999999999986,
+        "middle_at_pct": 49.99999999999999,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "No session has measured it yet."
+      },
+      {
+        "tweak_part": "Amplifier",
+        "tweak_test": "the stretch measured \u00f7 the stretch it said",
+        "zone_from_pct": 37.499999999999986,
+        "zone_width_pct": 24.99999999999999,
+        "middle_at_pct": 49.99999999999999,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "No session has measured it yet."
+      },
+      {
+        "tweak_part": "Net hedging flow, size",
+        "tweak_test": "cents the price drifted \u00f7 cents it predicted",
+        "zone_from_pct": 29.16666666666666,
+        "zone_width_pct": 45.833333333333336,
+        "middle_at_pct": 49.99999999999999,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "No session has measured it yet."
+      },
+      {
+        "tweak_part": "Net hedging flow, direction",
+        "tweak_test": "days the lean pointed the right way",
+        "zone_from_pct": 55.0,
+        "zone_width_pct": 45.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "No session has measured it yet."
+      },
+      {
+        "tweak_part": "Dealer position",
+        "tweak_test": "strikes where the estimate agreed with the next day's change in open interest",
+        "zone_from_pct": 60.0,
+        "zone_width_pct": 40.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
+      },
+      {
+        "tweak_part": "Hold if touched",
+        "tweak_test": "touches called right",
+        "zone_from_pct": 55.0,
+        "zone_width_pct": 45.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "No session has measured it yet."
+      },
+      {
+        "tweak_part": "First hour",
+        "tweak_test": "first-hour calls that beat the plain odds",
+        "zone_from_pct": 50.0,
+        "zone_width_pct": 50.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "No session has measured it yet."
+      }
+    ]
+  },
+  "after_close": {
+    "ticker": "SPY",
+    "session_text": "Fri Dec 11, after the close",
+    "verdict_lead_text": "Behind the plain odds today",
+    "verdict_tone": "neg",
+    "verdict_rest_text": "on 3 of 4 scores. Day 1 of the record: 0 days ahead, 1 behind.",
+    "near_tile": {
+      "tile_title": "Touch, next 15 minutes",
+      "tile_calls_text": "165 calls: 15 of 26 windows \u00d7 11 strikes",
+      "tile_value_text": "153% worse",
+      "tile_tone": "neg",
+      "tile_reason": null,
+      "brier_text": "0.116",
+      "brier_width_pct": 46.35270666924146,
+      "brier_baseline_text": "0.046",
+      "brier_baseline_width_pct": 18.285723576341425
+    },
+    "close_tile": {
+      "tile_title": "Touch by the close",
+      "tile_calls_text": "33 calls: 11 strikes, 3 of 6 hours",
+      "tile_value_text": "52% worse",
+      "tile_tone": "neg",
+      "tile_reason": null,
+      "brier_text": "0.279",
+      "brier_width_pct": 100.0,
+      "brier_baseline_text": "0.184",
+      "brier_baseline_width_pct": 73.60229707356517
+    },
+    "hold_tile": {
+      "tile_title": "Hold if touched",
+      "tile_calls_text": "5 touches today",
+      "tile_value_text": "4 of 5 right",
+      "tile_tone": "pos",
+      "tile_reason": null,
+      "tile_sub_text": "a coin would get 2.5",
+      "touch_tones": ["pos", "neg", "pos", "pos", "pos"]
+    },
+    "way_tile": {
+      "tile_title": "Direction",
+      "tile_calls_text": "the lean, and the into-the-close line",
+      "tile_value_text": "0 of 1 right",
+      "tile_tone": "neg",
+      "tile_reason": null,
+      "way_lines": [
+        {
+          "way_said_text": "Lean at 01:00 PM CT: up 52 \u2192 closed",
+          "way_move_text": "down 4.02",
+          "way_move_tone": "neg",
+          "way_right_text": "wrong",
+          "way_right_tone": "neg"
+        },
+        {
+          "way_said_text": "Into the close at 02:00 PM CT: took no side",
+          "way_move_text": "",
+          "way_move_tone": "",
+          "way_right_text": "",
+          "way_right_tone": ""
+        }
+      ]
+    },
+    "chart_dots": [
+      {
+        "at_x_pct": 5.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 7.937003937005906,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 5%, happened 0% of 62 calls"
+      },
+      {
+        "at_x_pct": 15.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 6.061552812808831,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 15%, happened 0% of 17 calls"
+      },
+      {
+        "at_x_pct": 25.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 5.732050807568877,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 25%, happened 0% of 12 calls"
+      },
+      {
+        "at_x_pct": 35.0,
+        "at_y_pct": 86.66666666666667,
+        "dot_radius": 5.936491673103708,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 35%, happened 13% of 15 calls"
+      },
+      {
+        "at_x_pct": 45.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 5.87082869338697,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 45%, happened 0% of 14 calls"
+      },
+      {
+        "at_x_pct": 55.0,
+        "at_y_pct": 88.88888888888889,
+        "dot_radius": 5.5,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 55%, happened 11% of 9 calls"
+      },
+      {
+        "at_x_pct": 65.0,
+        "at_y_pct": 62.5,
+        "dot_radius": 5.414213562373095,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 65%, happened 38% of 8 calls"
+      },
+      {
+        "at_x_pct": 75.0,
+        "at_y_pct": 72.72727272727272,
+        "dot_radius": 5.6583123951777,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 75%, happened 27% of 11 calls"
+      },
+      {
+        "at_x_pct": 85.0,
+        "at_y_pct": 42.857142857142854,
+        "dot_radius": 5.322875655532295,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 85%, happened 57% of 7 calls"
+      },
+      {
+        "at_x_pct": 95.0,
+        "at_y_pct": 10.0,
+        "dot_radius": 5.58113883008419,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 95%, happened 90% of 10 calls"
+      },
+      {
+        "at_x_pct": 25.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 4.707106781186548,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 25%, happened 0% of 2 calls"
+      },
+      {
+        "at_x_pct": 35.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 5.0,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 35%, happened 0% of 4 calls"
+      },
+      {
+        "at_x_pct": 45.0,
+        "at_y_pct": 50.0,
+        "dot_radius": 5.0,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 45%, happened 50% of 4 calls"
+      },
+      {
+        "at_x_pct": 55.0,
+        "at_y_pct": 33.33333333333333,
+        "dot_radius": 4.866025403784438,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 55%, happened 67% of 3 calls"
+      },
+      {
+        "at_x_pct": 65.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 4.5,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 65%, happened 0% of 1 call"
+      },
+      {
+        "at_x_pct": 75.0,
+        "at_y_pct": 60.0,
+        "dot_radius": 5.118033988749895,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 75%, happened 40% of 5 calls"
+      },
+      {
+        "at_x_pct": 85.0,
+        "at_y_pct": 71.42857142857143,
+        "dot_radius": 5.322875655532295,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 85%, happened 29% of 7 calls"
+      },
+      {
+        "at_x_pct": 95.0,
+        "at_y_pct": 14.285714285714292,
+        "dot_radius": 5.322875655532295,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 95%, happened 86% of 7 calls"
+      }
+    ],
+    "strikes_said_text": "what was called at 01:00 PM CT, and what happened",
+    "strike_lines": [
+      {
+        "strikePrice": 714.0,
+        "strikePrice_text": "714",
+        "said_touch_text": "33%",
+        "touched_text": "no",
+        "said_hold_text": "100%",
+        "did_text": "not reached",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": 1,
+        "hold_read_text": "Stalls",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked, 14 calls: matrix error 0.084, plain odds 0.009. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 713.0,
+        "strikePrice_text": "713",
+        "said_touch_text": "44%",
+        "touched_text": "no",
+        "said_hold_text": "100%",
+        "did_text": "not reached",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": 0,
+        "hold_read_text": "Slows",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked, 17 calls: matrix error 0.100, plain odds 0.017. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 712.0,
+        "strikePrice_text": "712",
+        "said_touch_text": "58%",
+        "touched_text": "no",
+        "said_hold_text": "94%",
+        "did_text": "not reached",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": 0,
+        "hold_read_text": "Slows",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.148, plain odds 0.034. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 711.0,
+        "strikePrice_text": "711",
+        "said_touch_text": "73%",
+        "touched_text": "no",
+        "said_hold_text": "69%",
+        "did_text": "not reached",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": 0,
+        "hold_read_text": "Slows",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.267, plain odds 0.103. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 710.0,
+        "strikePrice_text": "710",
+        "said_touch_text": "90%",
+        "touched_text": "no",
+        "said_hold_text": "37%",
+        "did_text": "not reached",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.221, plain odds 0.132. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 709.0,
+        "strikePrice_text": "709",
+        "said_touch_text": "93%",
+        "touched_text": "yes, 01:00 PM CT",
+        "said_hold_text": "19%",
+        "did_text": "broke: ran to 708",
+        "did_right_text": "right",
+        "did_right_tone": "pos",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.201, plain odds 0.138. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 708.0,
+        "strikePrice_text": "708",
+        "said_touch_text": "76%",
+        "touched_text": "yes, 01:10 PM CT",
+        "said_hold_text": "0%",
+        "did_text": "broke: ran to 707",
+        "did_right_text": "right",
+        "did_right_tone": "pos",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.205, plain odds 0.112. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 707.0,
+        "strikePrice_text": "707",
+        "said_touch_text": "60%",
+        "touched_text": "yes, 01:56 PM CT",
+        "said_hold_text": "-",
+        "did_text": "touched: no hold was called",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.140, plain odds 0.090. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 706.0,
+        "strikePrice_text": "706",
+        "said_touch_text": "45%",
+        "touched_text": "yes, 02:07 PM CT",
+        "said_hold_text": "-",
+        "did_text": "touched: no hold was called",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.091, plain odds 0.112. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 705.0,
+        "strikePrice_text": "705",
+        "said_touch_text": "33%",
+        "touched_text": "no",
+        "said_hold_text": "-",
+        "did_text": "not reached",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.084, plain odds 0.008. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 704.0,
+        "strikePrice_text": "704",
+        "said_touch_text": "23%",
+        "touched_text": "no",
+        "said_hold_text": "-",
+        "did_text": "not reached",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked, 11 calls: matrix error 0.085, plain odds 0.005. The sessions a row needs before it reads Working or Failing are not set yet."
+      }
+    ],
+    "record_days": [
+      {
+        "day_tone": "neg",
+        "day_hover": "Fri Dec 11: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      }
+    ],
+    "tweak_rule_text": "Each line tests one number inside the method. The green zone is where that number is doing its job. A line asks for action only after it has sat outside the zone for 5 days, so one odd day changes nothing.",
+    "tweak_lines": [
+      {
+        "tweak_part": "Expected move",
+        "tweak_test": "the move that happened \u00f7 the move expected",
+        "zone_from_pct": 33.33333333333333,
+        "zone_width_pct": 37.499999999999986,
+        "middle_at_pct": 49.99999999999999,
+        "today_at_pct": 32.55424308304652,
+        "record_at_pct": 32.55424308304652,
+        "today_text": "\u00d70.79",
+        "record_text": "\u00d70.79",
+        "days_outside_text": "1",
+        "tweak_status": "Watch",
+        "tweak_tone": "warn",
+        "todo_text": "Outside its zone 1 session running; it asks for action after 5."
+      },
+      {
+        "tweak_part": "Amplifier",
+        "tweak_test": "the stretch measured \u00f7 the stretch it said",
+        "zone_from_pct": 37.499999999999986,
+        "zone_width_pct": 24.99999999999999,
+        "middle_at_pct": 49.99999999999999,
+        "today_at_pct": 2.015437453228861,
+        "record_at_pct": 2.015437453228861,
+        "today_text": "\u00d70.42",
+        "record_text": "\u00d70.42",
+        "days_outside_text": "1",
+        "tweak_status": "Watch",
+        "tweak_tone": "warn",
+        "todo_text": "Outside its zone 1 session running; it asks for action after 5."
+      },
+      {
+        "tweak_part": "Net hedging flow, size",
+        "tweak_test": "cents the price drifted \u00f7 cents it predicted",
+        "zone_from_pct": 29.16666666666666,
+        "zone_width_pct": 45.833333333333336,
+        "middle_at_pct": 49.99999999999999,
+        "today_at_pct": 0.0,
+        "record_at_pct": 0.0,
+        "today_text": "\u00d7-9.93",
+        "record_text": "\u00d7-9.93",
+        "days_outside_text": "1",
+        "tweak_status": "Watch",
+        "tweak_tone": "warn",
+        "todo_text": "Outside its zone 1 session running; it asks for action after 5."
+      },
+      {
+        "tweak_part": "Net hedging flow, direction",
+        "tweak_test": "days the lean pointed the right way",
+        "zone_from_pct": 55.0,
+        "zone_width_pct": 45.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": 0.0,
+        "record_at_pct": 0.0,
+        "today_text": "wrong",
+        "record_text": "0%",
+        "days_outside_text": "1",
+        "tweak_status": "Watch",
+        "tweak_tone": "warn",
+        "todo_text": "Outside its zone 1 session running; it asks for action after 5."
+      },
+      {
+        "tweak_part": "Dealer position",
+        "tweak_test": "strikes where the estimate agreed with the next day's change in open interest",
+        "zone_from_pct": 60.0,
+        "zone_width_pct": 40.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
+      },
+      {
+        "tweak_part": "Hold if touched",
+        "tweak_test": "touches called right",
+        "zone_from_pct": 55.0,
+        "zone_width_pct": 45.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": 80.0,
+        "record_at_pct": 80.0,
+        "today_text": "80%",
+        "record_text": "80%",
+        "days_outside_text": "0",
+        "tweak_status": "OK",
+        "tweak_tone": "pos",
+        "todo_text": "Nothing."
+      },
+      {
+        "tweak_part": "First hour",
+        "tweak_test": "first-hour calls that beat the plain odds",
+        "zone_from_pct": 50.0,
+        "zone_width_pct": 50.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "No session has measured it yet."
+      }
+    ]
+  },
+  "record_of_nine": {
+    "ticker": "SPY",
+    "session_text": "Fri Dec 11, after the close",
+    "verdict_lead_text": "Behind the plain odds today",
+    "verdict_tone": "neg",
+    "verdict_rest_text": "on 3 of 4 scores. Day 9 of the record: 0 days ahead, 9 behind.",
+    "near_tile": {
+      "tile_title": "Touch, next 15 minutes",
+      "tile_calls_text": "165 calls: 15 of 26 windows \u00d7 11 strikes",
+      "tile_value_text": "153% worse",
+      "tile_tone": "neg",
+      "tile_reason": null,
+      "brier_text": "0.116",
+      "brier_width_pct": 46.35270666924146,
+      "brier_baseline_text": "0.046",
+      "brier_baseline_width_pct": 18.285723576341425
+    },
+    "close_tile": {
+      "tile_title": "Touch by the close",
+      "tile_calls_text": "33 calls: 11 strikes, 3 of 6 hours",
+      "tile_value_text": "52% worse",
+      "tile_tone": "neg",
+      "tile_reason": null,
+      "brier_text": "0.279",
+      "brier_width_pct": 100.0,
+      "brier_baseline_text": "0.184",
+      "brier_baseline_width_pct": 73.60229707356517
+    },
+    "hold_tile": {
+      "tile_title": "Hold if touched",
+      "tile_calls_text": "5 touches today",
+      "tile_value_text": "4 of 5 right",
+      "tile_tone": "pos",
+      "tile_reason": null,
+      "tile_sub_text": "a coin would get 2.5",
+      "touch_tones": ["pos", "neg", "pos", "pos", "pos"]
+    },
+    "way_tile": {
+      "tile_title": "Direction",
+      "tile_calls_text": "the lean, and the into-the-close line",
+      "tile_value_text": "0 of 1 right",
+      "tile_tone": "neg",
+      "tile_reason": null,
+      "way_lines": [
+        {
+          "way_said_text": "Lean at 01:00 PM CT: up 52 \u2192 closed",
+          "way_move_text": "down 4.02",
+          "way_move_tone": "neg",
+          "way_right_text": "wrong",
+          "way_right_tone": "neg"
+        },
+        {
+          "way_said_text": "Into the close at 02:00 PM CT: took no side",
+          "way_move_text": "",
+          "way_move_tone": "",
+          "way_right_text": "",
+          "way_right_tone": ""
+        }
+      ]
+    },
+    "chart_dots": [
+      {
+        "at_x_pct": 5.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 7.937003937005906,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 5%, happened 0% of 62 calls"
+      },
+      {
+        "at_x_pct": 15.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 6.061552812808831,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 15%, happened 0% of 17 calls"
+      },
+      {
+        "at_x_pct": 25.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 5.732050807568877,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 25%, happened 0% of 12 calls"
+      },
+      {
+        "at_x_pct": 35.0,
+        "at_y_pct": 86.66666666666667,
+        "dot_radius": 5.936491673103708,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 35%, happened 13% of 15 calls"
+      },
+      {
+        "at_x_pct": 45.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 5.87082869338697,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 45%, happened 0% of 14 calls"
+      },
+      {
+        "at_x_pct": 55.0,
+        "at_y_pct": 88.88888888888889,
+        "dot_radius": 5.5,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 55%, happened 11% of 9 calls"
+      },
+      {
+        "at_x_pct": 65.0,
+        "at_y_pct": 62.5,
+        "dot_radius": 5.414213562373095,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 65%, happened 38% of 8 calls"
+      },
+      {
+        "at_x_pct": 75.0,
+        "at_y_pct": 72.72727272727272,
+        "dot_radius": 5.6583123951777,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 75%, happened 27% of 11 calls"
+      },
+      {
+        "at_x_pct": 85.0,
+        "at_y_pct": 42.857142857142854,
+        "dot_radius": 5.322875655532295,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 85%, happened 57% of 7 calls"
+      },
+      {
+        "at_x_pct": 95.0,
+        "at_y_pct": 10.0,
+        "dot_radius": 5.58113883008419,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 95%, happened 90% of 10 calls"
+      },
+      {
+        "at_x_pct": 25.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 4.707106781186548,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 25%, happened 0% of 2 calls"
+      },
+      {
+        "at_x_pct": 35.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 5.0,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 35%, happened 0% of 4 calls"
+      },
+      {
+        "at_x_pct": 45.0,
+        "at_y_pct": 50.0,
+        "dot_radius": 5.0,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 45%, happened 50% of 4 calls"
+      },
+      {
+        "at_x_pct": 55.0,
+        "at_y_pct": 33.33333333333333,
+        "dot_radius": 4.866025403784438,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 55%, happened 67% of 3 calls"
+      },
+      {
+        "at_x_pct": 65.0,
+        "at_y_pct": 100.0,
+        "dot_radius": 4.5,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 65%, happened 0% of 1 call"
+      },
+      {
+        "at_x_pct": 75.0,
+        "at_y_pct": 60.0,
+        "dot_radius": 5.118033988749895,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 75%, happened 40% of 5 calls"
+      },
+      {
+        "at_x_pct": 85.0,
+        "at_y_pct": 71.42857142857143,
+        "dot_radius": 5.322875655532295,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 85%, happened 29% of 7 calls"
+      },
+      {
+        "at_x_pct": 95.0,
+        "at_y_pct": 14.285714285714292,
+        "dot_radius": 5.322875655532295,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 95%, happened 86% of 7 calls"
+      }
+    ],
+    "strikes_said_text": "what was called at 01:00 PM CT, and what happened",
+    "strike_lines": [
+      {
+        "strikePrice": 714.0,
+        "strikePrice_text": "714",
+        "said_touch_text": "33%",
+        "touched_text": "no",
+        "said_hold_text": "100%",
+        "did_text": "not reached",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": 1,
+        "hold_read_text": "Stalls",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "9 sessions marked, 126 calls: matrix error 0.084, plain odds 0.009. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 713.0,
+        "strikePrice_text": "713",
+        "said_touch_text": "44%",
+        "touched_text": "no",
+        "said_hold_text": "100%",
+        "did_text": "not reached",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": 0,
+        "hold_read_text": "Slows",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "9 sessions marked, 153 calls: matrix error 0.100, plain odds 0.017. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 712.0,
+        "strikePrice_text": "712",
+        "said_touch_text": "58%",
+        "touched_text": "no",
+        "said_hold_text": "94%",
+        "did_text": "not reached",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": 0,
+        "hold_read_text": "Slows",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.148, plain odds 0.034. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 711.0,
+        "strikePrice_text": "711",
+        "said_touch_text": "73%",
+        "touched_text": "no",
+        "said_hold_text": "69%",
+        "did_text": "not reached",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": 0,
+        "hold_read_text": "Slows",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.267, plain odds 0.103. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 710.0,
+        "strikePrice_text": "710",
+        "said_touch_text": "90%",
+        "touched_text": "no",
+        "said_hold_text": "37%",
+        "did_text": "not reached",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.221, plain odds 0.132. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 709.0,
+        "strikePrice_text": "709",
+        "said_touch_text": "93%",
+        "touched_text": "yes, 01:00 PM CT",
+        "said_hold_text": "19%",
+        "did_text": "broke: ran to 708",
+        "did_right_text": "right",
+        "did_right_tone": "pos",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.201, plain odds 0.138. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 708.0,
+        "strikePrice_text": "708",
+        "said_touch_text": "76%",
+        "touched_text": "yes, 01:10 PM CT",
+        "said_hold_text": "0%",
+        "did_text": "broke: ran to 707",
+        "did_right_text": "right",
+        "did_right_tone": "pos",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.205, plain odds 0.112. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 707.0,
+        "strikePrice_text": "707",
+        "said_touch_text": "60%",
+        "touched_text": "yes, 01:56 PM CT",
+        "said_hold_text": "-",
+        "did_text": "touched: no hold was called",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.140, plain odds 0.090. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 706.0,
+        "strikePrice_text": "706",
+        "said_touch_text": "45%",
+        "touched_text": "yes, 02:07 PM CT",
+        "said_hold_text": "-",
+        "did_text": "touched: no hold was called",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.091, plain odds 0.112. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 705.0,
+        "strikePrice_text": "705",
+        "said_touch_text": "33%",
+        "touched_text": "no",
+        "said_hold_text": "-",
+        "did_text": "not reached",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.084, plain odds 0.008. The sessions a row needs before it reads Working or Failing are not set yet."
+      },
+      {
+        "strikePrice": 704.0,
+        "strikePrice_text": "704",
+        "said_touch_text": "23%",
+        "touched_text": "no",
+        "said_hold_text": "-",
+        "did_text": "not reached",
+        "did_right_text": "",
+        "did_right_tone": "",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "9 sessions marked, 99 calls: matrix error 0.085, plain odds 0.005. The sessions a row needs before it reads Working or Failing are not set yet."
+      }
+    ],
+    "record_days": [
+      {
+        "day_tone": "neg",
+        "day_hover": "Tue Dec 01: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Wed Dec 02: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Thu Dec 03: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Fri Dec 04: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Mon Dec 07: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Tue Dec 08: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Wed Dec 09: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Thu Dec 10: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Fri Dec 11: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": "",
+        "day_hover": "not marked yet"
+      }
+    ],
+    "tweak_rule_text": "Each line tests one number inside the method. The green zone is where that number is doing its job. A line asks for action only after it has sat outside the zone for 5 days, so one odd day changes nothing.",
+    "tweak_lines": [
+      {
+        "tweak_part": "Expected move",
+        "tweak_test": "the move that happened \u00f7 the move expected",
+        "zone_from_pct": 33.33333333333333,
+        "zone_width_pct": 37.499999999999986,
+        "middle_at_pct": 49.99999999999999,
+        "today_at_pct": 32.55424308304652,
+        "record_at_pct": 32.55424308304652,
+        "today_text": "\u00d70.79",
+        "record_text": "\u00d70.79",
+        "days_outside_text": "9",
+        "tweak_status": "Act",
+        "tweak_tone": "neg",
+        "todo_text": "Outside its zone 9 sessions running: review this number. A constant changes only on the operator's yes."
+      },
+      {
+        "tweak_part": "Amplifier",
+        "tweak_test": "the stretch measured \u00f7 the stretch it said",
+        "zone_from_pct": 37.499999999999986,
+        "zone_width_pct": 24.99999999999999,
+        "middle_at_pct": 49.99999999999999,
+        "today_at_pct": 2.015437453228861,
+        "record_at_pct": 2.015437453228861,
+        "today_text": "\u00d70.42",
+        "record_text": "\u00d70.42",
+        "days_outside_text": "9",
+        "tweak_status": "Act",
+        "tweak_tone": "neg",
+        "todo_text": "Outside its zone 9 sessions running: review this number. A constant changes only on the operator's yes."
+      },
+      {
+        "tweak_part": "Net hedging flow, size",
+        "tweak_test": "cents the price drifted \u00f7 cents it predicted",
+        "zone_from_pct": 29.16666666666666,
+        "zone_width_pct": 45.833333333333336,
+        "middle_at_pct": 49.99999999999999,
+        "today_at_pct": 0.0,
+        "record_at_pct": 0.0,
+        "today_text": "\u00d7-9.93",
+        "record_text": "\u00d7-9.93",
+        "days_outside_text": "9",
+        "tweak_status": "Act",
+        "tweak_tone": "neg",
+        "todo_text": "Outside its zone 9 sessions running: review this number. A constant changes only on the operator's yes."
+      },
+      {
+        "tweak_part": "Net hedging flow, direction",
+        "tweak_test": "days the lean pointed the right way",
+        "zone_from_pct": 55.0,
+        "zone_width_pct": 45.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": 0.0,
+        "record_at_pct": 0.0,
+        "today_text": "wrong",
+        "record_text": "0%",
+        "days_outside_text": "9",
+        "tweak_status": "Act",
+        "tweak_tone": "neg",
+        "todo_text": "Outside its zone 9 sessions running: review this number. A constant changes only on the operator's yes."
+      },
+      {
+        "tweak_part": "Dealer position",
+        "tweak_test": "strikes where the estimate agreed with the next day's change in open interest",
+        "zone_from_pct": 60.0,
+        "zone_width_pct": 40.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
+      },
+      {
+        "tweak_part": "Hold if touched",
+        "tweak_test": "touches called right",
+        "zone_from_pct": 55.0,
+        "zone_width_pct": 45.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": 80.0,
+        "record_at_pct": 80.0,
+        "today_text": "80%",
+        "record_text": "80%",
+        "days_outside_text": "0",
+        "tweak_status": "OK",
+        "tweak_tone": "pos",
+        "todo_text": "Nothing."
+      },
+      {
+        "tweak_part": "First hour",
+        "tweak_test": "first-hour calls that beat the plain odds",
+        "zone_from_pct": 50.0,
+        "zone_width_pct": 50.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": "-",
+        "record_text": "-",
+        "days_outside_text": "-",
+        "tweak_status": "-",
+        "tweak_tone": "",
+        "todo_text": "No session has measured it yet."
+      }
+    ]
+  }
+}

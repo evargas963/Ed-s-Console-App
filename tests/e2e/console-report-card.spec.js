@@ -1,0 +1,205 @@
+/*
+ * Trade Desk / Matrix Report Card: the page draws the `report_card` panel as the program serves
+ * it and computes nothing (operator, messages 282 and 307).
+ *
+ * The cards are the panel's own (fixtures/report_card_spy_2026_12_11.json, held to the producer
+ * by tests/test_matrix_report_v1.py): that session of SPY with no call recorded (none), read at
+ * 13:15 ET (so_far) and marked after the close (after_close); and, INDUCED, that marked day held
+ * nine times (record_of_nine), as no record of several sessions is captured yet.
+ */
+const { test, expect } = require("./fixtures/test");
+const { mockPriceSocket } = require("./fixtures/price_socket");
+const CARDS = require("./fixtures/report_card_spy_2026_12_11.json");
+
+// the page on SPY's report card, the socket sending the card `shown.card` names at each send
+async function openCard(page, shown) {
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  const sock = await mockPriceSocket(page, [], undefined, {
+    report_card: (key) => (key === "SPY" ? CARDS[shown.card] : undefined),
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem("ed_ticker", "SPY");
+    localStorage.setItem("ed_ws", "trade-desk");
+    localStorage.setItem("ed_sub", "report-card");
+  });
+  await page.goto("/");
+  return { sock, errs };
+}
+const dash = (text) => (text === null ? "-" : text);
+const classes = (tone) => (tone === "" ? /^(?!.*\b(pos|neg|warn)\b)/ : new RegExp(`\\b${tone}\\b`));
+
+test("the card after the close draws every served score, strike and line", async ({ page }) => {
+  const card = CARDS.after_close;
+  const { errs } = await openCard(page, { card: "after_close" });
+  await expect(page.locator("#rcSession")).toHaveText(card.session_text);
+  await expect(page.locator("#rcVerdict")).toHaveText(
+    `${card.verdict_lead_text} ${card.verdict_rest_text}`,
+  );
+  await expect(page.locator("#rcVerdict b")).toHaveClass(classes(card.verdict_tone));
+  // the four tiles, in the agreed order, each its served verdict
+  const tiles = page.locator(".rc-tiles .rc-panel");
+  await expect(tiles).toHaveCount(4);
+  const served = [card.near_tile, card.close_tile, card.hold_tile, card.way_tile];
+  for (const [i, tile] of served.entries()) {
+    await expect(tiles.nth(i).locator("h2")).toHaveText(tile.tile_title);
+    await expect(tiles.nth(i).locator(".rc-q")).toHaveText(tile.tile_calls_text);
+    await expect(tiles.nth(i).locator(".rc-big")).toHaveText(dash(tile.tile_value_text));
+    await expect(tiles.nth(i).locator(".rc-big")).toHaveClass(classes(tile.tile_tone));
+  }
+  // both errors of a touch score: the served number, the bar at the served width
+  for (const [i, tile] of [card.near_tile, card.close_tile].entries()) {
+    const pairs = tiles.nth(i).locator(".rc-pair");
+    await expect(pairs.nth(0)).toHaveText(`matrix error${tile.brier_text}`);
+    await expect(pairs.nth(1)).toHaveText(`plain odds${tile.brier_baseline_text}`);
+    await expect(pairs.nth(0).locator("i")).toHaveAttribute(
+      "style",
+      `width:${tile.brier_width_pct}%`,
+    );
+  }
+  // a square a touch, in the served order
+  const squares = page.locator("#rcTouches i");
+  await expect(squares).toHaveCount(card.hold_tile.touch_tones.length);
+  for (const [i, tone] of card.hold_tile.touch_tones.entries())
+    await expect(squares.nth(i)).toHaveClass(tone);
+  // both calls of a direction: the lean as judged; the into-the-close line took no side that
+  // day and says so, with no move and no verdict after it
+  const ways = tiles.nth(3).locator(".rc-ways .rc-sub");
+  await expect(ways).toHaveCount(card.way_tile.way_lines.length);
+  expect(card.way_tile.way_lines.length).toBe(2);
+  for (const [i, line] of card.way_tile.way_lines.entries())
+    await expect(ways.nth(i)).toHaveText(
+      `${line.way_said_text} ${line.way_move_text} ${line.way_right_text}`.trim(),
+    );
+  expect(card.way_tile.way_lines[0].way_right_text).not.toBe("");
+  expect(card.way_tile.way_lines[1].way_said_text).toContain("took no side");
+  expect(card.way_tile.way_lines[1].way_right_text).toBe("");
+  // said against happened: a dot a served group, at its served place, and the legend's two
+  const dots = page.locator("#rcChart svg circle.rc-dot");
+  await expect(dots).toHaveCount(card.chart_dots.length);
+  expect(card.chart_dots.length).toBeGreaterThan(0);
+  for (const [i, dot] of card.chart_dots.entries()) {
+    await expect(dots.nth(i)).toHaveAttribute("cx", `${dot.at_x_pct}%`);
+    await expect(dots.nth(i)).toHaveAttribute("cy", `${dot.at_y_pct}%`);
+    await expect(dots.nth(i)).toHaveClass(new RegExp(`\\b${dot.dot_kind}\\b`));
+  }
+  await expect(page.locator("#rcChart > circle.rc-dot")).toHaveCount(2);
+  // strike by strike, highest first as served
+  const rows = page.locator("#rcStrikes tr");
+  await expect(rows).toHaveCount(card.strike_lines.length);
+  expect(card.strike_lines.length).toBeGreaterThan(0);
+  for (const [i, line] of card.strike_lines.entries()) {
+    const cells = rows.nth(i).locator("td");
+    await expect(cells.nth(0)).toHaveText(line.strikePrice_text);
+    await expect(cells.nth(1)).toHaveText(line.said_touch_text);
+    await expect(cells.nth(2)).toHaveText(line.touched_text);
+    await expect(cells.nth(3)).toHaveText(line.said_hold_text);
+    await expect(cells.nth(4)).toHaveText(`${line.did_text} ${line.did_right_text}`.trim());
+    await expect(cells.nth(5)).toHaveText(dash(line.hold_read_text));
+    await expect(cells.nth(6)).toHaveText(dash(line.record_grade_text));
+    await expect(cells.nth(6).locator(".rc-chip")).toHaveAttribute(
+      "title",
+      line.record_grade_reason,
+    );
+  }
+  // the record: twenty squares, the first this day's
+  const days = page.locator("#rcDays i");
+  await expect(days).toHaveCount(20);
+  await expect(days.nth(0)).toHaveAttribute("title", card.record_days[0].day_hover);
+  await expect(days.nth(1)).toHaveAttribute("title", "not marked yet");
+  // the tweak list: each line's numbers and what it asks for
+  const lines = page.locator("#rcTweaks tr");
+  await expect(lines).toHaveCount(card.tweak_lines.length);
+  for (const [i, line] of card.tweak_lines.entries()) {
+    const cells = lines.nth(i).locator("td");
+    await expect(cells.nth(0)).toHaveText(line.tweak_part);
+    await expect(cells.nth(1)).toHaveText(line.tweak_test);
+    await expect(cells.nth(3)).toHaveText(line.today_text);
+    await expect(cells.nth(4)).toHaveText(line.record_text);
+    await expect(cells.nth(5)).toHaveText(line.days_outside_text);
+    await expect(cells.nth(6)).toHaveText(line.tweak_status);
+    await expect(cells.nth(7)).toHaveText(line.todo_text);
+    await expect(cells.nth(2).locator(".rc-today")).toHaveCount(line.today_at_pct === null ? 0 : 1);
+    await expect(cells.nth(2).locator(".rc-record")).toHaveCount(
+      line.record_at_pct === null ? 0 : 1,
+    );
+    await expect(cells.nth(2).locator(".rc-zone")).toHaveAttribute("x", `${line.zone_from_pct}%`);
+  }
+  expect(errs).toEqual([]);
+});
+
+test("with no call recorded every score is a dash that says why", async ({ page }) => {
+  const card = CARDS.none;
+  const { errs } = await openCard(page, { card: "none" });
+  await expect(page.locator("#rcSession")).toHaveText(card.session_text);
+  const big = page.locator(".rc-tiles .rc-big");
+  await expect(big).toHaveCount(4);
+  for (const i of [0, 1, 2, 3]) {
+    await expect(big.nth(i)).toHaveText("-");
+    await expect(big.nth(i)).toHaveAttribute("title", card.near_tile.tile_reason);
+  }
+  await expect(page.locator(".rc-pair i")).toHaveCount(0); // no error bar of a score not judged
+  await expect(page.locator("#rcChart svg circle.rc-dot")).toHaveCount(0);
+  await expect(page.locator("#rcStrikes tr")).toHaveCount(0);
+  await expect(page.locator("#rcDays i")).toHaveCount(20);
+  await expect(page.locator("#rcTweaks .rc-today, #rcTweaks .rc-record")).toHaveCount(0);
+  await expect(page.locator("#rcTweaks tr")).toHaveCount(card.tweak_lines.length);
+  expect(errs).toEqual([]);
+});
+
+test("the card fills as the program marks the session, with no reload", async ({ page }) => {
+  const shown = { card: "so_far" };
+  const { sock, errs } = await openCard(page, shown);
+  await expect(page.locator("#rcSession")).toHaveText(CARDS.so_far.session_text);
+  // what needs the close is a dash that says so
+  const close = page.locator(".rc-tiles .rc-panel").nth(1).locator(".rc-big");
+  await expect(close).toHaveText("-");
+  await expect(close).toHaveAttribute("title", CARDS.so_far.close_tile.tile_reason);
+  // the call the By strike table shows is not made yet: its heading says so, with no line
+  const said = page
+    .locator("#rcStrikes")
+    .locator("xpath=ancestor::div[1]")
+    .locator(".rc-q")
+    .first();
+  await expect(said).toHaveText(CARDS.so_far.strikes_said_text);
+  expect(CARDS.so_far.strikes_said_text).toContain("is not made yet");
+  await expect(page.locator("#rcStrikes tr")).toHaveCount(0);
+  shown.card = "after_close";
+  sock.changed("report_card");
+  await expect(page.locator("#rcSession")).toHaveText(CARDS.after_close.session_text);
+  await expect(close).toHaveText(CARDS.after_close.close_tile.tile_value_text);
+  await expect(said).toHaveText(CARDS.after_close.strikes_said_text);
+  await expect(page.locator("#rcStrikes tr")).toHaveCount(CARDS.after_close.strike_lines.length);
+  expect(errs).toEqual([]);
+});
+
+test("a line outside its zone five sessions running reads Act, in the served words", async ({
+  page,
+}) => {
+  const card = CARDS.record_of_nine;
+  const { errs } = await openCard(page, { card: "record_of_nine" });
+  await expect(page.locator("#rcVerdict")).toContainText("Day 9 of the record");
+  const acting = card.tweak_lines
+    .map((line, i) => [line, i])
+    .filter(([line]) => line.tweak_status === "Act");
+  expect(acting.length).toBeGreaterThan(0);
+  for (const [line, i] of acting) {
+    const cells = page.locator("#rcTweaks tr").nth(i).locator("td");
+    await expect(cells.nth(6).locator(".rc-chip")).toHaveClass(/\bneg\b/);
+    await expect(cells.nth(7)).toHaveText(line.todo_text);
+  }
+  // nine days of the record drawn, the rest of the twenty empty
+  await expect(page.locator("#rcDays i.pos, #rcDays i.neg")).toHaveCount(
+    card.record_days.filter((day) => day.day_tone !== "").length,
+  );
+  expect(errs).toEqual([]);
+});
+
+test("the card is asked for on its page only", async ({ page }) => {
+  const { sock, errs } = await openCard(page, { card: "after_close" });
+  await expect(page.locator("#rcVerdict")).toBeVisible();
+  expect("report_card" in sock.subscribes.at(-1).panels).toBe(true);
+  await page.locator('#subnav button[data-sub="confluence"]').click();
+  await expect.poll(() => "report_card" in sock.subscribes.at(-1).panels).toBe(false);
+  expect(errs).toEqual([]);
+});

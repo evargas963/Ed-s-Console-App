@@ -1068,7 +1068,6 @@ by_close_share,"The net by the close in percent of the dollars the last 30 minut
 book_hit_dollars,"The dollars a minute taken from the book: the size bought less the size sold by Schwab's stock trades of the last minute, each signed against its quote, at the live price; positive, buyers take the offers; None with no signed trade or no live price",derived:calc.l1_trade_observation.net_signed_size
 amplifier_reason,Why the amplifier has no number; None when it has one,ours:calc.obligations.obligation_cells
 amplifier_place,"The amplifier's place on its gauge, 0 to 100: x1 the middle, x0 the dampened end, x2 and past it or no bound the amplified end; None when the amplifier is not known",derived:calc.obligations.obligation_cells
-close_lean,"The stretch of the price map from the live price to where the net hedging flow carries it by the close (est.): the price plus drift_dollars, cut at the map's ends; its MapSpan; None when the drift is not known",derived:push.confluence._price_map
 ledger_peak,The largest line's size: the scale the ledger's bars are drawn on; None with no line known,derived:calc.obligations.summary
 lines,What must trade by a time; each its LedgerLine,derived:calc.obligations.summary
 pressure_score,"The equal-weight mean of its parts known, each -100 (all to sell) to +100 (all to buy): the net by the close over the sum of each strike's size, and the day's option flow over the sum of each contract's; None when neither is known",derived:calc.obligations.summary
@@ -1103,8 +1102,156 @@ drift,"What the net hedging flow moves the price by today's close, a share of th
 drift_reason,Why the drift is not known; None when it is,ours:push.confluence._moves
 near_share,"The share of the time left to today's close that 15 minutes are, 1 at most; None with no time left",ours:push.confluence._moves
 sigma_to_close,"The move the at-the-money implied volatility gives from now to today's close, one standard deviation, a share of the price; None when not known",ours:push.confluence._moves
+sigma_reason,"Why there is no move to today's close: the session has no time left, or it has and the at-the-money volatility gives none; None when there is one",ours:push.confluence._moves
 lean_up,"The odds, in percent, that today's close is above the price now (est.): the standard normal's distribution function at the drift over the move left to the close; None with no live price, no move left or no drift",derived:calc.obligations.ahead
 lean_down,"The odds, in percent, that today's close is below the price now (est.): 100 less lean_up; None when it is not known",derived:calc.obligations.ahead
 lean_reason,Why the lean at the close is a dash; None when known,ours:calc.obligations.ahead
 drift_dollars,"What the net hedging flow moves the price by today's close, in dollars a share, positive up (est.): the drift times the live price; None when either is not known",derived:calc.obligations.ahead
 move_left,"The expected move left to today's close, one standard deviation, in dollars a share: the move the at-the-money implied volatility gives times the live price; None when either is not known",derived:calc.obligations.ahead
+expiry_said,"The matrix's expiry in the header's words: same-day expiry, or expiry and its date",ours:push.confluence.confluence_payload
+into_from_text,"The time the into-the-close line reads from, an hour before today's regular close, in Central Time; None when the close is not known",ours:push.confluence.confluence_payload
+to_close_text,"The time left to today's regular close in words, hours and minutes; None when the close is not known",ours:push.confluence.confluence_payload
+ruler,"The Ahead panel's price ruler to today's close: the live price's place, the expected range, the axis's prices, the key levels on it and the lean; None while the live price or the move left is not known",derived:push.confluence._ruler
+ruler_levels,"The key levels on the ruler, in price order, one mark a price under the first level's short name and how many more are at that price, each named on its hover; one past the ruler's ends is not on it; each its MapMark",derived:push.confluence._ruler
+lean_text,"The lean on the ruler in words: lean and the drift in cents, signed; None while the drift is not known",ours:push.confluence._ruler
+by_close_shares,"The net hedging flow to the close in shares of stock: the dollars that must trade by the close, net, over the live price; positive to buy; None when either is not known",derived:calc.obligations.shares_due
+gamma_regime_dot_tone,"The tone of the gamma gauge's dot, the amplifier's own at the strike nearest the price: pos where the dealers dampen a move, neg where they add to one; None with no such strike",ours:push.confluence._regime
+gamma_regime_place,"The dot's place on the gamma gauge, 0 to 100: the amplifier's place at the strike nearest the live price; None with no such strike or no amplifier",derived:calc.obligations.obligation_cells
+gamma_regime_reason,Why the gamma regime is a dash; None when known,ours:push.confluence._regime
+gamma_regime_text,"The gamma regime in words with the amplifier at the strike nearest the price: Short gamma or Long gamma, and how many times a move is multiplied; None while the regime is not known",ours:push.confluence._regime
+gamma_regime_tone,"The gamma regime's tone: neg where the dealers add to a move, pos where they dampen one; None when not known",ours:push.confluence._regime
+into_day_tone,"The tone of the day's change on the into-the-close line: pos up, neg down, empty at 0 or not known",ours:calc.obligations.into_close
+into_funds_reason,Why the leveraged funds' trade by the close is not known; None when it is,ours:calc.obligations.into_close
+into_funds_said,Which way the leveraged funds trade by the close: must buy or must sell; None when not known,ours:calc.obligations.into_close
+into_funds_text,The dollars the leveraged funds must trade by the close as the into-the-close line shows them; None when not known,ours:calc.obligations.into_close
+into_funds_tone,"The tone of the leveraged funds' trade: pos to buy, neg to sell, empty at 0 or not known",ours:calc.obligations.into_close
+into_regime_text,The gamma regime in two words: Short gamma or Long gamma; None while it is not known,ours:calc.obligations.into_close
+into_verdict_text,"What the regime, the day's change and the leveraged funds say together: all three point, they do not agree, long gamma works against the other two, or one is not known",ours:calc.obligations.into_close
+into_verdict_tone,"The tone of the way the three point when they agree: pos up, neg down; empty otherwise",ours:calc.obligations.into_close
+into_verdict_way,The way the three point when they agree: up into the close or down into the close; None otherwise,ours:calc.obligations.into_close
+price_response,"The price's move per share of net order flow in the last minute, over the same over today's whole minutes (the least-squares line through zero of each minute's move on its net flow): 1 its usual, above 1 the price moves more than usual for the flow; None when either is not known",derived:calc.quote_flow.quote_flow
+price_response_hover,"The response now and today's usual, each in cents per $1M of flow, in words; shown on hover; None when not known",ours:calc.quote_flow.quote_flow
+price_response_note,"Whether the price's response agrees with the gamma regime, in words; None when either is not known",ours:push.confluence._regime
+price_response_reason,Why the price response is a dash; None when known,ours:calc.quote_flow.quote_flow
+quote_flow,"The order flow imbalance at the stock's best bid and ask over the last minute, in dollars: the shares added to the bid and taken from the ask less those taken from the bid and added to the ask (Cont, Kukanov and Stoikov), times the live price; positive, buyers press; None with no quote change in the minute or no live price",derived:calc.quote_flow.quote_flow
+quote_flow_from_pct,"Where the order flow imbalance's bar starts on its gauge, 0 to 100, the middle 50: the net over the gross of the minute's quote changes; None when the imbalance is not known",derived:calc.quote_flow.quote_flow
+quote_flow_reason,Why the order flow imbalance is a dash; None when known,ours:calc.quote_flow.quote_flow
+quote_flow_width_pct,"How wide the order flow imbalance's bar is on its gauge, 0 to 50; None when the imbalance is not known",derived:calc.quote_flow.quote_flow
+amplifier_tone,"Which way the dealers turn a move at a strike: pos they dampen it (an amplifier under 1), neg they add to it (over 1 or no bound), empty at exactly 1; None when the read is not known",ours:calc.obligations.obligation_cells
+bought_sold_est_reason,"Why the dealer position has no estimate of the volume Schwab shows no trade for: none is computed yet",ours:push.confluence._position
+bought_sold_est_text,Always None: no estimate of the side of the volume with no trade is computed yet,ours:push.confluence._position
+bought_sold_from_pct,"Where the bar of bought less sold starts on its gauge, 0 to 100, the middle 50: the strike's against the largest of the rows shown; None when bought less sold is not known",derived:push.confluence._position
+bought_sold_width_pct,"How wide the bar of bought less sold is on its gauge, 0 to 50; None when bought less sold is not known",derived:push.confluence._position
+dealer_against,"The dollars the dealers trade against a 0.1% move through a strike, from the expiry's gamma there on the convention: positive against the move, negative with it; None when the gamma is not known",derived:calc.obligations.obligation_cells
+record_grade_reason,"What the grade rests on: its sessions, calls and both errors; or why the strike has none",derived:calc.matrix_report.strike_grades
+record_grade_text,A strike's grade from the whole record of calls marked at the close: Proving while the sessions a grade needs are not set; None with no marked call of the strike,derived:calc.matrix_report.strike_grades
+record_grade_tone,The grade's tone; empty for Proving; None with no grade,derived:calc.matrix_report.strike_grades
+touch_edge_marked,Whether the edge is 7 points or more and the page writes it bright; None when the edge is not known,derived:calc.obligations.touch_scores
+quote_imbalance,"A quote change's order flow imbalance, in shares: what was added to the bid and taken from the ask less what was taken from the bid and added to the ask (Cont, Kukanov and Stoikov); positive, buyers press",derived:calc.quote_flow.quote_step
+mid,The middle of the best bid and ask after a quote change,derived:calc.quote_flow.quote_step
+first_mid,"The middle of the best bid and ask as a minute began: the mid the minute before ended at, or its own first with none before",derived:calc.quote_flow.minute_with
+last_mid,The middle of the best bid and ask after a minute's newest quote change,derived:calc.quote_flow.minute_with
+minute,"A minute by Schwab's quote time: whole minutes since the epoch",derived:calc.quote_flow.minute_with
+net,"A minute's net order flow imbalance at the best bid and ask, in shares; positive, buyers press",derived:calc.quote_flow.minute_with
+tags_hover,"Every tag's own hover, joined; empty with no tag",ours:push.confluence._tags
+tags_said,"The tags on one line: the first with its price and how many more; empty with no tag",ours:push.confluence._tags
+touch_near_baseline,"The plain odds, in percent, that the price touches the strike within the next 15 minutes: touch_baseline's method over that share of the time left; None when not known",derived:calc.obligations.touch_scores
+call_ts,The instant a call of the Confluence matrix was made; in seconds since the epoch,ours:push.report_card.call_sheet
+strike_calls,Each shown strike's odds as the matrix said them at a call,ours:push.report_card.call_sheet
+call_sheet,"What the matrix said of a ticker at one instant, a quarter hour of the regular session: its price, lean, drift, move left, amplifier at the price and each strike's odds; compressed JSON in the database",ours:push.report_card.call_sheet
+call_et_date,"The Eastern Time date of a call of the matrix, and of the session its calls are marked as",ours:server._keep_matrix_record
+marked_ts,Our clock when a session of the matrix's calls was marked; in seconds since the epoch,ours:server._mark_matrix_day
+day_mark,"One ticker's session of calls marked once it is over: its scores against the plain odds, the tweak list's numbers and each strike's errors; compressed JSON in the database",derived:calc.matrix_report.day_mark
+opened,The start of the regular session Schwab answered for the calls' date; in seconds since the epoch,ours:calc.matrix_report.session_hours
+closed,The end of the regular session Schwab answered for the calls' date; in seconds since the epoch,ours:calc.matrix_report.session_hours
+judged_to,The instant the bars are read to: a window is judged once it ended two minutes before it; in seconds since the epoch,ours:calc.matrix_report.session_hours
+said_odds,"The matrix's odds of a touch in a call's window, in percent, as it said them",derived:calc.matrix_report._judged
+plain_odds,"The plain odds of that touch, in percent: no flow, no dealers",derived:calc.matrix_report._judged
+touch_ts,"The start of the first 1-minute bar that traded at the strike after the call: its high for a strike at or above the price the call was made at, its low for one below; None when none did",derived:calc.matrix_report.first_touch
+calls_judged,How many calls of the odds of a touch the score is over: those whose window has passed,derived:calc.matrix_report.score
+brier,"The matrix's Brier score over the calls judged: the mean squared distance between the odds said and what happened, 0 perfect; None with no call judged",derived:calc.matrix_report.score
+brier_baseline,The plain odds' Brier score over the same calls; None with no call judged,derived:calc.matrix_report.score
+said_pct,"The middle of a ten-point group of odds said, in percent",derived:calc.matrix_report.calibration
+happened_pct,The percent of a group's calls whose touch happened,derived:calc.matrix_report.calibration
+dot_calls,How many calls said odds within the group,derived:calc.matrix_report.calibration
+strike_beyond,"The next strike out from a touched strike, away from the price its call was made at",derived:calc.matrix_report._touch
+strike_held,Whether a touched strike held: the price did not go on to the next strike out by the close,derived:calc.matrix_report._touch
+price_reached,The furthest price past a touched strike from its touch to the close,derived:calc.matrix_report._touch
+said_up,"The side a call of a direction took: true up, false down",derived:calc.matrix_report._way
+move_after,"The move from the price a direction was called at to the session's last price, in dollars a share",derived:calc.matrix_report._way
+near_judged,"Each call of a touch within 15 minutes whose window has passed, against what happened",derived:calc.matrix_report.marked
+close_judged,"Each hourly call of a touch by the close, against what happened, once the session is over",derived:calc.matrix_report.marked
+touches_judged,"Each strike's first touch after a call of its hold, and whether it held, in time order",derived:calc.matrix_report.marked
+ways_judged,"The calls of a direction judged: the lean two hours before the close, and the into-the-close line an hour before it",derived:calc.matrix_report.marked
+near_sheets,"The call sheets whose 15-minute window has passed: those read for the touch within 15 minutes, those that said no odds among them",derived:calc.matrix_report.marked
+close_sheets,"The hourly call sheets read for the touch by the close once the session is over, those that said no odds among them",derived:calc.matrix_report.marked
+moved_ratio,"The move that happened over the move expected, over the day's hourly calls; None when not measured",derived:calc.matrix_report.tweaks
+stretch_ratio,"The move that happened over the move the amplifier at the price said, over the day's hourly calls; None when not measured",derived:calc.matrix_report.tweaks
+drift_ratio,"The dollars the price drifted to the close over the dollars the net hedging flow said, over the day's hourly calls; None when not measured",derived:calc.matrix_report.tweaks
+lean_right,Whether the lean pointed the way the price closed; None when not judged,derived:calc.matrix_report.tweaks
+hold_right_pct,The percent of the day's touches whose hold or break was called right; None with no touch,derived:calc.matrix_report.tweaks
+first_hour_pct,The percent of the first hour's calls of a touch within 15 minutes whose error was lower than the plain odds'; None with none,derived:calc.matrix_report.tweaks
+calls_marked,A strike's judged calls of a touch on one day: within 15 minutes and by the close,derived:calc.matrix_report.day_mark
+squared_error,"The matrix's squared errors over a strike's judged calls of the day, summed",derived:calc.matrix_report.day_mark
+squared_error_baseline,"The plain odds' squared errors over the same calls, summed",derived:calc.matrix_report.day_mark
+scores_judged,"How many of the day's four scores could be judged: touch within 15 minutes, touch by the close, hold if touched, direction",derived:calc.matrix_report.day_mark
+scores_beat,"How many of the day's judged scores beat the plain odds, or a coin where there are none",derived:calc.matrix_report.day_mark
+tweaks,The day's value of each number of the method the tweak list tests,derived:calc.matrix_report.day_mark
+strike_days,"Each strike's judged calls of the day summed, lowest strike first",derived:calc.matrix_report.day_mark
+tile_title,A score tile's title,ours:push.report_card._tile
+tile_calls_text,"What a score tile counts, in words: its calls judged and how they are made up, of how many windows or hours read when some said no odds",ours:push.report_card._tile
+tile_value_text,"A score's verdict as the tile shows it: how much better or worse than the plain odds, or how many called right; None before a call is judged",ours:push.report_card._tile
+tile_tone,"A score's tone: pos ahead of the plain odds or a coin, neg behind, empty when not judged",ours:push.report_card._tile
+tile_reason,"Why a score has no verdict: its window has not passed, or the session is over and held nothing it judges; None when it has one",ours:push.report_card._tile
+brier_text,The matrix's Brier score as the tile shows it: three decimals; None with no call judged,ours:push.report_card._score_tile
+brier_width_pct,"The matrix's error bar's width, in percent of a coin's Brier score (0.25); None with no call judged",ours:push.report_card._score_tile
+brier_baseline_text,The plain odds' Brier score as the tile shows it: three decimals; None with no call judged,ours:push.report_card._score_tile
+brier_baseline_width_pct,"The plain odds' error bar's width, in percent of a coin's Brier score (0.25); None with no call judged",ours:push.report_card._score_tile
+tile_sub_text,"What a coin would get of the touches judged, in words; None with no touch",ours:push.report_card._hold_tile
+touch_tones,"Each touch in time order: pos called right, neg called wrong",ours:push.report_card._hold_tile
+way_lines,"The two calls of a direction once the session is over, in words: each against the move that followed, or why it was not judged",ours:push.report_card._way_tile
+way_said_text,"Who called a direction, when and which way, in words; for a call not judged, that it took no side or that none was recorded then",ours:push.report_card._way_line
+way_move_text,The move that followed a call of a direction: up or down and its dollars a share; empty for a call not judged,ours:push.report_card._way_line
+way_move_tone,"The move's tone: pos up, neg down",ours:push.report_card._way_line
+way_right_text,"Whether the direction was called right, in a word: right or wrong; empty for a call not judged",ours:push.report_card._way_line
+way_right_tone,"That word's tone: pos right, neg wrong",ours:push.report_card._way_line
+at_x_pct,"A dot's place along the chart's said axis, 0 to 100: its group's odds said",ours:push.report_card._dots
+at_y_pct,"A dot's place from the chart's top, 0 to 100: 100 less the percent of its calls that happened",ours:push.report_card._dots
+dot_radius,A dot's radius in pixels: 4 and half the square root of its calls,ours:push.report_card._dots
+dot_kind,"Which calls a dot is of: near, within 15 minutes; close, by the close",ours:push.report_card._dots
+dot_hover,"A dot in words: what its calls said, how often it happened and how many they are",ours:push.report_card._dots
+said_touch_text,"The odds of a touch by the close the sheet said for the strike, as the line shows them",ours:push.report_card._strike_lines
+touched_text,"Whether the price touched the strike after the call, and when; a dash before the session is over",ours:push.report_card._strike_lines
+said_hold_text,"The odds of a hold the sheet said for the strike, as the line shows them",ours:push.report_card._strike_lines
+did_text,"What the price did at the strike: not reached, held and where it turned back, or broke and where it ran to; a dash before the session is over",ours:push.report_card._strike_lines
+did_right_text,"Whether the hold was called right, in a word; empty where no hold was called or the strike was not reached",ours:push.report_card._strike_lines
+did_right_tone,"That word's tone: pos right, neg wrong, empty with none",ours:push.report_card._strike_lines
+day_tone,"A day of the record: pos it beat the plain odds on more scores than not, neg it did not, empty not marked yet",ours:push.report_card._record_days
+day_hover,A day of the record in words: its date and the scores it beat the plain odds on,ours:push.report_card._record_days
+tweak_part,The part of the method a line of the tweak list tests,ours:push.report_card._tweak_lines
+tweak_test,The test in words,ours:push.report_card._tweak_lines
+zone_from_pct,"Where the green zone starts along the gauge, 0 to 100",ours:push.report_card._tweak_lines
+zone_width_pct,"The green zone's width along the gauge, 0 to 100",ours:push.report_card._tweak_lines
+middle_at_pct,"The gauge's middle mark, 0 to 100: a ratio of 1, or 50 percent",ours:push.report_card._tweak_lines
+today_at_pct,"Today's dot along the gauge, 0 to 100; None when not measured today",ours:push.report_card._tweak_lines
+record_at_pct,"The record's dot along the gauge, 0 to 100: the mean of the days that measured it; None with none",ours:push.report_card._tweak_lines
+today_text,Today's value as the line shows it; a dash when not measured,ours:push.report_card._tweak_lines
+record_text,The record's mean as the line shows it; a dash with no day measured,ours:push.report_card._tweak_lines
+days_outside_text,The newest days in a row outside the green zone; a dash with no day measured,ours:push.report_card._tweak_lines
+tweak_status,"A line's status: OK, Watch, Act, or a dash while no day has measured it",ours:push.report_card._tweak_lines
+tweak_tone,"The status's tone: pos, warn, neg, or empty with none",ours:push.report_card._tweak_lines
+todo_text,"What the line asks for, in words; a constant changes only on the operator's yes",ours:push.report_card._tweak_lines
+session_text,The session the card is of and how far it is judged; or why there is none,ours:push.report_card.report_card
+verdict_lead_text,"The card's verdict: beat, behind or even with the plain odds today, or not judged yet",ours:push.report_card.verdict
+verdict_tone,"The verdict's tone: pos, neg or empty",ours:push.report_card.verdict
+verdict_rest_text,"The scores of the side the verdict names (beaten when ahead, lost when behind, as many each way when even), and the record so far: its days ahead, behind and even",ours:push.report_card.verdict
+near_tile,The score of the calls of a touch within 15 minutes,ours:push.report_card.report_card
+close_tile,The score of the hourly calls of a touch by the close,ours:push.report_card.report_card
+hold_tile,The score of the calls of a hold at each touch,ours:push.report_card.report_card
+way_tile,The score of the calls of a direction,ours:push.report_card.report_card
+chart_dots,"The dots of said against happened: the calls within 15 minutes, then those by the close",ours:push.report_card.report_card
+strikes_said_text,The By strike table's heading: the call it shows; or why it shows none,ours:push.report_card.report_card
+strike_lines,"The call two hours before the close strike by strike, highest first",ours:push.report_card.report_card
+record_days,"The record's strip: its newest 20 days, the days not marked yet empty",ours:push.report_card.report_card
+tweak_rule_text,"How the tweak list is read, and the days outside its zone a line acts after",ours:push.report_card.report_card
+tweak_lines,"The tweak list: each tested number today, over the record, and what it asks for",ours:push.report_card.report_card

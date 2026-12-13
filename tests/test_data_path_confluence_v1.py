@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import replace
 from datetime import datetime, timedelta
 from itertools import pairwise
@@ -41,6 +42,8 @@ from calc.math_levels import (
     expiry_gamma,
     gamma_at_strikes,
 )
+from calc.matrix_report import NO_GRADE
+from calc.quote_flow import NO_QUOTES
 from calc.terrain_engine import compute_terrain
 from calibration.complete_chain_capture import CAPTURE_BASIS
 from numeric_contract import price_text
@@ -2277,6 +2280,17 @@ def _spot_and_move(levels: list) -> tuple[float, float]:
     return a["key_level_price"] * math.exp(-a["sigma"] * move), move
 
 
+def _panel_and_levels(name: str, panel: str) -> tuple[dict, list]:
+    """Return a browser panel of the capture `name` and every key level it serves."""
+    body = json.loads((_FX.parent / "e2e" / "fixtures" / name).read_text(encoding="utf-8"))[panel]
+    every = [
+        *(t for r in body["rows"] for t in r["tags"]),
+        *body["levels_above"],
+        *body["levels_below"],
+    ]
+    return body, every
+
+
 @pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])
 @pytest.mark.parametrize("panel", ["confluence", "confluence_second_expiry"])
 def test_the_price_map_places_every_price_by_its_distance_in_implied_moves(name, panel):
@@ -2290,13 +2304,8 @@ def test_the_price_map_places_every_price_by_its_distance_in_implied_moves(name,
     the gamma zones cover the axis and turn at the gamma flip when it is on the map; each side's
     highest-pressure strike is the summary's, as tall as a score; the axis names round prices.
     """
-    body = json.loads((_FX.parent / "e2e" / "fixtures" / name).read_text(encoding="utf-8"))[panel]
+    body, every = _panel_and_levels(name, panel)
     chart = body["price_map"]
-    every = [
-        *(t for r in body["rows"] for t in r["tags"]),
-        *body["levels_above"],
-        *body["levels_below"],
-    ]
     spot, move = _spot_and_move(every)
     low, high = spot * math.exp(-2.5 * move), spot * math.exp(2.5 * move)
 
@@ -2356,6 +2365,119 @@ def test_the_price_map_places_every_price_by_its_distance_in_implied_moves(name,
         assert low <= price <= high and tick["at_pct"] == near(at(price), rel=1e-6)
 
 
+@pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])
+@pytest.mark.parametrize("panel", ["confluence", "confluence_second_expiry"])
+def test_the_agreed_pages_ruler_is_served_whole(name, panel):
+    """SPY's and AMZN's two-day captures: Ahead's ruler on the agreed first view (message 307).
+
+    The ruler (docs/derived_register.md "The price ruler"): one axis two expected moves to
+    today's close each side of the live price, worked out here from the served move left and
+    the price read back from the levels' own distances; the expected range one move each side;
+    each key level on it at its own price under its short name, in price order; the lean the
+    served drift in cents.
+    """
+    body, every = _panel_and_levels(name, panel)
+    owed, ruler = body["obligations"], body["ruler"]
+    spot, _move = _spot_and_move(every)
+    left = owed["move_left"] / spot
+    low, high = spot * math.exp(-2.0 * left), spot * math.exp(2.0 * left)
+
+    def at(price: float) -> float:
+        return 100.0 * (price - low) / (high - low)
+
+    near = pytest.approx
+    assert ruler["price_at_pct"] == near(at(spot), rel=1e-6)
+    edges = spot * math.exp(-left), spot * math.exp(left)
+    assert ruler["expected_range"]["from_pct"] == near(at(edges[0]), rel=1e-6)
+    assert ruler["expected_range"]["width_pct"] == near(at(edges[1]) - at(edges[0]), rel=1e-6)
+    assert ruler["expected_range"]["span_said"] == (
+        f"expected range {price_text(edges[0])} to {price_text(edges[1])}"
+    )
+    # one mark a price, in price order: the first level there by name and how many more are at
+    # that price, every one of them on its hover, none left out
+    on: dict[float, list[dict[str, str]]] = {}
+    for lv in every:
+        if low <= lv["key_level_price"] <= high:
+            on.setdefault(lv["key_level_price"], []).append(lv)
+    marks = ruler["ruler_levels"]
+    assert sum(len(group) for group in on.values()) > 1 and len(marks) == len(on)
+    for mark, price in zip(marks, sorted(on), strict=True):
+        group = on[price]
+        more = f" +{len(group) - 1}" if len(group) > 1 else ""
+        assert mark["mark_said"] == group[0]["abbrev"] + more
+        assert mark["at_pct"] == near(at(price), rel=1e-6)
+        assert mark["mark_hover"] == " · ".join(lv["hover"] for lv in group)
+    # the axis names prices on it, each at its own place; every shown strike on it is named
+    named = [float(t["mark_said"]) for t in ruler["ticks"]]
+    assert 2 <= len(named) <= 17 and named == sorted(named)
+    for tick, price in zip(ruler["ticks"], named, strict=True):
+        assert low <= price <= high and tick["at_pct"] == near(at(price), rel=1e-6)
+    shown = [r["strikePrice"] for r in body["rows"] if low <= r["strikePrice"] <= high]
+    assert shown and set(shown) <= set(named)
+    assert ruler["lean_text"] == f"lean {owed['drift_dollars_text']}"
+    assert owed["drift_dollars_text"] == f"{100.0 * owed['drift_dollars']:+.0f}¢"
+
+
+@pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])
+@pytest.mark.parametrize("panel", ["confluence", "confluence_second_expiry"])
+def test_the_agreed_pages_gauge_and_position_bars_are_served_whole(name, panel):
+    """SPY's and AMZN's two-day captures: Now and the rows of the agreed first view (282, 307).
+
+    The gamma gauge's dot is the amplifier's at the strike nearest the price, read back from
+    the levels' own distances. The net hedging flow in shares is its dollars over the price.
+    Each row's position bar is its bought less sold against the largest shown; its estimate and
+    its grade are not computed yet and say why.
+    """
+    body, every = _panel_and_levels(name, panel)
+    owed = body["obligations"]
+    spot, _move = _spot_and_move(every)
+    near = pytest.approx
+    # the net by the close in shares: its dollars over the price
+    assert owed["by_close_shares"] == near(owed["by_close"] / spot, rel=1e-6)
+    assert owed["by_close_shares_text"].endswith(" shares to buy")
+    # the gauge: the regime in the page's two words, its dot the nearest strike's amplifier
+    regime = next(c for c in body["cards"] if c["label"] == "GAMMA REGIME")
+    side = {"Negative gamma": "Short gamma", "Positive gamma": "Long gamma"}[regime["value_text"]]
+    here = min(body["rows"], key=lambda r: (abs(r["strikePrice"] - spot), r["strikePrice"]))
+    assert owed["gamma_regime_text"] == f"{side}, moves {here['amplifier_text']}"
+    assert owed["into_regime_text"] == side
+    assert owed["gamma_regime_tone"] == {"Short gamma": "neg", "Long gamma": "pos"}[side]
+    assert owed["gamma_regime_place"] == here["amplifier_place"]
+    assert owed["gamma_regime_dot_tone"] == here["amplifier_tone"]
+    assert owed["amplifier"] == here["amplifier"]
+    assert owed["gamma_regime_reason"] is None
+    # no quote change of the ticker was captured with the chain: the imbalance says why
+    assert (owed["quote_flow"], owed["price_response"]) == (None, None)
+    assert owed["quote_flow_reason"] == owed["price_response_reason"] == NO_QUOTES
+    assert owed["price_response_note"] is None
+    # the header's words and the into-the-close line's time: an hour before the 15:00 CT close
+    assert body["into_from_text"] == "02:00 PM CT"
+    assert re.fullmatch(r"\d+ h \d\d m to the close", body["to_close_text"])
+    assert body["expiry_said"] in {"same-day expiry", f"expiry {body['expirationDate_text']}"}
+    assert owed["REGULAR_MARKET_CHANGE_PERCENT_text"] == (
+        f"{owed['REGULAR_MARKET_CHANGE_PERCENT']:+.2f}%"
+    )
+    # each row: against the move is the gamma there for a 0.1% move, signed; the position bar
+    sizes = [abs(r["bought_sold"]) for r in body["rows"] if r["bought_sold"] is not None]
+    for row in body["rows"]:
+        assert row["dealer_against"] == near(row["gamma_here"] * 0.1, rel=1e-12)
+        assert abs(row["dealer_against"]) == near(abs(row["dealer_hedge"]), rel=1e-12)
+        assert row["dealer_against_text"][0] == "+-"[row["dealer_against"] < 0]
+        if row["bought_sold"] is None:
+            assert (row["bought_sold_from_pct"], row["bought_sold_width_pct"]) == (None, None)
+        else:
+            width = 50.0 * abs(row["bought_sold"]) / max(sizes)
+            assert row["bought_sold_width_pct"] == near(width, abs=1e-9)
+            start = 50.0 - width if row["bought_sold"] < 0 else 50.0
+            assert row["bought_sold_from_pct"] == near(start, abs=1e-9)
+        assert (row["bought_sold_est_text"], row["bought_sold_est_reason"]) == (
+            None,
+            push_confluence.NO_SIDE_ESTIMATE,
+        )
+        assert (row["record_grade_text"], row["record_grade_tone"]) == (None, None)
+        assert row["record_grade_reason"] == NO_GRADE
+
+
 def test_no_price_map_is_served_while_the_expiry_has_no_implied_move():
     """SPY's 2026-10-22 close capture read at 18:00: its same-day expiry has settled.
 
@@ -2367,3 +2489,32 @@ def test_no_price_map_is_served_while_the_expiry_has_no_implied_move():
     assert stopped["cards"][-1]["value_text"] is None
     assert stopped["price_map"] is None
     assert all(a["price_map"] is None for a in mrvl_answers()["by_expiry"].values())
+
+
+def test_with_no_move_left_no_ruler_is_served_and_the_lean_says_why():
+    """The agreed page's ruler has no axis without a move left to the close (message 307).
+
+    SPY's 2026-10-22 close capture read at 18:00, the session over; MRVL's with no live price:
+    each serves no ruler, and the lean's reason, which the page writes in the ruler's place,
+    says which. INDUCED on SPY's same-day capture (12:32 ET, Schwab's /markets sessions as
+    sent): an at-the-money volatility not known while the session has time left, which no
+    capture holds; then the volatility is why, never the session.
+    """
+    stopped = fixture_json("real_spy_confluence_at_a_stopped_price_2026_10_22.json")
+    assert stopped["ruler"] is None
+    assert stopped["obligations"]["lean_reason"] == obligations.SESSION_OVER
+    for answer in mrvl_answers()["by_expiry"].values():
+        assert (answer["ruler"], answer["obligations"]["lean_reason"]) == (
+            None,
+            obligations.NO_PRICE,
+        )
+    nothing = (None, obligations.NOTHING_BY_CLOSE)
+    open_at, spot = SPY_0DTE.now, SPY_0DTE.spot
+    known = push_confluence._moves(20.0, spot, nothing, [], open_at)
+    assert known.sigma_to_close is not None and known.sigma_reason is None
+    unknown = push_confluence._moves(None, spot, nothing, [], open_at)
+    assert (unknown.sigma_to_close, unknown.sigma_reason) == (None, obligations.NO_IMPLIED_MOVE)
+    assert obligations.ahead(spot, unknown)["lean_reason"] == obligations.NO_IMPLIED_MOVE
+    for iv in (20.0, None):
+        shut = push_confluence._moves(iv, spot, nothing, [], open_at + timedelta(hours=6))
+        assert (shut.sigma_to_close, shut.sigma_reason) == (None, obligations.SESSION_OVER)

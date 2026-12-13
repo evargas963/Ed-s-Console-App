@@ -168,6 +168,14 @@ def count_text(value: float | None) -> str | None:
     return format(_rounded(value, 0), ",f")
 
 
+def count_noun_text(value: float, one: str, many: str) -> str:
+    """Return a count with its noun as the screen says it: "1 session", "3 sessions", "1,204 calls".
+
+    `one` is the noun for exactly one, `many` for every other count.
+    """
+    return f"{count_text(value)} {one if value == 1 else many}"
+
+
 #: compact_text's units, each its power of ten and decimals: whole below a thousand, then two
 _COMPACT_UNITS = ((0, "", 0), (3, "K", 2), (6, "M", 2), (9, "B", 2))
 
@@ -211,6 +219,18 @@ def dollars_text(value: float | None) -> str | None:
     if text is None:
         return None
     return f"-${text[1:]}" if text.startswith("-") else f"${text}"
+
+
+def signed_dollars_text(value: float | None) -> str | None:
+    """Return a signed amount of dollars as the screen shows it, compact: +$1.23B, -$4.56M, $0.
+
+    dollars_text with the sign of a change: an amount above 0 carries "+", exactly 0 none. None
+    when there is no amount.
+    """
+    text = dollars_text(value)
+    if text is None or value is None:
+        return None
+    return f"+{text}" if value > 0 else text
 
 
 def _signed(value: float, places: int, separator: str = "") -> str:

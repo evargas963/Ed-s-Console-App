@@ -279,6 +279,30 @@ CREATE TABLE IF NOT EXISTS lookback_checkpoints (
 );
 CREATE INDEX IF NOT EXISTS idx_lbc_day ON lookback_checkpoints(cut_et_date, cut_ts);
 CREATE INDEX IF NOT EXISTS idx_lbc_ts ON lookback_checkpoints(cut_ts);
+-- Each call the Confluence matrix made, one row per ticker a quarter hour of the regular session
+-- (server._keep_matrix_record), written when it is made: `call_ts` the instant, `call_et_date` its
+-- ET date, `call_sheet` what the matrix said then (calc.matrix_report.CallSheet), compressed JSON
+-- (json_blob_codec). The end-of-day report marks them against what the price did; it grades
+-- forward only (operator, message 282). The program's own record of what the screen said, kept
+-- whole, never pruned; a start reads its day's back, as it reads its bars.
+CREATE TABLE IF NOT EXISTS matrix_calls (
+    call_ts REAL NOT NULL,
+    call_et_date TEXT NOT NULL,
+    ticker TEXT NOT NULL,
+    call_sheet BLOB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_mc_day ON matrix_calls(call_et_date, ticker, call_ts);
+-- Each ticker's session of calls marked once it is over, one row (server._mark_matrix_day):
+-- `day_mark` its scores against the plain odds, the tweak list's numbers and each strike's
+-- errors (calc.matrix_report.DayMark), compressed JSON. The record the report and each row's
+-- grade read; kept whole, never pruned; a start reads it back.
+CREATE TABLE IF NOT EXISTS matrix_days (
+    call_et_date TEXT NOT NULL,
+    ticker TEXT NOT NULL,
+    marked_ts REAL NOT NULL,
+    day_mark BLOB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_md_ticker ON matrix_days(ticker, call_et_date);
 -- How far each spill file's write-back got, written in the same transaction as each part it
 -- wrote: how many of its records are in the database.
 CREATE TABLE IF NOT EXISTS stream_spill_progress (
@@ -1202,6 +1226,56 @@ class LookBackCheckpoint(TypedDict):
     look_back_changes: dict[str, Any]
 
 
+#: the topic kinds of a call of the Confluence matrix (MatrixCallMessage) and of a session of them
+#: marked (MatrixDayMessage), the console's own (CaptureWriter.matrix_call, matrix_day), one row
+#: of matrix_calls or matrix_days each
+MATRIX_CALL, MATRIX_DAY = "matrixcall", "matrixday"
+
+
+class MatrixCallMessage(TypedDict):
+    """What the matrix said of `ticker` at `call_ts`, a row of matrix_calls.
+
+    `call_et_date`: the call's ET date; `call_sheet`: calc.matrix_report.CallSheet.
+    """
+
+    call_ts: float
+    call_et_date: str
+    ticker: str
+    call_sheet: Mapping[str, Any]
+
+
+class MatrixDayMessage(TypedDict):
+    """A ticker's session of calls, marked at `marked_ts`, a row of matrix_days.
+
+    `day_mark`: calc.matrix_report.DayMark, its `call_et_date` the row's: the calls' ET date.
+    """
+
+    call_et_date: str
+    ticker: str
+    marked_ts: float
+    day_mark: Mapping[str, Any]
+
+
+def _matrix_call_row(m: MatrixCallMessage) -> tuple[float, str, str, bytes]:
+    """Return a call of the matrix as its matrix_calls row."""
+    return (
+        m["call_ts"],
+        m["call_et_date"],
+        m["ticker"],
+        encode_json_blob(m["call_sheet"], default=None),
+    )
+
+
+def _matrix_day_row(m: MatrixDayMessage) -> tuple[str, str, float, bytes]:
+    """Return a marked session as its matrix_days row."""
+    return (
+        m["call_et_date"],
+        m["ticker"],
+        m["marked_ts"],
+        encode_json_blob(m["day_mark"], default=None),
+    )
+
+
 #: the topic kind of a move of Gamma Total (TotalGammaMoveMessage), the console's own
 #: (CaptureWriter.total_gamma), one row of total_gamma_moves each
 TOTAL_GAMMA = "totalgamma"
@@ -1478,6 +1552,15 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
         "INSERT INTO total_gamma_moves(levels_ts_utc,ticker,book,absolute_gamma_strike_before,"
         "absolute_gamma_strike_after,LAST_PRICE) VALUES(?,?,?,?,?,?)",
         _total_gamma_row,
+    ),
+    # one row a call (CaptureWriter.matrix_call), one a marked session (matrix_day)
+    MATRIX_CALL: (
+        "INSERT INTO matrix_calls(call_ts,call_et_date,ticker,call_sheet) VALUES(?,?,?,?)",
+        _matrix_call_row,
+    ),
+    MATRIX_DAY: (
+        "INSERT INTO matrix_days(call_et_date,ticker,marked_ts,day_mark) VALUES(?,?,?,?)",
+        _matrix_day_row,
     ),
 }
 
@@ -2523,6 +2606,22 @@ class CaptureWriter:
         waits for no commit (_take).
         """
         self._take((f"{TOTAL_GAMMA}.{msg['ticker']}", dict(msg)))
+
+    def matrix_call(self, msg: MatrixCallMessage) -> None:
+        """Write one call of the Confluence matrix (MATRIX_CALL), one row.
+
+        Another thread: the console's producer of the levels (server._keep_matrix_record), which
+        waits for no commit (_take).
+        """
+        self._take((f"{MATRIX_CALL}.{msg['ticker']}", dict(msg)))
+
+    def matrix_day(self, msg: MatrixDayMessage) -> None:
+        """Write one ticker's marked session (MATRIX_DAY), one row.
+
+        Another thread: the console's producer of the levels or its levels loop
+        (server._mark_matrix_day), which waits for no commit (_take).
+        """
+        self._take((f"{MATRIX_DAY}.{msg['ticker']}", dict(msg)))
 
     def checkpoint(self, msg: LookBackCheckpoint) -> None:
         """Write the option contracts' look-back checkpoint (LOOK_BACK), one row.

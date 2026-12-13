@@ -1,0 +1,236 @@
+"""The order flow imbalance at a stock's best bid and ask, and the price's response to it.
+
+The matrix's Now panel (operator, messages 282 and 307). The imbalance is Cont, Kukanov and
+Stoikov's (docs/SOURCES.md cont-kukanov-stoikov-2014, section 2.1): between two observations of
+the best quote, the bid's size when its price did not fall, less the old bid's size when its
+price did not rise, less the ask's size when its price did not rise, plus the old ask's size
+when its price did not fall. The response is the move of the mid per share of net imbalance in
+the last minute, over the same over today's whole minutes (the paper's section 3.1, the line
+through zero).
+
+Real data, each message as Schwab sent it: SPY's 226 LEVELONE_EQUITIES messages received from
+2026-12-11 13:56:00 ET up to 14:00:00 ET
+(tests/fixtures/real_spy_levelone_quotes_2026_12_11.json), put on a bus as the daemon puts them
+and taken as the console takes them. Each expected value is worked out here from those messages
+by the definition above, or by hand. A condition Schwab has not sent is INDUCED, and says so.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+import pytest
+
+from app.options.order_flow.state import OrderFlowState
+from calc.quote_flow import (
+    EVEN,
+    NO_MINUTES,
+    NO_PRICE,
+    NO_QUOTES,
+    NO_USUAL_MOVE,
+    MinuteFlow,
+    QuoteStep,
+    from_middle,
+    minute_with,
+    quote_flow,
+    quote_step,
+    response_note,
+)
+from option_contract import QUOTE_FIELDS, StreamedTop, streamed_top
+from stream_spine import MessageBus
+from tests.feed_live_helper import apply_record, on_the_bus
+from tests.shared_helpers import fixture_json
+from time_et import ET
+
+MESSAGES = fixture_json("real_spy_levelone_quotes_2026_12_11.json")["messages"]
+#: 14:00:00 ET of the fixture's day, the instant it ends at, in Schwab's milliseconds
+NOW_MS = datetime(2026, 12, 11, 14, 0, 0, tzinfo=ET).timestamp() * 1000.0
+SIDES = ("BID_PRICE", "BID_SIZE", "ASK_PRICE", "ASK_SIZE")
+
+
+def _replayed() -> OrderFlowState:
+    """Return an order-flow state of the test's own after the recorded messages, in order."""
+    bus = MessageBus()
+    state = OrderFlowState()
+    state.current = bus.current
+    for m in MESSAGES:
+        record = on_the_bus(bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"], m["timestamp"])
+        apply_record(state, "LEVELONE_EQUITIES", record)
+    return state
+
+
+def _by_the_paper() -> list[tuple[float, float, float]]:
+    """Return each quote change of the messages as (Schwab's time, imbalance, mid), by the paper.
+
+    The best quote held is each field's newest; a message that carries a field of the quote is
+    one observation of it, and its imbalance is read against the quote held before it, once
+    both are whole.
+    """
+    held: dict[str, float] = {}
+    out: list[tuple[float, float, float]] = []
+    for m in MESSAGES:
+        content = m["content"]
+        if not any(f in content for f in QUOTE_FIELDS):
+            continue
+        before = dict(held)
+        held.update({f: content[f] for f in (*SIDES, "QUOTE_TIME_MILLIS") if f in content})
+        if not all(f in before for f in SIDES) or "QUOTE_TIME_MILLIS" not in held:
+            continue
+        bid, ask, was_bid, was_ask = (
+            held["BID_PRICE"],
+            held["ASK_PRICE"],
+            before["BID_PRICE"],
+            before["ASK_PRICE"],
+        )
+        imbalance = 0.0
+        if bid >= was_bid:
+            imbalance += held["BID_SIZE"]
+        if bid <= was_bid:
+            imbalance -= before["BID_SIZE"]
+        if ask <= was_ask:
+            imbalance -= held["ASK_SIZE"]
+        if ask >= was_ask:
+            imbalance += before["ASK_SIZE"]
+        out.append((held["QUOTE_TIME_MILLIS"], imbalance, (bid + ask) / 2.0))
+    return out
+
+
+def _top(bid: float, bid_size: float, ask: float, ask_size: float) -> StreamedTop:
+    """Return a best quote of the given sides, timed 1,000 ms."""
+    return streamed_top(
+        {
+            "BID_PRICE": bid,
+            "BID_SIZE": bid_size,
+            "ASK_PRICE": ask,
+            "ASK_SIZE": ask_size,
+            "QUOTE_TIME_MILLIS": 1000,
+        }
+    )
+
+
+def test_a_quote_change_is_the_papers_imbalance_by_hand():
+    was = _top(10.00, 300, 10.02, 500)
+    # the bid rises: its whole new size is added (+400); the ask holds its price: -700 + 500
+    assert quote_step(was, _top(10.01, 400, 10.02, 700)) == QuoteStep(1000, 200.0, 10.015)
+    # the bid falls: the old size is taken whole (-300); the ask falls: its new size (-200)
+    assert quote_step(was, _top(9.99, 900, 10.01, 200)) == QuoteStep(1000, -500.0, 10.0)
+    # both prices hold: the bid's change in size (+50) less the ask's (-100)
+    assert quote_step(was, _top(10.00, 350, 10.02, 400)) == QuoteStep(1000, 150.0, 10.01)
+    # the ask rises: the old ask's size was taken (+500); the bid holds: no change
+    assert quote_step(was, _top(10.00, 300, 10.03, 800)) == QuoteStep(1000, 500.0, 10.015)
+
+
+def test_a_quote_not_whole_makes_no_step():
+    whole = _top(10.00, 300, 10.02, 500)
+    no_size = streamed_top({"BID_PRICE": 10.0, "ASK_PRICE": 10.02, "QUOTE_TIME_MILLIS": 1000})
+    assert quote_step(no_size, whole) is None
+    assert quote_step(whole, no_size) is None
+
+
+def test_the_recorded_quotes_steps_are_the_papers_and_each_minute_is_their_net():
+    recent, minutes = _replayed().quote_steps("SPY")
+    paper = _by_the_paper()
+    assert len(paper) > 100, "the capture holds quote changes"
+    # the steps kept are those of the last two windows (120 s) before the newest
+    newest = paper[-1][0]
+    kept = [step for step in paper if step[0] >= newest - 120_000.0]
+    assert [tuple(s) for s in recent] == kept
+    # each minute: the net of its steps, from the mid the minute before ended at to its last
+    by_minute: dict[int, list[tuple[float, float, float]]] = {}
+    for step in paper:
+        by_minute.setdefault(int(step[0] // 60_000), []).append(step)
+    assert [m.minute for m in minutes] == sorted(by_minute)
+    assert len(minutes) >= 4
+    last_mid = paper[0][2]
+    for minute in minutes:
+        steps = by_minute[minute.minute]
+        assert minute.net == pytest.approx(sum(s[1] for s in steps), abs=1e-9)
+        assert (minute.first_mid, minute.last_mid) == (last_mid, steps[-1][2])
+        last_mid = steps[-1][2]
+
+
+def test_the_imbalance_now_is_the_last_minutes_net_in_dollars_and_its_bar_the_nets_share():
+    state = _replayed()
+    spot = 709.39  # Schwab's LAST_PRICE at the instant (the capture's newest)
+    got = quote_flow(*state.quote_steps("SPY"), spot, NOW_MS)
+    last_minute = [s for s in _by_the_paper() if NOW_MS - 60_000.0 < s[0] <= NOW_MS]
+    net = sum(s[1] for s in last_minute)
+    gross = sum(abs(s[1]) for s in last_minute)
+    assert len(last_minute) > 20 and net != 0
+    assert got["quote_flow"] == pytest.approx(net * spot, abs=1e-6)
+    assert got["quote_flow_reason"] is None
+    width = 50.0 * abs(net) / gross
+    assert got["quote_flow_width_pct"] == pytest.approx(width, abs=1e-9)
+    assert got["quote_flow_from_pct"] == pytest.approx(50.0 - width if net < 0 else 50.0, abs=1e-9)
+    said = got["quote_flow_text"]
+    assert said is not None
+    assert said.endswith(" bought" if net > 0 else " sold") and said[0] == "+-"[net < 0]
+
+
+def test_the_response_is_the_minutes_move_per_share_over_todays_line_through_zero():
+    state = _replayed()
+    recent, minutes = state.quote_steps("SPY")
+    got = quote_flow(recent, minutes, 709.39, NOW_MS)
+    last_minute = [s for s in _by_the_paper() if NOW_MS - 60_000.0 < s[0] <= NOW_MS]
+    now = (last_minute[-1][2] - last_minute[0][2]) / sum(s[1] for s in last_minute)
+    whole = [m for m in minutes if m.minute < int(NOW_MS // 60_000)]
+    assert len(whole) >= 3, "whole minutes before the instant's own"
+    usual = sum((m.last_mid - m.first_mid) * m.net for m in whole) / sum(m.net**2 for m in whole)
+    assert got["price_response"] == pytest.approx(now / usual, rel=1e-12)
+    assert got["price_response_text"] == f"{now / usual:.1f}× its usual"
+    assert got["price_response_reason"] is None
+    hover = got["price_response_hover"]
+    assert hover is not None and "¢ per $1M" in hover and "(est.)" in hover
+
+
+def test_a_minute_begins_at_the_mid_the_one_before_ended_at():
+    # by hand: minute 2 holds two steps; minute 3's first begins where minute 2 ended
+    first = minute_with(None, QuoteStep(120_000, 100.0, 10.0))
+    assert first == MinuteFlow(2, 100.0, 10.0, 10.0)
+    second = minute_with(first, QuoteStep(150_000, -40.0, 10.02))
+    assert second == MinuteFlow(2, 60.0, 10.0, 10.02)
+    assert minute_with(second, QuoteStep(180_000, 25.0, 10.05)) == MinuteFlow(3, 25.0, 10.02, 10.05)
+
+
+def test_an_imbalance_not_known_is_a_dash_with_why():
+    recent, minutes = _replayed().quote_steps("SPY")
+    no_price = quote_flow(recent, minutes, None, NOW_MS)
+    assert (no_price["quote_flow"], no_price["quote_flow_reason"]) == (None, NO_PRICE)
+    assert (no_price["price_response"], no_price["price_response_reason"]) == (None, NO_PRICE)
+    # two minutes on, no quote change is in the last minute
+    quiet = quote_flow(recent, minutes, 709.39, NOW_MS + 120_000.0)
+    assert (quiet["quote_flow"], quiet["quote_flow_reason"]) == (None, NO_QUOTES)
+    assert (quiet["quote_flow_from_pct"], quiet["quote_flow_width_pct"]) == (None, None)
+    assert (quiet["price_response"], quiet["price_response_reason"]) == (None, NO_QUOTES)
+
+
+def test_a_response_not_known_says_which_input_is_missing():
+    # INDUCED: steps and minutes written here, each condition one Schwab has not sent on capture
+    steps = [QuoteStep(60_500, 100.0, 10.0), QuoteStep(61_000, -100.0, 10.01)]
+    even = quote_flow(steps, [], 10.0, 62_000.0)
+    assert (even["quote_flow"], even["quote_flow_text"]) == (0.0, "$0 even")
+    assert (even["price_response"], even["price_response_reason"]) == (None, EVEN)
+    one = [QuoteStep(60_500, 100.0, 10.0)]
+    assert quote_flow(one, [MinuteFlow(1, 100.0, 10.0, 10.0)], 10.0, 62_000.0)[
+        "price_response_reason"
+    ] == (NO_MINUTES)  # the only minute held is the instant's own, not whole
+    flat = [MinuteFlow(0, 50.0, 10.0, 10.0)]
+    assert quote_flow(one, flat, 10.0, 62_000.0)["price_response_reason"] == NO_USUAL_MOVE
+
+
+def test_a_bar_from_the_middle_runs_toward_its_sign_and_never_past_an_end():
+    assert from_middle(25.0, 100.0) == (50.0, 12.5)
+    assert from_middle(-25.0, 100.0) == (37.5, 12.5)
+    assert from_middle(300.0, 100.0) == (50.0, 50.0)
+    assert from_middle(-300.0, 100.0) == (0.0, 50.0)
+    assert from_middle(5.0, None) == (50.0, 0.0)
+    assert from_middle(5.0, 0.0) == (50.0, 0.0)
+
+
+def test_the_response_agrees_with_the_regime_it_is_what_that_regime_makes():
+    assert response_note(1.6, True) == "agrees with short gamma"
+    assert response_note(0.7, True) == "disagrees with short gamma"
+    assert response_note(0.7, False) == "agrees with long gamma"
+    assert response_note(1.6, False) == "disagrees with long gamma"
+    assert response_note(None, True) is None
+    assert response_note(1.6, None) is None

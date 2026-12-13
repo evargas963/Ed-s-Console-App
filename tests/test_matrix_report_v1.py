@@ -1,0 +1,826 @@
+"""The Confluence matrix's report card: each call recorded as said, marked against the price.
+
+Operator, messages 281, 282 and 307: every call is recorded when it is made, marked at the close,
+forward only; the odds of a touch are judged against the plain odds by the Brier score
+(docs/SOURCES.md brier-1950); the report proposes, and a row's grade is from the whole record.
+
+Real data: SPY's regular session of Friday 2026-12-11, as tests/fixtures/
+real_spy_matrix_calls_2026_12_11.json holds it: the matrix's call at each quarter hour, made by
+the program's own producers from the day's record (its note says how), and the 1-minute bars
+Schwab sent for the session; Schwab's /markets answer for the day. What happened is worked out
+here from the raw bars (_traded, _brier), never by the code under test.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+import live_market_plane as lmp
+import server
+import time_et
+from calc.matrix_report import (
+    ACT_AFTER_DAYS,
+    BAR_LAG_SEC,
+    HOLDS_FROM,
+    NEAR_SEC,
+    NO_GRADE,
+    CallSheet,
+    DayMark,
+    Hours,
+    calibration,
+    day_mark,
+    days_outside,
+    hourly,
+    into_way,
+    judged_close,
+    judged_near,
+    lean_way,
+    marked,
+    score,
+    session_hours,
+    standing,
+    strike_grades,
+    touches,
+)
+from calc.micro_structure import Candle
+from calc.obligations import IMPACT_CONSTANT, INTO_DOWN, INTO_UP
+from db import stored_rows
+from json_blob_codec import decode_json_blob
+from push import confluence as push_confluence
+from push import report_card as push_report_card
+from state import bar_store, level_store, matrix_record_store
+from tests.feed_live_helper import ROUND_SEC, daemon_status, publish_capture
+from tests.real_chains import SPY_0DTE
+from tests.shared_helpers import fixture_json
+from time_et import ET
+
+DAY = fixture_json("real_spy_matrix_calls_2026_12_11.json")
+TK, DATE = DAY["ticker"], DAY["call_et_date"]
+SHEETS: list[CallSheet] = DAY["sheets"]
+RAW_BARS = DAY["bars"]
+BARS = [Candle(*bar) for bar in RAW_BARS]
+#: the sheets the matrix said odds on: none while the amplifier at the price had no bound
+SAID: list[CallSheet] = [
+    s for s in DAY["sheets"] if any(c["touch_near"] is not None for c in s["strike_calls"])
+]
+MARKETS = fixture_json("real_schwab_markets_2026_12_11.json")["body"]
+#: Schwab's regular session of the day, 09:30 to 16:00 ET, as epoch seconds
+OPENED = datetime(2026, 12, 11, 9, 30, tzinfo=ET).timestamp()
+CLOSED = datetime(2026, 12, 11, 16, 0, tzinfo=ET).timestamp()
+#: the session read once its last bar has come, and read an hour and a quarter before its close
+OVER = Hours(OPENED, CLOSED, CLOSED + BAR_LAG_SEC)
+EARLY = Hours(OPENED, CLOSED, CLOSED - 4500.0)
+#: the session's last price: the close of its last bar, the bars after the close not read
+LAST = max(
+    (bar for bar in BARS if bar.bar_start_ts < CLOSED), key=lambda b: b.bar_start_ts
+).CLOSE_PRICE
+#: SPY's LEVELONE_EQUITIES message at its chain capture (SPY_0DTE)
+SPY_QUOTE = next(
+    q
+    for q in fixture_json("real_spy_tsla_quotes_at_chain_capture_2026_10_07.json")["quotes"]
+    if q["ticker"] == "SPY"
+)
+_E2E = Path(__file__).resolve().parent / "e2e" / "fixtures" / "report_card_spy_2026_12_11.json"
+
+
+def _traded(strike: float, spot: float, start: float, end: float) -> float | None:
+    """Return the start of the first raw bar in [start, end) that traded at `strike`.
+
+    A strike at or above `spot` is reached by a bar's high, one below it by a bar's low.
+    """
+    for ts, _open, high, low, _close, _volume in RAW_BARS:
+        if start <= ts < end and (high >= strike if strike >= spot else low <= strike):
+            return ts
+    return None
+
+
+def _brier(pairs: list[tuple[float, bool]]) -> float:
+    """Return the Brier score of (odds said in percent, whether it happened) pairs."""
+    return sum((said / 100.0 - (1.0 if happened else 0.0)) ** 2 for said, happened in pairs) / len(
+        pairs
+    )
+
+
+def _near_calls() -> list[tuple]:
+    """Return every call of a touch within 15 minutes the sheets hold, with what happened."""
+    return [
+        (
+            sheet["call_ts"],
+            call["strikePrice"],
+            call["touch_near"],
+            call["touch_near_baseline"],
+            _traded(
+                call["strikePrice"],
+                sheet["LAST_PRICE"],
+                sheet["call_ts"],
+                sheet["call_ts"] + NEAR_SEC,
+            ),
+        )
+        for sheet in SHEETS
+        for call in sheet["strike_calls"]
+        if call["touch_near"] is not None and call["touch_near_baseline"] is not None
+    ]
+
+
+def test_the_days_calls_are_one_a_quarter_hour_of_schwabs_regular_session():
+    """The fixture is the session whole: 26 calls, 09:30 to 15:45 ET, and bars open to close.
+
+    With the two bars Schwab sent after the close, as the program holds them.
+    """
+    time_et.record_markets(MARKETS)
+    held = time_et.session(DATE)
+    assert held is not None
+    hours = session_hours(held.regular_hours, CLOSED + BAR_LAG_SEC)
+    assert hours == OVER
+    assert [int((s["call_ts"] - OPENED) // NEAR_SEC) for s in SHEETS] == list(range(26))
+    assert all(OPENED <= s["call_ts"] < CLOSED for s in SHEETS)
+    starts = [bar[0] for bar in RAW_BARS]
+    assert starts[0] == OPENED and CLOSED - 60.0 in starts
+    assert [ts for ts in starts if ts >= CLOSED] == [CLOSED, CLOSED + 60.0]
+    assert 0 < len(SAID) < len(SHEETS)
+    assert session_hours([], CLOSED) is None  # no hours from Schwab: nothing to judge against
+
+
+def test_a_call_of_a_touch_within_15_minutes_is_judged_against_its_windows_bars():
+    """Each strike's call against the first bar of its 15 minutes that traded at the strike."""
+    judged = judged_near(SHEETS, BARS, OVER)
+    assert [
+        (j.call_ts, j.strikePrice, j.said_odds, j.plain_odds, j.touch_ts) for j in judged
+    ] == _near_calls()
+    assert len(judged) == sum(len(s["strike_calls"]) for s in SAID) > 0
+    assert 0 < sum(j.happened for j in judged) < len(judged)  # some touched, some not
+
+
+def test_the_score_is_the_brier_score_of_the_matrix_and_of_the_plain_odds():
+    """The mean squared distance of the odds said from what happened, lower the better."""
+    calls = _near_calls()
+    scored = score(judged_near(SHEETS, BARS, OVER))
+    ours = _brier([(said, at is not None) for _ts, _k, said, _plain, at in calls])
+    plain = _brier([(base, at is not None) for _ts, _k, _said, base, at in calls])
+    assert scored.calls_judged == len(calls)
+    assert scored.brier == pytest.approx(ours, rel=1e-12)
+    assert scored.brier_baseline == pytest.approx(plain, rel=1e-12)
+    assert scored.better_pct == pytest.approx(100.0 * (1.0 - ours / plain), rel=1e-12)
+    assert scored.beat is (ours < plain)
+    # no call judged: no score, never a 0
+    none = score([])
+    assert (none.calls_judged, none.brier, none.brier_baseline, none.better_pct, none.beat) == (
+        0,
+        None,
+        None,
+        None,
+        None,
+    )
+
+
+def test_a_call_is_judged_only_once_its_window_has_passed():
+    """Forward only: a window is read when its last bar has come, never before."""
+    third = SAID[2]["call_ts"]
+    just_before = Hours(OPENED, CLOSED, third + NEAR_SEC + BAR_LAG_SEC - 1.0)
+    just_after = Hours(OPENED, CLOSED, third + NEAR_SEC + BAR_LAG_SEC)
+    assert {j.call_ts for j in judged_near(SHEETS, BARS, just_before)} == {
+        s["call_ts"] for s in SAID[:2]
+    }
+    assert {j.call_ts for j in judged_near(SHEETS, BARS, just_after)} == {
+        s["call_ts"] for s in SAID[:3]
+    }
+    # before the close nothing that needs the close is judged
+    so_far = marked(SHEETS, BARS, EARLY)
+    assert so_far.near_judged
+    assert (so_far.close_judged, so_far.touches_judged, so_far.ways_judged) == ([], [], [])
+    assert day_mark(DATE, SHEETS, BARS, EARLY) is None
+    assert not marked(SHEETS, BARS, None).near_judged  # no hours from Schwab: nothing judged
+
+
+def test_the_calls_by_the_close_are_the_hourly_sheets_judged_to_the_close():
+    """The first sheet of each whole hour before the close, each strike against the bars to it."""
+    read = hourly(SHEETS, OVER)
+    # 10:00 to 15:00 ET, one an hour
+    assert [int((s["call_ts"] - OPENED) // NEAR_SEC) for s in read] == [2, 6, 10, 14, 18, 22]
+    judged = judged_close(read, BARS, OVER)
+    want = [
+        (
+            sheet["call_ts"],
+            call["strikePrice"],
+            _traded(call["strikePrice"], sheet["LAST_PRICE"], sheet["call_ts"], CLOSED),
+        )
+        for sheet in read
+        for call in sheet["strike_calls"]
+        if call["touch_close"] is not None and call["touch_baseline"] is not None
+    ]
+    assert [(j.call_ts, j.strikePrice, j.touch_ts) for j in judged] == want
+    assert want
+
+
+def test_the_dots_of_said_against_happened_hold_every_call_once():
+    """Each ten points of odds said is one dot: at its middle, the percent of its calls that hit."""
+    calls = _near_calls()
+    dots = calibration(judged_near(SHEETS, BARS, OVER))
+    assert sum(dot.dot_calls for dot in dots) == len(calls)
+    for dot in dots:
+        low = dot.said_pct - 5.0
+        group = [
+            at is not None
+            for _ts, _k, said, _plain, at in calls
+            if low <= said < low + 10.0 or (low == 90.0 and said == 100.0)
+        ]
+        assert dot.dot_calls == len(group)
+        assert dot.happened_pct == pytest.approx(100.0 * sum(group) / len(group), rel=1e-12)
+
+
+def test_a_touched_strike_held_when_the_price_did_not_reach_the_next_strike_out():
+    """Each strike's first touch after a call of it, and whether the next strike out traded."""
+    found = touches(SHEETS, BARS, OVER)
+    assert found
+    assert [t.touch_ts for t in found] == sorted(t.touch_ts for t in found)
+    assert len({t.strikePrice for t in found}) == len(found)  # a strike is touched once a day
+    for touch in found:
+        sheet = next(s for s in SHEETS if s["call_ts"] == touch.call_ts)
+        assert touch.call_ts <= touch.touch_ts
+        spot = sheet["LAST_PRICE"]
+        assert touch.touch_ts == _traded(touch.strikePrice, spot, sheet["call_ts"], CLOSED)
+        # the next strike out, away from the price: reached by the close or not
+        beyond_hit = _traded(touch.strike_beyond, spot, touch.touch_ts, CLOSED)
+        assert touch.strike_held is (beyond_hit is None)
+        assert touch.right is ((touch.hold_if_touched >= HOLDS_FROM) == touch.strike_held)
+
+
+def test_a_direction_is_right_when_the_price_closed_on_the_side_said():
+    """The lean said at 14:00 ET against the close; the into-the-close side said at 15:00 ET.
+
+    INDUCED: the 15:00 sheet said with each side in turn, and with none: the day's own line took
+    the side the fixture holds, one of the three.
+    """
+    last = LAST
+    at_two = next(s for s in SHEETS if s["call_ts"] >= CLOSED - 2 * 3600.0)
+    lean = lean_way(SHEETS, BARS, OVER)
+    if at_two["lean_up"] is None or at_two["lean_up"] == HOLDS_FROM:
+        assert lean is None  # no side was said
+    else:
+        assert lean is not None
+        assert (lean.call_ts, lean.said_up) == (at_two["call_ts"], at_two["lean_up"] > HOLDS_FROM)
+        assert lean.move_after == pytest.approx(last - at_two["LAST_PRICE"], abs=1e-12)
+        assert lean.right is ((last > at_two["LAST_PRICE"]) == lean.said_up)
+    at_three = next(s for s in SHEETS if s["call_ts"] >= CLOSED - 3600.0)
+    moved = last - at_three["LAST_PRICE"]
+    assert moved != 0
+    for side, up in ((INTO_UP, True), (INTO_DOWN, False)):
+        said: list[CallSheet] = [
+            {**s, "into_verdict_way": side} if s is at_three else s for s in SHEETS
+        ]
+        way = into_way(said, BARS, OVER)
+        assert way is not None
+        assert (way.call_ts, way.said_up) == (at_three["call_ts"], up)
+        assert way.move_after == pytest.approx(moved, abs=1e-12)
+        assert way.right is ((moved > 0) == up)
+    none: list[CallSheet] = [
+        {**s, "into_verdict_way": None} if s is at_three else s for s in SHEETS
+    ]
+    assert into_way(none, BARS, OVER) is None
+    assert into_way(SHEETS, BARS, EARLY) is None  # before the close no direction is judged
+
+
+def test_the_session_is_marked_once_it_is_over_and_its_bars_are_held():
+    """A day's row of the record: its scores, its tweak numbers, each strike's calls summed."""
+    day = day_mark(DATE, SHEETS, BARS, OVER)
+    assert day is not None
+    done = marked(SHEETS, BARS, OVER)
+    assert (day["call_et_date"], day["scores_judged"], day["scores_beat"]) == (
+        DATE,
+        len(done.beats),
+        sum(done.beats),
+    )
+    assert 2 <= day["scores_judged"] <= 4
+    # each strike's squared errors are its calls' own, summed
+    calls = [(j.strikePrice, j.said_odds, j.happened) for j in done.near_judged + done.close_judged]
+    for strike in day["strike_days"]:
+        own = [(said, hit) for k, said, hit in calls if k == strike["strikePrice"]]
+        assert strike["calls_marked"] == len(own)
+        assert strike["squared_error"] == pytest.approx(_brier(own) * len(own), rel=1e-9)
+    assert sum(s["calls_marked"] for s in day["strike_days"]) == len(calls)
+    # the move that happened over the move expected, over the hourly sheets
+    last = LAST
+    read = [(s["LAST_PRICE"], left) for s in hourly(SHEETS, OVER) if (left := s["move_left"])]
+    assert day["tweaks"]["moved_ratio"] == pytest.approx(
+        sum(abs(last - spot) for spot, _left in read) / sum(left for _spot, left in read),
+        rel=1e-12,
+    )
+    # bars that begin after the open, or end before the close, mark nothing: a touch in the
+    # missing bars would read as none
+    late = [bar for bar in BARS if bar.bar_start_ts >= OPENED + 1800.0]
+    cut = [bar for bar in BARS if bar.bar_start_ts < CLOSED - 1800.0]
+    assert day_mark(DATE, SHEETS, late, OVER) is None
+    assert day_mark(DATE, SHEETS, cut, OVER) is None
+    assert day_mark(DATE, [], BARS, OVER) is None
+    assert marked(SHEETS, late, OVER).beats == []
+
+
+def test_a_tweak_line_counts_the_newest_days_in_a_row_outside_its_zone():
+    """INDUCED: a record of days' values, as no record of several sessions is captured yet."""
+    assert days_outside([], 0.8, 1.25) == 0
+    assert days_outside([1.0, 2.0, 2.0], 0.8, 1.25) == 2
+    assert days_outside([2.0, 2.0, 1.0], 0.8, 1.25) == 0  # back inside: the run is over
+    assert days_outside([2.0, None, 0.5], 0.8, 1.25) == 2  # a day that measured none is passed
+    assert days_outside([0.8, 1.25], 0.8, 1.25) == 0  # the zone holds both its ends
+
+
+def test_a_strikes_grade_is_from_the_whole_record_and_none_before_a_marked_call():
+    """The real day marked: each of its strikes reads Proving with its calls and both errors."""
+    day = day_mark(DATE, SHEETS, BARS, OVER)
+    assert day is not None
+    first = day["strike_days"][0]
+    grades = strike_grades([day, day], [first["strikePrice"], 1.0])
+    assert grades[1.0].record_grade_text is None
+    assert grades[1.0].record_grade_tone is None
+    assert grades[1.0].record_grade_reason == NO_GRADE
+    graded = grades[first["strikePrice"]]
+    assert (graded.record_grade_text, graded.record_grade_tone) == ("Proving", "")
+    assert graded.record_grade_reason.startswith(
+        f"2 sessions marked, {2 * first['calls_marked']} calls: matrix error "
+    )
+    # one session is said as one
+    (alone,) = strike_grades([day], [first["strikePrice"]]).values()
+    assert alone.record_grade_reason.startswith("1 session marked, ")
+
+
+def test_a_sessions_scores_stand_ahead_of_the_plain_odds_behind_them_or_even():
+    """INDUCED: counts of scores beaten, as one captured session holds one standing."""
+    assert [standing(won, 4) for won in range(5)] == [-1, -1, 0, 1, 1]
+    assert (standing(1, 1), standing(0, 1), standing(1, 2)) == (1, -1, 0)
+    assert standing(0, 0) is None  # none judged: no standing
+    day = day_mark(DATE, SHEETS, BARS, OVER)
+    assert day is not None
+    assert standing(day["scores_beat"], day["scores_judged"]) in (1, 0, -1)
+
+
+NO_RECORD = "No session of the record is marked yet."
+
+
+@pytest.mark.parametrize(
+    ("won", "judged", "over", "lead", "tone", "scores"),
+    [
+        (3, 4, True, "Beat the plain odds today", "pos", "on 3 of 4 scores."),
+        (1, 4, True, "Behind the plain odds today", "neg", "on 3 of 4 scores."),
+        (2, 4, True, "Even with the plain odds today", "", "on 2 of 4 scores each way."),
+        (0, 1, False, "Behind the plain odds today", "neg", "on 1 of 1 score so far."),
+        (1, 2, False, "Even with the plain odds today", "", "on 1 of 2 scores each way so far."),
+        (0, 0, False, "Not judged yet today", "", "on any score."),
+    ],
+)
+def test_the_verdict_counts_the_scores_of_the_side_it_names(
+    won: int, judged: int, over: bool, lead: str, tone: str, scores: str
+):
+    """INDUCED: counts of scores beaten. A session behind says the scores it lost, not beat."""
+    assert push_report_card.verdict(won, judged, [], over) == (lead, tone, f"{scores} {NO_RECORD}")
+
+
+def test_the_verdict_says_the_records_days_ahead_behind_and_even():
+    """INDUCED: the marked day held under four dates, each with its own count of scores beaten."""
+    day = day_mark(DATE, SHEETS, BARS, OVER)
+    assert day is not None
+    days: list[DayMark] = [
+        {**day, "call_et_date": f"2026-12-0{n}", "scores_judged": 4, "scores_beat": won}
+        for n, won in enumerate((3, 1, 0, 2), start=1)
+    ]
+    said = [push_report_card.verdict(3, 4, days[:n], True)[2] for n in (1, 3, 4)]
+    assert said == [
+        "on 3 of 4 scores. Day 1 of the record: 1 day ahead, 0 behind.",
+        "on 3 of 4 scores. Day 3 of the record: 1 day ahead, 2 behind.",
+        "on 3 of 4 scores. Day 4 of the record: 1 day ahead, 2 behind, 1 even.",
+    ]
+
+
+def _calls_stored(path: Path) -> list[tuple]:
+    """Every row of matrix_calls at `path`, read as the record is read."""
+    return stored_rows(
+        path,
+        "matrix_calls",
+        "SELECT call_ts, call_et_date, ticker, call_sheet FROM matrix_calls",
+    )
+
+
+def _days_stored(path: Path) -> list[tuple]:
+    """Every row of matrix_days at `path`, read as the record is read."""
+    return stored_rows(
+        path, "matrix_days", "SELECT call_et_date, ticker, marked_ts, day_mark FROM matrix_days"
+    )
+
+
+def _publish_spy(at: datetime) -> None:
+    """Publish SPY's captured 0DTE chain (2026-10-07) at `at`, its quote at the capture live."""
+    lmp.record_from_level_one_equity("SPY", SPY_QUOTE["content"], received_ts=SPY_QUOTE["ts_recv"])
+    lmp.record_feed_heartbeat(
+        daemon_status(
+            at.timestamp(),
+            schwab_socket_open=True,
+            held_symbols={"LEVELONE_EQUITIES": ["SPY"]},
+            chain_round_sec=ROUND_SEC,
+        )
+    )
+    publish_capture("SPY", SPY_0DTE.chain, at.timestamp(), SPY_0DTE.spot, at.date().isoformat(), at)
+
+
+def test_the_first_publication_of_each_quarter_hour_is_recorded_as_said_once(recorded):
+    """SPY's 0DTE chain of 2026-10-07 published at 12:32:07 ET, in Schwab's regular session.
+
+    The call is what the matrix's first view says then, at Schwab's last price, kept whole by
+    the Recorder; a publication later in the same quarter hour records nothing, the next
+    quarter hour's records the next, one after the close records none; a start holds them again.
+    """
+    at = SPY_0DTE.now
+    try:
+        _publish_spy(at)
+        ((call_ts, call_et_date, ticker, blob),) = _calls_stored(recorded)
+        sheet = decode_json_blob(blob)
+        assert (call_ts, call_et_date, ticker) == (at.timestamp(), "2026-10-07", "SPY")
+        assert sheet["call_ts"] == at.timestamp()
+        assert sheet["LAST_PRICE"] == SPY_QUOTE["content"]["LAST_PRICE"]
+        said = push_confluence.confluence_payload("SPY", None, at, "open")
+        assert said["available"] is True
+        assert sheet["expirationDate"] == said["expirationDate"]
+        assert [
+            (c["strikePrice"], c["touch_close"], c["touch_near"], c["hold_if_touched"])
+            for c in sheet["strike_calls"]
+        ] == [
+            (r["strikePrice"], r["touch_close"], r["touch_near"], r["hold_if_touched"])
+            for r in said["rows"]
+        ]
+        assert sheet["lean_up"] == said["obligations"]["lean_up"]
+        # 12:37 ET is the same quarter hour: nothing more; 12:45 ET is the next: one more
+        _publish_spy(at + timedelta(minutes=5))
+        assert len(_calls_stored(recorded)) == 1
+        _publish_spy(at + timedelta(minutes=13))
+        assert [row[0] for row in _calls_stored(recorded)] == [
+            at.timestamp(),
+            (at + timedelta(minutes=13)).timestamp(),
+        ]
+        # after Schwab's regular session: no call
+        _publish_spy(at.replace(hour=16, minute=5))
+        assert len(_calls_stored(recorded)) == 2
+        held = matrix_record_store.calls("SPY")
+        assert held[0] == "2026-10-07" and len(held[1]) == 2
+        # a restart: the store is empty, then holds what the Recorder kept
+        with matrix_record_store._lock:
+            matrix_record_store._calls.clear()
+        server._load_stored_matrix_record(recorded)
+        assert matrix_record_store.calls("SPY") == held
+    finally:
+        with level_store._lock:
+            level_store._levels.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
+
+
+def test_with_no_price_from_schwab_no_call_is_made(recorded):
+    """The same chain published with no SPY price received: nothing was said, nothing recorded."""
+    at = SPY_0DTE.now
+    try:
+        publish_capture(
+            "SPY", SPY_0DTE.chain, at.timestamp(), SPY_0DTE.spot, at.date().isoformat(), at
+        )
+        assert push_report_card.call_sheet("SPY", at) is None
+        assert _calls_stored(recorded) == []
+        assert matrix_record_store.calls("SPY") == (None, [])
+    finally:
+        with level_store._lock:
+            level_store._levels.pop("SPY", None)
+
+
+def _hold_the_day(bars: list[Candle], sheets: list[CallSheet] = SHEETS) -> None:
+    """Hold `sheets` of SPY's 2026-12-11 calls (all of them, unless said) and `bars`.
+
+    And Schwab's hours for the day.
+    """
+    time_et.record_markets(MARKETS)
+    for sheet in sheets:
+        matrix_record_store.add_call(TK, DATE, sheet)
+    bar_store.take_history(TK, bars)
+
+
+def test_a_session_is_marked_once_after_its_close_and_kept_by_the_recorder(recorded):
+    """Nothing before the last bar has come; then one row, the day's mark; never a second."""
+    _hold_the_day(BARS)
+    server._mark_matrix_day(TK, datetime.fromtimestamp(CLOSED + BAR_LAG_SEC - 1.0, ET))
+    assert _days_stored(recorded) == []
+    assert matrix_record_store.days(TK) == []
+    after = datetime.fromtimestamp(CLOSED + BAR_LAG_SEC, ET)
+    server._mark_matrix_day(TK, after)
+    want = day_mark(DATE, SHEETS, BARS, OVER)
+    assert want is not None
+    ((call_et_date, ticker, marked_ts, blob),) = _days_stored(recorded)
+    assert (call_et_date, ticker, marked_ts) == (DATE, TK, after.timestamp())
+    assert decode_json_blob(blob) == json.loads(json.dumps(want))
+    assert matrix_record_store.days(TK) == [want]
+    # the levels loop's step, each minute after the close, marks every ticker with calls: once
+    server._mark_matrix_days(after + timedelta(minutes=30))
+    assert len(_days_stored(recorded)) == 1
+    assert matrix_record_store.add_day(TK, want) is False
+    # a restart holds the marked session again
+    with matrix_record_store._lock:
+        matrix_record_store._days.clear()
+    server._load_stored_matrix_record(recorded)
+    assert matrix_record_store.days(TK) == [json.loads(json.dumps(want))]
+
+
+def test_a_session_whose_bars_are_not_held_from_the_open_is_not_marked(recorded):
+    """The bars begin half an hour into the session: no row, and the card judges nothing."""
+    _hold_the_day([bar for bar in BARS if bar.bar_start_ts >= OPENED + 1800.0])
+    after = datetime.fromtimestamp(CLOSED + BAR_LAG_SEC, ET)
+    server._mark_matrix_day(TK, after)
+    assert _days_stored(recorded) == []
+    card = push_report_card.report_card(TK, after)
+    assert card["near_tile"]["tile_value_text"] is None
+    assert card["near_tile"]["tile_reason"] == push_report_card.NO_BARS
+    assert card["chart_dots"] == []
+    assert {line["touched_text"] for line in card["strike_lines"]} == {"-"}
+
+
+def cards() -> dict:
+    """Return the report cards the browser test draws, as the program serves them.
+
+    `none`: no call recorded; `so_far`: SPY's 2026-12-11 at 13:15 ET, with the calls and bars
+    the program holds by then; `after_close`: the whole session marked after its close
+    (server._mark_matrix_day), the record's first day; `record_of_nine`: INDUCED, that marked
+    day held nine times under nine dates, as no record of several sessions is captured yet, so
+    the page's Watch and Act lines are drawn.
+    """
+    at = datetime.fromtimestamp(CLOSED + 180.0, ET)
+    out = {"none": push_report_card.report_card(TK, at)}
+    early = datetime(2026, 12, 11, 13, 15, tzinfo=ET)
+    said = [sheet for sheet in SHEETS if sheet["call_ts"] <= early.timestamp()]
+    _hold_the_day([bar for bar in BARS if bar.bar_start_ts < early.timestamp()], said)
+    out["so_far"] = push_report_card.report_card(TK, early)
+    _hold_the_day(
+        [bar for bar in BARS if bar.bar_start_ts >= early.timestamp()], SHEETS[len(said) :]
+    )
+    server._mark_matrix_day(TK, at)
+    out["after_close"] = push_report_card.report_card(TK, at)
+    (day,) = matrix_record_store.days(TK)
+    with matrix_record_store._lock:
+        matrix_record_store._days.clear()
+    for n in (1, 2, 3, 4, 7, 8, 9, 10, 11):
+        matrix_record_store.add_day(TK, {**day, "call_et_date": f"2026-12-{n:02d}"})
+    out["record_of_nine"] = push_report_card.report_card(TK, at)
+    return json.loads(json.dumps(out))
+
+
+def write_report_card_e2e_fixture() -> None:
+    """Regeneration utility (never called by a test), then Prettier, which sets a JSON's layout.
+
+    python -c "import tests.conftest, tests.test_matrix_report_v1 as t
+    t.write_report_card_e2e_fixture()"
+    """
+    _E2E.write_text(json.dumps(cards(), indent=1) + "\n", encoding="utf-8", newline="\n")
+
+
+def test_the_cards_the_browser_draws_are_the_programs_own():
+    """The browser test's report cards are the panel's own on the day's calls and bars."""
+    assert json.loads(_E2E.read_text(encoding="utf-8")) == cards(), (
+        "drifted from the panel; regenerate with write_report_card_e2e_fixture()"
+    )
+
+
+def test_the_by_strike_heading_tells_a_call_not_made_yet_from_one_never_recorded():
+    """The By strike table shows the call of 14:00 ET (1:00 PM CT), two hours before the close.
+
+    INDUCED: the program made no call in that quarter hour, as when it was not running then.
+    Until the quarter hour has passed the call is not made yet; after it, none was recorded.
+    """
+    due = CLOSED - 2 * 3600.0
+    _hold_the_day(
+        [bar for bar in BARS if bar.bar_start_ts < due + NEAR_SEC],
+        [sheet for sheet in SHEETS if sheet["call_ts"] < due],
+    )
+    waiting = push_report_card.report_card(TK, datetime.fromtimestamp(due + NEAR_SEC - 1.0, ET))
+    assert waiting["strikes_said_text"] == "the call of 01:00 PM CT is not made yet"
+    missed = push_report_card.report_card(TK, datetime.fromtimestamp(due + NEAR_SEC, ET))
+    assert missed["strikes_said_text"] == "no call was recorded at 01:00 PM CT"
+    assert (waiting["strike_lines"], missed["strike_lines"]) == ([], [])
+
+
+def test_after_the_close_a_score_with_nothing_to_judge_counts_what_it_read_and_says_so():
+    """INDUCED: the day's sheets with no odds said and no side taken, as the matrix shows "-".
+
+    Each touch score counts the sheets it read and judges none, no hold and no direction was
+    called, and the reason is no longer that a window has yet to pass.
+    """
+    silent: list[CallSheet] = [
+        {
+            **sheet,
+            "lean_up": None,
+            "into_verdict_way": None,
+            "strike_calls": [
+                {**call, "touch_near": None, "touch_close": None, "hold_if_touched": None}
+                for call in sheet["strike_calls"]
+            ],
+        }
+        for sheet in SHEETS
+    ]
+    _hold_the_day(BARS, silent)
+    card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
+    assert card["near_tile"]["tile_calls_text"] == f"0 calls: 0 of {len(SHEETS)} windows"
+    hours_read = len(hourly(SHEETS, OVER))
+    assert card["close_tile"]["tile_calls_text"] == f"0 calls: 0 of {hours_read} hours"
+    assert card["hold_tile"]["tile_calls_text"] == "0 touches today"
+    for tile in (card["near_tile"], card["close_tile"], card["hold_tile"], card["way_tile"]):
+        assert tile["tile_value_text"] is None
+        assert tile["tile_reason"] == push_report_card.NOTHING_JUDGED
+    assert [line["way_said_text"] for line in card["way_tile"]["way_lines"]] == [
+        "Lean at 01:00 PM CT: took no side",
+        "Into the close at 02:00 PM CT: took no side",
+    ]
+
+
+def test_a_lean_to_the_downside_says_the_odds_of_the_side_it_took():
+    """INDUCED: the 14:00 ET sheet's lean said as 38.4 up, so it leans down with 61.6."""
+    at_two = next(s for s in SHEETS if s["call_ts"] >= CLOSED - 2 * 3600.0)
+    said: list[CallSheet] = [{**s, "lean_up": 38.4} if s is at_two else s for s in SHEETS]
+    _hold_the_day(BARS, said)
+    card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
+    line = card["way_tile"]["way_lines"][0]
+    assert line["way_said_text"] == "Lean at 01:00 PM CT: down 62 → closed"
+    moved = LAST - at_two["LAST_PRICE"]
+    assert moved != 0
+    assert line["way_right_text"] == ("right" if moved < 0 else "wrong")
+
+
+def test_a_direction_call_never_recorded_says_so_once_the_session_is_over():
+    """INDUCED: no call in the quarter hour from 15:00 ET, as when the program was not running."""
+    due = CLOSED - 3600.0
+    _hold_the_day(BARS, [s for s in SHEETS if not due <= s["call_ts"] < due + NEAR_SEC])
+    card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
+    said_lean, said_into = card["way_tile"]["way_lines"]
+    assert said_lean["way_said_text"].startswith("Lean at 01:00 PM CT: ")
+    assert said_into["way_said_text"] == "Into the close: no call was recorded at 02:00 PM CT"
+    assert (said_into["way_move_text"], said_into["way_right_text"]) == ("", "")
+
+
+def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
+    """No call: every score a dash that says why. So far: the 15-minute score only. Then all."""
+    served = cards()
+    none, so_far, done = served["none"], served["so_far"], served["after_close"]
+    assert none["session_text"] == push_report_card.NO_CALLS
+    assert none["near_tile"]["tile_value_text"] is None
+    assert none["near_tile"]["tile_reason"] == push_report_card.NO_CALLS
+    assert (none["strike_lines"], none["chart_dots"]) == ([], [])
+    assert len(none["record_days"]) == push_report_card.RECORD_SQUARES
+    assert {line["tweak_status"] for line in none["tweak_lines"]} == {"-"}
+    # 13:15 ET: the windows that have passed are judged; what needs the close is not
+    assert so_far["session_text"] == "Fri Dec 11, so far at 12:15 PM CT"
+    assert so_far["near_tile"]["tile_value_text"] is not None
+    assert so_far["close_tile"]["tile_value_text"] is None
+    assert so_far["close_tile"]["tile_reason"] == push_report_card.NOT_OVER
+    assert so_far["hold_tile"]["touch_tones"] == []
+    assert so_far["verdict_rest_text"].startswith("on ")
+    assert " so far. " in so_far["verdict_rest_text"]
+    # the By strike table shows the call of 14:00 ET, which at 13:15 is not made yet
+    assert so_far["strikes_said_text"] == "the call of 01:00 PM CT is not made yet"
+    assert so_far["strike_lines"] == []
+    assert done["strikes_said_text"] == "what was called at 01:00 PM CT, and what happened"
+    assert (none["verdict_lead_text"], none["verdict_tone"], none["verdict_rest_text"]) == (
+        "Not judged yet today",
+        "",
+        f"on any score. {NO_RECORD}",
+    )
+    # after the close: the day is the record's first, every score judged that can be
+    assert done["session_text"] == "Fri Dec 11, after the close"
+    assert "Day 1 of the record" in done["verdict_rest_text"]
+    day, beats = day_mark(DATE, SHEETS, BARS, OVER), marked(SHEETS, BARS, OVER).beats
+    assert day is not None
+    assert (done["verdict_lead_text"], done["verdict_tone"], done["verdict_rest_text"]) == (
+        push_report_card.verdict(sum(beats), len(beats), [day], True)
+    )
+    scored = score(judged_near(SHEETS, BARS, OVER))
+    assert done["near_tile"]["brier_text"] == f"{scored.brier:.3f}"
+    assert done["near_tile"]["brier_baseline_text"] == f"{scored.brier_baseline:.3f}"
+    # each touch score counts the sheets it read, those that said no odds among them
+    assert 0 < len(SAID) < len(SHEETS)
+    assert done["near_tile"]["tile_calls_text"] == (
+        f"{scored.calls_judged} calls: {len(SAID)} of {len(SHEETS)} windows × 11 strikes"
+    )
+    each_hour = hourly(SHEETS, OVER)
+    by_close = judged_close(each_hour, BARS, OVER)
+    assert done["close_tile"]["tile_calls_text"] == (
+        f"{len(by_close)} calls: 11 strikes, "
+        f"{len({j.call_ts for j in by_close})} of {len(each_hour)} hours"
+    )
+    assert 0 < len({j.call_ts for j in by_close}) < len(each_hour)
+    assert none["near_tile"]["tile_calls_text"] == "0 calls"
+    assert so_far["close_tile"]["tile_calls_text"] == "0 calls"
+    # the direction tile names both calls: the lean as judged, the into-the-close line's none
+    lean = lean_way(SHEETS, BARS, OVER)
+    assert lean is not None
+    assert into_way(SHEETS, BARS, OVER) is None
+    said_lean, said_into = done["way_tile"]["way_lines"]
+    assert said_lean["way_said_text"].startswith("Lean at 01:00 PM CT: ")
+    assert said_lean["way_right_text"] == ("right" if lean.right else "wrong")
+    assert said_into == {
+        "way_said_text": "Into the close at 02:00 PM CT: took no side",
+        "way_move_text": "",
+        "way_move_tone": "",
+        "way_right_text": "",
+        "way_right_tone": "",
+    }
+    assert so_far["way_tile"]["way_lines"] == []  # before the close no direction is judged
+    found = touches(SHEETS, BARS, OVER)
+    rights = sum(t.right for t in found)
+    assert done["hold_tile"]["tile_value_text"] == f"{rights} of {len(found)} right"
+    assert done["hold_tile"]["touch_tones"] == ["pos" if t.right else "neg" for t in found]
+    assert [d["day_tone"] for d in done["record_days"]].count("") == 19
+    # the strikes called at 14:00 ET (1:00 PM CT), highest first, each with what happened
+    shown = next(s for s in SHEETS if s["call_ts"] >= CLOSED - 2 * 3600.0)
+    strikes = sorted((c["strikePrice"] for c in shown["strike_calls"]), reverse=True)
+    assert [line["strikePrice"] for line in done["strike_lines"]] == strikes
+    for line in done["strike_lines"]:
+        at = _traded(line["strikePrice"], shown["LAST_PRICE"], shown["call_ts"], CLOSED)
+        said = line["touched_text"]
+        assert (said == "no") is (at is None)
+        assert at is None or said == "yes, " + time_et.ct_dated(at, at)
+        assert line["record_grade_text"] in ("Proving", None)
+        if line["record_grade_text"] is not None:
+            assert line["record_grade_reason"].startswith("1 session marked, ")
+    # the estimate the dealer-position line would test is not built: a dash that says so
+    dealer = next(t for t in done["tweak_lines"] if t["tweak_part"] == "Dealer position")
+    assert (dealer["today_text"], dealer["tweak_status"]) == ("-", "-")
+    assert dealer["todo_text"] == push_report_card.NO_ESTIMATE
+
+
+def test_a_line_outside_its_zone_five_sessions_running_asks_for_action_and_changes_nothing():
+    """INDUCED: the marked day held nine times (cards). A line outside its zone reads Act."""
+    lines = cards()["record_of_nine"]["tweak_lines"]
+    for line in lines:
+        if line["record_text"] == "-":
+            assert line["tweak_status"] == "-"
+        elif line["days_outside_text"] == "0":
+            assert (line["tweak_status"], line["todo_text"]) == ("OK", "Nothing.")
+        else:
+            assert line["days_outside_text"] == "9"
+            assert line["tweak_status"] == "Act"
+            assert line["todo_text"].endswith("A constant changes only on the operator's yes.")
+    assert {line["tweak_status"] for line in lines} >= {"-"}
+
+
+WAS = f"{IMPACT_CONSTANT:.2f}"
+YES = "A constant changes only on the operator's yes."
+
+
+@pytest.mark.parametrize(
+    ("ratio", "sessions", "status", "tone", "todo"),
+    [
+        (
+            0.61,
+            ACT_AFTER_DAYS,
+            "Act",
+            "neg",
+            f"Lower the impact constant from {WAS} to {IMPACT_CONSTANT * 0.61:.2f} "
+            f"({WAS} × 0.61). {YES}",
+        ),
+        (
+            1.4,
+            ACT_AFTER_DAYS,
+            "Act",
+            "neg",
+            f"Raise the impact constant from {WAS} to {IMPACT_CONSTANT * 1.4:.2f} "
+            f"({WAS} × 1.40). {YES}",
+        ),
+        (
+            -9.93,
+            ACT_AFTER_DAYS,
+            "Act",
+            "neg",
+            f"Outside its zone {ACT_AFTER_DAYS} sessions running: review this number. {YES}",
+        ),
+        (
+            0.61,
+            ACT_AFTER_DAYS - 1,
+            "Watch",
+            "warn",
+            f"Outside its zone {ACT_AFTER_DAYS - 1} sessions running; it asks for action after "
+            f"{ACT_AFTER_DAYS}.",
+        ),
+    ],
+)
+def test_the_impact_constants_new_value_is_said_only_when_the_drift_went_the_flows_way(
+    ratio: float, sessions: int, status: str, tone: str, todo: str
+):
+    """INDUCED: the marked day held under `sessions` dates, its drift at `ratio` of the flow's.
+
+    Against the flow (a ratio below 0) there is no size to scale the constant by, and before
+    the sessions that ask for action no new value is said.
+    """
+    day = day_mark(DATE, SHEETS, BARS, OVER)
+    assert day is not None
+    for n in range(sessions):
+        induced: DayMark = {
+            **day,
+            "call_et_date": f"2026-12-{n + 1:02d}",
+            "tweaks": {**day["tweaks"], "drift_ratio": ratio},
+        }
+        assert matrix_record_store.add_day(TK, induced) is True
+    card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
+    line = next(t for t in card["tweak_lines"] if t["tweak_part"] == "Net hedging flow, size")
+    assert (line["tweak_status"], line["tweak_tone"], line["todo_text"]) == (status, tone, todo)
+    assert line["days_outside_text"] == str(sessions)

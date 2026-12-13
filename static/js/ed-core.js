@@ -25,6 +25,7 @@
       subs: [
         { id: "desk", label: "Desk" },
         { id: "confluence", label: "Confluence Matrix" },
+        { id: "report-card", label: "Matrix Report Card" },
         { id: "right-now", label: "Right Now" },
         { id: "experimental", label: "Experimental" },
       ],

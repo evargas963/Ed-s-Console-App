@@ -906,17 +906,19 @@ class MapScale:
         return [n * step for n in range(first, math.floor(self.map_high / step) + 1)]
 
 
-def map_scale(spot: float | None, sigma_root_t: float | None) -> MapScale | None:
+def map_scale(
+    spot: float | None, sigma_root_t: float | None, reach_moves: float = MAP_REACH_MOVES
+) -> MapScale | None:
     """Return the price map's axis around the live price `spot`; None when it has none.
 
-    Each end and each edge of the expected range is the price a whole count of implied moves
-    from `spot` (spot × e^(±n × `sigma_root_t`)), the measure `distance` reads back as nσ, so a
-    level it says is +1.0σ lies on the range's edge. None without a price, or with no volatility
-    or no time left.
+    Each end (`reach_moves` implied moves out) and each edge of the expected range (one) is the
+    price that many implied moves from `spot` (spot × e^(±n × `sigma_root_t`)), the measure
+    `distance` reads back as nσ, so a level it says is +1.0σ lies on the range's edge. None
+    without a price, or with no volatility or no time left.
     """
     if spot is None or not sigma_root_t:
         return None
-    reach = MAP_REACH_MOVES * sigma_root_t
+    reach = reach_moves * sigma_root_t
     return MapScale(
         spot * math.exp(-reach),
         spot * math.exp(reach),

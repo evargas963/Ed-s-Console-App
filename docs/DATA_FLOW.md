@@ -273,7 +273,9 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   bars and other price-history series (`state/bar_store.py`); the two newest days' chain captures
   (`state/capture_store.py`); the level crosses (`state/cross_store.py`); each ticker's contracts
   that its chain screens' last build gave values newer than the levels' pricing, each overlaid again
-  only when its streamed record or /quotes answer is new (`state/overlay_store.py`).
+  only when its streamed record or /quotes answer is new (`state/overlay_store.py`); each ticker's
+  calls of the Confluence matrix for its newest session and its marked sessions
+  (`state/matrix_record_store.py`).
 - **`ed.db`** (`db_authority.canonical_db_path`): the stream's tables (D4), written by
   `stream_spine.CaptureWriter`; the chain captures (`complete_chain_captures`), written by the same
   writer (`CaptureWriter.store_capture`); the level crosses (`level_crosses`), written by the same
@@ -281,25 +283,31 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (`posted_price_levels`, one row per ticker, replaced at each posting: the program's own, never
   Schwab's), written by the same writer (`CaptureWriter.post`); each move of Gamma Total
   (`total_gamma_moves`, one row per book moved), written by the same writer
-  (`CaptureWriter.total_gamma`). Each column of every table is in the dictionary with what it holds,
-  the Schwab field or other source of its value, and its writer (`docs/stored_columns.csv`; enforced
-  by `tests/test_stored_columns_v1.py`). The console part reads it read-only (`db.EdDB`, SQLite's
-  `mode=ro`). Every statement the program and its tools hold is planned by SQLite on the Recorder's
-  schema: none sorts the Recorder's rows in a temporary B-tree, and each comparison with a bound
-  value is a SEARCH of an index or the rowid (`tests/test_sql_plans_v1.py`, `docs/SOURCES.md`
-  sqlite-eqp, sqlite-queryplanner). The schema is changed in one place:
-  `stream_spine.SCHEMA_CHANGES` numbers each change since its first form, the database's
-  `PRAGMA user_version` is how many it holds, and a start runs each one it lacks, the change and its
-  number in one transaction, so a start that ends inside a change leaves the database as it was; a
-  database a newer program wrote is refused (`_schema_brought_current`, `docs/SOURCES.md`
-  sqlite-user-version). Every start builds each index those statements read through that the
-  database lacks (`stream_spine.READ_INDEXES`, `_prepared`), before the Recorder writes, logging one
-  an existing table lacked with its statement as it is built. The writer's connection brings
-  SQLite's statistics up to date: every table's once its first batch is committed, then those of the
-  tables it read when each keep ends and at its stop (`PRAGMA optimize`, `docs/SOURCES.md`
-  sqlite-optimize). Its auto_vacuum stays NONE: the pages the keep frees go on a freelist that later
-  inserts reuse (2026-12-02: 23.2 GB free of 167.3 GB), and a change of mode would need a VACUUM of
-  the whole file with as much again free on disk (`docs/SOURCES.md` sqlite-auto-vacuum).
+  (`CaptureWriter.total_gamma`); each call of the Confluence matrix (`matrix_calls`, one row per
+  ticker a quarter hour of the regular session) and each session of them marked after its close
+  (`matrix_days`, one row per ticker a session), written by the same writer
+  (`CaptureWriter.matrix_call`, `matrix_day`), kept whole and read back at a start
+  (`server._load_stored_matrix_record`) into `state/matrix_record_store.py`, which the report card
+  and each row's grade read, never the database. Each column of every table is in the dictionary
+  with what it holds, the Schwab field or other source of its value, and its writer
+  (`docs/stored_columns.csv`; enforced by `tests/test_stored_columns_v1.py`). The console part reads
+  it read-only (`db.EdDB`, SQLite's `mode=ro`). Every statement the program and its tools hold is
+  planned by SQLite on the Recorder's schema: none sorts the Recorder's rows in a temporary B-tree,
+  and each comparison with a bound value is a SEARCH of an index or the rowid
+  (`tests/test_sql_plans_v1.py`, `docs/SOURCES.md` sqlite-eqp, sqlite-queryplanner). The schema is
+  changed in one place: `stream_spine.SCHEMA_CHANGES` numbers each change since its first form, the
+  database's `PRAGMA user_version` is how many it holds, and a start runs each one it lacks, the
+  change and its number in one transaction, so a start that ends inside a change leaves the database
+  as it was; a database a newer program wrote is refused (`_schema_brought_current`,
+  `docs/SOURCES.md` sqlite-user-version). Every start builds each index those statements read
+  through that the database lacks (`stream_spine.READ_INDEXES`, `_prepared`), before the Recorder
+  writes, logging one an existing table lacked with its statement as it is built. The writer's
+  connection brings SQLite's statistics up to date: every table's once its first batch is committed,
+  then those of the tables it read when each keep ends and at its stop (`PRAGMA optimize`,
+  `docs/SOURCES.md` sqlite-optimize). Its auto_vacuum stays NONE: the pages the keep frees go on a
+  freelist that later inserts reuse (2026-12-02: 23.2 GB free of 167.3 GB), and a change of mode
+  would need a VACUUM of the whole file with as much again free on disk (`docs/SOURCES.md`
+  sqlite-auto-vacuum).
 - **Spill files** (`ed.<ms>.<n>.spill`, beside `ed.db`): the writer's held messages while the
   database refuses writes (D4).
 
@@ -848,6 +856,19 @@ them".
   (`server._record_total_gamma_move`, `total_gamma_moves`; operator, message 579): the record of
   what the screen showed. Enforced by: `tests/test_total_gamma_move_v1.py`,
   `tests/e2e/console-gamma-heatmap.spec.js`.
+- **The matrix's report card** (operator, messages 281, 282, 307). At the first publication of a
+  ticker's levels in each quarter hour of the regular session, what the Confluence matrix's first
+  view says is recorded as said (`server._keep_matrix_record`, `push.report_card.call_sheet`,
+  `matrix_calls`): every watchlist ticker the same. Each call is judged only once its window has
+  passed, against the ticker's 1-minute bars, forward only (`calc/matrix_report.py`): the odds of a
+  touch against the plain odds by the Brier score (`docs/SOURCES.md` brier-1950), each touched
+  strike's hold, and the two calls of a direction. Once a session is over it is marked once, by the
+  levels loop's step each minute (`server._mark_matrix_days`, `matrix_days`): no levels are
+  published after a close; never while its bars are not held. The page (Trade Desk, Matrix Report
+  Card: `static/js/ed-report-card.js`) draws the `report_card` panel (`push/report_card.py`) and
+  computes nothing; a score not judged yet is "-" with why. A strike's grade on the matrix is from
+  the whole record. The tweak list proposes; a constant changes only on the operator's yes. Enforced
+  by: `tests/test_matrix_report_v1.py`, `tests/e2e/console-report-card.spec.js`.
 - **11. One header, the same on every page, in two rows.** The page has one header, drawn by the
   shell alone (`static/js/ed-core.js`); no style or script changes it by workspace or view, and each
   value in it is drawn from its one served producer. Row 1, the instrument and the system: the
