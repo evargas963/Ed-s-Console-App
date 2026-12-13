@@ -471,6 +471,9 @@ def test_the_first_publication_of_each_quarter_hour_is_recorded_as_said_once(rec
             matrix_record_store._calls.clear()
         server._load_stored_matrix_record(recorded)
         assert matrix_record_store.calls("SPY") == held
+        # and a publication in the quarter hour it holds again is no second call of it
+        _publish_spy(at + timedelta(minutes=14))
+        assert len(_calls_stored(recorded)) == 2
     finally:
         with level_store._lock:
             level_store._levels.pop("SPY", None)
@@ -526,6 +529,39 @@ def test_a_session_is_marked_once_after_its_close_and_kept_by_the_recorder(recor
         matrix_record_store._days.clear()
     server._load_stored_matrix_record(recorded)
     assert matrix_record_store.days(TK) == [json.loads(json.dumps(want))]
+    # and the session it holds again is not marked a second time
+    server._mark_matrix_days(after + timedelta(minutes=31))
+    assert len(_days_stored(recorded)) == 1
+
+
+def test_with_no_recorder_the_call_is_held_for_the_card_and_logged(caplog):
+    """No Recorder runs (no daemon bound): the call is made and held; none kept it, logged."""
+    at = SPY_0DTE.now
+    try:
+        with caplog.at_level("WARNING", logger="ed_server"):
+            _publish_spy(at)
+        held_date, sheets = matrix_record_store.calls("SPY")
+    finally:
+        with level_store._lock:
+            level_store._levels.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
+    assert (held_date, [sheet["call_ts"] for sheet in sheets]) == ("2026-10-07", [at.timestamp()])
+    assert any(
+        r.getMessage() == "matrix call of SPY not recorded: no Recorder runs"
+        for r in caplog.records
+    )
+
+
+def test_with_no_recorder_the_session_is_marked_for_the_card_and_logged(caplog):
+    """No Recorder runs: the session is marked in memory, once; that none kept it is logged."""
+    _hold_the_day(BARS)
+    after = datetime.fromtimestamp(CLOSED + BAR_LAG_SEC, ET)
+    with caplog.at_level("WARNING", logger="ed_server"):
+        server._mark_matrix_day(TK, after)
+        server._mark_matrix_days(after + timedelta(minutes=1))
+    assert matrix_record_store.days(TK) == [day_mark(DATE, SHEETS, BARS, OVER)]
+    said = f"matrix session {DATE} of {TK} not recorded: no Recorder runs"
+    assert [r.getMessage() for r in caplog.records].count(said) == 1
 
 
 def test_a_session_whose_bars_are_not_held_from_the_open_is_not_marked(recorded):
@@ -542,6 +578,31 @@ def test_a_session_whose_bars_are_not_held_from_the_open_is_not_marked(recorded)
     assert card["strike_lines"]
     for line in card["strike_lines"]:
         assert (line["touched_text"], line["did_text"], line["did_right_text"]) == (None,) * 3
+
+
+def test_calls_whose_session_hours_schwab_has_not_answered_are_not_judged(recorded):
+    """INDUCED: the calls and the bars are held, and no /markets answer is, as in a program
+    that has just started, before the daemon's first: nothing is judged or marked, and the card
+    says why.
+    """
+    time_et.HELD.sessions = {}
+    for sheet in SHEETS:
+        matrix_record_store.add_call(TK, DATE, sheet)
+    bar_store.take_history(TK, BARS)
+    after = datetime.fromtimestamp(CLOSED + BAR_LAG_SEC, ET)
+    server._mark_matrix_day(TK, after)
+    assert (_days_stored(recorded), matrix_record_store.days(TK)) == ([], [])
+    card = push_report_card.report_card(TK, after)
+    unheld = push_report_card.NO_SESSION
+    assert (card["session_text"], card["strikes_said_text"]) == (unheld, unheld)
+    assert (card["strike_lines"], card["chart_dots"]) == ([], [])
+    for tile in (card["near_tile"], card["close_tile"], card["hold_tile"], card["way_tile"]):
+        assert (tile["tile_value_text"], tile["tile_tone"], tile["tile_reason"]) == (
+            None,
+            None,
+            unheld,
+        )
+    assert (card["verdict_lead_text"], card["verdict_tone"]) == ("Not judged yet today", None)
 
 
 def cards() -> dict:
