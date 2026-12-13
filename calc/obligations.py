@@ -268,7 +268,9 @@ class Horizon:
 def horizon(sessions: Mapping[str, Session], valued_at: datetime, now: datetime) -> Horizon:
     """Return the Horizon of levels valued at `valued_at`, read at `now`."""
     today = sessions.get(et_date(now).isoformat())
-    hours = () if today is None else today.regular_hours
+    if today is None:  # Schwab's hours for today are not held: no close ahead is known
+        return Horizon(None, None, None)
+    hours = today.regular_hours
     trading = bool(hours) and hours[0][0] <= now < hours[-1][1]
     start = now if trading else valued_at
     while (shut := next_close(sessions, start)) is not None and shut <= now:
