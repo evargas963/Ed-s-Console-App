@@ -45,6 +45,15 @@ def age_text(sec: float) -> str:
     return f"{round(sec / 86400)}d"
 
 
+def time_left_text(sec: float) -> str:
+    """Return a stretch of time still to run as the screen shows it: "2 h 00 m", "0 h 07 m".
+
+    In whole minutes, the seconds of the minute it is in dropped.
+    """
+    hours, minutes = divmod(int(sec // 60), 60)
+    return f"{hours} h {minutes:02d} m"
+
+
 def when_age(when: str | None, sec: float | None) -> str | None:
     """Return a clock's time and its age as the screen shows them ("Fri 09/25 06:59 PM CT · 4s").
 

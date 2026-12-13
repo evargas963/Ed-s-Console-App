@@ -21,7 +21,16 @@ from typing import TypedDict
 
 from calc.micro_structure import Candle
 from calc.option_window import OptionFlow
-from numeric_contract import count_text, dollars_text, fixed_text, price_text, signed_text
+from numeric_contract import (
+    change_percent_text,
+    compact_text,
+    count_text,
+    dollars_text,
+    fixed_text,
+    price_text,
+    signed_dollars_text,
+    signed_text,
+)
 from option_contract import OptionContract
 from time_et import Session, et_date
 
@@ -44,6 +53,7 @@ NOT_TODAY = "no expiry of this chain settles today"
 NOT_LISTED_TODAY = "the expiry that settles today lists no contract at this strike"
 NO_LATER_EXPIRY = "no later expiry lists a contract at this strike"
 SESSION_OVER = "today's regular session has no time left"
+NO_IMPLIED_MOVE = "the expiry's at-the-money volatility gives no move to the close"
 DELTA_MISSING = "Schwab sent no delta or open interest for a contract at this strike"
 CHARM_MISSING = "the charm could not be priced at this strike"
 RUNS_AWAY = "the dealers add more to a move here than the market traded for one"
@@ -181,6 +191,13 @@ class ObligationCells(TypedDict):
     amplifier_reason: str | None
     #: the amplifier's place on its gauge, 0 to 100 (_amplifier_place); None when not known
     amplifier_place: float | None
+    #: which way the dealers turn a move here: "pos" they dampen it, "neg" they add to it, ""
+    #: neither (an amplifier of exactly 1); None when not known
+    amplifier_tone: str | None
+    #: the dollars the dealers trade against a move of MOVE_PCT through the strike: the share
+    #: of the dollars to get through that is theirs; under 0, they trade with the move
+    dealer_against: float | None
+    dealer_against_text: str | None
     decay_to_close: float | None
     decay_to_close_text: str | None
     decay_to_close_reason: str | None
@@ -397,6 +414,9 @@ def touch_odds(
 IMPACT_CONSTANT = 0.15 * math.sqrt(8.0 / math.pi)
 #: the minutes of the near score: the odds of a touch within them
 NEAR_MINUTES = 15
+#: the points of edge over the plain odds the page writes bright (the agreed page's own rule,
+#: operator, message 282)
+EDGE_MARKED = 7.0
 
 DRIFT_UNKNOWN = "the stock's usual day volume or its expected move for the day is not known"
 AMPLIFIER_AT_PRICE = "the amplifier at the price is not known, or is ×10 or more: no bound"
@@ -462,14 +482,16 @@ class Moves:
     """What the price can do from now: the inputs of touch_scores, each a share of the price.
 
     `sigma_to_close`: one standard deviation to today's close, with no dealers (implied
-    volatility); `drift`: the net hedging flow's push by the close (drift_to_close), or None
-    with `drift_reason`; `near_share`: the share of the time left that NEAR_MINUTES are.
+    volatility), or none with `sigma_reason`: SESSION_OVER, or NO_IMPLIED_MOVE while the
+    session has time left; `drift`: the net hedging flow's push by the close (drift_to_close),
+    or None with `drift_reason`; `near_share`: the share of the time left that NEAR_MINUTES are.
     """
 
     sigma_to_close: float | None
     drift: float | None
     drift_reason: str | None
     near_share: float | None
+    sigma_reason: str | None
 
 
 class Ahead(TypedDict):
@@ -483,10 +505,16 @@ class Ahead(TypedDict):
     lean_reason: str | None
     #: what the net hedging flow moves the price by the close, in dollars a share: positive up
     drift_dollars: float | None
+    #: the same in cents, as the page says it: "+24¢"
     drift_dollars_text: str | None
     #: the expected move left to the close, one standard deviation, in dollars a share
     move_left: float | None
     move_left_text: str | None
+
+
+def lean_down(lean_up: float) -> float:
+    """Return the odds of a close below the price, in percent: the rest of those above it."""
+    return 100.0 - lean_up
 
 
 def ahead(spot: float | None, moves: Moves) -> Ahead:
@@ -500,12 +528,12 @@ def ahead(spot: float | None, moves: Moves) -> Ahead:
     sigma, drift = moves.sigma_to_close, moves.drift
     why = up = None
     if spot is None or not sigma:
-        why = NO_PRICE if spot is None else SESSION_OVER
+        why = NO_PRICE if spot is None else moves.sigma_reason
     elif drift is None:
         why = moves.drift_reason
     else:
         up = 100.0 * _phi(drift / sigma)
-    down = None if up is None else 100.0 - up
+    down = None if up is None else lean_down(up)
     pushed = None if spot is None or drift is None else spot * drift
     left = spot * sigma if spot is not None and sigma else None
     return {
@@ -515,9 +543,103 @@ def ahead(spot: float | None, moves: Moves) -> Ahead:
         "lean_down_text": fixed_text(down, 0),
         "lean_reason": why,
         "drift_dollars": pushed,
-        "drift_dollars_text": signed_text(pushed, 2),
+        "drift_dollars_text": None if pushed is None else f"{signed_text(100.0 * pushed, 0)}¢",
         "move_left": left,
         "move_left_text": fixed_text(left, 2),
+    }
+
+
+class Shares(TypedDict):
+    """The net hedging flow to the close in shares of stock (shares_due)."""
+
+    #: positive, to buy
+    by_close_shares: float | None
+    by_close_shares_text: str | None
+
+
+def shares_due(push: float | None, spot: float | None) -> Shares:
+    """Return the dollars that must trade by the close (`push`) as shares at the price `spot`."""
+    if push is None or not spot:
+        return {"by_close_shares": None, "by_close_shares_text": None}
+    shares = push / spot
+    side = "even" if shares == 0 else "to buy" if shares > 0 else "to sell"
+    return {
+        "by_close_shares": shares,
+        "by_close_shares_text": f"{'+' if shares > 0 else ''}{compact_text(shares)} shares {side}",
+    }
+
+
+class IntoClose(TypedDict):
+    """The three readings of the last hour, and what they say together (into_close)."""
+
+    #: the gamma regime in two words; None while it is not known
+    into_regime_text: str | None
+    #: Schwab's regular-session change on the day, a percent, and its side's tone
+    REGULAR_MARKET_CHANGE_PERCENT: float | None
+    REGULAR_MARKET_CHANGE_PERCENT_text: str | None
+    into_day_tone: str
+    #: what the leveraged funds must trade by the close: "must buy" or "must sell", its dollars
+    into_funds_said: str | None
+    into_funds_text: str | None
+    into_funds_tone: str
+    #: why the funds' trade is not known; None when it is
+    into_funds_reason: str | None
+    #: what the three say together, and the way they point when they agree
+    into_verdict_text: str
+    into_verdict_way: str | None
+    into_verdict_tone: str
+
+
+def _tone(value: float | None) -> str:
+    """Return a signed amount's tone: "pos" above 0, "neg" under it, "" at 0 or not known."""
+    if not value:
+        return ""
+    return "pos" if value > 0 else "neg"
+
+
+#: the gamma regime as the page's gauge and its into-the-close line say it
+GAMMA_SIDES = {True: "Short gamma", False: "Long gamma"}
+
+
+#: the two sides the into-the-close line takes when its three readings agree
+INTO_UP, INTO_DOWN = "up into the close", "down into the close"
+
+
+def into_close(
+    short_gamma: bool | None, change_percent: float | None, funds: tuple[float | None, str | None]
+) -> IntoClose:
+    """Return the into-the-close line: the regime, the day's move and the leveraged funds.
+
+    `short_gamma`: True where the dealers' hedging adds to a move, False where it dampens one,
+    None not known; `change_percent`: Schwab's regular-session change on the day; `funds`: the
+    leveraged funds' trade by the close in dollars, or why none (calc.leveraged_funds.rebalance).
+    The three agree when the dealers add to moves and the day's move and the funds' trade are on
+    one side: late-day continuation (docs/SOURCES.md baltussen-2021). Dealers who dampen moves
+    work against the other two, and a reading not known agrees with none.
+    """
+    due, why = funds
+    way = _tone(change_percent)
+    agree = bool(short_gamma) and way != "" and _tone(due) == way
+    if short_gamma is None or change_percent is None or due is None:
+        verdict = "one of the three is not known"
+    elif agree:
+        verdict = "all three point"
+    elif short_gamma:
+        verdict = "the three do not agree"
+    else:
+        verdict = "long gamma works against the other two"
+    return {
+        "into_regime_text": None if short_gamma is None else GAMMA_SIDES[short_gamma],
+        "REGULAR_MARKET_CHANGE_PERCENT": change_percent,
+        "REGULAR_MARKET_CHANGE_PERCENT_text": change_percent_text(change_percent),
+        "into_day_tone": way,
+        "into_funds_said": None if due is None else "must sell" if due < 0 else "must buy",
+        "into_funds_text": None if due is None else dollars_text(abs(due)),
+        "into_funds_tone": _tone(due),
+        "into_funds_reason": why,
+        "into_verdict_text": verdict,
+        "into_verdict_way": (INTO_UP if way == "pos" else INTO_DOWN) if agree else None,
+        "into_verdict_tone": way if agree else "",
     }
 
 
@@ -531,8 +653,12 @@ class TouchScore(TypedDict):
     touch_reason: str | None
     touch_baseline: float | None
     touch_baseline_text: str | None
+    #: the plain odds of a touch within NEAR_MINUTES: what the report judges touch_near against
+    touch_near_baseline: float | None
     touch_edge: float | None
     touch_edge_text: str | None
+    #: whether the edge is EDGE_MARKED points or more, which the page writes bright
+    touch_edge_marked: bool | None
     hold_if_touched: float | None
     hold_if_touched_text: str | None
     hold_if_touched_reason: str | None
@@ -561,7 +687,9 @@ def _hold_if_touched(
         return None, NO_TOUCH
     # an amplifier of 0 is a strike where the dealers meet the whole move: nothing goes past it
     past = touch_odds(beyond, spot, moves.sigma_to_close * here, moves.drift) if here else 0.0
-    return (None, SESSION_OVER) if past is None else (100.0 * max(0.0, 1.0 - past / touch), None)
+    if past is None:
+        return None, moves.sigma_reason
+    return 100.0 * max(0.0, 1.0 - past / touch), None
 
 
 def touch_scores(
@@ -584,9 +712,14 @@ def touch_scores(
     out: dict[float, TouchScore] = {}
     for strike in held:
         base = touch_odds(strike, spot, moves.sigma_to_close, 0.0)
+        near_base = (
+            None
+            if moves.sigma_to_close is None or moves.near_share is None
+            else touch_odds(strike, spot, moves.sigma_to_close * math.sqrt(moves.near_share), 0.0)
+        )
         close = near = hold = why = hold_why = None
         if spot is None or base is None:
-            why = NO_PRICE if spot is None else SESSION_OVER
+            why = NO_PRICE if spot is None else moves.sigma_reason
         elif moves.drift is None or moves.sigma_to_close is None or moves.near_share is None:
             why = moves.drift_reason
         elif stretch is None or stretch >= AMPLIFIER_SAID_TO:
@@ -611,8 +744,10 @@ def touch_scores(
             "touch_reason": why,
             "touch_baseline": base,
             "touch_baseline_text": fixed_text(base, 0),
+            "touch_near_baseline": near_base,
             "touch_edge": edge,
             "touch_edge_text": signed_text(edge, 0),
+            "touch_edge_marked": None if edge is None else edge >= EDGE_MARKED,
             "hold_if_touched": hold,
             "hold_if_touched_text": fixed_text(hold, 0),
             "hold_if_touched_reason": hold_why if close is not None else why,
@@ -745,6 +880,17 @@ def _amplifier_place(traded: float | None, through: float | None) -> float | Non
     return 100.0 if 2.0 * through <= traded else 50.0 * traded / through
 
 
+def _amplifier_tone(amplifier: float | None) -> str:
+    """Return which way the dealers turn a move at a strike whose dollars to get through are known.
+
+    "pos": they dampen it (an amplifier under 1); "neg": they add to it (over 1, or no bound,
+    `amplifier` None); "": neither, exactly 1.
+    """
+    if amplifier is None or amplifier > 1:
+        return "neg"
+    return "pos" if amplifier < 1 else ""
+
+
 def obligation_cells(
     strike: float,
     spot: float | None,
@@ -765,7 +911,8 @@ def obligation_cells(
     through, amplifier = _hold(traded, gamma_here)
     read = _read(through, amplifier)
     away = None if spot is None else (1.0 if strike >= spot else -1.0)
-    hedge = None if gamma_here is None or away is None else -gamma_here * MOVE_PCT * away
+    against = None if gamma_here is None else gamma_here * MOVE_PCT
+    hedge = None if against is None or away is None else -against * away
     decay, decay_why = _decay(strike, close)
     unwind, unwind_why = _unwind(strike, close)
     amplifier_text, amplifier_why = _amplifier_said(through, amplifier)
@@ -794,6 +941,9 @@ def obligation_cells(
         "amplifier_text": amplifier_text,
         "amplifier_reason": amplifier_why if traded is not None else NOT_TRADED,
         "amplifier_place": _amplifier_place(traded, through),
+        "amplifier_tone": None if read is None else _amplifier_tone(amplifier),
+        "dealer_against": against,
+        "dealer_against_text": signed_dollars_text(against),
         "decay_to_close": decay,
         "decay_to_close_text": side_text(decay),
         "decay_to_close_reason": decay_why,

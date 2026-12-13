@@ -104,3 +104,11 @@ total_gamma_moves,book,derived:calc.terrain_engine.total_gamma_record,"Which boo
 total_gamma_moves,absolute_gamma_strike_before,derived:calc.terrain_engine.total_gamma_record,Gamma Total's strike before the move,server._record_total_gamma_move
 total_gamma_moves,absolute_gamma_strike_after,derived:calc.terrain_engine.total_gamma_record,Gamma Total's strike after the move,server._record_total_gamma_move
 total_gamma_moves,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,Schwab's last trade price the levels were computed at (server._priced_at),server._record_total_gamma_move
+matrix_calls,call_ts,ours:push.report_card.call_sheet,The instant a call of the Confluence matrix was made; in seconds since the epoch,server._keep_matrix_record
+matrix_calls,call_et_date,ours:server._keep_matrix_record,"The Eastern Time date of a call of the matrix, and of the session its calls are marked as",server._keep_matrix_record
+matrix_calls,ticker,watchlist:ticker,The watchlist ticker the matrix is of,server._keep_matrix_record
+matrix_calls,call_sheet,ours:push.report_card.call_sheet,"What the matrix said of a ticker at one instant, a quarter hour of the regular session: its price, lean, drift, move left, amplifier at the price and each strike's odds; compressed JSON in the database",server._keep_matrix_record
+matrix_days,call_et_date,ours:server._keep_matrix_record,"The Eastern Time date of a call of the matrix, and of the session its calls are marked as",server._mark_matrix_day
+matrix_days,ticker,watchlist:ticker,The watchlist ticker the matrix is of,server._mark_matrix_day
+matrix_days,marked_ts,ours:server._mark_matrix_day,Our clock when a session of the matrix's calls was marked; in seconds since the epoch,server._mark_matrix_day
+matrix_days,day_mark,derived:calc.matrix_report.day_mark,"One ticker's session of calls marked once it is over: its scores against the plain odds, the tweak list's numbers and each strike's errors; compressed JSON in the database",server._mark_matrix_day

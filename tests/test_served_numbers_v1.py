@@ -27,6 +27,7 @@ from calc.terrain_engine import OPTION_LEVELS
 from numeric_contract import (
     change_percent_text,
     compact_text,
+    count_noun_text,
     count_text,
     dollars_text,
     dte_text,
@@ -421,6 +422,13 @@ def test_a_count_shows_every_unit_it_moves_by():
         "20,100",
     ]
     assert (count_text(1234567.0), count_text(-1200)) == ("1,234,567", "-1,200")
+
+
+def test_a_count_with_its_noun_says_one_as_one():
+    """Exactly one takes the noun for one; none and every other count take the other."""
+    said = [count_noun_text(n, "session", "sessions") for n in (0, 1, 2, 1204)]
+    assert said == ["0 sessions", "1 session", "2 sessions", "1,204 sessions"]
+    assert count_noun_text(1.0, "touch", "touches") == "1 touch"
 
 
 def test_a_share_is_a_whole_percent_and_a_lean_is_signed_with_two_decimals():

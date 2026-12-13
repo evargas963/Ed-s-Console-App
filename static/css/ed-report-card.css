@@ -1,0 +1,344 @@
+/* Trade Desk / Matrix Report Card (static/js/ed-report-card.js): the agreed report card
+   (operator, message 282), how the matrix's calls did against what the price did */
+.rc {
+  --rc-zone: #16402a;
+  --rc-plain: #7c8aa0;
+
+  box-sizing: border-box;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 16px 20px 26px;
+  color: var(--ed-ink);
+  font:
+    14px / 1.4 system-ui,
+    "Segoe UI",
+    arial,
+    sans-serif;
+  background: var(--ed-bg);
+}
+
+:root[data-theme="light"] .rc {
+  --rc-zone: #bfe3cc;
+  --rc-plain: #6b7a90;
+}
+
+.rc * {
+  box-sizing: border-box;
+}
+
+.rc .rc-head {
+  display: flex;
+  gap: 18px;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+
+.rc .rc-head h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.rc .rc-meta,
+.rc .rc-dim {
+  color: var(--ed-ink-3);
+}
+
+.rc .rc-verdict {
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  font-size: 16px;
+  background: var(--ed-panel-2);
+  border: 1px solid var(--ed-edge-strong);
+  border-left: 4px solid var(--ed-edge-strong);
+  border-radius: 6px;
+}
+
+.rc .rc-verdict.pos {
+  border-left-color: var(--ed-pos-ink);
+}
+
+.rc .rc-verdict.neg {
+  border-left-color: var(--ed-neg-ink);
+}
+
+.rc .pos {
+  color: var(--ed-pos-ink);
+}
+
+.rc .neg {
+  color: var(--ed-neg-ink);
+}
+
+.rc .rc-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.rc .rc-panel {
+  min-width: 0;
+  padding: 10px 14px 12px;
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-edge);
+  border-radius: 6px;
+}
+
+.rc .rc-panel h2 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.rc .rc-panel h2.rc-next {
+  margin-top: 14px;
+}
+
+.rc .rc-q {
+  margin-bottom: 8px;
+  color: var(--ed-ink-3);
+  font-size: 12.5px;
+}
+
+.rc .rc-big {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc .rc-sub {
+  color: var(--ed-ink-2);
+  font-size: 13px;
+}
+
+.rc .rc-sub.rc-dim {
+  margin-top: 4px;
+  color: var(--ed-ink-3);
+}
+
+.rc .rc-ways {
+  margin-top: 6px;
+}
+
+.rc .rc-pair {
+  display: grid;
+  grid-template-columns: 86px 1fr 46px;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+  color: var(--ed-ink-2);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc .rc-track {
+  height: 9px;
+  background: var(--ed-panel-3);
+  border-radius: 2px;
+}
+
+.rc .rc-track i {
+  display: block;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.rc .rc-matrix {
+  background: var(--ed-accent-2);
+}
+
+.rc .rc-plain {
+  background: var(--rc-plain);
+}
+
+.rc .rc-ev {
+  min-height: 11px;
+  margin-top: 10px;
+}
+
+.rc .rc-ev i,
+.rc .rc-sq {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 3px;
+  vertical-align: middle;
+  border-radius: 2px;
+}
+
+.rc .rc-ev i.pos,
+.rc .rc-sq.pos,
+.rc .rc-days i.pos {
+  background: var(--ed-pos-ink);
+}
+
+.rc .rc-ev i.neg,
+.rc .rc-sq.neg,
+.rc .rc-days i.neg {
+  background: var(--ed-neg-ink);
+}
+
+.rc .rc-row2 {
+  display: grid;
+  grid-template-columns: 520px 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.rc svg text {
+  font:
+    12px system-ui,
+    "Segoe UI",
+    arial,
+    sans-serif;
+  fill: var(--ed-ink-2);
+}
+
+.rc .rc-plot {
+  fill: var(--ed-panel);
+  stroke: var(--ed-edge);
+}
+
+.rc .rc-grid {
+  stroke: var(--ed-edge-soft);
+}
+
+.rc .rc-honest {
+  stroke: var(--ed-ink-3);
+  stroke-dasharray: 5 4;
+}
+
+.rc .rc-dot {
+  stroke: var(--ed-bg);
+  stroke-width: 2;
+}
+
+.rc .rc-dot.near {
+  fill: var(--ed-warn);
+}
+
+.rc .rc-dot.close {
+  fill: var(--ed-accent-2);
+}
+
+.rc .rc-table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+
+.rc .rc-table th,
+.rc .rc-table td {
+  padding: 5px 8px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--ed-edge);
+}
+
+.rc .rc-table th {
+  color: var(--ed-ink-2);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.rc .rc-table .rc-l {
+  text-align: left;
+}
+
+.rc .rc-table .rc-wrap {
+  white-space: normal;
+}
+
+.rc .rc-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  color: var(--ed-ink-2);
+  font-size: 12px;
+  border: 1px solid var(--ed-edge-strong);
+  border-radius: 10px;
+}
+
+.rc .rc-chip.pos {
+  color: var(--ed-pos-ink);
+  border-color: var(--ed-pos-ink);
+}
+
+.rc .rc-chip.neg {
+  color: var(--ed-neg-ink);
+  border-color: var(--ed-neg-ink);
+}
+
+.rc .rc-chip.warn {
+  color: var(--ed-warn-ink);
+  border-color: var(--ed-warn-ink);
+}
+
+.rc .rc-days {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.rc .rc-days i {
+  display: block;
+  width: 26px;
+  height: 26px;
+  background: var(--ed-panel-2);
+  border: 1px dashed var(--ed-edge-strong);
+  border-radius: 3px;
+}
+
+.rc .rc-days i.pos,
+.rc .rc-days i.neg {
+  border: 0;
+}
+
+.rc .rc-tweaks {
+  margin-bottom: 10px;
+}
+
+.rc .rc-rail {
+  fill: var(--ed-panel-3);
+}
+
+.rc .rc-zone {
+  fill: var(--rc-zone);
+}
+
+.rc .rc-middle {
+  stroke: var(--ed-ink-3);
+}
+
+.rc .rc-record {
+  fill: var(--ed-accent-2);
+  stroke: var(--ed-bg);
+  stroke-width: 2;
+}
+
+.rc .rc-today {
+  fill: var(--ed-ink);
+  stroke: var(--ed-bg);
+  stroke-width: 1.5;
+}
+
+.rc .rc-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin-top: 8px;
+  color: var(--ed-ink-2);
+  font-size: 12.5px;
+}
+
+.rc .rc-bar {
+  display: inline-block;
+  width: 26px;
+  height: 9px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-radius: 2px;
+}
+
+.rc .rc-sq {
+  margin-right: 6px;
+}

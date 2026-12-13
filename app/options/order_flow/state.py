@@ -31,10 +31,12 @@ from calc.l1_trade_observation import (
 from calc.leveraged_funds import Fund
 from calc.option_window import TOTALS, LookBack, step_totals
 from calc.order_flow import Book
+from calc.quote_flow import NOW_WINDOW_SEC, MinuteFlow, QuoteStep, minute_with, quote_step
 from instrument_identity import ticker_storage_key
 from json_blob_codec import decode_json_blob
 from option_contract import (
     NO_TOP,
+    QUOTE_FIELDS,
     QUOTE_TIMES,
     QuoteValues,
     Streamed,
@@ -180,6 +182,28 @@ class _Record:
         )
 
 
+class _QuoteFlow:
+    """A stock's quote steps of one ET day: the last minutes', and each minute's net."""
+
+    def __init__(self, day: str) -> None:
+        self.day = day
+        self.recent: deque[QuoteStep] = deque()
+        self.minutes: list[MinuteFlow] = []
+
+    def take(self, step: QuoteStep) -> None:
+        """Keep `step`: with the recent ones, those two windows older dropped, and in its minute."""
+        self.recent.append(step)
+        oldest = step.QUOTE_TIME_MILLIS - 2 * NOW_WINDOW_SEC * 1000.0
+        while oldest > self.recent[0].QUOTE_TIME_MILLIS:
+            self.recent.popleft()
+        last = self.minutes[-1] if self.minutes else None
+        minute = minute_with(last, step)
+        if last is not None and last.minute == minute.minute:
+            self.minutes[-1] = minute
+        else:
+            self.minutes.append(minute)
+
+
 class OrderFlowState:
     """The one state-transition owner for live and isolated historical replay."""
 
@@ -190,6 +214,10 @@ class OrderFlowState:
         # Schwab has not changed stands, however many the other service sends
         self._book: defaultdict[str, dict[str, Book]] = defaultdict(dict)
         self._tape: dict[str, deque[KeptPrint]] = {}
+        #: each stock's best quote as its LEVELONE_EQUITIES record last changed it, with that
+        #: version, and its quote steps of the ET day (_take_quote)
+        self._tops: dict[str, tuple[LevelOneVersion, StreamedTop]] = {}
+        self._quote_flow: dict[str, _QuoteFlow] = {}
         #: each option contract's look-back record of the market day (_Record), from its first
         #: LEVELONE_OPTIONS message of the day, through the program's restarts (restore)
         self._records: dict[str, _Record] = {}
@@ -257,6 +285,8 @@ class OrderFlowState:
                     self._take_record(sym, record, trade)
                 else:
                     self._held.append((sym, record, trade))
+        else:
+            self._take_quote(sym, record)
         if trade is None:
             return
         sent = streamed_record(record)
@@ -280,6 +310,43 @@ class OrderFlowState:
                     sent.greeks_sent,
                 )
             )
+
+    def _take_quote(self, sym: str, record: LevelOneRecord) -> None:
+        """Take a version of a stock's LEVELONE_EQUITIES record into its quote steps.
+
+        A version that brought a field of the best quote since the one taken last is one
+        observation of it: its step from the quote held before (calc.quote_flow.quote_step) is
+        kept by Schwab's time of the quote, in the ET day of that time; a new day begins anew.
+        A version that brought none (a trade alone) changes nothing. The first quote of a stock
+        has none before it: no step.
+        """
+        rec = record[1]
+        with self._lock:
+            held = self._tops.get(sym)
+            if not brought(rec, None if held is None else held[0], QUOTE_FIELDS):
+                return
+            top = streamed_record(record).top_of_book
+            self._tops[sym] = (rec, top)
+            step = quote_step(NO_TOP if held is None else held[1], top)
+            if step is None:
+                return
+            flow = self._quote_flow.get(sym)
+            if (
+                flow is None
+                or not flow.minutes
+                or flow.minutes[-1].minute != int(step.QUOTE_TIME_MILLIS // 60_000)
+            ):
+                # the ET day is read only on a new minute: one minute is one day
+                day = et_date(step.QUOTE_TIME_MILLIS / 1000).isoformat()
+                if flow is None or flow.day != day:
+                    flow = self._quote_flow[sym] = _QuoteFlow(day)
+            flow.take(step)
+
+    def quote_steps(self, symbol: str) -> tuple[list[QuoteStep], list[MinuteFlow]]:
+        """Return a stock's quote steps of about the last minute, and its day's minutes."""
+        with self._lock:
+            flow = self._quote_flow.get(ticker_storage_key(symbol))
+            return ([], []) if flow is None else (list(flow.recent), list(flow.minutes))
 
     def _take_record(self, sym: str, record: LevelOneRecord, trade: TradePrint | None) -> None:
         """Take one version of a LEVELONE_OPTIONS record into the contract's look-back record.
@@ -543,6 +610,8 @@ class OrderFlowState:
             values.clear()
         for values in self._book.values():
             values.clear()
+        self._tops.clear()
+        self._quote_flow.clear()
         self._records.clear()
         self._versions.clear()
         self._changed.clear()
@@ -681,6 +750,11 @@ def taken_version(symbol: str) -> LevelOneVersion | None:
 def prints(symbol: str) -> list[KeptPrint]:
     """Return the live singleton's tape of `symbol`: each print it kept, in receive order."""
     return _LIVE_STATE.prints(symbol)
+
+
+def quote_steps(symbol: str) -> tuple[list[QuoteStep], list[MinuteFlow]]:
+    """Return the live singleton's quote steps of `symbol`: the last minute's, and its day's."""
+    return _LIVE_STATE.quote_steps(symbol)
 
 
 def newest_book(symbol: str, venue: str) -> Book | None:

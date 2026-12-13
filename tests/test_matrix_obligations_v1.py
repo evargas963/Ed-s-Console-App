@@ -43,6 +43,7 @@ from calc.obligations import (
     DELTA_MISSING,
     GAMMA_MISSING,
     IMPACT_CONSTANT,
+    NO_IMPLIED_MOVE,
     NO_MULTIPLIER,
     NO_PRICE,
     NO_SIDED_TRADE,
@@ -64,9 +65,11 @@ from calc.obligations import (
     drift_to_close,
     expiry_unwind,
     hold_scores,
+    into_close,
     obligation_cells,
     session_bars,
     session_days,
+    shares_due,
     side_text,
     story,
     summary,
@@ -206,6 +209,9 @@ def test_positive_gamma_trades_against_a_move_and_the_strike_stalls():
     assert above["hold_read_text"] == "Stalls"
     assert above["to_get_through_text"] == "$400.00M"
     assert above["to_get_through_reason"] is None
+    # against the move on either side of the price: signed +, and the dot's tone dampens
+    assert (above["dealer_against"], below["dealer_against"]) == (200e6, 200e6)
+    assert (above["dealer_against_text"], above["amplifier_tone"]) == ("+$200.00M", "pos")
 
 
 def test_negative_gamma_trades_with_a_move_and_the_strike_runs():
@@ -228,6 +234,73 @@ def test_negative_gamma_trades_with_a_move_and_the_strike_runs():
     unknown = obligation_cells(701.0, 700.4, (None, None), ABSORBED, NOTHING)
     assert (unknown["amplifier"], unknown["amplifier_place"]) == (None, None)
     assert more["hold_read_text"] == "Runs"
+    # with the move: signed -, and the dot's tone amplifies, with a bound or with none
+    assert (some["dealer_against"], some["dealer_against_text"]) == (-100e6, "-$100.00M")
+    assert (some["amplifier_tone"], more["amplifier_tone"]) == ("neg", "neg")
+    assert (more["dealer_against"], more["dealer_against_text"]) == (-300e6, "-$300.00M")
+    assert (unknown["dealer_against"], unknown["dealer_against_text"]) == (None, None)
+    assert unknown["amplifier_tone"] is None
+
+
+def test_the_net_hedging_flow_in_shares_is_its_dollars_over_the_price():
+    # by hand: $1.9B at 702.40 a share is 2,705,011.39 shares; -$500M at 700.00 is -714,285.71
+    buy = shares_due(1.9e9, 702.4)
+    assert buy["by_close_shares"] == pytest.approx(1.9e9 / 702.4, abs=1e-6)
+    assert buy["by_close_shares_text"] == "+2.71M shares to buy"
+    sell = shares_due(-5e8, 700.0)
+    assert sell["by_close_shares"] == pytest.approx(-714285.7142857143, abs=1e-6)
+    assert sell["by_close_shares_text"] == "-714.29K shares to sell"
+    # a net of 0 is 0 shares, said; not known is never a number
+    assert shares_due(0.0, 700.0) == {
+        "by_close_shares": 0.0,
+        "by_close_shares_text": "0 shares even",
+    }
+    unknown = {"by_close_shares": None, "by_close_shares_text": None}
+    assert shares_due(None, 700.0) == unknown
+    assert shares_due(1e9, None) == unknown
+
+
+def test_into_the_close_the_three_point_one_way_only_under_short_gamma():
+    """Late-day continuation where the hedgers are short gamma (SOURCES.md baltussen-2021)."""
+    up = into_close(True, 0.52, (1.9e9, None))
+    assert (up["into_regime_text"], up["REGULAR_MARKET_CHANGE_PERCENT"]) == ("Short gamma", 0.52)
+    assert (up["REGULAR_MARKET_CHANGE_PERCENT_text"], up["into_day_tone"]) == ("+0.52%", "pos")
+    assert (up["into_funds_said"], up["into_funds_text"]) == ("must buy", "$1.90B")
+    assert (up["into_funds_tone"], up["into_funds_reason"]) == ("pos", None)
+    assert (up["into_verdict_text"], up["into_verdict_way"]) == (
+        "all three point",
+        "up into the close",
+    )
+    assert up["into_verdict_tone"] == "pos"
+    down = into_close(True, -0.3, (-2e8, None))
+    assert (down["into_funds_said"], down["into_funds_text"]) == ("must sell", "$200.00M")
+    assert (down["into_verdict_way"], down["into_verdict_tone"]) == ("down into the close", "neg")
+    # dealers who dampen moves work against a day and funds that agree
+    long_gamma = into_close(False, 0.52, (1.9e9, None))
+    assert long_gamma["into_regime_text"] == "Long gamma"
+    assert long_gamma["into_verdict_text"] == "long gamma works against the other two"
+    assert (long_gamma["into_verdict_way"], long_gamma["into_verdict_tone"]) == (None, "")
+    # the day down and the funds buying: no agreement, no way said
+    split = into_close(True, -0.52, (1.9e9, None))
+    assert (split["into_verdict_text"], split["into_verdict_way"]) == (
+        "the three do not agree",
+        None,
+    )
+    # a reading not known is a dash with why, and agrees with none
+    unknown = into_close(None, None, (None, FUNDS_NOT_SENT))
+    assert (unknown["into_regime_text"], unknown["REGULAR_MARKET_CHANGE_PERCENT_text"]) == (
+        None,
+        None,
+    )
+    assert (unknown["into_funds_text"], unknown["into_funds_reason"]) == (None, FUNDS_NOT_SENT)
+    assert (unknown["into_verdict_text"], unknown["into_verdict_way"]) == (
+        "one of the three is not known",
+        None,
+    )
+    # a day unchanged, 0 as Schwab sent it, points no way: 0 is a value, and no agreement
+    flat = into_close(True, 0.0, (1.9e9, None))
+    assert (flat["REGULAR_MARKET_CHANGE_PERCENT_text"], flat["into_day_tone"]) == ("0.00%", "")
+    assert flat["into_verdict_text"] == "the three do not agree"
 
 
 #: the dollars to move the price 0.1% through each strike, the price at 700: 703 not known, and
@@ -336,7 +409,11 @@ def test_the_net_hedging_flow_moves_the_price_by_the_square_root_of_its_share_of
 
 
 AMPLIFIERS = {697.0: 1.3, 698.0: 1.0, 700.0: 1.15, 702.0: 0.8, 703.0: 1.0, 704.0: None}
-MOVES = Moves(sigma_to_close=0.005, drift=0.0004, drift_reason=None, near_share=0.125)
+MOVES = Moves(
+    sigma_to_close=0.005, drift=0.0004, drift_reason=None, near_share=0.125, sigma_reason=None
+)
+#: INDUCED: the session has time left and the expiry's at-the-money volatility is not known
+NO_MOVE = Moves(None, None, SESSION_OVER, 0.125, NO_IMPLIED_MOVE)
 
 
 def test_a_strike_scores_its_odds_of_a_touch_against_the_plain_odds_and_its_odds_of_a_hold():
@@ -352,6 +429,9 @@ def test_a_strike_scores_its_odds_of_a_touch_against_the_plain_odds_and_its_odds
     assert (row["touch_close_text"], row["touch_baseline_text"]) == ("64", "57")
     assert (row["touch_edge_text"], row["touch_near_text"]) == ("+7", "17")
     assert (row["hold_if_touched_text"], row["touch_reason"]) == ("51", None)
+    # an edge of 7 points or more is marked for the page to write bright; a smaller one is not
+    assert (row["touch_edge_marked"], got[698.0]["touch_edge_marked"]) == (True, False)
+    assert got[698.0]["touch_edge"] == pytest.approx(3.009287610915436, abs=1e-9)
     # below the price the next strike out is the one under it, and its own amplifier (x1.3) widens
     assert got[698.0]["hold_if_touched"] is not None
     assert got[697.0]["hold_if_touched_reason"] == NO_STRIKE_BEYOND
@@ -361,13 +441,17 @@ def test_a_strike_scores_its_odds_of_a_touch_against_the_plain_odds_and_its_odds
 
 
 def test_a_touch_score_with_an_unknown_input_is_a_dash_with_why_and_keeps_its_baseline():
-    no_drift = Moves(0.005, None, SESSION_OVER, 0.125)
+    no_drift = Moves(0.005, None, SESSION_OVER, 0.125, None)
     row = touch_scores(AMPLIFIERS, 700.0, no_drift)[702.0]
     assert (row["touch_close"], row["touch_near"], row["hold_if_touched"]) == (None, None, None)
     assert row["touch_reason"] == SESSION_OVER
     assert row["touch_baseline"] == pytest.approx(56.826146431530475, abs=1e-9)
     assert row["touch_edge"] is None
     assert touch_scores(AMPLIFIERS, None, MOVES)[702.0]["touch_reason"] == NO_PRICE
+    # no move to the close: no score and no baseline, and the reason is the move's own
+    still = touch_scores(AMPLIFIERS, 700.0, NO_MOVE)[702.0]
+    assert (still["touch_close"], still["touch_baseline"]) == (None, None)
+    assert (still["touch_reason"], still["hold_if_touched_reason"]) == (NO_IMPLIED_MOVE,) * 2
     # the amplifier at the price is not known: the strike nearest 703.6 is 704
     assert touch_scores(AMPLIFIERS, 703.6, MOVES)[702.0]["touch_reason"] == AMPLIFIER_AT_PRICE
     # an amplifier of 10 or more at the price has no bound: SPY's capture of 2026-11-12 holds 46.7
@@ -397,17 +481,25 @@ def test_the_close_leans_with_the_drift_and_says_its_move_left_in_dollars():
     assert got["lean_down"] == pytest.approx(100.0 - 100.0 * NormalDist().cdf(0.08), abs=1e-9)
     assert (got["lean_up_text"], got["lean_down_text"], got["lean_reason"]) == ("53", "47", None)
     assert got["drift_dollars"] == pytest.approx(0.28, abs=1e-12)
-    assert (got["drift_dollars_text"], got["move_left_text"]) == ("+0.28", "3.50")
+    # the drift is said in whole cents, as the agreed page says it (operator, message 282)
+    assert (got["drift_dollars_text"], got["move_left_text"]) == ("+28¢", "3.50")
     assert got["move_left"] == pytest.approx(3.5, abs=1e-12)
     # no drift: the price leans neither way
-    assert ahead(700.0, Moves(0.005, 0.0, None, 0.125))["lean_up"] == 50.0
+    assert ahead(700.0, Moves(0.005, 0.0, None, 0.125, None))["lean_up"] == 50.0
     # not known says why and is never a number; the move left stands without the drift
-    no_drift = ahead(700.0, Moves(0.005, None, SESSION_OVER, 0.125))
+    no_drift = ahead(700.0, Moves(0.005, None, SESSION_OVER, 0.125, None))
     assert (no_drift["lean_up"], no_drift["lean_down"], no_drift["drift_dollars"]) == (None,) * 3
     assert (no_drift["lean_reason"], no_drift["move_left_text"]) == (SESSION_OVER, "3.50")
     assert ahead(None, MOVES)["lean_reason"] == NO_PRICE
-    shut = ahead(700.0, Moves(None, None, SESSION_OVER, None))
+    shut = ahead(700.0, Moves(None, None, SESSION_OVER, None, SESSION_OVER))
     assert (shut["lean_up"], shut["move_left"], shut["lean_reason"]) == (None, None, SESSION_OVER)
+    # the session has time left and the volatility gives no move: the reason is the move's own
+    still = ahead(700.0, NO_MOVE)
+    assert (still["lean_up"], still["move_left"], still["lean_reason"]) == (
+        None,
+        None,
+        NO_IMPLIED_MOVE,
+    )
 
 
 def test_a_small_positive_gamma_slows_and_a_missing_one_is_a_dash_with_why():

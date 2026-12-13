@@ -14432,9 +14432,38 @@
       "lean_down_text": "47",
       "lean_reason": null,
       "drift_dollars": 0.36507106773246506,
-      "drift_dollars_text": "+0.37",
+      "drift_dollars_text": "+37\u00a2",
       "move_left": 4.239254639600211,
       "move_left_text": "4.24",
+      "by_close_shares": 2653429.8788738465,
+      "by_close_shares_text": "+2.65M shares to buy",
+      "into_regime_text": "Short gamma",
+      "REGULAR_MARKET_CHANGE_PERCENT": -0.359958,
+      "REGULAR_MARKET_CHANGE_PERCENT_text": "-0.36%",
+      "into_day_tone": "neg",
+      "into_funds_said": null,
+      "into_funds_text": null,
+      "into_funds_tone": "",
+      "into_funds_reason": "Schwab has not sent every listed fund's shares, leverage and close today",
+      "into_verdict_text": "one of the three is not known",
+      "into_verdict_way": null,
+      "into_verdict_tone": "",
+      "quote_flow": null,
+      "quote_flow_text": null,
+      "quote_flow_from_pct": null,
+      "quote_flow_width_pct": null,
+      "quote_flow_reason": "Schwab has sent no change of this ticker's best bid and ask in the last minute",
+      "price_response": null,
+      "price_response_text": null,
+      "price_response_hover": null,
+      "price_response_reason": "Schwab has sent no change of this ticker's best bid and ask in the last minute",
+      "gamma_regime_text": "Short gamma, moves \u00d710+",
+      "gamma_regime_tone": "neg",
+      "gamma_regime_place": 100.0,
+      "gamma_regime_dot_tone": "neg",
+      "gamma_regime_reason": null,
+      "amplifier": null,
+      "price_response_note": null,
       "agree": [
         {
           "agree_part": "positioning",
@@ -14480,12 +14509,6 @@
         "width_pct": 39.99885249528003,
         "span_said": "Expected range 752.75 to 761.42: one implied move each side of the price",
         "span_tone": null
-      },
-      "close_lean": {
-        "from_pct": 49.64213382230699,
-        "width_pct": 1.6842463730946176,
-        "span_said": "lean +0.37",
-        "span_tone": "pos"
       },
       "ticks": [
         {
@@ -14589,6 +14612,143 @@
         }
       ]
     },
+    "ruler": {
+      "price_at_pct": 49.72002705587657,
+      "expected_range": {
+        "from_pct": 24.790411670577242,
+        "width_pct": 49.999216145361146,
+        "span_said": "expected range 752.85 to 761.33",
+        "span_tone": null
+      },
+      "ticks": [
+        {
+          "at_pct": 2.100622840316117,
+          "mark_said": "749",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 7.997762681252363,
+          "mark_said": "750",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 13.894902522188609,
+          "mark_said": "751",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 19.792042363124853,
+          "mark_said": "752",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 25.6891822040611,
+          "mark_said": "753",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 31.586322044997345,
+          "mark_said": "754",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 37.48346188593359,
+          "mark_said": "755",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 43.38060172686984,
+          "mark_said": "756",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 49.27774156780608,
+          "mark_said": "757",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 55.17488140874233,
+          "mark_said": "758",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 61.07202124967858,
+          "mark_said": "759",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 66.96916109061482,
+          "mark_said": "760",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 72.86630093155107,
+          "mark_said": "761",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 78.76344077248731,
+          "mark_said": "762",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 84.66058061342356,
+          "mark_said": "763",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 90.55772045435981,
+          "mark_said": "764",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 96.45486029529606,
+          "mark_said": "765",
+          "mark_hover": null
+        }
+      ],
+      "ruler_levels": [
+        {
+          "at_pct": 43.38060172686984,
+          "mark_said": "OI Pin +2",
+          "mark_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet \u00b7 0DTE Gamma Put 756.00 \u00b7 hold rate: no record yet \u00b7 0DTE Gamma Total 756.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 46.830616872023974,
+          "mark_said": "VWAP",
+          "mark_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 61.07202124967858,
+          "mark_said": "0DTE Gamma Call",
+          "mark_hover": "0DTE Gamma Call 759.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 65.84870452083662,
+          "mark_said": "PDC",
+          "mark_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)]"
+        },
+        {
+          "at_pct": 66.21661959963977,
+          "mark_said": "0DTE Gamma Flip",
+          "mark_hover": "0DTE Gamma Flip 759.87 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 66.96916109061482,
+          "mark_said": "Gamma Put +1",
+          "mark_hover": "Gamma Put 760.00 \u00b7 hold rate: no record yet \u00b7 Gamma Total 760.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 74.17844735323905,
+          "mark_said": "Gamma Flip",
+          "mark_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
+        }
+      ],
+      "lean_text": "lean +37\u00a2"
+    },
+    "expiry_said": "same-day expiry",
+    "to_close_text": "5 h 28 m to the close",
+    "into_from_text": "02:00 PM CT",
     "pressure_summary": "Highest pressure above the price 759.00 (standing 90); at or below it 756.00 (standing 100). A size, not a direction.",
     "pressure_record": "no edge",
     "pressure_record_hover": "Record: measured on SPY same-day expiries, 22 sessions to 12/09/2026, 1,804 strike hits. Strikes held 51.7% of the time, arbitrary half-strikes 49.9%. A strike high on this column's inputs did not hold more often than one low on them. The Active score mostly says where the price is: its top strike was one of the two nearest the price in 6,939 of 8,352 minutes. A first read: 10 of the 22 sessions recorded 40 to 70 contracts of the expiry.",
@@ -14729,6 +14889,9 @@
         "amplifier_text": "\u00d70.5",
         "amplifier_reason": null,
         "amplifier_place": 26.800969294966293,
+        "amplifier_tone": "pos",
+        "dealer_against": 127006351.24010521,
+        "dealer_against_text": "+$127.01M",
         "decay_to_close": 7808435.271686479,
         "decay_to_close_text": "Buy $7.81M",
         "decay_to_close_reason": null,
@@ -14749,8 +14912,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 24.68647138772705,
         "touch_baseline_text": "25",
+        "touch_near_baseline": 6.005766997922954e-6,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -14758,7 +14923,16 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
-        "tags": []
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
+        "tags": [],
+        "tags_said": "",
+        "tags_hover": ""
       },
       {
         "strikePrice": 761.0,
@@ -14857,6 +15031,9 @@
         "amplifier_text": "\u00d70.6",
         "amplifier_reason": null,
         "amplifier_place": 32.26048826699663,
+        "amplifier_tone": "pos",
+        "dealer_against": 68670829.15130414,
+        "dealer_against_text": "+$68.67M",
         "decay_to_close": 3170862.0483798077,
         "decay_to_close_text": "Buy $3.17M",
         "decay_to_close_reason": null,
@@ -14877,8 +15054,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 35.57578902691103,
         "touch_baseline_text": "36",
+        "touch_near_baseline": 0.0015515535730776455,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -14886,6 +15065,13 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
         "tags": [
           {
             "lane": "options",
@@ -14899,7 +15085,9 @@
             "sigma": 0.9541422370335787,
             "sigma_text": "+1.0\u03c3"
           }
-        ]
+        ],
+        "tags_said": "Gamma Flip 761.22",
+        "tags_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
       },
       {
         "strikePrice": 760.0,
@@ -14997,7 +15185,10 @@
         "amplifier": 0.9657719327019793,
         "amplifier_text": "\u00d71.0",
         "amplifier_reason": null,
-        "amplifier_place": 48.28859663509896,
+        "amplifier_place": 48.288596635098955,
+        "amplifier_tone": "pos",
+        "dealer_against": 7771355.859141331,
+        "dealer_against_text": "+$7.77M",
         "decay_to_close": -21700926.836866315,
         "decay_to_close_text": "Sell $21.70M",
         "decay_to_close_reason": null,
@@ -15018,8 +15209,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 49.10433466305923,
         "touch_baseline_text": "49",
+        "touch_near_baseline": 0.12711884623897912,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -15027,6 +15220,13 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
         "tags": [
           {
             "lane": "session",
@@ -15076,7 +15276,9 @@
             "sigma": 0.6441169637256796,
             "sigma_text": "+0.6\u03c3"
           }
-        ]
+        ],
+        "tags_said": "PDC 759.81 +3",
+        "tags_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)] \u00b7 Gamma Put 760.00 \u00b7 hold rate: no record yet \u00b7 Gamma Total 760.00 \u00b7 hold rate: no record yet \u00b7 0DTE Gamma Flip 759.87 \u00b7 hold rate: no record yet"
       },
       {
         "strikePrice": 759.0,
@@ -15175,6 +15377,9 @@
         "amplifier_text": "\u00d71.4",
         "amplifier_reason": null,
         "amplifier_place": 71.30910053557983,
+        "amplifier_tone": "neg",
+        "dealer_against": -52077223.48019725,
+        "dealer_against_text": "-$52.08M",
         "decay_to_close": -78266.27448873986,
         "decay_to_close_text": "Sell $78.27K",
         "decay_to_close_reason": null,
@@ -15195,8 +15400,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 65.01794318507004,
         "touch_baseline_text": "65",
+        "touch_near_baseline": 3.3827149544746056,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -15204,6 +15411,13 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
         "tags": [
           {
             "lane": "options",
@@ -15217,7 +15431,9 @@
             "sigma": 0.44349856929526604,
             "sigma_text": "+0.4\u03c3"
           }
-        ]
+        ],
+        "tags_said": "0DTE Gamma Call 759.00",
+        "tags_hover": "0DTE Gamma Call 759.00 \u00b7 hold rate: no record yet"
       },
       {
         "strikePrice": 758.0,
@@ -15316,6 +15532,9 @@
         "amplifier_text": "\u00d710+",
         "amplifier_reason": null,
         "amplifier_place": 100.0,
+        "amplifier_tone": "neg",
+        "dealer_against": -107434096.66907233,
+        "dealer_against_text": "-$107.43M",
         "decay_to_close": -574219.0028042368,
         "decay_to_close_text": "Sell $574.22K",
         "decay_to_close_reason": null,
@@ -15336,8 +15555,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 82.7378042403358,
         "touch_baseline_text": "83",
+        "touch_near_baseline": 30.75408966901022,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -15345,7 +15566,16 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
-        "tags": []
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
+        "tags": [],
+        "tags_said": "",
+        "tags_hover": ""
       },
       {
         "strikePrice": 757.0,
@@ -15444,6 +15674,9 @@
         "amplifier_text": "\u00d710+",
         "amplifier_reason": "the dealers add more to a move here than the market traded for one",
         "amplifier_place": 100.0,
+        "amplifier_tone": "neg",
+        "dealer_against": -155441079.43109697,
+        "dealer_against_text": "-$155.44M",
         "decay_to_close": 298777.690955828,
         "decay_to_close_text": "Buy $298.78K",
         "decay_to_close_reason": null,
@@ -15464,8 +15697,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 98.58840316484027,
         "touch_baseline_text": "99",
+        "touch_near_baseline": 93.40189905732636,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -15473,6 +15708,13 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
         "tags": [
           {
             "lane": "session",
@@ -15486,7 +15728,9 @@
             "sigma": -0.11306322954023586,
             "sigma_text": "-0.1\u03c3"
           }
-        ]
+        ],
+        "tags_said": "VWAP 756.59",
+        "tags_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
       },
       {
         "strikePrice": 756.0,
@@ -15585,6 +15829,9 @@
         "amplifier_text": "\u00d710+",
         "amplifier_reason": "the dealers add more to a move here than the market traded for one",
         "amplifier_place": 100.0,
+        "amplifier_tone": "neg",
+        "dealer_against": -194140826.8788523,
+        "dealer_against_text": "-$194.14M",
         "decay_to_close": -112225.50348087774,
         "decay_to_close_text": "Sell $112.23K",
         "decay_to_close_reason": null,
@@ -15605,8 +15852,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 79.96790304974428,
         "touch_baseline_text": "80",
+        "touch_near_baseline": 23.505700467012904,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -15614,6 +15863,13 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
         "tags": [
           {
             "lane": "options",
@@ -15651,7 +15907,9 @@
             "sigma": -0.24815899629298738,
             "sigma_text": "-0.2\u03c3"
           }
-        ]
+        ],
+        "tags_said": "OI Pin 756.00 +2",
+        "tags_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet \u00b7 0DTE Gamma Put 756.00 \u00b7 hold rate: no record yet \u00b7 0DTE Gamma Total 756.00 \u00b7 hold rate: no record yet"
       },
       {
         "strikePrice": 755.0,
@@ -15750,6 +16008,9 @@
         "amplifier_text": "\u00d710+",
         "amplifier_reason": "the dealers add more to a move here than the market traded for one",
         "amplifier_place": 100.0,
+        "amplifier_tone": "neg",
+        "dealer_against": -222650200.26646224,
+        "dealer_against_text": "-$222.65M",
         "decay_to_close": 15266685.95430494,
         "decay_to_close_text": "Buy $15.27M",
         "decay_to_close_reason": null,
@@ -15770,8 +16031,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 62.403140816743075,
         "touch_baseline_text": "62",
+        "touch_near_baseline": 2.1817047786481325,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -15779,7 +16042,16 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
-        "tags": []
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
+        "tags": [],
+        "tags_said": "",
+        "tags_hover": ""
       },
       {
         "strikePrice": 754.0,
@@ -15878,6 +16150,9 @@
         "amplifier_text": null,
         "amplifier_reason": "the price has not traded at this strike in the last 20 sessions' bars",
         "amplifier_place": null,
+        "amplifier_tone": null,
+        "dealer_against": -241157689.64559904,
+        "dealer_against_text": "-$241.16M",
         "decay_to_close": -1868772.607429616,
         "decay_to_close_text": "Sell $1.87M",
         "decay_to_close_reason": null,
@@ -15898,8 +16173,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 46.732369300641714,
         "touch_baseline_text": "47",
+        "touch_near_baseline": 0.06711295396655188,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -15907,7 +16184,16 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
-        "tags": []
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
+        "tags": [],
+        "tags_said": "",
+        "tags_hover": ""
       },
       {
         "strikePrice": 753.0,
@@ -16006,6 +16292,9 @@
         "amplifier_text": null,
         "amplifier_reason": "the price has not traded at this strike in the last 20 sessions' bars",
         "amplifier_place": null,
+        "amplifier_tone": null,
+        "dealer_against": -250748953.98681188,
+        "dealer_against_text": "-$250.75M",
         "decay_to_close": 9017421.693361565,
         "decay_to_close_text": "Buy $9.02M",
         "decay_to_close_reason": null,
@@ -16026,8 +16315,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 33.51210293562289,
         "touch_baseline_text": "34",
+        "touch_near_baseline": 0.0006478157716319988,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -16035,7 +16326,16 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
-        "tags": []
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
+        "tags": [],
+        "tags_said": "",
+        "tags_hover": ""
       },
       {
         "strikePrice": 752.0,
@@ -16134,6 +16434,9 @@
         "amplifier_text": null,
         "amplifier_reason": "the price has not traded at this strike in the last 20 sessions' bars",
         "amplifier_place": null,
+        "amplifier_tone": null,
+        "dealer_against": -253104136.2805082,
+        "dealer_against_text": "-$253.10M",
         "decay_to_close": 3580182.372090502,
         "decay_to_close_text": "Buy $3.58M",
         "decay_to_close_reason": null,
@@ -16154,8 +16457,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 22.96833555044537,
         "touch_baseline_text": "23",
+        "touch_near_baseline": 1.9022288446554421e-6,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -16163,7 +16468,16 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
-        "tags": []
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
+        "tags": [],
+        "tags_said": "",
+        "tags_hover": ""
       }
     ],
     "levels_above": [
@@ -16358,9 +16672,38 @@
       "lean_down_text": "47",
       "lean_reason": null,
       "drift_dollars": 0.28803204205575944,
-      "drift_dollars_text": "+0.29",
+      "drift_dollars_text": "+29\u00a2",
       "move_left": 3.344667048590156,
       "move_left_text": "3.34",
+      "by_close_shares": 2653429.8788738465,
+      "by_close_shares_text": "+2.65M shares to buy",
+      "into_regime_text": "Short gamma",
+      "REGULAR_MARKET_CHANGE_PERCENT": -0.359958,
+      "REGULAR_MARKET_CHANGE_PERCENT_text": "-0.36%",
+      "into_day_tone": "neg",
+      "into_funds_said": null,
+      "into_funds_text": null,
+      "into_funds_tone": "",
+      "into_funds_reason": "Schwab has not sent every listed fund's shares, leverage and close today",
+      "into_verdict_text": "one of the three is not known",
+      "into_verdict_way": null,
+      "into_verdict_tone": "",
+      "quote_flow": null,
+      "quote_flow_text": null,
+      "quote_flow_from_pct": null,
+      "quote_flow_width_pct": null,
+      "quote_flow_reason": "Schwab has sent no change of this ticker's best bid and ask in the last minute",
+      "price_response": null,
+      "price_response_text": null,
+      "price_response_hover": null,
+      "price_response_reason": "Schwab has sent no change of this ticker's best bid and ask in the last minute",
+      "gamma_regime_text": "Short gamma, moves \u00d710+",
+      "gamma_regime_tone": "neg",
+      "gamma_regime_place": 100.0,
+      "gamma_regime_dot_tone": "neg",
+      "gamma_regime_reason": null,
+      "amplifier": null,
+      "price_response_note": null,
       "agree": [
         {
           "agree_part": "positioning",
@@ -16406,12 +16749,6 @@
         "width_pct": 39.996322093008615,
         "span_said": "Expected range 749.35 to 764.88: one implied move each side of the price",
         "span_tone": null
-      },
-      "close_lean": {
-        "from_pct": 49.359324532462296,
-        "width_pct": 0.7421684798725612,
-        "span_said": "lean +0.29",
-        "span_tone": "pos"
       },
       "ticks": [
         {
@@ -16487,6 +16824,113 @@
       "levels_low": [],
       "levels_high": []
     },
+    "ruler": {
+      "price_at_pct": 49.77910740093661,
+      "expected_range": {
+        "from_pct": 24.834574250138658,
+        "width_pct": 49.99951206221662,
+        "span_said": "expected range 753.74 to 760.43",
+        "span_tone": null
+      },
+      "ticks": [
+        {
+          "at_pct": 4.371591003176714,
+          "mark_said": "751",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 11.846079299104213,
+          "mark_said": "752",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 19.32056759503171,
+          "mark_said": "753",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 26.795055890959212,
+          "mark_said": "754",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 34.26954418688671,
+          "mark_said": "755",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 41.74403248281421,
+          "mark_said": "756",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 49.218520778741706,
+          "mark_said": "757",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 56.693009074669206,
+          "mark_said": "758",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 64.1674973705967,
+          "mark_said": "759",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 71.6419856665242,
+          "mark_said": "760",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 79.1164739624517,
+          "mark_said": "761",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 86.59096225837921,
+          "mark_said": "762",
+          "mark_hover": null
+        },
+        {
+          "at_pct": 94.06545055430671,
+          "mark_said": "763",
+          "mark_hover": null
+        }
+      ],
+      "ruler_levels": [
+        {
+          "at_pct": 41.74403248281421,
+          "mark_said": "OI Pin",
+          "mark_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 46.11684685025054,
+          "mark_said": "VWAP",
+          "mark_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 70.22183289029758,
+          "mark_said": "PDC",
+          "mark_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)]"
+        },
+        {
+          "at_pct": 71.6419856665242,
+          "mark_said": "Gamma Put +1",
+          "mark_hover": "Gamma Put 760.00 \u00b7 hold rate: no record yet \u00b7 Gamma Total 760.00 \u00b7 hold rate: no record yet"
+        },
+        {
+          "at_pct": 80.77958919050994,
+          "mark_said": "Gamma Flip",
+          "mark_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
+        }
+      ],
+      "lean_text": "lean +29\u00a2"
+    },
+    "expiry_said": "expiry 11/13/2026",
+    "to_close_text": "5 h 28 m to the close",
+    "into_from_text": "02:00 PM CT",
     "pressure_summary": "Highest pressure above the price 760.00 (standing 100); at or below it 755.00 (standing 93). A size, not a direction.",
     "pressure_record": "untested",
     "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",
@@ -16627,6 +17071,9 @@
         "amplifier_text": "\u00d70.9",
         "amplifier_reason": null,
         "amplifier_place": 44.352838115349144,
+        "amplifier_tone": "pos",
+        "dealer_against": 18681636.743730627,
+        "dealer_against_text": "+$18.68M",
         "decay_to_close": 7808435.271686479,
         "decay_to_close_text": "Buy $7.81M",
         "decay_to_close_reason": null,
@@ -16647,8 +17094,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 14.217906777165956,
         "touch_baseline_text": "14",
+        "touch_near_baseline": 6.513872473136498e-10,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -16656,7 +17105,16 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
-        "tags": []
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
+        "tags": [],
+        "tags_said": "",
+        "tags_hover": ""
       },
       {
         "strikePrice": 761.0,
@@ -16755,6 +17213,9 @@
         "amplifier_text": "\u00d71.2",
         "amplifier_reason": null,
         "amplifier_place": 61.31348032719857,
+        "amplifier_tone": "neg",
+        "dealer_against": -23043148.721554484,
+        "dealer_against_text": "-$23.04M",
         "decay_to_close": 3170862.0483798077,
         "decay_to_close_text": "Buy $3.17M",
         "decay_to_close_reason": null,
@@ -16775,8 +17236,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 24.180849484180992,
         "touch_baseline_text": "24",
+        "touch_near_baseline": 4.325300491762645e-6,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -16784,6 +17247,13 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
         "tags": [
           {
             "lane": "options",
@@ -16797,7 +17267,9 @@
             "sigma": 0.5329412392083194,
             "sigma_text": "+0.5\u03c3"
           }
-        ]
+        ],
+        "tags_said": "Gamma Flip 761.22",
+        "tags_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
       },
       {
         "strikePrice": 760.0,
@@ -16896,6 +17368,9 @@
         "amplifier_text": "\u00d71.4",
         "amplifier_reason": null,
         "amplifier_place": 69.90925195566274,
+        "amplifier_tone": "neg",
+        "dealer_against": -62446670.29570866,
+        "dealer_against_text": "-$62.45M",
         "decay_to_close": -21700926.836866315,
         "decay_to_close_text": "Sell $21.70M",
         "decay_to_close_reason": null,
@@ -16916,8 +17391,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 38.27494987190744,
         "touch_baseline_text": "38",
+        "touch_near_baseline": 0.004421124089878412,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -16925,6 +17402,13 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
         "tags": [
           {
             "lane": "session",
@@ -16962,7 +17446,9 @@
             "sigma": 0.3761555771712124,
             "sigma_text": "+0.4\u03c3"
           }
-        ]
+        ],
+        "tags_said": "PDC 759.81 +2",
+        "tags_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)] \u00b7 Gamma Put 760.00 \u00b7 hold rate: no record yet \u00b7 Gamma Total 760.00 \u00b7 hold rate: no record yet"
       },
       {
         "strikePrice": 759.0,
@@ -17061,6 +17547,9 @@
         "amplifier_text": "\u00d72.3",
         "amplifier_reason": null,
         "amplifier_place": 100.0,
+        "amplifier_tone": "neg",
+        "dealer_against": -98887940.45826682,
+        "dealer_against_text": "-$98.89M",
         "decay_to_close": -78266.27448873986,
         "decay_to_close_text": "Sell $78.27K",
         "decay_to_close_reason": null,
@@ -17081,8 +17570,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 56.54180345725231,
         "touch_baseline_text": "57",
+        "touch_near_baseline": 0.7151102602873981,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -17090,7 +17581,16 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
-        "tags": []
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
+        "tags": [],
+        "tags_said": "",
+        "tags_hover": ""
       },
       {
         "strikePrice": 758.0,
@@ -17189,6 +17689,9 @@
         "amplifier_text": "\u00d710+",
         "amplifier_reason": "the dealers add more to a move here than the market traded for one",
         "amplifier_place": 100.0,
+        "amplifier_tone": "neg",
+        "dealer_against": -131908973.85960174,
+        "dealer_against_text": "-$131.91M",
         "decay_to_close": -574219.0028042368,
         "decay_to_close_text": "Sell $574.22K",
         "decay_to_close_reason": null,
@@ -17209,8 +17712,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 78.22478825379248,
         "touch_baseline_text": "78",
+        "touch_near_baseline": 19.590124932527647,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -17218,7 +17723,16 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
-        "tags": []
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
+        "tags": [],
+        "tags_said": "",
+        "tags_hover": ""
       },
       {
         "strikePrice": 757.0,
@@ -17317,6 +17831,9 @@
         "amplifier_text": "\u00d710+",
         "amplifier_reason": "the dealers add more to a move here than the market traded for one",
         "amplifier_place": 100.0,
+        "amplifier_tone": "neg",
+        "dealer_against": -161240764.46980044,
+        "dealer_against_text": "-$161.24M",
         "decay_to_close": 298777.690955828,
         "decay_to_close_text": "Buy $298.78K",
         "decay_to_close_reason": null,
@@ -17337,8 +17854,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 98.2109043987633,
         "touch_baseline_text": "98",
+        "touch_near_baseline": 91.64291063889453,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -17346,6 +17865,13 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
         "tags": [
           {
             "lane": "session",
@@ -17359,7 +17885,9 @@
             "sigma": -0.0631520703322008,
             "sigma_text": "-0.1\u03c3"
           }
-        ]
+        ],
+        "tags_said": "VWAP 756.59",
+        "tags_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
       },
       {
         "strikePrice": 756.0,
@@ -17458,6 +17986,9 @@
         "amplifier_text": "\u00d710+",
         "amplifier_reason": "the dealers add more to a move here than the market traded for one",
         "amplifier_place": 100.0,
+        "amplifier_tone": "neg",
+        "dealer_against": -186795086.8197974,
+        "dealer_against_text": "-$186.80M",
         "decay_to_close": -112225.50348087774,
         "decay_to_close_text": "Sell $112.23K",
         "decay_to_close_reason": null,
@@ -17478,8 +18009,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 74.7728782811276,
         "touch_baseline_text": "75",
+        "touch_near_baseline": 13.231596773270017,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -17487,6 +18020,13 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
         "tags": [
           {
             "lane": "options",
@@ -17500,7 +18040,9 @@
             "sigma": -0.13861053192263523,
             "sigma_text": "-0.1\u03c3"
           }
-        ]
+        ],
+        "tags_said": "OI Pin 756.00",
+        "tags_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet"
       },
       {
         "strikePrice": 755.0,
@@ -17599,6 +18141,9 @@
         "amplifier_text": "\u00d710+",
         "amplifier_reason": "the dealers add more to a move here than the market traded for one",
         "amplifier_place": 100.0,
+        "amplifier_tone": "neg",
+        "dealer_against": -208644384.4207697,
+        "dealer_against_text": "-$208.64M",
         "decay_to_close": 15266685.95430494,
         "decay_to_close_text": "Buy $15.27M",
         "decay_to_close_reason": null,
@@ -17619,8 +18164,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 53.444018234046695,
         "touch_baseline_text": "53",
+        "touch_near_baseline": 0.3649324938595484,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -17628,7 +18175,16 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
-        "tags": []
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
+        "tags": [],
+        "tags_said": "",
+        "tags_hover": ""
       },
       {
         "strikePrice": 754.0,
@@ -17727,6 +18283,9 @@
         "amplifier_text": null,
         "amplifier_reason": "the price has not traded at this strike in the last 20 sessions' bars",
         "amplifier_place": null,
+        "amplifier_tone": null,
+        "dealer_against": -226992908.60357904,
+        "dealer_against_text": "-$226.99M",
         "decay_to_close": -1868772.607429616,
         "decay_to_close_text": "Sell $1.87M",
         "decay_to_close_reason": null,
@@ -17747,8 +18306,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 35.692190369558894,
         "touch_baseline_text": "36",
+        "touch_near_baseline": 0.0016266976319966615,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -17756,7 +18317,16 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
-        "tags": []
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
+        "tags": [],
+        "tags_said": "",
+        "tags_hover": ""
       },
       {
         "strikePrice": 753.0,
@@ -17855,6 +18425,9 @@
         "amplifier_text": null,
         "amplifier_reason": "the price has not traded at this strike in the last 20 sessions' bars",
         "amplifier_place": null,
+        "amplifier_tone": null,
+        "dealer_against": -242142709.91922894,
+        "dealer_against_text": "-$242.14M",
         "decay_to_close": 9017421.693361565,
         "decay_to_close_text": "Buy $9.02M",
         "decay_to_close_reason": null,
@@ -17875,8 +18448,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 22.18406934142579,
         "touch_baseline_text": "22",
+        "touch_near_baseline": 1.0876184188605546e-6,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -17884,7 +18459,16 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
-        "tags": []
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
+        "tags": [],
+        "tags_said": "",
+        "tags_hover": ""
       },
       {
         "strikePrice": 752.0,
@@ -17983,6 +18567,9 @@
         "amplifier_text": null,
         "amplifier_reason": "the price has not traded at this strike in the last 20 sessions' bars",
         "amplifier_place": null,
+        "amplifier_tone": null,
+        "dealer_against": -254458074.88516998,
+        "dealer_against_text": "-$254.46M",
         "decay_to_close": 3580182.372090502,
         "decay_to_close_text": "Buy $3.58M",
         "decay_to_close_reason": null,
@@ -18003,8 +18590,10 @@
         "touch_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
         "touch_baseline": 12.789651370979158,
         "touch_baseline_text": "13",
+        "touch_near_baseline": 1.0483319346646428e-10,
         "touch_edge": null,
         "touch_edge_text": null,
+        "touch_edge_marked": null,
         "hold_if_touched": null,
         "hold_if_touched_text": null,
         "hold_if_touched_reason": "the amplifier at the price is not known, or is \u00d710 or more: no bound",
@@ -18012,7 +18601,16 @@
         "option_book_ask": null,
         "option_book_reason": "Schwab has sent no book for a contract listed at this strike",
         "option_book_hover": null,
-        "tags": []
+        "bought_sold_from_pct": null,
+        "bought_sold_width_pct": null,
+        "bought_sold_est_text": null,
+        "bought_sold_est_reason": "no estimate of the side of the option volume Schwab shows no trade for is computed yet",
+        "record_grade_text": null,
+        "record_grade_tone": null,
+        "record_grade_reason": "no session of this strike's calls has been marked at the close yet",
+        "tags": [],
+        "tags_said": "",
+        "tags_hover": ""
       }
     ],
     "levels_above": [

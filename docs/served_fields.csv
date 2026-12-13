@@ -412,6 +412,8 @@ push.confluence.MatrixAnswer,available,ours:push.confluence.confluence_payload,A
 push.confluence.MatrixAnswer,cards,ours:push.confluence._cards,The summary's cards; each its Card
 push.confluence.MatrixAnswer,expirationDate,asked:expirationDate|derived:calc.terrain_engine.front_expiry,The expirationDate the matrix reads: the one the page chose; the front one still open with All Expirations
 push.confluence.MatrixAnswer,expirationDate_text,text:expirationDate,The expiry as the matrix's header names it: MM/DD/YYYY
+push.confluence.MatrixAnswer,expiry_said,ours:push.confluence.confluence_payload,"The expiry in the header's words: same-day expiry, or expiry and its date"
+push.confluence.MatrixAnswer,into_from_text,ours:push.confluence.confluence_payload,"The time the into-the-close line reads from, an hour before today's regular close, in Central Time; None when the close is not known"
 push.confluence.MatrixAnswer,kind_of_move,derived:push.confluence._headline,The matrix's headline: the kind of move the gamma at the price makes; its tone and note; and each family's card
 push.confluence.MatrixAnswer,levels_above,derived:push.confluence._tags,The key levels priced above the top row; each its Level
 push.confluence.MatrixAnswer,levels_below,derived:push.confluence._tags,The key levels priced below the bottom row; each its Level
@@ -425,8 +427,10 @@ push.confluence.MatrixAnswer,pressure_summary,derived:calc.confluence_composite.
 push.confluence.MatrixAnswer,price_map,derived:push.confluence._price_map,The matrix's price map; its PriceMap; None while the live price or its implied move is not known
 push.confluence.MatrixAnswer,reason,ours:push.confluence.confluence_payload,Always None: a matrix is held
 push.confluence.MatrixAnswer,rows,derived:calc.confluence_composite.build_matrix,The shown strikes' rows highest first; each its TaggedRow
+push.confluence.MatrixAnswer,ruler,derived:push.confluence._ruler,The Ahead panel's price ruler to today's close; its Ruler; None while the live price or the move left is not known
 push.confluence.MatrixAnswer,status_text,derived:push.verdict.terrain_staleness,The levels' verdict with the newest of Schwab's times on the values priced and its age; and why when not LIVE or CLOSE
 push.confluence.MatrixAnswer,ticker,asked:ticker,The ticker the page selected
+push.confluence.MatrixAnswer,to_close_text,ours:push.confluence.confluence_payload,"The time left to today's regular close in words, hours and minutes; None when the close is not known"
 push.confluence.MatrixAnswer,view,ours:push.confluence._held_window,The strike the rows are centred on; its Centre
 push.confluence.MatrixUnavailable,available,ours:push.confluence._unavailable,Always false: no matrix is held
 push.confluence.MatrixUnavailable,expirationDate,asked:expirationDate,The expirationDate the page chose when the chain lists no open contract for it; absent otherwise
@@ -434,7 +438,10 @@ push.confluence.MatrixUnavailable,levels_above,ours:push.confluence._unavailable
 push.confluence.MatrixUnavailable,levels_below,ours:push.confluence._unavailable,Always empty: no matrix places no level
 push.confluence.MatrixUnavailable,reason,ours:push.confluence.confluence_payload,Why no matrix is held in words
 push.confluence.MatrixUnavailable,ticker,asked:ticker,The ticker the page selected
+push.confluence.Obligations,REGULAR_MARKET_CHANGE_PERCENT,schwab:streaming.LevelOneEquity.REGULAR_MARKET_CHANGE_PERCENT,The regular session's change from the prior close as Schwab sent it; in percent; None until one is sent
+push.confluence.Obligations,REGULAR_MARKET_CHANGE_PERCENT_text,text:REGULAR_MARKET_CHANGE_PERCENT,"The regular session's change as the into-the-close line shows it, signed"
 push.confluence.Obligations,agree,ours:push.confluence._agreement,"Which way each independent reading points: positioning, trades, option flow, book; each its Agrees"
+push.confluence.Obligations,amplifier,derived:calc.obligations.obligation_cells,"The market's own share of the dollars to get through the strike: under 1 the dealers' hedging dampens a move there, over 1 it adds to it; None when not known, or when the dealers add at least all the market absorbs"
 push.confluence.Obligations,book_ask_dollars,derived:calc.order_flow.resting_dollars,"The dollars resting to sell on Schwab's NYSE and Nasdaq books of the ticker: every level's shares at its price, a quote in both books counted once; None with no book"
 push.confluence.Obligations,book_bid_dollars,derived:calc.order_flow.resting_dollars,"The dollars resting to buy on Schwab's NYSE and Nasdaq books of the ticker: every level's shares at its price, a quote in both books counted once; None with no book"
 push.confluence.Obligations,book_hit_dollars,derived:calc.l1_trade_observation.net_signed_size,"The dollars a minute taken from the book: the size bought less the size sold by Schwab's stock trades of the last minute, each signed against its quote, at the live price; positive, buyers take the offers; None with no signed trade or no live price"
@@ -445,9 +452,25 @@ push.confluence.Obligations,by_close,derived:calc.obligations.summary,"The net t
 push.confluence.Obligations,by_close_reason,ours:calc.obligations.summary,Why the net by the close is a dash; None when known
 push.confluence.Obligations,by_close_share,derived:calc.obligations.closing_dollars,"The net by the close in percent of the dollars the last 30 minutes of a regular session traded, averaged over the newest 20 closed sessions' bars; None when either is not known"
 push.confluence.Obligations,by_close_share_text,text:by_close_share,The net's share of the normal closing dollars as the headline says it
+push.confluence.Obligations,by_close_shares,derived:calc.obligations.shares_due,"The net hedging flow to the close in shares of stock: the dollars that must trade by the close, net, over the live price; positive to buy; None when either is not known"
+push.confluence.Obligations,by_close_shares_text,text:by_close_shares,"The net hedging flow in shares as the page shows it: signed, compact, and to buy or to sell"
 push.confluence.Obligations,by_close_text,text:by_close,The net by the close as the headline says it: Must buy or Must sell and the dollars
 push.confluence.Obligations,drift_dollars,derived:calc.obligations.ahead,"What the net hedging flow moves the price by today's close, in dollars a share, positive up (est.): the drift times the live price; None when either is not known"
-push.confluence.Obligations,drift_dollars_text,text:drift_dollars,"The drift in dollars as the page shows it: signed, to the cent"
+push.confluence.Obligations,drift_dollars_text,text:drift_dollars,"The drift as the page shows it: signed, in whole cents a share"
+push.confluence.Obligations,gamma_regime_dot_tone,ours:push.confluence._regime,"The tone of the gamma gauge's dot, the amplifier's own at the strike nearest the price: pos where the dealers dampen a move, neg where they add to one; None with no such strike"
+push.confluence.Obligations,gamma_regime_place,derived:calc.obligations.obligation_cells,"The dot's place on the gamma gauge, 0 to 100: the amplifier's place at the strike nearest the live price; None with no such strike or no amplifier"
+push.confluence.Obligations,gamma_regime_reason,ours:push.confluence._regime,Why the gamma regime is a dash; None when known
+push.confluence.Obligations,gamma_regime_text,ours:push.confluence._regime,"The gamma regime in words with the amplifier at the strike nearest the price: Short gamma or Long gamma, and how many times a move is multiplied; None while the regime is not known"
+push.confluence.Obligations,gamma_regime_tone,ours:push.confluence._regime,"The regime's tone: neg where the dealers add to a move, pos where they dampen one; None when not known"
+push.confluence.Obligations,into_day_tone,ours:calc.obligations.into_close,"The tone of the day's change: pos up, neg down, empty at 0 or not known"
+push.confluence.Obligations,into_funds_reason,ours:calc.obligations.into_close,Why the leveraged funds' trade by the close is not known; None when it is
+push.confluence.Obligations,into_funds_said,ours:calc.obligations.into_close,Which way the leveraged funds trade by the close: must buy or must sell; None when not known
+push.confluence.Obligations,into_funds_text,ours:calc.obligations.into_close,The dollars the leveraged funds must trade by the close as the line shows them; None when not known
+push.confluence.Obligations,into_funds_tone,ours:calc.obligations.into_close,"The tone of the leveraged funds' trade: pos to buy, neg to sell, empty at 0 or not known"
+push.confluence.Obligations,into_regime_text,ours:calc.obligations.into_close,The gamma regime in two words: Short gamma or Long gamma; None while it is not known
+push.confluence.Obligations,into_verdict_text,ours:calc.obligations.into_close,"What the regime, the day's change and the leveraged funds say together: all three point, they do not agree, long gamma works against the other two, or one is not known"
+push.confluence.Obligations,into_verdict_tone,ours:calc.obligations.into_close,"The tone of the way the three point when they agree: pos up, neg down; empty otherwise"
+push.confluence.Obligations,into_verdict_way,ours:calc.obligations.into_close,The way the three point when they agree: up into the close or down into the close; None otherwise
 push.confluence.Obligations,lean_down,derived:calc.obligations.ahead,"The odds, in percent, that today's close is below the price now (est.): 100 less lean_up; None when it is not known"
 push.confluence.Obligations,lean_down_text,text:lean_down,The odds of a close below the price as the page shows them: whole
 push.confluence.Obligations,lean_reason,ours:calc.obligations.ahead,Why the lean at the close is a dash; None when known
@@ -464,12 +487,21 @@ push.confluence.Obligations,option_flow_text,text:option_flow,The day's option f
 push.confluence.Obligations,pressure_parts_text,ours:calc.obligations.summary,"Each part of the pressure score with its own score, in words"
 push.confluence.Obligations,pressure_score,derived:calc.obligations.summary,"The equal-weight mean of its parts known, each -100 (all to sell) to +100 (all to buy): the net by the close over the sum of each strike's size, and the day's option flow over the sum of each contract's; None when neither is known"
 push.confluence.Obligations,pressure_score_text,text:pressure_score,The pressure score as the tile shows it: signed and whole
+push.confluence.Obligations,price_response,derived:calc.quote_flow.quote_flow,"The price's move per share of net order flow in the last minute, over the same over today's whole minutes (the least-squares line through zero of each minute's move on its net flow): 1 its usual, above 1 the price moves more than usual for the flow; None when either is not known"
+push.confluence.Obligations,price_response_hover,ours:calc.quote_flow.quote_flow,"The response now and today's usual, each in cents per $1M of flow, in words; shown on hover; None when not known"
+push.confluence.Obligations,price_response_note,ours:push.confluence._regime,"Whether the price's response agrees with the gamma regime, in words; None when either is not known"
+push.confluence.Obligations,price_response_reason,ours:calc.quote_flow.quote_flow,Why the price response is a dash; None when known
+push.confluence.Obligations,price_response_text,text:price_response,"The price response as the page shows it: a multiple of its usual, to one decimal"
+push.confluence.Obligations,quote_flow,derived:calc.quote_flow.quote_flow,"The order flow imbalance at the stock's best bid and ask over the last minute, in dollars: the shares added to the bid and taken from the ask less those taken from the bid and added to the ask (Cont, Kukanov and Stoikov), times the live price; positive, buyers press; None with no quote change in the minute or no live price"
+push.confluence.Obligations,quote_flow_from_pct,derived:calc.quote_flow.quote_flow,"Where the imbalance's bar starts on its gauge, 0 to 100, the middle 50: the net over the gross of the minute's quote changes; None when the imbalance is not known"
+push.confluence.Obligations,quote_flow_reason,ours:calc.quote_flow.quote_flow,Why the order flow imbalance is a dash; None when known
+push.confluence.Obligations,quote_flow_text,text:quote_flow,"The order flow imbalance as the page shows it: signed dollars, and bought, sold or even"
+push.confluence.Obligations,quote_flow_width_pct,derived:calc.quote_flow.quote_flow,"How wide the imbalance's bar is on its gauge, 0 to 50; None when the imbalance is not known"
 push.confluence.Obligations,reach_reason,ours:calc.obligations.summary,Why how far the close carries the price is a dash; None when known
 push.confluence.Obligations,reach_text,ours:calc.obligations.summary,"How far what must trade by the close carries the price: the furthest strike its dollars carry it through, or the first one's dollars when it does not reach it; None when not known"
 push.confluence.Obligations,runs_text,ours:calc.obligations.summary,The nearest strike that reads Runs above the price and below it; None with none or no live price
 push.confluence.Obligations,stalls_text,ours:calc.obligations.summary,The nearest strike that reads Stalls above the price and below it; None with none or no live price
 push.confluence.Obligations,story_text,ours:calc.obligations.story,"The road in one line: how far the price runs each way before a strike stands in it, and which way the close pushes; None with no live price or no read"
-push.confluence.PriceMap,close_lean,derived:push.confluence._price_map,"The stretch of the price map from the live price to where the net hedging flow carries it by the close (est.): the price plus drift_dollars, cut at the map's ends; its MapSpan; None when the drift is not known"
 push.confluence.PriceMap,expected_range,derived:calc.confluence_composite.map_scale,The stretch one implied move each side of the live price; its MapSpan
 push.confluence.PriceMap,gamma_zones,derived:push.confluence._zones,The regime each side of the gamma flip; an estimate; each its MapSpan; empty while the regime is not known
 push.confluence.PriceMap,levels_high,derived:push.confluence._price_map,The key levels priced above the map's high end; each its Level
@@ -478,6 +510,11 @@ push.confluence.PriceMap,map_levels,derived:push.confluence._price_map,The key l
 push.confluence.PriceMap,price_at_pct,derived:calc.confluence_composite.map_scale,Where the live price lies along the map's axis; 0 to 100
 push.confluence.PriceMap,sizes,derived:calc.confluence_composite.pressure_marks,Each side's highest-pressure strike; each its MapSize
 push.confluence.PriceMap,ticks,derived:calc.confluence_composite.map_scale,The round prices the axis names; each its MapMark
+push.confluence.Ruler,expected_range,derived:calc.confluence_composite.map_scale,The stretch one expected move to today's close each side of the live price; its MapSpan
+push.confluence.Ruler,lean_text,ours:push.confluence._ruler,"The lean in words: lean and the drift in cents, signed; None while the drift is not known"
+push.confluence.Ruler,price_at_pct,derived:calc.confluence_composite.map_scale,Where the live price lies along the ruler's axis; 0 to 100
+push.confluence.Ruler,ruler_levels,derived:push.confluence._ruler,"The key levels on the ruler, in price order, one mark a price under the first level's short name and how many more are at that price, each named on its hover; one past the ruler's ends is not on it; each its MapMark"
+push.confluence.Ruler,ticks,derived:calc.confluence_composite.map_scale,"The prices the ruler's axis names: the expiry's strikes on it, or round prices when they are more than 17; each its MapMark"
 push.confluence.TaggedRow,active_pressure,derived:calc.confluence_composite.pressure,A strike's active pressure: its look-back volume's rank among the strikes near the price; 0 to 100; None when it is not known
 push.confluence.TaggedRow,active_pressure_hover,ours:calc.confluence_composite._pressure_cells,What the active pressure says in words: the score; how many strikes it is ranked among and its inputs; shown on hover
 push.confluence.TaggedRow,active_pressure_reason,ours:calc.confluence_composite._pressure_cells,Why the active pressure is a dash; None when known
@@ -486,13 +523,20 @@ push.confluence.TaggedRow,amplifier,derived:calc.obligations.obligation_cells,"T
 push.confluence.TaggedRow,amplifier_place,derived:calc.obligations.obligation_cells,"The amplifier's place on its gauge, 0 to 100: x1 the middle, x0 the dampened end, x2 and past it or no bound the amplified end; None when the amplifier is not known"
 push.confluence.TaggedRow,amplifier_reason,ours:calc.obligations.obligation_cells,Why the amplifier has no number; None when it has one
 push.confluence.TaggedRow,amplifier_text,text:amplifier,"The amplifier as the cell shows it: a multiple to one decimal, ×10+ at ten and past it or with no bound"
+push.confluence.TaggedRow,amplifier_tone,ours:calc.obligations.obligation_cells,"Which way the dealers turn a move at the strike: pos they dampen it (an amplifier under 1), neg they add to it (over 1 or no bound), empty at exactly 1; None when the read is not known"
 push.confluence.TaggedRow,bought_sold,derived:calc.option_window.strike_look_back,Contracts bought less sold at the strike in the look-back; an estimate; None when not known
+push.confluence.TaggedRow,bought_sold_est_reason,ours:push.confluence._position,"Why the dealer position has no estimate of the volume Schwab shows no trade for: none is computed yet"
+push.confluence.TaggedRow,bought_sold_est_text,ours:push.confluence._position,Always None: no estimate of the side of the volume with no trade is computed yet
+push.confluence.TaggedRow,bought_sold_from_pct,derived:push.confluence._position,"Where the bar of bought less sold starts on its gauge, 0 to 100, the middle 50: the strike's against the largest of the rows shown; None when bought less sold is not known"
 push.confluence.TaggedRow,bought_sold_hover,derived:calc.option_window.strike_look_back,The contracts bought and sold and of unknown side with the unknown's share and how each is read; shown on hover; None when not known
 push.confluence.TaggedRow,bought_sold_reason,ours:calc.confluence_composite._look_cells,Why bought less sold is a dash; None when known
 push.confluence.TaggedRow,bought_sold_text,text:bought_sold,Bought less sold as the screen shows it; signed
+push.confluence.TaggedRow,bought_sold_width_pct,derived:push.confluence._position,"How wide the bar of bought less sold is on its gauge, 0 to 50; None when bought less sold is not known"
 push.confluence.TaggedRow,charm,derived:calc.math_levels.compute_charm_by_strike,The strike's net charm of the expiry as its producer computed it; None when not known
 push.confluence.TaggedRow,charm_reason,ours:calc.confluence_composite._row,Why the charm is a dash; None when known
 push.confluence.TaggedRow,charm_text,text:charm,The charm as the screen shows it
+push.confluence.TaggedRow,dealer_against,derived:calc.obligations.obligation_cells,"The dollars the dealers trade against a 0.1% move through the strike, from the expiry's gamma there on the convention: positive against the move, negative with it; None when the gamma is not known"
+push.confluence.TaggedRow,dealer_against_text,text:dealer_against,"The dealers' trade against the move as the cell shows it: signed dollars, compact"
 push.confluence.TaggedRow,dealer_hedge,derived:calc.obligations.obligation_cells,"The dollars the dealers must trade for a 0.1% move through the strike away from the price, from the expiry's gamma there on the convention; positive they buy; None when the gamma or the price is not known"
 push.confluence.TaggedRow,dealer_hedge_reason,ours:calc.obligations.obligation_cells,Why the dealers' trade is a dash; None when known
 push.confluence.TaggedRow,dealer_hedge_text,text:dealer_hedge,The dealers' trade as the cell shows it: Buy or Sell and the dollars
@@ -562,6 +606,9 @@ push.confluence.TaggedRow,pc_vol_lean,derived:calc.math_exposure_core.put_call_v
 push.confluence.TaggedRow,pc_vol_reason,ours:calc.confluence_composite._row,Why the put/call volume is a dash; None when known
 push.confluence.TaggedRow,pc_vol_text,derived:calc.math_exposure_core.put_call_volume_ratio,The strike's put/call volume ratio as the screen shows it
 push.confluence.TaggedRow,price_side,ours:calc.obligations.obligation_cells,"Which side of the live price the strike is: 1 at it or above, -1 below; None with no live price"
+push.confluence.TaggedRow,record_grade_reason,derived:calc.matrix_report.strike_grades,"What the grade rests on: its sessions, calls and both errors; or why the strike has none"
+push.confluence.TaggedRow,record_grade_text,derived:calc.matrix_report.strike_grades,A strike's grade from the whole record of calls marked at the close: Proving while the sessions a grade needs are not set; None with no marked call of the strike
+push.confluence.TaggedRow,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone; empty for Proving; None with no grade
 push.confluence.TaggedRow,sigma,derived:calc.confluence_composite.distance,The strike's distance from the live price in the expiry's implied moves; None when not known
 push.confluence.TaggedRow,sigma_text,text:sigma,That distance as the screen shows it
 push.confluence.TaggedRow,spot_line,ours:calc.confluence_composite.at_price,Whether the live price sits under this strike: where the spot line is drawn
@@ -572,6 +619,8 @@ push.confluence.TaggedRow,standing_pressure_text,text:standing_pressure,The stan
 push.confluence.TaggedRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike: Schwab's strike price of its contracts
 push.confluence.TaggedRow,strikePrice_text,text:strikePrice,The strike as the screen shows it
 push.confluence.TaggedRow,tags,derived:push.confluence._tags,The key levels whose price is nearest this strike; each its Level with its own price
+push.confluence.TaggedRow,tags_hover,ours:push.confluence._tags,"Every tag's own hover, joined; empty with no tag"
+push.confluence.TaggedRow,tags_said,ours:push.confluence._tags,"The tags on one line: the first with its price and how many more; empty with no tag"
 push.confluence.TaggedRow,to_get_through,derived:calc.obligations.obligation_cells,"The dollars it takes to move the price 0.1% through the strike: what the market traded for such a move there plus what the dealers trade against it (less what they trade with it); under 0 where they trade with it by more than the market traded; None when either is not known"
 push.confluence.TaggedRow,to_get_through_reason,ours:calc.obligations.obligation_cells,Why the dollars to get through and the read are a dash; None when known
 push.confluence.TaggedRow,to_get_through_text,text:to_get_through,The dollars to get through as the cell shows them
@@ -580,8 +629,10 @@ push.confluence.TaggedRow,touch_baseline_text,text:touch_baseline,The plain odds
 push.confluence.TaggedRow,touch_close,derived:calc.obligations.touch_scores,"The odds, in percent, that the price touches the strike before today's close (est.): first passage over the move implied to the close, stretched by the amplifier at the price, with the drift of the net hedging flow; None while the price, the drift or that amplifier is not known, or that amplifier is 10 or more"
 push.confluence.TaggedRow,touch_close_text,text:touch_close,The odds of a touch by the close as the cell shows them: whole
 push.confluence.TaggedRow,touch_edge,derived:calc.obligations.touch_scores,"The odds of a touch by the close less the plain odds, in points; None when either is not known"
+push.confluence.TaggedRow,touch_edge_marked,derived:calc.obligations.touch_scores,Whether the edge is 7 points or more and the page writes it bright; None when the edge is not known
 push.confluence.TaggedRow,touch_edge_text,text:touch_edge,"The edge over the plain odds as the cell shows it: whole, signed"
 push.confluence.TaggedRow,touch_near,derived:calc.obligations.touch_scores,"The odds, in percent, that the price touches the strike within the next 15 minutes (est.): touch_close's method over that share of the time left; None when not known"
+push.confluence.TaggedRow,touch_near_baseline,derived:calc.obligations.touch_scores,"The plain odds, in percent, that the price touches the strike within the next 15 minutes: touch_baseline's method over that share of the time left; None when not known"
 push.confluence.TaggedRow,touch_near_text,text:touch_near,The odds of a touch within 15 minutes as the cell shows them: whole
 push.confluence.TaggedRow,touch_reason,ours:calc.obligations.touch_scores,Why the odds of a touch are a dash; None when known
 push.confluence.TaggedRow,traded_per_move,derived:calc.obligations.absorption,"The dollars traded for each 0.1% the price moved while it was nearest the strike, over the regular-hours 1-minute bars of the last 20 sessions; est.; None when the price did not trade there"
@@ -904,6 +955,81 @@ push.option_book.ServedSummary,left_out_text,derived:calc.option_book.summary,Ho
 push.option_book.ServedSummary,puts_bar,ours:push.option_book._served_split,The puts' bar: resting bid against resting ask; its ServedSplit
 push.option_book.ServedSummary,summed_text,derived:calc.option_book.summary,Which strikes the summary sums in words: those whose call and put both have a Schwab book
 push.option_book.ServedSummary,volume_bar,ours:push.option_book._served_split,The volume bar: the calls' volume today against the puts'; its ServedSplit
+push.report_card.ChartDot,at_x_pct,ours:push.report_card._dots,"A dot's place along the chart's said axis, 0 to 100: its group's odds said"
+push.report_card.ChartDot,at_y_pct,ours:push.report_card._dots,"A dot's place from the chart's top, 0 to 100: 100 less the percent of its calls that happened"
+push.report_card.ChartDot,dot_hover,ours:push.report_card._dots,"A dot in words: what its calls said, how often it happened and how many they are"
+push.report_card.ChartDot,dot_kind,ours:push.report_card._dots,"Which calls a dot is of: near, within 15 minutes; close, by the close"
+push.report_card.ChartDot,dot_radius,ours:calc.matrix_report.Dot.dot_radius,A dot's radius in pixels: 4 and half the square root of its calls
+push.report_card.DaySquare,day_hover,ours:push.report_card._record_days,A day of the record in words: its date and the scores it beat the plain odds on
+push.report_card.DaySquare,day_tone,ours:push.report_card._record_days,"A day of the record: pos it beat the plain odds on more scores than not, neg it did not; None not marked yet"
+push.report_card.HoldTile,tile_sub_text,ours:push.report_card._hold_tile,"What a coin would get of the touches judged, in words; None with no touch"
+push.report_card.HoldTile,touch_tones,ours:push.report_card._hold_tile,"Each touch in time order: pos called right, neg called wrong"
+push.report_card.ReportCard,chart_dots,ours:push.report_card.report_card,"The dots of said against happened: the calls within 15 minutes, then those by the close"
+push.report_card.ReportCard,close_tile,ours:push.report_card.report_card,The score of the hourly calls of a touch by the close
+push.report_card.ReportCard,hold_tile,ours:push.report_card.report_card,The score of the calls of a hold at each touch
+push.report_card.ReportCard,near_tile,ours:push.report_card.report_card,The score of the calls of a touch within 15 minutes
+push.report_card.ReportCard,record_days,ours:push.report_card.report_card,"The record's strip: its newest 20 days, the days not marked yet empty"
+push.report_card.ReportCard,session_text,ours:push.report_card.report_card,The session the card is of and how far it is judged; or why there is none
+push.report_card.ReportCard,strike_lines,ours:push.report_card.report_card,"The call two hours before the close strike by strike, highest first"
+push.report_card.ReportCard,strikes_said_text,ours:push.report_card.report_card,The By strike table's heading: the call it shows; or why it shows none
+push.report_card.ReportCard,ticker,asked:ticker,The ticker the page selected
+push.report_card.ReportCard,tweak_lines,ours:push.report_card.report_card,"The tweak list: each tested number today, over the record, and what it asks for"
+push.report_card.ReportCard,tweak_rule_text,ours:push.report_card.report_card,"How the tweak list is read, and the days outside its zone a line acts after"
+push.report_card.ReportCard,verdict_lead_text,ours:push.report_card.verdict,"The card's verdict: beat, behind or even with the plain odds today, or not judged yet"
+push.report_card.ReportCard,verdict_rest_text,ours:push.report_card.verdict,"The scores of the side the verdict names (beaten when ahead, lost when behind, as many each way when even), and the record so far: its days ahead, behind and even"
+push.report_card.ReportCard,verdict_tone,ours:push.report_card.verdict,"The verdict's tone: pos ahead, neg behind; None even or not judged"
+push.report_card.ReportCard,way_tile,ours:push.report_card.report_card,The score of the calls of a direction
+push.report_card.ScoreTile,brier_baseline_text,ours:push.report_card._score_tile,The plain odds' Brier score as the tile shows it: three decimals; None with no call judged
+push.report_card.ScoreTile,brier_baseline_width_pct,ours:push.report_card._score_tile,"The plain odds' error bar's width, in percent of a coin's Brier score (0.25); None with no call judged"
+push.report_card.ScoreTile,brier_text,ours:push.report_card._score_tile,The matrix's Brier score as the tile shows it: three decimals; None with no call judged
+push.report_card.ScoreTile,brier_width_pct,ours:push.report_card._score_tile,"The matrix's error bar's width, in percent of a coin's Brier score (0.25); None with no call judged"
+push.report_card.StrikeLine,did_right_text,ours:push.report_card._happened,"Whether the hold was called right, in a word; None where no hold was judged or the strike was not reached"
+push.report_card.StrikeLine,did_right_tone,ours:push.report_card._happened,"That word's tone: pos right, neg wrong; None with none"
+push.report_card.StrikeLine,did_text,ours:push.report_card._happened,"What the price did at the strike: not reached, held and where it turned back, broke and where it ran to, or touched with no verdict and why; None before the session is over"
+push.report_card.StrikeLine,hold_read_text,text:hold_read,"The read in a word: Stalls, Slows or Runs"
+push.report_card.StrikeLine,record_grade_reason,derived:calc.matrix_report.strike_grades,"What the grade rests on: its sessions, calls and both errors; or why the strike has none"
+push.report_card.StrikeLine,record_grade_text,derived:calc.matrix_report.strike_grades,A strike's grade from the whole record of calls marked at the close: Proving while the sessions a grade needs are not set; None with no marked call of the strike
+push.report_card.StrikeLine,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone; empty for Proving; None with no grade
+push.report_card.StrikeLine,said_hold_text,ours:push.report_card._strike_lines,"The odds of a hold the sheet said for the strike, as the line shows them; None where it said none"
+push.report_card.StrikeLine,said_touch_text,ours:push.report_card._strike_lines,"The odds of a touch by the close the sheet said for the strike, as the line shows them; None where it said none"
+push.report_card.StrikeLine,strikePrice_text,text:strikePrice,The strike as the screen shows it
+push.report_card.StrikeLine,touched_text,ours:push.report_card._happened,"Whether the price touched the strike after the call, and when; None before the session is over"
+push.report_card.HoldTile,tile_calls_text,ours:push.report_card._tile,"What a score tile counts, in words: its calls judged and how they are made up, of how many windows or hours read when some said no odds"
+push.report_card.HoldTile,tile_reason,ours:push.report_card._tile,"Why a score has no verdict: its window has not passed, or the session is over and held nothing it judges; None when it has one"
+push.report_card.HoldTile,tile_title,ours:push.report_card._tile,A score tile's title
+push.report_card.HoldTile,tile_tone,ours:push.report_card._tile,"A score's tone: pos ahead of the plain odds or a coin, neg behind; None when not judged"
+push.report_card.HoldTile,tile_value_text,ours:push.report_card._tile,"A score's verdict as the tile shows it: how much better or worse than the plain odds, or how many called right; None before a call is judged"
+push.report_card.ScoreTile,tile_calls_text,ours:push.report_card._tile,"What a score tile counts, in words: its calls judged and how they are made up, of how many windows or hours read when some said no odds"
+push.report_card.ScoreTile,tile_reason,ours:push.report_card._tile,"Why a score has no verdict: its window has not passed, or the session is over and held nothing it judges; None when it has one"
+push.report_card.ScoreTile,tile_title,ours:push.report_card._tile,A score tile's title
+push.report_card.ScoreTile,tile_tone,ours:push.report_card._tile,"A score's tone: pos ahead of the plain odds or a coin, neg behind; None when not judged"
+push.report_card.ScoreTile,tile_value_text,ours:push.report_card._tile,"A score's verdict as the tile shows it: how much better or worse than the plain odds, or how many called right; None before a call is judged"
+push.report_card.StrikeLine,hold_read,derived:calc.obligations.obligation_cells,"A strike's read by its amplifier: 1 the move stalls (the dealers trade against it at least as much as the market absorbs), 0 it slows, -1 it runs (the dealers trade with it); None when the dollars to get through are not known"
+push.report_card.StrikeLine,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The strike as Schwab listed it
+push.report_card.WayTile,tile_calls_text,ours:push.report_card._tile,"What a score tile counts, in words: its calls judged and how they are made up, of how many windows or hours read when some said no odds"
+push.report_card.WayTile,tile_reason,ours:push.report_card._tile,"Why a score has no verdict: its window has not passed, or the session is over and held nothing it judges; None when it has one"
+push.report_card.WayTile,tile_title,ours:push.report_card._tile,A score tile's title
+push.report_card.WayTile,tile_tone,ours:push.report_card._tile,"A score's tone: pos ahead of the plain odds or a coin, neg behind; None when not judged"
+push.report_card.WayTile,tile_value_text,ours:push.report_card._tile,"A score's verdict as the tile shows it: how much better or worse than the plain odds, or how many called right; None before a call is judged"
+push.report_card.TweakLine,days_outside_text,ours:push.report_card._tweak_lines,The newest days in a row outside the green zone; None with no day measured
+push.report_card.TweakLine,middle_at_pct,ours:push.report_card._tweak_lines,"The gauge's middle mark, 0 to 100: a ratio of 1, or 50 percent"
+push.report_card.TweakLine,record_at_pct,ours:push.report_card._tweak_lines,"The record's dot along the gauge, 0 to 100: the mean of the days that measured it; None with none"
+push.report_card.TweakLine,record_text,ours:push.report_card._tweak_lines,The record's mean as the line shows it; None with no day measured
+push.report_card.TweakLine,today_at_pct,ours:push.report_card._tweak_lines,"Today's dot along the gauge, 0 to 100; None when not measured today"
+push.report_card.TweakLine,today_text,ours:push.report_card._tweak_lines,Today's value as the line shows it; None when not measured
+push.report_card.TweakLine,todo_text,ours:push.report_card._tweak_lines,"What the line asks for, in words; a constant changes only on the operator's yes"
+push.report_card.TweakLine,tweak_part,ours:push.report_card._tweak_lines,The part of the method a line of the tweak list tests
+push.report_card.TweakLine,tweak_status,ours:push.report_card._tweak_lines,"A line's status: OK, Watch or Act; None while no day has measured it"
+push.report_card.TweakLine,tweak_test,ours:push.report_card._tweak_lines,The test in words
+push.report_card.TweakLine,tweak_tone,ours:push.report_card._tweak_lines,"The status's tone: pos, warn or neg; None with no status"
+push.report_card.TweakLine,zone_from_pct,ours:push.report_card._tweak_lines,"Where the green zone starts along the gauge, 0 to 100"
+push.report_card.TweakLine,zone_width_pct,ours:push.report_card._tweak_lines,"The green zone's width along the gauge, 0 to 100"
+push.report_card.WayLine,way_move_text,ours:push.report_card._way_line,The move that followed a call of a direction: up or down and its dollars a share; None for a call not judged
+push.report_card.WayLine,way_move_tone,ours:push.report_card._way_line,"The move's tone: pos up, neg down; None for no move or a call not judged"
+push.report_card.WayLine,way_right_text,ours:push.report_card._way_line,"Whether the direction was called right, in a word: right or wrong; None for a call not judged"
+push.report_card.WayLine,way_right_tone,ours:push.report_card._way_line,"That word's tone: pos right, neg wrong; None for a call not judged"
+push.report_card.WayLine,way_said_text,ours:push.report_card._way_line,"Who called a direction, when and which way, in words; for a call not judged, that it took no side or that none was recorded then"
+push.report_card.WayTile,way_lines,ours:push.report_card._way_tile,"The two calls of a direction once the session is over, in words: each against the move that followed, or why it was not judged"
 push.strike_bars.StrikeBarPanel,available,ours:push.strike_bars.strike_bar_payload,Whether there is a bar to draw: the expiry has a row
 push.strike_bars.StrikeBarPanel,expirationDate,asked:expirationDate,The expirationDate the page chose; None for every expiry
 push.strike_bars.StrikeBarPanel,left_out_said,ours:push.strike_rows.left_out_said,Which contracts the sums leave out in sentences: settled ones; ones that cannot be priced; ones with no open interest sent; None when none

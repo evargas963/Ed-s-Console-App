@@ -52,6 +52,7 @@ from calc.math_exposure_core import (
     strike_total_volume,
     strike_volume_legs,
 )
+from calc.matrix_report import NEAR_SEC, day_mark, session_hours
 from calc.micro_structure import Candle
 from calc.terrain_engine import (
     OPTION_LEVELS,
@@ -97,6 +98,7 @@ from push import expiries as push_expiries
 from push import levels as push_levels
 from push import liquidity as push_liquidity
 from push import option_book as push_option_book
+from push import report_card as push_report_card
 from push import strike_bars as push_strike_bars
 from push import strikes as push_strikes
 from push import surface as push_surface
@@ -107,7 +109,7 @@ from push.spot import SPOT_SOURCE_NONE, SPOT_SOURCE_PLANE, resolve_spot
 from push.verdict import (
     terrain_cache_get,
 )
-from state import bar_store, capture_store, cross_store, level_store
+from state import bar_store, capture_store, cross_store, level_store, matrix_record_store
 from state.level_store import (
     CallPutTotal,
     CellContracts,
@@ -418,6 +420,7 @@ def start_services() -> None:
     _load_posted_price_levels(canonical_db_path())
     _load_stored_bars(canonical_db_path())
     _load_stored_price_history(canonical_db_path())
+    _load_stored_matrix_record(canonical_db_path())
     start_bar_writer()
     start_terrain_loop()
 
@@ -1671,8 +1674,8 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
     delivered chains (_load_stored_levels), and the price levels come once the bar writer has
     written the record the start read back (SERVICES.read_back); then every
     `status_every` seconds the status line is logged, each open page whose levels are not live is
-    told to read them again (refresh_not_live_pages) and the price levels of a new session or a
-    new ticker are published.
+    told to read them again (refresh_not_live_pages), the price levels of a new session or a new
+    ticker are published, and last the matrix's record is kept (_keep_matrix_records).
     The loop waits for each status itself, and the stop ends that wait at once. The chains, and the
     bars each ticker's price levels are built from, arrive from the daemon (_on_chain,
     _bar_writer). A start step that fails is logged with its error and tried again at each
@@ -1697,6 +1700,7 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
                 ready = _levels_ready(watchlist, stop)
             elif watchlist is not None:
                 _publish_missing_price_levels(watchlist, datetime.fromtimestamp(now, ET))
+            _keep_matrix_records(datetime.fromtimestamp(now, ET))
         except Exception as e:  # the status line says it failed, never silence
             log.warning("levels loop: %s: %s", type(e).__name__, e, exc_info=True)
     log.info("Terrain loop stopped")
@@ -1853,6 +1857,115 @@ def _load_stored_price_history(path: Path) -> int:
         )
     log.info("Recorded price history answers queued: %d", len(rows))
     return len(rows)
+
+
+def _load_stored_matrix_record(path: Path) -> None:
+    """Hold the Confluence matrix's record as the Recorder kept it in the database at `path`.
+
+    Each ticker's marked sessions, oldest first (matrix_days, in the order of its index by ticker
+    and session), and the calls of the newest ET date that holds one (matrix_calls, in the order
+    of its index by date, ticker and time): the session the report card shows and, while it is
+    not over, goes on with. No database or table yet is none held.
+    """
+    marked = stored_rows(
+        path,
+        "matrix_days",
+        "SELECT ticker, day_mark FROM matrix_days ORDER BY ticker, call_et_date",
+    )
+    for tk, day in marked:
+        matrix_record_store.add_day(tk, decode_json_blob(day))
+    newest = stored_rows(path, "matrix_calls", "SELECT max(call_et_date) FROM matrix_calls")
+    said = stored_rows(
+        path,
+        "matrix_calls",
+        "SELECT ticker, call_sheet FROM matrix_calls WHERE call_et_date = ? "
+        "ORDER BY ticker, call_ts",
+        *(day for (day,) in newest),
+    )
+    for tk, sheet in said:
+        matrix_record_store.add_call(tk, newest[0][0], decode_json_blob(sheet))
+    log.info("Matrix record held: %d marked sessions, %d calls", len(marked), len(said))
+
+
+def _keep_matrix_records(now: datetime) -> None:
+    """Keep the matrix's record of every ticker at `now` (_keep_matrix_record), each on its own.
+
+    The levels loop's last step, every STATUS_EVERY_SEC, on the loop's thread alone and never
+    the pricing thread: a failure here cannot reach a ticker's levels. Every ticker whose
+    levels are published (a call is made of those alone) and every ticker a session of calls
+    is held for (its session is marked though its levels are gone). A ticker's failure is
+    logged, the next ticker's record is still kept, and the next status keeps the failed one
+    again.
+    """
+    published = [tk for tk, _levels in level_store.every_published()]
+    for tk in dict.fromkeys([*matrix_record_store.tickers(), *published]):
+        try:
+            _keep_matrix_record(tk, now)
+        except Exception as e:  # logged; the next ticker's record is still kept
+            log.warning("matrix record of %s not kept: %s", tk, e, exc_info=True)
+
+
+def _keep_matrix_record(tk: str, now: datetime) -> None:
+    """Mark `tk`'s newest session of calls once it is over, and record this quarter hour's call.
+
+    The session held is marked before a call of a newer one takes its place. In the regular
+    session Schwab answered for `now`'s ET date, the first status of each quarter hour from the
+    open is a call: what the matrix says then (push.report_card.call_sheet), held and handed
+    to the Recorder. With nothing said then (no matrix or no live price) the next status of the
+    quarter hour makes the call.
+    """
+    _mark_matrix_day(tk, now)
+    today = et_date(now).isoformat()
+    held = time_et.session(today)
+    if held is None or not held.regular_hours:
+        return
+    opened, closed = held.regular_hours[0][0], held.regular_hours[-1][1]
+    if not opened <= now < closed:
+        return
+    begun = opened.timestamp()
+    quarter = begun + NEAR_SEC * ((now.timestamp() - begun) // NEAR_SEC)
+    held_date, sheets = matrix_record_store.calls(tk)
+    if held_date == today and sheets[-1]["call_ts"] >= quarter:
+        return
+    sheet = push_report_card.call_sheet(tk, now)
+    if sheet is None:
+        return
+    matrix_record_store.add_call(tk, today, sheet)
+    live_ui.changed(app.state, tk, "report_card")
+    daemon = FEED.daemon
+    if daemon is None or daemon.writer is None:
+        log.warning("matrix call of %s not recorded: no Recorder runs", tk)
+        return
+    daemon.writer.matrix_call(
+        {"call_ts": sheet["call_ts"], "call_et_date": today, "ticker": tk, "call_sheet": sheet}
+    )
+
+
+def _mark_matrix_day(tk: str, now: datetime) -> None:
+    """Mark `tk`'s newest session of calls once it is over: its row of the record, once.
+
+    Its calls against the ticker's 1-minute bars of that session (calc.matrix_report.day_mark),
+    held and handed to the Recorder. Nothing while the session is not over, Schwab's hours for
+    it are not held, or it is marked already.
+    """
+    call_et_date, sheets = matrix_record_store.calls(tk)
+    held = None if call_et_date is None else time_et.session(call_et_date)
+    hours = None if held is None else session_hours(held.regular_hours, now.timestamp())
+    if call_et_date is None or hours is None:
+        return
+    if any(day["call_et_date"] == call_et_date for day in matrix_record_store.days(tk)):
+        return
+    day = day_mark(call_et_date, sheets, bar_store.bars_from(tk, hours.opened), hours)
+    if day is None or not matrix_record_store.add_day(tk, day):
+        return
+    live_ui.changed(app.state, tk, "report_card", "confluence")
+    daemon = FEED.daemon
+    if daemon is None or daemon.writer is None:
+        log.warning("matrix session %s of %s not recorded: no Recorder runs", call_et_date, tk)
+        return
+    daemon.writer.matrix_day(
+        {"call_et_date": call_et_date, "ticker": tk, "marked_ts": now.timestamp(), "day_mark": day}
+    )
 
 
 def _load_stored_levels(watchlist: list[str]) -> int:
@@ -2346,12 +2459,13 @@ PAGE_PANELS: dict[str, Callable[[live_ui.Asked], Mapping[str, Any]]] = {
         a.ticker, tf_asked(a.params), a.at, a.params.get("limit")
     ),
     "confluence": lambda a: push_confluence.confluence(a.ticker, a.at, a.params),
+    "report_card": lambda a: push_report_card.report_card(a.ticker, a.at),
     "liquidity": lambda a: push_liquidity.liquidity_snapshot(a.ticker, a.at),
 }
 CHAIN_PANELS = ("expiries",)
 #: the panels a new bar moves; each `bars` answer carries the bars Schwab has not sent whole at
 #: the same instant (push.bars.bars), so a chart draws a new bar and the newest as it stands at once
-BARS_PANELS = ("bars", "liquidity", "desk")
+BARS_PANELS = ("bars", "liquidity", "desk", "report_card")
 #: the chain screens and the Options Book show each contract's newest streamed values (push.chain,
 #: push.option_book), and the live price
 FLOW_PANELS = ("book", "book_heatmap", "tape", "contract", "chain", "option_book")

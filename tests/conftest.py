@@ -33,6 +33,7 @@ from state import (
     capture_store,
     cross_store,
     level_store,
+    matrix_record_store,
     overlay_store,
     price_level_store,
 )
@@ -145,7 +146,8 @@ def _live_feed_starts_down(_markets_answers_held):
     whatever answers an earlier test recorded. And so is every ticker's quote
     (live_market_plane), and everything every State store holds (state/: the bars and series, the
     published levels and their failures, the level crosses, the price-level snapshots and hold
-    counts, the chain screens' contracts newer than the pricing): every test starts with none
+    counts, the chain screens' contracts newer than the pricing, the matrix's calls and marked
+    sessions): every test starts with none
     held, as the program does. And so are the console feed's counts of the records it could not
     apply and the reprices that failed (ofs.FEED, which the daemon's beat carries): every test
     starts with none counted, as the program does.
@@ -166,6 +168,7 @@ def _live_feed_starts_down(_markets_answers_held):
         (price_level_store._MATERIALIZE_LOCK, (price_level_store._MATERIALIZED_SNAPSHOTS,)),
         (price_level_store._HOLD_LOCK, (price_level_store._HOLD_COUNTS,)),
         (overlay_store._lock, (overlay_store._MADE,)),
+        (matrix_record_store._lock, (matrix_record_store._calls, matrix_record_store._days)),
     ):
         with lock:
             for held in kept:
@@ -204,6 +207,17 @@ def feed():
     ofs.stop_order_flow_stream()
     ofs.bind_daemon(None)
     live_market_plane._by_ticker.clear()
+
+
+@pytest.fixture
+def recorded(tmp_path):
+    """Bind a Recorder writing to its own database, as the program's start binds it: its path."""
+    path = tmp_path / "ed.db"
+    feed_live_helper.recorder(path)
+    try:
+        yield path
+    finally:
+        ofs.bind_daemon(None)
 
 
 def most_recent_trading_day_et(*, on_or_before: date) -> date:

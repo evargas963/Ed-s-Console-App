@@ -25,7 +25,6 @@ import pytest
 
 import server
 import time_et
-from app.options.order_flow import streaming as ofs
 from calc.terrain_engine import (
     TotalGammaChange,
     TotalGammaMove,
@@ -36,7 +35,6 @@ from db import last_capture_per_day, stored_rows
 from push.terrain import terrain, total_gamma_text
 from state import level_store
 from tests.capture_store import store_capture
-from tests.feed_live_helper import recorder
 
 _FX = Path(__file__).resolve().parent / "fixtures"
 TWO_DAYS = json.loads(
@@ -150,17 +148,6 @@ def test_the_same_levels_again_move_nothing_and_the_last_move_stands(published):
         (761.0, 756.0), TotalGammaMove((TotalGammaChange("Regular", 760.0, 761.0),), at)
     )
     assert total_gamma_text(TK, None) is None
-
-
-@pytest.fixture
-def recorded(tmp_path):
-    """Bind a Recorder writing to its own database before the levels are published."""
-    path = tmp_path / "ed.db"
-    recorder(path)
-    try:
-        yield path
-    finally:
-        ofs.bind_daemon(None)
 
 
 def _moves(path: Path) -> list[tuple]:

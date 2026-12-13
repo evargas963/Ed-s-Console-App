@@ -555,14 +555,14 @@
     },
     {
       "verdict": "ok",
-      "category": "ruff S608 (bandit",
+      "category": "ruff S608 (locks",
       "pattern": "^tests/test_protected_paths_v1\\.py:\\d+: ",
-      "reason": "a shell command the guard under test must refuse, written as the test's input; no SQL is run"
+      "reason": "a shell command the guard under test must let through (a read of the database), written as the test's input; no SQL is run"
     },
     {
       "verdict": "ok",
-      "category": "ruff S608 (bandit",
-      "pattern": "^(db\\.py:200|stream_spine\\.py:(1367|1415|1418)|tools/schwab_field_inventory\\.py:342|tests/test_capture_writer_off_event_loop_v1\\.py:(39|191)|tests/test_data_path_stream_kept_v1\\.py:(227|381|1015|1023)|tests/test_data_path_tables_stand_v1\\.py:91|tests/test_data_path_writer_failures_v1\\.py:(113|181)): Possible SQL injection",
+      "category": "ruff S608 (locks",
+      "pattern": "^(db\\.py:202|stream_spine\\.py:(1857|1879|1882)|tools/schwab_field_inventory\\.py:386|tests/test_capture_writer_off_event_loop_v1\\.py:(50|195)|tests/test_data_path_stream_kept_v1\\.py:(247|405|1176|1184)|tests/test_data_path_tables_stand_v1\\.py:91|tests/test_data_path_writer_failures_v1\\.py:(124|207)): Possible SQL injection",
       "reason": "each line read: only a table's or a column's name is written in the text, the code's own or SQLite's catalog's (quoted where read from it), and every value is bound: SQLite's parameter is 'a placeholder in the expression for a value' (sqlite.org lang_expr, Parameters), not a name. Judged by file and line, so a new or moved one is read again"
     },
     {
@@ -760,12 +760,6 @@
     {
       "verdict": "ok",
       "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-confluence\\.js:\\d+: Function 'showDetail' has a complexity of 14\\.",
-      "reason": "one job: the selected strike's readings, each with its served hover or reason (AGENTS.md, Fix what you find)"
-    },
-    {
-      "verdict": "ok",
-      "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-tv-chart\\.js:\\d+: Function 'paintPin' has a complexity of 12\\.",
       "reason": "one job: the pin's readout box, for a heatmap cell (its own served price and sizes) or a bar, hidden when there is neither (AGENTS.md, Fix what you find)"
     },
@@ -792,12 +786,6 @@
       "category": "JavaScript: ESLint complexity",
       "pattern": "^static/js/ed-gamma-book\\.js:\\d+: Function 'renderBook' has a complexity of 12\\.",
       "reason": "one job: the Level II panel, its sections already in helpers of their own (AGENTS.md, Fix what you find)"
-    },
-    {
-      "verdict": "ok",
-      "category": "JavaScript: ESLint complexity",
-      "pattern": "^static/js/ed-confluence\\.js:\\d+: Function 'cell' has a complexity of 12\\.",
-      "reason": "one job: one matrix cell in its states (tags, missing, a shaded value) (AGENTS.md, Fix what you find)"
     },
     {
       "verdict": "ok",

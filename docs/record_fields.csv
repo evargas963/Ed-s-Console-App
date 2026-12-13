@@ -246,6 +246,71 @@ calc.math_levels.CharmTerm,openInterest,schwab:chains.callExpDateMap.*.openInter
 calc.math_levels.CharmTerm,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The contract's strike as Schwab sent it
 calc.math_levels.GammaSupport,grc,derived:calc.math_levels.compute_gamma_support_levels,GRC: the Gamma Resistance Ceiling; the lowest price above the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
 calc.math_levels.GammaSupport,gsf,derived:calc.math_levels.compute_gamma_support_levels,GSF: the Gamma Support Floor; the highest price below the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
+calc.matrix_report.CallSheet,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,Schwab's last trade price the call was made at
+calc.matrix_report.CallSheet,amplifier,derived:calc.obligations.obligation_cells,"The market's own share of the dollars to get through the strike: under 1 the dealers' hedging dampens a move there, over 1 it adds to it; None when not known, or when the dealers add at least all the market absorbs"
+calc.matrix_report.CallSheet,call_ts,ours:push.report_card.call_sheet,The instant a call of the Confluence matrix was made; in seconds since the epoch
+calc.matrix_report.CallSheet,drift_dollars,derived:calc.obligations.ahead,"What the net hedging flow moves the price by today's close, in dollars a share, positive up (est.): the drift times the live price; None when either is not known"
+calc.matrix_report.CallSheet,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,"The front expiry the matrix was of, Schwab's expirationDate as sent"
+calc.matrix_report.CallSheet,into_verdict_way,ours:calc.obligations.into_close,The way the three point when they agree: up into the close or down into the close; None otherwise
+calc.matrix_report.CallSheet,lean_up,derived:calc.obligations.ahead,"The odds, in percent, that today's close is above the price now (est.): the standard normal's distribution function at the drift over the move left to the close; None with no live price, no move left or no drift"
+calc.matrix_report.CallSheet,move_left,derived:calc.obligations.ahead,"The expected move left to today's close, one standard deviation, in dollars a share: the move the at-the-money implied volatility gives times the live price; None when either is not known"
+calc.matrix_report.CallSheet,strike_calls,ours:push.report_card.call_sheet,Each shown strike's odds as the matrix said them at a call
+calc.matrix_report.DayMark,call_et_date,ours:server._keep_matrix_record,"The Eastern Time date of a call of the matrix, and of the session its calls are marked as"
+calc.matrix_report.DayMark,scores_beat,derived:calc.matrix_report.day_mark,"How many of the day's judged scores beat the plain odds, or a coin where there are none"
+calc.matrix_report.DayMark,scores_judged,derived:calc.matrix_report.day_mark,"How many of the day's four scores could be judged: touch within 15 minutes, touch by the close, hold if touched, direction"
+calc.matrix_report.DayMark,strike_days,derived:calc.matrix_report.day_mark,"Each strike's judged calls of the day summed, lowest strike first"
+calc.matrix_report.DayMark,tweaks,derived:calc.matrix_report.day_mark,The day's value of each number of the method the tweak list tests
+calc.matrix_report.Dot,dot_calls,derived:calc.matrix_report.calibration,How many calls said odds within the group
+calc.matrix_report.Dot,happened_pct,derived:calc.matrix_report.calibration,The percent of a group's calls whose touch happened
+calc.matrix_report.Dot,said_pct,derived:calc.matrix_report.calibration,"The middle of a ten-point group of odds said, in percent"
+calc.matrix_report.Grade,record_grade_reason,derived:calc.matrix_report.strike_grades,"What the grade rests on: its sessions, calls and both errors; or why the strike has none"
+calc.matrix_report.Grade,record_grade_text,derived:calc.matrix_report.strike_grades,A strike's grade from the whole record of calls marked at the close: Proving while the sessions a grade needs are not set; None with no marked call of the strike
+calc.matrix_report.Grade,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone; empty for Proving; None with no grade
+calc.matrix_report.Hours,closed,ours:calc.matrix_report.session_hours,The end of the regular session Schwab answered for the calls' date; in seconds since the epoch
+calc.matrix_report.Hours,judged_to,ours:calc.matrix_report.session_hours,The instant the bars are read to: a window is judged once it ended two minutes before it; in seconds since the epoch
+calc.matrix_report.Hours,opened,ours:calc.matrix_report.session_hours,The start of the regular session Schwab answered for the calls' date; in seconds since the epoch
+calc.matrix_report.Judged,call_ts,ours:push.report_card.call_sheet,The instant a call of the Confluence matrix was made; in seconds since the epoch
+calc.matrix_report.Judged,plain_odds,derived:calc.matrix_report._judged,"The plain odds of that touch, in percent: no flow, no dealers"
+calc.matrix_report.Judged,said_odds,derived:calc.matrix_report._judged,"The matrix's odds of a touch in a call's window, in percent, as it said them"
+calc.matrix_report.Judged,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The strike as Schwab listed it
+calc.matrix_report.Judged,touch_ts,derived:calc.matrix_report.first_touch,"The start of the first 1-minute bar that traded at the strike after the call: its high for a strike at or above the price the call was made at, its low for one below; None when none did"
+calc.matrix_report.Marked,close_judged,derived:calc.matrix_report.marked,"Each hourly call of a touch by the close, against what happened, once the session is over"
+calc.matrix_report.Marked,close_sheets,derived:calc.matrix_report.marked,"The hourly call sheets read for the touch by the close once the session is over, those that said no odds among them"
+calc.matrix_report.Marked,near_judged,derived:calc.matrix_report.marked,"Each call of a touch within 15 minutes whose window has passed, against what happened"
+calc.matrix_report.Marked,near_sheets,derived:calc.matrix_report.marked,"The call sheets whose 15-minute window has passed: those read for the touch within 15 minutes, those that said no odds among them"
+calc.matrix_report.Marked,touches_judged,derived:calc.matrix_report.marked,"Each strike's first touch after a call of its hold, and whether it held, in time order"
+calc.matrix_report.Marked,ways_judged,derived:calc.matrix_report.marked,"The calls of a direction judged: the lean two hours before the close, and the into-the-close line an hour before it"
+calc.matrix_report.Score,brier,derived:calc.matrix_report.score,"The matrix's Brier score over the calls judged: the mean squared distance between the odds said and what happened, 0 perfect; None with no call judged"
+calc.matrix_report.Score,brier_baseline,derived:calc.matrix_report.score,The plain odds' Brier score over the same calls; None with no call judged
+calc.matrix_report.Score,calls_judged,derived:calc.matrix_report.score,How many calls of the odds of a touch the score is over: those whose window has passed
+calc.matrix_report.StrikeCall,hold_if_touched,derived:calc.obligations.touch_scores,"The odds, in percent, that a touched strike holds (est.): 1 less the odds of the price touching the next strike out, the move there shaped by this strike's own amplifier, over the odds of touching this one; None when not known"
+calc.matrix_report.StrikeCall,hold_read,derived:calc.obligations.obligation_cells,"A strike's read by its amplifier: 1 the move stalls (the dealers trade against it at least as much as the market absorbs), 0 it slows, -1 it runs (the dealers trade with it); None when the dollars to get through are not known"
+calc.matrix_report.StrikeCall,hold_read_text,text:hold_read,"The read in a word: Stalls, Slows or Runs"
+calc.matrix_report.StrikeCall,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The strike as Schwab listed it
+calc.matrix_report.StrikeCall,touch_baseline,derived:calc.obligations.touch_scores,"The plain odds, in percent, that the price touches the strike before today's close: the move implied to the close with no drift and no dealers; None with no price or no time left"
+calc.matrix_report.StrikeCall,touch_close,derived:calc.obligations.touch_scores,"The odds, in percent, that the price touches the strike before today's close (est.): first passage over the move implied to the close, stretched by the amplifier at the price, with the drift of the net hedging flow; None while the price, the drift or that amplifier is not known, or that amplifier is 10 or more"
+calc.matrix_report.StrikeCall,touch_near,derived:calc.obligations.touch_scores,"The odds, in percent, that the price touches the strike within the next 15 minutes (est.): touch_close's method over that share of the time left; None when not known"
+calc.matrix_report.StrikeCall,touch_near_baseline,derived:calc.obligations.touch_scores,"The plain odds, in percent, that the price touches the strike within the next 15 minutes: touch_baseline's method over that share of the time left; None when not known"
+calc.matrix_report.StrikeDay,calls_marked,derived:calc.matrix_report.day_mark,A strike's judged calls of a touch on one day: within 15 minutes and by the close
+calc.matrix_report.StrikeDay,squared_error,derived:calc.matrix_report.day_mark,"The matrix's squared errors over a strike's judged calls of the day, summed"
+calc.matrix_report.StrikeDay,squared_error_baseline,derived:calc.matrix_report.day_mark,"The plain odds' squared errors over the same calls, summed"
+calc.matrix_report.StrikeDay,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The strike as Schwab listed it
+calc.matrix_report.Touch,call_ts,ours:push.report_card.call_sheet,The instant a call of the Confluence matrix was made; in seconds since the epoch
+calc.matrix_report.Touch,hold_if_touched,derived:calc.obligations.touch_scores,"The odds, in percent, that a touched strike holds (est.): 1 less the odds of the price touching the next strike out, the move there shaped by this strike's own amplifier, over the odds of touching this one; None when not known"
+calc.matrix_report.Touch,price_reached,derived:calc.matrix_report._touch,The furthest price past a touched strike from its touch to the close
+calc.matrix_report.Touch,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The strike as Schwab listed it
+calc.matrix_report.Touch,strike_beyond,derived:calc.matrix_report._touch,"The next strike out from a touched strike, away from the price its call was made at"
+calc.matrix_report.Touch,strike_held,derived:calc.matrix_report._touch,Whether a touched strike held: the price did not go on to the next strike out by the close
+calc.matrix_report.Touch,touch_ts,derived:calc.matrix_report.first_touch,"The start of the first 1-minute bar that traded at the strike after the call: its high for a strike at or above the price the call was made at, its low for one below; None when none did"
+calc.matrix_report.Tweaks,drift_ratio,derived:calc.matrix_report.tweaks,"The dollars the price drifted to the close over the dollars the net hedging flow said, over the day's hourly calls; None when not measured"
+calc.matrix_report.Tweaks,first_hour_pct,derived:calc.matrix_report.tweaks,The percent of the first hour's calls of a touch within 15 minutes whose error was lower than the plain odds'; None with none
+calc.matrix_report.Tweaks,hold_right_pct,derived:calc.matrix_report.tweaks,The percent of the day's touches whose hold or break was called right; None with no touch
+calc.matrix_report.Tweaks,lean_right,derived:calc.matrix_report.tweaks,Whether the lean pointed the way the price closed; None when not judged
+calc.matrix_report.Tweaks,moved_ratio,derived:calc.matrix_report.tweaks,"The move that happened over the move expected, over the day's hourly calls; None when not measured"
+calc.matrix_report.Tweaks,stretch_ratio,derived:calc.matrix_report.tweaks,"The move that happened over the move the amplifier at the price said, over the day's hourly calls; None when not measured"
+calc.matrix_report.Way,call_ts,ours:push.report_card.call_sheet,The instant a call of the Confluence matrix was made; in seconds since the epoch
+calc.matrix_report.Way,move_after,derived:calc.matrix_report._way,"The move from the price a direction was called at to the session's last price, in dollars a share"
+calc.matrix_report.Way,said_up,derived:calc.matrix_report._way,"The side a call of a direction took: true up, false down"
 calc.micro_structure.Candle,CLOSE_PRICE,schwab:streaming.ChartEquity.CLOSE_PRICE|schwab:pricehistory.candles.*.close|ours:server._schwab_bar|derived:push.bars.aggregate_bars|schwab:streaming.LevelOneEquity.LAST_PRICE|derived:calc.forming_bar.next_built,"A bar's last price: Schwab's chart bar's or candle's close as sent, a rolled-up bar's last minute's close, or a forming bar's newest trade"
 calc.micro_structure.Candle,HIGH_PRICE,schwab:streaming.ChartEquity.HIGH_PRICE|schwab:pricehistory.candles.*.high|ours:server._schwab_bar|derived:push.bars.aggregate_bars|schwab:streaming.LevelOneEquity.LAST_PRICE|derived:calc.forming_bar.next_built,"A bar's highest price: Schwab's chart bar's or candle's high as sent, the highest of a rolled-up bar's minutes, or a forming bar's highest trade"
 calc.micro_structure.Candle,LOW_PRICE,schwab:streaming.ChartEquity.LOW_PRICE|schwab:pricehistory.candles.*.low|ours:server._schwab_bar|derived:push.bars.aggregate_bars|schwab:streaming.LevelOneEquity.LAST_PRICE|derived:calc.forming_bar.next_built,"A bar's lowest price: Schwab's chart bar's or candle's low as sent, the lowest of a rolled-up bar's minutes, or a forming bar's lowest trade"
@@ -260,6 +325,7 @@ calc.obligations.ByTheClose,unwind_reason,ours:calc.obligations.unwind_today,Why
 calc.obligations.Moves,drift,derived:calc.obligations.drift_to_close,"What the net hedging flow moves the price by today's close, a share of the price, positive up (est.): 0.24 x the session's implied move x the square root of the flow's shares over the stock's usual day volume; None when not known"
 calc.obligations.Moves,drift_reason,ours:push.confluence._moves,Why the drift is not known; None when it is
 calc.obligations.Moves,near_share,ours:push.confluence._moves,"The share of the time left to today's close that 15 minutes are, 1 at most; None with no time left"
+calc.obligations.Moves,sigma_reason,ours:push.confluence._moves,"Why there is no move to today's close: the session has no time left, or it has and the at-the-money volatility gives none; None when there is one"
 calc.obligations.Moves,sigma_to_close,ours:push.confluence._moves,"The move the at-the-money implied volatility gives from now to today's close, one standard deviation, a share of the price; None when not known"
 calc.option_book.BookRow,call,derived:calc.option_book.book_rows,The call listed at the strike: its Leg; None when none is listed
 calc.option_book.BookRow,put,derived:calc.option_book.book_rows,The put listed at the strike: its Leg; None when none is listed
@@ -333,6 +399,13 @@ calc.order_flow.ReadoutView,pct,derived:calc.order_flow._views,The view's imbala
 calc.order_flow.ReadoutView,span_ask,derived:calc.order_flow._views,How far the view's ask levels reach in price
 calc.order_flow.ReadoutView,span_bid,derived:calc.order_flow._views,How far the view's bid levels reach in price
 calc.order_flow.ReadoutView,total_depth,derived:calc.order_flow._views,The view's bid total plus its ask total
+calc.quote_flow.MinuteFlow,first_mid,derived:calc.quote_flow.minute_with,"The middle of the best bid and ask as the minute began: the mid the minute before ended at, or its own first with none before"
+calc.quote_flow.MinuteFlow,last_mid,derived:calc.quote_flow.minute_with,The middle of the best bid and ask after the minute's newest quote change
+calc.quote_flow.MinuteFlow,minute,derived:calc.quote_flow.minute_with,"The minute, by Schwab's quote time: whole minutes since the epoch"
+calc.quote_flow.MinuteFlow,net,derived:calc.quote_flow.minute_with,"The minute's net order flow imbalance at the best bid and ask, in shares; positive, buyers press"
+calc.quote_flow.QuoteStep,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS,Schwab's time of the quote change; in milliseconds since the epoch
+calc.quote_flow.QuoteStep,mid,derived:calc.quote_flow.quote_step,The middle of the best bid and ask after the change
+calc.quote_flow.QuoteStep,quote_imbalance,derived:calc.quote_flow.quote_step,"The change's order flow imbalance, in shares: what was added to the bid and taken from the ask less what was taken from the bid and added to the ask (Cont, Kukanov and Stoikov); positive, buyers press"
 calc.terrain_atr.Atr,atr_daily,derived:calc.terrain_atr.compute_atrs,The daily ATR(14) in price points; None with too few candles
 calc.terrain_atr.Atr,atr_monthly,derived:calc.terrain_atr.compute_atrs,The monthly ATR(14) in price points; None with too few candles
 calc.terrain_atr.Atr,atr_weekly,derived:calc.terrain_atr.compute_atrs,The weekly ATR(14) in price points; None with too few candles
