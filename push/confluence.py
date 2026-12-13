@@ -1497,7 +1497,7 @@ def confluence_payload(
     shown = window_rows(stored, strikes[lo : hi + 1], live.atm_iv_pct_by_expiry[chosen])
     near = near_price(strikes, live_spot, sigma_root_t, strikes[lo : hi + 1])
     pressures = pressure(stored, near)
-    rows = at_price(shown, strikes, live_spot, sigma_root_t, pressures)
+    rows: list[ShownRow] = at_price(shown, strikes, live_spot, sigma_root_t, pressures)
     close = _by_the_close(published, listed, live_spot, now)
     candles = bar_store.bars_1m(tk, bar_store.BARS_KEPT)
     # every strike of the expiry: the headline's reads are over them all, the rows the window's

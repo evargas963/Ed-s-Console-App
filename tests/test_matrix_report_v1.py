@@ -365,16 +365,19 @@ NO_RECORD = "No session of the record is marked yet."
     [
         (3, 4, True, "Beat the plain odds today", "pos", "on 3 of 4 scores."),
         (1, 4, True, "Behind the plain odds today", "neg", "on 3 of 4 scores."),
-        (2, 4, True, "Even with the plain odds today", "", "on 2 of 4 scores each way."),
+        (2, 4, True, "Even with the plain odds today", None, "on 2 of 4 scores each way."),
         (0, 1, False, "Behind the plain odds today", "neg", "on 1 of 1 score so far."),
-        (1, 2, False, "Even with the plain odds today", "", "on 1 of 2 scores each way so far."),
-        (0, 0, False, "Not judged yet today", "", "on any score."),
+        (1, 2, False, "Even with the plain odds today", None, "on 1 of 2 scores each way so far."),
+        (0, 0, False, "Not judged yet today", None, "on any score."),
     ],
 )
 def test_the_verdict_counts_the_scores_of_the_side_it_names(
-    won: int, judged: int, over: bool, lead: str, tone: str, scores: str
+    won: int, judged: int, over: bool, lead: str, tone: str | None, scores: str
 ):
-    """INDUCED: counts of scores beaten. A session behind says the scores it lost, not beat."""
+    """INDUCED: counts of scores beaten. A session behind says the scores it lost, not beat.
+
+    A session even with the plain odds, or not judged, has no tone: None, never a colour.
+    """
     assert push_report_card.verdict(won, judged, [], over) == (lead, tone, f"{scores} {NO_RECORD}")
 
 
@@ -535,7 +538,10 @@ def test_a_session_whose_bars_are_not_held_from_the_open_is_not_marked(recorded)
     assert card["near_tile"]["tile_value_text"] is None
     assert card["near_tile"]["tile_reason"] == push_report_card.NO_BARS
     assert card["chart_dots"] == []
-    assert {line["touched_text"] for line in card["strike_lines"]} == {"-"}
+    # what happened at each strike is not known: None, which the page draws as a dash
+    assert card["strike_lines"]
+    for line in card["strike_lines"]:
+        assert (line["touched_text"], line["did_text"], line["did_right_text"]) == (None,) * 3
 
 
 def cards() -> dict:
@@ -632,6 +638,53 @@ def test_after_the_close_a_score_with_nothing_to_judge_counts_what_it_read_and_s
         "Lean at 01:00 PM CT: took no side",
         "Into the close at 02:00 PM CT: took no side",
     ]
+    # what the price did at each strike is a fact of the bars, said whatever the call said
+    shown = next(s for s in SHEETS if s["call_ts"] >= CLOSED - 2 * 3600.0)
+    assert card["strike_lines"]
+    said = {line["touched_text"]: line["did_text"] for line in card["strike_lines"]}
+    assert said["no"] == "not reached"
+    assert set(said.values()) == {"not reached", "touched: no hold was called"}
+    for line in card["strike_lines"]:
+        at = _traded(line["strikePrice"], shown["LAST_PRICE"], shown["call_ts"], CLOSED)
+        assert (line["said_touch_text"], line["said_hold_text"]) == (None, None)
+        assert (line["touched_text"] == "no") is (at is None)
+        assert at is None or line["touched_text"] == "yes, " + time_et.ct_dated(at, at)
+        assert (line["did_text"] == "not reached") is (at is None)
+        assert (line["did_right_text"], line["did_right_tone"]) == (None, None)
+
+
+def test_a_touched_strike_with_no_verdict_says_why():
+    """The 14:00 ET call said no odds of a hold at two strikes the price then traded at.
+
+    INDUCED: the same call with its strikes from 708 up only, so 708, touched with its hold
+    said, is the call's last strike: none past it tells a break from a hold.
+    """
+    after = datetime.fromtimestamp(CLOSED + 180.0, ET)
+    _hold_the_day(BARS)
+    unsaid = [
+        line
+        for line in push_report_card.report_card(TK, after)["strike_lines"]
+        if line["said_hold_text"] is None and line["touched_text"] != "no"
+    ]
+    assert [line["strikePrice"] for line in unsaid] == [707.0, 706.0]
+    for line in unsaid:
+        assert (line["did_text"], line["did_right_text"]) == ("touched: no hold was called", None)
+    at_two = next(s for s in SHEETS if s["call_ts"] >= CLOSED - 2 * 3600.0)
+    cut: CallSheet = {
+        **at_two,
+        "strike_calls": [c for c in at_two["strike_calls"] if c["strikePrice"] >= 708.0],
+    }
+    _hold_the_day(BARS, [cut if s is at_two else s for s in SHEETS])
+    last = push_report_card.report_card(TK, after)["strike_lines"][-1]
+    assert (last["strikePrice"], last["said_hold_text"]) == (708.0, "0%")
+    at = _traded(708.0, at_two["LAST_PRICE"], at_two["call_ts"], CLOSED)
+    assert at is not None
+    assert last["touched_text"] == "yes, " + time_et.ct_dated(at, at)
+    assert (last["did_text"], last["did_right_text"], last["did_right_tone"]) == (
+        "touched: the call's last strike, not judged",
+        None,
+        None,
+    )
 
 
 def test_a_lean_to_the_downside_says_the_odds_of_the_side_it_took():
@@ -655,7 +708,7 @@ def test_a_direction_call_never_recorded_says_so_once_the_session_is_over():
     said_lean, said_into = card["way_tile"]["way_lines"]
     assert said_lean["way_said_text"].startswith("Lean at 01:00 PM CT: ")
     assert said_into["way_said_text"] == "Into the close: no call was recorded at 02:00 PM CT"
-    assert (said_into["way_move_text"], said_into["way_right_text"]) == ("", "")
+    assert (said_into["way_move_text"], said_into["way_right_text"]) == (None, None)
 
 
 def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
@@ -667,7 +720,7 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
     assert none["near_tile"]["tile_reason"] == push_report_card.NO_CALLS
     assert (none["strike_lines"], none["chart_dots"]) == ([], [])
     assert len(none["record_days"]) == push_report_card.RECORD_SQUARES
-    assert {line["tweak_status"] for line in none["tweak_lines"]} == {"-"}
+    assert {line["tweak_status"] for line in none["tweak_lines"]} == {None}
     # 13:15 ET: the windows that have passed are judged; what needs the close is not
     assert so_far["session_text"] == "Fri Dec 11, so far at 12:15 PM CT"
     assert so_far["near_tile"]["tile_value_text"] is not None
@@ -682,7 +735,7 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
     assert done["strikes_said_text"] == "what was called at 01:00 PM CT, and what happened"
     assert (none["verdict_lead_text"], none["verdict_tone"], none["verdict_rest_text"]) == (
         "Not judged yet today",
-        "",
+        None,
         f"on any score. {NO_RECORD}",
     )
     # after the close: the day is the record's first, every score judged that can be
@@ -719,17 +772,17 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
     assert said_lean["way_right_text"] == ("right" if lean.right else "wrong")
     assert said_into == {
         "way_said_text": "Into the close at 02:00 PM CT: took no side",
-        "way_move_text": "",
-        "way_move_tone": "",
-        "way_right_text": "",
-        "way_right_tone": "",
+        "way_move_text": None,
+        "way_move_tone": None,
+        "way_right_text": None,
+        "way_right_tone": None,
     }
     assert so_far["way_tile"]["way_lines"] == []  # before the close no direction is judged
     found = touches(SHEETS, BARS, OVER)
     rights = sum(t.right for t in found)
     assert done["hold_tile"]["tile_value_text"] == f"{rights} of {len(found)} right"
     assert done["hold_tile"]["touch_tones"] == ["pos" if t.right else "neg" for t in found]
-    assert [d["day_tone"] for d in done["record_days"]].count("") == 19
+    assert [d["day_tone"] for d in done["record_days"]].count(None) == 19
     # the strikes called at 14:00 ET (1:00 PM CT), highest first, each with what happened
     shown = next(s for s in SHEETS if s["call_ts"] >= CLOSED - 2 * 3600.0)
     strikes = sorted((c["strikePrice"] for c in shown["strike_calls"]), reverse=True)
@@ -744,7 +797,7 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
             assert line["record_grade_reason"].startswith("1 session marked, ")
     # the estimate the dealer-position line would test is not built: a dash that says so
     dealer = next(t for t in done["tweak_lines"] if t["tweak_part"] == "Dealer position")
-    assert (dealer["today_text"], dealer["tweak_status"]) == ("-", "-")
+    assert (dealer["today_text"], dealer["tweak_status"], dealer["tweak_tone"]) == (None,) * 3
     assert dealer["todo_text"] == push_report_card.NO_ESTIMATE
 
 
@@ -752,15 +805,15 @@ def test_a_line_outside_its_zone_five_sessions_running_asks_for_action_and_chang
     """INDUCED: the marked day held nine times (cards). A line outside its zone reads Act."""
     lines = cards()["record_of_nine"]["tweak_lines"]
     for line in lines:
-        if line["record_text"] == "-":
-            assert line["tweak_status"] == "-"
+        if line["record_text"] is None:
+            assert (line["tweak_status"], line["days_outside_text"]) == (None, None)
         elif line["days_outside_text"] == "0":
             assert (line["tweak_status"], line["todo_text"]) == ("OK", "Nothing.")
         else:
             assert line["days_outside_text"] == "9"
             assert line["tweak_status"] == "Act"
             assert line["todo_text"].endswith("A constant changes only on the operator's yes.")
-    assert {line["tweak_status"] for line in lines} >= {"-"}
+    assert {line["tweak_status"] for line in lines} >= {None}
 
 
 WAS = f"{IMPACT_CONSTANT:.2f}"

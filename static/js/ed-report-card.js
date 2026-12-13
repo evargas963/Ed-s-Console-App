@@ -72,19 +72,18 @@
       '</div><div class="rc-sub rc-dim">each square is one touch, in time order</div></div>'
     );
   }
+  // a served word in its served tone; nothing for a word not served
+  function toned(word, tone) {
+    return word == null ? "" : ' <span class="' + esc(tone) + '">' + esc(word) + "</span>";
+  }
+  // one direction call: what it said, then the move that followed and its verdict once judged
   function wayLine(line) {
     return (
       '<div class="rc-sub">' +
       esc(line.way_said_text) +
-      ' <span class="' +
-      esc(line.way_move_tone) +
-      '">' +
-      esc(line.way_move_text) +
-      '</span> <span class="' +
-      esc(line.way_right_tone) +
-      '">' +
-      esc(line.way_right_text) +
-      "</span></div>"
+      toned(line.way_move_text, line.way_move_tone) +
+      toned(line.way_right_text, line.way_right_tone) +
+      "</div>"
     );
   }
   function wayTile(tile) {
@@ -170,21 +169,18 @@
       '<tr><td class="rc-l">' +
       esc(line.strikePrice_text) +
       "</td><td>" +
-      esc(line.said_touch_text) +
+      esc(orDash(line.said_touch_text)) +
       '</td><td class="rc-l">' +
-      esc(line.touched_text) +
+      esc(orDash(line.touched_text)) +
       "</td><td>" +
-      esc(line.said_hold_text) +
+      esc(orDash(line.said_hold_text)) +
       '</td><td class="rc-l">' +
-      esc(line.did_text) +
-      ' <span class="' +
-      esc(line.did_right_tone) +
-      '">' +
-      esc(line.did_right_text) +
-      '</span></td><td class="rc-l">' +
+      esc(orDash(line.did_text)) +
+      toned(line.did_right_text, line.did_right_tone) +
+      '</td><td class="rc-l">' +
       esc(orDash(line.hold_read_text)) +
       '</td><td class="rc-l"><span class="rc-chip ' +
-      esc(orDash(line.record_grade_tone)) +
+      esc(line.record_grade_tone) +
       '"' +
       hover(line.record_grade_reason) +
       ">" +
@@ -244,15 +240,15 @@
       '</td><td class="rc-l">' +
       gauge(line) +
       "</td><td>" +
-      esc(line.today_text) +
+      esc(orDash(line.today_text)) +
       "</td><td>" +
-      esc(line.record_text) +
+      esc(orDash(line.record_text)) +
       "</td><td>" +
-      esc(line.days_outside_text) +
+      esc(orDash(line.days_outside_text)) +
       '</td><td class="rc-l"><span class="rc-chip ' +
       esc(line.tweak_tone) +
       '">' +
-      esc(line.tweak_status) +
+      esc(orDash(line.tweak_status)) +
       '</span></td><td class="rc-l rc-wrap">' +
       esc(line.todo_text) +
       "</td></tr>"

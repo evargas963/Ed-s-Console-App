@@ -160,6 +160,7 @@ def _judged(sheet: CallSheet, odds: Odds, bars: Sequence[Candle], end: float) ->
     `odds`: the StrikeCall fields of the matrix's odds and of the plain odds for that window.
     """
     window = _between(bars, sheet["call_ts"], end)
+    calls: list[StrikeCall] = sheet["strike_calls"]
     return [
         Judged(
             sheet["call_ts"],
@@ -168,7 +169,7 @@ def _judged(sheet: CallSheet, odds: Odds, bars: Sequence[Candle], end: float) ->
             plain,
             first_touch(call["strikePrice"], sheet["LAST_PRICE"], window),
         )
-        for call in sheet["strike_calls"]
+        for call in calls
         if (said := call[odds[0]]) is not None and (plain := call[odds[1]]) is not None
     ]
 
@@ -303,9 +304,19 @@ class Touch:
         return (self.hold_if_touched >= HOLDS_FROM) == self.strike_held
 
 
+def strike_of(call: StrikeCall) -> float:
+    """Return the strike `call` is of."""
+    return call["strikePrice"]
+
+
+def strikes_of(sheet: CallSheet) -> list[float]:
+    """Return the strikes `sheet` calls, in its own order."""
+    return [strike_of(call) for call in sheet["strike_calls"]]
+
+
 def _beyond(strike: float, sheet: CallSheet) -> float | None:
     """Return the sheet's next strike past `strike`, away from its price; None when it has none."""
-    strikes = sorted(call["strikePrice"] for call in sheet["strike_calls"])
+    strikes = sorted(strikes_of(sheet))
     i = strikes.index(strike)
     j = i + 1 if strike >= sheet["LAST_PRICE"] else i - 1
     return strikes[j] if 0 <= j < len(strikes) else None
@@ -331,9 +342,26 @@ def touches_of(sheet: CallSheet, bars: Sequence[Candle], hours: Hours) -> dict[f
         return {}
     rest = _between(bars, sheet["call_ts"], hours.closed)
     return {
-        call["strikePrice"]: touch
+        strike_of(call): touch
         for call in sheet["strike_calls"]
         if (touch := _touch(sheet, call, rest)) is not None
+    }
+
+
+def touched_at(sheet: CallSheet, bars: Sequence[Candle], hours: Hours) -> dict[float, float] | None:
+    """Return when the price first traded at each of `sheet`'s strikes after it, by strike.
+
+    The strikes a bar from the sheet to the close traded at (first_touch), each with that
+    bar's start; a strike not among them was not reached. None before the session is over:
+    what happened is not known yet.
+    """
+    if not hours.day_over:
+        return None
+    rest = _between(bars, sheet["call_ts"], hours.closed)
+    return {
+        strike: at
+        for strike in strikes_of(sheet)
+        if (at := first_touch(strike, sheet["LAST_PRICE"], rest)) is not None
     }
 
 
@@ -468,7 +496,7 @@ def tweaks(
     first = [j for j in judged_near(sheets, bars, hours) if j.call_ts < early]
     won = sum(j.error(j.said_odds) < j.error(j.plain_odds) for j in first)
     last = _last_price(bars, hours)
-    read = hourly(sheets, hours)
+    read: list[CallSheet] = hourly(sheets, hours)
     moved, stretched = (None, None) if last is None else _moves(read, last)
     drifts = [
         (last - s["LAST_PRICE"], said)
@@ -547,6 +575,10 @@ class Marked:
         return [beat for beat in scored + coin if beat is not None]
 
 
+#: a session with nothing judged: no hours held for it, or bars that do not hold it from its open
+NOTHING_MARKED = Marked([], [], [], [], 0, 0)
+
+
 def from_the_open(bars: Sequence[Candle], hours: Hours) -> bool:
     """Return whether `bars` hold the session from its open: a bar in its first NEAR_SEC.
 
@@ -564,7 +596,7 @@ def marked(sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours | N
     (from_the_open), nothing can be judged.
     """
     if hours is None or not from_the_open(bars, hours):
-        return Marked([], [], [], [], 0, 0)
+        return NOTHING_MARKED
     ways = [lean_way(sheets, bars, hours), into_way(sheets, bars, hours)]
     each_hour = hourly(sheets, hours) if hours.day_over else []
     return Marked(
@@ -663,26 +695,35 @@ def strike_grades(days: Iterable[DayMark], strikes: Iterable[float]) -> dict[flo
     """
     sums: dict[float, list[float]] = {}
     for day in days:
-        for strike in day["strike_days"]:
-            held = sums.setdefault(strike["strikePrice"], [0.0, 0.0, 0.0, 0.0])
+        marks: list[StrikeDay] = day["strike_days"]
+        for mark in marks:
+            held = sums.setdefault(mark["strikePrice"], [0.0, 0.0, 0.0, 0.0])
             held[0] += 1
-            held[1] += strike["calls_marked"]
-            held[2] += strike["squared_error"]
-            held[3] += strike["squared_error_baseline"]
+            held[1] += mark["calls_marked"]
+            held[2] += mark["squared_error"]
+            held[3] += mark["squared_error_baseline"]
     none = Grade(None, None, NO_GRADE)
     return {
-        strike: none
-        if not (n := sums.get(strike, [0.0, 0.0, 0.0, 0.0]))[1]
-        else Grade(
-            "Proving",
-            "",
-            f"{count_noun_text(n[0], 'session', 'sessions')} marked, "
-            f"{count_noun_text(n[1], 'call', 'calls')}: matrix error "
-            f"{fixed_text(n[2] / n[1], 3)}, plain odds {fixed_text(n[3] / n[1], 3)}. The sessions "
-            "a row needs before it reads Working or Failing are not set yet.",
-        )
+        strike: _proving(sums[strike]) if strike in sums and sums[strike][1] else none
         for strike in strikes
     }
+
+
+def _proving(summed: Sequence[float]) -> Grade:
+    """Return the grade of a strike with marked calls: Proving, and what it rests on.
+
+    `summed`: its sessions marked, its calls marked, and the matrix's and the plain odds'
+    squared errors over them.
+    """
+    sessions, calls, error, error_baseline = summed
+    return Grade(
+        "Proving",
+        "",
+        f"{count_noun_text(sessions, 'session', 'sessions')} marked, "
+        f"{count_noun_text(calls, 'call', 'calls')}: matrix error "
+        f"{fixed_text(error / calls, 3)}, plain odds {fixed_text(error_baseline / calls, 3)}. "
+        "The sessions a row needs before it reads Working or Failing are not set yet.",
+    )
 
 
 def mean(values: Iterable[float | None]) -> float | None:

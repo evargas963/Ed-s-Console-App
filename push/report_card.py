@@ -20,17 +20,18 @@ from calc.matrix_report import (
     BY_STRIKE_SEC,
     HOUR_SEC,
     NEAR_SEC,
+    NOTHING_MARKED,
     CallSheet,
     DayMark,
     Grade,
     Hours,
     Judged,
+    StrikeCall,
     Touch,
     Way,
     calibration,
     days_outside,
     from_the_open,
-    judged_close,
     marked,
     mean,
     score,
@@ -38,12 +39,15 @@ from calc.matrix_report import (
     sheet_at,
     standing,
     strike_grades,
+    strike_of,
+    strikes_of,
+    touched_at,
     touches_of,
 )
 from calc.micro_structure import Candle
 from calc.obligations import IMPACT_CONSTANT, lean_down
 from numeric_contract import count_noun_text, fixed_text, price_text, strike_text
-from push.confluence import confluence_payload
+from push.confluence import MatrixAnswer, TaggedRow, confluence_payload
 from push.spot import resolve_spot
 from state import bar_store, matrix_record_store
 from time_et import ct_dated, day_text, expiration_day, session
@@ -60,6 +64,16 @@ NO_SESSION = "Schwab's hours for the session of these calls are not held"
 NO_ESTIMATE = (
     "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
 )
+#: what a tweak line with an input says to do while no marked session holds its number
+NOT_MEASURED = "No session has measured it yet."
+#: the verdict's lead for each standing of the session against the plain odds
+#: (calc.matrix_report.standing): ahead, even, behind, and None with no score judged
+LEADS: Mapping[int | None, str] = {
+    1: "Beat the plain odds",
+    0: "Even with the plain odds",
+    -1: "Behind the plain odds",
+    None: "Not judged yet",
+}
 #: the look-back the matrix's first view asks for (static/js/ed-confluence.js, load): the calls
 #: recorded are the ones that view shows
 FIRST_VIEW_LOOKBACK = "open"
@@ -86,29 +100,36 @@ def call_sheet(tk: str, now: datetime) -> CallSheet | None:
     spot, _source, _ts = resolve_spot(tk, now=now.timestamp())
     if answer["available"] is False or spot is None:
         return None
-    owed = answer["obligations"]
+    return _sheet(answer, spot, now.timestamp())
+
+
+def _sheet(matrix: MatrixAnswer, spot: float, said_at: float) -> CallSheet:
+    """Return what `matrix` says at the price `spot`, as the record keeps a call of `said_at`."""
+    owed = matrix["obligations"]
     return {
-        "call_ts": now.timestamp(),
-        "expirationDate": answer["expirationDate"],
+        "call_ts": said_at,
+        "expirationDate": matrix["expirationDate"],
         "LAST_PRICE": spot,
         "lean_up": owed["lean_up"],
         "drift_dollars": owed["drift_dollars"],
         "move_left": owed["move_left"],
         "amplifier": owed["amplifier"],
         "into_verdict_way": owed["into_verdict_way"],
-        "strike_calls": [
-            {
-                "strikePrice": row["strikePrice"],
-                "touch_close": row["touch_close"],
-                "touch_near": row["touch_near"],
-                "touch_baseline": row["touch_baseline"],
-                "touch_near_baseline": row["touch_near_baseline"],
-                "hold_if_touched": row["hold_if_touched"],
-                "hold_read": row["hold_read"],
-                "hold_read_text": row["hold_read_text"],
-            }
-            for row in answer["rows"]
-        ],
+        "strike_calls": [_strike_call(row) for row in matrix["rows"]],
+    }
+
+
+def _strike_call(row: TaggedRow) -> StrikeCall:
+    """Return one row's odds as the record keeps them."""
+    return {
+        "strikePrice": row["strikePrice"],
+        "touch_close": row["touch_close"],
+        "touch_near": row["touch_near"],
+        "touch_baseline": row["touch_baseline"],
+        "touch_near_baseline": row["touch_near_baseline"],
+        "hold_if_touched": row["hold_if_touched"],
+        "hold_read": row["hold_read"],
+        "hold_read_text": row["hold_read_text"],
     }
 
 
@@ -119,12 +140,12 @@ class Tile(TypedDict):
     tile_calls_text: str
     #: "9% better", "10 of 14 right"; None before a call is judged, with tile_reason
     tile_value_text: str | None
-    #: "pos" ahead of the plain odds or a coin, "neg" behind, "" not judged or even
-    tile_tone: str
+    #: "pos" ahead of the plain odds or a coin, "neg" behind; None not judged
+    tile_tone: str | None
     tile_reason: str | None
 
 
-def _tile(title: str, calls: str, said: str | None, tone: str, why: str) -> Tile:
+def _tile(title: str, calls: str, said: str | None, tone: str | None, why: str) -> Tile:
     """Return a tile's head; a verdict not judged yet (`said` None) says `why`."""
     return {
         "tile_title": title,
@@ -157,15 +178,16 @@ class HoldTile(Tile):
 class WayLine(TypedDict):
     """One call of a direction against the move that followed, in words.
 
-    A call not judged says why in way_said_text, and its other four are empty.
+    A call not judged says why in way_said_text, and its other four are None.
     """
 
     #: "Lean at 01:00 PM CT: up 52 → closed", "Into the close at 02:00 PM CT: took no side"
     way_said_text: str
-    way_move_text: str
-    way_move_tone: str
-    way_right_text: str
-    way_right_tone: str
+    way_move_text: str | None
+    #: "pos" up, "neg" down; None for a move of exactly 0
+    way_move_tone: str | None
+    way_right_text: str | None
+    way_right_tone: str | None
 
 
 class WayTile(Tile):
@@ -187,18 +209,27 @@ class ChartDot(TypedDict):
     dot_hover: str
 
 
-class StrikeLine(TypedDict):
+class Happened(TypedDict):
+    """What the price did at one strike of a call after it; each None until the session is over."""
+
+    #: "no", or "yes, " and when the price first traded there
+    touched_text: str | None
+    #: "not reached", "held: turned back at 706.81", "broke: ran to 705.00", or touched with
+    #: no verdict and why (TOUCHED_UNJUDGED)
+    did_text: str | None
+    #: "right" or "wrong"; None where no hold was called or the strike was not reached
+    did_right_text: str | None
+    did_right_tone: str | None
+
+
+class StrikeLine(Happened):
     """One strike of the sheet shown strike by strike: what was said, and what happened."""
 
     strikePrice: float
     strikePrice_text: str
-    said_touch_text: str
-    touched_text: str
-    said_hold_text: str
-    did_text: str
-    #: "right", "wrong", or "" where no hold was called or the strike was not reached
-    did_right_text: str
-    did_right_tone: str
+    #: each None where the sheet said no odds
+    said_touch_text: str | None
+    said_hold_text: str | None
     hold_read: int | None
     hold_read_text: str | None
     record_grade_text: str | None
@@ -207,9 +238,9 @@ class StrikeLine(TypedDict):
 
 
 class DaySquare(TypedDict):
-    """One day of the record: "pos" beat the plain odds, "neg" did not, "" not marked yet."""
+    """One day of the record: "pos" beat the plain odds, "neg" did not; None not marked yet."""
 
-    day_tone: str
+    day_tone: str | None
     day_hover: str
 
 
@@ -224,13 +255,14 @@ class TweakLine(TypedDict):
     middle_at_pct: float
     today_at_pct: float | None
     record_at_pct: float | None
-    today_text: str
-    record_text: str
-    days_outside_text: str
-    #: "OK", "Watch", "Act", or "-" while no day has measured it
-    tweak_status: str
-    #: "pos", "warn", "neg", or "" with no status
-    tweak_tone: str
+    #: each None while not measured: today's value, the record's, and its sessions outside
+    today_text: str | None
+    record_text: str | None
+    days_outside_text: str | None
+    #: "OK", "Watch" or "Act"; None while no day has measured it
+    tweak_status: str | None
+    #: "pos", "warn" or "neg"; None with no status
+    tweak_tone: str | None
     todo_text: str
 
 
@@ -241,7 +273,8 @@ class ReportCard(TypedDict):
     #: "Fri Dec 11, after the close", "..., so far at 01:15 PM CT", or why there is no session
     session_text: str
     verdict_lead_text: str
-    verdict_tone: str
+    #: "pos" ahead today, "neg" behind; None even, or not judged
+    verdict_tone: str | None
     verdict_rest_text: str
     near_tile: ScoreTile
     close_tile: ScoreTile
@@ -257,9 +290,19 @@ class ReportCard(TypedDict):
     tweak_lines: list[TweakLine]
 
 
-def _tone(good: bool | None) -> str:
-    """Return a verdict's tone: "pos" good, "neg" not, "" not judged."""
-    return "" if good is None else "pos" if good else "neg"
+def _right(right: bool) -> str:
+    """Return a judged verdict's tone: "pos" right, "neg" wrong."""
+    return "pos" if right else "neg"
+
+
+def _tone(good: bool | None) -> str | None:
+    """Return a verdict's tone: "pos" good, "neg" not; None not judged."""
+    return None if good is None else _right(good)
+
+
+def _right_said(right: bool | None) -> str | None:
+    """Return a call's verdict in a word: "right" or "wrong"; None not judged."""
+    return None if right is None else "right" if right else "wrong"
 
 
 def _score_tile(
@@ -303,11 +346,11 @@ def _score_tile(
     }
 
 
-def _rights(rights: Sequence[bool]) -> tuple[str | None, str]:
-    """Return ("10 of 14 right", its tone against a coin); (None, "") with none judged."""
+def _rights(rights: Sequence[bool]) -> tuple[str | None, str | None]:
+    """Return ("10 of 14 right", its tone against a coin); (None, None) with none judged."""
     if not rights:
-        return None, ""
-    return f"{sum(rights)} of {len(rights)} right", _tone(2 * sum(rights) > len(rights))
+        return None, None
+    return f"{sum(rights)} of {len(rights)} right", _right(2 * sum(rights) > len(rights))
 
 
 def _hold_tile(held: Sequence[Touch], why: str) -> HoldTile:
@@ -320,7 +363,7 @@ def _hold_tile(held: Sequence[Touch], why: str) -> HoldTile:
         "tile_sub_text": f"a coin would get {fixed_text(len(held) / 2.0, len(held) % 2)}"
         if held
         else None,
-        "touch_tones": [_tone(t.right) for t in held],
+        "touch_tones": [_right(t.right) for t in held],
     }
 
 
@@ -334,22 +377,21 @@ def _way_line(said: str, way: Way | None) -> WayLine:
 
     With no `way` the call was not judged, and `said` is why: no move and no verdict follow.
     """
-    if way is None:
-        return {
-            "way_said_text": said,
-            "way_move_text": "",
-            "way_move_tone": "",
-            "way_right_text": "",
-            "way_right_tone": "",
-        }
-    side = "unchanged" if way.move_after == 0 else "up" if way.move_after > 0 else "down"
+    moved = None if way is None else way.move_after
+    right = None if way is None else way.right
     return {
         "way_said_text": said,
-        "way_move_text": f"{side} {fixed_text(abs(way.move_after), 2)}",
-        "way_move_tone": _tone(None if way.move_after == 0 else way.move_after > 0),
-        "way_right_text": "right" if way.right else "wrong",
-        "way_right_tone": _tone(way.right),
+        "way_move_text": None if moved is None else _moved_text(moved),
+        "way_move_tone": _tone(None if not moved else moved > 0),
+        "way_right_text": _right_said(right),
+        "way_right_tone": _tone(right),
     }
+
+
+def _moved_text(moved: float) -> str:
+    """Return a move in words: "up 0.48", "down 4.02", "unchanged 0.00"."""
+    side = "unchanged" if moved == 0 else "up" if moved > 0 else "down"
+    return f"{side} {fixed_text(abs(moved), 2)}"
 
 
 #: the two calls of a direction: its name, the seconds before the close it is said, what its
@@ -417,23 +459,53 @@ def _dots(judged: Sequence[Judged], kind: str, name: str) -> list[ChartDot]:
     ]
 
 
-def _did(touch: Touch | None, touched: bool) -> tuple[str, str, str]:
-    """Return (what the price did at a strike, "right"/"wrong"/"", its tone)."""
-    if not touched:
-        return "not reached", "", ""
-    if touch is None:
-        return "touched: no hold was called", "", ""
-    did = (
-        f"held: turned back at {price_text(touch.price_reached)}"
-        if touch.strike_held
-        else f"broke: ran to {strike_text(touch.strike_beyond)}"
-    )
-    return did, "right" if touch.right else "wrong", _tone(touch.right)
+#: a strike's line before the session is over: what happened is not known yet
+NOT_KNOWN_YET: Happened = {
+    "touched_text": None,
+    "did_text": None,
+    "did_right_text": None,
+    "did_right_tone": None,
+}
 
 
-def _percent(value: float | None) -> str:
-    """Return odds as a line says them: "53%"; "-" when not said."""
-    return "-" if value is None else f"{fixed_text(value, 0)}%"
+#: what a touched strike with no verdict says, by whether the call said its odds of a hold: with
+#: them said, the call lists no strike past this one, so a break cannot be told from a hold
+TOUCHED_UNJUDGED = {
+    False: "touched: no hold was called",
+    True: "touched: the call's last strike, not judged",
+}
+
+
+def _happened(call: StrikeCall, touched: Mapping[float, float], touch: Touch | None) -> Happened:
+    """Return what the price did at `call`'s strike once the session is over.
+
+    `touched`: the strikes the price traded at, each with when (touched_at); `touch`: this
+    strike's touch where its hold could be judged (touches_of), else None: no verdict.
+    """
+    strike = call["strikePrice"]
+    if strike not in touched:
+        did = "not reached"
+    elif touch is not None:
+        did = (
+            f"held: turned back at {price_text(touch.price_reached)}"
+            if touch.strike_held
+            else f"broke: ran to {strike_text(touch.strike_beyond)}"
+        )
+    else:
+        did = TOUCHED_UNJUDGED[call["hold_if_touched"] is not None]
+    right = None if touch is None else touch.right
+    return {
+        "touched_text": f"yes, {_clock(touched[strike])}" if strike in touched else "no",
+        "did_text": did,
+        "did_right_text": _right_said(right),
+        "did_right_tone": _tone(right),
+    }
+
+
+def _percent(value: float | None) -> str | None:
+    """Return odds as a line says them: "53%"; None when not said."""
+    text = fixed_text(value, 0)
+    return None if text is None else f"{text}%"
 
 
 def _strike_lines(
@@ -441,30 +513,24 @@ def _strike_lines(
 ) -> list[StrikeLine]:
     """Return `sheet` strike by strike, highest first: what it said, and what happened.
 
-    What happened is known once the session is over; before, each strike's is a dash.
+    What happened is known once the session is over; before, each strike's is None.
     """
-    touched = {j.strikePrice: j.touch_ts for j in judged_close([sheet], bars, hours)}
+    touched = touched_at(sheet, bars, hours)
     held = touches_of(sheet, bars, hours)
     lines: list[StrikeLine] = []
-    for call in sorted(sheet["strike_calls"], key=lambda c: -c["strikePrice"]):
+    highest_first: list[StrikeCall] = sorted(sheet["strike_calls"], key=strike_of, reverse=True)
+    for call in highest_first:
         strike = call["strikePrice"]
-        at = touched.get(strike)
-        did, right, tone = _did(held.get(strike), at is not None)
         grade = grades[strike]
         lines.append(
             {
                 "strikePrice": strike,
                 "strikePrice_text": strike_text(strike),
                 "said_touch_text": _percent(call["touch_close"]),
-                "touched_text": "-"
-                if strike not in touched
-                else "no"
-                if at is None
-                else f"yes, {_clock(at)}",
                 "said_hold_text": _percent(call["hold_if_touched"]),
-                "did_text": did if strike in touched else "-",
-                "did_right_text": right,
-                "did_right_tone": tone,
+                **(
+                    NOT_KNOWN_YET if touched is None else _happened(call, touched, held.get(strike))
+                ),
                 "hold_read": call["hold_read"],
                 "hold_read_text": call["hold_read_text"],
                 "record_grade_text": grade.record_grade_text,
@@ -488,7 +554,7 @@ def _record_days(days: Sequence[DayMark]) -> list[DaySquare]:
                 f"odds on {won} of {count_noun_text(judged, 'score', 'scores')}",
             }
         )
-    empty: DaySquare = {"day_tone": "", "day_hover": "not marked yet"}
+    empty: DaySquare = {"day_tone": None, "day_hover": "not marked yet"}
     return squares + [empty] * (RECORD_SQUARES - len(squares))
 
 
@@ -563,14 +629,17 @@ def _measured(day: DayMark, key: Tested | None) -> float | None:
     return value if isinstance(value, float) else None
 
 
-def _todo(key: Tested | None, outside: int, record: float | None) -> tuple[str, str, str]:
+def _todo(
+    key: Tested | None, outside: int, record: float | None
+) -> tuple[str | None, str | None, str]:
     """Return a tweak line's (status, its tone, what to do) from its days outside its zone.
 
-    The impact constant's new value is said only while the price drifted the way the flow
-    said over the record (`record` above 0): against it there is no size to scale by.
+    With no record of it there is no status: what to do says why. The impact constant's new
+    value is said only while the price drifted the way the flow said over the record
+    (`record` above 0): against it there is no size to scale by.
     """
     if record is None:
-        return "-", "", NO_ESTIMATE if key is None else "No session has measured it yet."
+        return None, None, NO_ESTIMATE if key is None else NOT_MEASURED
     if not outside:
         return "OK", "pos", "Nothing."
     running = f"Outside its zone {count_noun_text(outside, 'session', 'sessions')} running"
@@ -600,7 +669,7 @@ def _tweak_lines(today: DayMark | None, days: Sequence[DayMark]) -> list[TweakLi
         outside = days_outside(values, zone_low, zone_high)
         status, tone, todo = _todo(key, outside, record)
         shown = [
-            "-"
+            None
             if value is None
             else f"×{fixed_text(value, 2)}"
             if middle == 1.0
@@ -608,7 +677,7 @@ def _tweak_lines(today: DayMark | None, days: Sequence[DayMark]) -> list[TweakLi
             for value in (now, record)
         ]
         if key == "lean_right" and now is not None:
-            shown[0] = "right" if now else "wrong"
+            shown[0] = _right_said(now > 0)
         at = [
             None if value is None else 100.0 * (min(high, max(low, value)) - low) / span
             for value in (now, record)
@@ -624,7 +693,7 @@ def _tweak_lines(today: DayMark | None, days: Sequence[DayMark]) -> list[TweakLi
                 "record_at_pct": at[1],
                 "today_text": shown[0],
                 "record_text": shown[1],
-                "days_outside_text": "-" if record is None else str(outside),
+                "days_outside_text": None if record is None else str(outside),
                 "tweak_status": status,
                 "tweak_tone": tone,
                 "todo_text": todo,
@@ -633,21 +702,23 @@ def _tweak_lines(today: DayMark | None, days: Sequence[DayMark]) -> list[TweakLi
     return lines
 
 
-def verdict(won: int, judged: int, days: Sequence[DayMark], over: bool) -> tuple[str, str, str]:
+def verdict(
+    won: int, judged: int, days: Sequence[DayMark], over: bool
+) -> tuple[str, str | None, str]:
     """Return the report's one line: (its lead, the lead's tone, the rest of it).
 
-    `won` of the session's `judged` scores beat the plain odds. The rest counts the scores of
-    the side the lead names: those beaten when the session is ahead, those lost when it is
-    behind, as many each way when it is even; then the record's days, each by the same standing.
+    `won` of the session's `judged` scores beat the plain odds; the lead has no tone when the
+    session is even or not judged. The rest counts the scores of the side the lead names: those
+    beaten when the session is ahead, those lost when it is behind, as many each way when it is
+    even; then the record's days, each by the same standing.
     """
     side = standing(won, judged)
     of, so_far = count_noun_text(judged, "score", "scores"), "" if over else " so far"
-    if side is None:
-        lead, scores = "Not judged yet", "on any score"
+    if not judged:
+        scores = "on any score"
     elif side == 0:
-        lead, scores = "Even with the plain odds", f"on {won} of {of} each way{so_far}"
+        scores = f"on {won} of {of} each way{so_far}"
     else:
-        lead = ("Beat" if side > 0 else "Behind") + " the plain odds"
         scores = f"on {max(won, judged - won)} of {of}{so_far}"
     record = "No session of the record is marked yet."
     if days:
@@ -655,7 +726,7 @@ def verdict(won: int, judged: int, days: Sequence[DayMark], over: bool) -> tuple
         ahead = count_noun_text(sides.count(1), "day", "days")
         even = f", {sides.count(0)} even" if 0 in sides else ""
         record = f"Day {len(days)} of the record: {ahead} ahead, {sides.count(-1)} behind{even}."
-    return f"{lead} today", _tone(None if not side else side > 0), f"{scores}. {record}"
+    return f"{LEADS[side]} today", _tone(None if not side else side > 0), f"{scores}. {record}"
 
 
 def _session_said(call_et_date: str | None, hours: Hours | None) -> tuple[str, str]:
@@ -670,20 +741,30 @@ def _session_said(call_et_date: str | None, hours: Hours | None) -> tuple[str, s
     return f"{day}, so far at {_clock(hours.judged_to)}", NOT_OVER
 
 
-def _strikes_said(hours: Hours | None, shown: CallSheet | None, why: str) -> str:
-    """Return the By strike table's heading: the call it shows, or why it shows none.
+def _by_strike(
+    sheets: Sequence[CallSheet],
+    bars: Sequence[Candle],
+    hours: Hours,
+    read: Hours,
+    days: Sequence[DayMark],
+) -> tuple[str, list[StrikeLine]]:
+    """Return the By strike table: its heading, and its lines.
 
-    The call is the one made BY_STRIKE_SEC before the close (sheet_at: within NEAR_SEC from
-    then). Until that stretch has passed it is not made yet; after it, none was recorded.
+    It shows the call made BY_STRIKE_SEC before the close (sheet_at: within NEAR_SEC from
+    then), judged as far as `read` goes. Until that stretch of `hours` has passed the call is
+    not made yet; after it, none was recorded: the heading says which, over no line.
     """
-    if hours is None:
-        return why
     made = hours.closed - BY_STRIKE_SEC
+    shown = sheet_at(sheets, made)
     if shown is not None:
-        return f"what was called at {_clock(made)}, and what happened"
+        grades = strike_grades(days, strikes_of(shown))
+        return (
+            f"what was called at {_clock(made)}, and what happened",
+            _strike_lines(shown, bars, read, grades),
+        )
     if hours.judged_to < made + NEAR_SEC:
-        return f"the call of {_clock(made)} is not made yet"
-    return f"no call was recorded at {_clock(made)}"
+        return f"the call of {_clock(made)} is not made yet", []
+    return f"no call was recorded at {_clock(made)}", []
 
 
 def report_card(tk: str, now: datetime) -> ReportCard:
@@ -691,26 +772,29 @@ def report_card(tk: str, now: datetime) -> ReportCard:
 
     Each score is judged over the calls whose window has passed, so the card fills as the
     session goes and is whole after the close; the record is every session marked before.
-    With no call recorded yet, or Schwab's hours for the session not held, the card is drawn
-    whole with each score a dash that says why.
+    With no call recorded yet, or Schwab's hours for the session not held, nothing is read: the
+    card is drawn whole with each score a dash that says why.
     """
     call_et_date, sheets = matrix_record_store.calls(tk)
     held = None if call_et_date is None else session(call_et_date)
     hours = None if held is None else session_hours(held.regular_hours, now.timestamp())
     days = matrix_record_store.days(tk)
-    bars = [] if hours is None else bar_store.bars_from(tk, hours.opened)
-    # bars that begin after the open are read to nowhere: no window of the session is over
-    seen = hours is not None and from_the_open(bars, hours)
-    read = hours if hours is None or seen else replace(hours, judged_to=hours.opened)
-    done = marked(sheets, bars, read)
-    shown = None if hours is None else sheet_at(sheets, hours.closed - BY_STRIKE_SEC)
     session_text, why = _session_said(call_et_date, hours)
-    if hours is not None and not seen:
-        why = NO_BARS
+    by_strike: tuple[str, list[StrikeLine]]
+    if hours is None:
+        done, read = NOTHING_MARKED, None
+        by_strike = (why, [])
+    else:
+        bars = bar_store.bars_from(tk, hours.opened)
+        seen = from_the_open(bars, hours)
+        # bars that begin after the open are read to nowhere: no window of the session is over
+        read = hours if seen else replace(hours, judged_to=hours.opened)
+        why = why if seen else NO_BARS
+        done = marked(sheets, bars, read)
+        by_strike = _by_strike(sheets, bars, hours, read, days)
     lead, tone, rest = verdict(
-        sum(done.beats), len(done.beats), days, hours is not None and hours.day_over
+        sum(done.beats), len(done.beats), days, read is not None and read.day_over
     )
-    strikes = [] if shown is None else [call["strikePrice"] for call in shown["strike_calls"]]
     return {
         "ticker": tk,
         "session_text": session_text,
@@ -727,10 +811,8 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         "way_tile": _way_tile(done.ways_judged, sheets, read, why),
         "chart_dots": _dots(done.near_judged, "near", "next 15 minutes")
         + _dots(done.close_judged, "close", "by the close"),
-        "strikes_said_text": _strikes_said(hours, shown, why),
-        "strike_lines": []
-        if shown is None or read is None
-        else _strike_lines(shown, bars, read, strike_grades(days, strikes)),
+        "strikes_said_text": by_strike[0],
+        "strike_lines": by_strike[1],
         "record_days": _record_days(days),
         "tweak_rule_text": TWEAK_RULE,
         "tweak_lines": _tweak_lines(

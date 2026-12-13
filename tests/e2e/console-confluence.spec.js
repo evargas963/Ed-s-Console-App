@@ -9,7 +9,7 @@
 const { test, expect } = require("./fixtures/test");
 const { mockPriceSocket, priceRow } = require("./fixtures/price_socket");
 const { holdClock } = require("./fixtures/settled");
-const { decimals } = require("./fixtures/numbers");
+const { decimals, dash } = require("./fixtures/numbers");
 const FX = require("../fixtures/real_mrvl_confluence_payloads_2026_10_07.json");
 const SPY_PANELS = require("./fixtures/panels_spy_two_day.json");
 
@@ -613,9 +613,9 @@ test("on the agreed page the price is a dashed row among the strikes, with its t
   await expect(page.locator("#cmAhead .cms-facts")).toBeVisible();
   await expect(page.locator("#cmBook")).toHaveText(
     "Price is here, order flow imbalance " +
-      (owed.quote_flow_text ?? "-") +
+      dash(owed.quote_flow_text) +
       " in the last minute, net hedging flow to the close worth " +
-      (owed.drift_dollars_text ?? "-") +
+      dash(owed.drift_dollars_text) +
       " est.",
   );
   // its place: under the last strike above the price, over the first strike under it
@@ -1286,8 +1286,8 @@ test("each row of the agreed page draws its served cells: the read, the dealers'
     const cells = page.locator('#cmRows tr[data-i="' + k + '"] td');
     const cellAt = (head) => cells.nth(FIRST_HEADS.indexOf(head));
     await expect(cellAt("Strike")).toHaveText(row.strikePrice_text);
-    await expect(cellAt("Read")).toHaveText(row.hold_read_text ?? "-");
-    await expect(cellAt("Dealers must")).toHaveText(row.dealer_against_text ?? "-");
+    await expect(cellAt("Read")).toHaveText(dash(row.hold_read_text));
+    await expect(cellAt("Dealers must")).toHaveText(dash(row.dealer_against_text));
     await expect(cellAt("Key levels")).toHaveText(row.tags_said);
     if (row.tags_hover) await expect(cellAt("Key levels")).toHaveAttribute("title", row.tags_hover);
     // no record of marked sessions yet: the grade is a dash that says why

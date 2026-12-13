@@ -3,13 +3,13 @@
     "ticker": "SPY",
     "session_text": "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of the regular session",
     "verdict_lead_text": "Not judged yet today",
-    "verdict_tone": "",
+    "verdict_tone": null,
     "verdict_rest_text": "on any score. No session of the record is marked yet.",
     "near_tile": {
       "tile_title": "Touch, next 15 minutes",
       "tile_calls_text": "0 calls",
       "tile_value_text": null,
-      "tile_tone": "",
+      "tile_tone": null,
       "tile_reason": "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of the regular session",
       "brier_text": null,
       "brier_width_pct": null,
@@ -20,7 +20,7 @@
       "tile_title": "Touch by the close",
       "tile_calls_text": "0 calls",
       "tile_value_text": null,
-      "tile_tone": "",
+      "tile_tone": null,
       "tile_reason": "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of the regular session",
       "brier_text": null,
       "brier_width_pct": null,
@@ -31,7 +31,7 @@
       "tile_title": "Hold if touched",
       "tile_calls_text": "0 touches today",
       "tile_value_text": null,
-      "tile_tone": "",
+      "tile_tone": null,
       "tile_reason": "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of the regular session",
       "tile_sub_text": null,
       "touch_tones": []
@@ -40,7 +40,7 @@
       "tile_title": "Direction",
       "tile_calls_text": "the lean, and the into-the-close line",
       "tile_value_text": null,
-      "tile_tone": "",
+      "tile_tone": null,
       "tile_reason": "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of the regular session",
       "way_lines": []
     },
@@ -49,83 +49,83 @@
     "strike_lines": [],
     "record_days": [
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       }
     ],
@@ -139,11 +139,11 @@
         "middle_at_pct": 49.99999999999999,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "No session has measured it yet."
       },
       {
@@ -154,11 +154,11 @@
         "middle_at_pct": 49.99999999999999,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "No session has measured it yet."
       },
       {
@@ -169,11 +169,11 @@
         "middle_at_pct": 49.99999999999999,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "No session has measured it yet."
       },
       {
@@ -184,11 +184,11 @@
         "middle_at_pct": 50.0,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "No session has measured it yet."
       },
       {
@@ -199,11 +199,11 @@
         "middle_at_pct": 50.0,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
       },
       {
@@ -214,11 +214,11 @@
         "middle_at_pct": 50.0,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "No session has measured it yet."
       },
       {
@@ -229,11 +229,11 @@
         "middle_at_pct": 50.0,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "No session has measured it yet."
       }
     ]
@@ -259,7 +259,7 @@
       "tile_title": "Touch by the close",
       "tile_calls_text": "0 calls",
       "tile_value_text": null,
-      "tile_tone": "",
+      "tile_tone": null,
       "tile_reason": "judged once its window has passed",
       "brier_text": null,
       "brier_width_pct": null,
@@ -270,7 +270,7 @@
       "tile_title": "Hold if touched",
       "tile_calls_text": "0 touches today",
       "tile_value_text": null,
-      "tile_tone": "",
+      "tile_tone": null,
       "tile_reason": "judged once its window has passed",
       "tile_sub_text": null,
       "touch_tones": []
@@ -279,7 +279,7 @@
       "tile_title": "Direction",
       "tile_calls_text": "the lean, and the into-the-close line",
       "tile_value_text": null,
-      "tile_tone": "",
+      "tile_tone": null,
       "tile_reason": "judged once its window has passed",
       "way_lines": []
     },
@@ -359,83 +359,83 @@
     "strike_lines": [],
     "record_days": [
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       }
     ],
@@ -449,11 +449,11 @@
         "middle_at_pct": 49.99999999999999,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "No session has measured it yet."
       },
       {
@@ -464,11 +464,11 @@
         "middle_at_pct": 49.99999999999999,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "No session has measured it yet."
       },
       {
@@ -479,11 +479,11 @@
         "middle_at_pct": 49.99999999999999,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "No session has measured it yet."
       },
       {
@@ -494,11 +494,11 @@
         "middle_at_pct": 50.0,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "No session has measured it yet."
       },
       {
@@ -509,11 +509,11 @@
         "middle_at_pct": 50.0,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
       },
       {
@@ -524,11 +524,11 @@
         "middle_at_pct": 50.0,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "No session has measured it yet."
       },
       {
@@ -539,11 +539,11 @@
         "middle_at_pct": 50.0,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "No session has measured it yet."
       }
     ]
@@ -601,10 +601,10 @@
         },
         {
           "way_said_text": "Into the close at 02:00 PM CT: took no side",
-          "way_move_text": "",
-          "way_move_tone": "",
-          "way_right_text": "",
-          "way_right_tone": ""
+          "way_move_text": null,
+          "way_move_tone": null,
+          "way_right_text": null,
+          "way_right_tone": null
         }
       ]
     },
@@ -742,11 +742,11 @@
         "strikePrice": 714.0,
         "strikePrice_text": "714",
         "said_touch_text": "33%",
-        "touched_text": "no",
         "said_hold_text": "100%",
+        "touched_text": "no",
         "did_text": "not reached",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": 1,
         "hold_read_text": "Stalls",
         "record_grade_text": "Proving",
@@ -757,11 +757,11 @@
         "strikePrice": 713.0,
         "strikePrice_text": "713",
         "said_touch_text": "44%",
-        "touched_text": "no",
         "said_hold_text": "100%",
+        "touched_text": "no",
         "did_text": "not reached",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": 0,
         "hold_read_text": "Slows",
         "record_grade_text": "Proving",
@@ -772,11 +772,11 @@
         "strikePrice": 712.0,
         "strikePrice_text": "712",
         "said_touch_text": "58%",
-        "touched_text": "no",
         "said_hold_text": "94%",
+        "touched_text": "no",
         "did_text": "not reached",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": 0,
         "hold_read_text": "Slows",
         "record_grade_text": "Proving",
@@ -787,11 +787,11 @@
         "strikePrice": 711.0,
         "strikePrice_text": "711",
         "said_touch_text": "73%",
-        "touched_text": "no",
         "said_hold_text": "69%",
+        "touched_text": "no",
         "did_text": "not reached",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": 0,
         "hold_read_text": "Slows",
         "record_grade_text": "Proving",
@@ -802,11 +802,11 @@
         "strikePrice": 710.0,
         "strikePrice_text": "710",
         "said_touch_text": "90%",
-        "touched_text": "no",
         "said_hold_text": "37%",
+        "touched_text": "no",
         "did_text": "not reached",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
@@ -817,8 +817,8 @@
         "strikePrice": 709.0,
         "strikePrice_text": "709",
         "said_touch_text": "93%",
-        "touched_text": "yes, 01:00 PM CT",
         "said_hold_text": "19%",
+        "touched_text": "yes, 01:00 PM CT",
         "did_text": "broke: ran to 708",
         "did_right_text": "right",
         "did_right_tone": "pos",
@@ -832,8 +832,8 @@
         "strikePrice": 708.0,
         "strikePrice_text": "708",
         "said_touch_text": "76%",
-        "touched_text": "yes, 01:10 PM CT",
         "said_hold_text": "0%",
+        "touched_text": "yes, 01:10 PM CT",
         "did_text": "broke: ran to 707",
         "did_right_text": "right",
         "did_right_tone": "pos",
@@ -847,11 +847,11 @@
         "strikePrice": 707.0,
         "strikePrice_text": "707",
         "said_touch_text": "60%",
+        "said_hold_text": null,
         "touched_text": "yes, 01:56 PM CT",
-        "said_hold_text": "-",
         "did_text": "touched: no hold was called",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
@@ -862,11 +862,11 @@
         "strikePrice": 706.0,
         "strikePrice_text": "706",
         "said_touch_text": "45%",
+        "said_hold_text": null,
         "touched_text": "yes, 02:07 PM CT",
-        "said_hold_text": "-",
         "did_text": "touched: no hold was called",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
@@ -877,11 +877,11 @@
         "strikePrice": 705.0,
         "strikePrice_text": "705",
         "said_touch_text": "33%",
+        "said_hold_text": null,
         "touched_text": "no",
-        "said_hold_text": "-",
         "did_text": "not reached",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
@@ -892,11 +892,11 @@
         "strikePrice": 704.0,
         "strikePrice_text": "704",
         "said_touch_text": "23%",
+        "said_hold_text": null,
         "touched_text": "no",
-        "said_hold_text": "-",
         "did_text": "not reached",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
@@ -910,79 +910,79 @@
         "day_hover": "Fri Dec 11: beat the plain odds on 1 of 4 scores"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       }
     ],
@@ -1056,11 +1056,11 @@
         "middle_at_pct": 50.0,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
       },
       {
@@ -1086,11 +1086,11 @@
         "middle_at_pct": 50.0,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "No session has measured it yet."
       }
     ]
@@ -1148,10 +1148,10 @@
         },
         {
           "way_said_text": "Into the close at 02:00 PM CT: took no side",
-          "way_move_text": "",
-          "way_move_tone": "",
-          "way_right_text": "",
-          "way_right_tone": ""
+          "way_move_text": null,
+          "way_move_tone": null,
+          "way_right_text": null,
+          "way_right_tone": null
         }
       ]
     },
@@ -1289,11 +1289,11 @@
         "strikePrice": 714.0,
         "strikePrice_text": "714",
         "said_touch_text": "33%",
-        "touched_text": "no",
         "said_hold_text": "100%",
+        "touched_text": "no",
         "did_text": "not reached",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": 1,
         "hold_read_text": "Stalls",
         "record_grade_text": "Proving",
@@ -1304,11 +1304,11 @@
         "strikePrice": 713.0,
         "strikePrice_text": "713",
         "said_touch_text": "44%",
-        "touched_text": "no",
         "said_hold_text": "100%",
+        "touched_text": "no",
         "did_text": "not reached",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": 0,
         "hold_read_text": "Slows",
         "record_grade_text": "Proving",
@@ -1319,11 +1319,11 @@
         "strikePrice": 712.0,
         "strikePrice_text": "712",
         "said_touch_text": "58%",
-        "touched_text": "no",
         "said_hold_text": "94%",
+        "touched_text": "no",
         "did_text": "not reached",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": 0,
         "hold_read_text": "Slows",
         "record_grade_text": "Proving",
@@ -1334,11 +1334,11 @@
         "strikePrice": 711.0,
         "strikePrice_text": "711",
         "said_touch_text": "73%",
-        "touched_text": "no",
         "said_hold_text": "69%",
+        "touched_text": "no",
         "did_text": "not reached",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": 0,
         "hold_read_text": "Slows",
         "record_grade_text": "Proving",
@@ -1349,11 +1349,11 @@
         "strikePrice": 710.0,
         "strikePrice_text": "710",
         "said_touch_text": "90%",
-        "touched_text": "no",
         "said_hold_text": "37%",
+        "touched_text": "no",
         "did_text": "not reached",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
@@ -1364,8 +1364,8 @@
         "strikePrice": 709.0,
         "strikePrice_text": "709",
         "said_touch_text": "93%",
-        "touched_text": "yes, 01:00 PM CT",
         "said_hold_text": "19%",
+        "touched_text": "yes, 01:00 PM CT",
         "did_text": "broke: ran to 708",
         "did_right_text": "right",
         "did_right_tone": "pos",
@@ -1379,8 +1379,8 @@
         "strikePrice": 708.0,
         "strikePrice_text": "708",
         "said_touch_text": "76%",
-        "touched_text": "yes, 01:10 PM CT",
         "said_hold_text": "0%",
+        "touched_text": "yes, 01:10 PM CT",
         "did_text": "broke: ran to 707",
         "did_right_text": "right",
         "did_right_tone": "pos",
@@ -1394,11 +1394,11 @@
         "strikePrice": 707.0,
         "strikePrice_text": "707",
         "said_touch_text": "60%",
+        "said_hold_text": null,
         "touched_text": "yes, 01:56 PM CT",
-        "said_hold_text": "-",
         "did_text": "touched: no hold was called",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
@@ -1409,11 +1409,11 @@
         "strikePrice": 706.0,
         "strikePrice_text": "706",
         "said_touch_text": "45%",
+        "said_hold_text": null,
         "touched_text": "yes, 02:07 PM CT",
-        "said_hold_text": "-",
         "did_text": "touched: no hold was called",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
@@ -1424,11 +1424,11 @@
         "strikePrice": 705.0,
         "strikePrice_text": "705",
         "said_touch_text": "33%",
+        "said_hold_text": null,
         "touched_text": "no",
-        "said_hold_text": "-",
         "did_text": "not reached",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
@@ -1439,11 +1439,11 @@
         "strikePrice": 704.0,
         "strikePrice_text": "704",
         "said_touch_text": "23%",
+        "said_hold_text": null,
         "touched_text": "no",
-        "said_hold_text": "-",
         "did_text": "not reached",
-        "did_right_text": "",
-        "did_right_tone": "",
+        "did_right_text": null,
+        "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
@@ -1489,47 +1489,47 @@
         "day_hover": "Fri Dec 11: beat the plain odds on 1 of 4 scores"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       },
       {
-        "day_tone": "",
+        "day_tone": null,
         "day_hover": "not marked yet"
       }
     ],
@@ -1603,11 +1603,11 @@
         "middle_at_pct": 50.0,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
       },
       {
@@ -1633,11 +1633,11 @@
         "middle_at_pct": 50.0,
         "today_at_pct": null,
         "record_at_pct": null,
-        "today_text": "-",
-        "record_text": "-",
-        "days_outside_text": "-",
-        "tweak_status": "-",
-        "tweak_tone": "",
+        "today_text": null,
+        "record_text": null,
+        "days_outside_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
         "todo_text": "No session has measured it yet."
       }
     ]

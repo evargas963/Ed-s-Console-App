@@ -9,6 +9,7 @@
  */
 const { test, expect } = require("./fixtures/test");
 const { mockPriceSocket } = require("./fixtures/price_socket");
+const { dash } = require("./fixtures/numbers");
 const CARDS = require("./fixtures/report_card_spy_2026_12_11.json");
 
 // the page on SPY's report card, the socket sending the card `shown.card` names at each send
@@ -26,8 +27,11 @@ async function openCard(page, shown) {
   await page.goto("/");
   return { sock, errs };
 }
-const dash = (text) => (text === null ? "-" : text);
-const classes = (tone) => (tone === "" ? /^(?!.*\b(pos|neg|warn)\b)/ : new RegExp(`\\b${tone}\\b`));
+// a served tone is a class of its own; one not served (null) adds none
+const classes = (tone) =>
+  tone === null ? /^(?!.*\b(pos|neg|warn)\b)/ : new RegExp(`\\b${tone}\\b`);
+// the words of one line as drawn: each served one, a space between; one not served is not drawn
+const words = (...served) => served.filter((word) => word !== null).join(" ");
 
 test("the card after the close draws every served score, strike and line", async ({ page }) => {
   const card = CARDS.after_close;
@@ -69,11 +73,14 @@ test("the card after the close draws every served score, strike and line", async
   expect(card.way_tile.way_lines.length).toBe(2);
   for (const [i, line] of card.way_tile.way_lines.entries())
     await expect(ways.nth(i)).toHaveText(
-      `${line.way_said_text} ${line.way_move_text} ${line.way_right_text}`.trim(),
+      words(line.way_said_text, line.way_move_text, line.way_right_text),
     );
-  expect(card.way_tile.way_lines[0].way_right_text).not.toBe("");
-  expect(card.way_tile.way_lines[1].way_said_text).toContain("took no side");
-  expect(card.way_tile.way_lines[1].way_right_text).toBe("");
+  const [lean, into] = card.way_tile.way_lines;
+  expect(lean.way_right_text).not.toBeNull();
+  await expect(ways.nth(0).locator("span").last()).toHaveClass(classes(lean.way_right_tone));
+  expect(into.way_said_text).toContain("took no side");
+  expect([into.way_move_text, into.way_right_text]).toEqual([null, null]);
+  await expect(ways.nth(1).locator("span")).toHaveCount(0);
   // said against happened: a dot a served group, at its served place, and the legend's two
   const dots = page.locator("#rcChart svg circle.rc-dot");
   await expect(dots).toHaveCount(card.chart_dots.length);
@@ -91,10 +98,10 @@ test("the card after the close draws every served score, strike and line", async
   for (const [i, line] of card.strike_lines.entries()) {
     const cells = rows.nth(i).locator("td");
     await expect(cells.nth(0)).toHaveText(line.strikePrice_text);
-    await expect(cells.nth(1)).toHaveText(line.said_touch_text);
-    await expect(cells.nth(2)).toHaveText(line.touched_text);
-    await expect(cells.nth(3)).toHaveText(line.said_hold_text);
-    await expect(cells.nth(4)).toHaveText(`${line.did_text} ${line.did_right_text}`.trim());
+    await expect(cells.nth(1)).toHaveText(dash(line.said_touch_text));
+    await expect(cells.nth(2)).toHaveText(dash(line.touched_text));
+    await expect(cells.nth(3)).toHaveText(dash(line.said_hold_text));
+    await expect(cells.nth(4)).toHaveText(words(dash(line.did_text), line.did_right_text));
     await expect(cells.nth(5)).toHaveText(dash(line.hold_read_text));
     await expect(cells.nth(6)).toHaveText(dash(line.record_grade_text));
     await expect(cells.nth(6).locator(".rc-chip")).toHaveAttribute(
@@ -114,10 +121,11 @@ test("the card after the close draws every served score, strike and line", async
     const cells = lines.nth(i).locator("td");
     await expect(cells.nth(0)).toHaveText(line.tweak_part);
     await expect(cells.nth(1)).toHaveText(line.tweak_test);
-    await expect(cells.nth(3)).toHaveText(line.today_text);
-    await expect(cells.nth(4)).toHaveText(line.record_text);
-    await expect(cells.nth(5)).toHaveText(line.days_outside_text);
-    await expect(cells.nth(6)).toHaveText(line.tweak_status);
+    await expect(cells.nth(3)).toHaveText(dash(line.today_text));
+    await expect(cells.nth(4)).toHaveText(dash(line.record_text));
+    await expect(cells.nth(5)).toHaveText(dash(line.days_outside_text));
+    await expect(cells.nth(6)).toHaveText(dash(line.tweak_status));
+    await expect(cells.nth(6).locator(".rc-chip")).toHaveClass(classes(line.tweak_tone));
     await expect(cells.nth(7)).toHaveText(line.todo_text);
     await expect(cells.nth(2).locator(".rc-today")).toHaveCount(line.today_at_pct === null ? 0 : 1);
     await expect(cells.nth(2).locator(".rc-record")).toHaveCount(
@@ -190,7 +198,7 @@ test("a line outside its zone five sessions running reads Act, in the served wor
   }
   // nine days of the record drawn, the rest of the twenty empty
   await expect(page.locator("#rcDays i.pos, #rcDays i.neg")).toHaveCount(
-    card.record_days.filter((day) => day.day_tone !== "").length,
+    card.record_days.filter((day) => day.day_tone !== null).length,
   );
   expect(errs).toEqual([]);
 });

@@ -1201,7 +1201,7 @@ strike_days,"Each strike's judged calls of the day summed, lowest strike first",
 tile_title,A score tile's title,ours:push.report_card._tile
 tile_calls_text,"What a score tile counts, in words: its calls judged and how they are made up, of how many windows or hours read when some said no odds",ours:push.report_card._tile
 tile_value_text,"A score's verdict as the tile shows it: how much better or worse than the plain odds, or how many called right; None before a call is judged",ours:push.report_card._tile
-tile_tone,"A score's tone: pos ahead of the plain odds or a coin, neg behind, empty when not judged",ours:push.report_card._tile
+tile_tone,"A score's tone: pos ahead of the plain odds or a coin, neg behind; None when not judged",ours:push.report_card._tile
 tile_reason,"Why a score has no verdict: its window has not passed, or the session is over and held nothing it judges; None when it has one",ours:push.report_card._tile
 brier_text,The matrix's Brier score as the tile shows it: three decimals; None with no call judged,ours:push.report_card._score_tile
 brier_width_pct,"The matrix's error bar's width, in percent of a coin's Brier score (0.25); None with no call judged",ours:push.report_card._score_tile
@@ -1211,22 +1211,22 @@ tile_sub_text,"What a coin would get of the touches judged, in words; None with 
 touch_tones,"Each touch in time order: pos called right, neg called wrong",ours:push.report_card._hold_tile
 way_lines,"The two calls of a direction once the session is over, in words: each against the move that followed, or why it was not judged",ours:push.report_card._way_tile
 way_said_text,"Who called a direction, when and which way, in words; for a call not judged, that it took no side or that none was recorded then",ours:push.report_card._way_line
-way_move_text,The move that followed a call of a direction: up or down and its dollars a share; empty for a call not judged,ours:push.report_card._way_line
-way_move_tone,"The move's tone: pos up, neg down",ours:push.report_card._way_line
-way_right_text,"Whether the direction was called right, in a word: right or wrong; empty for a call not judged",ours:push.report_card._way_line
-way_right_tone,"That word's tone: pos right, neg wrong",ours:push.report_card._way_line
+way_move_text,The move that followed a call of a direction: up or down and its dollars a share; None for a call not judged,ours:push.report_card._way_line
+way_move_tone,"The move's tone: pos up, neg down; None for no move or a call not judged",ours:push.report_card._way_line
+way_right_text,"Whether the direction was called right, in a word: right or wrong; None for a call not judged",ours:push.report_card._way_line
+way_right_tone,"That word's tone: pos right, neg wrong; None for a call not judged",ours:push.report_card._way_line
 at_x_pct,"A dot's place along the chart's said axis, 0 to 100: its group's odds said",ours:push.report_card._dots
 at_y_pct,"A dot's place from the chart's top, 0 to 100: 100 less the percent of its calls that happened",ours:push.report_card._dots
 dot_radius,A dot's radius in pixels: 4 and half the square root of its calls,ours:push.report_card._dots
 dot_kind,"Which calls a dot is of: near, within 15 minutes; close, by the close",ours:push.report_card._dots
 dot_hover,"A dot in words: what its calls said, how often it happened and how many they are",ours:push.report_card._dots
-said_touch_text,"The odds of a touch by the close the sheet said for the strike, as the line shows them",ours:push.report_card._strike_lines
-touched_text,"Whether the price touched the strike after the call, and when; a dash before the session is over",ours:push.report_card._strike_lines
-said_hold_text,"The odds of a hold the sheet said for the strike, as the line shows them",ours:push.report_card._strike_lines
-did_text,"What the price did at the strike: not reached, held and where it turned back, or broke and where it ran to; a dash before the session is over",ours:push.report_card._strike_lines
-did_right_text,"Whether the hold was called right, in a word; empty where no hold was called or the strike was not reached",ours:push.report_card._strike_lines
-did_right_tone,"That word's tone: pos right, neg wrong, empty with none",ours:push.report_card._strike_lines
-day_tone,"A day of the record: pos it beat the plain odds on more scores than not, neg it did not, empty not marked yet",ours:push.report_card._record_days
+said_touch_text,"The odds of a touch by the close the sheet said for the strike, as the line shows them; None where it said none",ours:push.report_card._strike_lines
+touched_text,"Whether the price touched the strike after the call, and when; None before the session is over",ours:push.report_card._happened
+said_hold_text,"The odds of a hold the sheet said for the strike, as the line shows them; None where it said none",ours:push.report_card._strike_lines
+did_text,"What the price did at the strike: not reached, held and where it turned back, broke and where it ran to, or touched with no verdict and why; None before the session is over",ours:push.report_card._happened
+did_right_text,"Whether the hold was called right, in a word; None where no hold was judged or the strike was not reached",ours:push.report_card._happened
+did_right_tone,"That word's tone: pos right, neg wrong; None with none",ours:push.report_card._happened
+day_tone,"A day of the record: pos it beat the plain odds on more scores than not, neg it did not; None not marked yet",ours:push.report_card._record_days
 day_hover,A day of the record in words: its date and the scores it beat the plain odds on,ours:push.report_card._record_days
 tweak_part,The part of the method a line of the tweak list tests,ours:push.report_card._tweak_lines
 tweak_test,The test in words,ours:push.report_card._tweak_lines
@@ -1235,15 +1235,15 @@ zone_width_pct,"The green zone's width along the gauge, 0 to 100",ours:push.repo
 middle_at_pct,"The gauge's middle mark, 0 to 100: a ratio of 1, or 50 percent",ours:push.report_card._tweak_lines
 today_at_pct,"Today's dot along the gauge, 0 to 100; None when not measured today",ours:push.report_card._tweak_lines
 record_at_pct,"The record's dot along the gauge, 0 to 100: the mean of the days that measured it; None with none",ours:push.report_card._tweak_lines
-today_text,Today's value as the line shows it; a dash when not measured,ours:push.report_card._tweak_lines
-record_text,The record's mean as the line shows it; a dash with no day measured,ours:push.report_card._tweak_lines
-days_outside_text,The newest days in a row outside the green zone; a dash with no day measured,ours:push.report_card._tweak_lines
-tweak_status,"A line's status: OK, Watch, Act, or a dash while no day has measured it",ours:push.report_card._tweak_lines
-tweak_tone,"The status's tone: pos, warn, neg, or empty with none",ours:push.report_card._tweak_lines
+today_text,Today's value as the line shows it; None when not measured,ours:push.report_card._tweak_lines
+record_text,The record's mean as the line shows it; None with no day measured,ours:push.report_card._tweak_lines
+days_outside_text,The newest days in a row outside the green zone; None with no day measured,ours:push.report_card._tweak_lines
+tweak_status,"A line's status: OK, Watch or Act; None while no day has measured it",ours:push.report_card._tweak_lines
+tweak_tone,"The status's tone: pos, warn or neg; None with no status",ours:push.report_card._tweak_lines
 todo_text,"What the line asks for, in words; a constant changes only on the operator's yes",ours:push.report_card._tweak_lines
 session_text,The session the card is of and how far it is judged; or why there is none,ours:push.report_card.report_card
 verdict_lead_text,"The card's verdict: beat, behind or even with the plain odds today, or not judged yet",ours:push.report_card.verdict
-verdict_tone,"The verdict's tone: pos, neg or empty",ours:push.report_card.verdict
+verdict_tone,"The verdict's tone: pos ahead, neg behind; None even or not judged",ours:push.report_card.verdict
 verdict_rest_text,"The scores of the side the verdict names (beaten when ahead, lost when behind, as many each way when even), and the record so far: its days ahead, behind and even",ours:push.report_card.verdict
 near_tile,The score of the calls of a touch within 15 minutes,ours:push.report_card.report_card
 close_tile,The score of the hourly calls of a touch by the close,ours:push.report_card.report_card

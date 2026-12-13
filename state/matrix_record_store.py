@@ -60,4 +60,4 @@ def add_day(tk: str, day: DayMark) -> bool:
 def days(tk: str) -> list[DayMark]:
     """Return `tk`'s marked sessions, oldest first."""
     with _lock:
-        return list(_days.get(tk, ()))
+        return list(_days[tk]) if tk in _days else []

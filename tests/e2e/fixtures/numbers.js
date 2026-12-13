@@ -16,4 +16,9 @@ function decimals(n, places) {
   return Number(n) < 0 || Object.is(Number(n), -0) ? "-" + shown : shown;
 }
 
-module.exports = { decimals };
+/** A served text as the screen shows it: a dash where it is not known (ed-core.js, orDash). */
+function dash(text) {
+  return text === null ? "-" : text;
+}
+
+module.exports = { decimals, dash };
