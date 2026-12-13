@@ -10,6 +10,7 @@ before its calls were made (operator, message 282).
 
 from __future__ import annotations
 
+import math
 from bisect import bisect_left
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -259,6 +260,11 @@ class Dot:
     said_pct: float
     happened_pct: float
     dot_calls: int
+
+    @property
+    def dot_radius(self) -> float:
+        """Return the dot's radius in pixels: 4, and half the square root of its calls."""
+        return 4.0 + math.sqrt(self.dot_calls) / 2.0
 
 
 def calibration(judged: Iterable[Judged]) -> list[Dot]:

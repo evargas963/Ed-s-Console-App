@@ -1217,7 +1217,7 @@ way_right_text,"Whether the direction was called right, in a word: right or wron
 way_right_tone,"That word's tone: pos right, neg wrong; None for a call not judged",ours:push.report_card._way_line
 at_x_pct,"A dot's place along the chart's said axis, 0 to 100: its group's odds said",ours:push.report_card._dots
 at_y_pct,"A dot's place from the chart's top, 0 to 100: 100 less the percent of its calls that happened",ours:push.report_card._dots
-dot_radius,A dot's radius in pixels: 4 and half the square root of its calls,ours:push.report_card._dots
+dot_radius,A dot's radius in pixels: 4 and half the square root of its calls,ours:calc.matrix_report.Dot.dot_radius
 dot_kind,"Which calls a dot is of: near, within 15 minutes; close, by the close",ours:push.report_card._dots
 dot_hover,"A dot in words: what its calls said, how often it happened and how many they are",ours:push.report_card._dots
 said_touch_text,"The odds of a touch by the close the sheet said for the strike, as the line shows them; None where it said none",ours:push.report_card._strike_lines

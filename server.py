@@ -1149,7 +1149,6 @@ def _publish_levels(
     level_store.publish(tk, levels)
     if (move := levels.total_gamma.move) is not (previous and previous.total_gamma.move):
         _record_total_gamma_move(tk, move, spot)
-    _keep_matrix_record(tk, now)
     _levels_changed(tk)
     if kept is None:
         live_ui.changed(app.state, tk, *CHAIN_PANELS)
@@ -1675,9 +1674,8 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
     delivered chains (_load_stored_levels), and the price levels come once the bar writer has
     written the record the start read back (SERVICES.read_back); then every
     `status_every` seconds the status line is logged, each open page whose levels are not live is
-    told to read them again (refresh_not_live_pages), each session of the matrix's calls that is
-    over is marked (_mark_matrix_days) and the price levels of a new session or a new ticker are
-    published.
+    told to read them again (refresh_not_live_pages), the price levels of a new session or a new
+    ticker are published, and last the matrix's record is kept (_keep_matrix_records).
     The loop waits for each status itself, and the stop ends that wait at once. The chains, and the
     bars each ticker's price levels are built from, arrive from the daemon (_on_chain,
     _bar_writer). A start step that fails is logged with its error and tried again at each
@@ -1697,12 +1695,12 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
             now = time_et.now()
             log.info(_status_line(now))
             refresh_not_live_pages(now)
-            _mark_matrix_days(datetime.fromtimestamp(now, ET))
             watchlist = lmp.watchlist()
             if watchlist is not None and not ready:
                 ready = _levels_ready(watchlist, stop)
             elif watchlist is not None:
                 _publish_missing_price_levels(watchlist, datetime.fromtimestamp(now, ET))
+            _keep_matrix_records(datetime.fromtimestamp(now, ET))
         except Exception as e:  # the status line says it failed, never silence
             log.warning("levels loop: %s: %s", type(e).__name__, e, exc_info=True)
     log.info("Terrain loop stopped")
@@ -1889,13 +1887,32 @@ def _load_stored_matrix_record(path: Path) -> None:
     log.info("Matrix record held: %d marked sessions, %d calls", len(marked), len(said))
 
 
+def _keep_matrix_records(now: datetime) -> None:
+    """Keep the matrix's record of every ticker at `now` (_keep_matrix_record), each on its own.
+
+    The levels loop's last step, every STATUS_EVERY_SEC, on the loop's thread alone and never
+    the pricing thread: a failure here cannot reach a ticker's levels. Every ticker whose
+    levels are published (a call is made of those alone) and every ticker a session of calls
+    is held for (its session is marked though its levels are gone). A ticker's failure is
+    logged, the next ticker's record is still kept, and the next status keeps the failed one
+    again.
+    """
+    published = [tk for tk, _levels in level_store.every_published()]
+    for tk in dict.fromkeys([*matrix_record_store.tickers(), *published]):
+        try:
+            _keep_matrix_record(tk, now)
+        except Exception as e:  # logged; the next ticker's record is still kept
+            log.warning("matrix record of %s not kept: %s", tk, e, exc_info=True)
+
+
 def _keep_matrix_record(tk: str, now: datetime) -> None:
     """Mark `tk`'s newest session of calls once it is over, and record this quarter hour's call.
 
-    At each publication of the ticker's levels (_publish_levels). The session held is marked
-    before a call of a newer one takes its place. In the regular session Schwab answered for
-    `now`'s ET date, the first publication of each quarter hour from the open is a call: what
-    the matrix says then (push.report_card.call_sheet), held and handed to the Recorder.
+    The session held is marked before a call of a newer one takes its place. In the regular
+    session Schwab answered for `now`'s ET date, the first status of each quarter hour from the
+    open is a call: what the matrix says then (push.report_card.call_sheet), held and handed
+    to the Recorder. With nothing said then (no matrix or no live price) the next status of the
+    quarter hour makes the call.
     """
     _mark_matrix_day(tk, now)
     today = et_date(now).isoformat()
@@ -1922,16 +1939,6 @@ def _keep_matrix_record(tk: str, now: datetime) -> None:
     daemon.writer.matrix_call(
         {"call_ts": sheet["call_ts"], "call_et_date": today, "ticker": tk, "call_sheet": sheet}
     )
-
-
-def _mark_matrix_days(now: datetime) -> None:
-    """Mark each ticker's session of calls once it is over (_mark_matrix_day).
-
-    The levels loop's step, every STATUS_EVERY_SEC: no levels are published after a close, so
-    the last call's publication cannot be what marks the session.
-    """
-    for tk in matrix_record_store.tickers():
-        _mark_matrix_day(tk, now)
 
 
 def _mark_matrix_day(tk: str, now: datetime) -> None:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime, timedelta
 from itertools import pairwise
@@ -2280,6 +2281,15 @@ def _spot_and_move(levels: list) -> tuple[float, float]:
     return a["key_level_price"] * math.exp(-a["sigma"] * move), move
 
 
+def _along(low: float, high: float) -> Callable[[float], float]:
+    """Return where a price lies on an axis from `low` to `high`, in percent along it."""
+
+    def at(price: float) -> float:
+        return 100.0 * (price - low) / (high - low)
+
+    return at
+
+
 def _panel_and_levels(name: str, panel: str) -> tuple[dict, list]:
     """Return a browser panel of the capture `name` and every key level it serves."""
     body = json.loads((_FX.parent / "e2e" / "fixtures" / name).read_text(encoding="utf-8"))[panel]
@@ -2308,10 +2318,7 @@ def test_the_price_map_places_every_price_by_its_distance_in_implied_moves(name,
     chart = body["price_map"]
     spot, move = _spot_and_move(every)
     low, high = spot * math.exp(-2.5 * move), spot * math.exp(2.5 * move)
-
-    def at(price: float) -> float:
-        return 100.0 * (price - low) / (high - low)
-
+    at = _along(low, high)
     near = pytest.approx
     assert chart["price_at_pct"] == near(at(spot), rel=1e-6)
     edges = spot * math.exp(-move), spot * math.exp(move)
@@ -2381,10 +2388,7 @@ def test_the_agreed_pages_ruler_is_served_whole(name, panel):
     spot, _move = _spot_and_move(every)
     left = owed["move_left"] / spot
     low, high = spot * math.exp(-2.0 * left), spot * math.exp(2.0 * left)
-
-    def at(price: float) -> float:
-        return 100.0 * (price - low) / (high - low)
-
+    at = _along(low, high)
     near = pytest.approx
     assert ruler["price_at_pct"] == near(at(spot), rel=1e-6)
     edges = spot * math.exp(-left), spot * math.exp(left)

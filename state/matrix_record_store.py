@@ -47,7 +47,7 @@ def tickers() -> list[str]:
 def add_day(tk: str, day: DayMark) -> bool:
     """Hold a marked session of `tk`, after those held (oldest first). True when it is new.
 
-    A session already held (its `call_et_date`) is not held twice, whichever thread marked it.
+    A session already held (its `call_et_date`) is not held twice.
     """
     with _lock:
         held = _days.setdefault(tk, [])

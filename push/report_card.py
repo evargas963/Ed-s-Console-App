@@ -8,11 +8,10 @@ number and place the page draws is made here; a score that cannot be judged yet 
 
 from __future__ import annotations
 
-import math
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal, TypedDict
 
 from calc.matrix_report import (
@@ -50,7 +49,7 @@ from numeric_contract import count_noun_text, fixed_text, price_text, strike_tex
 from push.confluence import MatrixAnswer, TaggedRow, confluence_payload
 from push.spot import resolve_spot
 from state import bar_store, matrix_record_store
-from time_et import ct_dated, day_text, expiration_day, session
+from time_et import ct_dated, day_text, session
 
 NO_CALLS = (
     "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of "
@@ -449,7 +448,7 @@ def _dots(judged: Sequence[Judged], kind: str, name: str) -> list[ChartDot]:
         {
             "at_x_pct": dot.said_pct,
             "at_y_pct": 100.0 - dot.happened_pct,
-            "dot_radius": 4.0 + math.sqrt(dot.dot_calls) / 2.0,
+            "dot_radius": dot.dot_radius,
             "dot_kind": kind,
             "dot_hover": f"{name}: said about {fixed_text(dot.said_pct, 0)}%, happened "
             f"{fixed_text(dot.happened_pct, 0)}% of "
@@ -550,7 +549,7 @@ def _record_days(days: Sequence[DayMark]) -> list[DaySquare]:
         squares.append(
             {
                 "day_tone": _tone(None if side is None else side > 0),
-                "day_hover": f"{day_text(expiration_day(day['call_et_date']))}: beat the plain "
+                "day_hover": f"{day_text(date.fromisoformat(day['call_et_date']))}: beat the plain "
                 f"odds on {won} of {count_noun_text(judged, 'score', 'scores')}",
             }
         )
@@ -735,7 +734,7 @@ def _session_said(call_et_date: str | None, hours: Hours | None) -> tuple[str, s
         return NO_CALLS, NO_CALLS
     if hours is None:
         return NO_SESSION, NO_SESSION
-    day = day_text(expiration_day(call_et_date))
+    day = day_text(date.fromisoformat(call_et_date))
     if hours.day_over:
         return f"{day}, after the close", NOTHING_JUDGED
     return f"{day}, so far at {_clock(hours.judged_to)}", NOT_OVER

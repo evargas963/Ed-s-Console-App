@@ -647,8 +647,8 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   amplifier, the delta decay to the close, a same-day expiry's unwind and the vanna trade; over the
   headline, the net by the close, the pressure score and the ledger (`calc.obligations.summary`);
   over the table, Now beside Ahead, to the close, with the close's lean and the move left
-  (`calc.obligations.ahead`), that lean drawn from the price along the price map's scale
-  (`push.confluence._lean`), and each amplifier's place along its gauge
+  (`calc.obligations.ahead`), that lean said at the price on the Ahead panel's ruler, whose axis is
+  the price map's scale (`push.confluence._ruler`), and each amplifier's place along its gauge
   (`calc.obligations.obligation_cells`); at the price line the dollars resting on Schwab's stock
   books (`calc.order_flow.resting_dollars`). The readings these took the table's place of are said
   on the selected strike. Enforced by: `tests/test_data_path_confluence_v1.py`,
@@ -856,19 +856,21 @@ them".
   (`server._record_total_gamma_move`, `total_gamma_moves`; operator, message 579): the record of
   what the screen showed. Enforced by: `tests/test_total_gamma_move_v1.py`,
   `tests/e2e/console-gamma-heatmap.spec.js`.
-- **The matrix's report card** (operator, messages 281, 282, 307). At the first publication of a
-  ticker's levels in each quarter hour of the regular session, what the Confluence matrix's first
-  view says is recorded as said (`server._keep_matrix_record`, `push.report_card.call_sheet`,
-  `matrix_calls`): every watchlist ticker the same. Each call is judged only once its window has
+- **The matrix's report card** (operator, messages 281, 282, 307). The levels loop keeps the record,
+  each minute, on its own thread and never the pricing thread, each ticker on its own
+  (`server._keep_matrix_records`): a failure in it is logged and cannot reach a ticker's levels. At
+  the loop's first status in each quarter hour of the regular session, what the Confluence matrix's
+  first view says is recorded as said (`server._keep_matrix_record`, `push.report_card.call_sheet`,
+  `matrix_calls`): every ticker with levels the same. Each call is judged only once its window has
   passed, against the ticker's 1-minute bars, forward only (`calc/matrix_report.py`): the odds of a
   touch against the plain odds by the Brier score (`docs/SOURCES.md` brier-1950), each touched
   strike's hold, and the two calls of a direction. Once a session is over it is marked once, by the
-  levels loop's step each minute (`server._mark_matrix_days`, `matrix_days`): no levels are
-  published after a close; never while its bars are not held. The page (Trade Desk, Matrix Report
-  Card: `static/js/ed-report-card.js`) draws the `report_card` panel (`push/report_card.py`) and
-  computes nothing; a score not judged yet is "-" with why. A strike's grade on the matrix is from
-  the whole record. The tweak list proposes; a constant changes only on the operator's yes. Enforced
-  by: `tests/test_matrix_report_v1.py`, `tests/e2e/console-report-card.spec.js`.
+  same step (`server._mark_matrix_day`, `matrix_days`); never while its bars are not held. The page
+  (Trade Desk, Matrix Report Card: `static/js/ed-report-card.js`) draws the `report_card` panel
+  (`push/report_card.py`) and computes nothing; a score not judged yet is "-" with why. A strike's
+  grade on the matrix is from the whole record. The tweak list proposes; a constant changes only on
+  the operator's yes. Enforced by: `tests/test_matrix_report_v1.py`,
+  `tests/e2e/console-report-card.spec.js`.
 - **11. One header, the same on every page, in two rows.** The page has one header, drawn by the
   shell alone (`static/js/ed-core.js`); no style or script changes it by workspace or view, and each
   value in it is drawn from its one served producer. Row 1, the instrument and the system: the

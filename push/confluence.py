@@ -8,7 +8,7 @@ live price.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import datetime
 from itertools import groupby, pairwise
 from typing import Literal, NotRequired, TypedDict
@@ -1158,6 +1158,25 @@ class PriceMap(TypedDict):
     levels_high: list[Level]
 
 
+def _span(scale: MapScale, low: float, high: float, said: str, tone: str | None) -> MapSpan:
+    """Return the stretch of `scale` from `low` to `high`, with its words and its tone."""
+    start, width = scale.span_pct(low, high)
+    return {"from_pct": start, "width_pct": width, "span_said": said, "span_tone": tone}
+
+
+def _marks(scale: MapScale, said_at: Iterable[tuple[float, str, str | None]]) -> list[MapMark]:
+    """Return a mark for each price of `said_at` on `scale`, with its words and its hover.
+
+    `said_at`: each price with its words and its hover, in the order served. A price past either
+    end of the axis is no mark.
+    """
+    return [
+        {"at_pct": where, "mark_said": said, "mark_hover": hover}
+        for price, said, hover in said_at
+        if (where := scale.at_pct(price)) is not None
+    ]
+
+
 #: the regime across the gamma flip from each regime: the flip is the price where the sign turns,
 #: and across it a regime not known is not known
 ACROSS_FLIP = {
@@ -1184,15 +1203,7 @@ def _zones(scale: MapScale, live: TerrainSnapshot, priced_at: float) -> list[Map
         regime = live.regime if same_side else ACROSS_FLIP[live.regime]
         kind = KIND_OF_MOVE[regime]
         if kind:
-            start, width = scale.span_pct(low, high)
-            zones.append(
-                {
-                    "from_pct": start,
-                    "width_pct": width,
-                    "span_said": REGIME_TEXT[regime],
-                    "span_tone": kind[1],
-                }
-            )
+            zones.append(_span(scale, low, high, REGIME_TEXT[regime], kind[1]))
     return zones
 
 
@@ -1236,34 +1247,35 @@ def _ruler(
     at = None if scale is None or spot is None else scale.at_pct(spot)
     if scale is None or at is None:
         return None
-    start, width = scale.span_pct(scale.range_low, scale.range_high)
     inside = [k for k in strikes if scale.map_low <= k <= scale.map_high]
     named = inside if len(inside) <= RULER_TICKS else scale.ticks()
     by_price = sorted(levels, key=lambda lv: lv["key_level_price"])
+    at_prices = [
+        (price, list(group))
+        for price, group in groupby(by_price, key=lambda lv: lv["key_level_price"])
+    ]
     drift = close["drift_dollars"]
     return {
         "price_at_pct": at,
-        "expected_range": {
-            "from_pct": start,
-            "width_pct": width,
-            "span_said": f"expected range {price_text(scale.range_low)} to "
-            f"{price_text(scale.range_high)}",
-            "span_tone": None,
-        },
-        "ticks": [
-            {"at_pct": where, "mark_said": strike_text(tick), "mark_hover": None}
-            for tick in named
-            if (where := scale.at_pct(tick)) is not None
-        ],
-        "ruler_levels": [
-            {
-                "at_pct": where,
-                "mark_said": _one_name([lv["abbrev"] for lv in at_price]),
-                "mark_hover": " · ".join(lv["hover"] for lv in at_price),
-            }
-            for price, group in groupby(by_price, key=lambda lv: lv["key_level_price"])
-            if (where := scale.at_pct(price)) is not None and (at_price := list(group))
-        ],
+        "expected_range": _span(
+            scale,
+            scale.range_low,
+            scale.range_high,
+            f"expected range {price_text(scale.range_low)} to {price_text(scale.range_high)}",
+            None,
+        ),
+        "ticks": _marks(scale, ((tick, strike_text(tick), None) for tick in named)),
+        "ruler_levels": _marks(
+            scale,
+            (
+                (
+                    price,
+                    _one_name([lv["abbrev"] for lv in here]),
+                    " · ".join(lv["hover"] for lv in here),
+                )
+                for price, here in at_prices
+            ),
+        ),
         "lean_text": None if drift is None else f"lean {close['drift_dollars_text']}",
     }
 
@@ -1284,31 +1296,24 @@ def _price_map(
     at = None if scale is None or live_spot is None else scale.at_pct(live_spot)
     if scale is None or at is None:
         return None
-    start, width = scale.span_pct(scale.range_low, scale.range_high)
     # in price order, the order the page lays the names out in (it sorts nothing)
     by_price = sorted(levels, key=lambda lv: lv["key_level_price"])
-    placed = [(lv, scale.at_pct(lv["key_level_price"])) for lv in by_price]
     sized = [(m, scale.at_pct(m.strikePrice)) for m in marks]
     return {
         "price_at_pct": at,
         "gamma_zones": _zones(scale, live, priced_at),
-        "expected_range": {
-            "from_pct": start,
-            "width_pct": width,
-            "span_said": f"Expected range {price_text(scale.range_low)} to "
+        "expected_range": _span(
+            scale,
+            scale.range_low,
+            scale.range_high,
+            f"Expected range {price_text(scale.range_low)} to "
             f"{price_text(scale.range_high)}: one implied move each side of the price",
-            "span_tone": None,
-        },
-        "ticks": [
-            {"at_pct": where, "mark_said": strike_text(tick), "mark_hover": None}
-            for tick in scale.ticks()
-            if (where := scale.at_pct(tick)) is not None
-        ],
-        "map_levels": [
-            {"at_pct": where, "mark_said": lv["text"], "mark_hover": lv["hover"]}
-            for lv, where in placed
-            if where is not None
-        ],
+            None,
+        ),
+        "ticks": _marks(scale, ((tick, strike_text(tick), None) for tick in scale.ticks())),
+        "map_levels": _marks(
+            scale, ((lv["key_level_price"], lv["text"], lv["hover"]) for lv in by_price)
+        ),
         "sizes": [
             {
                 "at_pct": where,
@@ -1318,12 +1323,9 @@ def _price_map(
             for m, where in sized
             if where is not None
         ],
-        "levels_low": [
-            lv for lv, w in placed if w is None and lv["key_level_price"] < scale.map_low
-        ],
-        "levels_high": [
-            lv for lv, w in placed if w is None and lv["key_level_price"] > scale.map_high
-        ],
+        # a level past an end of the axis is named there (at_pct places none of them)
+        "levels_low": [lv for lv in by_price if lv["key_level_price"] < scale.map_low],
+        "levels_high": [lv for lv in by_price if lv["key_level_price"] > scale.map_high],
     }
 
 

@@ -959,7 +959,7 @@ push.report_card.ChartDot,at_x_pct,ours:push.report_card._dots,"A dot's place al
 push.report_card.ChartDot,at_y_pct,ours:push.report_card._dots,"A dot's place from the chart's top, 0 to 100: 100 less the percent of its calls that happened"
 push.report_card.ChartDot,dot_hover,ours:push.report_card._dots,"A dot in words: what its calls said, how often it happened and how many they are"
 push.report_card.ChartDot,dot_kind,ours:push.report_card._dots,"Which calls a dot is of: near, within 15 minutes; close, by the close"
-push.report_card.ChartDot,dot_radius,ours:push.report_card._dots,A dot's radius in pixels: 4 and half the square root of its calls
+push.report_card.ChartDot,dot_radius,ours:calc.matrix_report.Dot.dot_radius,A dot's radius in pixels: 4 and half the square root of its calls
 push.report_card.DaySquare,day_hover,ours:push.report_card._record_days,A day of the record in words: its date and the scores it beat the plain odds on
 push.report_card.DaySquare,day_tone,ours:push.report_card._record_days,"A day of the record: pos it beat the plain odds on more scores than not, neg it did not; None not marked yet"
 push.report_card.HoldTile,tile_sub_text,ours:push.report_card._hold_tile,"What a coin would get of the touches judged, in words; None with no touch"

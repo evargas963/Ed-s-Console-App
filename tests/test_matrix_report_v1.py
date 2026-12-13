@@ -13,7 +13,10 @@ here from the raw bars (_traded, _brier), never by the code under test.
 
 from __future__ import annotations
 
+import asyncio
+import inspect
 import json
+import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -55,7 +58,7 @@ from push import report_card as push_report_card
 from state import bar_store, level_store, matrix_record_store
 from tests.feed_live_helper import ROUND_SEC, daemon_status, publish_capture
 from tests.real_chains import SPY_0DTE
-from tests.shared_helpers import fixture_json
+from tests.shared_helpers import fixture_json, until
 from time_et import ET
 
 DAY = fixture_json("real_spy_matrix_calls_2026_12_11.json")
@@ -230,6 +233,8 @@ def test_the_dots_of_said_against_happened_hold_every_call_once():
         ]
         assert dot.dot_calls == len(group)
         assert dot.happened_pct == pytest.approx(100.0 * sum(group) / len(group), rel=1e-12)
+        # drawn larger by its calls: 4 pixels, and half the square root of them
+        assert dot.dot_radius == pytest.approx(4.0 + len(group) ** 0.5 / 2.0, rel=1e-12)
 
 
 def test_a_touched_strike_held_when_the_price_did_not_reach_the_next_strike_out():
@@ -427,16 +432,25 @@ def _publish_spy(at: datetime) -> None:
     publish_capture("SPY", SPY_0DTE.chain, at.timestamp(), SPY_0DTE.spot, at.date().isoformat(), at)
 
 
-def test_the_first_publication_of_each_quarter_hour_is_recorded_as_said_once(recorded):
+def _status_with_spy(at: datetime) -> None:
+    """Publish SPY's chain at `at` (_publish_spy), then run the levels loop's record step then."""
+    _publish_spy(at)
+    server._keep_matrix_records(at)
+
+
+def test_the_first_status_of_each_quarter_hour_is_recorded_as_said_once(recorded):
     """SPY's 0DTE chain of 2026-10-07 published at 12:32:07 ET, in Schwab's regular session.
 
-    The call is what the matrix's first view says then, at Schwab's last price, kept whole by
-    the Recorder; a publication later in the same quarter hour records nothing, the next
-    quarter hour's records the next, one after the close records none; a start holds them again.
+    The levels loop's status then makes the call: what the matrix's first view says, at Schwab's
+    last price, kept whole by the Recorder; a status later in the same quarter hour records
+    nothing, the next quarter hour's records the next, one after the close records none; a start
+    holds them again. The publication alone records nothing: the record is the loop's.
     """
     at = SPY_0DTE.now
     try:
         _publish_spy(at)
+        assert (_calls_stored(recorded), matrix_record_store.calls("SPY")) == ([], (None, []))
+        server._keep_matrix_records(at)
         ((call_ts, call_et_date, ticker, blob),) = _calls_stored(recorded)
         sheet = decode_json_blob(blob)
         assert (call_ts, call_et_date, ticker) == (at.timestamp(), "2026-10-07", "SPY")
@@ -454,15 +468,15 @@ def test_the_first_publication_of_each_quarter_hour_is_recorded_as_said_once(rec
         ]
         assert sheet["lean_up"] == said["obligations"]["lean_up"]
         # 12:37 ET is the same quarter hour: nothing more; 12:45 ET is the next: one more
-        _publish_spy(at + timedelta(minutes=5))
+        _status_with_spy(at + timedelta(minutes=5))
         assert len(_calls_stored(recorded)) == 1
-        _publish_spy(at + timedelta(minutes=13))
+        _status_with_spy(at + timedelta(minutes=13))
         assert [row[0] for row in _calls_stored(recorded)] == [
             at.timestamp(),
             (at + timedelta(minutes=13)).timestamp(),
         ]
         # after Schwab's regular session: no call
-        _publish_spy(at.replace(hour=16, minute=5))
+        _status_with_spy(at.replace(hour=16, minute=5))
         assert len(_calls_stored(recorded)) == 2
         held = matrix_record_store.calls("SPY")
         assert held[0] == "2026-10-07" and len(held[1]) == 2
@@ -471,8 +485,8 @@ def test_the_first_publication_of_each_quarter_hour_is_recorded_as_said_once(rec
             matrix_record_store._calls.clear()
         server._load_stored_matrix_record(recorded)
         assert matrix_record_store.calls("SPY") == held
-        # and a publication in the quarter hour it holds again is no second call of it
-        _publish_spy(at + timedelta(minutes=14))
+        # and a status in the quarter hour it holds again is no second call of it
+        _status_with_spy(at + timedelta(minutes=14))
         assert len(_calls_stored(recorded)) == 2
     finally:
         with level_store._lock:
@@ -487,6 +501,7 @@ def test_with_no_price_from_schwab_no_call_is_made(recorded):
         publish_capture(
             "SPY", SPY_0DTE.chain, at.timestamp(), SPY_0DTE.spot, at.date().isoformat(), at
         )
+        server._keep_matrix_records(at)
         assert push_report_card.call_sheet("SPY", at) is None
         assert _calls_stored(recorded) == []
         assert matrix_record_store.calls("SPY") == (None, [])
@@ -521,7 +536,7 @@ def test_a_session_is_marked_once_after_its_close_and_kept_by_the_recorder(recor
     assert decode_json_blob(blob) == json.loads(json.dumps(want))
     assert matrix_record_store.days(TK) == [want]
     # the levels loop's step, each minute after the close, marks every ticker with calls: once
-    server._mark_matrix_days(after + timedelta(minutes=30))
+    server._keep_matrix_records(after + timedelta(minutes=30))
     assert len(_days_stored(recorded)) == 1
     assert matrix_record_store.add_day(TK, want) is False
     # a restart holds the marked session again
@@ -530,7 +545,7 @@ def test_a_session_is_marked_once_after_its_close_and_kept_by_the_recorder(recor
     server._load_stored_matrix_record(recorded)
     assert matrix_record_store.days(TK) == [json.loads(json.dumps(want))]
     # and the session it holds again is not marked a second time
-    server._mark_matrix_days(after + timedelta(minutes=31))
+    server._keep_matrix_records(after + timedelta(minutes=31))
     assert len(_days_stored(recorded)) == 1
 
 
@@ -539,7 +554,7 @@ def test_with_no_recorder_the_call_is_held_for_the_card_and_logged(caplog):
     at = SPY_0DTE.now
     try:
         with caplog.at_level("WARNING", logger="ed_server"):
-            _publish_spy(at)
+            _status_with_spy(at)
         held_date, sheets = matrix_record_store.calls("SPY")
     finally:
         with level_store._lock:
@@ -558,10 +573,69 @@ def test_with_no_recorder_the_session_is_marked_for_the_card_and_logged(caplog):
     after = datetime.fromtimestamp(CLOSED + BAR_LAG_SEC, ET)
     with caplog.at_level("WARNING", logger="ed_server"):
         server._mark_matrix_day(TK, after)
-        server._mark_matrix_days(after + timedelta(minutes=1))
+        server._keep_matrix_records(after + timedelta(minutes=1))
     assert matrix_record_store.days(TK) == [day_mark(DATE, SHEETS, BARS, OVER)]
     said = f"matrix session {DATE} of {TK} not recorded: no Recorder runs"
     assert [r.getMessage() for r in caplog.records].count(said) == 1
+
+
+def test_a_record_that_cannot_be_kept_is_logged_and_the_next_tickers_is_kept(caplog):
+    """INDUCED: ZZZZ holds a call that carries nothing, as a damaged row of the record would.
+
+    The levels loop's record step (server._keep_matrix_records) logs ZZZZ's failure with its
+    ticker and goes on to SPY: SPY's call of the quarter hour is made, and its levels stand as
+    they were published.
+    """
+    at = SPY_0DTE.now
+    matrix_record_store.add_call("ZZZZ", at.date().isoformat(), json.loads("{}"))
+    try:
+        _publish_spy(at)
+        published = level_store.published_levels("SPY")
+        with caplog.at_level("WARNING", logger="ed_server"):
+            server._keep_matrix_records(at)
+        held_date, sheets = matrix_record_store.calls("SPY")
+        assert published is not None and level_store.published_levels("SPY") is published
+    finally:
+        with level_store._lock:
+            level_store._levels.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
+    assert [r.getMessage() for r in caplog.records if "ZZZZ" in r.getMessage()] == [
+        "matrix record of ZZZZ not kept: 'call_ts'"
+    ]
+    assert (held_date, [sheet["call_ts"] for sheet in sheets]) == ("2026-10-07", [at.timestamp()])
+
+
+def test_nothing_of_the_matrix_record_runs_where_the_levels_are_priced():
+    """The record is the levels loop's alone: the pricing job and the levels' producer name none.
+
+    Kept inside the producer of the levels, a failure in the record left the pages untold of the
+    levels just published and the chain marked failed (the review of pull request 1763).
+    """
+    for priced in (server._price_waiting_chain, server._price_chain, server._publish_levels):
+        source = inspect.getsource(priced)
+        assert "matrix" not in source and "report_card" not in source, priced.__name__
+
+
+def test_the_levels_loop_keeps_the_record_at_each_status():
+    """The levels loop itself marks SPY's session of 2026-12-11, over long before the test runs.
+
+    INDUCED, as tests/test_data_path_startup_v1.py runs the loop: a status due every 0.05 s,
+    where the program's is every STATUS_EVERY_SEC, and a watchlist of one ticker the database
+    holds nothing of. The loop's record step reads the store's own tickers, so SPY's session is
+    marked though SPY is on no watchlist now; no Recorder runs, so the mark is held in memory.
+    """
+    _hold_the_day(BARS)
+    lmp.record_feed_heartbeat(daemon_status(CLOSED, schwab_socket_open=True, watchlist=["ZZZZ"]))
+    stop = threading.Event()
+    loop = threading.Thread(target=server._terrain_loop, args=(stop, 0.05), name="terrain-loop")
+    loop.start()
+    try:
+        asyncio.run(until(lambda: matrix_record_store.days(TK), 30))
+    finally:
+        stop.set()
+        loop.join(10)
+    assert not loop.is_alive(), "the stop did not end the loop's wait"
+    assert matrix_record_store.days(TK) == [day_mark(DATE, SHEETS, BARS, OVER)]
 
 
 def test_a_session_whose_bars_are_not_held_from_the_open_is_not_marked(recorded):

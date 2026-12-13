@@ -2610,16 +2610,16 @@ class CaptureWriter:
     def matrix_call(self, msg: MatrixCallMessage) -> None:
         """Write one call of the Confluence matrix (MATRIX_CALL), one row.
 
-        Another thread: the console's producer of the levels (server._keep_matrix_record), which
-        waits for no commit (_take).
+        Another thread: the console's levels loop (server._keep_matrix_record), which waits for
+        no commit (_take).
         """
         self._take((f"{MATRIX_CALL}.{msg['ticker']}", dict(msg)))
 
     def matrix_day(self, msg: MatrixDayMessage) -> None:
         """Write one ticker's marked session (MATRIX_DAY), one row.
 
-        Another thread: the console's producer of the levels or its levels loop
-        (server._mark_matrix_day), which waits for no commit (_take).
+        Another thread: the console's levels loop (server._mark_matrix_day), which waits for no
+        commit (_take).
         """
         self._take((f"{MATRIX_DAY}.{msg['ticker']}", dict(msg)))
 

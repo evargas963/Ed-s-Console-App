@@ -1949,13 +1949,13 @@
    module tells each name its line and the box its lines (EdDraw.stackNames) */
 .cm-page .cm-map-levels {
   position: relative;
-  height: calc(var(--lines, 1) * 17px);
+  height: calc(var(--lines) * 17px);
   margin-top: 4px;
 }
 
 .cm-page .cm-level {
   position: absolute;
-  top: calc(var(--line, 0) * 17px);
+  top: calc(var(--line) * 17px);
   font-size: 11px;
   white-space: nowrap;
   transform: translateX(-50%);
@@ -2838,7 +2838,7 @@
 /* the ruler grows by the lines its level names take, each name down by its line
    (EdDraw.stackNames) */
 .cms .cms-ruler .cms-svg {
-  height: calc(122px + var(--lines, 1) * 17px);
+  height: calc(122px + var(--lines) * 17px);
 }
 
 /* no ruler to draw (no live price, or no move left to today's close): its place is kept, as
@@ -2874,7 +2874,7 @@
 }
 
 .cms svg .cms-level-name {
-  transform: translateY(calc(var(--line, 0) * 17px));
+  transform: translateY(calc(var(--line) * 17px));
   fill: var(--ed-warn-ink);
 }
 

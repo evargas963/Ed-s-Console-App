@@ -547,10 +547,11 @@ def test_no_window_schwab_sent_crosses_midnight_et():
     """Every window of every /markets answer the tests hold starts and ends on its own ET date.
 
     The date rule rests on it: a quote of an earlier ET date is not in force because every market
-    Schwab lists is closed over midnight ET. The 376 answers (2026-09-30 to 2027-10-07 as Schwab
-    answered on 2026-10-07, and 2026-11-02, 2026-11-11 and 2026-11-12 as the daemon recorded
-    them) hold 1,349 windows. An answer with a window that crosses midnight ET fails here, and the
-    date rule is reworked on it (23-hour trading: docs/SOURCES.md, trading-hours-2026-12-06).
+    Schwab lists is closed over midnight ET. The 377 answers (2026-09-30 to 2027-10-07 as Schwab
+    answered on 2026-10-07, and 2026-11-02, 2026-11-11, 2026-11-12 and 2026-12-11 as the daemon
+    recorded them) hold 1,357 windows. An answer with a window that crosses midnight ET fails
+    here, and the date rule is reworked on it (23-hour trading: docs/SOURCES.md,
+    trading-hours-2026-12-06).
     """
     answers = []
     for path in sorted(FX.glob("real_schwab_markets_*.json")):
@@ -570,6 +571,6 @@ def test_no_window_schwab_sent_crosses_midnight_et():
         for spans in product["sessionHours"].values()
         for w in spans
     ]
-    assert (len(answers), len(windows)) == (376, 1349)
+    assert (len(answers), len(windows)) == (377, 1357)
     for day, start, end in windows:
         assert et_date(start) == et_date(end) == date.fromisoformat(day)
