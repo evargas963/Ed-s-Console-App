@@ -51,7 +51,7 @@ from push.asked import PanelAsk
 from push.verdict import LevelsVerdict
 from state import bar_store, cross_store, level_store, price_level_store
 from stream_spine import book_msg
-from tests.capture_store import store_capture
+from tests.capture_store import store_captures
 from tests.feed_live_helper import (
     ROUND_SEC,
     daemon_status,
@@ -183,19 +183,7 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
     """
     tk = real.ticker
     db = folder / "ed_console.db"
-    for capture in real.captures:
-        for row in capture["rows"]:
-            store_capture(
-                db,
-                ticker=tk,
-                expiry=row["expiry"],
-                contracts=row["contracts"],
-                spot=row["spot"],
-                completeness_basis=capture["completeness_basis"],
-                ts_utc=capture["ts_utc"],
-                chain_spot=capture["chain_spot"],
-                chain_spot_ts=capture["chain_spot_ts"],
-            )
+    store_captures(db, tk, real.captures)
     captures = last_capture_per_day(db, tk, 2)
     # one instant for every reader, the newer capture's once complete: its stored time is when it
     # began, and Schwab timed values in it up to 34 s later (a datetime keeps microseconds)

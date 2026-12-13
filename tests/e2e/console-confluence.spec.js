@@ -1302,7 +1302,7 @@ test("each row of the agreed page draws its served cells: the read, the dealers'
 test("with the market closed the agreed page reads the next session: its close named, the ruler drawn, no next 15 minutes (operator 2026-12-13)", async ({
   page,
 }) => {
-  // SPY on Sunday 2026-12-13 as the server answers it from Friday's close values
+  // SPY on a Sunday as the server answers it from Friday's close values
   // (tests/test_matrix_closed_market_v1.py): scored to Monday's close, the levels' time and age
   // in the heading
   const body = CLOSED.confluence,

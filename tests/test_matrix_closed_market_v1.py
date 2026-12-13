@@ -31,7 +31,7 @@ from calc.obligations import NEAR_CLOSED, NO_CLOSE_AHEAD
 from db import last_capture_per_day
 from live_price_rows import price_row
 from push import confluence as push_confluence
-from tests.capture_store import store_capture
+from tests.capture_store import store_captures
 from tests.feed_live_helper import ROUND_SEC, daemon_status
 from tests.test_e2e_panels_two_day_v1 import _clear
 from tests.test_order_flow_book_payload_v1 import _same
@@ -60,19 +60,7 @@ def closed_market_panels(folder: Path, *instants: datetime) -> list[dict]:
     """
     tk = server.ticker_storage_key(REAL["ticker"])
     db = folder / "ed_console.db"
-    for capture in REAL["captures"]:
-        for row in capture["rows"]:
-            store_capture(
-                db,
-                ticker=tk,
-                expiry=row["expiry"],
-                contracts=row["contracts"],
-                spot=row["spot"],
-                completeness_basis=capture["completeness_basis"],
-                ts_utc=capture["ts_utc"],
-                chain_spot=capture["chain_spot"],
-                chain_spot_ts=capture["chain_spot_ts"],
-            )
+    store_captures(db, tk, REAL["captures"])
     held = time_et.HELD.sessions
     time_et.HELD.sessions = {}  # the set's own answers, whatever else a test run holds
     _clear(tk)
