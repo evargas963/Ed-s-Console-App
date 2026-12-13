@@ -6,8 +6,9 @@ convention), and what the market itself traded for such a move when the price wa
 (the regular-hours one-minute bars of the newest ABSORB_SESSIONS sessions). Their sum is the
 dollars it takes to get through the strike; the market's own share of it is the amplifier. By the
 close the dealers must also trade what their options' deltas decay by (charm), and, of an expiry
-that settles today, the whole hedge its out-of-the-money contracts still carry. Pure: every
-function takes its inputs and `now` (AGENTS.md rule 11).
+that settles at it, the whole hedge its out-of-the-money contracts still carry. The close is the
+next regular one (Horizon): today's while the session has time left, the next session's once it
+has closed. Pure: every function takes its inputs and `now` (AGENTS.md rule 11).
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import math
 from bisect import bisect_left
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TypedDict
 
 from calc.micro_structure import Candle
@@ -49,10 +50,10 @@ HOLD_READS = {1: "Stalls", 0: "Slows", -1: "Runs"}
 GAMMA_MISSING = "no priced contract gives the gamma at this price"
 NOT_TRADED = f"the price has not traded at this strike in the last {ABSORB_SESSIONS} sessions' bars"
 NO_PRICE = "no live price is held"
-NOT_TODAY = "no expiry of this chain settles today"
-NOT_LISTED_TODAY = "the expiry that settles today lists no contract at this strike"
+NONE_SETTLES = "no expiry of this chain settles by the next close"
+NOT_LISTED_SETTLING = "the expiry that settles by the next close lists no contract at this strike"
 NO_LATER_EXPIRY = "no later expiry lists a contract at this strike"
-SESSION_OVER = "today's regular session has no time left"
+NO_CLOSE_AHEAD = "Schwab's hours for the next regular session are not held"
 NO_IMPLIED_MOVE = "the expiry's at-the-money volatility gives no move to the close"
 DELTA_MISSING = "Schwab sent no delta or open interest for a contract at this strike"
 CHARM_MISSING = "the charm could not be priced at this strike"
@@ -134,8 +135,8 @@ def absorption(bars: Iterable[Candle], strikes: Iterable[float]) -> Absorption:
 def expiry_unwind(contracts: Iterable[OptionContract], spot: float) -> dict[float, float | None]:
     """Return, by strike, the dollars the dealers must trade by the settlement of these contracts.
 
-    For an expiry that settles today, the price standing still: a contract's delta ends at 0 out
-    of the money and at 1 (a call) or -1 (a put) in it, so the dealers' hedge moves by the
+    For an expiry that settles at the close, the price standing still: a contract's delta ends at
+    0 out of the money and at 1 (a call) or -1 (a put) in it, so the dealers' hedge moves by the
     difference from Schwab's DELTA now, on the matrix's convention (long calls, short puts).
     Positive: they buy. None at a strike where a contract's DELTA, open interest or multiplier
     was not sent.
@@ -214,10 +215,12 @@ class ByTheClose:
     """What decides a row's by-the-close cells (obligation_cells).
 
     Over every open expiry of the chain, whichever one the rows show: the close does not wait
-    for one expiry. `decay`: by strike, the dealers' trade against the delta decay of the
-    expiries that do not settle today (delta_decay); `decay_reason`: why it has no strike at
-    all, else None; `unwind`: by strike, the unwind of the expiries that settle today
-    (unwind_today), and `unwind_reason` why it has no strike at all, else None.
+    for one expiry. The close is the levels' Horizon's: today's while the session has time
+    left, the next session's once it has closed. `decay`: by strike, the dealers' trade against
+    the delta decay of the expiries that settle after that close (delta_decay); `decay_reason`:
+    why it has no strike at all, else None; `unwind`: by strike, the unwind of the expiries that
+    settle on its day (unwind_settling), and `unwind_reason` why it has no strike at all, else
+    None. With no close ahead neither has a strike, and each reason is NO_CLOSE_AHEAD.
     """
 
     decay: Mapping[float, float | None]
@@ -226,19 +229,71 @@ class ByTheClose:
     unwind_reason: str | None
 
 
-def delta_decay(
-    charms: Iterable[Mapping[float, float | None]], spot: float | None, days_left: float | None
-) -> tuple[dict[float, float | None], str | None]:
-    """Return (by strike, the dealers' trade against delta decay to today's close; why none).
+def next_close(sessions: Mapping[str, Session], at: datetime) -> datetime | None:
+    """Return the first regular close after `at`, as Schwab's /markets sent the sessions.
 
-    `charms`: each later expiry's net charm by strike (delta-shares a day, calls less puts, on
-    the matrix's convention). A strike's trade is its charm, summed over the expiries that list
-    it, over `days_left` at the price `spot`: positive, they buy. None at a strike where any of
-    them could not be priced, never a part sum. With no live price or no time left in today's
-    session there is no strike, and the reason says which.
+    The close of `at`'s own ET date while that session has time left; once it has closed, or on
+    a date Schwab says has no regular session, the next date's that has one. Each date from
+    `at`'s to the close's is read from Schwab's own answer: None when one of them is not held,
+    never a date taken for closed.
     """
-    if spot is None or days_left is None:
-        return {}, NO_PRICE if spot is None else SESSION_OVER
+    day = et_date(at)
+    while (held := sessions.get(day.isoformat())) is not None:
+        if held.regular_hours and held.regular_hours[-1][1] > at:
+            return held.regular_hours[-1][1]
+        day += timedelta(days=1)
+    return None
+
+
+@dataclass(frozen=True)
+class Horizon:
+    """The time the scores ahead run over: from an instant to the next regular close.
+
+    In a regular session the instant is now: the price moves, and the time left is the clock's.
+    Outside one the price and the levels stand, and so does what they say of the next
+    session's close: the instant is the levels' own valuation, or the regular close since
+    passed when they were valued before it (an equity option stops with its stock's session,
+    its last values seconds older than the close they stand from). `horizon_close`: the first
+    regular close after now (next_close), and `horizon_days` the calendar days to it from that
+    instant; both None while Schwab's hours to it are not held (NO_CLOSE_AHEAD). `near_share`:
+    the share of those days that NEAR_MINUTES are, 1 at most; None outside a regular session
+    (NEAR_CLOSED), and with no close.
+    """
+
+    horizon_close: datetime | None
+    horizon_days: float | None
+    near_share: float | None
+
+
+def horizon(sessions: Mapping[str, Session], valued_at: datetime, now: datetime) -> Horizon:
+    """Return the Horizon of levels valued at `valued_at`, read at `now`."""
+    today = sessions.get(et_date(now).isoformat())
+    if today is None:  # Schwab's hours for today are not held: no close ahead is known
+        return Horizon(None, None, None)
+    hours = today.regular_hours
+    trading = bool(hours) and hours[0][0] <= now < hours[-1][1]
+    start = now if trading else valued_at
+    while (shut := next_close(sessions, start)) is not None and shut <= now:
+        start = shut  # valued before a close since passed: the levels stand from that close
+    if shut is None:
+        return Horizon(None, None, None)
+    days = (shut - start).total_seconds() / 86_400.0
+    return Horizon(shut, days, min(1.0, NEAR_MINUTES / 1440.0 / days) if trading else None)
+
+
+def delta_decay(
+    charms: Iterable[Mapping[float, float | None]], spot: float | None, days_left: float
+) -> tuple[dict[float, float | None], str | None]:
+    """Return (by strike, the dealers' trade against delta decay to the next close; why none).
+
+    `charms`: the net charm by strike of each expiry that settles after that close (delta-shares
+    a day, calls less puts, on the matrix's convention). A strike's trade is its charm, summed
+    over the expiries that list it, over `days_left` (a Horizon's days) at the price `spot`:
+    positive, they buy. None at a strike where any of them could not be priced, never a part
+    sum. With no live price there is no strike, and the reason says so.
+    """
+    if spot is None:
+        return {}, NO_PRICE
     held: dict[float, list[float | None]] = {}
     for charm in charms:
         for strike, value in charm.items():
@@ -250,17 +305,18 @@ def delta_decay(
     return out, None
 
 
-def unwind_today(
+def unwind_settling(
     books: Sequence[Iterable[OptionContract]], spot: float | None
 ) -> tuple[dict[float, float | None], str | None]:
-    """Return (by strike, the unwind of every expiry that settles today; why none).
+    """Return (by strike, the unwind of every expiry that settles by the next close; why none).
 
-    `books`: the contracts of each expiry that settles today. A strike is the sum of its
-    expiries' expiry_unwind at the price `spot`; None where any of them is not known, never a
-    part sum. With no such expiry or no live price there is no strike, and the reason says which.
+    `books`: the contracts of each expiry that settles on that close's day. A strike is the sum
+    of its expiries' expiry_unwind at the price `spot`; None where any of them is not known,
+    never a part sum. With no such expiry or no live price there is no strike, and the reason
+    says which.
     """
     if not books or spot is None:
-        return {}, NO_PRICE if books else NOT_TODAY
+        return {}, NO_PRICE if books else NONE_SETTLES
     maps = [expiry_unwind(book, spot) for book in books]
     strikes = sorted({k for one in maps for k in one})
     out: dict[float, float | None] = {}
@@ -421,6 +477,7 @@ EDGE_MARKED = 7.0
 DRIFT_UNKNOWN = "the stock's usual day volume or its expected move for the day is not known"
 AMPLIFIER_AT_PRICE = "the amplifier at the price is not known, or is ×10 or more: no bound"
 AMPLIFIER_HERE = "the amplifier at this strike is not known"
+NEAR_CLOSED = f"the regular session is closed: there is no next {NEAR_MINUTES} minutes"
 NO_STRIKE_BEYOND = "the chain lists no strike beyond this one"
 NO_TOUCH = "the odds of the price touching this strike are 0"
 
@@ -479,12 +536,12 @@ def drift_to_close(
 
 @dataclass(frozen=True)
 class Moves:
-    """What the price can do from now: the inputs of touch_scores, each a share of the price.
+    """What the price can do over a Horizon: touch_scores' inputs, each a share of the price.
 
-    `sigma_to_close`: one standard deviation to today's close, with no dealers (implied
-    volatility), or none with `sigma_reason`: SESSION_OVER, or NO_IMPLIED_MOVE while the
-    session has time left; `drift`: the net hedging flow's push by the close (drift_to_close),
-    or None with `drift_reason`; `near_share`: the share of the time left that NEAR_MINUTES are.
+    `sigma_to_close`: one standard deviation over the Horizon's days, with no dealers (implied
+    volatility), or none with `sigma_reason`: NO_CLOSE_AHEAD, or NO_IMPLIED_MOVE while a close
+    is ahead; `drift`: the net hedging flow's push by that close (drift_to_close), or None with
+    `drift_reason`; `near_share`: the Horizon's.
     """
 
     sigma_to_close: float | None
@@ -495,7 +552,7 @@ class Moves:
 
 
 class Ahead(TypedDict):
-    """Where the price is likely to be at today's close, and which way it leans (ahead)."""
+    """Where the price is likely to be at the next regular close, and which way it leans (ahead)."""
 
     #: the odds, in percent, that the close is above the price now, and below it
     lean_up: float | None
@@ -701,10 +758,10 @@ def touch_scores(
     touch_odds over the move to the close with no drift and no dealers. The score: the same
     over the move stretched by the amplifier at the strike nearest the price, with the net
     hedging flow's drift; by the close, and within NEAR_MINUTES (the move and the drift taken
-    for that share of the time left). The edge is the score less the baseline, in points. The
-    odds that a touched strike holds are _hold_if_touched's. None, with why, while the price,
-    the drift or the amplifier at the price is not known, or that amplifier is
-    AMPLIFIER_SAID_TO or more.
+    for that share of the time left; none, with NEAR_CLOSED, while `moves` has no such share).
+    The edge is the score less the baseline, in points. The odds that a touched strike holds
+    are _hold_if_touched's. None, with why, while the price, the drift or the amplifier at the
+    price is not known, or that amplifier is AMPLIFIER_SAID_TO or more.
     """
     held = sorted(amplifiers)
     at_price = None if spot is None else _strike_of(spot, held)
@@ -720,17 +777,18 @@ def touch_scores(
         close = near = hold = why = hold_why = None
         if spot is None or base is None:
             why = NO_PRICE if spot is None else moves.sigma_reason
-        elif moves.drift is None or moves.sigma_to_close is None or moves.near_share is None:
+        elif moves.drift is None or moves.sigma_to_close is None:
             why = moves.drift_reason
         elif stretch is None or stretch >= AMPLIFIER_SAID_TO:
             # a move stretched ten times or more reads every strike as certain: not a number
             why = AMPLIFIER_AT_PRICE
         else:
-            sigma = moves.sigma_to_close * stretch
+            sigma, share = moves.sigma_to_close * stretch, moves.near_share
             close = touch_odds(strike, spot, sigma, moves.drift)
-            near = touch_odds(
-                strike, spot, sigma * math.sqrt(moves.near_share), moves.drift * moves.near_share
-            )
+            if share is None:
+                why = NEAR_CLOSED
+            else:
+                near = touch_odds(strike, spot, sigma * math.sqrt(share), moves.drift * share)
         if spot is not None and close is not None:
             hold, hold_why = _hold_if_touched(
                 _beyond(strike, held, spot), amplifiers[strike], close, (spot, moves)
@@ -843,13 +901,13 @@ def _decay(strike: float, close: ByTheClose) -> tuple[float | None, str | None]:
 
 
 def _unwind(strike: float, close: ByTheClose) -> tuple[float | None, str | None]:
-    """Return a strike's (unwind of the expiries that settle today, why it is not known)."""
+    """Return a strike's (unwind of the expiries that settle at the close, why it is not known)."""
     unwind = close.unwind.get(strike)
     if unwind is not None:
         return unwind, None
     if close.unwind_reason is not None:
         return None, close.unwind_reason
-    return None, DELTA_MISSING if strike in close.unwind else NOT_LISTED_TODAY
+    return None, DELTA_MISSING if strike in close.unwind else NOT_LISTED_SETTLING
 
 
 def _amplifier_said(
@@ -1206,7 +1264,7 @@ def summary(
     """Return the headline of obligations: `close` over every open expiry, `cells` for the reads.
 
     By the close the dealers trade the sum of every strike's delta decay and, of the expiries
-    that settle today, their unwind, and the leveraged funds their rebalance (`funds`: its
+    that settle at it, their unwind, and the leveraged funds their rebalance (`funds`: its
     dollars or why none, calc.leveraged_funds.rebalance); the net is over them all. The
     pressure score is the equal-weight average of two
     parts (docs/SOURCES.md dawes-1979, demiguel-garlappi-uppal-2009): that net over the sum of
@@ -1232,7 +1290,7 @@ def summary(
             close.decay_reason or NOTHING_BY_CLOSE,
         ),
         _line(
-            "Dealers, unwinding hedges on today's expiry",
+            "Dealers, unwinding hedges on the settling expiry",
             unwind,
             close.unwind_reason or NOTHING_BY_CLOSE,
         ),

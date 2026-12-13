@@ -34,7 +34,7 @@ from calc.terrain_engine import (
 from db import last_capture_per_day, stored_rows
 from push.terrain import terrain, total_gamma_text
 from state import level_store
-from tests.capture_store import store_capture
+from tests.capture_store import store_captures
 
 _FX = Path(__file__).resolve().parent / "fixtures"
 TWO_DAYS = json.loads(
@@ -79,19 +79,7 @@ def _worked_out(capture: dict) -> tuple[float, float]:
 def published(tmp_path):
     """Each day's levels as the one producer published them, the earlier day first."""
     db = tmp_path / "ed_console.db"
-    for capture in TWO_DAYS["captures"]:
-        for row in capture["rows"]:
-            store_capture(
-                db,
-                ticker=TK,
-                expiry=row["expiry"],
-                contracts=row["contracts"],
-                spot=row["spot"],
-                completeness_basis=capture["completeness_basis"],
-                ts_utc=capture["ts_utc"],
-                chain_spot=capture["chain_spot"],
-                chain_spot_ts=capture["chain_spot_ts"],
-            )
+    store_captures(db, TK, TWO_DAYS["captures"])
     newer, older = last_capture_per_day(db, TK, 2)
     held = time_et.HELD.sessions
     time_et.HELD.sessions = {}  # the two days' own answers, whatever else a test run holds

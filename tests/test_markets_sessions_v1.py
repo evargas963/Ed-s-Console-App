@@ -57,9 +57,11 @@ def _session(day: str) -> time_et.Session:
 def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_path):
     """The real sweep on the daemon's thread, SPY and TSLA on the watchlist.
 
-    The sweep is capture.run_chains, on the wall clock. Each of today and the 7 days before it,
-    and each expiry from today on, asked once -- not once per ticker -- each answer published and
-    written by the one writer into stream_markets_raw exactly as Schwab sent it, with its status.
+    The sweep is capture.run_chains, on the wall clock. Each of today, the 7 days before it and
+    the 7 after it (the next regular close is read date by date, a weekend's dates among them:
+    operator 2026-12-13), and each expiry from today on, asked once -- not once per ticker --
+    each answer published and written by the one writer into stream_markets_raw exactly as
+    Schwab sent it, with its status.
     """
     db = tmp_path / "stream_capture.db"
     schwab = LocalSchwab()
@@ -67,7 +69,7 @@ def test_the_daemon_asks_each_date_once_and_records_every_answer_as_sent(tmp_pat
     today = time_et.et_date(time_et.now())
     # an expiry that has passed is left out of the chain (schwab_client.option_expiries), so it is
     # not a markets date. Schwab answers /markets only 7 days back.
-    wanted = {(today - timedelta(days=n)).isoformat() for n in range(8)} | {
+    wanted = {(today + timedelta(days=n)).isoformat() for n in range(-7, 8)} | {
         e for e, _c, _s in CHAINS.values() if date.fromisoformat(e) >= today
     }
 

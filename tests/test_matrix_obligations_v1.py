@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import math
 import threading
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from statistics import NormalDist
 from typing import Any
@@ -43,29 +43,34 @@ from calc.obligations import (
     DELTA_MISSING,
     GAMMA_MISSING,
     IMPACT_CONSTANT,
+    NEAR_CLOSED,
+    NO_CLOSE_AHEAD,
     NO_IMPLIED_MOVE,
     NO_MULTIPLIER,
     NO_PRICE,
     NO_SIDED_TRADE,
     NO_STRIKE_BEYOND,
     NO_TOUCH,
-    NOT_TODAY,
+    NONE_SETTLES,
     NOT_TRADED,
     NOTHING_BY_CLOSE,
     RUNS_AWAY,
-    SESSION_OVER,
     Absorption,
     ByTheClose,
+    Horizon,
     Moves,
     absorption,
     ahead,
     carry,
     closing_dollars,
+    days_to_close,
     delta_decay,
     drift_to_close,
     expiry_unwind,
     hold_scores,
+    horizon,
     into_close,
+    next_close,
     obligation_cells,
     session_bars,
     session_days,
@@ -75,7 +80,7 @@ from calc.obligations import (
     summary,
     touch_odds,
     touch_scores,
-    unwind_today,
+    unwind_settling,
     usual_day_volume,
 )
 from calc.option_window import OptionFlow
@@ -92,6 +97,92 @@ FX = Path(__file__).resolve().parent / "fixtures"
 
 #: 13:00 ET on Tuesday 2026-10-06, inside its regular session
 NOON = datetime(2026, 10, 6, 13, 0, tzinfo=ET)
+
+
+def test_the_next_close_is_read_from_schwabs_sessions_date_by_date():
+    """Schwab's /markets answers captured 2026-10-07, as sent: each close is the session's own.
+
+    A weekend, Thanksgiving's closed Thursday with Friday's 13:00 close, and the Christmas
+    Friday are each passed by reading Schwab's answer for the date, never by a calendar of ours.
+    INDUCED: Saturday's answer taken away; the walk stops there and names no close.
+    """
+    held = sessions()
+
+    def at(*when: int) -> datetime:
+        return datetime(*when, tzinfo=ET)
+
+    assert next_close(held, NOON) == at(2026, 10, 6, 16, 0)
+    # at the close itself the session has no time left: the next one's close
+    assert next_close(held, at(2026, 10, 6, 16, 0)) == at(2026, 10, 7, 16, 0)
+    friday = at(2026, 10, 9, 16, 15)
+    assert next_close(held, friday) == at(2026, 10, 12, 16, 0)
+    assert next_close(held, at(2026, 10, 11, 12, 0)) == at(2026, 10, 12, 16, 0)
+    assert next_close(held, at(2026, 11, 25, 16, 15)) == at(2026, 11, 27, 13, 0)
+    assert next_close(held, at(2026, 12, 24, 13, 15)) == at(2026, 12, 28, 16, 0)
+    assert [held[day].regular_hours for day in ("2026-10-10", "2026-11-26", "2026-12-25")] == [
+        (),
+        (),
+        (),
+    ]
+    cut = {day: s for day, s in held.items() if day != "2026-10-10"}
+    assert next_close(cut, friday) is None
+    assert next_close({}, NOON) is None
+    # the leveraged funds' rule reads today's session alone: none once it has closed
+    assert days_to_close(held, NOON) == pytest.approx(3.0 / 24.0, abs=1e-12)
+    assert days_to_close(held, at(2026, 10, 6, 16, 0)) is None
+    assert days_to_close(held, at(2026, 10, 10, 12, 0)) is None
+    assert days_to_close({}, NOON) is None
+
+
+def test_the_scores_run_from_now_in_a_session_and_from_the_levels_own_instant_outside_one():
+    """Levels valued at Friday's option close stand over the weekend, and so does their horizon.
+
+    Schwab's sessions as captured: from 2026-10-09 16:15 ET to Monday's 16:00 close is 2 days,
+    23 hours and 45 minutes, read that evening, on Sunday or in Monday's pre-market alike, and
+    no next 15 minutes are scored while the regular session is closed. Inside a session the
+    clock is now, whenever the levels were valued. Levels valued before a close since passed
+    (an equity option's last values, seconds before its stock's close) stand from that close.
+    """
+    held = sessions()
+    valued = datetime(2026, 10, 9, 16, 15, tzinfo=ET)
+    monday = datetime(2026, 10, 12, 16, 0, tzinfo=ET)
+    days = (2 * 24 + 23 + 45 / 60) / 24
+    evening = horizon(held, valued, valued + timedelta(minutes=5))
+    assert evening.horizon_close == monday
+    assert evening.horizon_days == pytest.approx(days, abs=1e-12)
+    assert evening.near_share is None
+    for closed in (datetime(2026, 10, 11, 14, 10, tzinfo=ET), monday.replace(hour=9, minute=29)):
+        assert horizon(held, valued, closed) == evening
+    # valued 2 seconds before Friday's 16:00 close and read that evening or on Sunday: three
+    # days from that close to Monday's, never the 2 seconds to a close that has passed
+    friday_close = datetime(2026, 10, 9, 16, 0, tzinfo=ET)
+    before = friday_close - timedelta(seconds=2)
+    for closed in (friday_close, friday_close + timedelta(hours=2), monday.replace(hour=9)):
+        assert horizon(held, before, closed) == Horizon(monday, 3.0, None)
+    # Monday's session open: the clock is now, the levels' instant no longer read
+    opened = monday.replace(hour=9, minute=30)
+    assert horizon(held, valued, opened) == horizon(held, opened, opened)
+    assert horizon(held, valued, opened).horizon_days == 6.5 / 24.0
+    # in a session: the day's own close from now, and the next 15 minutes a share of the time left
+    live = horizon(held, NOON - timedelta(seconds=52), NOON)
+    assert live.horizon_close == datetime(2026, 10, 6, 16, 0, tzinfo=ET)
+    assert live.horizon_days == 0.125
+    assert live.near_share == pytest.approx(15 / 180, abs=1e-15)
+    # in a session's last minutes the next 15 are all of what is left
+    late = datetime(2026, 10, 6, 15, 50, tzinfo=ET)
+    assert horizon(held, late, late).near_share == 1.0
+    # after the regular close the levels' own instant is read: the next session's close
+    after = datetime(2026, 10, 6, 16, 5, tzinfo=ET)
+    tomorrow = horizon(held, after, after)
+    assert tomorrow.horizon_close == datetime(2026, 10, 7, 16, 0, tzinfo=ET)
+    assert (tomorrow.horizon_days, tomorrow.near_share) == ((23 + 55 / 60) / 24, None)
+    # INDUCED: no levels through the whole of Monday's session (the last are Friday's): read
+    # that evening they stand from Monday's close, a day to Tuesday's
+    assert horizon(held, valued, monday) == Horizon(monday + timedelta(days=1), 1.0, None)
+    # INDUCED: Saturday's answer taken away: no close is named
+    cut = {day: s for day, s in held.items() if day != "2026-10-10"}
+    assert horizon(cut, valued, valued) == Horizon(None, None, None)
+    assert horizon(cut, before, friday_close) == Horizon(None, None, None)
 
 
 def _sent() -> list[dict]:
@@ -182,8 +273,8 @@ def test_a_strike_the_price_never_traded_at_has_no_dollars_and_says_why():
     assert cells["hold_read_text"] is None
 
 
-#: nothing to trade by the close: today's session has no time left and no expiry settles today
-NOTHING = ByTheClose({}, SESSION_OVER, {}, NOT_TODAY)
+#: nothing to trade by the close: no close ahead is held and no expiry settles on its day
+NOTHING = ByTheClose({}, NO_CLOSE_AHEAD, {}, NONE_SETTLES)
 
 #: the market trades $200M for a 0.1% move at 700 and at 701
 ABSORBED = Absorption({700.0: 200e6, 701.0: 200e6})
@@ -358,9 +449,9 @@ def test_the_hold_score_is_the_share_of_the_standing_dollars_the_push_does_not_c
         "the dealers add $71.43M more than the market absorbs on the way · $100.00M must "
         "trade toward it by the close · est., in dollars of stock, no weights"
     )
-    closed = hold_scores(THROUGH, 700.0, (None, SESSION_OVER), 0.01)
+    closed = hold_scores(THROUGH, 700.0, (None, NO_CLOSE_AHEAD), 0.01)
     assert closed[701.0]["hold_score"] is None
-    assert closed[701.0]["hold_score_reason"] == SESSION_OVER
+    assert closed[701.0]["hold_score_reason"] == NO_CLOSE_AHEAD
     assert hold_scores(THROUGH, None, (200e6, None), 0.01)[701.0]["hold_score_reason"] == NO_PRICE
 
 
@@ -413,7 +504,7 @@ MOVES = Moves(
     sigma_to_close=0.005, drift=0.0004, drift_reason=None, near_share=0.125, sigma_reason=None
 )
 #: INDUCED: the session has time left and the expiry's at-the-money volatility is not known
-NO_MOVE = Moves(None, None, SESSION_OVER, 0.125, NO_IMPLIED_MOVE)
+NO_MOVE = Moves(None, None, NO_CLOSE_AHEAD, 0.125, NO_IMPLIED_MOVE)
 
 
 def test_a_strike_scores_its_odds_of_a_touch_against_the_plain_odds_and_its_odds_of_a_hold():
@@ -441,10 +532,10 @@ def test_a_strike_scores_its_odds_of_a_touch_against_the_plain_odds_and_its_odds
 
 
 def test_a_touch_score_with_an_unknown_input_is_a_dash_with_why_and_keeps_its_baseline():
-    no_drift = Moves(0.005, None, SESSION_OVER, 0.125, None)
+    no_drift = Moves(0.005, None, NO_CLOSE_AHEAD, 0.125, None)
     row = touch_scores(AMPLIFIERS, 700.0, no_drift)[702.0]
     assert (row["touch_close"], row["touch_near"], row["hold_if_touched"]) == (None, None, None)
-    assert row["touch_reason"] == SESSION_OVER
+    assert row["touch_reason"] == NO_CLOSE_AHEAD
     assert row["touch_baseline"] == pytest.approx(56.826146431530475, abs=1e-9)
     assert row["touch_edge"] is None
     assert touch_scores(AMPLIFIERS, None, MOVES)[702.0]["touch_reason"] == NO_PRICE
@@ -471,6 +562,26 @@ def test_a_touch_score_with_an_unknown_input_is_a_dash_with_why_and_keeps_its_ba
     assert far["hold_if_touched_reason"] == NO_TOUCH
 
 
+def test_levels_that_stand_score_the_close_and_have_no_next_fifteen_minutes():
+    """A closed market's levels: the odds by the close stand; there is no next 15 minutes."""
+    standing = Moves(
+        sigma_to_close=0.005, drift=0.0004, drift_reason=None, near_share=None, sigma_reason=None
+    )
+    row = touch_scores(AMPLIFIERS, 700.0, standing)[702.0]
+    live = touch_scores(AMPLIFIERS, 700.0, MOVES)[702.0]
+    assert row["touch_close"] == pytest.approx(64.10350275359018, abs=1e-9)
+    assert (row["touch_close"], row["touch_baseline"]) == (
+        live["touch_close"],
+        live["touch_baseline"],
+    )
+    assert (row["touch_edge"], row["hold_if_touched"]) == (
+        live["touch_edge"],
+        live["hold_if_touched"],
+    )
+    assert (row["touch_near"], row["touch_near_text"], row["touch_near_baseline"]) == (None,) * 3
+    assert (row["touch_reason"], row["hold_if_touched_reason"]) == (NEAR_CLOSED, None)
+
+
 def test_the_close_leans_with_the_drift_and_says_its_move_left_in_dollars():
     # by hand: the drift 0.0004 over the move left 0.005 is 0.08 standard deviations, and the
     # standard normal is under 0.08 with odds 0.5319; in dollars of a 700.00 price the drift is
@@ -487,12 +598,12 @@ def test_the_close_leans_with_the_drift_and_says_its_move_left_in_dollars():
     # no drift: the price leans neither way
     assert ahead(700.0, Moves(0.005, 0.0, None, 0.125, None))["lean_up"] == 50.0
     # not known says why and is never a number; the move left stands without the drift
-    no_drift = ahead(700.0, Moves(0.005, None, SESSION_OVER, 0.125, None))
+    no_drift = ahead(700.0, Moves(0.005, None, NO_CLOSE_AHEAD, 0.125, None))
     assert (no_drift["lean_up"], no_drift["lean_down"], no_drift["drift_dollars"]) == (None,) * 3
-    assert (no_drift["lean_reason"], no_drift["move_left_text"]) == (SESSION_OVER, "3.50")
+    assert (no_drift["lean_reason"], no_drift["move_left_text"]) == (NO_CLOSE_AHEAD, "3.50")
     assert ahead(None, MOVES)["lean_reason"] == NO_PRICE
-    shut = ahead(700.0, Moves(None, None, SESSION_OVER, None, SESSION_OVER))
-    assert (shut["lean_up"], shut["move_left"], shut["lean_reason"]) == (None, None, SESSION_OVER)
+    shut = ahead(700.0, Moves(None, None, NO_CLOSE_AHEAD, None, NO_CLOSE_AHEAD))
+    assert (shut["lean_up"], shut["move_left"], shut["lean_reason"]) == (None, None, NO_CLOSE_AHEAD)
     # the session has time left and the volatility gives no move: the reason is the move's own
     still = ahead(700.0, NO_MOVE)
     assert (still["lean_up"], still["move_left"], still["lean_reason"]) == (
@@ -521,12 +632,12 @@ def test_the_delta_decay_to_the_close_is_the_charm_over_the_days_left_at_the_pri
     decay, why = delta_decay(charms, 700.0, 0.25)
     assert (decay, why) == ({701.0: -175e6, 702.0: None}, None)
     cells = obligation_cells(
-        701.0, 700.0, (None, -4e6), ABSORBED, ByTheClose(decay, why, {}, NOT_TODAY)
+        701.0, 700.0, (None, -4e6), ABSORBED, ByTheClose(decay, why, {}, NONE_SETTLES)
     )
     assert cells["decay_to_close"] == -175e6
     assert cells["decay_to_close_text"] == "Sell $175.00M"
     assert cells["expiry_unwind_text"] is None
-    assert cells["expiry_unwind_reason"] == NOT_TODAY
+    assert cells["expiry_unwind_reason"] == NONE_SETTLES
     assert cells["vanna_trade_text"] == "Sell $4.00M"
 
 
@@ -552,21 +663,22 @@ def test_a_same_day_expirys_unwind_is_each_contracts_delta_to_where_it_ends():
     # beside it, a later expiry's decay at the same strike: both are owed by the close
     # (operator, message 187: the approved design's two by-the-close columns are both filled)
     decay, why = delta_decay([{strike: 5.0}], spot, 0.1)
-    close = ByTheClose(decay, why, *unwind_today([contracts], spot))
+    close = ByTheClose(decay, why, *unwind_settling([contracts], spot))
     cells = obligation_cells(strike, spot, (None, None), ABSORBED, close)
     assert cells["expiry_unwind"] == got[strike]
     assert cells["expiry_unwind_text"] == side_text(got[strike])
     assert cells["decay_to_close"] == pytest.approx(-5.0 * 0.1 * spot)
     assert cells["decay_to_close_reason"] is None
-    # no session time left: no decay, and the reason says so; two expiries today add up
-    twice = unwind_today([contracts, contracts], spot)
-    gone = ByTheClose(*delta_decay([{strike: 5.0}], spot, None), *twice)
+    # no decay and its reason, as with no close ahead held; two expiries settling add up
+    twice = unwind_settling([contracts, contracts], spot)
+    gone = ByTheClose({}, NO_CLOSE_AHEAD, *twice)
     late = obligation_cells(strike, spot, (None, None), ABSORBED, gone)
-    assert (late["decay_to_close"], late["decay_to_close_reason"]) == (None, SESSION_OVER)
+    assert (late["decay_to_close"], late["decay_to_close_reason"]) == (None, NO_CLOSE_AHEAD)
+    assert delta_decay([{strike: 5.0}], None, 0.1) == ({}, NO_PRICE)
     assert [late["expiry_unwind"]] == pytest.approx([v + v for v in [got[strike]] if v is not None])
-    # no expiry settles today, or no live price: no strike, and the reason says which
-    assert unwind_today([], spot) == ({}, NOT_TODAY)
-    assert unwind_today([contracts], None) == ({}, NO_PRICE)
+    # no expiry settles by the next close, or no live price: no strike, and the reason says which
+    assert unwind_settling([], spot) == ({}, NONE_SETTLES)
+    assert unwind_settling([contracts], None) == ({}, NO_PRICE)
 
 
 def test_a_strike_with_a_delta_not_sent_has_no_unwind_and_says_why():
@@ -579,7 +691,7 @@ def test_a_strike_with_a_delta_not_sent_has_no_unwind_and_says_why():
     ]
     got = expiry_unwind(cut, spot)
     assert got[strike] is None
-    close = ByTheClose({}, SESSION_OVER, *unwind_today([cut], spot))
+    close = ByTheClose({}, NO_CLOSE_AHEAD, *unwind_settling([cut], spot))
     cells = obligation_cells(strike, spot, (None, None), ABSORBED, close)
     assert cells["expiry_unwind_text"] is None
     assert cells["expiry_unwind_reason"] == DELTA_MISSING
@@ -632,7 +744,9 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     assert abs(100 * net / gross) <= 100
     by_name = {line["owed_by"]: line for line in got["lines"]}
     unwound = sum(v for v in unwind.values() if v is not None)
-    assert by_name["Dealers, unwinding hedges on today's expiry"]["owed"] == pytest.approx(unwound)
+    assert by_name["Dealers, unwinding hedges on the settling expiry"]["owed"] == pytest.approx(
+        unwound
+    )
     assert by_name["Net by the close"]["owed_text"] == side_text(net)
     decayed = by_name["Dealers, as later expiries' deltas decay (charm)"]
     assert decayed["owed"] == pytest.approx(2e6 * 0.1 * spot)
@@ -729,18 +843,18 @@ def test_the_road_says_how_far_the_price_runs_each_way_and_how_far_the_close_car
     assert story(cells, [702.0, 703.0], 700.4, None) == "Walls from 702.00 up."
     assert story(cells, strikes, None, 30e6) is None
     short = summary(
-        cells, 700.4, ByTheClose({701.0: 30e6}, None, {}, NOT_TODAY), None, NO_FLOW, NOT_SENT
+        cells, 700.4, ByTheClose({701.0: 30e6}, None, {}, NONE_SETTLES), None, NO_FLOW, NOT_SENT
     )
     assert (short["reach_text"], short["reach_reason"]) == (
         "$30.00M due by the close does not carry the price to 701.00, which takes $85.67M (est.)",
         None,
     )
     far = summary(
-        cells, 700.4, ByTheClose({701.0: 100e6}, None, {}, NOT_TODAY), None, NO_FLOW, NOT_SENT
+        cells, 700.4, ByTheClose({701.0: 100e6}, None, {}, NONE_SETTLES), None, NO_FLOW, NOT_SENT
     )
     assert far["reach_text"] == "$100.00M due by the close carries the price through 701.00 (est.)"
     sold = summary(
-        cells, 700.4, ByTheClose({701.0: -150e6}, None, {}, NOT_TODAY), None, NO_FLOW, NOT_SENT
+        cells, 700.4, ByTheClose({701.0: -150e6}, None, {}, NONE_SETTLES), None, NO_FLOW, NOT_SENT
     )
     # down: 700 is 0.4 away ($57.11M), 699 another 1.0 ($142.78M more): through 700, not 699
     assert sold["reach_text"] == "$150.00M due by the close carries the price through 700.00 (est.)"
