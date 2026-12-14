@@ -1292,7 +1292,7 @@ test("each row of the agreed page draws its served cells: the read, the dealers'
     await expect(cellAt("Key levels")).toHaveText(row.tags_said);
     if (row.tags_hover) await expect(cellAt("Key levels")).toHaveAttribute("title", row.tags_hover);
     // no record of marked sessions yet: the grade is Proving from day one, and says what it
-    // rests on (operator 2026-12-13)
+    // rests on (docs/decisions.md, the matrix's grade)
     expect(row.record_grade_text).toBe("Proving");
     await expect(cellAt("Grade")).toHaveText("Proving");
     await expect(cellAt("Grade")).toHaveAttribute("title", row.record_grade_reason);

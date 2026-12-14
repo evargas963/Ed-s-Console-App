@@ -25,7 +25,7 @@ from option_contract import OptionContract, StreamedTop
 #: the stock on the message, or no side), the premium traded per share the contract is on (the
 #: step x the price of the trade it came with: matrix decision T3), and the contracts that came
 #: with no trade, whose premium is not known
-#: then the estimate of the unknown contracts' side (operator 2026-12-13: measure first,
+#: then the estimate of the unknown contracts' side (docs/decisions.md: measure first,
 #: estimate last): those est. bought and est. sold (_estimated), and the contract's own record of
 #: its price moves net of the stock's: their count, their sum and the sum of their squares, whose
 #: mean and standard deviation a move is read against

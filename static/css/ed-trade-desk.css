@@ -3089,20 +3089,16 @@
   border-radius: 10px;
 }
 
-.cms .cms-chip.runs {
+.cms .cms-chip.runs,
+.cms .cms-chip.neg {
   color: var(--ed-neg-ink);
   border-color: var(--ed-neg-ink);
 }
 
 .cms .cms-chip.stalls,
-.cms .cms-chip.working {
+.cms .cms-chip.pos {
   color: var(--ed-pos-ink);
   border-color: var(--ed-pos-ink);
-}
-
-.cms .cms-chip.failing {
-  color: var(--ed-neg-ink);
-  border-color: var(--ed-neg-ink);
 }
 
 .cms .cms-chip.slows {

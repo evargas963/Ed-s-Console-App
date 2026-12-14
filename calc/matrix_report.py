@@ -40,7 +40,7 @@ BIN_POINTS = 10.0
 #: (operator, message 281: one odd day changes nothing)
 ACT_AFTER_DAYS = 5
 #: the one-sided level of the exact sign test a grade of Working or Failing must pass
-#: (operator 2026-12-13: 5 of 5, 7 of 8, 8 of 9, 9 of 10, 15 of 20)
+#: (docs/decisions.md, the matrix's grade: 5 of 5, 7 of 8, 8 of 9, 9 of 10, 15 of 20)
 SIGN_TEST_LEVEL = 0.05
 
 
@@ -119,7 +119,7 @@ class CallSheet(TypedDict):
     amplifier: float | None
     into_verdict_way: str | None
     strike_calls: list[StrikeCall]
-    #: the Now panel's cells that stop with the session; a call before 2026-12-14 has none
+    #: the Now panel's cells that stop with the session; an earlier call has none
     last_now: NotRequired[LastNow]
 
 
@@ -771,9 +771,9 @@ def _graded(sessions: int, wins: int, losses: int) -> Grade:
     )
     decided = wins + losses
     if decided and sign_test_tail(wins, decided) <= SIGN_TEST_LEVEL:
-        return Grade("Working", "working", rests_on)
+        return Grade("Working", "pos", rests_on)
     if decided and sign_test_tail(losses, decided) <= SIGN_TEST_LEVEL:
-        return Grade("Failing", "failing", rests_on)
+        return Grade("Failing", "neg", rests_on)
     return Grade("Proving", "", rests_on + " Not yet enough to tell from chance.")
 
 

@@ -1147,7 +1147,7 @@ bought_sold_width_pct,"How wide the bar of bought less sold is on its gauge, 0 t
 dealer_against,"The dollars the dealers trade against a 0.1% move through a strike, from the expiry's gamma there on the convention: positive against the move, negative with it; None when the gamma is not known",derived:calc.obligations.obligation_cells
 record_grade_reason,What the grade rests on: its sessions marked and how many the matrix won and lost against the plain odds,derived:calc.matrix_report.strike_grades
 record_grade_text,A strike's grade from the whole record of calls marked at the close: Working or Failing once its sessions won or lost pass the exact sign test at 5% one-sided; Proving until then,derived:calc.matrix_report.strike_grades
-record_grade_tone,The grade's tone: working or failing; empty for Proving,derived:calc.matrix_report.strike_grades
+record_grade_tone,The grade's tone: pos for Working or neg for Failing; empty for Proving,derived:calc.matrix_report.strike_grades
 touch_edge_marked,Whether the edge is 7 points or more and the page writes it bright; None when the edge is not known,derived:calc.obligations.touch_scores
 quote_imbalance,"A quote change's order flow imbalance, in shares: what was added to the bid and taken from the ask less what was taken from the bid and added to the ask (Cont, Kukanov and Stoikov); positive, buyers press",derived:calc.quote_flow.quote_step
 mid,The middle of the best bid and ask after a quote change,derived:calc.quote_flow.quote_step

@@ -258,13 +258,11 @@
   border-radius: 10px;
 }
 
-.rc .rc-chip.pos,
-.rc .rc-chip.working {
+.rc .rc-chip.pos {
   color: var(--ed-pos-ink);
   border-color: var(--ed-pos-ink);
 }
 
-.rc .rc-chip.failing,
 .rc .rc-chip.neg {
   color: var(--ed-neg-ink);
   border-color: var(--ed-neg-ink);

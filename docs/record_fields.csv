@@ -268,7 +268,7 @@ calc.matrix_report.Dot,happened_pct,derived:calc.matrix_report.calibration,The p
 calc.matrix_report.Dot,said_pct,derived:calc.matrix_report.calibration,"The middle of a ten-point group of odds said, in percent"
 calc.matrix_report.Grade,record_grade_reason,derived:calc.matrix_report.strike_grades,What the grade rests on: its sessions marked and how many the matrix won and lost against the plain odds
 calc.matrix_report.Grade,record_grade_text,derived:calc.matrix_report.strike_grades,A strike's grade from the whole record of calls marked at the close: Working or Failing once its sessions won or lost pass the exact sign test at 5% one-sided; Proving until then
-calc.matrix_report.Grade,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone: working or failing; empty for Proving
+calc.matrix_report.Grade,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone: pos for Working or neg for Failing; empty for Proving
 calc.matrix_report.Hours,closed,ours:calc.matrix_report.session_hours,The end of the regular session Schwab answered for the calls' date; in seconds since the epoch
 calc.matrix_report.Hours,judged_to,ours:calc.matrix_report.session_hours,The instant the bars are read to: a window is judged once it ended two minutes before it; in seconds since the epoch
 calc.matrix_report.Hours,opened,ours:calc.matrix_report.session_hours,The start of the regular session Schwab answered for the calls' date; in seconds since the epoch

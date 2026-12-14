@@ -711,7 +711,7 @@ def test_the_matrix_reads_the_priced_book_and_the_open_interest_as_sent():
     checked = held = 0
     for row in body["rows"]:
         bucket = book[row["strikePrice"]]
-        # a whole strike shows no decimals, one with a fraction its own (operator 2026-12-13)
+        # a whole strike shows no decimals, one with a fraction its own (docs/decisions.md)
         assert row["strikePrice_text"] == strike_text(row["strikePrice"])
         net = bucket_metric(bucket, "net_gex_1pct")
         if net is not None and abs(net) >= 5_000:
@@ -2496,8 +2496,8 @@ def test_the_agreed_pages_gauge_and_position_bars_are_served_whole(name, panel):
             assert " of the contracts measured, " in row["bought_sold_hover"]
             assert row["bought_sold_hover"].endswith(push_confluence.SIDE_ESTIMATE)
             assert row["bought_sold_est_width_pct"] == near(50.0 * abs(est) / max(sizes), abs=1e-9)
-        # no session of the capture's ticker is marked yet: Proving from day one (operator
-        # 2026-12-13)
+        # no session of the capture's ticker is marked yet: Proving from day one
+        # (docs/decisions.md, the matrix's grade)
         assert (row["record_grade_text"], row["record_grade_tone"]) == ("Proving", "")
         assert row["record_grade_reason"].startswith("0 sessions marked: ")
 

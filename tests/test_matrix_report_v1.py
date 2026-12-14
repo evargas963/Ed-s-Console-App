@@ -375,12 +375,12 @@ def test_a_strikes_grade_is_a_sign_test_over_the_whole_record_and_proving_from_d
         "strike_days": [{**first, "squared_error": first["squared_error_baseline"] + 1.0}],
     }
     (working,) = strike_grades([a_win] * 5, [strike]).values()
-    assert (working.record_grade_text, working.record_grade_tone) == ("Working", "working")
+    assert (working.record_grade_text, working.record_grade_tone) == ("Working", "pos")
     assert working.record_grade_reason == (
         "5 sessions marked: the matrix beat the plain odds on 5, lost on 0."
     )
     (failing,) = strike_grades([a_loss] * 5, [strike]).values()
-    assert (failing.record_grade_text, failing.record_grade_tone) == ("Failing", "failing")
+    assert (failing.record_grade_text, failing.record_grade_tone) == ("Failing", "neg")
     (proving,) = strike_grades([a_win] * 4, [strike]).values()
     assert (proving.record_grade_text, proving.record_grade_tone) == ("Proving", "")
     # a win and a loss in turn decide nothing

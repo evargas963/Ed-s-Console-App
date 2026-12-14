@@ -1297,7 +1297,7 @@
         "hold_read": 1,
         "hold_read_text": "Stalls",
         "record_grade_text": "Failing",
-        "record_grade_tone": "failing",
+        "record_grade_tone": "neg",
         "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
@@ -1312,7 +1312,7 @@
         "hold_read": 0,
         "hold_read_text": "Slows",
         "record_grade_text": "Failing",
-        "record_grade_tone": "failing",
+        "record_grade_tone": "neg",
         "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
@@ -1327,7 +1327,7 @@
         "hold_read": 0,
         "hold_read_text": "Slows",
         "record_grade_text": "Failing",
-        "record_grade_tone": "failing",
+        "record_grade_tone": "neg",
         "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
@@ -1342,7 +1342,7 @@
         "hold_read": 0,
         "hold_read_text": "Slows",
         "record_grade_text": "Failing",
-        "record_grade_tone": "failing",
+        "record_grade_tone": "neg",
         "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
@@ -1357,7 +1357,7 @@
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Failing",
-        "record_grade_tone": "failing",
+        "record_grade_tone": "neg",
         "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
@@ -1372,7 +1372,7 @@
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Failing",
-        "record_grade_tone": "failing",
+        "record_grade_tone": "neg",
         "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
@@ -1387,7 +1387,7 @@
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Failing",
-        "record_grade_tone": "failing",
+        "record_grade_tone": "neg",
         "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
@@ -1402,7 +1402,7 @@
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Failing",
-        "record_grade_tone": "failing",
+        "record_grade_tone": "neg",
         "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
@@ -1417,7 +1417,7 @@
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Working",
-        "record_grade_tone": "working",
+        "record_grade_tone": "pos",
         "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 9, lost on 0."
       },
       {
@@ -1432,7 +1432,7 @@
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Failing",
-        "record_grade_tone": "failing",
+        "record_grade_tone": "neg",
         "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
@@ -1447,7 +1447,7 @@
         "hold_read": -1,
         "hold_read_text": "Runs",
         "record_grade_text": "Failing",
-        "record_grade_tone": "failing",
+        "record_grade_tone": "neg",
         "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       }
     ],

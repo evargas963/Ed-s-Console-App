@@ -612,7 +612,7 @@ push.confluence.TaggedRow,pc_vol_text,derived:calc.math_exposure_core.put_call_v
 push.confluence.TaggedRow,price_side,ours:calc.obligations.obligation_cells,"Which side of the live price the strike is: 1 at it or above, -1 below; None with no live price"
 push.confluence.TaggedRow,record_grade_reason,derived:calc.matrix_report.strike_grades,What the grade rests on: its sessions marked and how many the matrix won and lost against the plain odds
 push.confluence.TaggedRow,record_grade_text,derived:calc.matrix_report.strike_grades,A strike's grade from the whole record of calls marked at the close: Working or Failing once its sessions won or lost pass the exact sign test at 5% one-sided; Proving until then
-push.confluence.TaggedRow,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone: working or failing; empty for Proving
+push.confluence.TaggedRow,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone: pos for Working or neg for Failing; empty for Proving
 push.confluence.TaggedRow,sigma,derived:calc.confluence_composite.distance,The strike's distance from the live price in the expiry's implied moves; None when not known
 push.confluence.TaggedRow,sigma_text,text:sigma,That distance as the screen shows it
 push.confluence.TaggedRow,spot_line,ours:calc.confluence_composite.at_price,Whether the live price sits under this strike: where the spot line is drawn
@@ -993,7 +993,7 @@ push.report_card.StrikeLine,did_text,ours:push.report_card._happened,"What the p
 push.report_card.StrikeLine,hold_read_text,text:hold_read,"The read in a word: Stalls, Slows or Runs"
 push.report_card.StrikeLine,record_grade_reason,derived:calc.matrix_report.strike_grades,What the grade rests on: its sessions marked and how many the matrix won and lost against the plain odds
 push.report_card.StrikeLine,record_grade_text,derived:calc.matrix_report.strike_grades,A strike's grade from the whole record of calls marked at the close: Working or Failing once its sessions won or lost pass the exact sign test at 5% one-sided; Proving until then
-push.report_card.StrikeLine,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone: working or failing; empty for Proving
+push.report_card.StrikeLine,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone: pos for Working or neg for Failing; empty for Proving
 push.report_card.StrikeLine,said_hold_text,ours:push.report_card._strike_lines,"The odds of a hold the sheet said for the strike, as the line shows them; None where it said none"
 push.report_card.StrikeLine,said_touch_text,ours:push.report_card._strike_lines,"The odds of a touch by the close the sheet said for the strike, as the line shows them; None where it said none"
 push.report_card.StrikeLine,strikePrice_text,text:strikePrice,The strike as the screen shows it

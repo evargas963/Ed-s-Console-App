@@ -79,7 +79,7 @@ DAY = "2026-11-23"
 START = int(datetime(2026, 11, 23, 10, 4, tzinfo=ET).timestamp() // 60)
 QUOTE = ("BID_PRICE", "ASK_PRICE", "BID_SIZE", "ASK_SIZE", "QUOTE_TIME_MILLIS")
 #: the running totals _worked_out works out from the raw items: the measured ones, which TOTALS
-#: leads with; the estimate's follow them (operator 2026-12-13: measure first, estimate last)
+#: leads with; the estimate's follow them (docs/decisions.md: measure first, estimate last)
 MEASURED = 7
 
 
