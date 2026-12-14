@@ -256,7 +256,7 @@ test("on the agreed page the price is a dashed row among the strikes, with its t
   expect(errs).toEqual([]);
 });
 
-test("the matrix redraws its served tags and readings as the chain updates, keeping the expiry", async ({
+test("the agreed page redraws its expiry and key levels as the chain updates, keeping the expiry", async ({
   page,
 }) => {
   const errs = [];
