@@ -25,6 +25,7 @@ from app.options.order_flow.state import (
 from calc.confluence_composite import (
     ASSUMPTION,
     LOOK_REASON,
+    SIDE_ESTIMATE,
     Distance,
     FamilyVote,
     MapScale,
@@ -334,14 +335,6 @@ class PositionCells(TypedDict):
     record_grade_text: str
     record_grade_tone: str
     record_grade_reason: str
-
-
-#: what the estimate of the unseen option volume's side rests on (calc.option_window._estimated)
-SIDE_ESTIMATE = (
-    "est.: the measured contracts, and for those Schwab showed no trade of, the contracts the "
-    "quote lost at the ask (bought) and at the bid (sold), then the contract's price move net "
-    "of the stock's against its usual size. A quoted size also falls when an order is cancelled."
-)
 
 
 def _position(rows: list[ShownRow], grades: Mapping[float, Grade]) -> list[PositionCells]:

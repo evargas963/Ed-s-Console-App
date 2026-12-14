@@ -62,6 +62,16 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   from its shortest digits so 0.595 still shows 0.60), as trading screens do; the program serves
   values, not their text. Each value moves there in its own pull request, its served text and
   register row deleted.
+- 2026-12-13, the matrix's estimate: "i agree, lets go with that. we can adjust as we go along." The
+  side of option volume is measured first and estimated last: the last trade against the quote, then
+  the quote's sizes taken, then the price-move estimate for what is left, the share measured beside
+  it.
+- 2026-12-13, the matrix's grade: "okay, agreed." A living grade over every session on record, no
+  back-test: Proving from the first day, Working or Failing by the exact sign test at 5%, one-sided.
+- 2026-12-13, the matrix with the market closed: "i just need the ui to be honest at all times." A
+  cell that had a value shows its last value, marked not live with its time and age; "-" is only for
+  a value never received. A strike shows as listed: whole with no decimals, its fraction when it has
+  one.
 
 ## Recommendations, his to decide
 

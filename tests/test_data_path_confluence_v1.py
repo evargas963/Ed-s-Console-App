@@ -2492,6 +2492,9 @@ def test_the_agreed_pages_gauge_and_position_bars_are_served_whole(name, panel):
         else:
             assert row["bought_sold_est_text"] == signed_count_text(est)
             assert row["bought_sold_est_reason"] == push_confluence.SIDE_ESTIMATE
+            # the warning light: the shares measured, estimated and still unknown, on the hover
+            assert " of the contracts measured, " in row["bought_sold_hover"]
+            assert row["bought_sold_hover"].endswith(push_confluence.SIDE_ESTIMATE)
             assert row["bought_sold_est_width_pct"] == near(50.0 * abs(est) / max(sizes), abs=1e-9)
         # no session of the capture's ticker is marked yet: Proving from day one (operator
         # 2026-12-13)

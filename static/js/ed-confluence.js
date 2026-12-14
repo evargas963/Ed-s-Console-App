@@ -1607,7 +1607,7 @@
       ">" +
       esc(orDash(row.bought_sold_text)) +
       '</span> / <span class="cms-est"' +
-      hover(row.bought_sold_est_reason) +
+      hover(row.bought_sold_hover || row.bought_sold_est_reason) +
       ">" +
       esc(orDash(row.bought_sold_est_text)) +
       "</span></span></span></td>"
