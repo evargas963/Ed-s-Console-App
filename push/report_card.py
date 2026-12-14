@@ -46,10 +46,16 @@ from calc.matrix_report import (
 from calc.micro_structure import Candle
 from calc.obligations import IMPACT_CONSTANT, lean_down
 from numeric_contract import count_noun_text, fixed_text, price_text, strike_text
-from push.confluence import FIRST_VIEW_LOOKBACK, MatrixAnswer, TaggedRow, confluence_payload
+from push.confluence import (
+    FIRST_VIEW_LOOKBACK,
+    MatrixAnswer,
+    TaggedRow,
+    confluence_payload,
+    expiry_after,
+)
 from push.spot import resolve_spot
 from state import bar_store, matrix_record_store
-from time_et import ct_dated, day_text, session
+from time_et import ct_dated, day_text, et_date, expiration_day, session
 
 NO_CALLS = (
     "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of "
@@ -96,7 +102,22 @@ def call_sheet(tk: str, now: datetime) -> CallSheet | None:
     spot, _source, _ts = resolve_spot(tk, now=now.timestamp())
     if answer["available"] is False or spot is None:
         return None
-    return _sheet(answer, spot, now.timestamp())
+    sheet = _sheet(answer, spot, now.timestamp())
+    # an expiry that settles today is not the one the page reads once the session is over: the
+    # next one's strikes are kept beside it, so their last values stand then
+    later = expiry_after(tk, sheet["expirationDate"])
+    if later is None or expiration_day(sheet["expirationDate"]) != et_date(now):
+        return sheet
+    after = confluence_payload(tk, later, now, FIRST_VIEW_LOOKBACK)
+    if after["available"] is False:
+        return sheet
+    return {
+        **sheet,
+        "next_expiry": {
+            "expirationDate": later,
+            "strike_calls": [_strike_call(row) for row in after["rows"]],
+        },
+    }
 
 
 def _sheet(matrix: MatrixAnswer, spot: float, said_at: float) -> CallSheet:

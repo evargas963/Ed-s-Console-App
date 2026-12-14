@@ -31,6 +31,8 @@ from calc.obligations import NEAR_CLOSED, NO_CLOSE_AHEAD
 from db import last_capture_per_day
 from live_price_rows import price_row
 from push import confluence as push_confluence
+from push import report_card as push_report_card
+from state import matrix_record_store
 from tests.capture_store import store_captures
 from tests.feed_live_helper import ROUND_SEC, daemon_status
 from tests.test_e2e_panels_two_day_v1 import _clear
@@ -45,18 +47,24 @@ SUNDAY = datetime.fromtimestamp(REAL["at"], time_et.ET)
 PRE_MARKET = datetime(2026, 12, 14, 9, 29, tzinfo=time_et.ET)
 OPEN = datetime(2026, 12, 14, 9, 30, tzinfo=time_et.ET)
 PAST = datetime(2026, 12, 14, 16, 5, tzinfo=time_et.ET)
+#: that evening: Monday's expiry has settled, and the page reads the one after it
+EVENING = datetime(2026, 12, 14, 20, 0, tzinfo=time_et.ET)
 #: from the levels' valuation, the option close of Friday 16:15 ET, to Monday's 16:00 close; and
 #: Monday's whole regular session, in days
 STANDING_DAYS = (2 * 24 + 23 + 45 / 60) / 24
 SESSION_DAYS = 6.5 / 24
 
 
-def closed_market_panels(folder: Path, *instants: datetime) -> list[dict]:
+def closed_market_panels(
+    folder: Path, *instants: datetime, call_at: datetime | None = None
+) -> list[dict]:
     """Return the matrix panel and the price row the page's socket sends at each of `instants`.
 
     `folder` holds the database the capture is stored in. The set is taken once, as a start on
     that Sunday takes it: Schwab's /markets answers, its quote, its price histories through the
-    bar writer, and the stored close capture published at the first instant.
+    bar writer, and the stored close capture published at the first instant. `call_at`: an
+    instant the matrix's call is made and held at before the panels are read (the record's
+    quarter-hour call, push.report_card.call_sheet); the caller lets it go.
     """
     tk = server.ticker_storage_key(REAL["ticker"])
     db = folder / "ed_console.db"
@@ -82,12 +90,19 @@ def closed_market_panels(folder: Path, *instants: datetime) -> list[dict]:
             instants[0],
         )
         server._publish_levels(tk, captures=last_capture_per_day(db, tk, 2), now=instants[0])
+        asked = {}
+        if call_at is not None:
+            # the page's first view asks for the look-back the call is made over
+            asked = {"lookback": push_confluence.FIRST_VIEW_LOOKBACK}
+            sheet = push_report_card.call_sheet(tk, call_at)
+            assert sheet is not None
+            matrix_record_store.add_call(tk, time_et.et_date(call_at).isoformat(), sheet)
         return json.loads(
             json.dumps(
                 [
                     {
                         "confluence": push_confluence.confluence(
-                            tk, now, {"expirationDate": None, "centre": None}
+                            tk, now, {"expirationDate": None, "centre": None, **asked}
                         ),
                         "price_row": price_row(tk, now.timestamp()),
                     }
@@ -173,3 +188,43 @@ def test_with_the_market_closed_the_matrix_reads_the_next_session(tmp_path):
     assert late["obligations"]["lean_reason"] == NO_CLOSE_AHEAD
     assert {row["touch_reason"] for row in late["rows"]} == {NO_CLOSE_AHEAD}
     assert late["obligations"]["lines"][0]["owed_reason"] == NO_CLOSE_AHEAD
+
+
+def test_after_a_same_day_expiry_settles_the_next_expirys_strikes_stand_as_last_said(tmp_path):
+    """The call at Monday's open, then the page after Monday's close: the next expiry's strikes.
+
+    Monday's expiry settles that day, so once its session is over the page reads the expiry
+    after it. The call kept that expiry's strikes beside its own (`next_expiry`): each one's
+    odds in the next 15 minutes stand as that call said them, marked not live with its time,
+    never the settled expiry's at the same strike and never a dash where one was said.
+    """
+    tk = server.ticker_storage_key(REAL["ticker"])
+    try:
+        (past,) = closed_market_panels(tmp_path, EVENING, call_at=OPEN)
+        _day, (sheet,) = matrix_record_store.calls(tk)
+    finally:
+        with matrix_record_store._lock:
+            matrix_record_store._calls.pop(tk, None)
+    late = past["confluence"]
+    kept = sheet["next_expiry"]
+    assert time_et.expiration_day(sheet["expirationDate"]) == OPEN.date()
+    assert late["expirationDate"] == kept["expirationDate"] != sheet["expirationDate"]
+    age = time_et.age_text(EVENING.timestamp() - OPEN.timestamp())
+    said = f"last value, {time_et.ct_label(OPEN.timestamp())} · {age} old: not live"
+    assert late["last_values_text"] == said
+    last_rows = {call["strikePrice"]: call["last_row"] for call in kept["strike_calls"]}
+    own_rows = {call["strikePrice"]: call["last_row"] for call in sheet["strike_calls"]}
+    stood = [row for row in late["rows"] if row["strikePrice"] in last_rows]
+    assert len(stood) >= len(late["rows"]) - 1
+    for row in stood:
+        last = last_rows[row["strikePrice"]]
+        assert last["touch_near"] is not None
+        assert (row["touch_near"], row["touch_near_text"]) == (
+            last["touch_near"],
+            last["touch_near_text"],
+        )
+        assert row["touch_reason"] == said
+    # the two expiries' odds differ at a strike: the settled one's are not what stands
+    assert any(
+        own_rows[k]["touch_near"] != last_rows[k]["touch_near"] for k in last_rows if k in own_rows
+    )
