@@ -902,8 +902,8 @@ class MapScale:
             min(high, self.map_high) - start
         ) / reach
 
-    def ticks(self) -> list[float]:
-        """Return the round prices the axis names: at most MAP_TICKS, in a 1-2-5 step."""
+    def ticks(self, most: int = MAP_TICKS) -> list[float]:
+        """Return the round prices the axis names: at most `most`, in a 1-2-5 step."""
         span, power = (
             self.map_high - self.map_low,
             10.0 ** math.floor(math.log10(self.map_high - self.map_low)),
@@ -912,7 +912,7 @@ class MapScale:
             s * p
             for p in (power / 10.0, power, power * 10.0)
             for s in _AXIS_STEPS
-            if span / (s * p) <= MAP_TICKS
+            if span / (s * p) <= most
         )
         first = math.ceil(self.map_low / step)
         return [n * step for n in range(first, math.floor(self.map_high / step) + 1)]

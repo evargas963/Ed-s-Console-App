@@ -25,6 +25,7 @@ from calc.confluence_composite import (
     NO_OPEN_INTEREST,
     NOT_HELD,
     SCORE_PEAKS,
+    MapScale,
     Matrix,
     Shades,
     at_price,
@@ -55,7 +56,7 @@ from push import strike_rows
 from push import terrain as push_terrain
 from push import verdict as push_verdict
 from push.asked import PanelAsk
-from push.confluence import MatrixAnswer, MatrixUnavailable
+from push.confluence import RULER_TICKS, MatrixAnswer, MatrixUnavailable
 from state import capture_store, level_store
 from stream_spine import verbatim_msg
 from tests.capture_store import store_capture
@@ -2421,6 +2422,18 @@ def test_the_agreed_pages_ruler_is_served_whole(name, panel):
     assert shown and set(shown) <= set(named)
     assert ruler["lean_text"] == f"lean {owed['drift_dollars_text']}"
     assert owed["drift_dollars_text"] == f"{100.0 * owed['drift_dollars']:+.0f}¢"
+
+
+def test_a_wide_ruler_names_as_many_round_prices_as_the_ruler_holds():
+    """SPY on 2026-12-14 01:25 CT: a ruler from 688.00 to 728.60, about 40 strikes on it.
+
+    The agreed picture names a price along its axis at each step; past RULER_TICKS (17) strikes
+    the ruler names round prices up to its own cap, every $5 here, where the price map's cap of
+    MAP_TICKS (7) named only every $10.
+    """
+    scale = MapScale(688.0, 728.6, 698.1, 718.38)
+    assert scale.ticks(RULER_TICKS) == [690.0 + 5.0 * n for n in range(8)]
+    assert scale.ticks() == [690.0, 700.0, 710.0, 720.0]
 
 
 @pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])

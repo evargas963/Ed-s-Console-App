@@ -1440,7 +1440,7 @@ def _ruler(
     if scale is None or at is None:
         return None
     inside = [k for k in strikes if scale.map_low <= k <= scale.map_high]
-    named = inside if len(inside) <= RULER_TICKS else scale.ticks()
+    named = inside if len(inside) <= RULER_TICKS else scale.ticks(RULER_TICKS)
     by_price = sorted(levels, key=lambda lv: lv["key_level_price"])
     at_prices = [
         (price, list(group))
