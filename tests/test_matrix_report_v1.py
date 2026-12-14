@@ -36,6 +36,7 @@ from calc.matrix_report import (
     Hours,
     LastNow,
     LastRow,
+    StrikeCall,
     calibration,
     day_mark,
     days_outside,
@@ -263,20 +264,13 @@ def test_a_call_that_recorded_its_hold_price_is_graded_against_that_price():
     A call recorded with hold_beyond is graded there, never against the next strike out: 0.40
     past each strike, away from the price, is the price the bars must reach for it to break.
     """
-    recorded = [
-        {
-            **sheet,
-            "strike_calls": [
-                {
-                    **call,
-                    "hold_beyond": call["strikePrice"]
-                    + (0.40 if call["strikePrice"] >= sheet["LAST_PRICE"] else -0.40),
-                }
-                for call in sheet["strike_calls"]
-            ],
-        }
-        for sheet in SHEETS
-    ]
+    recorded: list[CallSheet] = []
+    for sheet in SHEETS:
+        calls: list[StrikeCall] = []
+        for call in sheet["strike_calls"]:
+            k = call["strikePrice"]
+            calls.append({**call, "hold_beyond": k + (0.40 if k >= sheet["LAST_PRICE"] else -0.40)})
+        recorded.append({**sheet, "strike_calls": calls})
     found = touches(recorded, BARS, OVER)
     assert found
     for touch in found:
