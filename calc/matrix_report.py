@@ -102,6 +102,17 @@ class StrikeCall(TypedDict):
     last_row: NotRequired[LastRow]
 
 
+class NextExpiryCall(TypedDict):
+    """The strikes of the expiry after a call's own, as the matrix said them at the same instant.
+
+    Kept when the call's expiry settles that day: once the session is over the page reads this
+    expiry, and its strikes' last values are these (LastRow), never the settled expiry's.
+    """
+
+    expirationDate: str
+    strike_calls: list[StrikeCall]
+
+
 class CallSheet(TypedDict):
     """What the matrix said of one ticker at one instant: the record of a call.
 
@@ -121,6 +132,8 @@ class CallSheet(TypedDict):
     strike_calls: list[StrikeCall]
     #: the Now panel's cells that stop with the session; an earlier call has none
     last_now: NotRequired[LastNow]
+    #: the next expiry's strikes, kept when the call's own expiry settles that day
+    next_expiry: NotRequired[NextExpiryCall]
 
 
 @dataclass(frozen=True)

@@ -666,7 +666,6 @@ rows,A panel's rows as the page draws them: the matrix's strikes; the window's s
 rows_left_out,How many rows shown the Book's summary leaves out: those without a Schwab book on both sides,derived:calc.option_book.summary
 rows_removed,"How many rows the daily keep removed, per table",ours:stream_spine.CaptureWriter.prune
 rows_scanned,How many books of the venue the window holds,derived:app.options.order_flow.history.book_heatmap_for_ticker
-rows_shown,True when the page shows the newest call's own expiry and look-back: only then are a strike's cells that call's,ours:push.confluence._last_call
 rows_written,How many rows the writer has committed to the database since the program started,ours:stream_spine.CaptureWriter.status
 rth_bars,How many of the prior session's regular-hours 1-minute bars its volume profile was read from,derived:calc.liquidity_value_engine.get_previous_day_levels
 running,Whether the console's bus reader runs,ours:app.options.order_flow.streaming.start_order_flow_stream
@@ -1264,6 +1263,7 @@ est_sold,"Of a strike's contracts of unknown side in the look-back, those estima
 bought_sold_est_from_pct,"Where the outline of bought less sold with the estimate starts on its gauge, 0 to 100, the middle 50: the strike's against the largest of the rows shown, measured or estimated; None when not known",derived:push.confluence._position
 bought_sold_est_width_pct,"How wide the outline of bought less sold with the estimate is on its gauge, 0 to 50; None when not known",derived:push.confluence._position
 last_now,"The Now panel's and the into-the-close line's cells that stop with the session, as a call said them: they stand as last values while no regular session is open",ours:push.report_card.call_sheet
+next_expiry,"The strikes of the expiry after a call's own, said at the same instant and kept when the call's expiry settles that day: once the session is over the page reads this expiry, and its strikes' last values are these",ours:push.report_card.call_sheet
 last_row,"A strike's cells that stop with the session, as a call said them: they stand as last values while no regular session is open",ours:push.report_card.call_sheet
 last_values_text,"With no regular session open and a call held: that the cells which stop with a session show that call's values, its time and its age, not live; None otherwise",ours:push.confluence._last_call
 sheet,"A ticker's newest call of the matrix, read while no regular session is open",ours:push.confluence._last_call

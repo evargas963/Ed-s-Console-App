@@ -53,7 +53,14 @@ from calc.l1_trade_observation import KeptPrint, net_signed_size
 from calc.leveraged_funds import FUNDS, NO_FUNDS, rebalance
 from calc.liquidity_value_engine import regular_open, visits
 from calc.math_levels import expiry_gamma, unpriced_note
-from calc.matrix_report import CallSheet, Grade, LastRow, StrikeCall, strike_grades
+from calc.matrix_report import (
+    CallSheet,
+    Grade,
+    LastRow,
+    NextExpiryCall,
+    StrikeCall,
+    strike_grades,
+)
 from calc.micro_structure import Candle
 from calc.obligations import (
     DRIFT_UNKNOWN,
@@ -757,7 +764,36 @@ class LastCall:
 
     sheet: CallSheet
     said: str
-    rows_shown: bool
+    strike_calls: list[StrikeCall]
+
+
+def expiry_after(tk: str, expiry: str) -> str | None:
+    """Return the first expiry `tk`'s priced chain lists after `expiry`; None with none."""
+    published = published_levels(tk)
+    if published is None:
+        return None
+    day = expiration_day(expiry)
+    every: list[ListedExpiry] = _confluence_expiries(published.snap)
+    later = [e["expirationDate"] for e in every if expiration_day(e["expirationDate"]) > day]
+    return min(later, key=expiration_day) if later else None
+
+
+def _shown_strike_calls(sheet: CallSheet, shown: tuple[str, str]) -> list[StrikeCall]:
+    """Return the call's strikes of the expiry and look-back the page shows; none with neither.
+
+    `shown`: the page's expiry and look-back. A call is made over the first view's look-back,
+    of its own expiry and, when that one settled that day, of the next (`next_expiry`):
+    another expiry's contracts at the same strike are never these.
+    """
+    expiry, lookback = shown
+    if lookback != FIRST_VIEW_LOOKBACK:
+        return []
+    if expiry == sheet["expirationDate"]:
+        return sheet["strike_calls"]
+    if "next_expiry" not in sheet:
+        return []
+    later: NextExpiryCall = sheet["next_expiry"]
+    return later["strike_calls"] if expiry == later["expirationDate"] else []
 
 
 def _last_call(tk: str, span: Horizon, now: datetime, shown: tuple[str, str]) -> LastCall | None:
@@ -766,8 +802,8 @@ def _last_call(tk: str, span: Horizon, now: datetime, shown: tuple[str, str]) ->
     The cells that stop with a session (the order flow, the odds in the next minutes, the
     contracts bought less sold, the funds' trade) stand at what that call said, marked not
     live with its time and age (AGENTS rule 5); one never said stays "-". `shown`: the expiry
-    and the look-back the page shows; a strike's cells are the call's only when both are the
-    call's own (`rows_shown`): another expiry's contracts at the same strike are not these.
+    and the look-back the page shows; a strike's cells are the call's strikes of those alone
+    (_shown_strike_calls).
     """
     _day, sheets = matrix_record_store.calls(tk)
     if span.near_share is not None or not sheets:
@@ -777,7 +813,7 @@ def _last_call(tk: str, span: Horizon, now: datetime, shown: tuple[str, str]) ->
     return LastCall(
         sheet,
         f"last value, {ct_label(at)} · {age_text(now.timestamp() - at)} old: not live",
-        shown == (sheet["expirationDate"], FIRST_VIEW_LOOKBACK),
+        _shown_strike_calls(sheet, shown),
     )
 
 
@@ -859,9 +895,9 @@ def _standing_row(row: TaggedRow, kept: LastRow, said: str) -> TaggedRow:
 
 def _standing_rows(rows: list[TaggedRow], last: LastCall | None) -> list[TaggedRow]:
     """Return the shown rows, each one the last call said standing at it (_standing_row)."""
-    if last is None or not last.rows_shown:
+    if last is None:
         return rows
-    calls: list[StrikeCall] = last.sheet["strike_calls"]
+    calls: list[StrikeCall] = last.strike_calls
     kept = {call["strikePrice"]: call["last_row"] for call in calls if "last_row" in call}
     return [
         _standing_row(row, kept[row["strikePrice"]], last.said)

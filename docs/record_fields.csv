@@ -257,6 +257,7 @@ calc.matrix_report.CallSheet,into_verdict_way,ours:calc.obligations.into_close,T
 calc.matrix_report.CallSheet,last_now,ours:push.report_card.call_sheet,"The Now panel's and the into-the-close line's cells that stop with the session, as a call said them: they stand as last values while no regular session is open"
 calc.matrix_report.CallSheet,lean_up,derived:calc.obligations.ahead,"The odds, in percent, that the next regular close is above the price now (est.): the standard normal's distribution function at the drift over the move left to the close; None with no live price, no move left or no drift"
 calc.matrix_report.CallSheet,move_left,derived:calc.obligations.ahead,"The expected move left to the next regular close, one standard deviation, in dollars a share: the move the at-the-money implied volatility gives times the live price; None when either is not known"
+calc.matrix_report.CallSheet,next_expiry,ours:push.report_card.call_sheet,"The strikes of the expiry after a call's own, said at the same instant and kept when the call's expiry settles that day: once the session is over the page reads this expiry, and its strikes' last values are these"
 calc.matrix_report.CallSheet,strike_calls,ours:push.report_card.call_sheet,Each shown strike's odds as the matrix said them at a call
 calc.matrix_report.DayMark,call_et_date,ours:server._keep_matrix_record,"The Eastern Time date of a call of the matrix, and of the session its calls are marked as"
 calc.matrix_report.DayMark,scores_beat,derived:calc.matrix_report.day_mark,"How many of the day's judged scores beat the plain odds, or a coin where there are none"
@@ -302,6 +303,8 @@ calc.matrix_report.Marked,near_judged,derived:calc.matrix_report.marked,"Each ca
 calc.matrix_report.Marked,near_sheets,derived:calc.matrix_report.marked,"The call sheets whose 15-minute window has passed: those read for the touch within 15 minutes, those that said no odds among them"
 calc.matrix_report.Marked,touches_judged,derived:calc.matrix_report.marked,"Each strike's first touch after a call of its hold, and whether it held, in time order"
 calc.matrix_report.Marked,ways_judged,derived:calc.matrix_report.marked,"The calls of a direction judged: the lean two hours before the close, and the into-the-close line an hour before it"
+calc.matrix_report.NextExpiryCall,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,"The front expiry the matrix was of, Schwab's expirationDate as sent"
+calc.matrix_report.NextExpiryCall,strike_calls,ours:push.report_card.call_sheet,Each shown strike's odds as the matrix said them at a call
 calc.matrix_report.Score,brier,derived:calc.matrix_report.score,"The matrix's Brier score over the calls judged: the mean squared distance between the odds said and what happened, 0 perfect; None with no call judged"
 calc.matrix_report.Score,brier_baseline,derived:calc.matrix_report.score,The plain odds' Brier score over the same calls; None with no call judged
 calc.matrix_report.Score,calls_judged,derived:calc.matrix_report.score,How many calls of the odds of a touch the score is over: those whose window has passed
@@ -762,9 +765,9 @@ push.chain.ExpiryAsked,expirationDate,asked:expirationDate|derived:calc.terrain_
 push.chain.ExpiryAsked,levels_verdict,ours:push.verdict.terrain_cache_get,The published levels' state as the screen says it (terrain_staleness)
 push.chain.ExpiryAsked,published_levels,ours:push.verdict.terrain_cache_get,"The levels a panel reads, as last published for the ticker; None before the first"
 push.chain.ExpiryAsked,reason,ours:push.chain.expiry_asked,Why the asked expiry has no contracts; None when it has
-push.confluence.LastCall,rows_shown,ours:push.confluence._last_call,True when the page shows the newest call's own expiry and look-back: only then are a strike's cells that call's
 push.confluence.LastCall,said,text:reason|ours:push.terrain.total_gamma_text,"A record as the screen says it whole, one sentence: an absent level family's name and why; a Gamma Total move with its ticker, level, strikes and time"
 push.confluence.LastCall,sheet,ours:push.confluence._last_call,"A ticker's newest call of the matrix, read while no regular session is open"
+push.confluence.LastCall,strike_calls,ours:push.report_card.call_sheet,Each shown strike's odds as the matrix said them at a call
 push.confluence.ListedExpiry,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent the expiry's contracts; None where they were sent different counts
 push.confluence.ListedExpiry,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,An expiry the chain lists: Schwab's expirationDate as sent
 push.confluence.Marker,hold_text,ours:push.confluence._hold_rate,A marked level's hold rate in words; None while the counts are not counted
