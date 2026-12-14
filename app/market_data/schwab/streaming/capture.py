@@ -1127,8 +1127,8 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     against the day's minutes, not this run's. This run's own versions wait meanwhile, and are
     taken after (state.OrderFlowState.hold). Timed on `clock`, and logged.
     """
-    began = clock()
     _replay_quotes(db_path, started, clock)
+    began = clock()
     day = et_date(started).isoformat()
     restored = restore_look_back_records(
         db.each_stored_row(
