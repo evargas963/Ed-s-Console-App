@@ -3029,11 +3029,6 @@
 }
 
 /* a strike's key levels, however many the day holds there, wrap within their column */
-.cms .cms-table .cms-rows tr td.cms-levels {
-  min-width: 150px;
-  white-space: normal;
-}
-
 .cms .cms-table .cms-missing {
   color: var(--ed-ink-3);
 }

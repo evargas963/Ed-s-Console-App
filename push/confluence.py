@@ -1005,7 +1005,7 @@ def _tags(
                 **cells[k],
                 **position,
                 "tags": tags[k],
-                "tags_said": ", ".join(lv["text"] for lv in tags[k]),
+                "tags_said": _one_name([lv["text"] for lv in tags[k]]),
                 "tags_hover": " · ".join(lv["hover"] for lv in tags[k]),
             }
             for r, k, position in zip(rows, strikes, _position(rows, grades), strict=True)

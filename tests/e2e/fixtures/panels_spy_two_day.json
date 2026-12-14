@@ -15287,7 +15287,7 @@
             "sigma_text": "+0.6\u03c3"
           }
         ],
-        "tags_said": "PDC 759.81, Gamma Put 760.00, Gamma Total 760.00, 0DTE Gamma Flip 759.87",
+        "tags_said": "PDC 759.81 +3",
         "tags_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)] \u00b7 Gamma Put 760.00 \u00b7 hold rate: no record yet \u00b7 Gamma Total 760.00 \u00b7 hold rate: no record yet \u00b7 0DTE Gamma Flip 759.87 \u00b7 hold rate: no record yet"
       },
       {
@@ -15930,7 +15930,7 @@
             "sigma_text": "-0.2\u03c3"
           }
         ],
-        "tags_said": "OI Pin 756.00, 0DTE Gamma Put 756.00, 0DTE Gamma Total 756.00",
+        "tags_said": "OI Pin 756.00 +2",
         "tags_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet \u00b7 0DTE Gamma Put 756.00 \u00b7 hold rate: no record yet \u00b7 0DTE Gamma Total 756.00 \u00b7 hold rate: no record yet"
       },
       {
@@ -17492,7 +17492,7 @@
             "sigma_text": "+0.4\u03c3"
           }
         ],
-        "tags_said": "PDC 759.81, Gamma Put 760.00, Gamma Total 760.00",
+        "tags_said": "PDC 759.81 +2",
         "tags_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)] \u00b7 Gamma Put 760.00 \u00b7 hold rate: no record yet \u00b7 Gamma Total 760.00 \u00b7 hold rate: no record yet"
       },
       {
