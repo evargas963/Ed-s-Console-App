@@ -549,6 +549,17 @@ def test_a_strikes_odds_of_a_hold_do_not_depend_on_the_strikes_listed_around_it(
     assert one["hold_beyond"] == other["hold_beyond"] == pytest.approx(702.875, abs=1e-12)
 
 
+def test_a_strike_that_cannot_be_touched_has_no_hold_whatever_its_amplifier():
+    """INDUCED: 2000 against a price of 700, its amplifier 0 (review of #1770).
+
+    Its odds of a touch are 0: there is no touch for it to hold, so its hold is "-" with why,
+    never the 100 an amplifier of 0 would say of a strike that can be touched.
+    """
+    row = touch_scores({700.0: 1.0, 2000.0: 0.0}, 700.0, MOVES)[2000.0]
+    assert row["touch_close"] == 0.0
+    assert (row["hold_if_touched"], row["hold_if_touched_reason"]) == (None, NO_TOUCH)
+
+
 def test_a_touch_score_with_an_unknown_input_is_a_dash_with_why_and_keeps_its_baseline():
     no_drift = Moves(0.005, None, NO_CLOSE_AHEAD, 0.125, None)
     row = touch_scores(AMPLIFIERS, 700.0, no_drift)[702.0]

@@ -738,7 +738,7 @@ def hold_beyond(strike: float, spot: float, move_left: float) -> float:
 
 
 def _hold_if_touched(
-    strike: float, here: float | None, at: tuple[float, Moves]
+    strike: float, here: float | None, scored: float, at: tuple[float, Moves]
 ) -> tuple[float | None, str | None]:
     """Return (the odds, in percent, that a touched strike holds; why they are not known).
 
@@ -747,12 +747,15 @@ def _hold_if_touched(
     odds of reaching the strike are those of going on from the strike once there (the strong
     Markov property of the Wiener process touch_odds reads, docs/SOURCES.md reflection-principle);
     a hold is 1 less them. The farther level is the harder to reach, so the odds are from 0 to
-    100 with no bound applied.
+    100 with no bound applied. A strike the score says cannot be touched (`scored`, its odds of
+    a touch, 0) has no hold: there is no touch for it to hold.
     """
     spot, moves = at
     sigma, drift = moves.sigma_to_close, moves.drift
     if here is None or sigma is None or drift is None:
         return None, AMPLIFIER_HERE
+    if scored <= 0:
+        return None, NO_TOUCH
     if not here:
         # an amplifier of 0 is a strike where the dealers meet the whole move: nothing goes past
         return 100.0, None
@@ -815,7 +818,7 @@ def touch_scores(
             # the dealers add at least all the market absorbs: a move through it meets nothing
             hold = 0.0
         elif spot is not None and close is not None:
-            hold, hold_why = _hold_if_touched(strike, amplifiers[strike], (spot, moves))
+            hold, hold_why = _hold_if_touched(strike, amplifiers[strike], close, (spot, moves))
         edge = None if close is None or base is None else close - base
         out[strike] = {
             "touch_close": close,
