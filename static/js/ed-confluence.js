@@ -1649,7 +1649,7 @@
         : "<td>" + esc(row.dealer_against_text) + "</td>") +
       amplifierCell(row) +
       positionCell(row) +
-      '<td class="cms-l cms-s"' +
+      '<td class="cms-l cms-s cms-levels"' +
       hover(row.tags_hover) +
       ">" +
       esc(row.tags_said) +
