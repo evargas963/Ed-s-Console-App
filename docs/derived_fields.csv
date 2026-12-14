@@ -666,6 +666,7 @@ rows,A panel's rows as the page draws them: the matrix's strikes; the window's s
 rows_left_out,How many rows shown the Book's summary leaves out: those without a Schwab book on both sides,derived:calc.option_book.summary
 rows_removed,"How many rows the daily keep removed, per table",ours:stream_spine.CaptureWriter.prune
 rows_scanned,How many books of the venue the window holds,derived:app.options.order_flow.history.book_heatmap_for_ticker
+rows_shown,True when the page shows the newest call's own expiry and look-back: only then are a strike's cells that call's,ours:push.confluence._last_call
 rows_written,How many rows the writer has committed to the database since the program started,ours:stream_spine.CaptureWriter.status
 rth_bars,How many of the prior session's regular-hours 1-minute bars its volume profile was read from,derived:calc.liquidity_value_engine.get_previous_day_levels
 running,Whether the console's bus reader runs,ours:app.options.order_flow.streaming.start_order_flow_stream

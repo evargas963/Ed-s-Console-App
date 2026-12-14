@@ -762,6 +762,7 @@ push.chain.ExpiryAsked,expirationDate,asked:expirationDate|derived:calc.terrain_
 push.chain.ExpiryAsked,levels_verdict,ours:push.verdict.terrain_cache_get,The published levels' state as the screen says it (terrain_staleness)
 push.chain.ExpiryAsked,published_levels,ours:push.verdict.terrain_cache_get,"The levels a panel reads, as last published for the ticker; None before the first"
 push.chain.ExpiryAsked,reason,ours:push.chain.expiry_asked,Why the asked expiry has no contracts; None when it has
+push.confluence.LastCall,rows_shown,ours:push.confluence._last_call,True when the page shows the newest call's own expiry and look-back: only then are a strike's cells that call's
 push.confluence.LastCall,said,text:reason|ours:push.terrain.total_gamma_text,"A record as the screen says it whole, one sentence: an absent level family's name and why; a Gamma Total move with its ticker, level, strikes and time"
 push.confluence.LastCall,sheet,ours:push.confluence._last_call,"A ticker's newest call of the matrix, read while no regular session is open"
 push.confluence.ListedExpiry,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent the expiry's contracts; None where they were sent different counts
