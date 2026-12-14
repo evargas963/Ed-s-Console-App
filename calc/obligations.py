@@ -128,12 +128,12 @@ def absorption(bars: Iterable[Candle], strikes: Iterable[float]) -> Absorption:
     volume for is read by neither; a session is the bars of one ET date (session_bars).
     """
     days: dict[date, list[Candle]] = {}
+    dollars = moves = 0.0
     for bar in bars:
         if bar.VOLUME is not None and bar.CLOSE_PRICE > 0:
             days.setdefault(et_date(bar.bar_start_ts), []).append(bar)
-    dollars = moves = 0.0
+            dollars += bar.VOLUME * bar.CLOSE_PRICE
     for held in days.values():
-        dollars += sum((b.VOLUME or 0.0) * b.CLOSE_PRICE for b in held)
         high, low = max(b.HIGH_PRICE for b in held), min(b.LOW_PRICE for b in held)
         moves += 100.0 * (high - low) / held[-1].CLOSE_PRICE / MOVE_PCT
     per = dollars / moves if moves > 0 else None
