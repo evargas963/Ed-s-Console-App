@@ -49,7 +49,7 @@ import sys
 import threading
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, time
+from datetime import date, datetime
 from functools import partial
 from http import HTTPStatus
 from itertools import zip_longest
@@ -1180,7 +1180,8 @@ def _replay_quotes(db_path: str | Path, started: float, clock: Callable[[], floa
     recorded again. Timed on `clock`, and logged.
     """
     began = clock()
-    midnight = datetime.combine(et_date(started), time(), ET).timestamp()
+    day = et_date(started)
+    midnight = datetime(day.year, day.month, day.day, tzinfo=ET).timestamp()
     bus = MessageBus()
     reader = bus.subscribe("", policy=LATEST)
     replayed = 0
