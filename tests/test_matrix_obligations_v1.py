@@ -539,7 +539,7 @@ def test_a_strikes_odds_of_a_hold_do_not_depend_on_the_strikes_listed_around_it(
 
     A hold is said against one distance past the strike, a quarter of the move left, never the
     next listed strike: the same strike with the same amplifier holds at the same odds however
-    far apart the chain lists its strikes. On the next strike out it read 11.7 and 49.9.
+    far apart the chain lists its strikes. On the next strike out it read 46.8 and 84.9.
     """
     dollar = {float(k): 1.0 for k in range(690, 711)} | {702.0: 0.8}
     five = {690.0: 1.0, 695.0: 1.0, 700.0: 1.0, 702.0: 0.8, 705.0: 1.0, 710.0: 1.0}

@@ -317,8 +317,8 @@ calc.matrix_report.Touch,call_ts,ours:push.report_card.call_sheet,The instant a 
 calc.matrix_report.Touch,hold_if_touched,derived:calc.obligations.touch_scores,"The odds, in percent, that a touched strike holds (est.): that the price does not go on past it to hold_beyond by the close, with the move this strike's own amplifier shapes; None when not known"
 calc.matrix_report.Touch,price_reached,derived:calc.matrix_report._touch,The furthest price past a touched strike from its touch to the close
 calc.matrix_report.Touch,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The strike as Schwab listed it
-calc.matrix_report.Touch,strike_beyond,derived:calc.matrix_report._touch,"The next strike out from a touched strike, away from the price its call was made at"
-calc.matrix_report.Touch,strike_held,derived:calc.matrix_report._touch,Whether a touched strike held: the price did not go on to the next strike out by the close
+calc.matrix_report.Touch,strike_beyond,derived:calc.matrix_report._touch,"The price a touched strike's hold was said against: hold_beyond, a quarter of the move left past it, away from the price its call was made at; for a call recorded before 2026-12-14, the next strike out"
+calc.matrix_report.Touch,strike_held,derived:calc.matrix_report._touch,"Whether a touched strike held: the price did not go on to strike_beyond by the close"
 calc.matrix_report.Touch,touch_ts,derived:calc.matrix_report.first_touch,"The start of the first 1-minute bar that traded at the strike after the call: its high for a strike at or above the price the call was made at, its low for one below; None when none did"
 calc.matrix_report.Tweaks,drift_ratio,derived:calc.matrix_report.tweaks,"The dollars the price drifted to the close over the dollars the net hedging flow said, over the day's hourly calls; None when not measured"
 calc.matrix_report.Tweaks,first_hour_pct,derived:calc.matrix_report.tweaks,The percent of the first hour's calls of a touch within 15 minutes whose error was lower than the plain odds'; None with none

@@ -1150,8 +1150,8 @@ brier_baseline,The plain odds' Brier score over the same calls; None with no cal
 said_pct,"The middle of a ten-point group of odds said, in percent",derived:calc.matrix_report.calibration
 happened_pct,The percent of a group's calls whose touch happened,derived:calc.matrix_report.calibration
 dot_calls,How many calls said odds within the group,derived:calc.matrix_report.calibration
-strike_beyond,"The next strike out from a touched strike, away from the price its call was made at",derived:calc.matrix_report._touch
-strike_held,Whether a touched strike held: the price did not go on to the next strike out by the close,derived:calc.matrix_report._touch
+strike_beyond,"The price a touched strike's hold was said against: hold_beyond, a quarter of the move left past it, away from the price its call was made at; for a call recorded before 2026-12-14, the next strike out",derived:calc.matrix_report._touch
+strike_held,"Whether a touched strike held: the price did not go on to strike_beyond by the close",derived:calc.matrix_report._touch
 price_reached,The furthest price past a touched strike from its touch to the close,derived:calc.matrix_report._touch
 said_up,"The side a call of a direction took: true up, false down",derived:calc.matrix_report._way
 move_after,"The move from the price a direction was called at to the session's last price, in dollars a share",derived:calc.matrix_report._way
