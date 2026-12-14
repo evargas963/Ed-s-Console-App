@@ -27,12 +27,6 @@ from calc.math_exposure_core import (
     total_gex_dollars_at_strike,
 )
 from calc.math_levels import CharmBucket
-from calc.terrain_read import (
-    REGIME_NEGATIVE_GAMMA,
-    REGIME_POSITIVE_GAMMA,
-    REGIME_TEXT,
-    REGIME_UNAVAILABLE,
-)
 from numeric_contract import (
     compact_text,
     count_text,
@@ -418,281 +412,6 @@ def pressure(matrix: Matrix, near: list[float]) -> dict[float, Pressure]:
     }
 
 
-def _known_scores(p: Pressure) -> list[float]:
-    return [score for score in (p.standing_pressure, p.active_pressure) if score is not None]
-
-
-def strongest(
-    pressures: Mapping[float, Pressure], spot: float | None
-) -> tuple[float | None, float | None]:
-    """Return the strike of the highest pressure above the price, and at or below it.
-
-    A strike's pressure here is the mean of its scores known; of two equal the nearer the price.
-    None on a side with no scored strike, and on both with no price.
-    """
-    if spot is None:
-        return None, None
-
-    def best(side: list[float]) -> float | None:
-        scored = [
-            (sum(known) / len(known), -abs(s - spot), s)
-            for s in side
-            if (known := _known_scores(pressures[s]))
-        ]
-        return max(scored)[2] if scored else None
-
-    return best([s for s in pressures if s > spot]), best([s for s in pressures if s <= spot])
-
-
-def _side_said(where: str, strike: float | None, pressures: Mapping[float, Pressure]) -> str | None:
-    """Return one side's highest-pressure strike in words, each score known; None with none."""
-    if strike is None:
-        return None
-    p = pressures[strike]
-    scores = [
-        f"{name} {fixed_text(score, 0)}"
-        for name, score in (("standing", p.standing_pressure), ("active", p.active_pressure))
-        if score is not None
-    ]
-    return f"{where} {strike_text(strike)} ({', '.join(scores)})"
-
-
-class PressureRecord(TypedDict):
-    """What the pressure columns' record says for a ticker: its word and its hover."""
-
-    pressure_record: str
-    pressure_record_hover: str
-
-
-#: the tickers whose same-day expiries' pressure inputs have been measured, each with what was
-#: found (operator, messages 133 to 135). SPY: the study of 2026-12-09 over the Recorder's 22
-#: sessions of same-day expiries, 2026-11-09 to 2026-12-09 (docs/matrix_inputs_study_2026_12_09.txt:
-#: 1,804 strike hits by the visits rule; a hit held when the close 15 minutes on was on the side
-#: the price came from; no input's top fifth held more often than the rest, smallest p 0.074),
-#: and the scores' inputs as they stand measured on the same sessions on 2026-12-10
-#: (docs/matrix_inputs_study_2026_12_10.txt: the total GEX's and the standing score's top fifth
-#: held no more often, p 0.485 and 0.225; where the Active score's top strike sits)
-MEASURED_RECORDS: dict[str, PressureRecord] = {
-    "SPY": {
-        "pressure_record": "no edge",
-        "pressure_record_hover": (
-            "Record: measured on SPY same-day expiries, 22 sessions to 12/09/2026, 1,804 strike "
-            "hits. Strikes held 51.7% of the time, arbitrary half-strikes 49.9%. A strike high "
-            "on this column's inputs did not hold more often than one low on them. The Active "
-            "score mostly says where the price is: its top strike was one of the two nearest "
-            "the price in 6,939 of 8,352 minutes. A first read: 10 of the 22 sessions recorded "
-            "40 to 70 contracts of the expiry."
-        ),
-    }
-}
-#: a ticker or an expiry whose inputs have not been measured
-UNMEASURED_RECORD: PressureRecord = {
-    "pressure_record": "untested",
-    "pressure_record_hover": (
-        "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have "
-        "been (22 sessions to 12/09/2026)."
-    ),
-}
-
-
-def pressure_record(ticker: str, same_day: bool) -> PressureRecord:
-    """Return what the record says of the pressure columns of `ticker`'s expiry shown.
-
-    What was measured is a ticker's same-day expiries (`same_day`: the expiry shown expires on
-    the session's day); any other expiry of it, and any other ticker, is untested.
-    """
-    return MEASURED_RECORDS.get(ticker, UNMEASURED_RECORD) if same_day else UNMEASURED_RECORD
-
-
-def pressure_summary(pressures: Mapping[float, Pressure], spot: float | None) -> str | None:
-    """Return the matrix's one line: the highest-pressure strike above the price and below it.
-
-    None when no strike near the price is scored or the price is not known.
-    """
-    above, below = strongest(pressures, spot)
-    said = [
-        text
-        for text in (
-            _side_said("above the price", above, pressures),
-            _side_said("at or below it", below, pressures),
-        )
-        if text is not None
-    ]
-    return f"Highest pressure {'; '.join(said)}. A size, not a direction." if said else None
-
-
-@dataclass(frozen=True)
-class PressureMark:
-    """One side's highest-pressure strike as the price map draws it (pressure_marks).
-
-    `strikePrice`: its strike; `score`: the mean of its scores known, 0 to 100; `side_said`: the
-    side and its scores in the summary's words.
-    """
-
-    strikePrice: float
-    score: float
-    side_said: str
-
-
-def pressure_marks(
-    pressures: Mapping[float, Pressure], spot: float | None
-) -> tuple[PressureMark, ...]:
-    """Return the highest-pressure strike above the price and at or below it, each with its size.
-
-    The strikes `pressure_summary` names (strongest), each with the score it was chosen by; none
-    on a side with no scored strike, and none with no price.
-    """
-    sides = zip(
-        ("above the price", "at or below the price"), strongest(pressures, spot), strict=True
-    )
-    marks: list[PressureMark] = []
-    for where, strike in sides:
-        said = _side_said(where, strike, pressures)
-        if strike is not None and said is not None:
-            known = _known_scores(pressures[strike])
-            marks.append(PressureMark(strike, sum(known) / len(known), said))
-    return tuple(marks)
-
-
-@dataclass(frozen=True)
-class FamilyVote:
-    """One family's vote on the kind of move (family_votes).
-
-    `vote`: +1 wider and continuing, -1 calmer and reverting, None not measured; `reading`: the
-    number it votes on; `text`: what the family read, as its card says it: its reading and its
-    vote, or why it cast none.
-    """
-
-    family: str
-    vote: int | None
-    reading: float | None
-    text: str
-
-
-#: a vote in words: +1 wider and continuing, -1 calmer and reverting
-VOTE_WORDS = {1: "votes wider, continuing", -1: "votes calmer, reverting"}
-#: what the stock's book and tape card says: the matrix reads neither
-NOT_MEASURED = "not measured on the matrix yet"
-
-
-def _vote_sign(x: float | None) -> int | None:
-    """Return the sign a reading votes by: None when it is not known or 0, which cast no vote."""
-    return None if x is None or x == 0 else _sign(x)
-
-
-def _why_none(*readings: tuple[str, float | None]) -> str:
-    """Why a family cast no vote: its first reading not known, else its first of 0.
-
-    A reading of 0 is a value and is said as one, never as not known.
-    """
-    for name, x in readings:
-        if x is None:
-            return f"{name} is not known"
-    return next(f"{name} is 0" for name, x in readings if x == 0)
-
-
-#: the positioning family's vote by the regime (calc.terrain_read, the one sign of the whole
-#: book's net gamma at the price): negative wider and continuing, positive calmer and reverting
-_REGIME_VOTE = {REGIME_NEGATIVE_GAMMA: 1, REGIME_POSITIVE_GAMMA: -1, REGIME_UNAVAILABLE: None}
-#: the regime of each positioning vote, whose words its card says (REGIME_TEXT)
-_VOTE_REGIME = {1: REGIME_NEGATIVE_GAMMA, -1: REGIME_POSITIVE_GAMMA}
-
-
-def _voted_text(family: str, vote: int, reading: float) -> str:
-    """Return what a family that voted read, in words: its reading and its vote."""
-    words = VOTE_WORDS[vote]
-    if family == "positioning":
-        return f"{REGIME_TEXT[_VOTE_REGIME[vote]]} at the price: {words}"
-    if family == "option trades":
-        side = "with" if vote == 1 else "against"
-        return f"Hedging flow {dollars_text(reading)} {side} the look-back's move: {words}"
-    return f"At-the-money IV {signed_text(reading, 2)} in the look-back: {words}"
-
-
-def _family(
-    family: str, vote: int | None, reading: float | None, *readings: tuple[str, float | None]
-) -> FamilyVote:
-    """One family's vote, with its card's words: voted (_voted_text), or why not (_why_none).
-
-    A vote is cast only on a reading that is known (_vote_sign), so a family that voted has one.
-    """
-    text = (
-        _voted_text(family, vote, reading)
-        if vote is not None and reading is not None
-        else _why_none(*readings)
-    )
-    return FamilyVote(family, vote, reading, text)
-
-
-def family_votes(
-    positioning: tuple[str, float | None],
-    flow: float | None,
-    prices: tuple[float | None, float | None],
-    atm_iv_change: float | None,
-) -> tuple[FamilyVote, ...]:
-    """Return each family's vote on the kind of move, one equal vote each (decision 64, O-1).
-
-    Positioning: the regime and the whole book's net gamma at the price it is the sign of
-    (calc.terrain_read), negative wider and continuing (the research's read); the gamma says
-    why no vote is cast when the regime is unavailable. Option trades: the expiry's hedging
-    flow in the look-back with the
-    look-back's price move (`prices`: at its start and now; continuing) or against it
-    (reverting). Volatility: the expiry's at-the-money volatility rising (wider) or falling
-    (calmer) in the look-back. The stock's book and tape are not measured on the matrix: no
-    vote. A zero or unknown reading casts none, and its card says which.
-    """
-    start, now = prices
-    move = None if start is None or now is None else now - start
-    flow_sign, move_sign = _vote_sign(flow), _vote_sign(move)
-    trades = None if flow_sign is None or move_sign is None else flow_sign * move_sign
-    regime, gamma_at_price = positioning
-    return (
-        _family(
-            "positioning",
-            _REGIME_VOTE[regime],
-            gamma_at_price,
-            ("the gamma at the price", gamma_at_price),
-        ),
-        _family(
-            "option trades",
-            trades,
-            flow,
-            ("the look-back's hedging flow", flow),
-            ("the look-back's price move", move),
-        ),
-        _family(
-            "volatility",
-            _vote_sign(atm_iv_change),
-            atm_iv_change,
-            ("the look-back's at-the-money volatility change", atm_iv_change),
-        ),
-        FamilyVote("stock book", None, None, NOT_MEASURED),
-    )
-
-
-def expiry_flow(matrix: Matrix) -> float | None:
-    """Return the expiry's hedging flow over the look-back: every strike's; None when one is not."""
-    flows = [r.look.flow for r in matrix.readings.values()]
-    if not flows or any(f is None for f in flows):
-        return None
-    return sum(f for f in flows if f is not None)
-
-
-def atm_iv_change(matrix: Matrix, atm: tuple[float, float] | None) -> float | None:
-    """Return the expiry's at-the-money volatility change over the look-back.
-
-    The mean of the call's and the put's change at each of the two strikes the levels read the
-    expiry's at-the-money volatility at (`atm`, calc.terrain_engine.atm_by_expiry): Cboe's VIX
-    method averages both sides at the money; None without that pair or with a change not known.
-    """
-    if atm is None:
-        return None
-    changes = [c for s in atm for c in matrix.readings[s].look.iv_change_legs]
-    if any(c is None for c in changes):
-        return None
-    return sum(c for c in changes if c is not None) / len(changes)
-
-
 @dataclass(frozen=True)
 class Matrix:
     """The readings of one expiry's book (build_matrix).
@@ -862,20 +581,15 @@ def distance(price: float, spot: float | None, sigma_root_t: float | None) -> Di
     }
 
 
-#: how far the price map reaches each side of the live price, in implied moves: the expected
-#: range (one move) and room past it for the levels desks watch (operator, message 148)
-MAP_REACH_MOVES = 2.5
-#: the most prices the map's axis names
-MAP_TICKS = 7
 #: the steps a chart's axis counts in, times a power of ten (the 1-2-5 series)
 _AXIS_STEPS = (1.0, 2.0, 5.0)
 
 
 @dataclass(frozen=True)
 class MapScale:
-    """The price map's axis: its two ends, and the expected range drawn on it (map_scale).
+    """The ruler's axis: its two ends, and the expected range drawn on it (map_scale).
 
-    `map_low`, `map_high`: the prices at the map's ends, MAP_REACH_MOVES implied moves each side
+    `map_low`, `map_high`: the prices at its ends, map_scale's reach in implied moves each side
     of the live price; `range_low`, `range_high`: one implied move each side of it, the expected
     range.
     """
@@ -902,7 +616,7 @@ class MapScale:
             min(high, self.map_high) - start
         ) / reach
 
-    def ticks(self, most: int = MAP_TICKS) -> list[float]:
+    def ticks(self, most: int) -> list[float]:
         """Return the round prices the axis names: at most `most`, in a 1-2-5 step."""
         span, power = (
             self.map_high - self.map_low,
@@ -919,9 +633,9 @@ class MapScale:
 
 
 def map_scale(
-    spot: float | None, sigma_root_t: float | None, reach_moves: float = MAP_REACH_MOVES
+    spot: float | None, sigma_root_t: float | None, reach_moves: float
 ) -> MapScale | None:
-    """Return the price map's axis around the live price `spot`; None when it has none.
+    """Return the ruler's axis around the live price `spot`; None when it has none.
 
     Each end (`reach_moves` implied moves out) and each edge of the expected range (one) is the
     price that many implied moves from `spot` (spot × e^(±n × `sigma_root_t`)), the measure

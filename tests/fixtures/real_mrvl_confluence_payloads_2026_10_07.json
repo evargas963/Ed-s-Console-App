@@ -120,14 +120,10 @@
         ],
         "story_text": null
       },
-      "price_map": null,
       "ruler": null,
       "expiry_said": "expiry 10/09/2026",
       "to_close_text": "5 h 28 m to the close",
       "into_from_text": "02:00 PM CT",
-      "pressure_summary": null,
-      "pressure_record": "untested",
-      "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",
       "notes": ["no live price: the middle strikes of the chain"],
       "peaks": {
         "gamma_here": 62563654.764343746,
@@ -1818,120 +1814,7 @@
           "sigma_text": null
         }
       ],
-      "last_values_text": null,
-      "kind_of_move": {
-        "text": "Calmer, reverting moves",
-        "estimate_said": "est.",
-        "tone": "pos",
-        "move_note": "The options' gamma at the price is positive gamma (the convention: dealers long calls, short puts), so the hedging absorbs moves: smaller ranges and more reversals.",
-        "record": "untested \u00b7 direction words wait for 20 ordinary sessions and the test (decision 56)",
-        "families": [
-          {
-            "title": "POSITIONING (OPEN INTEREST, GREEKS)",
-            "text": "Positive gamma at the price: votes calmer, reverting",
-            "tone": "pos"
-          },
-          {
-            "title": "OPTION TRADES \u00b7 HEDGING FLOW",
-            "text": "the look-back's hedging flow is not known",
-            "tone": null
-          },
-          {
-            "title": "VOLATILITY \u00b7 AT THE MONEY",
-            "text": "the look-back's at-the-money volatility change is not known",
-            "tone": null
-          },
-          {
-            "title": "STOCK BOOK AND TAPE",
-            "text": "not measured on the matrix yet",
-            "tone": null
-          }
-        ],
-        "grade_text": "1 of 1 families measured agree, one equal vote each"
-      },
-      "lookback": {
-        "chosen": "5",
-        "choices": [
-          {
-            "choice_key": "1",
-            "text": "1 min",
-            "on": false
-          },
-          {
-            "choice_key": "3",
-            "text": "3 min",
-            "on": false
-          },
-          {
-            "choice_key": "5",
-            "text": "5 min",
-            "on": true
-          },
-          {
-            "choice_key": "15",
-            "text": "15 min",
-            "on": false
-          },
-          {
-            "choice_key": "30",
-            "text": "30 min",
-            "on": false
-          },
-          {
-            "choice_key": "60",
-            "text": "60 min",
-            "on": false
-          },
-          {
-            "choice_key": "open",
-            "text": "since the open",
-            "on": false
-          }
-        ],
-        "start_text": "since Wed 10/07 09:26 AM CT",
-        "reason": null
-      },
-      "cards": [
-        {
-          "label": "SPOT",
-          "value_text": null,
-          "sub": null,
-          "tone": null,
-          "hover": null,
-          "live_price": true,
-          "on_price_map": true
-        },
-        {
-          "label": "GAMMA REGIME",
-          "value_text": "Positive gamma",
-          "sub": "est. \u00b7 the convention's sign",
-          "tone": "pos",
-          "hover": "The sign of the whole book's net gamma at the price, on the convention: dealers long calls, short puts.",
-          "on_price_map": true
-        },
-        {
-          "label": "GAMMA FLIP",
-          "value_text": "249.97",
-          "sub": "model \u00b7 whole book",
-          "tone": null,
-          "hover": "The modelled price where the whole book's net gamma changes sign; no published test of it as a level.",
-          "on_price_map": true
-        },
-        {
-          "label": "OI PIN (EXPIRY DAY)",
-          "value_text": null,
-          "sub": null,
-          "tone": null,
-          "hover": null
-        },
-        {
-          "label": "AT-THE-MONEY IV \u00b7 10/09/2026",
-          "value_text": null,
-          "sub": "derived \u00b7 the two strikes the price is between",
-          "tone": null,
-          "hover": "The chosen expiry's at-the-money volatility: the mean of Schwab's volatility at the two strikes the price lies between (docs/derived_register.md)."
-        }
-      ]
+      "last_values_text": null
     },
     "2026-10-16T20:00:00.000+00:00": {
       "obligations": {
@@ -2052,14 +1935,10 @@
         ],
         "story_text": null
       },
-      "price_map": null,
       "ruler": null,
       "expiry_said": "expiry 10/16/2026",
       "to_close_text": "5 h 28 m to the close",
       "into_from_text": "02:00 PM CT",
-      "pressure_summary": null,
-      "pressure_record": "untested",
-      "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",
       "notes": ["no live price: the middle strikes of the chain"],
       "peaks": {
         "gamma_here": 68837438.74416995,
@@ -3749,120 +3628,7 @@
           "sigma_text": null
         }
       ],
-      "last_values_text": null,
-      "kind_of_move": {
-        "text": "Calmer, reverting moves",
-        "estimate_said": "est.",
-        "tone": "pos",
-        "move_note": "The options' gamma at the price is positive gamma (the convention: dealers long calls, short puts), so the hedging absorbs moves: smaller ranges and more reversals.",
-        "record": "untested \u00b7 direction words wait for 20 ordinary sessions and the test (decision 56)",
-        "families": [
-          {
-            "title": "POSITIONING (OPEN INTEREST, GREEKS)",
-            "text": "Positive gamma at the price: votes calmer, reverting",
-            "tone": "pos"
-          },
-          {
-            "title": "OPTION TRADES \u00b7 HEDGING FLOW",
-            "text": "the look-back's hedging flow is not known",
-            "tone": null
-          },
-          {
-            "title": "VOLATILITY \u00b7 AT THE MONEY",
-            "text": "the look-back's at-the-money volatility change is not known",
-            "tone": null
-          },
-          {
-            "title": "STOCK BOOK AND TAPE",
-            "text": "not measured on the matrix yet",
-            "tone": null
-          }
-        ],
-        "grade_text": "1 of 1 families measured agree, one equal vote each"
-      },
-      "lookback": {
-        "chosen": "5",
-        "choices": [
-          {
-            "choice_key": "1",
-            "text": "1 min",
-            "on": false
-          },
-          {
-            "choice_key": "3",
-            "text": "3 min",
-            "on": false
-          },
-          {
-            "choice_key": "5",
-            "text": "5 min",
-            "on": true
-          },
-          {
-            "choice_key": "15",
-            "text": "15 min",
-            "on": false
-          },
-          {
-            "choice_key": "30",
-            "text": "30 min",
-            "on": false
-          },
-          {
-            "choice_key": "60",
-            "text": "60 min",
-            "on": false
-          },
-          {
-            "choice_key": "open",
-            "text": "since the open",
-            "on": false
-          }
-        ],
-        "start_text": "since Wed 10/07 09:26 AM CT",
-        "reason": null
-      },
-      "cards": [
-        {
-          "label": "SPOT",
-          "value_text": null,
-          "sub": null,
-          "tone": null,
-          "hover": null,
-          "live_price": true,
-          "on_price_map": true
-        },
-        {
-          "label": "GAMMA REGIME",
-          "value_text": "Positive gamma",
-          "sub": "est. \u00b7 the convention's sign",
-          "tone": "pos",
-          "hover": "The sign of the whole book's net gamma at the price, on the convention: dealers long calls, short puts.",
-          "on_price_map": true
-        },
-        {
-          "label": "GAMMA FLIP",
-          "value_text": "249.97",
-          "sub": "model \u00b7 whole book",
-          "tone": null,
-          "hover": "The modelled price where the whole book's net gamma changes sign; no published test of it as a level.",
-          "on_price_map": true
-        },
-        {
-          "label": "OI PIN (EXPIRY DAY)",
-          "value_text": null,
-          "sub": null,
-          "tone": null,
-          "hover": null
-        },
-        {
-          "label": "AT-THE-MONEY IV \u00b7 10/16/2026",
-          "value_text": null,
-          "sub": "derived \u00b7 the two strikes the price is between",
-          "tone": null,
-          "hover": "The chosen expiry's at-the-money volatility: the mean of Schwab's volatility at the two strikes the price lies between (docs/derived_register.md)."
-        }
-      ]
+      "last_values_text": null
     }
   },
   "front_passed": {

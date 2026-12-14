@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from itertools import groupby, pairwise
+from itertools import groupby
 from typing import Literal, NotRequired, TypedDict
 
 from app.options.order_flow.state import (
@@ -23,29 +23,20 @@ from app.options.order_flow.state import (
     traded_today,
 )
 from calc.confluence_composite import (
-    ASSUMPTION,
     LOOK_REASON,
     SIDE_ESTIMATE,
     Distance,
-    FamilyVote,
     MapScale,
     Matrix,
-    PressureMark,
     ShownRow,
     StrikeLookBack,
     at_price,
-    atm_iv_change,
     build_matrix,
     distance,
-    expiry_flow,
-    family_votes,
     implied_move,
     map_scale,
     near_price,
     pressure,
-    pressure_marks,
-    pressure_record,
-    pressure_summary,
     side_volatility,
     window_rows,
 )
@@ -109,7 +100,6 @@ from calc.terrain_engine import (
     charm_left_out,
     dex_left_out,
     expiry_book,
-    flip_sentence,
     front_expiry,
     gex_left_out,
     nearest_strike,
@@ -118,14 +108,11 @@ from calc.terrain_engine import (
 from calc.terrain_read import (
     REGIME_NEGATIVE_GAMMA,
     REGIME_POSITIVE_GAMMA,
-    REGIME_TEXT,
     REGIME_UNAVAILABLE,
 )
 from live_price_rows import PriceRow, price_row
 from numeric_contract import (
     dollars_text,
-    fixed_text,
-    iv_text,
     price_text,
     signed_count_text,
     strike_text,
@@ -133,7 +120,6 @@ from numeric_contract import (
 from option_contract import OptionContract
 from push.answers import NotAvailable, not_available
 from push.asked import PanelAsk
-from push.levels import pin_note
 from push.liquidity import held_counts, level_hold_text
 from push.option_book import OPTIONS_BOOK
 from push.spot import resolve_spot
@@ -186,14 +172,6 @@ def _window_start(choice: str, now: datetime) -> int | str:
         return minute - int(choice)
     hours = regular_open(sessions(), now)
     return hours if isinstance(hours, str) else int(hours[0].timestamp() // 60)
-
-
-def _window_open(tk: str, start: int | None) -> float | None:
-    """Return the open of Schwab's 1-minute bar of the look-back's first minute; None: not held."""
-    if start is None:
-        return None
-    bars = bar_store.bars_1m(tk, bar_store.BARS_KEPT)
-    return next((c.OPEN_PRICE for c in bars if c.bar_start_ts == start * 60.0), None)
 
 
 def _looks(
@@ -596,6 +574,8 @@ SHORT_GAMMA = {
     REGIME_POSITIVE_GAMMA: False,
     REGIME_UNAVAILABLE: None,
 }
+#: why the Now panel names no gamma regime
+GAMMA_UNKNOWN = "the gamma at the price is not known"
 
 
 def _regime(short_gamma: bool | None, here: ObligationCells | None, flow: QuoteFlow) -> Regime:
@@ -1104,213 +1084,8 @@ def _chain_status(verdict: LevelsVerdict, sent: float, now: float) -> str:
     return " · ".join(parts)
 
 
-#: the kind of move the options' gamma at the price makes, the read the research supports (true
-#: positions: Ni, Pearson, Poteshman and White 2021; Baltussen, Da, Lammers and Martens 2021;
-#: Adams and co-authors 2026 for same-day options), as (headline, tone, what the hedging does),
-#: by every regime the levels serve: none while the gamma at the price is not known
-KIND_OF_MOVE: dict[str, tuple[str, str, str] | None] = {
-    REGIME_NEGATIVE_GAMMA: (
-        "Wider, continuing moves",
-        "neg",
-        "the hedging chases moves instead of absorbing them: larger ranges, follow-through, and "
-        "continuation late in the day",
-    ),
-    REGIME_POSITIVE_GAMMA: (
-        "Calmer, reverting moves",
-        "pos",
-        "the hedging absorbs moves: smaller ranges and more reversals",
-    ),
-    REGIME_UNAVAILABLE: None,
-}
-#: what every reading of direction says until its record passes the test of decision 56
-UNTESTED = "untested · direction words wait for 20 ordinary sessions and the test (decision 56)"
-
-
-#: each family's card: its title, and what it says it read
-FAMILY_TITLES = {
-    "positioning": "POSITIONING (OPEN INTEREST, GREEKS)",
-    "option trades": "OPTION TRADES · HEDGING FLOW",
-    "volatility": "VOLATILITY · AT THE MONEY",
-    "stock book": "STOCK BOOK AND TAPE",
-}
-#: a vote's tone: +1 wider and continuing, -1 calmer and reverting
-VOTE_TONE = {1: "neg", -1: "pos"}
-
-
-class Family(TypedDict):
-    """One family's card under the headline: its title, what it read, and its vote's tone."""
-
-    title: str
-    text: str
-    tone: str | None
-
-
-class Headline(TypedDict):
-    """The matrix's headline: the kind of move, its tone and note, and the families' cards.
-
-    `estimate_said`: the word beside the kind of move that says it is an estimate (None with no
-    kind of move); `move_note`: what the gamma at the price does, in words (_kind_note).
-    """
-
-    text: str | None
-    estimate_said: str | None
-    tone: str | None
-    move_note: str
-    record: str
-    families: list[Family]
-    grade_text: str | None
-
-
-def _headline(
-    live: TerrainSnapshot, votes: tuple[FamilyVote, ...], live_spot: float | None
-) -> Headline:
-    """Return the matrix's headline: the kind of move the gamma at the price makes, est.
-
-    With each family's card and how many of those measured agree with it, every one untested,
-    and the live price's side of the flip.
-    """
-    families: list[Family] = [
-        {
-            "title": FAMILY_TITLES[v.family],
-            "text": v.text,
-            "tone": None if v.vote is None else VOTE_TONE[v.vote],
-        }
-        for v in votes
-    ]
-    kind = KIND_OF_MOVE[live.regime]
-    measured = [v for v in votes if v.vote is not None]
-    agree = sum(v.vote == votes[0].vote for v in measured)
-    return {
-        "text": None if kind is None else kind[0],
-        "estimate_said": None if kind is None else ESTIMATE,
-        "tone": None if kind is None else kind[1],
-        "move_note": GAMMA_UNKNOWN if kind is None else _kind_note(live, kind[2], live_spot),
-        "record": UNTESTED,
-        "families": families,
-        "grade_text": None
-        if kind is None
-        else f"{agree} of {len(measured)} families measured agree, one equal vote each",
-    }
-
-
-#: why the headline has no kind of move
-GAMMA_UNKNOWN = "the gamma at the price is not known"
-#: the word beside the kind of move: it is the convention's estimate (ASSUMPTION, never a fact)
-ESTIMATE = "est."
-
-
-def _kind_note(live: TerrainSnapshot, effect: str, live_spot: float | None) -> str:
-    """Return what the gamma at the price does, in words, and the live price's side of the flip.
-
-    The side is said where it is known (flip_sentence), and left out where it is not.
-    """
-    note = (
-        f"The options' gamma at the price is {REGIME_TEXT[live.regime].lower()} ({ASSUMPTION}), "
-        f"so {effect}."
-    )
-    side = flip_sentence(live.to_dict(), live_spot)
-    return note if side is None else f"{note} {side}"
-
-
-class Card(TypedDict):
-    """One summary card: its label, value as the screen shows it, line beneath, tone and hover.
-
-    `live_price`: the SPOT card, where the page draws the price row. `on_price_map`: a card whose
-    value the price map draws (the price, the regime's zone, the flip's level), which the page
-    leaves out while a map is served.
-    """
-
-    label: str
-    value_text: str | None
-    sub: str | None
-    tone: str | None
-    hover: str | None
-    live_price: NotRequired[bool]
-    on_price_map: NotRequired[bool]
-
-
-def _cards(
-    spot: float | None,
-    live: TerrainSnapshot,
-    chosen: str,
-    sigma_root_t: float | None,
-) -> list[Card]:
-    """Return the summary's cards, each its label, value, line beneath, tone and hover.
-
-    The SPOT card is the live price's place (`live_price`): the page draws the price row in it,
-    the one producer, never a copy served here. The others' distances are from `spot`, the live
-    price.
-    """
-    flip = distance(live.gamma_flip, spot, sigma_root_t) if live.gamma_flip else None
-    pin = distance(live.pin_candidate, spot, sigma_root_t) if live.pin_candidate else None
-    kind = KIND_OF_MOVE[live.regime]
-    tone = None if kind is None else kind[1]
-    minutes = live.pin_minutes_to_close
-    return [
-        {
-            "label": "SPOT",
-            "value_text": None,
-            "sub": None,
-            "tone": None,
-            "hover": None,
-            "live_price": True,
-            "on_price_map": True,
-        },
-        {
-            "label": "GAMMA REGIME",
-            "value_text": REGIME_TEXT[live.regime],
-            "sub": "est. · the convention's sign",
-            "tone": tone,
-            "hover": f"The sign of the whole book's net gamma at the price, on {ASSUMPTION}.",
-            "on_price_map": True,
-        },
-        {
-            "label": "GAMMA FLIP",
-            "value_text": price_text(live.gamma_flip),
-            "sub": None
-            if flip is None
-            else " · ".join(
-                t for t in (flip["distance_text"], flip["sigma_text"], "model · whole book") if t
-            ),
-            "tone": None,
-            "hover": "The modelled price where the whole book's net gamma changes sign; no "
-            "published test of it as a level.",
-            "on_price_map": True,
-        },
-        {
-            "label": "OI PIN (EXPIRY DAY)",
-            "value_text": price_text(live.pin_candidate),
-            "sub": None
-            if pin is None or minutes is None
-            else " · ".join(
-                t
-                for t in (
-                    pin["distance_text"],
-                    pin["sigma_text"],
-                    f"{fixed_text(minutes, 0)} min to the close",
-                )
-                if t
-            ),
-            "tone": None,
-            "hover": None
-            if pin is None
-            else f"{pin_note(live)} Size, not direction: about one more close in a hundred lands "
-            "on it for single stocks; none found for ETFs or same-day options (Ni, Pearson and "
-            "Poteshman 2005).",
-        },
-        {
-            "label": f"AT-THE-MONEY IV · {expiration_text(chosen)}",
-            "value_text": iv_text(live.atm_iv_pct_by_expiry[chosen]),
-            "sub": "derived · the two strikes the price is between",
-            "tone": None,
-            "hover": "The chosen expiry's at-the-money volatility: the mean of Schwab's volatility "
-            "at the two strikes the price lies between (docs/derived_register.md).",
-        },
-    ]
-
-
 class MapMark(TypedDict):
-    """A mark on the price map: where it lies along the axis, its words and its hover."""
+    """A mark on the ruler: where it lies along the axis, its words and its hover."""
 
     at_pct: float
     mark_said: str
@@ -1318,42 +1093,17 @@ class MapMark(TypedDict):
 
 
 class MapSpan(TypedDict):
-    """A stretch of the price map: where it starts, how wide it is, its words and its tone."""
+    """A stretch of the ruler: where it starts, how wide it is, and its words."""
 
     from_pct: float
     width_pct: float
     span_said: str
-    span_tone: str | None
 
 
-class MapSize(TypedDict):
-    """A side's highest-pressure strike on the price map: its place, its score and its hover."""
-
-    at_pct: float
-    height_pct: float
-    size_hover: str
-
-
-class PriceMap(TypedDict):
-    """The matrix's price map: the live price's place, the gamma zones, the range and the levels.
-
-    `map_levels`: the key levels on the map; `levels_low`, `levels_high`: those past its ends.
-    """
-
-    price_at_pct: float
-    gamma_zones: list[MapSpan]
-    expected_range: MapSpan
-    ticks: list[MapMark]
-    map_levels: list[MapMark]
-    sizes: list[MapSize]
-    levels_low: list[Level]
-    levels_high: list[Level]
-
-
-def _span(scale: MapScale, low: float, high: float, said: str, tone: str | None) -> MapSpan:
-    """Return the stretch of `scale` from `low` to `high`, with its words and its tone."""
+def _span(scale: MapScale, low: float, high: float, said: str) -> MapSpan:
+    """Return the stretch of `scale` from `low` to `high`, with its words."""
     start, width = scale.span_pct(low, high)
-    return {"from_pct": start, "width_pct": width, "span_said": said, "span_tone": tone}
+    return {"from_pct": start, "width_pct": width, "span_said": said}
 
 
 def _marks(scale: MapScale, said_at: Iterable[tuple[float, str, str | None]]) -> list[MapMark]:
@@ -1367,36 +1117,6 @@ def _marks(scale: MapScale, said_at: Iterable[tuple[float, str, str | None]]) ->
         for price, said, hover in said_at
         if (where := scale.at_pct(price)) is not None
     ]
-
-
-#: the regime across the gamma flip from each regime: the flip is the price where the sign turns,
-#: and across it a regime not known is not known
-ACROSS_FLIP = {
-    REGIME_NEGATIVE_GAMMA: REGIME_POSITIVE_GAMMA,
-    REGIME_POSITIVE_GAMMA: REGIME_NEGATIVE_GAMMA,
-    REGIME_UNAVAILABLE: REGIME_UNAVAILABLE,
-}
-
-
-def _zones(scale: MapScale, live: TerrainSnapshot, priced_at: float) -> list[MapSpan]:
-    """Return the map's gamma zones: the regime each side of the flip, est.
-
-    The regime is the levels' own at the price they were priced at (`priced_at`), and across the
-    flip its opposite; one zone when the flip is not on the map or not known. A stretch whose
-    regime is not known is no zone.
-    """
-    flip = live.gamma_flip
-    edges = [scale.map_low, scale.map_high]
-    if flip and scale.map_low < flip < scale.map_high:
-        edges.insert(1, flip)
-    zones: list[MapSpan] = []
-    for low, high in pairwise(edges):
-        same_side = not flip or (low < flip) == (priced_at < flip)
-        regime = live.regime if same_side else ACROSS_FLIP[live.regime]
-        kind = KIND_OF_MOVE[regime]
-        if kind:
-            zones.append(_span(scale, low, high, REGIME_TEXT[regime], kind[1]))
-    return zones
 
 
 #: the seconds before the regular close the into-the-close line is about: the last hour
@@ -1454,7 +1174,6 @@ def _ruler(
             scale.range_low,
             scale.range_high,
             f"expected range {price_text(scale.range_low)} to {price_text(scale.range_high)}",
-            None,
         ),
         "ticks": _marks(scale, ((tick, strike_text(tick), None) for tick in named)),
         "ruler_levels": _marks(
@@ -1469,55 +1188,6 @@ def _ruler(
             ),
         ),
         "lean_text": None if drift is None else f"lean {close['drift_dollars_text']}",
-    }
-
-
-def _price_map(
-    scale: MapScale | None,
-    live_spot: float | None,
-    live: TerrainSnapshot,
-    priced_at: float,
-    levels: list[Level],
-    marks: tuple[PressureMark, ...],
-) -> PriceMap | None:
-    """Return the matrix's price map around the live price; None when it has no axis.
-
-    Every key level is on it or named past one of its ends, none left out; each side's
-    highest-pressure strike stands as tall as its score.
-    """
-    at = None if scale is None or live_spot is None else scale.at_pct(live_spot)
-    if scale is None or at is None:
-        return None
-    # in price order, the order the page lays the names out in (it sorts nothing)
-    by_price = sorted(levels, key=lambda lv: lv["key_level_price"])
-    sized = [(m, scale.at_pct(m.strikePrice)) for m in marks]
-    return {
-        "price_at_pct": at,
-        "gamma_zones": _zones(scale, live, priced_at),
-        "expected_range": _span(
-            scale,
-            scale.range_low,
-            scale.range_high,
-            f"Expected range {price_text(scale.range_low)} to "
-            f"{price_text(scale.range_high)}: one implied move each side of the price",
-            None,
-        ),
-        "ticks": _marks(scale, ((tick, strike_text(tick), None) for tick in scale.ticks())),
-        "map_levels": _marks(
-            scale, ((lv["key_level_price"], lv["text"], lv["hover"]) for lv in by_price)
-        ),
-        "sizes": [
-            {
-                "at_pct": where,
-                "height_pct": m.score,
-                "size_hover": f"Highest pressure {m.side_said}. A size, not a direction.",
-            }
-            for m, where in sized
-            if where is not None
-        ],
-        # a level past an end of the axis is named there (at_pct places none of them)
-        "levels_low": [lv for lv in by_price if lv["key_level_price"] < scale.map_low],
-        "levels_high": [lv for lv in by_price if lv["key_level_price"] > scale.map_high],
     }
 
 
@@ -1555,23 +1225,6 @@ def _held_window(
     return lo, hi, view
 
 
-class LookbackChoice(TypedDict):
-    """One look-back the page offers: its key, its words, and whether it is the one chosen."""
-
-    choice_key: str
-    text: str
-    on: bool
-
-
-class Lookback(TypedDict):
-    """The look-back as served: the choice, the choices, and the window's start in words."""
-
-    chosen: str
-    choices: list[LookbackChoice]
-    start_text: str | None
-    reason: str | None
-
-
 class Centre(TypedDict):
     """The strike the rows are centred on, which the page asks with again so they hold."""
 
@@ -1591,17 +1244,8 @@ class MatrixAnswer(Tags):
     #: the expiry as the matrix's header names it (time_et.expiration_text)
     expirationDate_text: str
     status_text: str
-    #: the highest-pressure strike above the price and below it, in words; None: none scored
-    pressure_summary: str | None
-    #: what the record says of the pressure columns for this ticker: the word under each head,
-    #: and the head's hover (calc.confluence_composite.pressure_record)
-    pressure_record: str
-    pressure_record_hover: str
-    kind_of_move: Headline
     #: what must trade by the close, the pressure score and the book at the price
     obligations: Obligations
-    #: the price map under the headline; None while the live price or its implied move is not known
-    price_map: PriceMap | None
     #: the Ahead panel's ruler to the next regular close; None with no live price or no move
     #: to it, and the obligations' lean_reason says which
     ruler: Ruler | None
@@ -1615,21 +1259,6 @@ class MatrixAnswer(Tags):
     #: when the into-the-close line's stretch begins, INTO_CLOSE_SEC before the next regular
     #: close as Schwab's /markets sent it, in Central Time; None with no close ahead held
     into_from_text: str | None
-    lookback: Lookback
-    cards: list[Card]
-
-
-def _lookback(choice: str, start: int | str) -> Lookback:
-    """Return the look-back as served: the choice, the choices and the window's start in words.
-
-    With no window, why (`start`, _window_start's).
-    """
-    return {
-        "chosen": choice,
-        "choices": [{"choice_key": k, "text": t, "on": k == choice} for k, t in LOOKBACKS.items()],
-        "start_text": None if isinstance(start, str) else f"since {ct_label(start * 60.0)}",
-        "reason": start if isinstance(start, str) else None,
-    }
 
 
 def confluence_payload(
@@ -1746,22 +1375,12 @@ def confluence_payload(
             "agree": _agreement(owed, resting),
             "story_text": story(cells, near, live_spot, owed["by_close"]),
         },
-        "price_map": _price_map(
-            map_scale(live_spot, sigma_root_t),
-            live_spot,
-            live,
-            priced_at,
-            levels,
-            pressure_marks(pressures, live_spot),
-        ),
         "ruler": _ruler(live_spot, moves, strikes, levels, leans),
         "expiry_said": "same-day expiry" if same_day else f"expiry {expiration_text(chosen)}",
         "to_close_text": _to_close_text(span.horizon_close, now),
         "into_from_text": None
         if span.horizon_close is None
         else ct_dated(span.horizon_close.timestamp() - INTO_CLOSE_SEC, now.timestamp()),
-        "pressure_summary": pressure_summary(pressures, live_spot),
-        **pressure_record(tk, same_day),
         "notes": [note for note in (view["note"], *left_out) if note is not None],
         "peaks": {**stored.peaks, **obligation_peaks(cells[k] for k in strikes[lo : hi + 1])},
         # the strike the rows are centred on: the page asks with it again, so they hold
@@ -1783,16 +1402,4 @@ def confluence_payload(
         **tagged,
         "rows": _standing_rows(tagged["rows"], last),
         "last_values_text": None if last is None else last.said,
-        "kind_of_move": _headline(
-            live,
-            family_votes(
-                (live.regime, live.net_gex_at_spot),
-                expiry_flow(stored),
-                (_window_open(tk, begun), live_spot),
-                atm_iv_change(stored, live.atm_strikes_by_expiry[chosen]),
-            ),
-            live_spot,
-        ),
-        "lookback": _lookback(lookback, start),
-        "cards": _cards(live_spot, live, chosen, sigma_root_t),
     }

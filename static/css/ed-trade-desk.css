@@ -1620,6 +1620,7 @@
     sans-serif;
   background: var(--ed-bg);
 }
+
 :root[data-theme="light"] .cms {
   --cms-damp: #bfe3cc;
   --cms-amp: #f0c4c4;

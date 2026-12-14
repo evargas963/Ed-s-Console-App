@@ -1,80 +1,9 @@
 {
   "available": true,
-  "cards": [
-    {
-      "hover": null,
-      "label": "SPOT",
-      "live_price": true,
-      "on_price_map": true,
-      "sub": null,
-      "tone": null,
-      "value_text": null
-    },
-    {
-      "hover": "The sign of the whole book's net gamma at the price, on the convention: dealers long calls, short puts.",
-      "label": "GAMMA REGIME",
-      "on_price_map": true,
-      "sub": "est. \u00b7 the convention's sign",
-      "tone": "neg",
-      "value_text": "Negative gamma"
-    },
-    {
-      "hover": "The modelled price where the whole book's net gamma changes sign; no published test of it as a level.",
-      "label": "GAMMA FLIP",
-      "on_price_map": true,
-      "sub": null,
-      "tone": null,
-      "value_text": null
-    },
-    {
-      "hover": null,
-      "label": "OI PIN (EXPIRY DAY)",
-      "sub": null,
-      "tone": null,
-      "value_text": null
-    },
-    {
-      "hover": "The chosen expiry's at-the-money volatility: the mean of Schwab's volatility at the two strikes the price lies between (docs/derived_register.md).",
-      "label": "AT-THE-MONEY IV \u00b7 10/22/2026",
-      "sub": "derived \u00b7 the two strikes the price is between",
-      "tone": null,
-      "value_text": null
-    }
-  ],
   "expirationDate": "2026-10-22T20:00:00.000+00:00",
   "expirationDate_text": "10/22/2026",
   "expiry_said": "same-day expiry",
   "into_from_text": "Fri 10/23 02:00 PM CT",
-  "kind_of_move": {
-    "estimate_said": "est.",
-    "families": [
-      {
-        "text": "Negative gamma at the price: votes wider, continuing",
-        "title": "POSITIONING (OPEN INTEREST, GREEKS)",
-        "tone": "neg"
-      },
-      {
-        "text": "the look-back's hedging flow is not known",
-        "title": "OPTION TRADES \u00b7 HEDGING FLOW",
-        "tone": null
-      },
-      {
-        "text": "the look-back's at-the-money volatility change is not known",
-        "title": "VOLATILITY \u00b7 AT THE MONEY",
-        "tone": null
-      },
-      {
-        "text": "not measured on the matrix yet",
-        "title": "STOCK BOOK AND TAPE",
-        "tone": null
-      }
-    ],
-    "grade_text": "1 of 1 families measured agree, one equal vote each",
-    "move_note": "The options' gamma at the price is negative gamma (the convention: dealers long calls, short puts), so the hedging chases moves instead of absorbing them: larger ranges, follow-through, and continuation late in the day.",
-    "record": "untested \u00b7 direction words wait for 20 ordinary sessions and the test (decision 56)",
-    "text": "Wider, continuing moves",
-    "tone": "neg"
-  },
   "last_values_text": null,
   "levels_above": [],
   "levels_below": [
@@ -151,48 +80,6 @@
       "title": "0DTE Gamma Total"
     }
   ],
-  "lookback": {
-    "choices": [
-      {
-        "choice_key": "1",
-        "on": false,
-        "text": "1 min"
-      },
-      {
-        "choice_key": "3",
-        "on": false,
-        "text": "3 min"
-      },
-      {
-        "choice_key": "5",
-        "on": true,
-        "text": "5 min"
-      },
-      {
-        "choice_key": "15",
-        "on": false,
-        "text": "15 min"
-      },
-      {
-        "choice_key": "30",
-        "on": false,
-        "text": "30 min"
-      },
-      {
-        "choice_key": "60",
-        "on": false,
-        "text": "60 min"
-      },
-      {
-        "choice_key": "open",
-        "on": false,
-        "text": "since the open"
-      }
-    ],
-    "chosen": "5",
-    "reason": null,
-    "start_text": "since Thu 10/22 04:55 PM CT"
-  },
   "notes": ["The gamma curve leaves out 219 contracts it cannot price: 219 settled."],
   "obligations": {
     "REGULAR_MARKET_CHANGE_PERCENT": null,
@@ -342,10 +229,6 @@
     "visits": 0.0,
     "vol_oi": 258.3359489946052
   },
-  "pressure_record": "no edge",
-  "pressure_record_hover": "Record: measured on SPY same-day expiries, 22 sessions to 12/09/2026, 1,804 strike hits. Strikes held 51.7% of the time, arbitrary half-strikes 49.9%. A strike high on this column's inputs did not hold more often than one low on them. The Active score mostly says where the price is: its top strike was one of the two nearest the price in 6,939 of 8,352 minutes. A first read: 10 of the 22 sessions recorded 40 to 70 contracts of the expiry.",
-  "pressure_summary": "Highest pressure above the price 776 (standing 75); at or below it 770 (standing 95). A size, not a direction.",
-  "price_map": null,
   "reason": null,
   "rows": [
     {
