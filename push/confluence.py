@@ -53,7 +53,7 @@ from calc.l1_trade_observation import KeptPrint, net_signed_size
 from calc.leveraged_funds import FUNDS, NO_FUNDS, rebalance
 from calc.liquidity_value_engine import regular_open, visits
 from calc.math_levels import expiry_gamma, unpriced_note
-from calc.matrix_report import CallSheet, Grade, LastRow, strike_grades
+from calc.matrix_report import CallSheet, Grade, LastRow, StrikeCall, strike_grades
 from calc.micro_structure import Candle
 from calc.obligations import (
     DRIFT_UNKNOWN,
@@ -849,11 +849,8 @@ def _standing_rows(rows: list[TaggedRow], last: LastCall | None) -> list[TaggedR
     """Return the shown rows, each one the last call said standing at it (_standing_row)."""
     if last is None:
         return rows
-    kept = {
-        call["strikePrice"]: call["last_row"]
-        for call in last.sheet["strike_calls"]
-        if "last_row" in call
-    }
+    calls: list[StrikeCall] = last.sheet["strike_calls"]
+    kept = {call["strikePrice"]: call["last_row"] for call in calls if "last_row" in call}
     return [
         _standing_row(row, kept[row["strikePrice"]], last.said)
         if row["strikePrice"] in kept

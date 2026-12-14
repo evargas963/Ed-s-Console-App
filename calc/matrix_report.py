@@ -745,17 +745,17 @@ def strike_grades(days: Iterable[DayMark], strikes: Iterable[float]) -> dict[flo
     one-sided at SIGN_TEST_LEVEL (5 of 5, 7 of 8, 8 of 9, 9 of 10, 15 of 20), Failing when the
     losses are, Proving until then: a strike with no marked session too, from the first day.
     """
-    tally: dict[float, list[int]] = {}
+    tally: dict[float, list[int]] = {strike: [0, 0, 0] for strike in strikes}
     for day in days:
         marks: list[StrikeDay] = day["strike_days"]
         for mark in marks:
-            if not mark["calls_marked"]:
+            if not mark["calls_marked"] or mark["strikePrice"] not in tally:
                 continue
-            held = tally.setdefault(mark["strikePrice"], [0, 0, 0])
+            held = tally[mark["strikePrice"]]
             held[0] += 1
             held[1] += mark["squared_error"] < mark["squared_error_baseline"]
             held[2] += mark["squared_error"] > mark["squared_error_baseline"]
-    return {strike: _graded(*tally.get(strike, (0, 0, 0))) for strike in strikes}
+    return {strike: _graded(*held) for strike, held in tally.items()}
 
 
 def sign_test_tail(successes: int, trials: int) -> float:
