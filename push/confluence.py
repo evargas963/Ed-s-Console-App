@@ -709,7 +709,10 @@ def _scored(
     """
     through = {k: row["to_get_through"] for k, row in cells.items()}
     scores = hold_scores(through, spot, push, moves.sigma_to_close)
-    touches = touch_scores({k: row["amplifier"] for k, row in cells.items()}, spot, moves)
+    runs_away = {k for k, v in through.items() if v is not None and v <= 0}
+    touches = touch_scores(
+        {k: row["amplifier"] for k, row in cells.items()}, spot, moves, runs_away
+    )
     return {k: {**cells[k], **scores[k], **touches[k], **books[k]} for k in cells}
 
 

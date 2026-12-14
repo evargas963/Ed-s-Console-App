@@ -67578,7 +67578,7 @@
         }
       ],
       "ledger_peak": 56983476.409931496,
-      "stalls_text": "above 270.00",
+      "stalls_text": "above 270",
       "runs_text": null,
       "reach_text": "$56.98M due by the close does not carry the price to 270.00, which takes $64.40M (est.)",
       "reach_reason": null,
@@ -67734,12 +67734,12 @@
         {
           "at_pct": 50.3573718226818,
           "height_pct": 100.0,
-          "size_hover": "Highest pressure above the price 270.00 (standing 100). A size, not a direction."
+          "size_hover": "Highest pressure above the price 270 (standing 100). A size, not a direction."
         },
         {
           "at_pct": 34.52215161317513,
           "height_pct": 85.0,
-          "size_hover": "Highest pressure at or below the price 265.00 (standing 85). A size, not a direction."
+          "size_hover": "Highest pressure at or below the price 265 (standing 85). A size, not a direction."
         }
       ],
       "levels_low": [
@@ -67810,7 +67810,7 @@
     "expiry_said": "expiry 11/13/2026",
     "to_close_text": "5 h 20 m to the close",
     "into_from_text": "02:00 PM CT",
-    "pressure_summary": "Highest pressure above the price 270.00 (standing 100); at or below it 265.00 (standing 85). A size, not a direction.",
+    "pressure_summary": "Highest pressure above the price 270 (standing 100); at or below it 265 (standing 85). A size, not a direction.",
     "pressure_record": "untested",
     "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",
     "notes": [],
@@ -69835,12 +69835,12 @@
         {
           "at_pct": 60.87960589836895,
           "height_pct": 100.0,
-          "size_hover": "Highest pressure above the price 275.00 (standing 100). A size, not a direction."
+          "size_hover": "Highest pressure above the price 275 (standing 100). A size, not a direction."
         },
         {
           "at_pct": 37.76940150254558,
           "height_pct": 75.0,
-          "size_hover": "Highest pressure at or below the price 265.00 (standing 75). A size, not a direction."
+          "size_hover": "Highest pressure at or below the price 265 (standing 75). A size, not a direction."
         }
       ],
       "levels_low": [
@@ -69906,7 +69906,7 @@
     "expiry_said": "expiry 11/16/2026",
     "to_close_text": "5 h 20 m to the close",
     "into_from_text": "02:00 PM CT",
-    "pressure_summary": "Highest pressure above the price 275.00 (standing 100); at or below it 265.00 (standing 75). A size, not a direction.",
+    "pressure_summary": "Highest pressure above the price 275 (standing 100); at or below it 265 (standing 75). A size, not a direction.",
     "pressure_record": "untested",
     "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",
     "notes": [],

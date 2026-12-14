@@ -553,6 +553,10 @@ def test_a_touch_score_with_an_unknown_input_is_a_dash_with_why_and_keeps_its_ba
     # a strike whose own amplifier is not known has no odds of a hold, and says why
     unknown = touch_scores({**AMPLIFIERS, 702.0: None}, 700.0, MOVES)[702.0]
     assert (unknown["hold_if_touched"], unknown["hold_if_touched_reason"]) == (None, AMPLIFIER_HERE)
+    # INDUCED: the dealers add at least all the market absorbs there (no bound on the amplifier):
+    # a move through it meets nothing, so it holds at odds of 0
+    runs = touch_scores({**AMPLIFIERS, 702.0: None}, 700.0, MOVES, {702.0})[702.0]
+    assert (runs["hold_if_touched"], runs["hold_if_touched_reason"]) == (0.0, None)
     # INDUCED: an amplifier of 0, the dealers meeting the whole move: nothing goes past the strike
     met = touch_scores({**AMPLIFIERS, 702.0: 0.0}, 700.0, MOVES)[702.0]
     assert (met["hold_if_touched"], met["hold_if_touched_reason"]) == (100.0, None)
@@ -812,7 +816,7 @@ def test_the_nearest_stall_and_run_are_read_from_each_side_of_the_price():
         700.0: obligation_cells(700.0, 700.4, (-2e9, None), ABSORBED, NOTHING),
     }
     got = summary(cells, 700.4, NOTHING, None, NO_FLOW, NOT_SENT)
-    assert (got["stalls_text"], got["runs_text"]) == ("above 701.00", "below 700.00")
+    assert (got["stalls_text"], got["runs_text"]) == ("above 701", "below 700")
     # nothing is owed by the close: no net, no score, each said as not known
     assert (got["by_close"], got["by_close_text"], got["pressure_score_text"]) == (None, None, None)
     assert got["by_close_reason"] == NOTHING_BY_CLOSE

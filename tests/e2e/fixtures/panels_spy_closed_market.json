@@ -46,8 +46,8 @@
         }
       ],
       "ledger_peak": 4917709253.430063,
-      "stalls_text": "above 720.00",
-      "runs_text": "above 709.00 \u00b7 below 708.00",
+      "stalls_text": "above 720",
+      "runs_text": "above 709 \u00b7 below 708",
       "reach_text": "$4.92B due by the close carries the price through 729.00 (est.)",
       "reach_reason": null,
       "book_bid_dollars": null,
@@ -197,12 +197,12 @@
         {
           "at_pct": 55.57620861729485,
           "height_pct": 100.0,
-          "size_hover": "Highest pressure above the price 710.00 (standing 100). A size, not a direction."
+          "size_hover": "Highest pressure above the price 710 (standing 100). A size, not a direction."
         },
         {
           "at_pct": 38.895253245938356,
           "height_pct": 90.9090909090909,
-          "size_hover": "Highest pressure at or below the price 705.00 (standing 91). A size, not a direction."
+          "size_hover": "Highest pressure at or below the price 705 (standing 91). A size, not a direction."
         }
       ],
       "levels_low": [],
@@ -278,7 +278,7 @@
     "expiry_said": "expiry 12/14/2026",
     "to_close_text": "24 h 50 m to the close, Mon 12/14 03:00 PM CT",
     "into_from_text": "Mon 12/14 02:00 PM CT",
-    "pressure_summary": "Highest pressure above the price 710.00 (standing 100); at or below it 705.00 (standing 91). A size, not a direction.",
+    "pressure_summary": "Highest pressure above the price 710 (standing 100); at or below it 705 (standing 91). A size, not a direction.",
     "pressure_record": "untested",
     "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",
     "notes": [],

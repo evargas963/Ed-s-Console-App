@@ -400,11 +400,11 @@ def test_the_one_line_names_the_highest_pressure_strike_above_the_price_and_belo
     }
     assert strongest(scored, 100.4) == (102.0, 100.0)
     assert pressure_summary(scored, 100.4) == (
-        "Highest pressure above the price 102.00 (standing 90, active 50); "
-        "at or below it 100.00 (standing 55). A size, not a direction."
+        "Highest pressure above the price 102 (standing 90, active 50); "
+        "at or below it 100 (standing 55). A size, not a direction."
     )
     assert pressure_summary(scored, 98.0) == (
-        "Highest pressure above the price 102.00 (standing 90, active 50). A size, not a direction."
+        "Highest pressure above the price 102 (standing 90, active 50). A size, not a direction."
     )
     assert pressure_summary(scored, None) is None
     assert pressure_summary({99.0: NOT_RANKED}, 100.0) is None

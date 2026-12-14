@@ -40,7 +40,6 @@ from numeric_contract import (
     fixed_text,
     iv_text,
     percent_text,
-    price_text,
     share_text,
     signed_count_text,
     signed_text,
@@ -455,7 +454,7 @@ def _side_said(where: str, strike: float | None, pressures: Mapping[float, Press
         for name, score in (("standing", p.standing_pressure), ("active", p.active_pressure))
         if score is not None
     ]
-    return f"{where} {price_text(strike)} ({', '.join(scores)})"
+    return f"{where} {strike_text(strike)} ({', '.join(scores)})"
 
 
 class PressureRecord(TypedDict):

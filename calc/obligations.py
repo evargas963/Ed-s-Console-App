@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 from bisect import bisect_left
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import TypedDict
@@ -31,6 +31,7 @@ from numeric_contract import (
     price_text,
     signed_dollars_text,
     signed_text,
+    strike_text,
 )
 from option_contract import OptionContract
 from time_et import Session, et_date
@@ -750,11 +751,17 @@ def _hold_if_touched(
 
 
 def touch_scores(
-    amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves
+    amplifiers: Mapping[float, float | None],
+    spot: float | None,
+    moves: Moves,
+    runs_away: Collection[float] = (),
 ) -> dict[float, TouchScore]:
     """Return each strike's score (est.): its odds of a touch, the plain odds, and of a hold.
 
-    `amplifiers`: each strike's amplifier (obligation_cells). The plain odds, the baseline:
+    `amplifiers`: each strike's amplifier (obligation_cells); `runs_away`: the strikes whose
+    amplifier has no bound (the dollars to get through are 0 or under it): one that can be
+    touched holds at odds of 0, the limit of _hold_if_touched as the amplifier grows. The
+    plain odds, the baseline:
     touch_odds over the move to the close with no drift and no dealers. The score: the same
     over the move stretched by the amplifier at the strike nearest the price, with the net
     hedging flow's drift; by the close, and within NEAR_MINUTES (the move and the drift taken
@@ -789,7 +796,10 @@ def touch_scores(
                 why = NEAR_CLOSED
             else:
                 near = touch_odds(strike, spot, sigma * math.sqrt(share), moves.drift * share)
-        if spot is not None and close is not None:
+        if close and strike in runs_away:
+            # the dealers add at least all the market absorbs: a move through it meets nothing
+            hold = 0.0
+        elif spot is not None and close is not None:
             hold, hold_why = _hold_if_touched(
                 _beyond(strike, held, spot), amplifiers[strike], close, (spot, moves)
             )
@@ -1149,7 +1159,7 @@ def _reach(
 
 
 def _nearest(cells: Mapping[float, ObligationCells], spot: float | None, read: int) -> str | None:
-    """Return the nearest strike of `read` each side of the price: "above 706.00 · below 700.00".
+    """Return the nearest strike of `read` each side of the price: "above 706 · below 700".
 
     A side with no such strike is left out; None with neither, or with no live price.
     """
@@ -1157,7 +1167,7 @@ def _nearest(cells: Mapping[float, ObligationCells], spot: float | None, read: i
     above = [k for k in held if spot is not None and k >= spot][:1]
     below = [k for k in held if spot is not None and k < spot][-1:]
     said = [
-        f"{side} {price_text(k)}" for side, ks in (("above", above), ("below", below)) for k in ks
+        f"{side} {strike_text(k)}" for side, ks in (("above", above), ("below", below)) for k in ks
     ]
     return " · ".join(said) if said else None
 
