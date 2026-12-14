@@ -14488,137 +14488,12 @@
       ],
       "story_text": "Runs up to 759.00, walls from 760.00. Runs down to 755.00, not known past it. Buying builds into the close."
     },
-    "price_map": {
-      "price_at_pct": 49.64213382230699,
-      "gamma_zones": [
-        {
-          "from_pct": 0.0,
-          "width_pct": 68.7765485148436,
-          "span_said": "Negative gamma",
-          "span_tone": "neg"
-        },
-        {
-          "from_pct": 68.7765485148436,
-          "width_pct": 31.22345148515641,
-          "span_said": "Positive gamma",
-          "span_tone": "pos"
-        }
-      ],
-      "expected_range": {
-        "from_pct": 29.69996534178064,
-        "width_pct": 39.99885249528003,
-        "span_said": "Expected range 752.75 to 761.42: one implied move each side of the price",
-        "span_tone": null
-      },
-      "ticks": [
-        {
-          "at_pct": 17.001795699497173,
-          "mark_said": "750",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 40.06917246473365,
-          "mark_said": "755",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 63.136549229970115,
-          "mark_said": "760",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 86.20392599520659,
-          "mark_said": "765",
-          "mark_hover": null
-        }
-      ],
-      "map_levels": [
-        {
-          "at_pct": 44.68264781778094,
-          "mark_said": "OI Pin 756.00",
-          "mark_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 44.68264781778094,
-          "mark_said": "0DTE Gamma Put 756.00",
-          "mark_hover": "0DTE Gamma Put 756.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 44.68264781778094,
-          "mark_said": "0DTE Gamma Total 756.00",
-          "mark_hover": "0DTE Gamma Total 756.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 47.3816782408549,
-          "mark_said": "VWAP 756.59",
-          "mark_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 58.52307387692282,
-          "mark_said": "0DTE Gamma Call 759.00",
-          "mark_hover": "0DTE Gamma Call 759.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 62.259988912890876,
-          "mark_said": "PDC 759.81",
-          "mark_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)]"
-        },
-        {
-          "at_pct": 62.54781779161107,
-          "mark_said": "0DTE Gamma Flip 759.87",
-          "mark_hover": "0DTE Gamma Flip 759.87 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 63.136549229970115,
-          "mark_said": "Gamma Put 760.00",
-          "mark_hover": "Gamma Put 760.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 63.136549229970115,
-          "mark_said": "Gamma Total 760.00",
-          "mark_hover": "Gamma Total 760.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 68.7765485148436,
-          "mark_said": "Gamma Flip 761.22",
-          "mark_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
-        }
-      ],
-      "sizes": [
-        {
-          "at_pct": 58.52307387692282,
-          "height_pct": 90.0,
-          "size_hover": "Highest pressure above the price 759 (standing 90). A size, not a direction."
-        },
-        {
-          "at_pct": 44.68264781778094,
-          "height_pct": 100.0,
-          "size_hover": "Highest pressure at or below the price 756 (standing 100). A size, not a direction."
-        }
-      ],
-      "levels_low": [],
-      "levels_high": [
-        {
-          "lane": "options",
-          "abbrev": "Gamma Call",
-          "key_level_price": 775.0,
-          "price_text": "775.00",
-          "title": "Gamma Call",
-          "text": "Gamma Call 775.00",
-          "hover": "Gamma Call 775.00 \u00b7 hold rate: no record yet",
-          "distance_text": "+17.92",
-          "sigma": 4.08677660020583,
-          "sigma_text": "+4.1\u03c3"
-        }
-      ]
-    },
     "ruler": {
       "price_at_pct": 49.72002705587657,
       "expected_range": {
         "from_pct": 24.790411670577242,
         "width_pct": 49.999216145361146,
-        "span_said": "expected range 752.85 to 761.33",
-        "span_tone": null
+        "span_said": "expected range 752.85 to 761.33"
       },
       "ticks": [
         {
@@ -14749,9 +14624,6 @@
     "expiry_said": "same-day expiry",
     "to_close_text": "5 h 28 m to the close",
     "into_from_text": "02:00 PM CT",
-    "pressure_summary": "Highest pressure above the price 759 (standing 90); at or below it 756 (standing 100). A size, not a direction.",
-    "pressure_record": "no edge",
-    "pressure_record_hover": "Record: measured on SPY same-day expiries, 22 sessions to 12/09/2026, 1,804 strike hits. Strikes held 51.7% of the time, arbitrary half-strikes 49.9%. A strike high on this column's inputs did not hold more often than one low on them. The Active score mostly says where the price is: its top strike was one of the two nearest the price in 6,939 of 8,352 minutes. A first read: 10 of the 22 sessions recorded 40 to 70 contracts of the expiry.",
     "notes": [],
     "peaks": {
       "gamma_here": 2922438779.433659,
@@ -16529,120 +16401,7 @@
       }
     ],
     "levels_below": [],
-    "last_values_text": null,
-    "kind_of_move": {
-      "text": "Wider, continuing moves",
-      "estimate_said": "est.",
-      "tone": "neg",
-      "move_note": "The options' gamma at the price is negative gamma (the convention: dealers long calls, short puts), so the hedging chases moves instead of absorbing them: larger ranges, follow-through, and continuation late in the day. The price is below the Gamma Flip (761.22).",
-      "record": "untested \u00b7 direction words wait for 20 ordinary sessions and the test (decision 56)",
-      "families": [
-        {
-          "title": "POSITIONING (OPEN INTEREST, GREEKS)",
-          "text": "Negative gamma at the price: votes wider, continuing",
-          "tone": "neg"
-        },
-        {
-          "title": "OPTION TRADES \u00b7 HEDGING FLOW",
-          "text": "the look-back's hedging flow is not known",
-          "tone": null
-        },
-        {
-          "title": "VOLATILITY \u00b7 AT THE MONEY",
-          "text": "the look-back's at-the-money volatility change is not known",
-          "tone": null
-        },
-        {
-          "title": "STOCK BOOK AND TAPE",
-          "text": "not measured on the matrix yet",
-          "tone": null
-        }
-      ],
-      "grade_text": "1 of 1 families measured agree, one equal vote each"
-    },
-    "lookback": {
-      "chosen": "5",
-      "choices": [
-        {
-          "choice_key": "1",
-          "text": "1 min",
-          "on": false
-        },
-        {
-          "choice_key": "3",
-          "text": "3 min",
-          "on": false
-        },
-        {
-          "choice_key": "5",
-          "text": "5 min",
-          "on": true
-        },
-        {
-          "choice_key": "15",
-          "text": "15 min",
-          "on": false
-        },
-        {
-          "choice_key": "30",
-          "text": "30 min",
-          "on": false
-        },
-        {
-          "choice_key": "60",
-          "text": "60 min",
-          "on": false
-        },
-        {
-          "choice_key": "open",
-          "text": "since the open",
-          "on": false
-        }
-      ],
-      "start_text": "since Thu 11/12 09:26 AM CT",
-      "reason": null
-    },
-    "cards": [
-      {
-        "label": "SPOT",
-        "value_text": null,
-        "sub": null,
-        "tone": null,
-        "hover": null,
-        "live_price": true,
-        "on_price_map": true
-      },
-      {
-        "label": "GAMMA REGIME",
-        "value_text": "Negative gamma",
-        "sub": "est. \u00b7 the convention's sign",
-        "tone": "neg",
-        "hover": "The sign of the whole book's net gamma at the price, on the convention: dealers long calls, short puts.",
-        "on_price_map": true
-      },
-      {
-        "label": "GAMMA FLIP",
-        "value_text": "761.22",
-        "sub": "+4.15 \u00b7 +1.0\u03c3 \u00b7 model \u00b7 whole book",
-        "tone": null,
-        "hover": "The modelled price where the whole book's net gamma changes sign; no published test of it as a level.",
-        "on_price_map": true
-      },
-      {
-        "label": "OI PIN (EXPIRY DAY)",
-        "value_text": "756.00",
-        "sub": "-1.08 \u00b7 -0.2\u03c3 \u00b7 344 min to the close",
-        "tone": null,
-        "hover": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close. Size, not direction: about one more close in a hundred lands on it for single stocks; none found for ETFs or same-day options (Ni, Pearson and Poteshman 2005)."
-      },
-      {
-        "label": "AT-THE-MONEY IV \u00b7 11/12/2026",
-        "value_text": "22.40",
-        "sub": "derived \u00b7 the two strikes the price is between",
-        "tone": null,
-        "hover": "The chosen expiry's at-the-money volatility: the mean of Schwab's volatility at the two strikes the price lies between (docs/derived_register.md)."
-      }
-    ]
+    "last_values_text": null
   },
   "confluence_second_expiry": {
     "obligations": {
@@ -16763,109 +16522,12 @@
       ],
       "story_text": "Runs up to 761.00, walls from 762.00. Runs down to 755.00, not known past it. Buying builds into the close."
     },
-    "price_map": {
-      "price_at_pct": 49.359324532462296,
-      "gamma_zones": [
-        {
-          "from_pct": 0.0,
-          "width_pct": 60.046149085548656,
-          "span_said": "Negative gamma",
-          "span_tone": "neg"
-        },
-        {
-          "from_pct": 60.046149085548656,
-          "width_pct": 39.953850914451344,
-          "span_said": "Positive gamma",
-          "span_tone": "pos"
-        }
-      ],
-      "expected_range": {
-        "from_pct": 29.463666847876386,
-        "width_pct": 39.996322093008615,
-        "span_said": "Expected range 749.35 to 764.88: one implied move each side of the price",
-        "span_tone": null
-      },
-      "ticks": [
-        {
-          "at_pct": 5.362390360219384,
-          "mark_said": "740",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 31.129262496232734,
-          "mark_said": "750",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 56.89613463224608,
-          "mark_said": "760",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 82.66300676825944,
-          "mark_said": "770",
-          "mark_hover": null
-        }
-      ],
-      "map_levels": [
-        {
-          "at_pct": 46.58938577784074,
-          "mark_said": "OI Pin 756.00",
-          "mark_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 48.09683009000382,
-          "mark_said": "VWAP 756.59",
-          "mark_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 56.40656406166169,
-          "mark_said": "PDC 759.81",
-          "mark_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)]"
-        },
-        {
-          "at_pct": 56.89613463224608,
-          "mark_said": "Gamma Put 760.00",
-          "mark_hover": "Gamma Put 760.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 56.89613463224608,
-          "mark_said": "Gamma Total 760.00",
-          "mark_hover": "Gamma Total 760.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 60.046149085548656,
-          "mark_said": "Gamma Flip 761.22",
-          "mark_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 95.54644283626611,
-          "mark_said": "Gamma Call 775.00",
-          "mark_hover": "Gamma Call 775.00 \u00b7 hold rate: no record yet"
-        }
-      ],
-      "sizes": [
-        {
-          "at_pct": 56.89613463224608,
-          "height_pct": 100.0,
-          "size_hover": "Highest pressure above the price 760 (standing 100). A size, not a direction."
-        },
-        {
-          "at_pct": 44.01269856423941,
-          "height_pct": 92.85714285714286,
-          "size_hover": "Highest pressure at or below the price 755 (standing 93). A size, not a direction."
-        }
-      ],
-      "levels_low": [],
-      "levels_high": []
-    },
     "ruler": {
       "price_at_pct": 49.77910740093661,
       "expected_range": {
         "from_pct": 24.834574250138658,
         "width_pct": 49.99951206221662,
-        "span_said": "expected range 753.74 to 760.43",
-        "span_tone": null
+        "span_said": "expected range 753.74 to 760.43"
       },
       "ticks": [
         {
@@ -16966,9 +16628,6 @@
     "expiry_said": "expiry 11/13/2026",
     "to_close_text": "5 h 28 m to the close",
     "into_from_text": "02:00 PM CT",
-    "pressure_summary": "Highest pressure above the price 760 (standing 100); at or below it 755 (standing 93). A size, not a direction.",
-    "pressure_record": "untested",
-    "pressure_record_hover": "Record: not measured for this ticker and expiry. SPY's same-day expiries alone have been (22 sessions to 12/09/2026).",
     "notes": [],
     "peaks": {
       "gamma_here": 3884194679.6497684,
@@ -18697,120 +18356,7 @@
       }
     ],
     "levels_below": [],
-    "last_values_text": null,
-    "kind_of_move": {
-      "text": "Wider, continuing moves",
-      "estimate_said": "est.",
-      "tone": "neg",
-      "move_note": "The options' gamma at the price is negative gamma (the convention: dealers long calls, short puts), so the hedging chases moves instead of absorbing them: larger ranges, follow-through, and continuation late in the day. The price is below the Gamma Flip (761.22).",
-      "record": "untested \u00b7 direction words wait for 20 ordinary sessions and the test (decision 56)",
-      "families": [
-        {
-          "title": "POSITIONING (OPEN INTEREST, GREEKS)",
-          "text": "Negative gamma at the price: votes wider, continuing",
-          "tone": "neg"
-        },
-        {
-          "title": "OPTION TRADES \u00b7 HEDGING FLOW",
-          "text": "the look-back's hedging flow is not known",
-          "tone": null
-        },
-        {
-          "title": "VOLATILITY \u00b7 AT THE MONEY",
-          "text": "the look-back's at-the-money volatility change is not known",
-          "tone": null
-        },
-        {
-          "title": "STOCK BOOK AND TAPE",
-          "text": "not measured on the matrix yet",
-          "tone": null
-        }
-      ],
-      "grade_text": "1 of 1 families measured agree, one equal vote each"
-    },
-    "lookback": {
-      "chosen": "5",
-      "choices": [
-        {
-          "choice_key": "1",
-          "text": "1 min",
-          "on": false
-        },
-        {
-          "choice_key": "3",
-          "text": "3 min",
-          "on": false
-        },
-        {
-          "choice_key": "5",
-          "text": "5 min",
-          "on": true
-        },
-        {
-          "choice_key": "15",
-          "text": "15 min",
-          "on": false
-        },
-        {
-          "choice_key": "30",
-          "text": "30 min",
-          "on": false
-        },
-        {
-          "choice_key": "60",
-          "text": "60 min",
-          "on": false
-        },
-        {
-          "choice_key": "open",
-          "text": "since the open",
-          "on": false
-        }
-      ],
-      "start_text": "since Thu 11/12 09:26 AM CT",
-      "reason": null
-    },
-    "cards": [
-      {
-        "label": "SPOT",
-        "value_text": null,
-        "sub": null,
-        "tone": null,
-        "hover": null,
-        "live_price": true,
-        "on_price_map": true
-      },
-      {
-        "label": "GAMMA REGIME",
-        "value_text": "Negative gamma",
-        "sub": "est. \u00b7 the convention's sign",
-        "tone": "neg",
-        "hover": "The sign of the whole book's net gamma at the price, on the convention: dealers long calls, short puts.",
-        "on_price_map": true
-      },
-      {
-        "label": "GAMMA FLIP",
-        "value_text": "761.22",
-        "sub": "+4.15 \u00b7 +0.5\u03c3 \u00b7 model \u00b7 whole book",
-        "tone": null,
-        "hover": "The modelled price where the whole book's net gamma changes sign; no published test of it as a level.",
-        "on_price_map": true
-      },
-      {
-        "label": "OI PIN (EXPIRY DAY)",
-        "value_text": "756.00",
-        "sub": "-1.08 \u00b7 -0.1\u03c3 \u00b7 344 min to the close",
-        "tone": null,
-        "hover": "Most open interest within one expected move, of the expiry settling at today's close. Price 0.32 expected moves (1.4 strike widths) above it; 344 minutes to the close. Size, not direction: about one more close in a hundred lands on it for single stocks; none found for ETFs or same-day options (Ni, Pearson and Poteshman 2005)."
-      },
-      {
-        "label": "AT-THE-MONEY IV \u00b7 11/13/2026",
-        "value_text": "17.67",
-        "sub": "derived \u00b7 the two strikes the price is between",
-        "tone": null,
-        "hover": "The chosen expiry's at-the-money volatility: the mean of Schwab's volatility at the two strikes the price lies between (docs/derived_register.md)."
-      }
-    ]
+    "last_values_text": null
   },
   "chain": {
     "ticker": "SPY",

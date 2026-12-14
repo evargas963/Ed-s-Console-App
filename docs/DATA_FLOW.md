@@ -636,25 +636,23 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   levels' valuation instant) and today's hits (`calc.liquidity_value_engine.visits`); the positions
   (net GEX, open interest, its change since the prior day's capture, DEX); charm, vanna and
   volatility; and the look-back's volume, volatility change, bought less sold and hedging flow
-  (`calc.option_window`). The headline is the kind of move the whole book's gamma at the price
-  makes, with each family's vote (`calc.confluence_composite.family_votes`), every reading untested.
-  The table leads with what must trade (operator, messages 172 to 183; `calc.obligations`): the hold
-  score (in dollars of stock, no weights: `calc.obligations.hold_scores`), each strike's touch score
-  (the odds of a touch by the close and within 15 minutes against the plain odds, and of a hold once
-  touched, est.: `calc.obligations.touch_scores`; the first view's table is the strike, this score,
-  why, and its key levels, every other column past it, operator, message 282), the dollars to get
-  through each strike and its read, the dealers' trade there, what the market traded there, the
-  amplifier, the delta decay to the close, the settling expiry's unwind and the vanna trade; over
-  the headline, the net by the close, the pressure score and the ledger
-  (`calc.obligations.summary`); the close is the next regular close (`calc.obligations.horizon`): in
-  a regular session today's, from now; with the market closed the next session's, from the levels'
-  own valuation, named in the heading, the 15-minute odds a dash (operator 2026-12-13); over the
-  table, Now beside Ahead, to the close, with the close's lean and the move left
-  (`calc.obligations.ahead`), that lean said at the price on the Ahead panel's ruler, whose axis is
-  the price map's scale (`push.confluence._ruler`), and each amplifier's place along its gauge
-  (`calc.obligations.obligation_cells`); at the price line the dollars resting on Schwab's stock
-  books (`calc.order_flow.resting_dollars`). The readings these took the table's place of are said
-  on the selected strike. Enforced by: `tests/test_data_path_confluence_v1.py`,
+  (`calc.option_window`). The table leads with what must trade (operator, messages 172 to 183;
+  `calc.obligations`): the hold score (in dollars of stock, no weights:
+  `calc.obligations.hold_scores`), each strike's touch score (the odds of a touch by the close and
+  within 15 minutes against the plain odds, and of a hold once touched, est.:
+  `calc.obligations.touch_scores`; the first view's table is the strike, this score, why, and its
+  key levels, every other column past it, operator, message 282), the dollars to get through each
+  strike and its read, the dealers' trade there, what the market traded there, the amplifier, the
+  delta decay to the close, the settling expiry's unwind and the vanna trade; over the headline, the
+  net by the close, the pressure score and the ledger (`calc.obligations.summary`); the close is the
+  next regular close (`calc.obligations.horizon`): in a regular session today's, from now; with the
+  market closed the next session's, from the levels' own valuation, named in the heading, the
+  15-minute odds a dash (operator 2026-12-13); over the table, Now beside Ahead, to the close, with
+  the close's lean and the move left (`calc.obligations.ahead`), that lean said at the price on the
+  Ahead panel's ruler (`calc.confluence_composite.map_scale`, `push.confluence._ruler`), and each
+  amplifier's place along its gauge (`calc.obligations.obligation_cells`); at the price line the
+  dollars resting on Schwab's stock books (`calc.order_flow.resting_dollars`). Every View draws this
+  one page (operator 2026-12-14). Enforced by: `tests/test_data_path_confluence_v1.py`,
   `tests/test_matrix_look_back_v1.py`, `tests/test_matrix_obligations_v1.py`,
   `tests/test_matrix_closed_market_v1.py`, `tests/e2e/console-confluence.spec.js`.
 - **The option look-back record.** LEVELONE_OPTIONS → the bus → the console's intake →

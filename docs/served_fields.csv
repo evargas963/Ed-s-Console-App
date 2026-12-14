@@ -363,24 +363,7 @@ push.chain.ServedLadderRow,strikePrice_text,text:strikePrice,The strike as the s
 push.confluence.Agrees,agree_hover,ours:push.confluence._agreement,What the reading is and which way it points; shown on hover
 push.confluence.Agrees,agree_part,ours:push.confluence._agreement,"The reading whose side is shown: positioning, trades, option flow or book"
 push.confluence.Agrees,agree_tone,ours:push.confluence._agreement,"The side the reading points: pos to buy, neg to sell, empty when even or not known"
-push.confluence.Card,hover,ours:push.confluence._cards,What the card's value is and what is known of it; shown on hover; None on the SPOT card and with no pin
-push.confluence.Card,label,ours:push.confluence._cards,The card's label: SPOT or GAMMA REGIME or GAMMA FLIP or OI PIN (EXPIRY DAY) or AT-THE-MONEY IV with the expiry
-push.confluence.Card,live_price,ours:push.confluence._cards,True on the SPOT card alone: the page draws the price row there; absent on the others
-push.confluence.Card,on_price_map,ours:push.confluence._cards,"True on a card whose value the price map draws (the price, the regime, the flip): the page leaves it out while a map is served; absent on the others"
-push.confluence.Card,sub,derived:calc.confluence_composite.distance,The line beneath: the level's distance from the live price in dollars and implied moves with what it is; the minutes to the close on the pin; None when not known
-push.confluence.Card,tone,derived:calc.terrain_read.build_terrain_read,The regime card's tone: neg in negative gamma and pos in positive; None on every other card and when the gamma is not known
-push.confluence.Card,value_text,derived:calc.terrain_read.build_terrain_read|derived:calc.math_levels.gamma_flip_from_profile|derived:calc.terrain_engine.compute_terrain,The card's value as the screen shows it: the regime's words or the flip's price or the pin's price or the expiry's at-the-money volatility; None on the SPOT card and when not known
 push.confluence.Centre,centre,derived:calc.terrain_engine.strike_window,The strike the rows are centred on: the one the page asked with while the live price lies within the rows; else the strike nearest the price; None with no strike
-push.confluence.Family,text,derived:calc.confluence_composite.family_votes,What the family measured and how it voted in words; or why it has no vote
-push.confluence.Family,title,ours:push.confluence._headline,The family's card title: what it read
-push.confluence.Family,tone,derived:calc.confluence_composite.family_votes,The vote's tone: neg for wider and continuing; pos for calmer and reverting; None with no vote
-push.confluence.Headline,estimate_said,ours:push.confluence._headline,The word beside the kind of move that says it is an estimate; None with no kind of move
-push.confluence.Headline,families,derived:calc.confluence_composite.family_votes,Each family's card; each its Family
-push.confluence.Headline,grade_text,derived:calc.confluence_composite.family_votes,How many of the families measured agree with the first; one equal vote each; None with no kind of move
-push.confluence.Headline,move_note,ours:push.confluence._kind_note,What the gamma at the price does in words with the live price's side of the flip where known; or that the gamma at the price is not known
-push.confluence.Headline,record,ours:push.confluence._headline,Always that every reading of direction is untested until its record passes the test
-push.confluence.Headline,text,derived:push.confluence._headline,The kind of move the options' gamma at the price makes in words; None while that gamma is not known
-push.confluence.Headline,tone,derived:push.confluence._headline,The kind of move's tone: neg or pos; None with none
 push.confluence.Level,abbrev,ours:push.confluence._confluence_markers,The level's tag: its short name
 push.confluence.Level,distance_text,derived:calc.confluence_composite.distance,The level's price less the live price; signed; as the screen shows it; None with no live price
 push.confluence.Level,hover,derived:calc.liquidity_value_engine.hold_counts,The level's name and price with its hold rate in words; that there is no record yet for a level with none
@@ -391,41 +374,23 @@ push.confluence.Level,sigma,derived:calc.confluence_composite.distance,The level
 push.confluence.Level,sigma_text,text:sigma,That distance as the screen shows it
 push.confluence.Level,text,text:key_level_price,The level's tag with its price
 push.confluence.Level,title,ours:push.confluence._confluence_markers,The level's name as every screen names it
-push.confluence.Lookback,choices,ours:push.confluence._lookback,The look-backs the page offers; each its LookbackChoice
-push.confluence.Lookback,chosen,asked:lookback,The look-back the page chose; the default with none or one not offered
-push.confluence.Lookback,reason,derived:push.confluence._window_start,Why there is no window: the regular session has not begun; None with one
-push.confluence.Lookback,start_text,derived:push.confluence._window_start,The window's first minute as the screen shows it; in Central Time; None with no window
-push.confluence.LookbackChoice,choice_key,ours:push.confluence._lookback,The look-back's key: its minutes or open
-push.confluence.LookbackChoice,on,asked:lookback,Whether it is the one chosen
-push.confluence.LookbackChoice,text,ours:push.confluence._lookback,The look-back in words
-push.confluence.MapMark,at_pct,derived:calc.confluence_composite.map_scale,Where the mark's price lies along the price map's axis; 0 to 100
-push.confluence.MapMark,mark_hover,derived:push.confluence._price_map,A key level's name and price with its hold rate in words; None for an axis price
-push.confluence.MapMark,mark_said,derived:push.confluence._price_map,A key level's tag with its price; an axis price as the screen shows it
-push.confluence.MapSize,at_pct,derived:calc.confluence_composite.map_scale,Where the strike lies along the price map's axis; 0 to 100
-push.confluence.MapSize,height_pct,derived:calc.confluence_composite.pressure_marks,How tall the strike stands on the price map: its score; 0 to 100
-push.confluence.MapSize,size_hover,derived:push.confluence._price_map,The side and the strike's scores in words; and that it is a size and not a direction
-push.confluence.MapSpan,from_pct,derived:calc.confluence_composite.map_scale,Where the stretch starts along the price map's axis; 0 to 100
-push.confluence.MapSpan,span_said,derived:push.confluence._price_map,The stretch in words: a zone's regime; the expected range's two prices
-push.confluence.MapSpan,span_tone,derived:push.confluence._zones,A zone's tone: neg or pos; None for the expected range
-push.confluence.MapSpan,width_pct,derived:calc.confluence_composite.map_scale,How wide the stretch is along the price map's axis; 0 to 100
+push.confluence.MapMark,at_pct,derived:calc.confluence_composite.map_scale,Where the mark's price lies along the ruler's axis; 0 to 100
+push.confluence.MapMark,mark_hover,derived:push.confluence._ruler,The key levels at the mark's price, each its name and price with its hold rate in words; None for an axis price
+push.confluence.MapMark,mark_said,derived:push.confluence._ruler,The first key level's short name at the mark's price and how many more are there; an axis price as the screen shows it
+push.confluence.MapSpan,from_pct,derived:calc.confluence_composite.map_scale,Where the stretch starts along the ruler's axis; 0 to 100
+push.confluence.MapSpan,span_said,derived:push.confluence._ruler,The expected range's two prices in words
+push.confluence.MapSpan,width_pct,derived:calc.confluence_composite.map_scale,How wide the stretch is along the ruler's axis; 0 to 100
 push.confluence.MatrixAnswer,available,ours:push.confluence.confluence_payload,Always true: a matrix is held
-push.confluence.MatrixAnswer,cards,ours:push.confluence._cards,The summary's cards; each its Card
 push.confluence.MatrixAnswer,expirationDate,asked:expirationDate|derived:calc.terrain_engine.front_expiry,The expirationDate the matrix reads: the one the page chose; the front one still open with All Expirations
 push.confluence.MatrixAnswer,expirationDate_text,text:expirationDate,The expiry as the matrix's header names it: MM/DD/YYYY
 push.confluence.MatrixAnswer,expiry_said,ours:push.confluence.confluence_payload,"The expiry in the header's words: same-day expiry, or expiry and its date"
 push.confluence.MatrixAnswer,into_from_text,ours:push.confluence.confluence_payload,"The time the into-the-close line reads from, an hour before the next regular close, in Central Time, with its day when that is not today; None when the close is not known"
-push.confluence.MatrixAnswer,kind_of_move,derived:push.confluence._headline,The matrix's headline: the kind of move the gamma at the price makes; its tone and note; and each family's card
 push.confluence.MatrixAnswer,last_values_text,ours:push.confluence._last_call,"With no regular session open and a call held: that the cells which stop with a session show that call's values, its time and its age, not live; None otherwise"
 push.confluence.MatrixAnswer,levels_above,derived:push.confluence._tags,The key levels priced above the top row; each its Level
 push.confluence.MatrixAnswer,levels_below,derived:push.confluence._tags,The key levels priced below the bottom row; each its Level
-push.confluence.MatrixAnswer,lookback,ours:push.confluence._lookback,The look-back as served; its Lookback
 push.confluence.MatrixAnswer,notes,ours:push.confluence._matrix,What the rows leave out in words: the window's note and the contracts the gamma could not price and those each exposure sum leaves out; none when nothing is
 push.confluence.MatrixAnswer,obligations,derived:calc.obligations.summary,"What must trade by the close over every strike of every open expiry, the pressure score, and the book at the price; its Summary and its AtThePrice"
 push.confluence.MatrixAnswer,peaks,derived:calc.confluence_composite.build_matrix,Each shaded column's largest size over the expiry: what a cell is shaded against
-push.confluence.MatrixAnswer,pressure_record,ours:calc.confluence_composite.pressure_record,What the record says of a ticker's pressure columns in a word: no edge where its inputs were measured and none found; untested where not measured
-push.confluence.MatrixAnswer,pressure_record_hover,ours:calc.confluence_composite.pressure_record,What was measured of a ticker's pressure columns in words: the sessions and hits and how often a strike held; shown on hover
-push.confluence.MatrixAnswer,pressure_summary,derived:calc.confluence_composite.pressure_summary,The matrix's one line: the highest-pressure strike above the price and at or below it with its scores; None when none is scored
-push.confluence.MatrixAnswer,price_map,derived:push.confluence._price_map,The matrix's price map; its PriceMap; None while the live price or its implied move is not known
 push.confluence.MatrixAnswer,reason,ours:push.confluence.confluence_payload,Always None: a matrix is held
 push.confluence.MatrixAnswer,rows,derived:calc.confluence_composite.build_matrix,The shown strikes' rows highest first; each its TaggedRow
 push.confluence.MatrixAnswer,ruler,derived:push.confluence._ruler,The Ahead panel's price ruler to the next regular close; its Ruler; None while the live price or the move left is not known
@@ -503,14 +468,6 @@ push.confluence.Obligations,reach_text,ours:calc.obligations.summary,"How far wh
 push.confluence.Obligations,runs_text,ours:calc.obligations.summary,The nearest strike that reads Runs above the price and below it; None with none or no live price
 push.confluence.Obligations,stalls_text,ours:calc.obligations.summary,The nearest strike that reads Stalls above the price and below it; None with none or no live price
 push.confluence.Obligations,story_text,ours:calc.obligations.story,"The road in one line: how far the price runs each way before a strike stands in it, and which way the close pushes; None with no live price or no read"
-push.confluence.PriceMap,expected_range,derived:calc.confluence_composite.map_scale,The stretch one implied move each side of the live price; its MapSpan
-push.confluence.PriceMap,gamma_zones,derived:push.confluence._zones,The regime each side of the gamma flip; an estimate; each its MapSpan; empty while the regime is not known
-push.confluence.PriceMap,levels_high,derived:push.confluence._price_map,The key levels priced above the map's high end; each its Level
-push.confluence.PriceMap,levels_low,derived:push.confluence._price_map,The key levels priced below the map's low end; each its Level
-push.confluence.PriceMap,map_levels,derived:push.confluence._price_map,The key levels on the map; each at its own price; each its MapMark
-push.confluence.PriceMap,price_at_pct,derived:calc.confluence_composite.map_scale,Where the live price lies along the map's axis; 0 to 100
-push.confluence.PriceMap,sizes,derived:calc.confluence_composite.pressure_marks,Each side's highest-pressure strike; each its MapSize
-push.confluence.PriceMap,ticks,derived:calc.confluence_composite.map_scale,The round prices the axis names; each its MapMark
 push.confluence.Ruler,expected_range,derived:calc.confluence_composite.map_scale,The stretch one expected move to the next regular close each side of the live price; its MapSpan
 push.confluence.Ruler,lean_text,ours:push.confluence._ruler,"The lean in words: lean and the drift in cents, signed; None while the drift is not known"
 push.confluence.Ruler,price_at_pct,derived:calc.confluence_composite.map_scale,Where the live price lies along the ruler's axis; 0 to 100
