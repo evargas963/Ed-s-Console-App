@@ -34,6 +34,8 @@ from calc.matrix_report import (
     CallSheet,
     DayMark,
     Hours,
+    LastNow,
+    LastRow,
     calibration,
     day_mark,
     days_outside,
@@ -472,6 +474,79 @@ def _status_with_spy(at: datetime) -> None:
     server._keep_matrix_records(at)
 
 
+def _the_last_call_stands_after_the_close(
+    in_session: push_confluence.MatrixAnswer, after: datetime
+) -> None:
+    """The page read at `after`, the session over: the cells that stop with it show the last call's.
+
+    In the session (`in_session`) nothing is a last value. After it the page says whose values
+    the stopped cells show, with that call's time and age (operator 2026-12-13: the last value,
+    never a dash). This capture's call said none of them (no quote change, no look-back, no
+    funds), so each stays a dash: one never said is never made up. INDUCED then: the call's
+    cells given values, as no capture holds a session's stream with its calls yet; each stands
+    as said, with the call's time on its hover, and the regime does not read the flow.
+    """
+    assert in_session["last_values_text"] is None
+    closed = push_confluence.confluence_payload("SPY", None, after, "open")
+    assert closed["available"] is True
+    _date, sheets = matrix_record_store.calls("SPY")
+    newest = sheets[-1]
+    age = time_et.age_text(after.timestamp() - newest["call_ts"])
+    said = f"last value, {time_et.ct_label(newest['call_ts'])} · {age} old: not live"
+    assert closed["last_values_text"] == said
+    assert all(row["touch_near"] is None for row in closed["rows"])
+    assert all(row["bought_sold"] is None for row in closed["rows"])
+    owed = closed["obligations"]
+    assert (owed["quote_flow"], owed["price_response"], owed["into_funds_text"]) == (None,) * 3
+    real_now = newest.get("last_now")
+    assert real_now is not None
+    real_rows = [row for c in newest["strike_calls"] if (row := c.get("last_row")) is not None]
+    row_said: LastRow = {
+        "touch_near": 40.0,
+        "touch_near_text": "40",
+        "bought_sold": 120.0,
+        "bought_sold_text": "+120",
+        "bought_sold_from_pct": 50.0,
+        "bought_sold_width_pct": 12.0,
+        "bought_sold_est": -300.0,
+        "bought_sold_est_text": "-300",
+        "bought_sold_est_from_pct": 20.0,
+        "bought_sold_est_width_pct": 30.0,
+    }
+    now_said: LastNow = {
+        "quote_flow": 1.5e6,
+        "quote_flow_text": "+$1.50M bought",
+        "quote_flow_from_pct": 50.0,
+        "quote_flow_width_pct": 20.0,
+        "price_response": 2.1,
+        "price_response_text": "2.1× its usual",
+        "into_funds_said": "must buy",
+        "into_funds_text": "$660.24M",
+        "into_funds_tone": "pos",
+    }
+    try:
+        newest["last_now"] = now_said
+        for call in newest["strike_calls"]:
+            call["last_row"] = row_said
+        stood = push_confluence.confluence_payload("SPY", None, after, "open")
+        assert stood["available"] is True
+        for row in stood["rows"]:
+            assert {k: row[k] for k in row_said} == row_said
+            assert row["touch_reason"] == row["bought_sold_reason"] == said
+            assert row["bought_sold_est_reason"] == said and row["bought_sold_hover"] is None
+        shown = stood["obligations"]
+        assert {k: shown[k] for k in now_said} == now_said
+        assert shown["quote_flow_reason"] == shown["price_response_reason"] == said
+        assert shown["into_funds_reason"] == said
+        # shown, never read: the regime, the verdict and the lean are what they were without it
+        read = [k for k in shown if k.startswith(("gamma_regime", "lean", "into_verdict", "net_"))]
+        assert read and {k: shown[k] for k in read} == {k: owed[k] for k in read}
+    finally:
+        newest["last_now"] = real_now
+        for call, real_row in zip(newest["strike_calls"], real_rows, strict=True):
+            call["last_row"] = real_row
+
+
 def test_the_first_status_of_each_quarter_hour_is_recorded_as_said_once(recorded):
     """SPY's 0DTE chain of 2026-10-07 published at 12:32:07 ET, in Schwab's regular session.
 
@@ -512,6 +587,7 @@ def test_the_first_status_of_each_quarter_hour_is_recorded_as_said_once(recorded
         # after Schwab's regular session: no call
         _status_with_spy(at.replace(hour=16, minute=5))
         assert len(_calls_stored(recorded)) == 2
+        _the_last_call_stands_after_the_close(said, at.replace(hour=16, minute=5))
         held = matrix_record_store.calls("SPY")
         assert held[0] == "2026-10-07" and len(held[1]) == 2
         # a restart: the store is empty, then holds what the Recorder kept
