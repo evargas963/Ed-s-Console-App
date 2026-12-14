@@ -415,6 +415,7 @@ push.confluence.MatrixAnswer,expirationDate_text,text:expirationDate,The expiry 
 push.confluence.MatrixAnswer,expiry_said,ours:push.confluence.confluence_payload,"The expiry in the header's words: same-day expiry, or expiry and its date"
 push.confluence.MatrixAnswer,into_from_text,ours:push.confluence.confluence_payload,"The time the into-the-close line reads from, an hour before the next regular close, in Central Time, with its day when that is not today; None when the close is not known"
 push.confluence.MatrixAnswer,kind_of_move,derived:push.confluence._headline,The matrix's headline: the kind of move the gamma at the price makes; its tone and note; and each family's card
+push.confluence.MatrixAnswer,last_values_text,ours:push.confluence._last_call,"With no regular session open and a call held: that the cells which stop with a session show that call's values, its time and its age, not live; None otherwise"
 push.confluence.MatrixAnswer,levels_above,derived:push.confluence._tags,The key levels priced above the top row; each its Level
 push.confluence.MatrixAnswer,levels_below,derived:push.confluence._tags,The key levels priced below the bottom row; each its Level
 push.confluence.MatrixAnswer,lookback,ours:push.confluence._lookback,The look-back as served; its Lookback
@@ -525,8 +526,11 @@ push.confluence.TaggedRow,amplifier_reason,ours:calc.obligations.obligation_cell
 push.confluence.TaggedRow,amplifier_text,text:amplifier,"The amplifier as the cell shows it: a multiple to one decimal, ×10+ at ten and past it or with no bound"
 push.confluence.TaggedRow,amplifier_tone,ours:calc.obligations.obligation_cells,"Which way the dealers turn a move at the strike: pos they dampen it (an amplifier under 1), neg they add to it (over 1 or no bound), empty at exactly 1; None when the read is not known"
 push.confluence.TaggedRow,bought_sold,derived:calc.option_window.strike_look_back,Contracts bought less sold at the strike in the look-back; an estimate; None when not known
-push.confluence.TaggedRow,bought_sold_est_reason,ours:push.confluence._position,"Why the dealer position has no estimate of the volume Schwab shows no trade for: none is computed yet"
-push.confluence.TaggedRow,bought_sold_est_text,ours:push.confluence._position,Always None: no estimate of the side of the volume with no trade is computed yet
+push.confluence.TaggedRow,bought_sold_est,derived:calc.option_window.strike_look_back,Contracts bought less sold at the strike in the look-back with the estimated side of the contracts of unknown side added; an estimate; None when not known
+push.confluence.TaggedRow,bought_sold_est_from_pct,derived:push.confluence._position,"Where the outline of bought less sold with the estimate starts on its gauge, 0 to 100, the middle 50: the strike's against the largest of the rows shown, measured or estimated; None when not known"
+push.confluence.TaggedRow,bought_sold_est_reason,ours:push.confluence._position,"What the estimate rests on, shown on hover; or why it is a dash"
+push.confluence.TaggedRow,bought_sold_est_text,ours:push.confluence._position,Bought less sold with the estimate as the screen shows it; signed; None when not known
+push.confluence.TaggedRow,bought_sold_est_width_pct,derived:push.confluence._position,"How wide the outline of bought less sold with the estimate is on its gauge, 0 to 50; None when not known"
 push.confluence.TaggedRow,bought_sold_from_pct,derived:push.confluence._position,"Where the bar of bought less sold starts on its gauge, 0 to 100, the middle 50: the strike's against the largest of the rows shown; None when bought less sold is not known"
 push.confluence.TaggedRow,bought_sold_hover,derived:calc.option_window.strike_look_back,The contracts bought and sold and of unknown side with the unknown's share and how each is read; shown on hover; None when not known
 push.confluence.TaggedRow,bought_sold_reason,ours:calc.confluence_composite._look_cells,Why bought less sold is a dash; None when known
@@ -606,9 +610,9 @@ push.confluence.TaggedRow,pc_vol_lean,derived:calc.math_exposure_core.put_call_v
 push.confluence.TaggedRow,pc_vol_reason,ours:calc.confluence_composite._row,Why the put/call volume is a dash; None when known
 push.confluence.TaggedRow,pc_vol_text,derived:calc.math_exposure_core.put_call_volume_ratio,The strike's put/call volume ratio as the screen shows it
 push.confluence.TaggedRow,price_side,ours:calc.obligations.obligation_cells,"Which side of the live price the strike is: 1 at it or above, -1 below; None with no live price"
-push.confluence.TaggedRow,record_grade_reason,derived:calc.matrix_report.strike_grades,"What the grade rests on: its sessions, calls and both errors; or why the strike has none"
-push.confluence.TaggedRow,record_grade_text,derived:calc.matrix_report.strike_grades,A strike's grade from the whole record of calls marked at the close: Proving while the sessions a grade needs are not set; None with no marked call of the strike
-push.confluence.TaggedRow,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone; empty for Proving; None with no grade
+push.confluence.TaggedRow,record_grade_reason,derived:calc.matrix_report.strike_grades,What the grade rests on: its sessions marked and how many the matrix won and lost against the plain odds
+push.confluence.TaggedRow,record_grade_text,derived:calc.matrix_report.strike_grades,A strike's grade from the whole record of calls marked at the close: Working or Failing once its sessions won or lost pass the exact sign test at 5% one-sided; Proving until then
+push.confluence.TaggedRow,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone: pos for Working or neg for Failing; empty for Proving
 push.confluence.TaggedRow,sigma,derived:calc.confluence_composite.distance,The strike's distance from the live price in the expiry's implied moves; None when not known
 push.confluence.TaggedRow,sigma_text,text:sigma,That distance as the screen shows it
 push.confluence.TaggedRow,spot_line,ours:calc.confluence_composite.at_price,Whether the live price sits under this strike: where the spot line is drawn
@@ -987,9 +991,9 @@ push.report_card.StrikeLine,did_right_text,ours:push.report_card._happened,"Whet
 push.report_card.StrikeLine,did_right_tone,ours:push.report_card._happened,"That word's tone: pos right, neg wrong; None with none"
 push.report_card.StrikeLine,did_text,ours:push.report_card._happened,"What the price did at the strike: not reached, held and where it turned back, broke and where it ran to, or touched with no verdict and why; None before the session is over"
 push.report_card.StrikeLine,hold_read_text,text:hold_read,"The read in a word: Stalls, Slows or Runs"
-push.report_card.StrikeLine,record_grade_reason,derived:calc.matrix_report.strike_grades,"What the grade rests on: its sessions, calls and both errors; or why the strike has none"
-push.report_card.StrikeLine,record_grade_text,derived:calc.matrix_report.strike_grades,A strike's grade from the whole record of calls marked at the close: Proving while the sessions a grade needs are not set; None with no marked call of the strike
-push.report_card.StrikeLine,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone; empty for Proving; None with no grade
+push.report_card.StrikeLine,record_grade_reason,derived:calc.matrix_report.strike_grades,What the grade rests on: its sessions marked and how many the matrix won and lost against the plain odds
+push.report_card.StrikeLine,record_grade_text,derived:calc.matrix_report.strike_grades,A strike's grade from the whole record of calls marked at the close: Working or Failing once its sessions won or lost pass the exact sign test at 5% one-sided; Proving until then
+push.report_card.StrikeLine,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone: pos for Working or neg for Failing; empty for Proving
 push.report_card.StrikeLine,said_hold_text,ours:push.report_card._strike_lines,"The odds of a hold the sheet said for the strike, as the line shows them; None where it said none"
 push.report_card.StrikeLine,said_touch_text,ours:push.report_card._strike_lines,"The odds of a touch by the close the sheet said for the strike, as the line shows them; None where it said none"
 push.report_card.StrikeLine,strikePrice_text,text:strikePrice,The strike as the screen shows it

@@ -20,6 +20,7 @@ import server
 from calc import obligations
 from calc.confluence_composite import (
     IV_REASON,
+    LOOK_REASON,
     NO_CALL_VOLUME,
     NO_OPEN_INTEREST,
     NOT_HELD,
@@ -43,11 +44,10 @@ from calc.math_levels import (
     expiry_gamma,
     gamma_at_strikes,
 )
-from calc.matrix_report import NO_GRADE
 from calc.quote_flow import NO_QUOTES
 from calc.terrain_engine import compute_terrain
 from calibration.complete_chain_capture import CAPTURE_BASIS
-from numeric_contract import price_text
+from numeric_contract import price_text, signed_count_text, strike_text
 from option_contract import read_chain, sent_at
 from push import chain as push_chain
 from push import confluence as push_confluence
@@ -711,7 +711,8 @@ def test_the_matrix_reads_the_priced_book_and_the_open_interest_as_sent():
     checked = held = 0
     for row in body["rows"]:
         bucket = book[row["strikePrice"]]
-        assert row["strikePrice_text"] == price_text(row["strikePrice"])
+        # a whole strike shows no decimals, one with a fraction its own (docs/decisions.md)
+        assert row["strikePrice_text"] == strike_text(row["strikePrice"])
         net = bucket_metric(bucket, "net_gex_1pct")
         if net is not None and abs(net) >= 5_000:
             assert row["net_gex_text"] == screen_text(net, "dollars")
@@ -2462,7 +2463,13 @@ def test_the_agreed_pages_gauge_and_position_bars_are_served_whole(name, panel):
         f"{owed['REGULAR_MARKET_CHANGE_PERCENT']:+.2f}%"
     )
     # each row: against the move is the gamma there for a 0.1% move, signed; the position bar
-    sizes = [abs(r["bought_sold"]) for r in body["rows"] if r["bought_sold"] is not None]
+    # and its outline, the same with the estimate added, both against the largest of either
+    sizes = [
+        abs(v)
+        for r in body["rows"]
+        for v in (r["bought_sold"], r["bought_sold_est"])
+        if v is not None
+    ]
     for row in body["rows"]:
         assert row["dealer_against"] == near(row["gamma_here"] * 0.1, rel=1e-12)
         assert abs(row["dealer_against"]) == near(abs(row["dealer_hedge"]), rel=1e-12)
@@ -2474,12 +2481,25 @@ def test_the_agreed_pages_gauge_and_position_bars_are_served_whole(name, panel):
             assert row["bought_sold_width_pct"] == near(width, abs=1e-9)
             start = 50.0 - width if row["bought_sold"] < 0 else 50.0
             assert row["bought_sold_from_pct"] == near(start, abs=1e-9)
-        assert (row["bought_sold_est_text"], row["bought_sold_est_reason"]) == (
-            None,
-            push_confluence.NO_SIDE_ESTIMATE,
-        )
-        assert (row["record_grade_text"], row["record_grade_tone"]) == (None, None)
-        assert row["record_grade_reason"] == NO_GRADE
+        est = row["bought_sold_est"]
+        if est is None:
+            assert row["bought_sold"] is None
+            assert (row["bought_sold_est_text"], row["bought_sold_est_reason"]) == (
+                None,
+                LOOK_REASON,
+            )
+            assert row["bought_sold_est_width_pct"] is None
+        else:
+            assert row["bought_sold_est_text"] == signed_count_text(est)
+            assert row["bought_sold_est_reason"] == push_confluence.SIDE_ESTIMATE
+            # the warning light: the shares measured, estimated and still unknown, on the hover
+            assert " of the contracts measured, " in row["bought_sold_hover"]
+            assert row["bought_sold_hover"].endswith(push_confluence.SIDE_ESTIMATE)
+            assert row["bought_sold_est_width_pct"] == near(50.0 * abs(est) / max(sizes), abs=1e-9)
+        # no session of the capture's ticker is marked yet: Proving from day one
+        # (docs/decisions.md, the matrix's grade)
+        assert (row["record_grade_text"], row["record_grade_tone"]) == ("Proving", "")
+        assert row["record_grade_reason"].startswith("0 sessions marked: ")
 
 
 def test_no_price_map_is_served_while_the_expiry_has_no_implied_move():

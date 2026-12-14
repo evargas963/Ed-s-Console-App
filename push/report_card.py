@@ -46,7 +46,7 @@ from calc.matrix_report import (
 from calc.micro_structure import Candle
 from calc.obligations import IMPACT_CONSTANT, lean_down
 from numeric_contract import count_noun_text, fixed_text, price_text, strike_text
-from push.confluence import MatrixAnswer, TaggedRow, confluence_payload
+from push.confluence import FIRST_VIEW_LOOKBACK, MatrixAnswer, TaggedRow, confluence_payload
 from push.spot import resolve_spot
 from state import bar_store, matrix_record_store
 from time_et import ct_dated, day_text, session
@@ -73,9 +73,6 @@ LEADS: Mapping[int | None, str] = {
     -1: "Behind the plain odds",
     None: "Not judged yet",
 }
-#: the look-back the matrix's first view asks for (static/js/ed-confluence.js, load): the calls
-#: recorded are the ones that view shows
-FIRST_VIEW_LOOKBACK = "open"
 TWEAK_RULE = (
     "Each line tests one number inside the method. The green zone is where that number is doing "
     f"its job. A line asks for action only after it has sat outside the zone for {ACT_AFTER_DAYS} "
@@ -115,6 +112,17 @@ def _sheet(matrix: MatrixAnswer, spot: float, said_at: float) -> CallSheet:
         "amplifier": owed["amplifier"],
         "into_verdict_way": owed["into_verdict_way"],
         "strike_calls": [_strike_call(row) for row in matrix["rows"]],
+        "last_now": {
+            "quote_flow": owed["quote_flow"],
+            "quote_flow_text": owed["quote_flow_text"],
+            "quote_flow_from_pct": owed["quote_flow_from_pct"],
+            "quote_flow_width_pct": owed["quote_flow_width_pct"],
+            "price_response": owed["price_response"],
+            "price_response_text": owed["price_response_text"],
+            "into_funds_said": owed["into_funds_said"],
+            "into_funds_text": owed["into_funds_text"],
+            "into_funds_tone": owed["into_funds_tone"],
+        },
     }
 
 
@@ -129,6 +137,18 @@ def _strike_call(row: TaggedRow) -> StrikeCall:
         "hold_if_touched": row["hold_if_touched"],
         "hold_read": row["hold_read"],
         "hold_read_text": row["hold_read_text"],
+        "last_row": {
+            "touch_near": row["touch_near"],
+            "touch_near_text": row["touch_near_text"],
+            "bought_sold": row["bought_sold"],
+            "bought_sold_text": row["bought_sold_text"],
+            "bought_sold_from_pct": row["bought_sold_from_pct"],
+            "bought_sold_width_pct": row["bought_sold_width_pct"],
+            "bought_sold_est": row["bought_sold_est"],
+            "bought_sold_est_text": row["bought_sold_est_text"],
+            "bought_sold_est_from_pct": row["bought_sold_est_from_pct"],
+            "bought_sold_est_width_pct": row["bought_sold_est_width_pct"],
+        },
     }
 
 
@@ -231,8 +251,8 @@ class StrikeLine(Happened):
     said_hold_text: str | None
     hold_read: int | None
     hold_read_text: str | None
-    record_grade_text: str | None
-    record_grade_tone: str | None
+    record_grade_text: str
+    record_grade_tone: str
     record_grade_reason: str
 
 

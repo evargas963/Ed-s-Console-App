@@ -1449,6 +1449,7 @@
       body.available ? body.status_text : body.reason,
       body.expiry_said,
       body.to_close_text,
+      body.last_values_text,
     ].filter(Boolean);
     return (
       '<div class="cms-head"><h1>' +
@@ -1520,7 +1521,11 @@
       esc(row.touch_close_text) +
       "%</span>" +
       (soon
-        ? '<span class="cms-num cms-est">' + esc(row.touch_near_text) + "%</span>"
+        ? '<span class="cms-num cms-est"' +
+          hover(row.touch_reason) +
+          ">" +
+          esc(row.touch_near_text) +
+          "%</span>"
         : '<span class="cms-num cms-missing"' + hover(row.touch_reason) + ">-</span>") +
       "</span></td>"
     );
@@ -1573,11 +1578,21 @@
   }
 
   // the contracts bought less sold as a bar from the cell's middle, the measured ones solid at
-  // their served place and width, and both numbers: measured, then the estimate
+  // their served place and width inside the estimate's outline, and both numbers: measured,
+  // then the estimate
   function positionCell(row) {
     return (
       '<td class="cms-l cms-s"><span class="cms-cell"><svg class="cms-svg" width="84" ' +
       'height="16"><line class="cms-one" x1="42" y1="0" x2="42" y2="16"/>' +
+      (row.bought_sold_est_from_pct == null
+        ? ""
+        : '<rect class="cms-outline ' +
+          side(row.bought_sold_est) +
+          '" x="' +
+          at(row.bought_sold_est_from_pct) +
+          '" y="2.5" width="' +
+          at(row.bought_sold_est_width_pct) +
+          '" height="11"/>') +
       (row.bought_sold_from_pct == null
         ? ""
         : '<rect class="cms-fill ' +
@@ -1592,7 +1607,7 @@
       ">" +
       esc(orDash(row.bought_sold_text)) +
       '</span> / <span class="cms-est"' +
-      hover(row.bought_sold_est_reason) +
+      hover(row.bought_sold_hover || row.bought_sold_est_reason) +
       ">" +
       esc(orDash(row.bought_sold_est_text)) +
       "</span></span></span></td>"
@@ -1639,10 +1654,11 @@
       ">" +
       esc(row.tags_said) +
       "</td>" +
-      (row.record_grade_text == null
-        ? none("cms-l", row.record_grade_reason)
-        : '<td class="cms-l">' + chip(row.record_grade_text, row.record_grade_tone) + "</td>") +
-      "</tr>"
+      '<td class="cms-l"' +
+      hover(row.record_grade_reason) +
+      ">" +
+      chip(row.record_grade_text, row.record_grade_tone) +
+      "</td></tr>"
     );
   }
 

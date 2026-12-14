@@ -9,12 +9,14 @@ starts on a whole minute, the way a bar does, and says its own start (docs/deriv
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from statistics import NormalDist
 
 from calc.confluence_composite import NOT_HELD, SIDES, StrikeLookBack, has_bid
 from calc.l1_trade_observation import trade_sign
-from option_contract import OptionContract
+from option_contract import OptionContract, StreamedTop
 
 #: the running totals each step adds to, in this order: contracts bought (the last trade above the
 #: middle of the quote in force), sold (below it), unknown (on it, or no quote in force), the
@@ -23,10 +25,102 @@ from option_contract import OptionContract
 #: the stock on the message, or no side), the premium traded per share the contract is on (the
 #: step x the price of the trade it came with: matrix decision T3), and the contracts that came
 #: with no trade, whose premium is not known
-TOTALS = ("bought", "sold", "unknown", "flow", "unpriced", "premium", "no_trade")
+#: then the estimate of the unknown contracts' side (docs/decisions.md: measure first,
+#: estimate last): those est. bought and est. sold (_estimated), and the contract's own record of
+#: its price moves net of the stock's: their count, their sum and the sum of their squares, whose
+#: mean and standard deviation a move is read against
+TOTALS = (
+    "bought",
+    "sold",
+    "unknown",
+    "flow",
+    "unpriced",
+    "premium",
+    "no_trade",
+    "est_bought",
+    "est_sold",
+    "moves",
+    "moves_sum",
+    "moves_squared",
+)
 #: the total a step's side adds it to: above the middle bought, below sold, no side unknown
 SIDE_TOTAL = {1: 0, -1: 1, None: 2}
-FLOW, UNPRICED, PREMIUM, NO_TRADE = 3, 4, 5, 6
+FLOW, UNPRICED, PREMIUM, NO_TRADE, EST_BOUGHT, EST_SOLD, MOVES = range(3, 10)
+MOVES_SUM, MOVES_SQUARED = 10, 11
+
+
+@dataclass(frozen=True)
+class StepQuotes:
+    """A contract's quote at its trade before a volume step, and at the step's own trade.
+
+    `top_before`, `top`: Schwab's top of book then and now, each field None when not sent;
+    `underlying_before`: Schwab's UNDERLYING_PRICE at the trade before; `moves`,
+    `moves_sum`, `moves_squared`: the contract's running count of price moves net of the
+    stock's before this step, their sum, and the sum of their squares.
+    """
+
+    top_before: StreamedTop
+    underlying_before: float | None
+    top: StreamedTop
+    moves: float
+    moves_sum: float
+    moves_squared: float
+
+
+def _taken(
+    price_before: float | None,
+    size_before: float | None,
+    price: float | None,
+    size: float | None,
+) -> float:
+    """Return the contracts a side of the quote lost over a step, est.
+
+    The fall in its size at an unchanged price; 0 when the price changed (a quote that moved
+    says nothing of a trade: an option's quote follows its stock, and a same-day option's
+    falls all day with no trade, 2026-12-11) or a value was not sent. An upper bound on what
+    traded there: a cancelled order lowers a size too.
+    """
+    if size_before is None or size is None or price_before is None or price != price_before:
+        return 0.0
+    return max(0.0, size_before - size)
+
+
+def _estimated(
+    rest: float, quotes: StepQuotes, delta: float | None, underlying: float | None
+) -> tuple[float, float, float, float, float]:
+    """Return a step's unknown contracts est. bought and sold, and its move for the record.
+
+    `rest`: the step's contracts the last trade gave no side. First what the quote itself shows
+    (_taken): contracts taken at the ask are bought, at the bid sold, up to `rest` and in their
+    proportion. Then, for what is left, bulk volume classification (Easley, López de Prado and
+    O'Hara 2012): the share bought is the normal distribution's at the contract's price move
+    over the step net of the stock's (the middle of its quote now less before, less `delta` x the
+    stock's change), less the mean of its moves before this one (a same-day option's price falls
+    all day with no trade), over their standard deviation; with no move known or fewer than
+    two moves that differ before it, what is left stays unknown. The move is returned (1.0, the
+    move and its square) to join the contract's record, zeros when not known.
+    """
+    was, now = quotes.top_before, quotes.top
+    asks = _taken(was.ASK_PRICE, was.ASK_SIZE, now.ASK_PRICE, now.ASK_SIZE)
+    bids = _taken(was.BID_PRICE, was.BID_SIZE, now.BID_PRICE, now.BID_SIZE)
+    lost = asks + bids
+    covered = min(rest, lost)
+    bought = covered * asks / lost if lost else 0.0
+    sold = covered - bought
+    held = (was.BID_PRICE, was.ASK_PRICE, now.BID_PRICE, now.ASK_PRICE)
+    if None in held or delta is None or underlying is None or quotes.underlying_before is None:
+        return bought, sold, 0.0, 0.0, 0.0
+    bid_before, ask_before, bid, ask = (v for v in held if v is not None)
+    move = (bid + ask - bid_before - ask_before) / 2.0 - delta * (
+        underlying - quotes.underlying_before
+    )
+    mean = quotes.moves_sum / quotes.moves if quotes.moves else 0.0
+    spread = quotes.moves_squared / quotes.moves - mean * mean if quotes.moves else 0.0
+    if spread > 0:
+        share = NormalDist().cdf((move - mean) / math.sqrt(spread))
+        bought += (rest - covered) * share
+        sold += (rest - covered) * (1.0 - share)
+    return bought, sold, 1.0, move, move * move
 
 
 def step_totals(
@@ -37,6 +131,7 @@ def step_totals(
     ask: float | None,
     delta: float | None,
     underlying: float | None,
+    quotes: StepQuotes | None,
 ) -> tuple[float, ...]:
     """Return what one rise of a contract's TOTAL_VOLUME adds to its running totals (TOTALS).
 
@@ -54,7 +149,9 @@ def step_totals(
     convention (confluence_composite.FLOW_ASSUMPTION); contracts with no side, no delta or no
     price are counted apart (`unpriced`), never guessed. Its premium per share is the step x
     `price`, every contract of the step at its last trade's price (est., decision T3); a step
-    that came with no trade (`price` None) is counted apart (`no_trade`), never priced.
+    that came with no trade (`price` None) is counted apart (`no_trade`), never priced. The
+    unknown contracts' side is then estimated from the quote over the step (`quotes`, None when
+    no version was taken before it: _estimated), est., counted apart from the measured.
     """
     side = trade_sign(price, bid, ask, None)
     adds = [0.0] * len(TOTALS)
@@ -72,6 +169,8 @@ def step_totals(
         adds[NO_TRADE] += step
     else:
         adds[PREMIUM] += step * price
+    if quotes is not None:
+        adds[EST_BOUGHT:] = _estimated(step - seen, quotes, delta, underlying)
     return tuple(adds)
 
 
@@ -215,4 +314,6 @@ def strike_look_back(
         unpriced=sums[UNPRICED],
         premium_legs=(_premium(looks, "CALL"), _premium(looks, "PUT")) if priced else None,
         lowered=0.0,
+        est_bought=sums[EST_BOUGHT],
+        est_sold=sums[EST_SOLD],
     )

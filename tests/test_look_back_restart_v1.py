@@ -28,7 +28,7 @@ from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import OrderFlowState
 from calc.confluence_composite import build_matrix, pressure, side_volatility
 from calc.math_exposure_core import compute_exposures_by_strike
-from calc.option_window import LookBack, strike_look_back
+from calc.option_window import TOTALS, LookBack, strike_look_back
 from db import stored_rows
 from json_blob_codec import encode_json_blob
 from option_contract import read_chain
@@ -386,7 +386,10 @@ def test_a_checkpoint_with_another_count_of_running_totals_is_passed_over(caplog
     rows = []
     for c in checkpoints:
         records = c["look_back_changes"]["records"]
-        assert all(len(kept[-1]) == 7 and len(kept[4]) == 7 for kept in records.values())
+        assert all(
+            len(kept[-1]) == len(TOTALS) and len(kept[4]) == len(TOTALS)
+            for kept in records.values()
+        )
         before = {
             **c["look_back_changes"],
             "records": {

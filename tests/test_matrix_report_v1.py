@@ -30,10 +30,12 @@ from calc.matrix_report import (
     BAR_LAG_SEC,
     HOLDS_FROM,
     NEAR_SEC,
-    NO_GRADE,
+    SIGN_TEST_LEVEL,
     CallSheet,
     DayMark,
     Hours,
+    LastNow,
+    LastRow,
     calibration,
     day_mark,
     days_outside,
@@ -45,6 +47,7 @@ from calc.matrix_report import (
     marked,
     score,
     session_hours,
+    sign_test_tail,
     standing,
     strike_grades,
     touches,
@@ -333,23 +336,56 @@ def test_a_tweak_line_counts_the_newest_days_in_a_row_outside_its_zone():
     assert days_outside([0.8, 1.25], 0.8, 1.25) == 0  # the zone holds both its ends
 
 
-def test_a_strikes_grade_is_from_the_whole_record_and_none_before_a_marked_call():
-    """The real day marked: each of its strikes reads Proving with its calls and both errors."""
+def test_a_strikes_grade_is_a_sign_test_over_the_whole_record_and_proving_from_day_one():
+    """The real day marked, then INDUCED records of sessions won and lost (none is captured yet).
+
+    The operator's rule (2026-12-13): a session is a win when the matrix's squared error beats
+    the plain odds'; Working or Failing once the exact sign test passes its one-sided 5%, and
+    Proving until then, from the first day.
+    """
     day = day_mark(DATE, SHEETS, BARS, OVER)
     assert day is not None
     first = day["strike_days"][0]
-    grades = strike_grades([day, day], [first["strikePrice"], 1.0])
-    assert grades[1.0].record_grade_text is None
-    assert grades[1.0].record_grade_tone is None
-    assert grades[1.0].record_grade_reason == NO_GRADE
-    graded = grades[first["strikePrice"]]
+    strike = first["strikePrice"]
+    grades = strike_grades([day, day], [strike, 1.0])
+    # a strike with no marked call yet is Proving, and says so
+    assert (grades[1.0].record_grade_text, grades[1.0].record_grade_tone) == ("Proving", "")
+    assert grades[1.0].record_grade_reason.startswith("0 sessions marked: ")
+    graded = grades[strike]
+    won = first["squared_error"] < first["squared_error_baseline"]
+    lost = first["squared_error"] > first["squared_error_baseline"]
     assert (graded.record_grade_text, graded.record_grade_tone) == ("Proving", "")
-    assert graded.record_grade_reason.startswith(
-        f"2 sessions marked, {2 * first['calls_marked']} calls: matrix error "
+    assert graded.record_grade_reason == (
+        f"2 sessions marked: the matrix beat the plain odds on {2 * won}, lost on {2 * lost}. "
+        "Not yet enough to tell from chance."
     )
     # one session is said as one
-    (alone,) = strike_grades([day], [first["strikePrice"]]).values()
-    assert alone.record_grade_reason.startswith("1 session marked, ")
+    (alone,) = strike_grades([day], [strike]).values()
+    assert alone.record_grade_reason.startswith("1 session marked: ")
+    # the sign test's line, as the operator set it: 5 of 5, 7 of 8, 8 of 9, 9 of 10, 15 of 20
+    passing = ((5, 5), (7, 8), (8, 9), (9, 10), (15, 20))
+    assert all(sign_test_tail(wins, of) <= SIGN_TEST_LEVEL for wins, of in passing)
+    short = ((4, 4), (6, 8), (7, 9), (8, 10), (14, 20))
+    assert all(sign_test_tail(wins, of) > SIGN_TEST_LEVEL for wins, of in short)
+    assert sign_test_tail(5, 5) == 1 / 32
+    # INDUCED: five sessions the matrix won, five it lost, and four won (not yet enough)
+    a_win: DayMark = {**day, "strike_days": [{**first, "squared_error": 0.0}]}
+    a_loss: DayMark = {
+        **day,
+        "strike_days": [{**first, "squared_error": first["squared_error_baseline"] + 1.0}],
+    }
+    (working,) = strike_grades([a_win] * 5, [strike]).values()
+    assert (working.record_grade_text, working.record_grade_tone) == ("Working", "pos")
+    assert working.record_grade_reason == (
+        "5 sessions marked: the matrix beat the plain odds on 5, lost on 0."
+    )
+    (failing,) = strike_grades([a_loss] * 5, [strike]).values()
+    assert (failing.record_grade_text, failing.record_grade_tone) == ("Failing", "neg")
+    (proving,) = strike_grades([a_win] * 4, [strike]).values()
+    assert (proving.record_grade_text, proving.record_grade_tone) == ("Proving", "")
+    # a win and a loss in turn decide nothing
+    (mixed,) = strike_grades([a_win, a_loss] * 5, [strike]).values()
+    assert mixed.record_grade_text == "Proving"
 
 
 def test_a_sessions_scores_stand_ahead_of_the_plain_odds_behind_them_or_even():
@@ -438,6 +474,86 @@ def _status_with_spy(at: datetime) -> None:
     server._keep_matrix_records(at)
 
 
+def _the_last_call_stands_after_the_close(
+    in_session: push_confluence.MatrixAnswer, after: datetime
+) -> None:
+    """Check the page at `after`, the session over: its stopped cells show the last call's.
+
+    In the session (`in_session`) nothing is a last value. After it the page says whose values
+    the stopped cells show, with that call's time and age (operator 2026-12-13: the last value,
+    never a dash). This capture's call said none of them (no quote change, no look-back, no
+    funds), so each stays a dash: one never said is never made up. INDUCED then: the call's
+    cells given values, as no capture holds a session's stream with its calls yet; each stands
+    as said, with the call's time on its hover, and the regime does not read the flow.
+    """
+    assert in_session["last_values_text"] is None
+    closed = push_confluence.confluence_payload("SPY", None, after, "open")
+    assert closed["available"] is True
+    _date, sheets = matrix_record_store.calls("SPY")
+    newest = sheets[-1]
+    age = time_et.age_text(after.timestamp() - newest["call_ts"])
+    said = f"last value, {time_et.ct_label(newest['call_ts'])} · {age} old: not live"
+    assert closed["last_values_text"] == said
+    assert all(row["touch_near"] is None for row in closed["rows"])
+    assert all(row["bought_sold"] is None for row in closed["rows"])
+    owed = closed["obligations"]
+    assert (owed["quote_flow"], owed["price_response"], owed["into_funds_text"]) == (None,) * 3
+    real_now = newest.get("last_now")
+    assert real_now is not None
+    real_rows = [row for c in newest["strike_calls"] if (row := c.get("last_row")) is not None]
+    row_said: LastRow = {
+        "touch_near": 40.0,
+        "touch_near_text": "40",
+        "bought_sold": 120.0,
+        "bought_sold_text": "+120",
+        "bought_sold_from_pct": 50.0,
+        "bought_sold_width_pct": 12.0,
+        "bought_sold_est": -300.0,
+        "bought_sold_est_text": "-300",
+        "bought_sold_est_from_pct": 20.0,
+        "bought_sold_est_width_pct": 30.0,
+    }
+    now_said: LastNow = {
+        "quote_flow": 1.5e6,
+        "quote_flow_text": "+$1.50M bought",
+        "quote_flow_from_pct": 50.0,
+        "quote_flow_width_pct": 20.0,
+        "price_response": 2.1,
+        "price_response_text": "2.1× its usual",
+        "into_funds_said": "must buy",
+        "into_funds_text": "$660.24M",
+        "into_funds_tone": "pos",
+    }
+    try:
+        newest["last_now"] = now_said
+        for call in newest["strike_calls"]:
+            call["last_row"] = row_said
+        stood = push_confluence.confluence_payload("SPY", None, after, "open")
+        assert stood["available"] is True
+        for row in stood["rows"]:
+            assert {k: row[k] for k in row_said} == row_said
+            assert row["touch_reason"] == row["bought_sold_reason"] == said
+            assert row["bought_sold_est_reason"] == said and row["bought_sold_hover"] is None
+        shown = stood["obligations"]
+        assert {k: shown[k] for k in now_said} == now_said
+        assert shown["quote_flow_reason"] == shown["price_response_reason"] == said
+        assert shown["into_funds_reason"] == said
+        # under another look-back the strikes' cells are not that call's: they stay a dash,
+        # while the cells of the ticker itself (the flow, the funds) stand
+        other = push_confluence.confluence_payload("SPY", None, after, "5")
+        assert other["available"] is True
+        assert all(row["touch_near"] is None for row in other["rows"])
+        assert all(row["bought_sold_est"] is None for row in other["rows"])
+        assert other["obligations"]["quote_flow_text"] == now_said["quote_flow_text"]
+        # shown, never read: the regime, the verdict and the lean are what they were without it
+        read = [k for k in shown if k.startswith(("gamma_regime", "lean", "into_verdict", "net_"))]
+        assert read and {k: shown[k] for k in read} == {k: owed[k] for k in read}
+    finally:
+        newest["last_now"] = real_now
+        for call, real_row in zip(newest["strike_calls"], real_rows, strict=True):
+            call["last_row"] = real_row
+
+
 def test_the_first_status_of_each_quarter_hour_is_recorded_as_said_once(recorded):
     """SPY's 0DTE chain of 2026-10-07 published at 12:32:07 ET, in Schwab's regular session.
 
@@ -478,6 +594,7 @@ def test_the_first_status_of_each_quarter_hour_is_recorded_as_said_once(recorded
         # after Schwab's regular session: no call
         _status_with_spy(at.replace(hour=16, minute=5))
         assert len(_calls_stored(recorded)) == 2
+        _the_last_call_stands_after_the_close(said, at.replace(hour=16, minute=5))
         held = matrix_record_store.calls("SPY")
         assert held[0] == "2026-10-07" and len(held[1]) == 2
         # a restart: the store is empty, then holds what the Recorder kept
@@ -934,9 +1051,8 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
         said = line["touched_text"]
         assert (said == "no") is (at is None)
         assert at is None or said == "yes, " + time_et.ct_dated(at, at)
-        assert line["record_grade_text"] in ("Proving", None)
-        if line["record_grade_text"] is not None:
-            assert line["record_grade_reason"].startswith("1 session marked, ")
+        assert line["record_grade_text"] == "Proving"
+        assert line["record_grade_reason"].startswith(("1 session marked: ", "0 sessions marked: "))
     # the estimate the dealer-position line would test is not built: a dash that says so
     dealer = next(t for t in done["tweak_lines"] if t["tweak_part"] == "Dealer position")
     assert (dealer["today_text"], dealer["tweak_status"], dealer["tweak_tone"]) == (None,) * 3

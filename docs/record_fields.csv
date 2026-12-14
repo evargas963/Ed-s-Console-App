@@ -49,6 +49,8 @@ calc.confluence_composite.PressureMark,strikePrice,schwab:chains.callExpDateMap.
 calc.confluence_composite.PressureRecord,pressure_record,ours:calc.confluence_composite.pressure_record,What the record says of a ticker's pressure columns in a word: no edge where its inputs were measured and none found; untested where not measured
 calc.confluence_composite.PressureRecord,pressure_record_hover,ours:calc.confluence_composite.pressure_record,What was measured of a ticker's pressure columns in words: the sessions and hits and how often a strike held; shown on hover
 calc.confluence_composite.StrikeLookBack,bought,derived:calc.option_window.strike_look_back,"Contracts bought at the strike in the look-back, calls and puts; an estimate; None when not known"
+calc.confluence_composite.StrikeLookBack,est_bought,derived:calc.option_window.step_totals,"Of a strike's contracts of unknown side in the look-back, those estimated bought: taken at the ask as the quote's sizes fell, then by the price's move net of the stock's against its usual size; None when not held"
+calc.confluence_composite.StrikeLookBack,est_sold,derived:calc.option_window.step_totals,"Of a strike's contracts of unknown side in the look-back, those estimated sold: hit at the bid as the quote's sizes fell, then by the price's move net of the stock's against its usual size; None when not held"
 calc.confluence_composite.StrikeLookBack,flow,derived:calc.option_window.strike_look_back,The hedging flow in the window; in dollars; an estimate; None when not known
 calc.confluence_composite.StrikeLookBack,iv_change_legs,derived:calc.option_window.strike_look_back,"A strike's call's and put's volatility, each Schwab's, now less at the window's start, (call, put); in vol points; each None when not known"
 calc.confluence_composite.StrikeLookBack,look_volume_legs,derived:calc.option_window.strike_look_back,"Contracts traded at a strike in the look-back, (calls, puts); None when not known"
@@ -252,6 +254,7 @@ calc.matrix_report.CallSheet,call_ts,ours:push.report_card.call_sheet,The instan
 calc.matrix_report.CallSheet,drift_dollars,derived:calc.obligations.ahead,"What the net hedging flow moves the price by the next regular close, in dollars a share, positive up (est.): the drift times the live price; None when either is not known"
 calc.matrix_report.CallSheet,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,"The front expiry the matrix was of, Schwab's expirationDate as sent"
 calc.matrix_report.CallSheet,into_verdict_way,ours:calc.obligations.into_close,The way the three point when they agree: up into the close or down into the close; None otherwise
+calc.matrix_report.CallSheet,last_now,ours:push.report_card.call_sheet,"The Now panel's and the into-the-close line's cells that stop with the session, as a call said them: they stand as last values while no regular session is open"
 calc.matrix_report.CallSheet,lean_up,derived:calc.obligations.ahead,"The odds, in percent, that the next regular close is above the price now (est.): the standard normal's distribution function at the drift over the move left to the close; None with no live price, no move left or no drift"
 calc.matrix_report.CallSheet,move_left,derived:calc.obligations.ahead,"The expected move left to the next regular close, one standard deviation, in dollars a share: the move the at-the-money implied volatility gives times the live price; None when either is not known"
 calc.matrix_report.CallSheet,strike_calls,ours:push.report_card.call_sheet,Each shown strike's odds as the matrix said them at a call
@@ -263,9 +266,9 @@ calc.matrix_report.DayMark,tweaks,derived:calc.matrix_report.day_mark,The day's 
 calc.matrix_report.Dot,dot_calls,derived:calc.matrix_report.calibration,How many calls said odds within the group
 calc.matrix_report.Dot,happened_pct,derived:calc.matrix_report.calibration,The percent of a group's calls whose touch happened
 calc.matrix_report.Dot,said_pct,derived:calc.matrix_report.calibration,"The middle of a ten-point group of odds said, in percent"
-calc.matrix_report.Grade,record_grade_reason,derived:calc.matrix_report.strike_grades,"What the grade rests on: its sessions, calls and both errors; or why the strike has none"
-calc.matrix_report.Grade,record_grade_text,derived:calc.matrix_report.strike_grades,A strike's grade from the whole record of calls marked at the close: Proving while the sessions a grade needs are not set; None with no marked call of the strike
-calc.matrix_report.Grade,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone; empty for Proving; None with no grade
+calc.matrix_report.Grade,record_grade_reason,derived:calc.matrix_report.strike_grades,What the grade rests on: its sessions marked and how many the matrix won and lost against the plain odds
+calc.matrix_report.Grade,record_grade_text,derived:calc.matrix_report.strike_grades,A strike's grade from the whole record of calls marked at the close: Working or Failing once its sessions won or lost pass the exact sign test at 5% one-sided; Proving until then
+calc.matrix_report.Grade,record_grade_tone,derived:calc.matrix_report.strike_grades,The grade's tone: pos for Working or neg for Failing; empty for Proving
 calc.matrix_report.Hours,closed,ours:calc.matrix_report.session_hours,The end of the regular session Schwab answered for the calls' date; in seconds since the epoch
 calc.matrix_report.Hours,judged_to,ours:calc.matrix_report.session_hours,The instant the bars are read to: a window is judged once it ended two minutes before it; in seconds since the epoch
 calc.matrix_report.Hours,opened,ours:calc.matrix_report.session_hours,The start of the regular session Schwab answered for the calls' date; in seconds since the epoch
@@ -274,6 +277,25 @@ calc.matrix_report.Judged,plain_odds,derived:calc.matrix_report._judged,"The pla
 calc.matrix_report.Judged,said_odds,derived:calc.matrix_report._judged,"The matrix's odds of a touch in a call's window, in percent, as it said them"
 calc.matrix_report.Judged,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The strike as Schwab listed it
 calc.matrix_report.Judged,touch_ts,derived:calc.matrix_report.first_touch,"The start of the first 1-minute bar that traded at the strike after the call: its high for a strike at or above the price the call was made at, its low for one below; None when none did"
+calc.matrix_report.LastNow,into_funds_said,ours:calc.obligations.into_close,Which way the leveraged funds trade by the close: must buy or must sell; None when not known
+calc.matrix_report.LastNow,into_funds_text,ours:calc.obligations.into_close,The dollars the leveraged funds must trade by the close as the into-the-close line shows them; None when not known
+calc.matrix_report.LastNow,into_funds_tone,ours:calc.obligations.into_close,"The tone of the leveraged funds' trade: pos to buy, neg to sell, empty at 0 or not known"
+calc.matrix_report.LastNow,price_response,derived:calc.quote_flow.quote_flow,"The price's move per share of net order flow in the last minute, over the same over today's whole minutes (the least-squares line through zero of each minute's move on its net flow): 1 its usual, above 1 the price moves more than usual for the flow; None when either is not known"
+calc.matrix_report.LastNow,price_response_text,text:price_response,The price's response as the screen shows it
+calc.matrix_report.LastNow,quote_flow,derived:calc.quote_flow.quote_flow,"The order flow imbalance at the stock's best bid and ask over the last minute, in dollars: the shares added to the bid and taken from the ask less those taken from the bid and added to the ask (Cont, Kukanov and Stoikov), times the live price; positive, buyers press; None with no quote change in the minute or no live price"
+calc.matrix_report.LastNow,quote_flow_from_pct,derived:calc.quote_flow.quote_flow,"Where the order flow imbalance's bar starts on its gauge, 0 to 100, the middle 50: the net over the gross of the minute's quote changes; None when the imbalance is not known"
+calc.matrix_report.LastNow,quote_flow_text,text:quote_flow,The order flow imbalance as the screen shows it
+calc.matrix_report.LastNow,quote_flow_width_pct,derived:calc.quote_flow.quote_flow,"How wide the order flow imbalance's bar is on its gauge, 0 to 50; None when the imbalance is not known"
+calc.matrix_report.LastRow,bought_sold,derived:calc.option_window.strike_look_back,Contracts bought less sold at the strike in the look-back; an estimate; None when not known
+calc.matrix_report.LastRow,bought_sold_est,derived:calc.option_window.strike_look_back,Contracts bought less sold at the strike in the look-back with the estimated side of the contracts of unknown side added; an estimate; None when not known
+calc.matrix_report.LastRow,bought_sold_est_from_pct,derived:push.confluence._position,"Where the outline of bought less sold with the estimate starts on its gauge, 0 to 100, the middle 50: the strike's against the largest of the rows shown, measured or estimated; None when not known"
+calc.matrix_report.LastRow,bought_sold_est_text,ours:push.confluence._position,Bought less sold with the estimate as the screen shows it; signed; None when not known
+calc.matrix_report.LastRow,bought_sold_est_width_pct,derived:push.confluence._position,"How wide the outline of bought less sold with the estimate is on its gauge, 0 to 50; None when not known"
+calc.matrix_report.LastRow,bought_sold_from_pct,derived:push.confluence._position,"Where the bar of bought less sold starts on its gauge, 0 to 100, the middle 50: the strike's against the largest of the rows shown; None when bought less sold is not known"
+calc.matrix_report.LastRow,bought_sold_text,text:bought_sold,Bought less sold as the screen shows it; signed
+calc.matrix_report.LastRow,bought_sold_width_pct,derived:push.confluence._position,"How wide the bar of bought less sold is on its gauge, 0 to 50; None when bought less sold is not known"
+calc.matrix_report.LastRow,touch_near,derived:calc.obligations.touch_scores,"The odds, in percent, that the price touches the strike within the next 15 minutes (est.): touch_close's method over that share of the time left; None outside a regular session, or when not known"
+calc.matrix_report.LastRow,touch_near_text,text:touch_near,The odds of a touch within 15 minutes as the cell shows them: whole
 calc.matrix_report.Marked,close_judged,derived:calc.matrix_report.marked,"Each hourly call of a touch by the close, against what happened, once the session is over"
 calc.matrix_report.Marked,close_sheets,derived:calc.matrix_report.marked,"The hourly call sheets read for the touch by the close once the session is over, those that said no odds among them"
 calc.matrix_report.Marked,near_judged,derived:calc.matrix_report.marked,"Each call of a touch within 15 minutes whose window has passed, against what happened"
@@ -286,6 +308,7 @@ calc.matrix_report.Score,calls_judged,derived:calc.matrix_report.score,How many 
 calc.matrix_report.StrikeCall,hold_if_touched,derived:calc.obligations.touch_scores,"The odds, in percent, that a touched strike holds (est.): 1 less the odds of the price touching the next strike out, the move there shaped by this strike's own amplifier, over the odds of touching this one; None when not known"
 calc.matrix_report.StrikeCall,hold_read,derived:calc.obligations.obligation_cells,"A strike's read by its amplifier: 1 the move stalls (the dealers trade against it at least as much as the market absorbs), 0 it slows, -1 it runs (the dealers trade with it); None when the dollars to get through are not known"
 calc.matrix_report.StrikeCall,hold_read_text,text:hold_read,"The read in a word: Stalls, Slows or Runs"
+calc.matrix_report.StrikeCall,last_row,ours:push.report_card.call_sheet,"A strike's cells that stop with the session, as a call said them: they stand as last values while no regular session is open"
 calc.matrix_report.StrikeCall,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The strike as Schwab listed it
 calc.matrix_report.StrikeCall,touch_baseline,derived:calc.obligations.touch_scores,"The plain odds, in percent, that the price touches the strike before the next regular close: the move implied to the close with no drift and no dealers; None with no price or no move to the close"
 calc.matrix_report.StrikeCall,touch_close,derived:calc.obligations.touch_scores,"The odds, in percent, that the price touches the strike before the next regular close (est.): first passage over the move implied to the close, stretched by the amplifier at the price, with the drift of the net hedging flow; None while the price, the drift or that amplifier is not known, or that amplifier is 10 or more"
@@ -364,6 +387,12 @@ calc.option_window.OptionFlow,gross,derived:calc.option_window.option_flow,The s
 calc.option_window.OptionFlow,hedge,derived:calc.option_window.option_flow,"The stock the dealers on the other side of the day's option trades would have traded, in dollars, positive bought; None when a contract that traded has no multiplier"
 calc.option_window.OptionFlow,sided,derived:calc.option_window.option_flow,The day's contracts whose side is known: the steps read as bought or sold
 calc.option_window.OptionFlow,traded,derived:calc.option_window.option_flow,"The day's contracts: each contract's newest TOTAL_VOLUME, the stream's where it has a record, else the chain's"
+calc.option_window.StepQuotes,moves,derived:calc.option_window.step_totals,"A contract's count of price moves net of the stock's, one each step with a trade whose quotes and stock price are known, today"
+calc.option_window.StepQuotes,moves_squared,derived:calc.option_window.step_totals,"The sum of the squares of those moves, in dollars a share squared: its root mean square is the usual size a move is read against"
+calc.option_window.StepQuotes,moves_sum,derived:calc.option_window.step_totals,"The sum of those moves, in dollars a share: over their count, the mean a move is read against"
+calc.option_window.StepQuotes,top,ours:app.options.order_flow.state._step_quotes,"A contract's top of book, Schwab's, as it stood when a volume step's trade came"
+calc.option_window.StepQuotes,top_before,ours:app.options.order_flow.state._step_quotes,"A contract's top of book, Schwab's, at its last version that brought a trade before a volume step"
+calc.option_window.StepQuotes,underlying_before,ours:app.options.order_flow.state._step_quotes,The stock's price a contract's last version that brought a trade carried before a volume step; None when not sent
 calc.order_flow.Book,ASKS,schwab:streaming.content.*.ASKS,"The book's ask levels in the order Schwab sent them, each read once"
 calc.order_flow.Book,BIDS,schwab:streaming.content.*.BIDS,"The book's bid levels in the order Schwab sent them, each read once"
 calc.order_flow.Book,BOOK_TIME,schwab:streaming.Book.BOOK_TIME,Schwab's time of the book; in milliseconds since the epoch; as sent; None with no time sent
@@ -733,6 +762,9 @@ push.chain.ExpiryAsked,expirationDate,asked:expirationDate|derived:calc.terrain_
 push.chain.ExpiryAsked,levels_verdict,ours:push.verdict.terrain_cache_get,The published levels' state as the screen says it (terrain_staleness)
 push.chain.ExpiryAsked,published_levels,ours:push.verdict.terrain_cache_get,"The levels a panel reads, as last published for the ticker; None before the first"
 push.chain.ExpiryAsked,reason,ours:push.chain.expiry_asked,Why the asked expiry has no contracts; None when it has
+push.confluence.LastCall,rows_shown,ours:push.confluence._last_call,True when the page shows the newest call's own expiry and look-back: only then are a strike's cells that call's
+push.confluence.LastCall,said,text:reason|ours:push.terrain.total_gamma_text,"A record as the screen says it whole, one sentence: an absent level family's name and why; a Gamma Total move with its ticker, level, strikes and time"
+push.confluence.LastCall,sheet,ours:push.confluence._last_call,"A ticker's newest call of the matrix, read while no regular session is open"
 push.confluence.ListedExpiry,daysToExpiration,schwab:chains.callExpDateMap.*.daysToExpiration|schwab:chains.putExpDateMap.*.daysToExpiration,The day count Schwab sent the expiry's contracts; None where they were sent different counts
 push.confluence.ListedExpiry,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,An expiry the chain lists: Schwab's expirationDate as sent
 push.confluence.Marker,hold_text,ours:push.confluence._hold_rate,A marked level's hold rate in words; None while the counts are not counted

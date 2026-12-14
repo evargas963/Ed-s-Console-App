@@ -40,9 +40,10 @@ from numeric_contract import (
     fixed_text,
     iv_text,
     percent_text,
-    price_text,
+    share_text,
     signed_count_text,
     signed_text,
+    strike_text,
 )
 from option_contract import OptionContract
 
@@ -105,6 +106,12 @@ class StrikeReadings:
         b, s = self.look.bought, self.look.sold
         return None if b is None or s is None else b - s
 
+    @property
+    def bought_sold_est(self) -> float | None:
+        """Bought less sold with the unknown contracts' estimated side added (est.)."""
+        measured, b, s = self.bought_sold, self.look.est_bought, self.look.est_sold
+        return None if measured is None or b is None or s is None else measured + b - s
+
 
 @dataclass(frozen=True)
 class StrikeLookBack:
@@ -131,6 +138,9 @@ class StrikeLookBack:
     unpriced: float | None
     premium_legs: tuple[float, float] | None
     lowered: float | None
+    #: of `unknown`, the contracts est. bought and est. sold (calc.option_window._estimated)
+    est_bought: float | None = None
+    est_sold: float | None = None
 
 
 #: a strike whose contracts the stream did not hold over the whole window: nothing known
@@ -444,7 +454,7 @@ def _side_said(where: str, strike: float | None, pressures: Mapping[float, Press
         for name, score in (("standing", p.standing_pressure), ("active", p.active_pressure))
         if score is not None
     ]
-    return f"{where} {price_text(strike)} ({', '.join(scores)})"
+    return f"{where} {strike_text(strike)} ({', '.join(scores)})"
 
 
 class PressureRecord(TypedDict):
@@ -722,6 +732,7 @@ class Shades(TypedDict):
     vol_oi: float | None
     visits: float | None
     bought_sold: float | None
+    bought_sold_est: float | None
     pc_vol_lean: float | None
     iv_change: float | None
     flow: float | None
@@ -746,6 +757,7 @@ def _shades(r: StrikeReadings) -> Shades:
         "vol_oi": r.vol_oi,
         "visits": r.touches,
         "bought_sold": r.bought_sold,
+        "bought_sold_est": r.bought_sold_est,
         "pc_vol_lean": None if r.pc_vol is None else 1 - r.pc_vol,
         "iv_change": r.iv_change,
         "flow": r.look.flow,
@@ -1252,7 +1264,7 @@ def _row(strike: float, r: StrikeReadings, at_the_money: float | None) -> Matrix
     iv_said = _sides_text(r.iv_legs, iv_text)
     return {
         "strikePrice": strike,
-        "strikePrice_text": price_text(strike),
+        "strikePrice_text": strike_text(strike),
         **_shades(r),
         **_gamma_cells(r.gamma_here),
         "net_gex_text": dollars_text(r.net_gex),
@@ -1302,6 +1314,13 @@ def _no_ratio(under: tuple[float | None, ...] | None, zero: str, missing: str) -
 
 #: why a look-back reading is "-": a contract at the strike was not held over the whole window
 LOOK_REASON = "the stream did not hold every contract at this strike over the whole look-back"
+#: what the estimate of the unseen option volume's side rests on (calc.option_window._estimated)
+SIDE_ESTIMATE = (
+    "est.: the measured contracts, and for those Schwab showed no trade of, the contracts the "
+    "quote lost at an unchanged price, at the ask bought and at the bid sold, then the "
+    "contract's price move net of the stock's and of its own drift, against its usual size. A "
+    "quoted size also falls when an order is cancelled."
+)
 #: why the flow alone is "-": the chain sent no multiplier (the shares a contract is on) for one
 NO_MULTIPLIER = "Schwab's chain sent no multiplier for a contract at this strike"
 #: why pace is "-": its baseline, the same time of day over 20 sessions (decision 63), is not held
@@ -1335,6 +1354,25 @@ def _average_paid(
         if contracts > 0
     ]
     return f"Average a contract: {' · '.join(sides)}" if sides else None
+
+
+def _estimate_words(look: StrikeLookBack) -> str:
+    """Return what the estimate added to a strike's measured contracts, and the share measured.
+
+    The warning light beside the estimate (operator 2026-12-13): how much of the strike's
+    volume is measured, how much estimated and how much still unknown. Empty with no estimate.
+    """
+    counts = (look.bought, look.sold, look.unknown, look.est_bought, look.est_sold)
+    if None in counts:
+        return ""
+    b, s, u, est_b, est_s = (v for v in counts if v is not None)
+    whole = b + s + u
+    return (
+        f" Of the unknown, est. bought {count_text(est_b)} · est. sold {count_text(est_s)}: "
+        f"{share_text((b + s) / whole)} of the contracts measured, "
+        f"{share_text((est_b + est_s) / whole)} estimated, "
+        f"{share_text((u - est_b - est_s) / whole)} still unknown. " + SIDE_ESTIMATE
+    )
 
 
 def _look_cells(r: StrikeReadings) -> LookCells:
@@ -1380,6 +1418,7 @@ def _look_cells(r: StrikeReadings) -> LookCells:
             f"({unknown_share}). est.: Schwab shows the last trade of each rise in a contract's "
             "volume; that trade's own contracts are read against the middle of the quote in "
             "force, and one on the middle and the rise's other contracts are unknown."
+            + _estimate_words(look)
         ),
         "flow_text": dollars_text(look.flow),
         "flow_reason": _absent(look.flow, why if look.bought is None else NO_MULTIPLIER),
