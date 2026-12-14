@@ -477,7 +477,7 @@ def _status_with_spy(at: datetime) -> None:
 def _the_last_call_stands_after_the_close(
     in_session: push_confluence.MatrixAnswer, after: datetime
 ) -> None:
-    """The page read at `after`, the session over: the cells that stop with it show the last call's.
+    """Check the page at `after`, the session over: its stopped cells show the last call's.
 
     In the session (`in_session`) nothing is a last value. After it the page says whose values
     the stopped cells show, with that call's time and age (operator 2026-12-13: the last value,
