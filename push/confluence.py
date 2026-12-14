@@ -14,6 +14,7 @@ from datetime import datetime
 from itertools import groupby
 from typing import Literal, NotRequired, TypedDict
 
+import live_market_plane as lmp
 from app.options.order_flow.state import (
     funds_held,
     look_back,
@@ -110,7 +111,7 @@ from calc.terrain_read import (
     REGIME_POSITIVE_GAMMA,
     REGIME_UNAVAILABLE,
 )
-from live_price_rows import PriceRow, price_row
+from live_price_rows import price_row
 from numeric_contract import (
     dollars_text,
     price_text,
@@ -120,6 +121,7 @@ from numeric_contract import (
 from option_contract import OptionContract
 from push.answers import NotAvailable, not_available
 from push.asked import PanelAsk
+from push.bars import traded_since
 from push.liquidity import held_counts, level_hold_text
 from push.option_book import OPTIONS_BOOK
 from push.spot import resolve_spot
@@ -655,22 +657,30 @@ def _by_the_close(
     return ByTheClose(decay, decay_reason, unwind, unwind_reason)
 
 
-def _funds_rebalance(tk: str, now: datetime) -> tuple[float | None, str | None]:
+def _traded_today(tk: str, now: datetime) -> bool:
+    """Whether `tk`'s regular session has traded since today's open as Schwab's /markets sent it.
+
+    By its last regular trade's time (traded_since). Before it, Schwab's change on the day is the
+    last session's: Friday's all weekend and on Monday until its first regular trade.
+    """
+    hours = regular_open(sessions(), now)
+    return not isinstance(hours, str) and traded_since(lmp.get_quote(tk), hours[0].timestamp())
+
+
+def _funds_rebalance(
+    tk: str, change: float | None, traded: bool, now: datetime
+) -> tuple[float | None, str | None]:
     """Return the leveraged funds' trade by today's close for `tk`, or why there is none.
 
     Each listed fund as Schwab sent it today, at Schwab's regular-session change on the day for
-    `tk` (REGULAR_MARKET_CHANGE_PERCENT of its price row: the funds follow the session's return,
-    not a pre-market move), while today's regular session has time left.
+    `tk` (`change`: the funds follow the session's return, not a pre-market move) once it is
+    today's (`traded`, _traded_today), while today's regular session has time left.
     """
     listed = FUNDS.get(tk)
     if listed is None:
         return None, NO_FUNDS
-    row: PriceRow = price_row(tk, now.timestamp())
     return rebalance(
-        listed,
-        funds_held(listed, et_date(now)),
-        row["REGULAR_MARKET_CHANGE_PERCENT"],
-        days_to_close(sessions(), now),
+        listed, funds_held(listed, et_date(now)), change, traded, days_to_close(sessions(), now)
     )
 
 
@@ -1333,7 +1343,10 @@ def confluence_payload(
     cells = _obligations(stored, strikes, live_spot, candles, close, now)
     closing = closing_dollars(candles, sessions(), now)
     books = _option_books(published.priced_by_expiry[chosen], strikes, now.timestamp())
-    funds = _funds_rebalance(tk, now)
+    traded = _traded_today(tk, now)
+    funds = _funds_rebalance(
+        tk, price_row(tk, now.timestamp())["REGULAR_MARKET_CHANGE_PERCENT"], traded, now
+    )
     owed = summary(cells, live_spot, close, closing, _option_flow(published, listed, now), funds)
     resting = _at_the_price(tk, live_spot, now)
     push = net_push(close, funds)
@@ -1364,7 +1377,10 @@ def confluence_payload(
             **_standing_funds(
                 into_close(
                     short_gamma,
-                    price_row(tk, now.timestamp())["REGULAR_MARKET_CHANGE_PERCENT"],
+                    # the change on the day is today's once the regular session has traded
+                    price_row(tk, now.timestamp())["REGULAR_MARKET_CHANGE_PERCENT"]
+                    if traded
+                    else None,
                     funds,
                 ),
                 last,

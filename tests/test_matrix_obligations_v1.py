@@ -29,6 +29,7 @@ from calc.leveraged_funds import (
     FUNDS,
     FUNDS_NOT_SENT,
     NO_CHANGE,
+    NOT_TRADED_TODAY,
     Fund,
     fund_symbols,
     rebalance,
@@ -775,7 +776,7 @@ def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_ch
     # an inverse fund buys on an up day too: -3 squared less -3 is 12
     sqqq = by_symbol["SQQQ"]
     assets = sqqq.sharesOutstanding * sqqq.closePrice
-    assert rebalance(["SQQQ"], [sqqq], 1.0, 0.1) == (pytest.approx(assets * 12 * 0.01), None)
+    assert rebalance(["SQQQ"], [sqqq], 1.0, True, 0.1) == (pytest.approx(assets * 12 * 0.01), None)
     # worked from Schwab's fields: shares x close x (leverage squared less leverage) x the move
     owed = sum(
         sent[s]["fundamental"]["sharesOutstanding"]
@@ -785,16 +786,18 @@ def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_ch
         for s in FUNDS["QQQ"]
     )
     listed = FUNDS["QQQ"]
-    got, why = rebalance(listed, held, -1.25, 0.1)
+    got, why = rebalance(listed, held, -1.25, True, 0.1)
     assert (got, why) == (pytest.approx(owed), None)
     assert owed < 0  # a down day: every fund sells
     # each way there is none, said: none sent, one of them not sent (never a part sum), no
     # change sent, the session over
-    assert rebalance(listed, [], -1.25, 0.1) == (None, FUNDS_NOT_SENT)
-    assert rebalance(listed, held[1:], -1.25, 0.1) == (None, FUNDS_NOT_SENT)
-    assert rebalance(listed, held, None, 0.1) == (None, NO_CHANGE)
-    assert rebalance(listed, held, -1.25, None) == (None, FUNDS_SESSION_OVER)
-    assert rebalance(listed, held, 0.0, 0.1) == (0.0, None)
+    assert rebalance(listed, [], -1.25, True, 0.1) == (None, FUNDS_NOT_SENT)
+    assert rebalance(listed, held[1:], -1.25, True, 0.1) == (None, FUNDS_NOT_SENT)
+    assert rebalance(listed, held, None, True, 0.1) == (None, NO_CHANGE)
+    # the change of a day the regular session has not traded yet is the last session's
+    assert rebalance(listed, held, -1.25, False, 0.1) == (None, NOT_TRADED_TODAY)
+    assert rebalance(listed, held, -1.25, True, None) == (None, FUNDS_SESSION_OVER)
+    assert rebalance(listed, held, 0.0, True, 0.1) == (0.0, None)
     # INDUCED: a fund Schwab sent no shares for, and one it left out, are no fund
     cut = {**tqqq, "fundamental": {**tqqq["fundamental"], "sharesOutstanding": None}}
     less = {s: e for s, e in sent.items() if s != "SQQQ"}

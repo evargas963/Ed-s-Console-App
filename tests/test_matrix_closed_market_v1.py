@@ -27,6 +27,7 @@ from pathlib import Path
 import live_market_plane as lmp
 import server
 import time_et
+from calc.leveraged_funds import FUNDS_NOT_SENT
 from calc.obligations import NEAR_CLOSED, NO_CLOSE_AHEAD
 from db import last_capture_per_day
 from live_price_rows import price_row
@@ -187,6 +188,30 @@ def test_with_the_market_closed_the_matrix_reads_the_next_session(tmp_path):
     assert late["obligations"]["lean_reason"] == NO_CLOSE_AHEAD
     assert {row["touch_reason"] for row in late["rows"]} == {NO_CLOSE_AHEAD}
     assert late["obligations"]["lines"][0]["owed_reason"] == NO_CLOSE_AHEAD
+
+
+def test_before_the_days_first_regular_trade_the_change_on_the_day_is_not_known(tmp_path):
+    """Friday's change is never read as the day's into Monday's close (operator 2026-12-14).
+
+    Schwab's quote of Sunday carries the regular session's change of Friday (+0.254%), its last
+    regular trade's time (REGULAR_MARKET_TRADE_MILLIS) Friday 20:00 ET as Schwab stamped it. The
+    funds rebalanced it at Friday's close. From Sunday to Monday's open, and at the open before a
+    regular trade of the day, the into-the-close line reads no change on the day (the funds' own
+    reading of it: tests/test_matrix_obligations_v1.py, NOT_TRADED_TODAY).
+    """
+    friday = REAL["quote"]["content"]
+    assert friday["REGULAR_MARKET_CHANGE_PERCENT"] == 0.254442
+    traded = datetime.fromtimestamp(friday["REGULAR_MARKET_TRADE_MILLIS"] / 1000, time_et.ET)
+    assert traded == datetime(2026, 12, 11, 20, 0, 0, 32000, tzinfo=time_et.ET)
+    for panel in closed_market_panels(tmp_path, SUNDAY, PRE_MARKET, OPEN):
+        owed = panel["confluence"]["obligations"]
+        assert owed["REGULAR_MARKET_CHANGE_PERCENT"] is None
+        assert owed["into_funds_text"] is None
+        # the set holds no leveraged fund's answer, the first thing the funds' trade lacks
+        assert owed["into_funds_reason"] == FUNDS_NOT_SENT
+        assert owed["into_verdict_text"] == "one of the three is not known"
+        # the header's price row keeps Schwab's field as sent, the last session's
+        assert panel["price_row"]["REGULAR_MARKET_CHANGE_PERCENT"] == 0.254442
 
 
 def test_after_a_same_day_expiry_settles_the_next_expirys_strikes_stand_as_last_said(tmp_path):
