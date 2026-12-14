@@ -80,10 +80,6 @@
     var lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
     return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? "#000" : "#fff";
   }
-  // a heat cell's text weight by its strength (null: no strength): heavier on a strong cell
-  function heatWeight(t) {
-    return t != null && t > 0.65 ? 750 : 550;
-  }
   // the whole rows a drag of `dy` pixels moved, rows `rowPx` tall
   function rowsMoved(dy, rowPx) {
     return Math.round(dy / rowPx);
@@ -96,20 +92,6 @@
   function fitCount(width, minPx, lo, hi) {
     return Math.max(lo, Math.min(hi, Math.floor(width / minPx)));
   }
-  // where `price` falls among drawn rows `points` ([{price, y}], highest price first): in
-  // proportion between the two that hold it; a single row only at its own price; null outside
-  function priceY(price, points) {
-    if (points.length === 1 && points[0].price === price) return points[0].y;
-    for (var i = 0; i < points.length - 1; i++) {
-      var a = points[i],
-        b = points[i + 1];
-      if (price <= a.price && price >= b.price) {
-        var span = a.price - b.price;
-        return a.y + (span === 0 ? 0 : (a.price - price) / span) * (b.y - a.y);
-      }
-    }
-    return null;
-  }
   // which of drawn rows' `prices` (highest first) the `price` sits just above: the index of the
   // first one under it, their count when it is the lowest's own; null outside them
   function rowUnder(price, prices) {
@@ -118,14 +100,6 @@
       if (prices[i] < price) return i;
     }
     return prices.length;
-  }
-  // the middle of a drawn box `rect`, measured from the top of `within`
-  function middleY(rect, within) {
-    return rect.top - within.top + rect.height / 2;
-  }
-  // the middle of a drawn box `rect`, measured from the left of `within`
-  function middleX(rect, within) {
-    return rect.left - within.left + rect.width / 2;
   }
   // names drawn along one row, in the order given: each is told its line (--line, 0 the first),
   // the next line down for one that would run into the name before it on its line, so every
@@ -318,16 +292,12 @@
     bySign: bySign,
     heatFill: heatFill,
     heatInk: heatInk,
-    heatWeight: heatWeight,
     centredLeft: centredLeft,
     centredPath: centredPath,
     rowsMoved: rowsMoved,
     stepWithin: stepWithin,
     fitCount: fitCount,
-    priceY: priceY,
     rowUnder: rowUnder,
-    middleY: middleY,
-    middleX: middleX,
     stackNames: stackNames,
     sparkline: sparkline,
     tapeSeconds: tapeSeconds,

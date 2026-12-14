@@ -1999,10 +1999,6 @@
     getScope: function () {
       return state.scope;
     },
-    // whether the scope chosen is past the first served one (Wider, All available)
-    scopeWidened: function () {
-      return state.scope !== SCOPE_MODES[0];
-    },
     windowAtExpiry: windowAtExpiry,
     showPanel: showPanel,
     newPan: newPan,
