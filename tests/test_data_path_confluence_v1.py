@@ -2427,7 +2427,7 @@ def test_the_agreed_pages_ruler_is_served_whole(name, panel):
 def test_a_wide_ruler_names_as_many_round_prices_as_the_ruler_holds():
     """SPY on 2026-12-14 01:25 CT: a ruler from 688.00 to 728.60, about 40 strikes on it.
 
-    The agreed mock-up names a price along its axis at each step; past RULER_TICKS (17) strikes
+    The agreed picture names a price along its axis at each step; past RULER_TICKS (17) strikes
     the ruler names round prices up to its own cap, every $5 here, where the price map's cap of
     MAP_TICKS (7) named only every $10.
     """
