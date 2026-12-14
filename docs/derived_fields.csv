@@ -1024,10 +1024,10 @@ gross,The sum of each contract's size of the day's hedging flow: the scale the f
 sided,The day's contracts whose side is known: the steps read as bought or sold,derived:calc.option_window.option_flow
 traded,"The day's contracts: each contract's newest TOTAL_VOLUME, the stream's where it has a record, else the chain's",derived:calc.option_window.option_flow
 traded_per_move,"The market's dollars for each 0.1% the price moves: the regular sessions' dollar volume over the last 20 sessions, over the 0.1% moves of each session's own range (high less low); the same at every strike; est.; None when no session held traded",derived:calc.obligations.absorption
-traded_per_move_reason,Why the dollars traded here are a dash; None when known,ours:calc.obligations.obligation_cells
+traded_per_move_reason,Why the market's dollars per move are a dash; None when known,ours:calc.obligations.obligation_cells
 vanna_trade,"The dollars the dealers must trade if implied volatility falls one point: the strike's vanna on the convention, bought back; positive they buy; None when the vanna is not known",derived:calc.obligations.obligation_cells
 vanna_trade_reason,Why the vanna trade is a dash; None when known,ours:calc.obligations.obligation_cells
-per_move,"At each strike, the dollars traded for each 0.1% the price moved while it was nearest the strike; None where it did not trade or did not move",derived:calc.obligations.absorption
+per_move,"At each strike, the market's dollars for each 0.1% the price moves, over each regular session's own range: the same at every strike; None when no session held traded or moved",derived:calc.obligations.absorption
 decay,"By strike, the dealers' trade against the delta decay to the next regular close of the expiries that settle after it, in dollars; None at a strike any of them could not price",derived:calc.obligations.delta_decay
 decay_reason,Why the decay has no strike at all: no live price or no close ahead; None otherwise,ours:calc.obligations.delta_decay
 unwind,"By strike, the expiry unwind of the expiries that settle at the next regular close, summed, in dollars; no strike with no such expiry",derived:calc.obligations.unwind_settling
