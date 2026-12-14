@@ -46,7 +46,7 @@ from calc.matrix_report import (
 from calc.micro_structure import Candle
 from calc.obligations import IMPACT_CONSTANT, lean_down
 from numeric_contract import count_noun_text, fixed_text, price_text, strike_text
-from push.confluence import MatrixAnswer, TaggedRow, confluence_payload
+from push.confluence import FIRST_VIEW_LOOKBACK, MatrixAnswer, TaggedRow, confluence_payload
 from push.spot import resolve_spot
 from state import bar_store, matrix_record_store
 from time_et import ct_dated, day_text, session
@@ -73,9 +73,6 @@ LEADS: Mapping[int | None, str] = {
     -1: "Behind the plain odds",
     None: "Not judged yet",
 }
-#: the look-back the matrix's first view asks for (static/js/ed-confluence.js, load): the calls
-#: recorded are the ones that view shows
-FIRST_VIEW_LOOKBACK = "open"
 TWEAK_RULE = (
     "Each line tests one number inside the method. The green zone is where that number is doing "
     f"its job. A line asks for action only after it has sat outside the zone for {ACT_AFTER_DAYS} "

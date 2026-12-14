@@ -538,6 +538,13 @@ def _the_last_call_stands_after_the_close(
         assert {k: shown[k] for k in now_said} == now_said
         assert shown["quote_flow_reason"] == shown["price_response_reason"] == said
         assert shown["into_funds_reason"] == said
+        # under another look-back the strikes' cells are not that call's: they stay a dash,
+        # while the cells of the ticker itself (the flow, the funds) stand
+        other = push_confluence.confluence_payload("SPY", None, after, "5")
+        assert other["available"] is True
+        assert all(row["touch_near"] is None for row in other["rows"])
+        assert all(row["bought_sold_est"] is None for row in other["rows"])
+        assert other["obligations"]["quote_flow_text"] == now_said["quote_flow_text"]
         # shown, never read: the regime, the verdict and the lean are what they were without it
         read = [k for k in shown if k.startswith(("gamma_regime", "lean", "into_verdict", "net_"))]
         assert read and {k: shown[k] for k in read} == {k: owed[k] for k in read}

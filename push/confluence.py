@@ -162,6 +162,9 @@ LOOKBACKS = {
 }
 #: the window the matrix opens on (decision 11)
 DEFAULT_LOOKBACK = "5"
+#: the look-back the matrix's first view asks for (static/js/ed-confluence.js, load): the calls
+#: recorded are the ones that view shows
+FIRST_VIEW_LOOKBACK = "open"
 
 
 def _window_start(choice: str, now: datetime) -> int | str:
@@ -754,21 +757,27 @@ class LastCall:
 
     sheet: CallSheet
     said: str
+    rows_shown: bool
 
 
-def _last_call(tk: str, span: Horizon, now: datetime) -> LastCall | None:
+def _last_call(tk: str, span: Horizon, now: datetime, shown: tuple[str, str]) -> LastCall | None:
     """Return `tk`'s newest call while no regular session is open; None in one, or with none.
 
     The cells that stop with a session (the order flow, the odds in the next minutes, the
     contracts bought less sold, the funds' trade) stand at what that call said, marked not
-    live with its time and age (AGENTS rule 5); one never said stays "-".
+    live with its time and age (AGENTS rule 5); one never said stays "-". `shown`: the expiry
+    and the look-back the page shows; a strike's cells are the call's only when both are the
+    call's own (`rows_shown`): another expiry's contracts at the same strike are not these.
     """
     _day, sheets = matrix_record_store.calls(tk)
     if span.near_share is not None or not sheets:
         return None
-    at = sheets[-1]["call_ts"]
+    sheet = sheets[-1]
+    at = sheet["call_ts"]
     return LastCall(
-        sheets[-1], f"last value, {ct_label(at)} · {age_text(now.timestamp() - at)} old: not live"
+        sheet,
+        f"last value, {ct_label(at)} · {age_text(now.timestamp() - at)} old: not live",
+        shown == (sheet["expirationDate"], FIRST_VIEW_LOOKBACK),
     )
 
 
@@ -850,7 +859,7 @@ def _standing_row(row: TaggedRow, kept: LastRow, said: str) -> TaggedRow:
 
 def _standing_rows(rows: list[TaggedRow], last: LastCall | None) -> list[TaggedRow]:
     """Return the shown rows, each one the last call said standing at it (_standing_row)."""
-    if last is None:
+    if last is None or not last.rows_shown:
         return rows
     calls: list[StrikeCall] = last.sheet["strike_calls"]
     kept = {call["strikePrice"]: call["last_row"] for call in calls if "last_row" in call}
@@ -1671,7 +1680,7 @@ def confluence_payload(
     priced_move = live.atm_iv_pct_by_expiry[chosen] if open_then else None
     moves = _moves(priced_move, live_spot, push, usual, span)
     leans = ahead(live_spot, moves)
-    last = _last_call(tk, span, now)
+    last = _last_call(tk, span, now, (chosen, lookback))
     flow = quote_flow(*quote_steps(tk), live_spot, now.timestamp() * 1000.0)
     short_gamma = SHORT_GAMMA[live.regime]
     here = nearest_strike(strikes, live_spot)
