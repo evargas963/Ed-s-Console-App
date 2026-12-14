@@ -31,6 +31,10 @@ NO_FUNDS = "no leveraged fund is listed for this ticker"
 FUNDS_NOT_SENT = "Schwab has not sent every listed fund's shares, leverage and close today"
 NO_CHANGE = "Schwab has sent no regular-session change on the day for this ticker"
 SESSION_OVER = "no regular session is left today"
+NOT_TRADED_TODAY = (
+    "no regular trade today yet: Schwab's change on the day is the last session's, which the funds "
+    "rebalanced at its close"
+)
 
 
 @dataclass(frozen=True)
@@ -65,6 +69,7 @@ def rebalance(
     listed: Iterable[str],
     funds: Iterable[Fund],
     change_percent: float | None,
+    traded_today: bool,
     days_left: float | None,
 ) -> tuple[float | None, str | None]:
     """Return (the funds' net trade by today's close in dollars, positive a buy; why none).
@@ -72,6 +77,8 @@ def rebalance(
     `listed`: the ticker's funds; `funds`: those of them Schwab has sent today, and with one
     missing there is no trade, never a part sum; `change_percent`: Schwab's regular-session
     change on the day for the ticker, in percent, which moves the trade with every tick;
+    `traded_today`: whether that change is today's (the regular session has traded since today's
+    open; before it the change is the last session's, which the funds traded at its close);
     `days_left`: the time left in today's regular session, None when it has none (the funds
     have traded).
     """
@@ -80,6 +87,8 @@ def rebalance(
         return None, FUNDS_NOT_SENT
     if change_percent is None:
         return None, NO_CHANGE
+    if not traded_today:
+        return None, NOT_TRADED_TODAY
     if days_left is None:
         return None, SESSION_OVER
     return sum(owed(f, change_percent / 100.0) for f in held), None

@@ -64,11 +64,11 @@ class BarsPanel(TypedDict):
     forming: FormingPanel
 
 
-def _traded_since(row: lmp.QuoteRow, opened: float) -> bool:
+def traded_since(row: lmp.QuoteRow, opened: float) -> bool:
     """Whether the regular session's last trade was at `opened` or after.
 
     By Schwab's REGULAR_MARKET_TRADE_MILLIS, the time of REGULAR_MARKET_LAST_PRICE itself, never
-    an extended hours trade's.
+    an extended hours trade's: before it, the regular session's values are an earlier day's.
     """
     traded = row.REGULAR_MARKET_TRADE_MILLIS
     return traded is not None and traded / 1000.0 >= opened
@@ -90,7 +90,7 @@ def todays_candles(tk: str, now: datetime) -> list[Candle]:
     row = lmp.get_quote(tk)
     if s is None or not s.regular_hours or now < s.regular_hours[0][0]:
         return []
-    if not _traded_since(
+    if not traded_since(
         row, s.regular_hours[0][0].timestamp()
     ):  # the day values are an earlier day's
         return []
