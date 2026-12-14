@@ -474,12 +474,16 @@ NEAR_MINUTES = 15
 #: the points of edge over the plain odds the page writes bright (the agreed page's own rule,
 #: operator, message 282)
 EDGE_MARKED = 7.0
+#: how far past a touched strike the price must go, in moves left to the close (one standard
+#: deviation in dollars, `move_left`), for the strike to have broken: a quarter (Ed, 2026-12-14).
+#: Ours, no industry standard: one distance for every strike and ticker, never the strike
+#: spacing the chain lists; the report card grades the odds said against it
+HOLD_MOVES = 0.25
 
 DRIFT_UNKNOWN = "the stock's usual day volume or its expected move for the day is not known"
 AMPLIFIER_AT_PRICE = "the amplifier at the price is not known, or is ×10 or more: no bound"
 AMPLIFIER_HERE = "the amplifier at this strike is not known"
 NEAR_CLOSED = f"the regular session is closed: there is no next {NEAR_MINUTES} minutes"
-NO_STRIKE_BEYOND = "the chain lists no strike beyond this one"
 NO_TOUCH = "the odds of the price touching this strike are 0"
 
 
@@ -720,34 +724,48 @@ class TouchScore(TypedDict):
     hold_if_touched: float | None
     hold_if_touched_text: str | None
     hold_if_touched_reason: str | None
+    #: the price past the strike the hold is said against (hold_beyond); None, no move left known
+    hold_beyond: float | None
 
 
-def _beyond(strike: float, held: Sequence[float], spot: float) -> float | None:
-    """Return the strike of `held` (ascending) next past `strike`, away from `spot`; else None."""
-    i = bisect_left(held, strike)
-    j = i + 1 if strike >= spot else i - 1
-    return held[j] if 0 <= j < len(held) else None
+def hold_beyond(strike: float, spot: float, move_left: float) -> float:
+    """Return the price past `strike`, away from `spot`, at which a touched strike has broken.
+
+    HOLD_MOVES of the move left to the close (`move_left`, dollars) beyond the strike: the
+    matrix's odds of a hold and the report card's grade of them read this one distance.
+    """
+    return strike + HOLD_MOVES * move_left if strike >= spot else strike - HOLD_MOVES * move_left
 
 
 def _hold_if_touched(
-    beyond: float | None, here: float | None, touch: float, at: tuple[float, Moves]
+    strike: float, here: float | None, scored: float, at: tuple[float, Moves]
 ) -> tuple[float | None, str | None]:
     """Return (the odds, in percent, that a touched strike holds; why they are not known).
 
-    Holds: the price does not go on to `beyond`, the next strike out, by the close. That is 1
-    less the odds of touching `beyond`, the move there shaped by this strike's own amplifier
-    `here`, over the odds `touch` of touching the strike at all; never under 0.
+    Holds: the price does not go on past the strike to hold_beyond by the close. With one move,
+    the one this strike's own amplifier `here` shapes, the odds of reaching hold_beyond over the
+    odds of reaching the strike are those of going on from the strike once there (the strong
+    Markov property of the Wiener process touch_odds reads, docs/SOURCES.md reflection-principle);
+    a hold is 1 less them. The farther level is the harder to reach, so the odds are from 0 to
+    100 with no bound applied. A strike the score says cannot be touched (`scored`, its odds of
+    a touch, 0) has no hold: there is no touch for it to hold.
     """
     spot, moves = at
-    if beyond is None or here is None or moves.sigma_to_close is None or moves.drift is None:
-        return None, NO_STRIKE_BEYOND if beyond is None else AMPLIFIER_HERE
+    sigma, drift = moves.sigma_to_close, moves.drift
+    if here is None or sigma is None or drift is None:
+        return None, AMPLIFIER_HERE
+    if scored <= 0:
+        return None, NO_TOUCH
+    if not here:
+        # an amplifier of 0 is a strike where the dealers meet the whole move: nothing goes past
+        return 100.0, None
+    touch = touch_odds(strike, spot, sigma * here, drift)
+    past = touch_odds(hold_beyond(strike, spot, spot * sigma), spot, sigma * here, drift)
+    if touch is None or past is None:
+        return None, moves.sigma_reason
     if touch <= 0:
         return None, NO_TOUCH
-    # an amplifier of 0 is a strike where the dealers meet the whole move: nothing goes past it
-    past = touch_odds(beyond, spot, moves.sigma_to_close * here, moves.drift) if here else 0.0
-    if past is None:
-        return None, moves.sigma_reason
-    return 100.0 * max(0.0, 1.0 - past / touch), None
+    return 100.0 * (1.0 - past / touch), None
 
 
 def touch_scores(
@@ -800,9 +818,7 @@ def touch_scores(
             # the dealers add at least all the market absorbs: a move through it meets nothing
             hold = 0.0
         elif spot is not None and close is not None:
-            hold, hold_why = _hold_if_touched(
-                _beyond(strike, held, spot), amplifiers[strike], close, (spot, moves)
-            )
+            hold, hold_why = _hold_if_touched(strike, amplifiers[strike], close, (spot, moves))
         edge = None if close is None or base is None else close - base
         out[strike] = {
             "touch_close": close,
@@ -819,6 +835,9 @@ def touch_scores(
             "hold_if_touched": hold,
             "hold_if_touched_text": fixed_text(hold, 0),
             "hold_if_touched_reason": hold_why if close is not None else why,
+            "hold_beyond": None
+            if spot is None or not moves.sigma_to_close
+            else hold_beyond(strike, spot, spot * moves.sigma_to_close),
         }
     return out
 

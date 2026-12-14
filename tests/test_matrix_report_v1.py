@@ -36,6 +36,7 @@ from calc.matrix_report import (
     Hours,
     LastNow,
     LastRow,
+    StrikeCall,
     calibration,
     day_mark,
     days_outside,
@@ -255,6 +256,29 @@ def test_a_touched_strike_held_when_the_price_did_not_reach_the_next_strike_out(
         beyond_hit = _traded(touch.strike_beyond, spot, touch.touch_ts, CLOSED)
         assert touch.strike_held is (beyond_hit is None)
         assert touch.right is ((touch.hold_if_touched >= HOLDS_FROM) == touch.strike_held)
+
+
+def test_a_call_that_recorded_its_hold_price_is_graded_against_that_price():
+    """INDUCED: each call of the day given the price its hold was said against (Ed, 2026-12-14).
+
+    A call recorded with hold_beyond is graded there, never against the next strike out: 0.40
+    past each strike, away from the price, is the price the bars must reach for it to break.
+    """
+    recorded: list[CallSheet] = []
+    for sheet in SHEETS:
+        calls: list[StrikeCall] = []
+        for call in sheet["strike_calls"]:
+            k = call["strikePrice"]
+            calls.append({**call, "hold_beyond": k + (0.40 if k >= sheet["LAST_PRICE"] else -0.40)})
+        recorded.append({**sheet, "strike_calls": calls})
+    found = touches(recorded, BARS, OVER)
+    assert found
+    for touch in found:
+        sheet = next(s for s in recorded if s["call_ts"] == touch.call_ts)
+        spot, k = sheet["LAST_PRICE"], touch.strikePrice
+        assert touch.strike_beyond == pytest.approx(k + (0.40 if k >= spot else -0.40), abs=1e-12)
+        broke = _traded(touch.strike_beyond, spot, touch.touch_ts, CLOSED)
+        assert touch.strike_held is (broke is None)
 
 
 def test_a_direction_is_right_when_the_price_closed_on_the_side_said():

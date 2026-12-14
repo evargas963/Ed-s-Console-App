@@ -97,9 +97,10 @@ const SCORED = {
   touch_edge: 7.277356322059703,
   touch_edge_text: "+7",
   touch_edge_marked: true,
-  hold_if_touched: 50.65782547502422,
-  hold_if_touched_text: "51",
+  hold_if_touched: 33.77973786763799,
+  hold_if_touched_text: "34",
   hold_if_touched_reason: null,
+  hold_beyond: 702.875,
 };
 
 test("a strike's score draws its served odds: the bar, the plain odds' tick, the next 15 minutes", async ({
@@ -132,7 +133,7 @@ test("a strike's score draws its served odds: the bar, the plain odds' tick, the
   await expect(cellOf(page, i, "Edge")).toHaveText("+7");
   await expect(cellOf(page, i, "Edge")).toHaveClass(/cms-strong/);
   const hold = cellOf(page, i, "Hold if touched");
-  await expect(hold).toHaveText("51%");
+  await expect(hold).toHaveText("34%");
   expect(await share(hold, ".cms-hold", "width")).toBeCloseTo(SCORED.hold_if_touched, 0);
   // a score not known says why on hover, never a number: this capture holds no live price
   const blank = 0;

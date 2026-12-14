@@ -50,7 +50,6 @@ from calc.obligations import (
     NO_MULTIPLIER,
     NO_PRICE,
     NO_SIDED_TRADE,
-    NO_STRIKE_BEYOND,
     NO_TOUCH,
     NONE_SETTLES,
     NOT_TRADED,
@@ -516,20 +515,49 @@ def test_a_strike_scores_its_odds_of_a_touch_against_the_plain_odds_and_its_odds
     assert row["touch_baseline"] == pytest.approx(56.826146431530475, abs=1e-9)
     assert row["touch_edge"] == pytest.approx(64.10350275359018 - 56.826146431530475, abs=1e-9)
     assert row["touch_near"] == pytest.approx(16.609435376260144, abs=1e-9)
-    # holds: 1 less the odds of 703 under 702's own amplifier (x0.8) over the odds of 702
-    assert row["hold_if_touched"] == pytest.approx(50.65782547502422, abs=1e-9)
+    # holds: the price does not go on a quarter of the move left ($3.50 at 0.5%) past it, to
+    # 702.875: 1 less the odds of 702.875 over those of 702, both under 702's own move (x0.8)
+    assert row["hold_beyond"] == pytest.approx(702.0 + 0.25 * 700.0 * 0.005, abs=1e-12)
+    assert row["hold_if_touched"] == pytest.approx(33.77973786763799, abs=1e-9)
     assert (row["touch_close_text"], row["touch_baseline_text"]) == ("64", "57")
     assert (row["touch_edge_text"], row["touch_near_text"]) == ("+7", "17")
-    assert (row["hold_if_touched_text"], row["touch_reason"]) == ("51", None)
+    assert (row["hold_if_touched_text"], row["touch_reason"]) == ("34", None)
     # an edge of 7 points or more is marked for the page to write bright; a smaller one is not
     assert (row["touch_edge_marked"], got[698.0]["touch_edge_marked"]) == (True, False)
     assert got[698.0]["touch_edge"] == pytest.approx(3.009287610915436, abs=1e-9)
-    # below the price the next strike out is the one under it, and its own amplifier (x1.3) widens
+    # below the price the distance is under the strike, and the outermost strike has one too: no
+    # strike past it is needed; its own amplifier (x1.3) widens the move and so breaks it more
     assert got[698.0]["hold_if_touched"] is not None
-    assert got[697.0]["hold_if_touched_reason"] == NO_STRIKE_BEYOND
+    assert got[697.0]["hold_if_touched"] == pytest.approx(23.660183720307483, abs=1e-9)
     assert got[704.0]["touch_close"] == pytest.approx(34.422932348425114, abs=1e-9)
     assert got[704.0]["hold_if_touched"] is None
-    assert got[704.0]["hold_if_touched_reason"] == NO_STRIKE_BEYOND
+    assert got[704.0]["hold_if_touched_reason"] == AMPLIFIER_HERE
+
+
+def test_a_strikes_odds_of_a_hold_do_not_depend_on_the_strikes_listed_around_it():
+    """INDUCED: 702 (x0.8) among strikes $1 apart, and among strikes $5 apart (Ed, 2026-12-14).
+
+    A hold is said against one distance past the strike, a quarter of the move left, never the
+    next listed strike: the same strike with the same amplifier holds at the same odds however
+    far apart the chain lists its strikes. On the next strike out it read 46.8 and 84.9.
+    """
+    dollar = {float(k): 1.0 for k in range(690, 711)} | {702.0: 0.8}
+    five = {690.0: 1.0, 695.0: 1.0, 700.0: 1.0, 702.0: 0.8, 705.0: 1.0, 710.0: 1.0}
+    one, other = touch_scores(dollar, 700.0, MOVES)[702.0], touch_scores(five, 700.0, MOVES)[702.0]
+    assert one["hold_if_touched"] is not None
+    assert one["hold_if_touched"] == other["hold_if_touched"]
+    assert one["hold_beyond"] == other["hold_beyond"] == pytest.approx(702.875, abs=1e-12)
+
+
+def test_a_strike_that_cannot_be_touched_has_no_hold_whatever_its_amplifier():
+    """INDUCED: 2000 against a price of 700, its amplifier 0 (review of #1770).
+
+    Its odds of a touch are 0: there is no touch for it to hold, so its hold is "-" with why,
+    never the 100 an amplifier of 0 would say of a strike that can be touched.
+    """
+    row = touch_scores({700.0: 1.0, 2000.0: 0.0}, 700.0, MOVES)[2000.0]
+    assert row["touch_close"] == 0.0
+    assert (row["hold_if_touched"], row["hold_if_touched_reason"]) == (None, NO_TOUCH)
 
 
 def test_a_touch_score_with_an_unknown_input_is_a_dash_with_why_and_keeps_its_baseline():

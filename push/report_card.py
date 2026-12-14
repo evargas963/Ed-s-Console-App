@@ -156,6 +156,7 @@ def _strike_call(row: TaggedRow) -> StrikeCall:
         "touch_baseline": row["touch_baseline"],
         "touch_near_baseline": row["touch_near_baseline"],
         "hold_if_touched": row["hold_if_touched"],
+        "hold_beyond": row["hold_beyond"],
         "hold_read": row["hold_read"],
         "hold_read_text": row["hold_read_text"],
         "last_row": {
