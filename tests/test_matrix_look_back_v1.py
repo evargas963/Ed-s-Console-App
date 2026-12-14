@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
+from statistics import NormalDist
 
 import pytest
 
@@ -42,11 +43,21 @@ from calc.confluence_composite import (
     window_rows,
 )
 from calc.math_exposure_core import compute_exposures_by_strike
-from calc.option_window import option_flow, strike_look_back
+from calc.option_window import (
+    EST_BOUGHT,
+    EST_SOLD,
+    MOVES,
+    MOVES_SQUARED,
+    TOTALS,
+    StepQuotes,
+    option_flow,
+    step_totals,
+    strike_look_back,
+)
 from calc.terrain_engine import compute_terrain
 from calc.terrain_read import build_terrain_read
 from numeric_contract import dollars_text
-from option_contract import read_chain
+from option_contract import StreamedTop, read_chain
 from push import confluence as push_confluence
 from state import level_store
 from stream_spine import LATEST, MessageBus
@@ -66,6 +77,9 @@ DAY = "2026-11-23"
 #: the window starts at 10:04 ET; the record began 09:59, before it
 START = int(datetime(2026, 11, 23, 10, 4, tzinfo=ET).timestamp() // 60)
 QUOTE = ("BID_PRICE", "ASK_PRICE", "BID_SIZE", "ASK_SIZE", "QUOTE_TIME_MILLIS")
+#: the running totals _worked_out works out from the raw items: the measured ones, which TOTALS
+#: leads with; the estimate's follow them (operator 2026-12-13: measure first, estimate last)
+MEASURED = 7
 
 
 def _replayed() -> OrderFlowState:
@@ -170,7 +184,12 @@ def test_each_contract_over_the_window_is_schwabs_values_and_its_steps():
         want = expected[sym]
         assert look.volume_ends == want["start"][:1] + want["now"][:1], sym
         assert look.iv_ends == (want["start"][1], want["now"][1]), sym
-        assert look.window_totals == pytest.approx(want["totals"], rel=1e-12, abs=1e-9), sym
+        measured = look.window_totals[:MEASURED]
+        assert measured == pytest.approx(want["totals"], rel=1e-12, abs=1e-9), sym
+        # the estimate's side is of the unknown contracts alone, never more than they are
+        est_bought, est_sold = look.window_totals[EST_BOUGHT], look.window_totals[EST_SOLD]
+        assert est_bought >= 0 and est_sold >= 0, sym
+        assert est_bought + est_sold <= want["totals"][2] + 1e-9, sym
         traded += want["now"][0] - want["start"][0]
     # a window with trades, read on both sides of the middle: not vacuous
     assert traded > 0
@@ -179,6 +198,51 @@ def test_each_contract_over_the_window_is_schwabs_values_and_its_steps():
     # steps of several trades are in it: their other contracts have no side, and are counted
     sided = sum(e["totals"][0] + e["totals"][1] for e in expected.values())
     assert sum(e["totals"][2] for e in expected.values()) > 0 and sided < traded
+    # and of those, the quote over their steps gives some a side, est.: not vacuous
+    assert sum(look.window_totals[EST_BOUGHT] for look in looks.values()) > 0
+    assert sum(look.window_totals[EST_SOLD] for look in looks.values()) > 0
+
+
+def test_a_steps_unknown_contracts_are_sided_by_the_quote_then_by_the_price_move():
+    """INDUCED: one step's quotes, as each case is one line of a contract's record.
+
+    A step of 100 contracts whose last trade, 10 at 2.05, is above the middle of 1.90 x 2.00:
+    10 bought, 90 unknown. Of the 90, the ask fell from 80 to 20 at its price and the bid from
+    50 to 30: 60 taken at the ask, 20 at the bid, so 80 have a side in that proportion, 60
+    bought and 20 sold. The 10 left are read by the price's move net of the stock's against
+    its usual size (bulk volume classification, docs/SOURCES.md easley-2012).
+    """
+
+    def top(bid: float, ask: float, bid_size: float | None, ask_size: float) -> StreamedTop:
+        return StreamedTop(BID_PRICE=bid, ASK_PRICE=ask, BID_SIZE=bid_size, ASK_SIZE=ask_size)
+
+    def step(quotes: StepQuotes | None) -> tuple[float, ...]:
+        return step_totals(100.0, 2.05, 10.0, 1.90, 2.00, 0.5, 700.0, quotes)
+
+    before = top(1.90, 2.00, 50.0, 80.0)
+    got = step(StepQuotes(before, 700.0, top(1.90, 2.00, 30.0, 20.0), 0.0, 0.0))
+    assert got[:3] == (10.0, 0.0, 90.0)
+    # no usual size yet (no move before this one): the 10 left stay unknown
+    assert (got[EST_BOUGHT], got[EST_SOLD]) == (60.0, 20.0)
+    # the middle did not move and the stock did not: a move of 0 joins the record
+    assert (got[MOVES], got[MOVES_SQUARED]) == (1.0, 0.0)
+    # the ask moved up: its whole size before was taken; the bid moved up: none was hit
+    lifted = step(StepQuotes(before, 700.0, top(1.95, 2.05, 30.0, 20.0), 0.0, 0.0))
+    assert (lifted[EST_BOUGHT], lifted[EST_SOLD]) == (80.0, 0.0)
+    # the 10 left by the move: the middle up 0.06, the stock up 0.04 at a delta of 0.5, so 0.04
+    # net; its usual size 0.04 (four moves, squares summing to 0.0064): one usual size up, the
+    # normal curve's share below it bought
+    moved = step(StepQuotes(before, 699.96, top(1.96, 2.06, 50.0, 80.0), 4.0, 0.0064))
+    share = NormalDist().cdf(1.0)
+    assert moved[EST_BOUGHT] == pytest.approx(80.0 + 10.0 * share, rel=1e-9)
+    assert moved[EST_SOLD] == pytest.approx(10.0 * (1.0 - share), rel=1e-9)
+    assert moved[MOVES_SQUARED] == pytest.approx(0.04**2, rel=1e-9)
+    # no trade before this one this day (no mark): no estimate, and nothing joins the record
+    assert step(None)[EST_BOUGHT:] == (0.0, 0.0, 0.0, 0.0)
+    # a size not sent gives that side nothing; a stock price not sent, no move
+    unsized = top(1.90, 2.00, None, 80.0)
+    blind = step(StepQuotes(unsized, None, top(1.90, 2.00, 30.0, 20.0), 4.0, 0.0064))
+    assert blind[EST_BOUGHT:] == (60.0, 0.0, 0.0, 0.0)
 
 
 def test_a_console_behind_reads_each_step_by_its_own_trade():
@@ -225,7 +289,7 @@ def test_a_window_begun_after_the_records_last_minute_reads_the_newest_values_an
     for sym, look in looks.items():
         held = newest[sym]["now"]
         assert look.volume_ends == (held[0], held[0]) and look.iv_ends == (held[1], held[1])
-        assert look.window_totals == (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        assert look.window_totals == (0.0,) * len(TOTALS)
 
 
 def test_a_column_whose_every_value_is_zero_is_measured_at_zero():
@@ -455,7 +519,8 @@ def test_the_days_option_flow_is_every_step_the_stream_held_of_each_contract():
     assert state.traded_today(FX["symbols"], "2026-11-24") == {}
     for sym, look in held.items():
         assert look.volume_ends == (None, expected[sym]["now"][0]), sym
-        assert look.window_totals == pytest.approx(expected[sym]["totals"], abs=1e-9), sym
+        measured = look.window_totals[:MEASURED]
+        assert measured == pytest.approx(expected[sym]["totals"], abs=1e-9), sym
     chain = [c for c in read_chain(FX["chain_rows"]) if c.symbol in held]
     got = option_flow(chain, held)
     per_share = {c.symbol: expected[c.symbol]["totals"][3] for c in chain}
@@ -521,7 +586,9 @@ def test_a_strike_is_its_calls_and_its_puts_or_nothing():
         assert got.premium_legs == pytest.approx(paid, rel=1e-12, abs=1e-9)
         assert sum(paid) > 0 and unsent.premium_legs is None
         one = looks[call]
-        bare = replace(one, window_totals=(*one.window_totals[:6], 1.0))
+        bare = replace(
+            one, window_totals=(*one.window_totals[:6], 1.0, *one.window_totals[MEASURED:])
+        )
         assert strike_look_back(legs, {**looks, call: bare}).premium_legs is None
 
         sides = [expected[s]["now"][1] - expected[s]["start"][1] for s in (call, put)]

@@ -1140,14 +1140,14 @@ quote_flow_from_pct,"Where the order flow imbalance's bar starts on its gauge, 0
 quote_flow_reason,Why the order flow imbalance is a dash; None when known,ours:calc.quote_flow.quote_flow
 quote_flow_width_pct,"How wide the order flow imbalance's bar is on its gauge, 0 to 50; None when the imbalance is not known",derived:calc.quote_flow.quote_flow
 amplifier_tone,"Which way the dealers turn a move at a strike: pos they dampen it (an amplifier under 1), neg they add to it (over 1 or no bound), empty at exactly 1; None when the read is not known",ours:calc.obligations.obligation_cells
-bought_sold_est_reason,"Why the dealer position has no estimate of the volume Schwab shows no trade for: none is computed yet",ours:push.confluence._position
-bought_sold_est_text,Always None: no estimate of the side of the volume with no trade is computed yet,ours:push.confluence._position
+bought_sold_est_reason,"What the estimate rests on, shown on hover; or why it is a dash",ours:push.confluence._position
+bought_sold_est_text,Bought less sold with the estimate as the screen shows it; signed; None when not known,ours:push.confluence._position
 bought_sold_from_pct,"Where the bar of bought less sold starts on its gauge, 0 to 100, the middle 50: the strike's against the largest of the rows shown; None when bought less sold is not known",derived:push.confluence._position
 bought_sold_width_pct,"How wide the bar of bought less sold is on its gauge, 0 to 50; None when bought less sold is not known",derived:push.confluence._position
 dealer_against,"The dollars the dealers trade against a 0.1% move through a strike, from the expiry's gamma there on the convention: positive against the move, negative with it; None when the gamma is not known",derived:calc.obligations.obligation_cells
-record_grade_reason,"What the grade rests on: its sessions, calls and both errors; or why the strike has none",derived:calc.matrix_report.strike_grades
-record_grade_text,A strike's grade from the whole record of calls marked at the close: Proving while the sessions a grade needs are not set; None with no marked call of the strike,derived:calc.matrix_report.strike_grades
-record_grade_tone,The grade's tone; empty for Proving; None with no grade,derived:calc.matrix_report.strike_grades
+record_grade_reason,What the grade rests on: its sessions marked and how many the matrix won and lost against the plain odds,derived:calc.matrix_report.strike_grades
+record_grade_text,A strike's grade from the whole record of calls marked at the close: Working or Failing once its sessions won or lost pass the exact sign test at 5% one-sided; Proving until then,derived:calc.matrix_report.strike_grades
+record_grade_tone,The grade's tone: working or failing; empty for Proving,derived:calc.matrix_report.strike_grades
 touch_edge_marked,Whether the edge is 7 points or more and the page writes it bright; None when the edge is not known,derived:calc.obligations.touch_scores
 quote_imbalance,"A quote change's order flow imbalance, in shares: what was added to the bid and taken from the ask less what was taken from the bid and added to the ask (Cont, Kukanov and Stoikov); positive, buyers press",derived:calc.quote_flow.quote_step
 mid,The middle of the best bid and ask after a quote change,derived:calc.quote_flow.quote_step
@@ -1257,3 +1257,17 @@ strike_lines,"The call two hours before the close strike by strike, highest firs
 record_days,"The record's strip: its newest 20 days, the days not marked yet empty",ours:push.report_card.report_card
 tweak_rule_text,"How the tweak list is read, and the days outside its zone a line acts after",ours:push.report_card.report_card
 tweak_lines,"The tweak list: each tested number today, over the record, and what it asks for",ours:push.report_card.report_card
+bought_sold_est,Contracts bought less sold at the strike in the look-back with the estimated side of the contracts of unknown side added; an estimate; None when not known,derived:calc.option_window.strike_look_back
+est_bought,"Of a strike's contracts of unknown side in the look-back, those estimated bought: taken at the ask as the quote's sizes fell, then by the price's move net of the stock's against its usual size; None when not held",derived:calc.option_window.step_totals
+est_sold,"Of a strike's contracts of unknown side in the look-back, those estimated sold: hit at the bid as the quote's sizes fell, then by the price's move net of the stock's against its usual size; None when not held",derived:calc.option_window.step_totals
+bought_sold_est_from_pct,"Where the outline of bought less sold with the estimate starts on its gauge, 0 to 100, the middle 50: the strike's against the largest of the rows shown, measured or estimated; None when not known",derived:push.confluence._position
+bought_sold_est_width_pct,"How wide the outline of bought less sold with the estimate is on its gauge, 0 to 50; None when not known",derived:push.confluence._position
+last_now,"The Now panel's and the into-the-close line's cells that stop with the session, as a call said them: they stand as last values while no regular session is open",ours:push.report_card.call_sheet
+last_row,"A strike's cells that stop with the session, as a call said them: they stand as last values while no regular session is open",ours:push.report_card.call_sheet
+last_values_text,"With no regular session open and a call held: that the cells which stop with a session show that call's values, its time and its age, not live; None otherwise",ours:push.confluence._last_call
+sheet,"A ticker's newest call of the matrix, read while no regular session is open",ours:push.confluence._last_call
+top_before,"A contract's top of book, Schwab's, at its last version that brought a trade before a volume step",ours:app.options.order_flow.state._step_quotes
+top,"A contract's top of book, Schwab's, as it stood when a volume step's trade came",ours:app.options.order_flow.state._step_quotes
+underlying_before,The stock's price a contract's last version that brought a trade carried before a volume step; None when not sent,ours:app.options.order_flow.state._step_quotes
+moves,"A contract's count of price moves net of the stock's, one each step with a trade whose quotes and stock price are known, today",derived:calc.option_window.step_totals
+moves_squared,"The sum of the squares of those moves, in dollars a share squared: its root mean square is the usual size a move is read against",derived:calc.option_window.step_totals

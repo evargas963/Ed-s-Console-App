@@ -1291,9 +1291,10 @@ test("each row of the agreed page draws its served cells: the read, the dealers'
     await expect(cellAt("Dealers must")).toHaveText(dash(row.dealer_against_text));
     await expect(cellAt("Key levels")).toHaveText(row.tags_said);
     if (row.tags_hover) await expect(cellAt("Key levels")).toHaveAttribute("title", row.tags_hover);
-    // no record of marked sessions yet: the grade is a dash that says why
-    expect(row.record_grade_text).toBeNull();
-    await expect(cellAt("Grade")).toHaveText("-");
+    // no record of marked sessions yet: the grade is Proving from day one, and says what it
+    // rests on (operator 2026-12-13)
+    expect(row.record_grade_text).toBe("Proving");
+    await expect(cellAt("Grade")).toHaveText("Proving");
     await expect(cellAt("Grade")).toHaveAttribute("title", row.record_grade_reason);
   }
   expect(body.rows.filter((r) => r.tags.length > 1).length).toBeGreaterThan(0);

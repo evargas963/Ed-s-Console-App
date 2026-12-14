@@ -9,6 +9,7 @@ live price.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from datetime import datetime
 from itertools import groupby, pairwise
 from typing import Literal, NotRequired, TypedDict
@@ -23,6 +24,7 @@ from app.options.order_flow.state import (
 )
 from calc.confluence_composite import (
     ASSUMPTION,
+    LOOK_REASON,
     Distance,
     FamilyVote,
     MapScale,
@@ -50,7 +52,7 @@ from calc.l1_trade_observation import KeptPrint, net_signed_size
 from calc.leveraged_funds import FUNDS, NO_FUNDS, rebalance
 from calc.liquidity_value_engine import regular_open, visits
 from calc.math_levels import expiry_gamma, unpriced_note
-from calc.matrix_report import Grade, strike_grades
+from calc.matrix_report import CallSheet, Grade, LastRow, strike_grades
 from calc.micro_structure import Candle
 from calc.obligations import (
     DRIFT_UNKNOWN,
@@ -112,7 +114,14 @@ from calc.terrain_read import (
     REGIME_UNAVAILABLE,
 )
 from live_price_rows import PriceRow, price_row
-from numeric_contract import dollars_text, fixed_text, iv_text, price_text, strike_text
+from numeric_contract import (
+    dollars_text,
+    fixed_text,
+    iv_text,
+    price_text,
+    signed_count_text,
+    strike_text,
+)
 from option_contract import OptionContract
 from push.answers import NotAvailable, not_available
 from push.asked import PanelAsk
@@ -315,20 +324,23 @@ class PositionCells(TypedDict):
     #: wide it is, 0 to 100, against the largest size among the rows shown; None when not known
     bought_sold_from_pct: float | None
     bought_sold_width_pct: float | None
-    #: the estimate of the side of the option volume Schwab shows no trade for, and why it is "-"
+    #: the same with the unknown contracts' estimated side added (est.): its bar's outline, its
+    #: number, and what it rests on, or why it is "-"
+    bought_sold_est_from_pct: float | None
+    bought_sold_est_width_pct: float | None
     bought_sold_est_text: str | None
     bought_sold_est_reason: str
     #: the row's grade from the whole record of marked sessions, and why it is "-"
-    record_grade_text: str | None
-    record_grade_tone: str | None
+    record_grade_text: str
+    record_grade_tone: str
     record_grade_reason: str
 
 
-#: why the estimate of the unseen option volume's side is "-": no method is built (the one
-#: trade Schwab shows of a step says nothing of its others: 52.5% the same side, measured on
-#: one of SPY's same-day expiries; operator, message 204)
-NO_SIDE_ESTIMATE = (
-    "no estimate of the side of the option volume Schwab shows no trade for is computed yet"
+#: what the estimate of the unseen option volume's side rests on (calc.option_window._estimated)
+SIDE_ESTIMATE = (
+    "est.: the measured contracts, and for those Schwab showed no trade of, the contracts the "
+    "quote lost at the ask (bought) and at the bid (sold), then the contract's price move net "
+    "of the stock's against its usual size. A quoted size also falls when an order is cancelled."
 )
 
 
@@ -338,19 +350,27 @@ def _position(rows: list[ShownRow], grades: Mapping[float, Grade]) -> list[Posit
     `grades`: each row's strike's grade from the record of marked sessions
     (calc.matrix_report.strike_grades); a strike with none is a dash that says why.
     """
-    sizes = [abs(v) for row in rows if (v := row["bought_sold"]) is not None]
+    sizes = [
+        abs(v)
+        for row in rows
+        for v in (row["bought_sold"], row["bought_sold_est"])
+        if v is not None
+    ]
     peak = max(sizes) if sizes else None
     out: list[PositionCells] = []
     for row in rows:
-        net = row["bought_sold"]
+        net, est = row["bought_sold"], row["bought_sold_est"]
         start, width = (None, None) if net is None else from_middle(net, peak)
+        est_start, est_width = (None, None) if est is None else from_middle(est, peak)
         grade = grades[row["strikePrice"]]
         out.append(
             {
                 "bought_sold_from_pct": start,
                 "bought_sold_width_pct": width,
-                "bought_sold_est_text": None,
-                "bought_sold_est_reason": NO_SIDE_ESTIMATE,
+                "bought_sold_est_from_pct": est_start,
+                "bought_sold_est_width_pct": est_width,
+                "bought_sold_est_text": signed_count_text(est),
+                "bought_sold_est_reason": SIDE_ESTIMATE if est is not None else LOOK_REASON,
                 "record_grade_text": grade.record_grade_text,
                 "record_grade_tone": grade.record_grade_tone,
                 "record_grade_reason": grade.record_grade_reason,
@@ -730,6 +750,123 @@ def _moves(
         near_share=span.near_share,
         sigma_reason=None if sigma else NO_CLOSE_AHEAD if left is None else NO_IMPLIED_MOVE,
     )
+
+
+@dataclass(frozen=True)
+class LastCall:
+    """A ticker's newest call of the matrix while no regular session is open, and its time said."""
+
+    sheet: CallSheet
+    said: str
+
+
+def _last_call(tk: str, span: Horizon, now: datetime) -> LastCall | None:
+    """Return `tk`'s newest call while no regular session is open; None in one, or with none.
+
+    The cells that stop with a session (the order flow, the odds in the next minutes, the
+    contracts bought less sold, the funds' trade) stand at what that call said, marked not
+    live with its time and age (AGENTS rule 5); one never said stays "-".
+    """
+    _day, sheets = matrix_record_store.calls(tk)
+    if span.near_share is not None or not sheets:
+        return None
+    at = sheets[-1]["call_ts"]
+    return LastCall(
+        sheets[-1], f"last value, {ct_label(at)} · {age_text(now.timestamp() - at)} old: not live"
+    )
+
+
+def _standing_flow(flow: QuoteFlow, last: LastCall | None) -> QuoteFlow:
+    """Return the Now panel's flow cells, each not known standing at the last call's."""
+    if last is None or "last_now" not in last.sheet:
+        return flow
+    kept = last.sheet["last_now"]
+    if flow["quote_flow"] is None and kept["quote_flow"] is not None:
+        flow = {
+            **flow,
+            "quote_flow": kept["quote_flow"],
+            "quote_flow_text": kept["quote_flow_text"],
+            "quote_flow_from_pct": kept["quote_flow_from_pct"],
+            "quote_flow_width_pct": kept["quote_flow_width_pct"],
+            "quote_flow_reason": last.said,
+        }
+    if flow["price_response"] is None and kept["price_response"] is not None:
+        flow = {
+            **flow,
+            "price_response": kept["price_response"],
+            "price_response_text": kept["price_response_text"],
+            "price_response_hover": None,
+            "price_response_reason": last.said,
+        }
+    return flow
+
+
+def _standing_funds(into: IntoClose, last: LastCall | None) -> IntoClose:
+    """Return the into-the-close line, the funds' trade not known standing at the last call's.
+
+    Shown alone: the line's verdict and the net hedging flow are of the session ahead, and a
+    trade of the session past joins neither.
+    """
+    if last is None or "last_now" not in last.sheet or into["into_funds_text"] is not None:
+        return into
+    kept = last.sheet["last_now"]
+    if kept["into_funds_text"] is None:
+        return into
+    return {
+        **into,
+        "into_funds_said": kept["into_funds_said"],
+        "into_funds_text": kept["into_funds_text"],
+        "into_funds_tone": kept["into_funds_tone"],
+        "into_funds_reason": last.said,
+    }
+
+
+def _standing_row(row: TaggedRow, kept: LastRow, said: str) -> TaggedRow:
+    """Return a shown row, each of its cells that stop with a session standing at `kept`'s."""
+    if row["touch_near"] is None and kept["touch_near"] is not None:
+        row = {
+            **row,
+            "touch_near": kept["touch_near"],
+            "touch_near_text": kept["touch_near_text"],
+            "touch_reason": said,
+        }
+    if row["bought_sold"] is None and kept["bought_sold"] is not None:
+        row = {
+            **row,
+            "bought_sold": kept["bought_sold"],
+            "bought_sold_text": kept["bought_sold_text"],
+            "bought_sold_from_pct": kept["bought_sold_from_pct"],
+            "bought_sold_width_pct": kept["bought_sold_width_pct"],
+            "bought_sold_hover": None,
+            "bought_sold_reason": said,
+        }
+    if row["bought_sold_est"] is None and kept["bought_sold_est"] is not None:
+        row = {
+            **row,
+            "bought_sold_est": kept["bought_sold_est"],
+            "bought_sold_est_text": kept["bought_sold_est_text"],
+            "bought_sold_est_from_pct": kept["bought_sold_est_from_pct"],
+            "bought_sold_est_width_pct": kept["bought_sold_est_width_pct"],
+            "bought_sold_est_reason": said,
+        }
+    return row
+
+
+def _standing_rows(rows: list[TaggedRow], last: LastCall | None) -> list[TaggedRow]:
+    """Return the shown rows, each one the last call said standing at it (_standing_row)."""
+    if last is None:
+        return rows
+    kept = {
+        call["strikePrice"]: call["last_row"]
+        for call in last.sheet["strike_calls"]
+        if "last_row" in call
+    }
+    return [
+        _standing_row(row, kept[row["strikePrice"]], last.said)
+        if row["strikePrice"] in kept
+        else row
+        for row in rows
+    ]
 
 
 def _to_close_text(shut: datetime | None, now: datetime) -> str | None:
@@ -1434,6 +1571,9 @@ class MatrixAnswer(Tags):
     #: regular close in words, the close named when it is not today's; the second None with none
     expiry_said: str
     to_close_text: str | None
+    #: with no regular session open and a call held: that the cells which stop with a session
+    #: show the last call's values, its time and age (AGENTS rule 5); None otherwise
+    last_values_text: str | None
     #: when the into-the-close line's stretch begins, INTO_CLOSE_SEC before the next regular
     #: close as Schwab's /markets sent it, in Central Time; None with no close ahead held
     into_from_text: str | None
@@ -1538,21 +1678,32 @@ def confluence_payload(
     priced_move = live.atm_iv_pct_by_expiry[chosen] if open_then else None
     moves = _moves(priced_move, live_spot, push, usual, span)
     leans = ahead(live_spot, moves)
+    last = _last_call(tk, span, now)
     flow = quote_flow(*quote_steps(tk), live_spot, now.timestamp() * 1000.0)
     short_gamma = SHORT_GAMMA[live.regime]
     here = nearest_strike(strikes, live_spot)
+    tagged = _tags(
+        levels,
+        rows,
+        _scored(cells, books, live_spot, push, moves),
+        strike_grades(matrix_record_store.days(tk), (row["strikePrice"] for row in rows)),
+    )
     return {
         "obligations": {
             **owed,
             **resting,
             **leans,
             **shares_due(push[0], live_spot),
-            **into_close(
-                short_gamma,
-                price_row(tk, now.timestamp())["REGULAR_MARKET_CHANGE_PERCENT"],
-                funds,
+            **_standing_funds(
+                into_close(
+                    short_gamma,
+                    price_row(tk, now.timestamp())["REGULAR_MARKET_CHANGE_PERCENT"],
+                    funds,
+                ),
+                last,
             ),
-            **flow,
+            # the regime reads the live flow alone; a last value is shown, never read
+            **_standing_flow(flow, last),
             **_regime(short_gamma, None if here is None else cells[here], flow),
             "agree": _agreement(owed, resting),
             "story_text": story(cells, near, live_spot, owed["by_close"]),
@@ -1591,12 +1742,9 @@ def confluence_payload(
             published.levels_ts_utc,
             now.timestamp(),
         ),
-        **_tags(
-            levels,
-            rows,
-            _scored(cells, books, live_spot, push, moves),
-            strike_grades(matrix_record_store.days(tk), (row["strikePrice"] for row in rows)),
-        ),
+        **tagged,
+        "rows": _standing_rows(tagged["rows"], last),
+        "last_values_text": None if last is None else last.said,
         "kind_of_move": _headline(
             live,
             family_votes(

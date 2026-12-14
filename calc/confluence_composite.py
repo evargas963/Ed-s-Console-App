@@ -43,6 +43,7 @@ from numeric_contract import (
     price_text,
     signed_count_text,
     signed_text,
+    strike_text,
 )
 from option_contract import OptionContract
 
@@ -105,6 +106,12 @@ class StrikeReadings:
         b, s = self.look.bought, self.look.sold
         return None if b is None or s is None else b - s
 
+    @property
+    def bought_sold_est(self) -> float | None:
+        """Bought less sold with the unknown contracts' estimated side added (est.)."""
+        measured, b, s = self.bought_sold, self.look.est_bought, self.look.est_sold
+        return None if measured is None or b is None or s is None else measured + b - s
+
 
 @dataclass(frozen=True)
 class StrikeLookBack:
@@ -131,6 +138,9 @@ class StrikeLookBack:
     unpriced: float | None
     premium_legs: tuple[float, float] | None
     lowered: float | None
+    #: of `unknown`, the contracts est. bought and est. sold (calc.option_window._estimated)
+    est_bought: float | None = None
+    est_sold: float | None = None
 
 
 #: a strike whose contracts the stream did not hold over the whole window: nothing known
@@ -722,6 +732,7 @@ class Shades(TypedDict):
     vol_oi: float | None
     visits: float | None
     bought_sold: float | None
+    bought_sold_est: float | None
     pc_vol_lean: float | None
     iv_change: float | None
     flow: float | None
@@ -746,6 +757,7 @@ def _shades(r: StrikeReadings) -> Shades:
         "vol_oi": r.vol_oi,
         "visits": r.touches,
         "bought_sold": r.bought_sold,
+        "bought_sold_est": r.bought_sold_est,
         "pc_vol_lean": None if r.pc_vol is None else 1 - r.pc_vol,
         "iv_change": r.iv_change,
         "flow": r.look.flow,
@@ -1252,7 +1264,7 @@ def _row(strike: float, r: StrikeReadings, at_the_money: float | None) -> Matrix
     iv_said = _sides_text(r.iv_legs, iv_text)
     return {
         "strikePrice": strike,
-        "strikePrice_text": price_text(strike),
+        "strikePrice_text": strike_text(strike),
         **_shades(r),
         **_gamma_cells(r.gamma_here),
         "net_gex_text": dollars_text(r.net_gex),

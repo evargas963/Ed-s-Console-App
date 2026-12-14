@@ -751,7 +751,7 @@
         "hold_read_text": "Stalls",
         "record_grade_text": "Proving",
         "record_grade_tone": "",
-        "record_grade_reason": "1 session marked, 14 calls: matrix error 0.084, plain odds 0.009. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
       },
       {
         "strikePrice": 713.0,
@@ -766,7 +766,7 @@
         "hold_read_text": "Slows",
         "record_grade_text": "Proving",
         "record_grade_tone": "",
-        "record_grade_reason": "1 session marked, 17 calls: matrix error 0.100, plain odds 0.017. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
       },
       {
         "strikePrice": 712.0,
@@ -781,7 +781,7 @@
         "hold_read_text": "Slows",
         "record_grade_text": "Proving",
         "record_grade_tone": "",
-        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.148, plain odds 0.034. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
       },
       {
         "strikePrice": 711.0,
@@ -796,7 +796,7 @@
         "hold_read_text": "Slows",
         "record_grade_text": "Proving",
         "record_grade_tone": "",
-        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.267, plain odds 0.103. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
       },
       {
         "strikePrice": 710.0,
@@ -811,7 +811,7 @@
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
         "record_grade_tone": "",
-        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.221, plain odds 0.132. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
       },
       {
         "strikePrice": 709.0,
@@ -826,7 +826,7 @@
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
         "record_grade_tone": "",
-        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.201, plain odds 0.138. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
       },
       {
         "strikePrice": 708.0,
@@ -841,7 +841,7 @@
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
         "record_grade_tone": "",
-        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.205, plain odds 0.112. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
       },
       {
         "strikePrice": 707.0,
@@ -856,7 +856,7 @@
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
         "record_grade_tone": "",
-        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.140, plain odds 0.090. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
       },
       {
         "strikePrice": 706.0,
@@ -871,7 +871,7 @@
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
         "record_grade_tone": "",
-        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.091, plain odds 0.112. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 1, lost on 0. Not yet enough to tell from chance."
       },
       {
         "strikePrice": 705.0,
@@ -886,7 +886,7 @@
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
         "record_grade_tone": "",
-        "record_grade_reason": "1 session marked, 18 calls: matrix error 0.084, plain odds 0.008. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
       },
       {
         "strikePrice": 704.0,
@@ -901,7 +901,7 @@
         "hold_read_text": "Runs",
         "record_grade_text": "Proving",
         "record_grade_tone": "",
-        "record_grade_reason": "1 session marked, 11 calls: matrix error 0.085, plain odds 0.005. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
       }
     ],
     "record_days": [
@@ -1296,9 +1296,9 @@
         "did_right_tone": null,
         "hold_read": 1,
         "hold_read_text": "Stalls",
-        "record_grade_text": "Proving",
-        "record_grade_tone": "",
-        "record_grade_reason": "9 sessions marked, 126 calls: matrix error 0.084, plain odds 0.009. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_text": "Failing",
+        "record_grade_tone": "failing",
+        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
         "strikePrice": 713.0,
@@ -1311,9 +1311,9 @@
         "did_right_tone": null,
         "hold_read": 0,
         "hold_read_text": "Slows",
-        "record_grade_text": "Proving",
-        "record_grade_tone": "",
-        "record_grade_reason": "9 sessions marked, 153 calls: matrix error 0.100, plain odds 0.017. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_text": "Failing",
+        "record_grade_tone": "failing",
+        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
         "strikePrice": 712.0,
@@ -1326,9 +1326,9 @@
         "did_right_tone": null,
         "hold_read": 0,
         "hold_read_text": "Slows",
-        "record_grade_text": "Proving",
-        "record_grade_tone": "",
-        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.148, plain odds 0.034. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_text": "Failing",
+        "record_grade_tone": "failing",
+        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
         "strikePrice": 711.0,
@@ -1341,9 +1341,9 @@
         "did_right_tone": null,
         "hold_read": 0,
         "hold_read_text": "Slows",
-        "record_grade_text": "Proving",
-        "record_grade_tone": "",
-        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.267, plain odds 0.103. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_text": "Failing",
+        "record_grade_tone": "failing",
+        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
         "strikePrice": 710.0,
@@ -1356,9 +1356,9 @@
         "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
-        "record_grade_text": "Proving",
-        "record_grade_tone": "",
-        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.221, plain odds 0.132. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_text": "Failing",
+        "record_grade_tone": "failing",
+        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
         "strikePrice": 709.0,
@@ -1371,9 +1371,9 @@
         "did_right_tone": "pos",
         "hold_read": -1,
         "hold_read_text": "Runs",
-        "record_grade_text": "Proving",
-        "record_grade_tone": "",
-        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.201, plain odds 0.138. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_text": "Failing",
+        "record_grade_tone": "failing",
+        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
         "strikePrice": 708.0,
@@ -1386,9 +1386,9 @@
         "did_right_tone": "pos",
         "hold_read": -1,
         "hold_read_text": "Runs",
-        "record_grade_text": "Proving",
-        "record_grade_tone": "",
-        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.205, plain odds 0.112. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_text": "Failing",
+        "record_grade_tone": "failing",
+        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
         "strikePrice": 707.0,
@@ -1401,9 +1401,9 @@
         "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
-        "record_grade_text": "Proving",
-        "record_grade_tone": "",
-        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.140, plain odds 0.090. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_text": "Failing",
+        "record_grade_tone": "failing",
+        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
         "strikePrice": 706.0,
@@ -1416,9 +1416,9 @@
         "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
-        "record_grade_text": "Proving",
-        "record_grade_tone": "",
-        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.091, plain odds 0.112. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_text": "Working",
+        "record_grade_tone": "working",
+        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 9, lost on 0."
       },
       {
         "strikePrice": 705.0,
@@ -1431,9 +1431,9 @@
         "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
-        "record_grade_text": "Proving",
-        "record_grade_tone": "",
-        "record_grade_reason": "9 sessions marked, 162 calls: matrix error 0.084, plain odds 0.008. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_text": "Failing",
+        "record_grade_tone": "failing",
+        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       },
       {
         "strikePrice": 704.0,
@@ -1446,9 +1446,9 @@
         "did_right_tone": null,
         "hold_read": -1,
         "hold_read_text": "Runs",
-        "record_grade_text": "Proving",
-        "record_grade_tone": "",
-        "record_grade_reason": "9 sessions marked, 99 calls: matrix error 0.085, plain odds 0.005. The sessions a row needs before it reads Working or Failing are not set yet."
+        "record_grade_text": "Failing",
+        "record_grade_tone": "failing",
+        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
       }
     ],
     "record_days": [

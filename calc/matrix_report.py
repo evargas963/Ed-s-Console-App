@@ -15,11 +15,11 @@ from bisect import bisect_left
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from calc.micro_structure import Candle
 from calc.obligations import AMPLIFIER_SAID_TO, INTO_UP, NEAR_MINUTES
-from numeric_contract import count_noun_text, fixed_text
+from numeric_contract import count_noun_text
 
 #: seconds a call for the next NEAR_MINUTES runs
 NEAR_SEC = NEAR_MINUTES * 60.0
@@ -39,16 +39,57 @@ BIN_POINTS = 10.0
 #: the days in a row outside its zone after which a line of the tweak list asks for action
 #: (operator, message 281: one odd day changes nothing)
 ACT_AFTER_DAYS = 5
-#: why a strike has no grade
-NO_GRADE = "no session of this strike's calls has been marked at the close yet"
+#: the one-sided level of the exact sign test a grade of Working or Failing must pass
+#: (operator 2026-12-13: 5 of 5, 7 of 8, 8 of 9, 9 of 10, 15 of 20)
+SIGN_TEST_LEVEL = 0.05
 
 
 #: a pair of StrikeCall fields: the matrix's odds of a touch in a window, and the plain odds
 Odds = tuple[Literal["touch_near", "touch_close"], Literal["touch_near_baseline", "touch_baseline"]]
 
 
+class LastRow(TypedDict):
+    """A strike's cells that stop with the session, as a call said them: its last values.
+
+    The odds of a touch in the next NEAR_MINUTES and the contracts bought less sold, measured
+    and with the estimate, each as the page draws it. They stand, marked not live with the
+    call's time, while no regular session is open (AGENTS rule 5).
+    """
+
+    touch_near: float | None
+    touch_near_text: str | None
+    bought_sold: float | None
+    bought_sold_text: str | None
+    bought_sold_from_pct: float | None
+    bought_sold_width_pct: float | None
+    bought_sold_est: float | None
+    bought_sold_est_text: str | None
+    bought_sold_est_from_pct: float | None
+    bought_sold_est_width_pct: float | None
+
+
+class LastNow(TypedDict):
+    """The Now panel's and the into-the-close line's cells that stop with the session (LastRow).
+
+    The order flow imbalance, the price's response and the leveraged funds' trade by the close.
+    """
+
+    quote_flow: float | None
+    quote_flow_text: str | None
+    quote_flow_from_pct: float | None
+    quote_flow_width_pct: float | None
+    price_response: float | None
+    price_response_text: str | None
+    into_funds_said: str | None
+    into_funds_text: str | None
+    into_funds_tone: str
+
+
 class StrikeCall(TypedDict):
-    """One strike's odds as the matrix said them at a call (calc.obligations.touch_scores)."""
+    """One strike's odds as the matrix said them at a call (calc.obligations.touch_scores).
+
+    `last_row`: its cells that stop with the session; a call recorded before 2026-12-14 has none.
+    """
 
     strikePrice: float
     touch_close: float | None
@@ -58,6 +99,7 @@ class StrikeCall(TypedDict):
     hold_if_touched: float | None
     hold_read: int | None
     hold_read_text: str | None
+    last_row: NotRequired[LastRow]
 
 
 class CallSheet(TypedDict):
@@ -77,6 +119,8 @@ class CallSheet(TypedDict):
     amplifier: float | None
     into_verdict_way: str | None
     strike_calls: list[StrikeCall]
+    #: the Now panel's cells that stop with the session; a call before 2026-12-14 has none
+    last_now: NotRequired[LastNow]
 
 
 @dataclass(frozen=True)
@@ -683,53 +727,54 @@ def days_outside(values: Sequence[float | None], low: float, high: float) -> int
 class Grade:
     """A strike's grade from the whole record: its word, its tone, and what it rests on.
 
-    `record_grade_text` and `record_grade_tone` are None while the record holds no marked call
-    of the strike, and `record_grade_reason` says so.
+    `record_grade_text`: Proving, Working or Failing; `record_grade_tone`: the chip's tone, empty
+    for Proving; `record_grade_reason`: the sessions, wins and losses it rests on.
     """
 
-    record_grade_text: str | None
-    record_grade_tone: str | None
+    record_grade_text: str
+    record_grade_tone: str
     record_grade_reason: str
 
 
 def strike_grades(days: Iterable[DayMark], strikes: Iterable[float]) -> dict[float, Grade]:
     """Return the grade of each of `strikes` from the whole record of marked sessions.
 
-    A strike with a marked call reads Proving, with its sessions and both errors: the sessions
-    a row needs before it reads Working or Failing are the operator's to set (message 282,
-    open), so none reads either yet. A strike with none has no grade, and why (NO_GRADE).
+    A living grade (operator 2026-12-13): a session is a win for a strike when the matrix's
+    squared error over its marked calls is under the plain odds', a loss when over, and a tie
+    counts as neither. Working when the wins are too many to be chance by the exact sign test,
+    one-sided at SIGN_TEST_LEVEL (5 of 5, 7 of 8, 8 of 9, 9 of 10, 15 of 20), Failing when the
+    losses are, Proving until then: a strike with no marked session too, from the first day.
     """
-    sums: dict[float, list[float]] = {}
+    tally: dict[float, list[int]] = {}
     for day in days:
         marks: list[StrikeDay] = day["strike_days"]
         for mark in marks:
-            held = sums.setdefault(mark["strikePrice"], [0.0, 0.0, 0.0, 0.0])
+            if not mark["calls_marked"]:
+                continue
+            held = tally.setdefault(mark["strikePrice"], [0, 0, 0])
             held[0] += 1
-            held[1] += mark["calls_marked"]
-            held[2] += mark["squared_error"]
-            held[3] += mark["squared_error_baseline"]
-    none = Grade(None, None, NO_GRADE)
-    return {
-        strike: _proving(sums[strike]) if strike in sums and sums[strike][1] else none
-        for strike in strikes
-    }
+            held[1] += mark["squared_error"] < mark["squared_error_baseline"]
+            held[2] += mark["squared_error"] > mark["squared_error_baseline"]
+    return {strike: _graded(*tally.get(strike, (0, 0, 0))) for strike in strikes}
 
 
-def _proving(summed: Sequence[float]) -> Grade:
-    """Return the grade of a strike with marked calls: Proving, and what it rests on.
+def sign_test_tail(successes: int, trials: int) -> float:
+    """Return the chance of `successes` or more in `trials` fair coin tosses (the sign test)."""
+    return sum(math.comb(trials, k) for k in range(successes, trials + 1)) / 2**trials
 
-    `summed`: its sessions marked, its calls marked, and the matrix's and the plain odds'
-    squared errors over them.
-    """
-    sessions, calls, error, error_baseline = summed
-    return Grade(
-        "Proving",
-        "",
-        f"{count_noun_text(sessions, 'session', 'sessions')} marked, "
-        f"{count_noun_text(calls, 'call', 'calls')}: matrix error "
-        f"{fixed_text(error / calls, 3)}, plain odds {fixed_text(error_baseline / calls, 3)}. "
-        "The sessions a row needs before it reads Working or Failing are not set yet.",
+
+def _graded(sessions: int, wins: int, losses: int) -> Grade:
+    """Return a strike's grade from its marked sessions, its wins and its losses."""
+    rests_on = (
+        f"{count_noun_text(sessions, 'session', 'sessions')} marked: the matrix beat the plain "
+        f"odds on {wins}, lost on {losses}."
     )
+    decided = wins + losses
+    if decided and sign_test_tail(wins, decided) <= SIGN_TEST_LEVEL:
+        return Grade("Working", "working", rests_on)
+    if decided and sign_test_tail(losses, decided) <= SIGN_TEST_LEVEL:
+        return Grade("Failing", "failing", rests_on)
+    return Grade("Proving", "", rests_on + " Not yet enough to tell from chance.")
 
 
 def mean(values: Iterable[float | None]) -> float | None:

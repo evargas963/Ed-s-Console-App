@@ -30,7 +30,7 @@ from calc.matrix_report import (
     BAR_LAG_SEC,
     HOLDS_FROM,
     NEAR_SEC,
-    NO_GRADE,
+    SIGN_TEST_LEVEL,
     CallSheet,
     DayMark,
     Hours,
@@ -45,6 +45,7 @@ from calc.matrix_report import (
     marked,
     score,
     session_hours,
+    sign_test_tail,
     standing,
     strike_grades,
     touches,
@@ -333,23 +334,56 @@ def test_a_tweak_line_counts_the_newest_days_in_a_row_outside_its_zone():
     assert days_outside([0.8, 1.25], 0.8, 1.25) == 0  # the zone holds both its ends
 
 
-def test_a_strikes_grade_is_from_the_whole_record_and_none_before_a_marked_call():
-    """The real day marked: each of its strikes reads Proving with its calls and both errors."""
+def test_a_strikes_grade_is_a_sign_test_over_the_whole_record_and_proving_from_day_one():
+    """The real day marked, then INDUCED records of sessions won and lost (none is captured yet).
+
+    The operator's rule (2026-12-13): a session is a win when the matrix's squared error beats
+    the plain odds'; Working or Failing once the exact sign test passes its one-sided 5%, and
+    Proving until then, from the first day.
+    """
     day = day_mark(DATE, SHEETS, BARS, OVER)
     assert day is not None
     first = day["strike_days"][0]
-    grades = strike_grades([day, day], [first["strikePrice"], 1.0])
-    assert grades[1.0].record_grade_text is None
-    assert grades[1.0].record_grade_tone is None
-    assert grades[1.0].record_grade_reason == NO_GRADE
-    graded = grades[first["strikePrice"]]
+    strike = first["strikePrice"]
+    grades = strike_grades([day, day], [strike, 1.0])
+    # a strike with no marked call yet is Proving, and says so
+    assert (grades[1.0].record_grade_text, grades[1.0].record_grade_tone) == ("Proving", "")
+    assert grades[1.0].record_grade_reason.startswith("0 sessions marked: ")
+    graded = grades[strike]
+    won = first["squared_error"] < first["squared_error_baseline"]
+    lost = first["squared_error"] > first["squared_error_baseline"]
     assert (graded.record_grade_text, graded.record_grade_tone) == ("Proving", "")
-    assert graded.record_grade_reason.startswith(
-        f"2 sessions marked, {2 * first['calls_marked']} calls: matrix error "
+    assert graded.record_grade_reason == (
+        f"2 sessions marked: the matrix beat the plain odds on {2 * won}, lost on {2 * lost}. "
+        "Not yet enough to tell from chance."
     )
     # one session is said as one
-    (alone,) = strike_grades([day], [first["strikePrice"]]).values()
-    assert alone.record_grade_reason.startswith("1 session marked, ")
+    (alone,) = strike_grades([day], [strike]).values()
+    assert alone.record_grade_reason.startswith("1 session marked: ")
+    # the sign test's line, as the operator set it: 5 of 5, 7 of 8, 8 of 9, 9 of 10, 15 of 20
+    passing = ((5, 5), (7, 8), (8, 9), (9, 10), (15, 20))
+    assert all(sign_test_tail(wins, of) <= SIGN_TEST_LEVEL for wins, of in passing)
+    short = ((4, 4), (6, 8), (7, 9), (8, 10), (14, 20))
+    assert all(sign_test_tail(wins, of) > SIGN_TEST_LEVEL for wins, of in short)
+    assert sign_test_tail(5, 5) == 1 / 32
+    # INDUCED: five sessions the matrix won, five it lost, and four won (not yet enough)
+    a_win: DayMark = {**day, "strike_days": [{**first, "squared_error": 0.0}]}
+    a_loss: DayMark = {
+        **day,
+        "strike_days": [{**first, "squared_error": first["squared_error_baseline"] + 1.0}],
+    }
+    (working,) = strike_grades([a_win] * 5, [strike]).values()
+    assert (working.record_grade_text, working.record_grade_tone) == ("Working", "working")
+    assert working.record_grade_reason == (
+        "5 sessions marked: the matrix beat the plain odds on 5, lost on 0."
+    )
+    (failing,) = strike_grades([a_loss] * 5, [strike]).values()
+    assert (failing.record_grade_text, failing.record_grade_tone) == ("Failing", "failing")
+    (proving,) = strike_grades([a_win] * 4, [strike]).values()
+    assert (proving.record_grade_text, proving.record_grade_tone) == ("Proving", "")
+    # a win and a loss in turn decide nothing
+    (mixed,) = strike_grades([a_win, a_loss] * 5, [strike]).values()
+    assert mixed.record_grade_text == "Proving"
 
 
 def test_a_sessions_scores_stand_ahead_of_the_plain_odds_behind_them_or_even():
@@ -934,9 +968,8 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
         said = line["touched_text"]
         assert (said == "no") is (at is None)
         assert at is None or said == "yes, " + time_et.ct_dated(at, at)
-        assert line["record_grade_text"] in ("Proving", None)
-        if line["record_grade_text"] is not None:
-            assert line["record_grade_reason"].startswith("1 session marked, ")
+        assert line["record_grade_text"] == "Proving"
+        assert line["record_grade_reason"].startswith(("1 session marked: ", "0 sessions marked: "))
     # the estimate the dealer-position line would test is not built: a dash that says so
     dealer = next(t for t in done["tweak_lines"] if t["tweak_part"] == "Dealer position")
     assert (dealer["today_text"], dealer["tweak_status"], dealer["tweak_tone"]) == (None,) * 3

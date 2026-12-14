@@ -29,7 +29,14 @@ from calc.l1_trade_observation import (
     quote_in_force,
 )
 from calc.leveraged_funds import Fund
-from calc.option_window import TOTALS, LookBack, step_totals
+from calc.option_window import (
+    MOVES,
+    MOVES_SQUARED,
+    TOTALS,
+    LookBack,
+    StepQuotes,
+    step_totals,
+)
 from calc.order_flow import Book
 from calc.quote_flow import NOW_WINDOW_SEC, MinuteFlow, QuoteStep, minute_with, quote_step
 from instrument_identity import ticker_storage_key
@@ -76,6 +83,36 @@ def _value(held: float) -> float | None:
     return None if math.isnan(held) else held
 
 
+#: a contract's quote and its stock's price at its last version that brought a trade (_mark)
+type Mark = tuple[float | None, float | None, float | None, float | None, float | None]
+
+
+def _mark(now: StreamedTop, underlying: float | None) -> Mark:
+    """Return a trade's version as the next one's step is read against: its quote and the stock."""
+    return (now.BID_PRICE, now.ASK_PRICE, now.BID_SIZE, now.ASK_SIZE, underlying)
+
+
+def _step_quotes(mark: Mark | None, now: StreamedTop, totals: list[float]) -> StepQuotes | None:
+    """Return a contract's quote over a volume step: at its trade before this one, and now.
+
+    `mark`: its quote and the stock's price at its last version that brought a trade (_mark),
+    None with none this day; `now`: this version's quote as it stood when its trade came
+    (stream_spine.quotes_at_trade); with the contract's record of its moves before this step
+    (`totals`, by calc.option_window.TOTALS). From one trade's version to the next, each handed
+    over on its own, so a console that fell behind and a start's replay read the same steps.
+    """
+    if mark is None:
+        return None
+    bid, ask, bid_size, ask_size, underlying_before = mark
+    return StepQuotes(
+        top_before=StreamedTop(BID_PRICE=bid, ASK_PRICE=ask, BID_SIZE=bid_size, ASK_SIZE=ask_size),
+        underlying_before=underlying_before,
+        top=now,
+        moves=totals[MOVES],
+        moves_squared=totals[MOVES_SQUARED],
+    )
+
+
 class _Record:
     """One contract's look-back record of one ET market day (OrderFlowState.look_back).
 
@@ -88,6 +125,7 @@ class _Record:
         "day",
         "iv",
         "iv_at",
+        "mark",
         "minute",
         "minutes",
         "totals",
@@ -104,6 +142,8 @@ class _Record:
         self.iv_at = array("d")
         self.totals_at = [array("d") for _ in TOTALS]
         self.minute = -1
+        #: its quote and stock price at its last version that brought a trade (_mark)
+        self.mark: Mark | None = None
         self.volume: float | None = None
         self.iv: float | None = None
         self.totals = [0.0] * len(TOTALS)
@@ -380,6 +420,7 @@ class OrderFlowState:
                 if sym not in self._records or self._records[sym].day != day:
                     self._records[sym] = _Record(day)
             held = self._records[sym]
+            tops = None if trade is None else quotes_at_trade(record)
             if (
                 own is not None
                 and volume is not None
@@ -388,8 +429,8 @@ class OrderFlowState:
             ):
                 quote = (
                     NO_TOP
-                    if trade is None
-                    else quote_in_force(trade.TRADE_TIME_MILLIS, *quotes_at_trade(record))
+                    if trade is None or tops is None
+                    else quote_in_force(trade.TRADE_TIME_MILLIS, *tops)
                 )
                 adds = list(
                     step_totals(
@@ -400,9 +441,13 @@ class OrderFlowState:
                         quote.ASK_PRICE,
                         own.greeks_sent.DELTA.sent_value,
                         own.greeks_sent.UNDERLYING_PRICE.sent_value,
+                        None if tops is None else _step_quotes(held.mark, tops[0], held.totals),
                     )
                 )
             held.take(minute, volume, iv, adds)
+            if tops is not None:
+                stock = streamed_record(record).greeks_sent.UNDERLYING_PRICE.sent_value
+                held.mark = _mark(tops[0], stock)
             self._versions[sym] = rec
             self._changed.add(sym)
             # the cut is a receive time: a start replays the record in the order it was received
@@ -448,6 +493,7 @@ class OrderFlowState:
                 return None
             records = {sym: self._records[sym].kept() for sym in sorted(self._changed)}
             seeds = {sym: look_back_seed(self._versions[sym]) for sym in records}
+            marks = {sym: self._records[sym].mark for sym in records}
             day = et_date(cut).isoformat()
             prev = self._checkpointed
             if prev is not None and et_date(prev).isoformat() != day:
@@ -458,7 +504,7 @@ class OrderFlowState:
             "cut_ts": cut,
             "cut_et_date": day,
             "previous_cut_ts": prev,
-            "look_back_changes": {"records": records, "seeds": seeds},
+            "look_back_changes": {"records": records, "seeds": seeds, "marks": marks},
         }
 
     def restore(
@@ -504,6 +550,8 @@ class OrderFlowState:
                 if sym not in records:
                     records[sym] = _Record(day)
                 records[sym].add(kept)
+                mark = changes["marks"][sym]
+                records[sym].mark = None if mark is None else (*mark,)
             seeds.update(changes["seeds"])
             cut = cut_ts
         if passed:

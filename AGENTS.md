@@ -184,8 +184,11 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
 - Read first: the code a change touches and its parts of `docs/DATA_FLOW.md`,
   `docs/ARCHITECTURE.md`, `ACTIVE_PROGRAM.md` and `docs/SOURCES.md`.
 - A claim about how things are now is CONFIRMED by command output in that reply, else NOT VERIFIED.
-- Done: a test that failed before passes after, `pytest-full`, `pytest-windows`, `hardening` and
-  `locks` green on the final commit, and the live screen checked for app code.
+- Done: the result the operator agreed (his words, picture or list, quoted in the pull request) is
+  met whole and shown to him item by item, each difference named and agreed by him before the merge,
+  never recorded after it; then a test that failed before passes after, `pytest-full`,
+  `pytest-windows`, `hardening` and `locks` green on the final commit, and the live screen checked
+  for app code. Green checks alone are never done (operator 2026-12-13).
 - All work runs at any hour until the project is done: tests, browser suites, pushes, pyright,
   merges and deploys (operator 2026-12-08, message 70: "we do all work at any time of the day until
   this project is done"). No guard reads the market's hours
