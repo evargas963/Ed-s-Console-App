@@ -642,11 +642,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   within 15 minutes against the plain odds, and of a hold once touched, est.:
   `calc.obligations.touch_scores`; the first view's table is the strike, this score, why, and its
   key levels, every other column past it, operator, message 282), the dollars to get through each
-  strike and its read, the dealers' trade there, what the market traded there, the amplifier, the
-  delta decay to the close, the settling expiry's unwind and the vanna trade; over the headline, the
-  net by the close, the pressure score and the ledger (`calc.obligations.summary`); the close is the
-  next regular close (`calc.obligations.horizon`): in a regular session today's, from now; with the
-  market closed the next session's, from the levels' own valuation, named in the heading, the
+  strike and its read, the dealers' trade there, what the market trades for a move, the amplifier,
+  the delta decay to the close, the settling expiry's unwind and the vanna trade; over the headline,
+  the net by the close, the pressure score and the ledger (`calc.obligations.summary`); the close is
+  the next regular close (`calc.obligations.horizon`): in a regular session today's, from now; with
+  the market closed the next session's, from the levels' own valuation, named in the heading, the
   15-minute odds a dash (operator 2026-12-13); over the table, Now beside Ahead, to the close, with
   the close's lean and the move left (`calc.obligations.ahead`), that lean said at the price on the
   Ahead panel's ruler (`calc.confluence_composite.map_scale`, `push.confluence._ruler`), and each

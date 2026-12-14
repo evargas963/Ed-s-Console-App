@@ -1023,7 +1023,7 @@ hedge,"The stock the dealers on the other side of the day's option trades would 
 gross,The sum of each contract's size of the day's hedging flow: the scale the flow is read on,derived:calc.option_window.option_flow
 sided,The day's contracts whose side is known: the steps read as bought or sold,derived:calc.option_window.option_flow
 traded,"The day's contracts: each contract's newest TOTAL_VOLUME, the stream's where it has a record, else the chain's",derived:calc.option_window.option_flow
-traded_per_move,"The dollars traded for each 0.1% the price moved while it was nearest the strike, over the regular-hours 1-minute bars of the last 20 sessions; est.; None when the price did not trade there",derived:calc.obligations.absorption
+traded_per_move,"The market's dollars for each 0.1% the price moves: the regular sessions' dollar volume over the last 20 sessions, over the 0.1% moves of each session's own range (high less low); the same at every strike; est.; None when no session held traded",derived:calc.obligations.absorption
 traded_per_move_reason,Why the dollars traded here are a dash; None when known,ours:calc.obligations.obligation_cells
 vanna_trade,"The dollars the dealers must trade if implied volatility falls one point: the strike's vanna on the convention, bought back; positive they buy; None when the vanna is not known",derived:calc.obligations.obligation_cells
 vanna_trade_reason,Why the vanna trade is a dash; None when known,ours:calc.obligations.obligation_cells
