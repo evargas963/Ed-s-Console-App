@@ -89,6 +89,9 @@ class StrikeCall(TypedDict):
     """One strike's odds as the matrix said them at a call (calc.obligations.touch_scores).
 
     `last_row`: its cells that stop with the session; a call recorded before 2026-12-14 has none.
+    `hold_beyond`: the price its hold was said against (calc.obligations.hold_beyond); a call
+    recorded before that rule (Ed, 2026-12-14) has none, and its hold was said against the next
+    strike out.
     """
 
     strikePrice: float
@@ -97,6 +100,7 @@ class StrikeCall(TypedDict):
     touch_baseline: float | None
     touch_near_baseline: float | None
     hold_if_touched: float | None
+    hold_beyond: NotRequired[float | None]
     hold_read: int | None
     hold_read_text: str | None
     last_row: NotRequired[LastRow]
@@ -349,8 +353,9 @@ class Touch:
     """A strike's first touch after it was called, and what the price did from it to the close.
 
     `call_ts`: the sheet said last before the touch; `hold_if_touched`: its odds of a hold;
-    `strike_held`: the price did not go on to `strike_beyond`, the next strike out, by the
-    close; `price_reached`: the furthest price past the strike from the touch to the close.
+    `strike_held`: the price did not go on to `strike_beyond`, the price the hold was said
+    against (_beyond), by the close; `price_reached`: the furthest price past the strike from
+    the touch to the close.
     """
 
     strikePrice: float
@@ -377,8 +382,15 @@ def strikes_of(sheet: CallSheet) -> list[float]:
     return [strike_of(call) for call in sheet["strike_calls"]]
 
 
-def _beyond(strike: float, sheet: CallSheet) -> float | None:
-    """Return the sheet's next strike past `strike`, away from its price; None when it has none."""
+def _beyond(call: StrikeCall, sheet: CallSheet) -> float | None:
+    """Return the price `call`'s hold was said against; None when it has none.
+
+    The one it recorded (hold_beyond); a call recorded before it was kept, the sheet's next
+    strike past the call's, away from its price: each call graded by the rule it was said by.
+    """
+    if "hold_beyond" in call:
+        return call["hold_beyond"]
+    strike = call["strikePrice"]
     strikes = sorted(strikes_of(sheet))
     i = strikes.index(strike)
     j = i + 1 if strike >= sheet["LAST_PRICE"] else i - 1
@@ -388,7 +400,7 @@ def _beyond(strike: float, sheet: CallSheet) -> float | None:
 def _touch(sheet: CallSheet, call: StrikeCall, bars: Sequence[Candle]) -> Touch | None:
     """Return the touch of `call`'s strike in `bars`, the bars from its sheet to the close."""
     strike, spot, said = call["strikePrice"], sheet["LAST_PRICE"], call["hold_if_touched"]
-    beyond = _beyond(strike, sheet)
+    beyond = _beyond(call, sheet)
     at = first_touch(strike, spot, bars)
     if said is None or beyond is None or at is None:
         return None

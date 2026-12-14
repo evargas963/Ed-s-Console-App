@@ -299,7 +299,8 @@ calc.matrix_report.NextExpiryCall,strike_calls,ours:push.report_card.call_sheet,
 calc.matrix_report.Score,brier,derived:calc.matrix_report.score,"The matrix's Brier score over the calls judged: the mean squared distance between the odds said and what happened, 0 perfect; None with no call judged"
 calc.matrix_report.Score,brier_baseline,derived:calc.matrix_report.score,The plain odds' Brier score over the same calls; None with no call judged
 calc.matrix_report.Score,calls_judged,derived:calc.matrix_report.score,How many calls of the odds of a touch the score is over: those whose window has passed
-calc.matrix_report.StrikeCall,hold_if_touched,derived:calc.obligations.touch_scores,"The odds, in percent, that a touched strike holds (est.): 1 less the odds of the price touching the next strike out, the move there shaped by this strike's own amplifier, over the odds of touching this one; None when not known"
+calc.matrix_report.StrikeCall,hold_beyond,derived:calc.obligations.hold_beyond,"The price past the strike, away from the price, at which a touched strike has broken: a quarter of the move left to the close beyond it (calc.obligations.HOLD_MOVES, Ed 2026-12-14); None when the move left is not known"
+calc.matrix_report.StrikeCall,hold_if_touched,derived:calc.obligations.touch_scores,"The odds, in percent, that a touched strike holds (est.): that the price does not go on past it to hold_beyond by the close, with the move this strike's own amplifier shapes; None when not known"
 calc.matrix_report.StrikeCall,hold_read,derived:calc.obligations.obligation_cells,"A strike's read by its amplifier: 1 the move stalls (the dealers trade against it at least as much as the market absorbs), 0 it slows, -1 it runs (the dealers trade with it); None when the dollars to get through are not known"
 calc.matrix_report.StrikeCall,hold_read_text,text:hold_read,"The read in a word: Stalls, Slows or Runs"
 calc.matrix_report.StrikeCall,last_row,ours:push.report_card.call_sheet,"A strike's cells that stop with the session, as a call said them: they stand as last values while no regular session is open"
@@ -313,7 +314,7 @@ calc.matrix_report.StrikeDay,squared_error,derived:calc.matrix_report.day_mark,"
 calc.matrix_report.StrikeDay,squared_error_baseline,derived:calc.matrix_report.day_mark,"The plain odds' squared errors over the same calls, summed"
 calc.matrix_report.StrikeDay,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The strike as Schwab listed it
 calc.matrix_report.Touch,call_ts,ours:push.report_card.call_sheet,The instant a call of the Confluence matrix was made; in seconds since the epoch
-calc.matrix_report.Touch,hold_if_touched,derived:calc.obligations.touch_scores,"The odds, in percent, that a touched strike holds (est.): 1 less the odds of the price touching the next strike out, the move there shaped by this strike's own amplifier, over the odds of touching this one; None when not known"
+calc.matrix_report.Touch,hold_if_touched,derived:calc.obligations.touch_scores,"The odds, in percent, that a touched strike holds (est.): that the price does not go on past it to hold_beyond by the close, with the move this strike's own amplifier shapes; None when not known"
 calc.matrix_report.Touch,price_reached,derived:calc.matrix_report._touch,The furthest price past a touched strike from its touch to the close
 calc.matrix_report.Touch,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The strike as Schwab listed it
 calc.matrix_report.Touch,strike_beyond,derived:calc.matrix_report._touch,"The next strike out from a touched strike, away from the price its call was made at"

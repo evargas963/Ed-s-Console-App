@@ -520,7 +520,8 @@ push.confluence.TaggedRow,gamma_here_hover,text:gamma_here,The model's value in 
 push.confluence.TaggedRow,gamma_here_reason,ours:calc.confluence_composite._gamma_cells,Why the gamma here is a dash; None when known
 push.confluence.TaggedRow,gamma_here_text,text:gamma_here,That gamma's sign in words
 push.confluence.TaggedRow,heading_said,ours:calc.confluence_composite.at_price,The selected strike's heading: the strike and its distance from the price when known
-push.confluence.TaggedRow,hold_if_touched,derived:calc.obligations.touch_scores,"The odds, in percent, that a touched strike holds (est.): 1 less the odds of the price touching the next strike out, the move there shaped by this strike's own amplifier, over the odds of touching this one; None when not known"
+push.confluence.TaggedRow,hold_beyond,derived:calc.obligations.hold_beyond,"The price past the strike, away from the price, at which a touched strike has broken: a quarter of the move left to the close beyond it (calc.obligations.HOLD_MOVES, Ed 2026-12-14); None when the move left is not known"
+push.confluence.TaggedRow,hold_if_touched,derived:calc.obligations.touch_scores,"The odds, in percent, that a touched strike holds (est.): that the price does not go on past it to hold_beyond by the close, with the move this strike's own amplifier shapes; None when not known"
 push.confluence.TaggedRow,hold_if_touched_reason,ours:calc.obligations.touch_scores,Why the odds of a hold are a dash; None when known
 push.confluence.TaggedRow,hold_if_touched_text,text:hold_if_touched,The odds of a hold as the cell shows them: whole
 push.confluence.TaggedRow,hold_read,derived:calc.obligations.obligation_cells,"A strike's read by its amplifier: 1 the move stalls (the dealers trade against it at least as much as the market absorbs), 0 it slows, -1 it runs (the dealers trade with it); None when the dollars to get through are not known"
