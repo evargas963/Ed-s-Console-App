@@ -53,7 +53,14 @@ from calc.l1_trade_observation import KeptPrint, net_signed_size
 from calc.leveraged_funds import FUNDS, NO_FUNDS, rebalance
 from calc.liquidity_value_engine import regular_open, visits
 from calc.math_levels import expiry_gamma, unpriced_note
-from calc.matrix_report import CallSheet, Grade, LastRow, StrikeCall, strike_grades
+from calc.matrix_report import (
+    CallSheet,
+    Grade,
+    LastRow,
+    NextExpiryCall,
+    StrikeCall,
+    strike_grades,
+)
 from calc.micro_structure import Candle
 from calc.obligations import (
     DRIFT_UNKNOWN,
@@ -766,11 +773,8 @@ def expiry_after(tk: str, expiry: str) -> str | None:
     if published is None:
         return None
     day = expiration_day(expiry)
-    later = [
-        listed["expirationDate"]
-        for listed in _confluence_expiries(published.snap)
-        if expiration_day(listed["expirationDate"]) > day
-    ]
+    every: list[ListedExpiry] = _confluence_expiries(published.snap)
+    later = [e["expirationDate"] for e in every if expiration_day(e["expirationDate"]) > day]
     return min(later, key=expiration_day) if later else None
 
 
@@ -786,9 +790,10 @@ def _shown_strike_calls(sheet: CallSheet, shown: tuple[str, str]) -> list[Strike
         return []
     if expiry == sheet["expirationDate"]:
         return sheet["strike_calls"]
-    if "next_expiry" in sheet and expiry == sheet["next_expiry"]["expirationDate"]:
-        return sheet["next_expiry"]["strike_calls"]
-    return []
+    if "next_expiry" not in sheet:
+        return []
+    later: NextExpiryCall = sheet["next_expiry"]
+    return later["strike_calls"] if expiry == later["expirationDate"] else []
 
 
 def _last_call(tk: str, span: Horizon, now: datetime, shown: tuple[str, str]) -> LastCall | None:

@@ -102,7 +102,7 @@ def call_sheet(tk: str, now: datetime) -> CallSheet | None:
     spot, _source, _ts = resolve_spot(tk, now=now.timestamp())
     if answer["available"] is False or spot is None:
         return None
-    sheet = _sheet(answer, spot, now.timestamp())
+    sheet: CallSheet = _sheet(answer, spot, now.timestamp())
     # an expiry that settles today is not the one the page reads once the session is over: the
     # next one's strikes are kept beside it, so their last values stand then
     later = expiry_after(tk, sheet["expirationDate"])

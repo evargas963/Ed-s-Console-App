@@ -32,6 +32,7 @@ from db import last_capture_per_day
 from live_price_rows import price_row
 from push import confluence as push_confluence
 from push import report_card as push_report_card
+from push.asked import PanelAsk
 from state import matrix_record_store
 from tests.capture_store import store_captures
 from tests.feed_live_helper import ROUND_SEC, daemon_status
@@ -90,10 +91,10 @@ def closed_market_panels(
             instants[0],
         )
         server._publish_levels(tk, captures=last_capture_per_day(db, tk, 2), now=instants[0])
-        asked = {}
+        asked: PanelAsk = {"expirationDate": None, "centre": None}
         if call_at is not None:
             # the page's first view asks for the look-back the call is made over
-            asked = {"lookback": push_confluence.FIRST_VIEW_LOOKBACK}
+            asked["lookback"] = push_confluence.FIRST_VIEW_LOOKBACK
             sheet = push_report_card.call_sheet(tk, call_at)
             assert sheet is not None
             matrix_record_store.add_call(tk, time_et.et_date(call_at).isoformat(), sheet)
@@ -101,9 +102,7 @@ def closed_market_panels(
             json.dumps(
                 [
                     {
-                        "confluence": push_confluence.confluence(
-                            tk, now, {"expirationDate": None, "centre": None, **asked}
-                        ),
+                        "confluence": push_confluence.confluence(tk, now, asked),
                         "price_row": price_row(tk, now.timestamp()),
                     }
                     for now in instants
@@ -206,14 +205,16 @@ def test_after_a_same_day_expiry_settles_the_next_expirys_strikes_stand_as_last_
         with matrix_record_store._lock:
             matrix_record_store._calls.pop(tk, None)
     late = past["confluence"]
+    assert "next_expiry" in sheet
     kept = sheet["next_expiry"]
     assert time_et.expiration_day(sheet["expirationDate"]) == OPEN.date()
     assert late["expirationDate"] == kept["expirationDate"] != sheet["expirationDate"]
     age = time_et.age_text(EVENING.timestamp() - OPEN.timestamp())
     said = f"last value, {time_et.ct_label(OPEN.timestamp())} · {age} old: not live"
     assert late["last_values_text"] == said
-    last_rows = {call["strikePrice"]: call["last_row"] for call in kept["strike_calls"]}
-    own_rows = {call["strikePrice"]: call["last_row"] for call in sheet["strike_calls"]}
+    last_rows = {c["strikePrice"]: c["last_row"] for c in kept["strike_calls"] if "last_row" in c}
+    own_rows = {c["strikePrice"]: c["last_row"] for c in sheet["strike_calls"] if "last_row" in c}
+    assert len(last_rows) == len(kept["strike_calls"])
     stood = [row for row in late["rows"] if row["strikePrice"] in last_rows]
     assert len(stood) >= len(late["rows"]) - 1
     for row in stood:
