@@ -233,37 +233,39 @@ def test_the_usual_day_volume_is_the_mean_of_the_closed_sessions_captured_bars()
     assert session_days({}, NOON) is None
 
 
-def test_a_strikes_dollars_per_move_are_its_bars_dollars_over_their_ranges():
-    """At each strike: the dollars of the bars that closed nearest it, per 0.1% they ranged."""
+def test_the_markets_dollars_per_move_are_its_sessions_dollars_over_their_ranges():
+    """SPY's captured bars: each regular session's dollars over the 0.1% moves of its own range.
+
+    The same at every strike (Ed, 2026-12-14: the matrix's touch odds read "-" all morning while
+    the minutes' ranges were the move). The minutes' ranges sum to several times the sessions':
+    on them the market reads a fraction of what moves the price.
+    """
     sent = [c for c in _sent() if _regular(c) and c["volume"] is not None]
     last = sent[-1]["close"]
-    strikes = [float(round(last) + i) for i in range(-5, 6)]
+    strikes = [float(round(last) + i) for i in range(-5, 6)] + [float(round(last) + 80)]
     got = absorption(session_bars(_candles(), sessions(), NOON), strikes)
-    visited = 0
-    for strike in strikes:
-        # a close midway between two strikes is the lower one's; the lowest strike's reach is
-        # half a strike below it, as above it
-        mine = [
-            c
-            for c in sent
-            if strike - 0.5 < c["close"] <= strike + 0.5
-            or (strike == strikes[0] and c["close"] == strike - 0.5)
-        ]
-        dollars = sum(c["volume"] * c["close"] for c in mine)
-        moves = sum((c["high"] - c["low"]) / c["close"] * 1000 for c in mine)
-        if not mine:  # the price did not close near it in these sessions: not known
-            assert got.per_move[strike] is None
-            continue
-        visited += 1
-        assert got.per_move[strike] == pytest.approx(dollars / moves, rel=1e-12)
-    assert visited >= 6
+    by_day: dict[str, list[dict]] = {}
+    for c in sent:
+        by_day.setdefault(
+            et_date(datetime.fromtimestamp(c["datetime"] / 1000, ET)).isoformat(), []
+        ).append(c)
+    assert len(by_day) == 5
+    dollars = sum(c["volume"] * c["close"] for c in sent)
+    moves = sum(
+        (max(c["high"] for c in day) - min(c["low"] for c in day)) / day[-1]["close"] * 1000
+        for day in by_day.values()
+    )
+    minutes = sum((c["high"] - c["low"]) / c["close"] * 1000 for c in sent)
+    assert minutes > 5 * moves
+    # one value at every strike, one the price never closed near included
+    assert got.per_move == dict.fromkeys(strikes, pytest.approx(dollars / moves, rel=1e-12))
 
 
-def test_a_strike_the_price_never_traded_at_has_no_dollars_and_says_why():
-    """A strike far above every bar: not known, never 0 (a wrong number is worse than "-")."""
+def test_with_no_session_held_the_markets_dollars_are_not_known_and_say_why():
+    """No bars held: not known at any strike, never 0 (a wrong number is worse than "-")."""
     high = max(c["high"] for c in _sent())
     far = [float(round(high) + 50), float(round(high) + 51)]
-    got = absorption(session_bars(_candles(), sessions(), NOON), far)
+    got = absorption([], far)
     assert got.per_move == dict.fromkeys(far)
     cells = obligation_cells(far[0], high, (1e9, None), got, NOTHING)
     assert cells["traded_per_move_text"] is None

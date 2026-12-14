@@ -597,9 +597,9 @@ push.confluence.TaggedRow,touch_near,derived:calc.obligations.touch_scores,"The 
 push.confluence.TaggedRow,touch_near_baseline,derived:calc.obligations.touch_scores,"The plain odds, in percent, that the price touches the strike within the next 15 minutes: touch_baseline's method over that share of the time left; None when not known"
 push.confluence.TaggedRow,touch_near_text,text:touch_near,The odds of a touch within 15 minutes as the cell shows them: whole
 push.confluence.TaggedRow,touch_reason,ours:calc.obligations.touch_scores,Why the odds of a touch are a dash; None when known
-push.confluence.TaggedRow,traded_per_move,derived:calc.obligations.absorption,"The dollars traded for each 0.1% the price moved while it was nearest the strike, over the regular-hours 1-minute bars of the last 20 sessions; est.; None when the price did not trade there"
+push.confluence.TaggedRow,traded_per_move,derived:calc.obligations.absorption,"The market's dollars for each 0.1% the price moves: the regular sessions' dollar volume over the last 20 sessions, over the 0.1% moves of each session's own range (high less low); the same at every strike; est.; None when no session held traded"
 push.confluence.TaggedRow,traded_per_move_reason,ours:calc.obligations.obligation_cells,Why the dollars traded here are a dash; None when known
-push.confluence.TaggedRow,traded_per_move_text,text:traded_per_move,The dollars traded here per move as the cell shows them
+push.confluence.TaggedRow,traded_per_move_text,text:traded_per_move,The market's dollars per move as the cell shows them
 push.confluence.TaggedRow,vanna,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net vanna of the expiry; in dollars at the book's price; None when not known
 push.confluence.TaggedRow,vanna_reason,ours:calc.confluence_composite._row,Why the vanna is a dash; None when known
 push.confluence.TaggedRow,vanna_text,text:vanna,The vanna as the screen shows it

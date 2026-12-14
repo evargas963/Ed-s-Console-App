@@ -17,7 +17,7 @@ import math
 from bisect import bisect_left
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import TypedDict
 
 from calc.micro_structure import Candle
@@ -49,7 +49,9 @@ STALLS_AT = 0.5
 HOLD_READS = {1: "Stalls", 0: "Slows", -1: "Runs"}
 
 GAMMA_MISSING = "no priced contract gives the gamma at this price"
-NOT_TRADED = f"the price has not traded at this strike in the last {ABSORB_SESSIONS} sessions' bars"
+NOT_TRADED = (
+    f"no regular session of the last {ABSORB_SESSIONS} is held with bars that traded and moved"
+)
 NO_PRICE = "no live price is held"
 NONE_SETTLES = "no expiry of this chain settles by the next close"
 NOT_LISTED_SETTLING = "the expiry that settles by the next close lists no contract at this strike"
@@ -91,8 +93,8 @@ def session_bars(
 class Absorption:
     """What the market traded per move of MOVE_PCT percent (absorption).
 
-    `per_move`: at each strike, the dollars traded while the price was nearest it for each such
-    move it made there (None: it did not trade there, or did not move).
+    `per_move`: at each strike, the market's dollars for each such move of the price (None: no
+    session held traded, or none moved).
     """
 
     per_move: dict[float, float | None]
@@ -114,23 +116,28 @@ def _strike_of(price: float, strikes: list[float]) -> float | None:
 
 
 def absorption(bars: Iterable[Candle], strikes: Iterable[float]) -> Absorption:
-    """Return what the market traded per move of MOVE_PCT percent, at each strike.
+    """Return what the market traded per move of MOVE_PCT percent, the same at every strike.
 
-    A bar's dollars are its VOLUME at its CLOSE_PRICE (est.: Schwab sends no price for each
-    share), its moves its HIGH_PRICE less its LOW_PRICE in MOVE_PCT percents of that close; it
-    belongs to the strike nearest its close. A bar Schwab sent no volume for is read by neither.
+    The sessions' dollars over the moves they made: each regular session's dollars, its bars'
+    VOLUME at their CLOSE_PRICE (est.: Schwab sends no price for each share), against its own
+    range, its high less its low in MOVE_PCT percents of its last close; the day's move as the
+    square-root law measures it (docs/SOURCES.md zarinelli-2015, section 3). Never the bars' own
+    ranges: a minute's range mostly comes back within the session, so their sum is 10 to 30 times
+    the session's and reads a tenth to a twentieth of what moves the price (SPY, 2026-12-07 to
+    12-14: 4M to 06M per 0.1% on minutes, 17M to .0B on sessions). A bar Schwab sent no
+    volume for is read by neither; a session is the bars of one ET date (session_bars).
     """
-    ordered = sorted(strikes)
-    dollars = dict.fromkeys(ordered, 0.0)
-    moves = dict.fromkeys(ordered, 0.0)
+    days: dict[date, list[Candle]] = {}
     for bar in bars:
-        if bar.VOLUME is None or bar.CLOSE_PRICE <= 0:
-            continue
-        strike = _strike_of(bar.CLOSE_PRICE, ordered)
-        if strike is not None:
-            dollars[strike] += bar.VOLUME * bar.CLOSE_PRICE
-            moves[strike] += 100.0 * (bar.HIGH_PRICE - bar.LOW_PRICE) / bar.CLOSE_PRICE / MOVE_PCT
-    return Absorption({k: dollars[k] / moves[k] if moves[k] > 0 else None for k in ordered})
+        if bar.VOLUME is not None and bar.CLOSE_PRICE > 0:
+            days.setdefault(et_date(bar.bar_start_ts), []).append(bar)
+    dollars = moves = 0.0
+    for held in days.values():
+        dollars += sum((b.VOLUME or 0.0) * b.CLOSE_PRICE for b in held)
+        high, low = max(b.HIGH_PRICE for b in held), min(b.LOW_PRICE for b in held)
+        moves += 100.0 * (high - low) / held[-1].CLOSE_PRICE / MOVE_PCT
+    per = dollars / moves if moves > 0 else None
+    return Absorption(dict.fromkeys(sorted(strikes), per))
 
 
 def expiry_unwind(contracts: Iterable[OptionContract], spot: float) -> dict[float, float | None]:
