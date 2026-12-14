@@ -678,6 +678,12 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   behind the restore; until then the look-back shows "-". Measured on 2026-12-01's first hour (2,104
   contracts, 4.7 million messages): a checkpoint 0.27 MB stored, 65 ms of the reader's time (at most
   244 ms) a minute; a whole day's 405 restored in 43 s, and a minute's messages replayed in 3 s.
+  Before them, the same start replays the ET day's LEVELONE_EQUITIES messages the Recorder kept
+  before it into the stocks' quote steps alone (`capture._replay_quotes`,
+  `OrderFlowState.take_recorded_quote`), so the price response the matrix's Now panel reads
+  against the day's minutes (`calc.quote_flow`) is the day's, not the run's; the stocks' own
+  versions wait with the options' (operator 2026-12-14). Measured on 2026-12-14 to 13:37 ET (9
+  stocks): 8.8 s, about 600 minutes each.
   SQLite commits each checkpoint whole or not at all, so one a crash cut short is not there: the one
   before it is read, and a minute more replayed (`docs/SOURCES.md` sqlite-atomic-commit); with no
   checkpoint of the day, or a restore that fails, the records begin with the start. Each ET day's

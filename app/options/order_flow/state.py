@@ -270,9 +270,10 @@ class OrderFlowState:
         self._changed: set[str] = set()
         self._cut: float | None = None
         self._checkpointed: float | None = None
-        #: while the records are restored (hold), each version handed to them, in order, with the
-        #: trade it brought; None: each is taken as it comes
-        self._held: list[tuple[str, LevelOneRecord, TradePrint | None]] | None = None
+        #: while the records are restored (hold), each version handed to them or to the quote
+        #: steps, in order, with its service and the trade it brought; None: each is taken as it
+        #: comes
+        self._held: list[tuple[str, str, LevelOneRecord, TradePrint | None]] | None = None
         #: the bus's current records (stream_spine.MessageBus.current, bind): each symbol's top of
         #: book, Greeks and volume are read from them, never kept here
         self.current: dict[str, tuple[str, Any]] = {}
@@ -308,7 +309,8 @@ class OrderFlowState:
 
         `record` is the version the bus handed over (stream_spine.MessageBus), read whole: never
         the bus's newer one. An option contract's version goes to its look-back record
-        (_take_record), or waits, in order, while the records are restored (hold). A version whose
+        (_take_record) and a stock's to its quote steps (_take_quote), or each waits, in order,
+        while the records are restored and the day's quotes replayed (hold). A version whose
         message brought a field of the last trade
         (`brought_trade`: the trade's own item) is a print, unless it restates the print kept just
         before it, kept with the quote in force when it traded: the newest Schwab timed at or
@@ -321,14 +323,13 @@ class OrderFlowState:
         content = rec["content"]
         # the trade this version brought; a version that brought none carries no trade of its own
         trade = extract_vendor_print(content) if rec["brought_trade"] else None
-        if service == "LEVELONE_OPTIONS":
-            with self._lock:
-                if self._held is None:
-                    self._take_record(sym, record, trade)
-                else:
-                    self._held.append((sym, record, trade))
-        else:
-            self._take_quote(sym, record)
+        with self._lock:
+            if self._held is not None:
+                self._held.append((service, sym, record, trade))
+            elif service == "LEVELONE_OPTIONS":
+                self._take_record(sym, record, trade)
+            else:
+                self._take_quote(sym, record)
         if trade is None:
             return
         sent = streamed_record(record)
@@ -474,6 +475,15 @@ class OrderFlowState:
         trade = extract_vendor_print(rec["content"]) if rec["brought_trade"] else None
         self._take_record(ticker_storage_key(topic_key(topic)), record, trade)
 
+    def take_recorded_quote(self, record: LevelOneRecord) -> None:
+        """Take one version of a stock's LEVELONE_EQUITIES record into its quote steps alone.
+
+        As push_level_one takes it, but no print on the tape: a start's replay of the ET day's
+        messages recorded before it (capture.restore_look_back), so the day's minutes a price's
+        response is read against (calc.quote_flow.quote_flow) are the day's, not this run's.
+        """
+        self._take_quote(ticker_storage_key(topic_key(record[0])), record)
+
     def checkpoint(self) -> LookBackCheckpoint | None:
         """Return what changed of the look-back records since the last checkpoint, once a minute.
 
@@ -576,7 +586,8 @@ class OrderFlowState:
 
         A start's, while its records are restored and the messages recorded before it replayed
         (capture.restore_look_back): the console's reader of the bus goes on taking every record
-        meanwhile, so none waits behind the restore and none is merged into a newer one.
+        meanwhile, so none waits behind the restore and none is merged into a newer one. A stock's
+        versions wait too, so its quote steps are taken after the day's replayed ones, in order.
         """
         with self._lock:
             self._held = []
@@ -585,9 +596,10 @@ class OrderFlowState:
         """Take the versions held (hold) into the look-back records in order; then each as it comes.
 
         Not `restored` (the restore failed): the records, and what the next checkpoint adds to,
-        begin with the first version held, so no window reaches past what they hold. Taken in
-        turns, each turn what was held when it began, so the reader adding to them waits on no
-        more than one turn's take.
+        and the stocks' quote steps begin with the first version held, so no window reaches past
+        what they hold and no part of a day is read as the day. Taken in turns, each turn what
+        was held when it began, so the reader adding to them waits on no more than one turn's
+        take.
         """
         with self._lock:
             if not restored:
@@ -595,6 +607,8 @@ class OrderFlowState:
                 self._versions.clear()
                 self._changed.clear()
                 self._cut = self._checkpointed = None
+                self._tops.clear()
+                self._quote_flow.clear()
         while True:
             with self._lock:
                 held = self._held
@@ -602,8 +616,11 @@ class OrderFlowState:
                     self._held = None
                     return
                 self._held = []
-            for sym, record, trade in held:
-                self._take_record(sym, record, trade)
+            for service, sym, record, trade in held:
+                if service == "LEVELONE_OPTIONS":
+                    self._take_record(sym, record, trade)
+                else:
+                    self._take_quote(sym, record)
 
     def look_back(self, symbols: Iterable[str], day: str, start: int) -> dict[str, LookBack]:
         """Return each of `symbols`' look-back from minute `start` of ET day `day` to now.
@@ -775,6 +792,11 @@ def restore_look_back_records(
 def take_look_back(record: LevelOneRecord) -> None:
     """Take a replayed version into the live look-back records (OrderFlowState.take_look_back)."""
     _LIVE_STATE.take_look_back(record)
+
+
+def take_recorded_quote(record: LevelOneRecord) -> None:
+    """Take a replayed stock version into the live quote steps (take_recorded_quote)."""
+    _LIVE_STATE.take_recorded_quote(record)
 
 
 def hold_look_back() -> None:

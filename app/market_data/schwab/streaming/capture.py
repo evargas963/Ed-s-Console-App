@@ -49,7 +49,7 @@ import sys
 import threading
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime
+from datetime import date, datetime, time
 from functools import partial
 from http import HTTPStatus
 from itertools import zip_longest
@@ -85,7 +85,11 @@ from app.market_data.schwab.streaming.program_lock import (
     release_owner_lock,
 )
 from app.options.order_flow import streaming as console_feed
-from app.options.order_flow.state import restore_look_back_records, take_look_back
+from app.options.order_flow.state import (
+    restore_look_back_records,
+    take_look_back,
+    take_recorded_quote,
+)
 from calc.terrain_engine import nearest_position
 from config import build_config, load_dotenv_file
 from feed.chain_sweep import (
@@ -1117,10 +1121,14 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     as it was live, and never recorded again. One received at the cut that the checkpoint holds
     restates what its seed holds and adds nothing (a step is a rise of TOTAL_VOLUME), so where the
     cut fell among the messages received with it makes no difference. No checkpoint of the day:
-    nothing is restored, and the records begin with this run. This run's own versions wait
-    meanwhile, and are taken after (state.OrderFlowState.hold). Timed on `clock`, and logged.
+    nothing is restored, and the records begin with this run. First, each LEVELONE_EQUITIES
+    message the Recorder kept of `started`'s ET day before this run is taken into the stocks'
+    quote steps alone, in the order received (_replay_quotes), so a price's response is read
+    against the day's minutes, not this run's. This run's own versions wait meanwhile, and are
+    taken after (state.OrderFlowState.hold). Timed on `clock`, and logged.
     """
     began = clock()
+    _replay_quotes(db_path, started, clock)
     day = et_date(started).isoformat()
     restored = restore_look_back_records(
         db.each_stored_row(
@@ -1158,6 +1166,39 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
         "look-back: %s's records restored to %s and %d messages since replayed, in %.1f s",
         day,
         ct_label(cut),
+        replayed,
+        clock() - began,
+    )
+
+
+def _replay_quotes(db_path: str | Path, started: float, clock: Callable[[], float]) -> None:
+    """Take the ET day's recorded LEVELONE_EQUITIES messages before `started` into the quote steps.
+
+    From the day's midnight in ET, each put on a bus of its own as the stream put it
+    (feed.connection.bus_message), so each stock's record is whole as it was live, and its
+    version taken into the quote steps alone (state.take_recorded_quote): no print, never
+    recorded again. Timed on `clock`, and logged.
+    """
+    began = clock()
+    midnight = datetime.combine(et_date(started), time(), ET).timestamp()
+    bus = MessageBus()
+    reader = bus.subscribe("", policy=LATEST)
+    replayed = 0
+    for ts_recv, key, content, timestamp in db.each_stored_row(
+        db_path,
+        "stream_quotes_raw",
+        "SELECT ts_recv, key, content, timestamp FROM stream_quotes_raw "
+        "WHERE ts_recv >= ? AND ts_recv < ? ORDER BY ts_recv, rowid",
+        midnight,
+        started,
+    ):
+        kind, msg = bus_message("LEVELONE_EQUITIES", key, json.loads(content), timestamp, ts_recv)
+        bus.publish(f"{kind}.{key}", msg)
+        for record in reader.taken(len(reader.changed)):
+            take_recorded_quote(record)
+        replayed += 1
+    log.info(
+        "quote steps: %d of the day's stock quotes replayed, in %.1f s",
         replayed,
         clock() - began,
     )
