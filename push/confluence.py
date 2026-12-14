@@ -772,7 +772,7 @@ def _last_call(tk: str, span: Horizon, now: datetime, shown: tuple[str, str]) ->
     _day, sheets = matrix_record_store.calls(tk)
     if span.near_share is not None or not sheets:
         return None
-    sheet = sheets[-1]
+    sheet: CallSheet = sheets[-1]
     at = sheet["call_ts"]
     return LastCall(
         sheet,
