@@ -27,8 +27,8 @@ from option_contract import OptionContract, StreamedTop
 #: with no trade, whose premium is not known
 #: then the estimate of the unknown contracts' side (operator 2026-12-13: measure first,
 #: estimate last): those est. bought and est. sold (_estimated), and the contract's own record of
-#: its price moves net of the stock's, their count and the sum of their squares, whose root mean
-#: square is the usual size a move is read against
+#: its price moves net of the stock's: their count, their sum and the sum of their squares, whose
+#: mean and standard deviation a move is read against
 TOTALS = (
     "bought",
     "sold",
@@ -40,11 +40,13 @@ TOTALS = (
     "est_bought",
     "est_sold",
     "moves",
+    "moves_sum",
     "moves_squared",
 )
 #: the total a step's side adds it to: above the middle bought, below sold, no side unknown
 SIDE_TOTAL = {1: 0, -1: 1, None: 2}
-FLOW, UNPRICED, PREMIUM, NO_TRADE, EST_BOUGHT, EST_SOLD, MOVES, MOVES_SQUARED = range(3, 11)
+FLOW, UNPRICED, PREMIUM, NO_TRADE, EST_BOUGHT, EST_SOLD, MOVES = range(3, 10)
+MOVES_SUM, MOVES_SQUARED = 10, 11
 
 
 @dataclass(frozen=True)
@@ -53,14 +55,15 @@ class StepQuotes:
 
     `top_before`, `top`: Schwab's top of book then and now, each field None when not sent;
     `underlying_before`: Schwab's UNDERLYING_PRICE at the trade before; `moves`,
-    `moves_squared`: the contract's running count of price moves net of the stock's before
-    this step, and the sum of their squares.
+    `moves_sum`, `moves_squared`: the contract's running count of price moves net of the
+    stock's before this step, their sum, and the sum of their squares.
     """
 
     top_before: StreamedTop
     underlying_before: float | None
     top: StreamedTop
     moves: float
+    moves_sum: float
     moves_squared: float
 
 
@@ -69,57 +72,55 @@ def _taken(
     size_before: float | None,
     price: float | None,
     size: float | None,
-    away: int,
 ) -> float:
     """Return the contracts a side of the quote lost over a step, est.
 
-    `away`: +1 for the ask (it moves up when taken), -1 for the bid. The whole size before when
-    the price moved away, the fall in size at an unchanged price, 0 otherwise or when a value
-    was not sent. An upper bound on what traded there: a cancelled order lowers a size too.
+    The fall in its size at an unchanged price; 0 when the price changed (a quote that moved
+    says nothing of a trade: an option's quote follows its stock, and a same-day option's
+    falls all day with no trade, 2026-12-11) or a value was not sent. An upper bound on what
+    traded there: a cancelled order lowers a size too.
     """
-    if price_before is None or size_before is None or price is None:
-        return 0.0
-    if (price - price_before) * away > 0:
-        return size_before
-    if price != price_before or size is None:
+    if size_before is None or size is None or price_before is None or price != price_before:
         return 0.0
     return max(0.0, size_before - size)
 
 
 def _estimated(
     rest: float, quotes: StepQuotes, delta: float | None, underlying: float | None
-) -> tuple[float, float, float, float]:
-    """Return a step's unknown contracts est. bought and sold, and its move and the move squared.
+) -> tuple[float, float, float, float, float]:
+    """Return a step's unknown contracts est. bought and sold, and its move for the record.
 
     `rest`: the step's contracts the last trade gave no side. First what the quote itself shows
     (_taken): contracts taken at the ask are bought, at the bid sold, up to `rest` and in their
     proportion. Then, for what is left, bulk volume classification (Easley, López de Prado and
     O'Hara 2012): the share bought is the normal distribution's at the contract's price move
     over the step net of the stock's (the middle of its quote now less before, less `delta` x the
-    stock's change) over its usual size, the root mean square of its moves before this one;
-    with no move or no usual size known, what is left stays unknown. The move is returned (1.0
-    and its square) to join the contract's record, (0, 0) when not known.
+    stock's change), less the mean of its moves before this one (a same-day option's price falls
+    all day with no trade), over their standard deviation; with no move known or fewer than
+    two moves that differ before it, what is left stays unknown. The move is returned (1.0, the
+    move and its square) to join the contract's record, zeros when not known.
     """
     was, now = quotes.top_before, quotes.top
-    asks = _taken(was.ASK_PRICE, was.ASK_SIZE, now.ASK_PRICE, now.ASK_SIZE, 1)
-    bids = _taken(was.BID_PRICE, was.BID_SIZE, now.BID_PRICE, now.BID_SIZE, -1)
+    asks = _taken(was.ASK_PRICE, was.ASK_SIZE, now.ASK_PRICE, now.ASK_SIZE)
+    bids = _taken(was.BID_PRICE, was.BID_SIZE, now.BID_PRICE, now.BID_SIZE)
     lost = asks + bids
     covered = min(rest, lost)
     bought = covered * asks / lost if lost else 0.0
     sold = covered - bought
     held = (was.BID_PRICE, was.ASK_PRICE, now.BID_PRICE, now.ASK_PRICE)
     if None in held or delta is None or underlying is None or quotes.underlying_before is None:
-        return bought, sold, 0.0, 0.0
+        return bought, sold, 0.0, 0.0, 0.0
     bid_before, ask_before, bid, ask = (v for v in held if v is not None)
     move = (bid + ask - bid_before - ask_before) / 2.0 - delta * (
         underlying - quotes.underlying_before
     )
-    if quotes.moves and quotes.moves_squared:
-        usual = math.sqrt(quotes.moves_squared / quotes.moves)
-        share = NormalDist().cdf(move / usual)
+    mean = quotes.moves_sum / quotes.moves if quotes.moves else 0.0
+    spread = quotes.moves_squared / quotes.moves - mean * mean if quotes.moves else 0.0
+    if spread > 0:
+        share = NormalDist().cdf((move - mean) / math.sqrt(spread))
         bought += (rest - covered) * share
         sold += (rest - covered) * (1.0 - share)
-    return bought, sold, 1.0, move * move
+    return bought, sold, 1.0, move, move * move
 
 
 def step_totals(
@@ -169,9 +170,7 @@ def step_totals(
     else:
         adds[PREMIUM] += step * price
     if quotes is not None:
-        adds[EST_BOUGHT], adds[EST_SOLD], adds[MOVES], adds[MOVES_SQUARED] = _estimated(
-            step - seen, quotes, delta, underlying
-        )
+        adds[EST_BOUGHT:] = _estimated(step - seen, quotes, delta, underlying)
     return tuple(adds)
 
 

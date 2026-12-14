@@ -389,6 +389,7 @@ calc.option_window.OptionFlow,sided,derived:calc.option_window.option_flow,The d
 calc.option_window.OptionFlow,traded,derived:calc.option_window.option_flow,"The day's contracts: each contract's newest TOTAL_VOLUME, the stream's where it has a record, else the chain's"
 calc.option_window.StepQuotes,moves,derived:calc.option_window.step_totals,"A contract's count of price moves net of the stock's, one each step with a trade whose quotes and stock price are known, today"
 calc.option_window.StepQuotes,moves_squared,derived:calc.option_window.step_totals,"The sum of the squares of those moves, in dollars a share squared: its root mean square is the usual size a move is read against"
+calc.option_window.StepQuotes,moves_sum,derived:calc.option_window.step_totals,"The sum of those moves, in dollars a share: over their count, the mean a move is read against"
 calc.option_window.StepQuotes,top,ours:app.options.order_flow.state._step_quotes,"A contract's top of book, Schwab's, as it stood when a volume step's trade came"
 calc.option_window.StepQuotes,top_before,ours:app.options.order_flow.state._step_quotes,"A contract's top of book, Schwab's, at its last version that brought a trade before a volume step"
 calc.option_window.StepQuotes,underlying_before,ours:app.options.order_flow.state._step_quotes,The stock's price a contract's last version that brought a trade carried before a volume step; None when not sent

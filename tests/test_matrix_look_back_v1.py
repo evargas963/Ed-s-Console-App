@@ -48,6 +48,7 @@ from calc.option_window import (
     EST_SOLD,
     MOVES,
     MOVES_SQUARED,
+    MOVES_SUM,
     TOTALS,
     StepQuotes,
     option_flow,
@@ -209,7 +210,9 @@ def test_a_steps_unknown_contracts_are_sided_by_the_quote_then_by_the_price_move
     A step of 100 contracts whose last trade, 10 at 2.05, is above the middle of 1.90 x 2.00:
     10 bought, 90 unknown. Of the 90, the ask fell from 80 to 20 at its price and the bid from
     50 to 30: 60 taken at the ask, 20 at the bid, so 80 have a side in that proportion, 60
-    bought and 20 sold. The 10 left are read by the price's move net of the stock's against
+    bought and 20 sold. A quote whose prices moved shows no trade (operator 2026-12-13: the
+    estimate leaned sold on every strike of a same-day expiry, whose prices fall all day).
+    What is left is read by the price's move net of the stock's and of its own drift, against
     its usual size (bulk volume classification, docs/SOURCES.md easley-2012).
     """
 
@@ -220,29 +223,34 @@ def test_a_steps_unknown_contracts_are_sided_by_the_quote_then_by_the_price_move
         return step_totals(100.0, 2.05, 10.0, 1.90, 2.00, 0.5, 700.0, quotes)
 
     before = top(1.90, 2.00, 50.0, 80.0)
-    got = step(StepQuotes(before, 700.0, top(1.90, 2.00, 30.0, 20.0), 0.0, 0.0))
+    got = step(StepQuotes(before, 700.0, top(1.90, 2.00, 30.0, 20.0), 0.0, 0.0, 0.0))
     assert got[:3] == (10.0, 0.0, 90.0)
-    # no usual size yet (no move before this one): the 10 left stay unknown
+    # no move before this one to read a move against: the 10 left stay unknown
     assert (got[EST_BOUGHT], got[EST_SOLD]) == (60.0, 20.0)
     # the middle did not move and the stock did not: a move of 0 joins the record
-    assert (got[MOVES], got[MOVES_SQUARED]) == (1.0, 0.0)
-    # the ask moved up: its whole size before was taken; the bid moved up: none was hit
-    lifted = step(StepQuotes(before, 700.0, top(1.95, 2.05, 30.0, 20.0), 0.0, 0.0))
-    assert (lifted[EST_BOUGHT], lifted[EST_SOLD]) == (80.0, 0.0)
-    # the 10 left by the move: the middle up 0.06, the stock up 0.04 at a delta of 0.5, so 0.04
-    # net; its usual size 0.04 (four moves, squares summing to 0.0064): one usual size up, the
-    # normal curve's share below it bought
-    moved = step(StepQuotes(before, 699.96, top(1.96, 2.06, 50.0, 80.0), 4.0, 0.0064))
+    assert (got[MOVES], got[MOVES_SUM], got[MOVES_SQUARED]) == (1.0, 0.0, 0.0)
+    # a quote whose prices moved shows no trade at either: an option's quote follows its stock
+    lifted = step(StepQuotes(before, 700.0, top(1.95, 2.05, 30.0, 20.0), 0.0, 0.0, 0.0))
+    assert (lifted[EST_BOUGHT], lifted[EST_SOLD]) == (0.0, 0.0)
+    # the 90 by the move: the middle up 0.06, the stock up 0.04 at a delta of 0.5, so 0.04 net;
+    # its four moves before had a mean of 0.01 and a standard deviation of 0.03 (their sum 0.04,
+    # their squares' 0.0040): one deviation above the mean, the normal curve's share below it
+    # bought
+    moved = step(StepQuotes(before, 699.96, top(1.96, 2.06, 50.0, 80.0), 4.0, 0.04, 0.0040))
     share = NormalDist().cdf(1.0)
-    assert moved[EST_BOUGHT] == pytest.approx(80.0 + 10.0 * share, rel=1e-9)
-    assert moved[EST_SOLD] == pytest.approx(10.0 * (1.0 - share), rel=1e-9)
+    assert moved[EST_BOUGHT] == pytest.approx(90.0 * share, rel=1e-9)
+    assert moved[EST_SOLD] == pytest.approx(90.0 * (1.0 - share), rel=1e-9)
+    assert moved[MOVES_SUM] == pytest.approx(0.04, rel=1e-9)
     assert moved[MOVES_SQUARED] == pytest.approx(0.04**2, rel=1e-9)
+    # a drift is no side: a move equal to the mean of the moves before splits the 90 evenly
+    drift = step(StepQuotes(before, 700.0, top(1.91, 2.01, 50.0, 80.0), 4.0, 0.04, 0.0040))
+    assert drift[EST_BOUGHT] == pytest.approx(45.0, rel=1e-9)
     # no trade before this one this day (no mark): no estimate, and nothing joins the record
-    assert step(None)[EST_BOUGHT:] == (0.0, 0.0, 0.0, 0.0)
+    assert step(None)[EST_BOUGHT:] == (0.0, 0.0, 0.0, 0.0, 0.0)
     # a size not sent gives that side nothing; a stock price not sent, no move
     unsized = top(1.90, 2.00, None, 80.0)
-    blind = step(StepQuotes(unsized, None, top(1.90, 2.00, 30.0, 20.0), 4.0, 0.0064))
-    assert blind[EST_BOUGHT:] == (60.0, 0.0, 0.0, 0.0)
+    blind = step(StepQuotes(unsized, None, top(1.90, 2.00, 30.0, 20.0), 4.0, 0.04, 0.0040))
+    assert blind[EST_BOUGHT:] == (60.0, 0.0, 0.0, 0.0, 0.0)
 
 
 def test_a_console_behind_reads_each_step_by_its_own_trade():

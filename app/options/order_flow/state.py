@@ -32,6 +32,7 @@ from calc.leveraged_funds import Fund
 from calc.option_window import (
     MOVES,
     MOVES_SQUARED,
+    MOVES_SUM,
     TOTALS,
     LookBack,
     StepQuotes,
@@ -109,6 +110,7 @@ def _step_quotes(mark: Mark | None, now: StreamedTop, totals: list[float]) -> St
         underlying_before=underlying_before,
         top=now,
         moves=totals[MOVES],
+        moves_sum=totals[MOVES_SUM],
         moves_squared=totals[MOVES_SQUARED],
     )
 

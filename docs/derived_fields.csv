@@ -1270,4 +1270,5 @@ top_before,"A contract's top of book, Schwab's, at its last version that brought
 top,"A contract's top of book, Schwab's, as it stood when a volume step's trade came",ours:app.options.order_flow.state._step_quotes
 underlying_before,The stock's price a contract's last version that brought a trade carried before a volume step; None when not sent,ours:app.options.order_flow.state._step_quotes
 moves,"A contract's count of price moves net of the stock's, one each step with a trade whose quotes and stock price are known, today",derived:calc.option_window.step_totals
+moves_sum,"The sum of those moves, in dollars a share: over their count, the mean a move is read against",derived:calc.option_window.step_totals
 moves_squared,"The sum of the squares of those moves, in dollars a share squared: its root mean square is the usual size a move is read against",derived:calc.option_window.step_totals
