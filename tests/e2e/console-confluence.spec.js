@@ -145,6 +145,11 @@ test("a strike's score draws its served odds: the bar, the plain odds' tick, the
     await expect(cellOf(page, blank, head)).toHaveText("-");
     await expect(cellOf(page, blank, head)).toHaveAttribute("title", front.rows[blank][reason]);
   }
+  // Wider draws the same score (operator, 2026-12-14: any view is the new matrix)
+  await page.evaluate(() => window.EdShell.setScope("wider"));
+  await expect(page.locator("#cmFrame thead tr").nth(1).locator("th").first()).toContainText(
+    FIRST_HEADS[0],
+  );
 });
 
 test("Now and Ahead, to the close lead, the strikes under them, all on one screen (message 307)", async ({
