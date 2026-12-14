@@ -17,10 +17,13 @@ by the definition above, or by hand. A condition Schwab has not sent is INDUCED,
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 
 import pytest
 
+from app.market_data.schwab.streaming import capture
+from app.options.order_flow import state as live
 from app.options.order_flow.state import OrderFlowState
 from calc.quote_flow import (
     EVEN,
@@ -37,9 +40,9 @@ from calc.quote_flow import (
     response_note,
 )
 from option_contract import QUOTE_FIELDS, StreamedTop, streamed_top
-from stream_spine import MessageBus
+from stream_spine import LOG, CaptureWriter, MessageBus, held_key
 from tests.feed_live_helper import apply_record, on_the_bus
-from tests.shared_helpers import fixture_json
+from tests.shared_helpers import fixture_json, until
 from time_et import ET
 
 MESSAGES = fixture_json("real_spy_levelone_quotes_2026_12_11.json")["messages"]
@@ -147,6 +150,91 @@ def test_the_recorded_quotes_steps_are_the_papers_and_each_minute_is_their_net()
         assert minute.net == pytest.approx(sum(s[1] for s in steps), abs=1e-9)
         assert (minute.first_mid, minute.last_mid) == (last_mid, steps[-1][2])
         last_mid = steps[-1][2]
+
+
+def _recorded(db, messages: list[dict]) -> MessageBus:
+    """Record `messages` in `db` as the Recorder does, from the bus the stream puts them on."""
+    bus = MessageBus()
+    writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01)
+
+    async def go() -> None:
+        stop = asyncio.Event()
+        task = asyncio.create_task(writer.run(bus.subscribe("", policy=LOG), stop=stop))
+        await asyncio.sleep(0)
+        for m in messages:
+            on_the_bus(bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"], m["timestamp"])
+        await until(lambda: writer.status()["rows_written"] == len(messages))
+        stop.set()
+        await task
+
+    asyncio.run(go())
+    return bus
+
+
+#: a stop, and the next start, halfway through the capture's 13:58
+STOP = datetime(2026, 12, 11, 13, 58, 30, tzinfo=ET).timestamp()
+
+
+def _taken(messages: list[dict]) -> OrderFlowState:
+    """Return a state of the test's own, never stopped, after `messages` on one bus, in order."""
+    bus = MessageBus()
+    state = OrderFlowState()
+    state.current = bus.current
+    for m in messages:
+        record = on_the_bus(bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"], m["timestamp"])
+        apply_record(state, "LEVELONE_EQUITIES", record)
+    return state
+
+
+def _restarted(db, restored: bool) -> tuple[list[dict], tuple[list, list]]:
+    """Run the program to STOP, recording, then start it again on `db`; return its quote steps.
+
+    INDUCED: at the new connection Schwab's whole record of SPY (a subscription's first message),
+    stamped after every field it held. The new program's own messages come while the record is
+    replayed (capture.restore_look_back), wait (state.OrderFlowState.hold), and are taken after
+    it (take_held, `restored` or not). Returns the new connection's messages, and the steps.
+    """
+    old = _recorded(db, [m for m in MESSAGES if m["ts_recv"] < STOP])
+    held = old.current[held_key("LEVELONE_EQUITIES", "SPY")][1]
+    newest = max(stamp[0] for stamp in held["field_ts"].values())
+    whole = {"content": dict(held["content"]), "ts_recv": STOP, "timestamp": newest + 1}
+    new = [whole, *(m for m in MESSAGES if m["ts_recv"] >= STOP)]
+    live.clear_all_live_state()
+    try:
+        live.hold_look_back()
+        bus = MessageBus()
+        for m in new:
+            record = on_the_bus(
+                bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"], m["timestamp"]
+            )
+            live.push_level_one("LEVELONE_EQUITIES", record)
+        assert live.quote_steps("SPY") == ([], []), "the start's own quotes wait for the replay"
+        capture.restore_look_back(db, STOP, lambda: STOP)
+        live.take_held_look_back(restored=restored)
+        return new, live.quote_steps("SPY")
+    finally:
+        live.clear_all_live_state()
+
+
+def test_a_start_reads_the_days_minutes_as_the_program_that_never_stopped(tmp_path):
+    """A restart halfway: the start replays the day's recorded quotes, then takes its own.
+
+    Its minutes, and so its usual response, are those of the program that never stopped and
+    took the new connection's whole record there too: from the capture's first minute, not the
+    start's.
+    """
+    new, restarted = _restarted(tmp_path / "ed.db", restored=True)
+    never = _taken([*(m for m in MESSAGES if m["ts_recv"] < STOP), *new])
+    assert restarted == never.quote_steps("SPY")
+    first = int(_by_the_paper()[0][0] // 60_000)
+    assert restarted[1][0].minute == first < int(STOP // 60) - 1, "the day's minutes, not the run's"
+
+
+def test_a_start_whose_restore_failed_reads_its_own_minutes_alone(tmp_path):
+    """INDUCED: the restore failed. The minutes begin with the start's: none is part of a day."""
+    new, restarted = _restarted(tmp_path / "ed.db", restored=False)
+    assert restarted == _taken(new).quote_steps("SPY")
+    assert restarted[1][0].minute == int(STOP // 60)
 
 
 def test_the_imbalance_now_is_the_last_minutes_net_in_dollars_and_its_bar_the_nets_share():
