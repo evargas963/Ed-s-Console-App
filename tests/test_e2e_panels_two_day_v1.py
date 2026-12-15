@@ -34,6 +34,7 @@ import app.options.order_flow.state as ofls
 import live_market_plane as lmp
 import server
 import time_et
+from calc.terrain_read import LEVEL_ABOVE, LEVEL_BELOW
 from db import StoredCross, last_capture_per_day
 from live_price_rows import price_row
 from push import bars as push_bars
@@ -482,6 +483,19 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
             "gamma",
             "expected_move",
         }
+    # the expected move (operator 2026-12-15): the prior close plus and minus the straddle's
+    # close of the expiry settling next, the same at every timeframe, placed against the price
+    straddle, high, low = {
+        "AMZN": ("the 11/13/2026 265 straddle's close (3.60 call + 2.37 put)", "272.14", "260.20"),
+        "SPY": ("the 11/12/2026 760 straddle's close (2.09 call + 2.25 put)", "764.15", "755.47"),
+    }[real.ticker]
+    for levels in panels["levels"].values():
+        moved = {r["id"]: r for r in levels["levels"] if r["family"] == "expected_move"}
+        assert {k: r["price_text"] for k, r in moved.items()} == {"EM_HIGH": high, "EM_LOW": low}
+        assert all(straddle in r["label"] for r in moved.values())
+        assert all(
+            r["side"] == (LEVEL_ABOVE if r["distance"] > 0 else LEVEL_BELOW) for r in moved.values()
+        )
     assert all(bars["bars"] for bars in panels["bars"].values()) and panels["bars_flow"]["bars"]
     # the zones are made of the published levels and the session's price levels, so they are
     # served with both marks: the levels' verdict (the one the strikes panel serves at that

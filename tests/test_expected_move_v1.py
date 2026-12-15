@@ -19,10 +19,8 @@ from typing import Any
 import pytest
 
 from calc.expected_move import ExpectedMove, expected_move
-from calc.terrain_read import LEVEL_ABOVE, LEVEL_BELOW
 from feed.schwab_client import flatten_chain_contracts
 from option_contract import OptionContract, read_chain
-from push.levels import _expected_move_rows  # pyright: ignore[reportPrivateUsage]
 
 FIXTURE = Path(__file__).parent / "fixtures" / "real_spy_qqq_expected_move_2026_12_15.json"
 SESSION = date(2026, 12, 15)
@@ -92,15 +90,3 @@ def test_read_contract_reads_schwabs_close_as_sent() -> None:
     by_symbol = {c.symbol: c for c in read_chain(flatten_chain_contracts(answer))}
     sent = answer["callExpDateMap"]["2026-12-15:0"]["697.0"][0]
     assert by_symbol[sent["symbol"]].closePrice == sent["closePrice"] == 4.30
-
-
-def test_the_levels_panel_draws_its_two_levels_against_the_price() -> None:
-    """The levels panel's two rows: the high and the low, each placed against the live price."""
-    em = _moved("SPY", "after_roll")
-    assert isinstance(em, ExpectedMove)
-    high, low = _expected_move_rows(em, None, 703.80)
-    assert (high["id"], low["id"]) == ("EM_HIGH", "EM_LOW")
-    assert (high["family"], low["family"]) == ("expected_move", "expected_move")
-    assert high["price_text"] == "705.51" and low["price_text"] == "689.35"
-    assert (high["side"], low["side"]) == (LEVEL_ABOVE, LEVEL_BELOW)
-    assert "the 12/15/2026 697 straddle's close (4.30 call + 3.78 put)" in high["label"]
