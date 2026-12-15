@@ -94,6 +94,9 @@ class OptionContract:
     #: stream's MONEY_INTRINSIC_VALUE): positive in the money, negative out of it (Schwab
     #: Streamer API, LEVELONE_OPTIONS field 11)
     MONEY_INTRINSIC_VALUE: float | None
+    #: the contract's prior close as /chains sent it (Schwab moves it to a day's close the next
+    #: morning: calc.expected_move); the expected move's straddle is read from it alone
+    closePrice: float | None
     #: a contract size: None when not a number or negative
     multiplier: float | None
     #: Schwab's volatility, a percent
@@ -565,6 +568,7 @@ def read_contract(raw: Mapping[str, Any]) -> OptionContract:
         BID_PRICE=quoted["BID_PRICE"],
         ASK_PRICE=quoted["ASK_PRICE"],
         MONEY_INTRINSIC_VALUE=quoted["MONEY_INTRINSIC_VALUE"],
+        closePrice=schwab_number(raw.get("closePrice")),
         multiplier=None if multiplier is None or multiplier < 0 else multiplier,
         VOLATILITY=greeks["volatility"],
         GAMMA=greeks["gamma"],

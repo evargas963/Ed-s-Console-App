@@ -64,23 +64,29 @@
     if (isGamma()) renderLevels(_levels);
   });
   // the card's price levels: each is the `levels` panel's own row of that id (push.levels.levels_payload),
-  // its price as served; a row not sent, or a panel not sent or failed, reads '-'. Beside the
-  // section's title, the time and age of the snapshot they are read from, as served with them
+  // its price as served, its served name on hover; a row not sent, or a panel not sent or failed,
+  // reads '-'. Beside the section's title, the time and age of the snapshot they are read from, as
+  // served with them
   var PRICE_LEVELS = {
     PDH: "klPdh",
     PDL: "klPdl",
     PDC: "klPdc",
     VWAP: "klVwap",
+    EM_HIGH: "klEmHigh",
+    EM_LOW: "klEmLow",
   };
   function renderPriceLevels(d) {
     // d: the panel as sent; undefined: none yet for this ticker
     var sent = {};
     if (d !== undefined && d.failed == null)
       d.levels.forEach(function (r) {
-        sent[r.id] = r.price_text;
+        sent[r.id] = r;
       });
     Object.keys(PRICE_LEVELS).forEach(function (id) {
-      txt(PRICE_LEVELS[id], orDash(sent[id]));
+      var r = sent[id];
+      txt(PRICE_LEVELS[id], orDash(r && r.price_text));
+      var el = document.getElementById(PRICE_LEVELS[id]);
+      if (el) el.title = r ? r.label : "";
     });
     var src = document.getElementById("klPriceSrc");
     if (src) src.innerHTML = window.EdShell.snapshotBadge(window.EdShell.served(d));

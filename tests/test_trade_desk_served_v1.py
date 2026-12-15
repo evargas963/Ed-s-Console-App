@@ -517,7 +517,9 @@ def test_the_largest_gamma_strikes_are_said_from_the_price_in_one_sentence(spy_l
 
 
 #: every key and word the implied one-day move and its ±1σ band were served under (operator
-#: 2026-11-20: the bands are removed from everywhere)
+#: 2026-11-20: the bands are removed from everywhere). The family "expected_move" is the
+#: at-the-money straddle's two levels the operator ordered on 2026-12-15 ("include the expected
+#: move ... insert it there"), never the band: its rows are calc.expected_move's alone
 ONE_DAY_MOVE = {
     "implied_1d_move",
     "atm_iv_text",
@@ -526,7 +528,6 @@ ONE_DAY_MOVE = {
     "move_text",
     "em_up",
     "em_dn",
-    "expected_move",
     "+1σ move",
     "−1σ move",
     "EM+",
@@ -579,6 +580,11 @@ def test_no_payload_serves_a_one_day_move_or_its_band():
     ):
         assert not ONE_DAY_MOVE & _keys_and_words(body, set()), name
     assert not any("inside" in row for row in confluence["rows"])
+    # the straddle's levels only, never a band: no prior close is held here, so none is shown
+    assert {
+        r["provenance"]["producer"] for r in levels["levels"] if r["family"] == "expected_move"
+    } <= {"calc.expected_move.expected_move"}
+    assert [a["family"] for a in levels["families_absent"]].count("expected_move") == 1
 
 
 #: every id and word the VWAP's standard deviation bands were served under (operator 2026-11-20)
@@ -878,6 +884,8 @@ def test_no_prior_value_area_band_when_the_prior_session_has_none():
         "VWAP not shown: no RTH volume for session VWAP in available bars",
         "Point of control and value area not shown: no RTH volume for the volume profile in "
         "available bars",
+        # the expected move (operator 2026-12-15) is read off an option chain: none here
+        "Expected move not shown: no option chain is published for this ticker yet",
     ]
     assert {r["id"] for r in body["levels"]} >= {"PDH", "PDL", "PDC"}
     assert body["prior_value_area"] is None

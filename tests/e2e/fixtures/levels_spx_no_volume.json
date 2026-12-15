@@ -584,6 +584,11 @@
       "family": "value_area",
       "reason": "no RTH volume for the volume profile in available bars",
       "said": "Point of control and value area not shown: no RTH volume for the volume profile in available bars"
+    },
+    {
+      "family": "expected_move",
+      "reason": "no option chain is published for this ticker yet",
+      "said": "Expected move not shown: no option chain is published for this ticker yet"
     }
   ],
   "families_said": {
@@ -593,7 +598,8 @@
     "gamma": null,
     "prior_day": null,
     "opening_range": "7724.92 \u2013 7737.16",
-    "extended_hours": "7666.42 \u2013 7667.96"
+    "extended_hours": "7666.42 \u2013 7667.96",
+    "expected_move": null
   },
   "degraded": [
     "VWAP, point of control and value area estimated from a partial tape: the session 2026-10-02 holds only 291 RTH bars of the 390 minutes from its open to its newest bar (Schwab's /markets)"

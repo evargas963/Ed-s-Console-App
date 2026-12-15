@@ -1100,7 +1100,9 @@ test.describe("Trade Desk renders served values", () => {
     const ids = await page.$$eval("#tdmFamilies [data-famv]", (els) =>
       els.map((e) => e.getAttribute("data-famv")),
     );
-    expect(ids.length).toBe(7);
+    // the seven before, and the expected move the operator ordered on 2026-12-15
+    expect(ids.length).toBe(8);
+    expect(ids).toContain("expected_move");
     for (const id of ids) {
       expect(LEVELS.families_said[id], id).toBeTruthy();
       await expect(chip(id)).toHaveText(LEVELS.families_said[id]);
@@ -1132,7 +1134,9 @@ test.describe("Trade Desk renders served values", () => {
 
   test("Desk: no one-day move or its ±1σ band is switched, drawn or written", async ({ page }) => {
     // operator 2026-11-20: the standard deviation bands of the implied one-day move are removed
-    // from everywhere; SPY's real panels, as served
+    // from everywhere; SPY's real panels, as served. The switch "expected_move" is the
+    // at-the-money straddle's two levels the operator ordered on 2026-12-15, never the band: it
+    // holds the straddle's range, as served
     const errs = watchErrors(page);
     await intercept(page);
     await openView(page, "trade-desk", "desk");
@@ -1140,7 +1144,9 @@ test.describe("Trade Desk renders served values", () => {
       .poll(() => page.evaluate(() => window.EdTradeDeskMap.state().chart.levelsShown))
       .toBeGreaterThan(0);
     await expect(page.locator('#tdmFamilies [data-fam="vwap"]')).toHaveCount(1);
-    await expect(page.locator('#tdmFamilies [data-fam="expected_move"]')).toHaveCount(0);
+    await expect(page.locator('#tdmFamilies [data-famv="expected_move"]')).toHaveText(
+      LEVELS.families_said.expected_move,
+    );
     await expect(page.locator("#tdmFamilies")).not.toContainText("σ move");
     const titles = await page.evaluate(() => window.EdTradeDeskMap.state().chart.levels);
     expect(titles.filter((t) => /σ move/.test(t))).toEqual([]);

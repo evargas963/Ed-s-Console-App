@@ -35,6 +35,7 @@
     { id: "prior_day", lbl: "Prior day" },
     { id: "opening_range", lbl: "Opening range" },
     { id: "extended_hours", lbl: "Extended hours" },
+    { id: "expected_move", lbl: "Expected move" },
   ];
   var DRILL = {
     liquidity: ["order-flow", "heatmap"],
@@ -343,6 +344,7 @@
       opening_range: [P.stale, 2, 1],
       extended_hours: [P.stale, 2, 1],
       gamma: [P.stale, 2, 1],
+      expected_move: [P.accent, 2, 2],
     };
     var gamma = {
       call_wall: [P.up, 0, 2],

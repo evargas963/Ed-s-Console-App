@@ -467,8 +467,9 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     assert panels["liquidity"]["no_zones_text"] is None  # a list with a zone has no words for none
     assert all(levels["levels"] for levels in panels["levels"].values())
     # each level says whether the liquidity map draws it as a reference line: the prior day's six
-    # and the overnight's two, at every timeframe; the session's own levels and the terrain's
-    # carried beside them are not (the page holds no list of families)
+    # and the overnight's two, at every timeframe; the session's own levels, the terrain's
+    # carried beside them and the expected move's two are not (the page holds no list of
+    # families)
     prior_day = {"PDH", "PDL", "PDC", "PD_POC", "PD_VAH", "PD_VAL"}
     overnight = {"OVERNIGHT_HIGH", "OVERNIGHT_LOW"}
     for levels in panels["levels"].values():
@@ -479,6 +480,7 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
             "opening_range",
             "value_area",
             "gamma",
+            "expected_move",
         }
     assert all(bars["bars"] for bars in panels["bars"].values()) and panels["bars_flow"]["bars"]
     # the zones are made of the published levels and the session's price levels, so they are

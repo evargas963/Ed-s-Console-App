@@ -1103,6 +1103,12 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(page.locator("#klPdl")).toHaveText("265.62");
     await expect(page.locator("#klPdc")).toHaveText("266.17");
     await expect(page.locator("#klVwap")).toHaveText("271.02");
+    // the expected move (operator 2026-12-15): the prior close 266.17 plus and minus the
+    // 11/13/2026 265 straddle's close, 3.60 call + 2.37 put; its served label on hover
+    await expect(page.locator("#klEmHigh")).toHaveText("272.14");
+    await expect(page.locator("#klEmLow")).toHaveText("260.20");
+    const high = REAL.levels["1"].levels.find((r) => r.id === "EM_HIGH");
+    await expect(page.locator("#klEmHigh")).toHaveAttribute("title", high.label);
     // a level the panel does not send reads '-': induced, the same rows without VWAP
     panels.levels = Object.assign({}, REAL.levels["1"], {
       levels: REAL.levels["1"].levels.filter((r) => r.id !== "VWAP"),

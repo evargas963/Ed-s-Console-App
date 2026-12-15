@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TypedDict
 
+from calc.expected_move import ExpectedMove, expected_move
 from calc.liquidity_models import VolumeProfile
 from calc.liquidity_value_engine import (
     LEVEL_NAMES,
@@ -401,6 +402,56 @@ def _carried_rows(published: PublishedLevels, price: float | None) -> list[Carri
     ]
 
 
+#: the expected move's two levels: id, name and the chart's short tag (calc.expected_move)
+EXPECTED_MOVE_LEVELS = (
+    ("EM_HIGH", "Expected move high", "EM high"),
+    ("EM_LOW", "Expected move low", "EM low"),
+)
+#: why there is no expected move when an input of it is not held
+NO_PRIOR_CLOSE = "no prior day close is held for this session"
+NO_CHAIN = "no option chain is published for this ticker yet"
+
+
+def _expected_move(
+    snap: PriceLevelSnapshot | None, published: PublishedLevels | None
+) -> tuple[ExpectedMove, float | None] | str:
+    """Return the expected move around the session's prior close, with its chain's time; or why not.
+
+    The move is calc.expected_move's; the time is the published chain's (levels_ts_utc).
+    """
+    close = None if snap is None else snap.price("PDC")
+    if snap is None or close is None:
+        return NO_PRIOR_CLOSE
+    if published is None:
+        return NO_CHAIN
+    em = expected_move(published.chain_by_expiry, close, snap.session_date)
+    return em if isinstance(em, str) else (em, published.levels_ts_utc)
+
+
+def _expected_move_rows(
+    em: ExpectedMove, as_of: float | None, price: float | None
+) -> list[CarriedLevelRow]:
+    """Return the expected move's two levels, at the chain's time `as_of`, against the price."""
+    stamp = _stamp(as_of)
+    return [
+        {
+            "id": gid,
+            "key_level_price": level,
+            "family": "expected_move",
+            "label": f"{label}, {em.said}",
+            "short": short,
+            "evidence_tier": "DERIVED",
+            "provenance": {"producer": "calc.expected_move.expected_move"},
+            "staleness": stamp.copy(),
+            "pin_note": None,
+            **_placed(level, "expected_move", price),
+        }
+        for (gid, label, short), level in zip(
+            EXPECTED_MOVE_LEVELS, (em.expected_move_high, em.expected_move_low), strict=True
+        )
+    ]
+
+
 def _same_day_rows(published: PublishedLevels | None) -> list[SameDayRow]:
     """Return the 0DTE rows; with no levels published, each level unknown.
 
@@ -460,12 +511,13 @@ def _families_said(
 
     The volume profile its point of control; today's value area and the prior day's, the opening
     range and the extended hours each as their range, low to high; VWAP its price; the terrain's
-    levels how many are carried. None for a family the panel holds none of: the page draws "-"
-    there and only there (AGENTS.md rule 5).
+    levels how many are carried; the expected move its range, low to high. None for a family the
+    panel holds none of: the page draws "-" there and only there (AGENTS.md rule 5).
     """
     profile, prior = session["volume_profile"], session["prior_value_area"]
     value_area = _range_said(snap, "TODAY_VAL", "TODAY_VAH")
     gamma_levels = sum(r["family"] == "gamma" for r in levels)  # the terrain's, carried
+    moved = sorted(r["key_level_price"] for r in levels if r["family"] == "expected_move")
     return {
         "volume_profile": None if profile is None else profile["poc_text"],
         "value_area": None if value_area is None else f"VA {value_area}",
@@ -474,6 +526,7 @@ def _families_said(
         "prior_day": None if prior is None else prior["text"],
         "opening_range": _range_said(snap, "ORB_LOW", "ORB_HIGH"),
         "extended_hours": _range_said(snap, "OVERNIGHT_LOW", "OVERNIGHT_HIGH"),
+        "expected_move": f"{price_text(moved[0])} – {price_text(moved[-1])}" if moved else None,
     }
 
 
@@ -514,6 +567,11 @@ def levels_payload(tk: str, tf: str, now: datetime) -> LevelsPanel:
         families_absent += snap.families_absent
     if published is not None:
         levels += _carried_rows(published, spot)
+    em = _expected_move(snap, published)
+    if isinstance(em, str):
+        families_absent.append(absent_family("expected_move", em))
+    else:
+        levels += _expected_move_rows(*em, spot)
     # the ladder in price order (highest first), and the order by distance to spot
     levels.sort(key=lambda r: r["key_level_price"], reverse=True)
     # the order the chart draws them in: nearest Schwab's last price (spot, with its trade time)
