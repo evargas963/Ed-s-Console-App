@@ -191,8 +191,8 @@ def _restarted(db, restored: bool) -> tuple[list[dict], tuple[list, list]]:
 
     INDUCED: at the new connection Schwab's whole record of SPY (a subscription's first message),
     stamped after every field it held. The new program's own messages come while the record is
-    replayed (capture.restore_look_back), wait (state.OrderFlowState.hold), and are taken after
-    it (take_held, `restored` or not). Returns the new connection's messages, and the steps.
+    replayed (capture.replay_quotes), wait (state.OrderFlowState.hold), and are taken after it
+    (take_held, `restored` or not). Returns the new connection's messages, and the steps.
     """
     old = _recorded(db, [m for m in MESSAGES if m["ts_recv"] < STOP])
     held = old.current[held_key("LEVELONE_EQUITIES", "SPY")][1]
@@ -209,8 +209,8 @@ def _restarted(db, restored: bool) -> tuple[list[dict], tuple[list, list]]:
             )
             live.push_level_one("LEVELONE_EQUITIES", record)
         assert live.quote_steps("SPY") == ([], []), "the start's own quotes wait for the replay"
-        capture.restore_look_back(db, STOP, lambda: STOP)
-        live.take_held_look_back(restored=restored)
+        capture.replay_quotes(db, STOP, lambda: STOP)
+        live.take_held_look_back("LEVELONE_EQUITIES", restored=restored)
         return new, live.quote_steps("SPY")
     finally:
         live.clear_all_live_state()
@@ -235,6 +235,38 @@ def test_a_start_whose_restore_failed_reads_its_own_minutes_alone(tmp_path):
     new, restarted = _restarted(tmp_path / "ed.db", restored=False)
     assert restarted == _taken(new).quote_steps("SPY")
     assert restarted[1][0].minute == int(STOP // 60)
+
+
+def test_a_stocks_replay_that_ends_takes_its_quotes_while_the_options_still_wait():
+    """A start holds each service's versions until its own replay ends, not until both end.
+
+    SPY's messages and an option contract's (SPY's 0DTE 721 call of 2026-11-23, the record's)
+    come while both are held. Once the stocks' replay ends, SPY's quote steps are taken, and the
+    contract's version still waits for its own; it is taken once that ends.
+    """
+    option = next(
+        m
+        for m in fixture_json("real_spy_option_stream_two_strikes_2026_11_23.json")["messages"]
+        if "TOTAL_VOLUME" in m["content"]
+    )
+    contract = option["content"]["key"]
+    live.clear_all_live_state()
+    try:
+        live.hold_look_back()
+        bus = MessageBus()
+        for service, m in [("LEVELONE_OPTIONS", option)] + [
+            ("LEVELONE_EQUITIES", m) for m in MESSAGES
+        ]:
+            record = on_the_bus(bus, service, m["content"], m["ts_recv"], m["timestamp"])
+            live.push_level_one(service, record)
+        assert live.quote_steps("SPY") == ([], []) and live.taken_version(contract) is None
+        live.take_held_look_back("LEVELONE_EQUITIES", restored=True)
+        assert live.quote_steps("SPY") == _replayed().quote_steps("SPY")
+        assert live.taken_version(contract) is None, "the contract waits for its own replay"
+        live.take_held_look_back("LEVELONE_OPTIONS", restored=True)
+        assert live.taken_version(contract) is not None
+    finally:
+        live.clear_all_live_state()
 
 
 def test_the_imbalance_now_is_the_last_minutes_net_in_dollars_and_its_bar_the_nets_share():

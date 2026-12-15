@@ -266,16 +266,19 @@ CREATE TABLE IF NOT EXISTS posted_price_levels (
 -- minute (OrderFlowState.checkpoint): `cut_ts` the cut (every LEVELONE_OPTIONS message received
 -- before it was applied, none after; a start replays from it on), `cut_et_date` its ET date,
 -- `previous_cut_ts` the cut of the checkpoint this one adds to (NULL: none, the day's first of its
--- run), `look_back_changes` each contract changed since, its minutes added, its newest values and
--- its record's fields the look-back reads (look_back_seed), compressed JSON (json_blob_codec). A
--- start reads its day's back (AGENTS.md rule 6's one live read): the program's own, never
--- Schwab's, whose records stay append-only. Kept five sessions by the daily keep (KEPT_BY_TIME, by
--- `cut_ts`; the operator's yes, message 542).
+-- run), `look_back_changes` each contract changed since, its minutes added and its newest values,
+-- and `look_back_seeds` each one's record's fields the look-back reads (look_back_seed), each
+-- compressed JSON (json_blob_codec); a row written before SCHEMA_CHANGES 9 holds the seeds in
+-- `look_back_changes` and none here. A start reads its day's back (AGENTS.md rule 6's one live
+-- read): every row's changes, and the seeds of only the contracts its replay reads, from the row
+-- each last changed in. The program's own, never Schwab's, whose records stay append-only. Kept
+-- five sessions by the daily keep (KEPT_BY_TIME, by `cut_ts`; the operator's yes, message 542).
 CREATE TABLE IF NOT EXISTS lookback_checkpoints (
     cut_ts REAL NOT NULL,
     cut_et_date TEXT NOT NULL,
     previous_cut_ts REAL,
-    look_back_changes BLOB NOT NULL
+    look_back_changes BLOB NOT NULL,
+    look_back_seeds BLOB
 );
 CREATE INDEX IF NOT EXISTS idx_lbc_day ON lookback_checkpoints(cut_et_date, cut_ts);
 CREATE INDEX IF NOT EXISTS idx_lbc_ts ON lookback_checkpoints(cut_ts);
@@ -389,6 +392,9 @@ READ_INDEXES = {
 #: 8: level_crosses' ts_et allowed empty, so a cross written since leaves it so (operator,
 #:    messages 62 to 64): ALTER COLUMN ... DROP NOT NULL, SQLite 3.53.0 on (docs/SOURCES.md
 #:    sqlite-alter-column), which changes the column's definition alone, never a row.
+#: 9: the look-back checkpoints' seeds in a column of their own (`look_back_seeds`), so a start
+#:    reads only the seeds its replay needs: ADD COLUMN changes no row (docs/SOURCES.md
+#:    sqlite-add-column), and each row written before it reads NULL there.
 SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
     (
         "DROP INDEX IF EXISTS idx_complete_chain_captures_latest",
@@ -468,6 +474,7 @@ SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
     ),
     ("ALTER TABLE level_crosses RENAME COLUMN spot_at_cross TO LAST_PRICE",),
     ("ALTER TABLE level_crosses ALTER COLUMN ts_et DROP NOT NULL",),
+    ("ALTER TABLE lookback_checkpoints ADD COLUMN look_back_seeds BLOB",),
 )
 
 WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024
@@ -1217,13 +1224,15 @@ class LookBackCheckpoint(TypedDict):
 
     `look_back_changes`: each contract changed since the checkpoint cut at `previous_cut_ts`
     (None: none before it), as state.OrderFlowState.checkpoint writes it and restore reads it
-    back; `cut_et_date`: the cut's ET date.
+    back; `look_back_seeds`: each of those contracts' seed (look_back_seed), read back only for a
+    contract a start replays; `cut_et_date`: the cut's ET date.
     """
 
     cut_ts: float
     cut_et_date: str
     previous_cut_ts: float | None
     look_back_changes: dict[str, Any]
+    look_back_seeds: dict[str, LookBackSeed]
 
 
 #: the topic kinds of a call of the Confluence matrix (MatrixCallMessage) and of a session of them
@@ -1455,13 +1464,14 @@ def _posted_levels_row(m: PostedLevelsMessage) -> tuple[str, str, float, bytes]:
     )
 
 
-def _look_back_row(m: LookBackCheckpoint) -> tuple[float, str, float | None, bytes]:
+def _look_back_row(m: LookBackCheckpoint) -> tuple[float, str, float | None, bytes, bytes]:
     """Return a look-back checkpoint as its lookback_checkpoints row."""
     return (
         m["cut_ts"],
         m["cut_et_date"],
         m["previous_cut_ts"],
         encode_json_blob(m["look_back_changes"], default=None),
+        encode_json_blob(m["look_back_seeds"], default=None),
     )
 
 
@@ -1543,8 +1553,8 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
     ),
     # one row a checkpoint, whole or not written (CaptureWriter.checkpoint)
     LOOK_BACK: (
-        "INSERT INTO lookback_checkpoints(cut_ts,cut_et_date,previous_cut_ts,look_back_changes) "
-        "VALUES(?,?,?,?)",
+        "INSERT INTO lookback_checkpoints(cut_ts,cut_et_date,previous_cut_ts,look_back_changes,"
+        "look_back_seeds) VALUES(?,?,?,?,?)",
         _look_back_row,
     ),
     # one row a book's move (CaptureWriter.total_gamma)

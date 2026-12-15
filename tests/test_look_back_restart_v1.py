@@ -30,7 +30,7 @@ from calc.confluence_composite import build_matrix, pressure, side_volatility
 from calc.math_exposure_core import compute_exposures_by_strike
 from calc.option_window import TOTALS, LookBack, strike_look_back
 from db import stored_rows
-from json_blob_codec import encode_json_blob
+from json_blob_codec import decode_json_blob, encode_json_blob
 from option_contract import read_chain
 from stream_spine import (
     LATEST,
@@ -144,7 +144,7 @@ def _the_program(
         stop = asyncio.Event()
         writing = asyncio.create_task(writer.run(daemon.bus.subscribe("", policy=LOG), stop=stop))
         every_frame = threading.Event()
-        restore: Callable[[], None] | None = None
+        restore: ofs.Restore | None = None
         if started is not None:
             at = started
 
@@ -153,7 +153,7 @@ def _the_program(
                 if not crashed_restoring:
                     capture.restore_look_back(db, at, clock or (lambda: at))
 
-            restore = restore_after_every_frame
+            restore = ((SVC, restore_after_every_frame),)
         handed: list[LookBackCheckpoint] = []
 
         def on_checkpoint(checkpoint: LookBackCheckpoint) -> None:
@@ -343,7 +343,7 @@ def test_a_checkpoint_written_in_another_form_is_passed_over(caplog):
                     "symbol" if k == "key" else "schwab_ts" if k == "timestamp" else k: v
                     for k, v in seed.items()
                 }
-                for sym, seed in c["look_back_changes"]["seeds"].items()
+                for sym, seed in c["look_back_seeds"].items()
             },
         }
         for c in checkpoints[:4]
@@ -362,6 +362,79 @@ def test_a_checkpoint_written_in_another_form_is_passed_over(caplog):
     after[4] = (after[4][0], None, after[4][2])  # its run's first: it restored none
     restored = OrderFlowState().restore(rows + after[4:], DAY)
     assert restored is not None and restored[0] == checkpoints[-1]["cut_ts"]
+
+
+def test_a_checkpoints_seeds_are_kept_apart_and_a_start_reads_only_those_it_replays(tmp_path):
+    """Each checkpoint's row holds its changes, and its seeds in a column of their own.
+
+    A start reads every row's changes and the seeds of only the contracts its replay reaches
+    (capture.restore_look_back): the program that restarts is the never-stopped program's all
+    the same.
+    """
+    db = tmp_path / "ed.db"
+    whole, _looks = _the_program(db, BEFORE)
+    rows = stored_rows(
+        db,
+        "lookback_checkpoints",
+        "SELECT look_back_changes, look_back_seeds FROM lookback_checkpoints",
+    )
+    assert len(rows) == 7
+    for changes, seeds in rows:
+        changes, seeds = decode_json_blob(changes), decode_json_blob(seeds)
+        assert "seeds" not in changes and seeds.keys() == changes["records"].keys()
+    _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
+    _same_as_never_stopped(restarted, BEFORE, whole + AFTER)
+
+
+def test_a_day_of_checkpoints_of_both_forms_restores_each_contracts_newest_seed():
+    """INDUCED: some of the day's checkpoints written before the seeds had a column of their own.
+
+    Each of those holds its seeds in its changes; the others in their own column. Of the two, the
+    restore keeps each contract's seed from the newest checkpoint it changed in: read there from
+    one of the first form, or named by its cut for one of the second, whose column the start
+    reads. The first four of the first form and the rest of the second (the day this program
+    began), then the first four of the second and the rest of the first.
+    """
+    bus, state = MessageBus(), OrderFlowState()
+    state.current = bus.current
+    reader = bus.subscribe("", policy=LATEST)
+    checkpoints: list[LookBackCheckpoint] = []
+    for frame in _frames(BEFORE):
+        for m in frame:
+            on_the_bus(bus, SVC, m["content"], m["ts_recv"], m["timestamp"])
+        for record in reader.taken(len(reader.changed)):
+            apply_record(state, SVC, record)
+        if (checkpoint := state.checkpoint()) is not None:
+            checkpoints.append(checkpoint)
+
+    def first_form(c: LookBackCheckpoint) -> tuple:
+        changes = {**c["look_back_changes"], "seeds": c["look_back_seeds"]}
+        return c["cut_ts"], c["previous_cut_ts"], encode_json_blob(changes, default=None)
+
+    def second_form(c: LookBackCheckpoint) -> tuple:
+        return (
+            c["cut_ts"],
+            c["previous_cut_ts"],
+            encode_json_blob(c["look_back_changes"], default=None),
+        )
+
+    newest = {sym: c for c in checkpoints for sym in c["look_back_seeds"]}
+    assert len(newest) == 4 and all(c is checkpoints[-1] for c in newest.values())
+    for early, late, last_in_column in (
+        (first_form, second_form, True),
+        (second_form, first_form, False),
+    ):
+        rows = [early(c) for c in checkpoints[:4]] + [late(c) for c in checkpoints[4:]]
+        restored = OrderFlowState().restore(rows, DAY)
+        assert restored is not None
+        cut, seeds, seeded_at = restored
+        assert cut == checkpoints[-1]["cut_ts"]
+        if last_in_column:
+            assert seeds == {} and seeded_at == dict.fromkeys(newest, cut)
+        else:
+            # as read back: a stamp is a list once stored (stream_spine.LookBackSeed)
+            stored = encode_json_blob(checkpoints[-1]["look_back_seeds"], default=None)
+            assert seeded_at == {} and seeds == decode_json_blob(stored)
 
 
 def test_a_checkpoint_with_another_count_of_running_totals_is_passed_over(caplog):

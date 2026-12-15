@@ -117,6 +117,7 @@ from feed.schwab_client import (
     safe_get_quotes,
 )
 from instrument_identity import ticker_storage_key
+from json_blob_codec import decode_json_blob
 from option_contract import GREEK_FIELDS, OptionContract
 from state import capture_store, news_store
 from stream_spine import (
@@ -125,6 +126,7 @@ from stream_spine import (
     CaptureWriter,
     HealthRegistry,
     LevelOneRecord,
+    LookBackSeed,
     MessageBus,
     NewsMessage,
     VerbatimMessage,
@@ -1120,14 +1122,12 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     (stream_spine.seeded), and taken into the look-back alone (state.take_look_back): it is read
     as it was live, and never recorded again. One received at the cut that the checkpoint holds
     restates what its seed holds and adds nothing (a step is a rise of TOTAL_VOLUME), so where the
-    cut fell among the messages received with it makes no difference. No checkpoint of the day:
-    nothing is restored, and the records begin with this run. First, each LEVELONE_EQUITIES
-    message the Recorder kept of `started`'s ET day before this run is taken into the stocks'
-    quote steps alone, in the order received (_replay_quotes), so a price's response is read
-    against the day's minutes, not this run's. This run's own versions wait meanwhile, and are
-    taken after (state.OrderFlowState.hold). Timed on `clock`, and logged.
+    cut fell among the messages received with it makes no difference. A contract's seed is read
+    only when the replay reaches it (_seed), so a start reads the seeds of the contracts it
+    replays, never the day's. No checkpoint of the day: nothing is restored, and the records begin
+    with this run. This run's own versions wait meanwhile, and are taken after
+    (state.OrderFlowState.hold). Timed on `clock`, and logged.
     """
-    _replay_quotes(db_path, started, clock)
     began = clock()
     day = et_date(started).isoformat()
     restored = restore_look_back_records(
@@ -1143,11 +1143,11 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     if restored is None:
         log.info("look-back: no checkpoint of %s: its records begin with this run", day)
         return
-    cut, seeds = restored
+    cut, seeds, seeded_at = restored
     bus = MessageBus()
     reader = bus.subscribe("", policy=LATEST)  # before the seeds: they are no message
-    for sym, seed in seeds.items():
-        bus.current[held_key("LEVELONE_OPTIONS", sym)] = (f"optquote.{sym}", seeded(seed))
+    begun: set[str] = set()
+    stored_seeds: dict[float, dict[str, LookBackSeed]] = {}
     replayed = 0
     for ts_recv, key, content, timestamp in db.each_stored_row(
         db_path,
@@ -1157,6 +1157,11 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
         cut,
         started,
     ):
+        if key not in begun:  # its record begun from its seed, before its first message
+            begun.add(key)
+            seed = _seed(db_path, day, key, seeds, seeded_at, stored_seeds)
+            if seed is not None:
+                bus.current[held_key("LEVELONE_OPTIONS", key)] = (f"optquote.{key}", seeded(seed))
         kind, msg = bus_message("LEVELONE_OPTIONS", key, json.loads(content), timestamp, ts_recv)
         bus.publish(f"{kind}.{key}", msg)
         for record in reader.taken(len(reader.changed)):
@@ -1171,13 +1176,45 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     )
 
 
-def _replay_quotes(db_path: str | Path, started: float, clock: Callable[[], float]) -> None:
+def _seed(
+    db_path: str | Path,
+    day: str,
+    key: str,
+    seeds: dict[str, LookBackSeed],
+    seeded_at: dict[str, float],
+    stored_seeds: dict[float, dict[str, LookBackSeed]],
+) -> LookBackSeed | None:
+    """Return contract `key`'s seed as of the restored cut (state.OrderFlowState.restore).
+
+    One the restore read from a checkpoint's changes (`seeds`), or from the seeds column of the
+    checkpoint it last changed in (`seeded_at`), read once a checkpoint and kept in
+    `stored_seeds`. None for a contract no checkpoint restored holds: its record begins with its
+    first message replayed.
+    """
+    if key not in seeded_at:
+        return seeds.get(key)
+    at = seeded_at[key]
+    if at not in stored_seeds:
+        ((stored,),) = db.stored_rows(
+            db_path,
+            "lookback_checkpoints",
+            "SELECT look_back_seeds FROM lookback_checkpoints WHERE cut_et_date = ? AND cut_ts = ?",
+            day,
+            at,
+        )
+        stored_seeds[at] = decode_json_blob(stored)
+    return stored_seeds[at][key]
+
+
+def replay_quotes(db_path: str | Path, started: float, clock: Callable[[], float]) -> None:
     """Take the ET day's recorded LEVELONE_EQUITIES messages before `started` into the quote steps.
 
-    From the day's midnight in ET, each put on a bus of its own as the stream put it
+    At a start (AGENTS.md rule 6), so a price's response is read against the day's minutes, not
+    this run's. From the day's midnight in ET, each put on a bus of its own as the stream put it
     (feed.connection.bus_message), so each stock's record is whole as it was live, and its
     version taken into the quote steps alone (state.take_recorded_quote): no print, never
-    recorded again. Timed on `clock`, and logged.
+    recorded again. This run's own versions wait meanwhile, and are taken after
+    (state.OrderFlowState.hold). Timed on `clock`, and logged.
     """
     began = clock()
     day = et_date(started)
@@ -1211,16 +1248,21 @@ async def serve_console(
     """Serve the console's pages and routes (server.app) and the page's socket until `stop`.
 
     The page's socket is on `sock`. They read the daemon's one bus (console_feed.bind_daemon):
-    one program, one copy of every value, its look-back records restored from the record as its
-    reader starts (restore_look_back, of the messages before this run's start, taken before any
-    of this run's) and checkpointed to it (the Recorder's CaptureWriter.checkpoint). The
-    program's services beside the pages start before them and stop after them
-    (server.start_services, stop_services): this, the program's one start, owns them, not the web
-    app's lifespan, which every test client of server.app runs.
+    one program, one copy of every value, its stocks' quote steps and its look-back records
+    restored from the record as its reader starts, in turn (replay_quotes, restore_look_back, of
+    the messages before this run's start, taken before any of this run's), and the look-back
+    checkpointed to it (the Recorder's CaptureWriter.checkpoint). The program's services beside
+    the pages start before them and stop after them (server.start_services, stop_services): this,
+    the program's one start, owns them, not the web app's lifespan, which every test client of
+    server.app runs.
     """
+    started = daemon.clock()
     console_feed.bind_daemon(
         daemon,
-        restore=partial(restore_look_back, writer.db_path, daemon.clock(), daemon.clock),
+        restore=(
+            ("LEVELONE_EQUITIES", partial(replay_quotes, writer.db_path, started, daemon.clock)),
+            ("LEVELONE_OPTIONS", partial(restore_look_back, writer.db_path, started, daemon.clock)),
+        ),
         on_checkpoint=writer.checkpoint,
     )
     server.start_services()  # the recorded sessions, the levels loop and the bar writer
