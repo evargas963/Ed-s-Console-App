@@ -1163,7 +1163,7 @@ near_sheets,"The call sheets whose 15-minute window has passed: those read for t
 close_sheets,"The hourly call sheets read for the touch by the close once the session is over, those that said no odds among them",derived:calc.matrix_report.marked
 moved_ratio,"The move that happened over the move expected, over the day's hourly calls; None when not measured",derived:calc.matrix_report.tweaks
 stretch_ratio,"The move that happened over the move the amplifier at the price said, over the day's hourly calls; None when not measured",derived:calc.matrix_report.tweaks
-drift_ratio,"The dollars the price drifted to the close over the dollars the net hedging flow said, over the day's hourly calls; None when not measured",derived:calc.matrix_report.tweaks
+drift_slope,"The dollars the price drifted to the close per dollar the net hedging flow said, over the day's hourly calls: the least-squares slope through the origin, the sum of drift times said over the sum of said squared; None when not measured. A session marked before 2026-12-15 holds drift_ratio instead, the sum of the drifts over the sum said, and no slope",derived:calc.matrix_report.tweaks
 lean_right,Whether the lean pointed the way the price closed; None when not judged,derived:calc.matrix_report.tweaks
 hold_right_pct,The percent of the day's touches whose hold or break was called right; None with no touch,derived:calc.matrix_report.tweaks
 first_hour_pct,The percent of the first hour's calls of a touch within 15 minutes whose error was lower than the plain odds'; None with none,derived:calc.matrix_report.tweaks
