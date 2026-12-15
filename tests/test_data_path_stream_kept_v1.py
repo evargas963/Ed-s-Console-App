@@ -190,7 +190,8 @@ def _recorded(bus, writer: CaptureWriter) -> None:
                 "cut_ts": et_ts(when),
                 "cut_et_date": when[:10],
                 "previous_cut_ts": None,
-                "look_back_changes": {"records": {}, "seeds": {}},
+                "look_back_changes": {"records": {}, "marks": {}},
+                "look_back_seeds": {},
             }
         )
     for when in ("2026-09-30 15:00", "2026-10-07 15:00"):

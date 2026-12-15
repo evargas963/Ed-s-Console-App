@@ -416,6 +416,7 @@ live,Whether a value is live by the one live rule; a two-book venue only while b
 location_said,Where the price sits among the zones as one sentence: the zone it is inside; else the nearest above and below; None without a price or a zone,derived:push.liquidity._location_said
 log_config,"uvicorn's setting of that name: None, the program's own logging kept",ours:app.market_data.schwab.streaming.capture.serve_console
 look_back_changes,Each option contract changed since the previous look-back checkpoint: its look-back record and newest values,ours:app.options.order_flow.state.OrderFlowState.checkpoint
+look_back_seeds,Each option contract changed since the previous look-back checkpoint: the version of its record it last took,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 lookback,"The look-back: as the page chose it, by its choice_key; as served, its Lookback",asked:lookback
 lost,How many messages neither the database nor a spill file took,ours:stream_spine.CaptureWriter.status
 lost_first_ts,Our clock when the earliest lost message was received; in seconds since the epoch; None when the disk refused none,clock:received
