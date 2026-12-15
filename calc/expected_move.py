@@ -127,12 +127,8 @@ def expected_move(
     when it has sent none, or none that is a number.
     """
     if call_close is None or put_close is None:
-        side = (
-            "call and put"
-            if call_close is None and put_close is None
-            else ("call" if call_close is None else "put")
-        )
-        return NO_CLOSE.format(straddle=at.said, side=side)
+        sides = (side for side, sent in (("call", call_close), ("put", put_close)) if sent is None)
+        return NO_CLOSE.format(straddle=at.said, side=" and ".join(sides))
     parity = at.strikePrice + call_close - put_close
     if abs(parity - prior_close) > at.strike_width / 2:
         return (
