@@ -39,6 +39,10 @@ BIN_POINTS = 10.0
 #: the days in a row outside its zone after which a line of the tweak list asks for action
 #: (operator, message 281: one odd day changes nothing)
 ACT_AFTER_DAYS = 5
+#: a move's average size over its standard deviation, for a normal variable: E|X - μ| = σ√(2/π)
+#: (docs/SOURCES.md normal-mean-absolute-deviation). A move the odds priced right reads it on
+#: average over the move expected, ≈ 0.798, not 1
+MEAN_ABS_MOVE = math.sqrt(2.0 / math.pi)
 #: the one-sided level of the exact sign test a grade of Working or Failing must pass
 #: (docs/decisions.md, the matrix's grade: 5 of 5, 7 of 8, 8 of 9, 9 of 10, 15 of 20)
 SIGN_TEST_LEVEL = 0.05
@@ -520,8 +524,11 @@ class Tweaks(TypedDict):
     """One day's value of each number the tweak list tests; None where it cannot be measured.
 
     `moved_ratio`: the move that happened over the move expected, over the hourly sheets;
-    `stretch_ratio`: the same move over the one the amplifier at the price said; `drift_ratio`:
-    the dollars the price drifted to the close over the dollars the net hedging flow said;
+    `stretch_ratio`: the same move over the one the amplifier at the price said (each reads
+    MEAN_ABS_MOVE on average where the move it is over is right); `drift_slope`: the dollars
+    the price drifted to the close per dollar the net hedging flow said, the least-squares slope
+    through the origin (docs/SOURCES.md ols-through-origin), so hours whose drifts said cancel
+    cannot divide by 0;
     `lean_right`: whether the lean pointed the way the price closed; `hold_right_pct`: the
     touches called right; `first_hour_pct`: the first hour's calls of a touch within NEAR_SEC
     whose error was lower than the plain odds'.
@@ -529,7 +536,7 @@ class Tweaks(TypedDict):
 
     moved_ratio: float | None
     stretch_ratio: float | None
-    drift_ratio: float | None
+    drift_slope: float | None
     lean_right: bool | None
     hold_right_pct: float | None
     first_hour_pct: float | None
@@ -582,7 +589,7 @@ def tweaks(
     return {
         "moved_ratio": moved,
         "stretch_ratio": stretched,
-        "drift_ratio": _ratio(sum(d for d, _ in drifts), sum(said for _, said in drifts)),
+        "drift_slope": _ratio(sum(d * said for d, said in drifts), sum(s * s for _, s in drifts)),
         "lean_right": None if lean is None else lean.right,
         "hold_right_pct": _share(sum(t.right for t in held), len(held)),
         "first_hour_pct": _share(won, len(first)),
