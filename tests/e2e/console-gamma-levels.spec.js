@@ -130,8 +130,11 @@ test.describe("D — Gamma Levels view", () => {
     await expect(lv.locator(".lv-foot")).toContainText("VWAP curve: " + SERVED.vwap_said);
     // the VWAP's standard deviation bands are removed (operator 2026-11-20): none is named
     await expect(lv).not.toContainText("σ");
-    // SPY's session had every family: none is said absent
-    await expect(lv.locator(".lv-foot .lv-absent")).toHaveCount(0);
+    // SPY's session had every family but the expected move (operator 2026-12-15), which reads the
+    // stream's closes of the straddle: the captured day holds no stream of options, so it alone
+    // is said absent, as served
+    expect(SERVED.families_absent.map((f) => f.family)).toEqual(["expected_move"]);
+    await expect(lv.locator(".lv-foot .lv-absent")).toHaveText([SERVED.families_absent[0].said]);
     await page.setViewportSize({ width: 1672, height: 941 });
     await page.screenshot({ path: "test-results/gamma-levels-1672x941.png", fullPage: false });
   });
