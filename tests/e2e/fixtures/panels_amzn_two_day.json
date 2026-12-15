@@ -81098,26 +81098,6 @@
           "reference_line": false
         },
         {
-          "id": "EM_HIGH",
-          "key_level_price": 272.14000000000004,
-          "family": "expected_move",
-          "label": "Expected move high, \u00b1 5.97: the 11/13/2026 265 straddle's close (3.60 call + 2.37 put)",
-          "short": "EM high",
-          "evidence_tier": "DERIVED",
-          "provenance": {
-            "producer": "calc.expected_move.expected_move"
-          },
-          "staleness": {
-            "as_of_time_ct": "Thu 11/12 09:39 AM CT"
-          },
-          "pin_note": null,
-          "distance": 2.715000000000032,
-          "side": "ABOVE",
-          "from_spot_text": "2.72 above spot",
-          "price_text": "272.14",
-          "reference_line": false
-        },
-        {
           "id": "TODAY_POC",
           "key_level_price": 271.74,
           "family": "value_area",
@@ -81486,26 +81466,6 @@
           "reference_line": true
         },
         {
-          "id": "EM_LOW",
-          "key_level_price": 260.2,
-          "family": "expected_move",
-          "label": "Expected move low, \u00b1 5.97: the 11/13/2026 265 straddle's close (3.60 call + 2.37 put)",
-          "short": "EM low",
-          "evidence_tier": "DERIVED",
-          "provenance": {
-            "producer": "calc.expected_move.expected_move"
-          },
-          "staleness": {
-            "as_of_time_ct": "Thu 11/12 09:39 AM CT"
-          },
-          "pin_note": null,
-          "distance": -9.225000000000023,
-          "side": "BELOW",
-          "from_spot_text": "9.23 below spot",
-          "price_text": "260.20",
-          "reference_line": false
-        },
-        {
           "id": "max_pain",
           "key_level_price": 260.0,
           "family": "gamma",
@@ -81658,7 +81618,6 @@
         "VWAP",
         "PD_VAH",
         "TODAY_POC",
-        "EM_HIGH",
         "PD_POC",
         "ORB_HIGH",
         "PDC",
@@ -81669,7 +81628,6 @@
         "lvp",
         "call_charm_wall",
         "OVERNIGHT_LOW",
-        "EM_LOW",
         "max_pain",
         "put_charm_wall",
         "gsf",
@@ -81687,7 +81645,7 @@
         "put_delta_wall",
         "ORB_MID"
       ],
-      "frame_left_out_said": "25 farther levels left out here: the Levels view lists every level",
+      "frame_left_out_said": "23 farther levels left out here: the Levels view lists every level",
       "none_said": null,
       "walls_said": "Gamma Put 0.57 above spot, Gamma Call 0.57 above spot",
       "zero_dte": [
@@ -81919,26 +81877,6 @@
           "distance": 3.055000000000007,
           "from_spot_text": "3.06 above spot",
           "price_text": "272.48",
-          "reference_line": false
-        },
-        {
-          "id": "EM_HIGH",
-          "key_level_price": 272.14000000000004,
-          "family": "expected_move",
-          "label": "Expected move high, \u00b1 5.97: the 11/13/2026 265 straddle's close (3.60 call + 2.37 put)",
-          "short": "EM high",
-          "evidence_tier": "DERIVED",
-          "provenance": {
-            "producer": "calc.expected_move.expected_move"
-          },
-          "staleness": {
-            "as_of_time_ct": "Thu 11/12 09:39 AM CT"
-          },
-          "pin_note": null,
-          "distance": 2.715000000000032,
-          "side": "ABOVE",
-          "from_spot_text": "2.72 above spot",
-          "price_text": "272.14",
           "reference_line": false
         },
         {
@@ -82228,26 +82166,6 @@
           "from_spot_text": "6.26 below spot",
           "price_text": "263.16",
           "reference_line": true
-        },
-        {
-          "id": "EM_LOW",
-          "key_level_price": 260.2,
-          "family": "expected_move",
-          "label": "Expected move low, \u00b1 5.97: the 11/13/2026 265 straddle's close (3.60 call + 2.37 put)",
-          "short": "EM low",
-          "evidence_tier": "DERIVED",
-          "provenance": {
-            "producer": "calc.expected_move.expected_move"
-          },
-          "staleness": {
-            "as_of_time_ct": "Thu 11/12 09:39 AM CT"
-          },
-          "pin_note": null,
-          "distance": -9.225000000000023,
-          "side": "BELOW",
-          "from_spot_text": "9.23 below spot",
-          "price_text": "260.20",
-          "reference_line": false
         },
         {
           "id": "max_pain",
@@ -82940,7 +82858,13 @@
         "text": "VA 265.77 \u2013 267.37"
       },
       "tf": "1",
-      "families_absent": [],
+      "families_absent": [
+        {
+          "family": "expected_move",
+          "reason": "the 11/13/2026 265 call and put are not both streamed: their closes are not held",
+          "said": "Expected move not shown: the 11/13/2026 265 call and put are not both streamed: their closes are not held"
+        }
+      ],
       "families_said": {
         "volume_profile": "POC est 271.74",
         "value_area": "VA 269.83 \u2013 273.44",
@@ -82949,7 +82873,7 @@
         "prior_day": "VA 265.77 \u2013 267.37",
         "opening_range": "267.84 \u2013 272.48",
         "extended_hours": "263.16 \u2013 270.88",
-        "expected_move": "260.20 \u2013 272.14"
+        "expected_move": null
       },
       "degraded": []
     },
@@ -83097,26 +83021,6 @@
           "distance": 3.055000000000007,
           "from_spot_text": "3.06 above spot",
           "price_text": "272.48",
-          "reference_line": false
-        },
-        {
-          "id": "EM_HIGH",
-          "key_level_price": 272.14000000000004,
-          "family": "expected_move",
-          "label": "Expected move high, \u00b1 5.97: the 11/13/2026 265 straddle's close (3.60 call + 2.37 put)",
-          "short": "EM high",
-          "evidence_tier": "DERIVED",
-          "provenance": {
-            "producer": "calc.expected_move.expected_move"
-          },
-          "staleness": {
-            "as_of_time_ct": "Thu 11/12 09:39 AM CT"
-          },
-          "pin_note": null,
-          "distance": 2.715000000000032,
-          "side": "ABOVE",
-          "from_spot_text": "2.72 above spot",
-          "price_text": "272.14",
           "reference_line": false
         },
         {
@@ -83488,26 +83392,6 @@
           "reference_line": true
         },
         {
-          "id": "EM_LOW",
-          "key_level_price": 260.2,
-          "family": "expected_move",
-          "label": "Expected move low, \u00b1 5.97: the 11/13/2026 265 straddle's close (3.60 call + 2.37 put)",
-          "short": "EM low",
-          "evidence_tier": "DERIVED",
-          "provenance": {
-            "producer": "calc.expected_move.expected_move"
-          },
-          "staleness": {
-            "as_of_time_ct": "Thu 11/12 09:39 AM CT"
-          },
-          "pin_note": null,
-          "distance": -9.225000000000023,
-          "side": "BELOW",
-          "from_spot_text": "9.23 below spot",
-          "price_text": "260.20",
-          "reference_line": false
-        },
-        {
           "id": "max_pain",
           "key_level_price": 260.0,
           "family": "gamma",
@@ -83660,7 +83544,6 @@
         "VWAP",
         "PD_VAH",
         "TODAY_POC",
-        "EM_HIGH",
         "PD_POC",
         "ORB_HIGH",
         "PDC",
@@ -83671,7 +83554,6 @@
         "lvp",
         "call_charm_wall",
         "OVERNIGHT_LOW",
-        "EM_LOW",
         "max_pain",
         "put_charm_wall",
         "gsf",
@@ -83689,7 +83571,7 @@
         "put_delta_wall",
         "ORB_MID"
       ],
-      "frame_left_out_said": "25 farther levels left out here: the Levels view lists every level",
+      "frame_left_out_said": "23 farther levels left out here: the Levels view lists every level",
       "none_said": null,
       "walls_said": "Gamma Put 0.57 above spot, Gamma Call 0.57 above spot",
       "zero_dte": [
@@ -83921,26 +83803,6 @@
           "distance": 3.055000000000007,
           "from_spot_text": "3.06 above spot",
           "price_text": "272.48",
-          "reference_line": false
-        },
-        {
-          "id": "EM_HIGH",
-          "key_level_price": 272.14000000000004,
-          "family": "expected_move",
-          "label": "Expected move high, \u00b1 5.97: the 11/13/2026 265 straddle's close (3.60 call + 2.37 put)",
-          "short": "EM high",
-          "evidence_tier": "DERIVED",
-          "provenance": {
-            "producer": "calc.expected_move.expected_move"
-          },
-          "staleness": {
-            "as_of_time_ct": "Thu 11/12 09:39 AM CT"
-          },
-          "pin_note": null,
-          "distance": 2.715000000000032,
-          "side": "ABOVE",
-          "from_spot_text": "2.72 above spot",
-          "price_text": "272.14",
           "reference_line": false
         },
         {
@@ -84230,26 +84092,6 @@
           "from_spot_text": "6.26 below spot",
           "price_text": "263.16",
           "reference_line": true
-        },
-        {
-          "id": "EM_LOW",
-          "key_level_price": 260.2,
-          "family": "expected_move",
-          "label": "Expected move low, \u00b1 5.97: the 11/13/2026 265 straddle's close (3.60 call + 2.37 put)",
-          "short": "EM low",
-          "evidence_tier": "DERIVED",
-          "provenance": {
-            "producer": "calc.expected_move.expected_move"
-          },
-          "staleness": {
-            "as_of_time_ct": "Thu 11/12 09:39 AM CT"
-          },
-          "pin_note": null,
-          "distance": -9.225000000000023,
-          "side": "BELOW",
-          "from_spot_text": "9.23 below spot",
-          "price_text": "260.20",
-          "reference_line": false
         },
         {
           "id": "max_pain",
@@ -84887,7 +84729,13 @@
         "text": "VA 265.77 \u2013 267.37"
       },
       "tf": "5",
-      "families_absent": [],
+      "families_absent": [
+        {
+          "family": "expected_move",
+          "reason": "the 11/13/2026 265 call and put are not both streamed: their closes are not held",
+          "said": "Expected move not shown: the 11/13/2026 265 call and put are not both streamed: their closes are not held"
+        }
+      ],
       "families_said": {
         "volume_profile": "POC est 271.74",
         "value_area": "VA 269.83 \u2013 273.44",
@@ -84896,7 +84744,7 @@
         "prior_day": "VA 265.77 \u2013 267.37",
         "opening_range": "267.84 \u2013 272.48",
         "extended_hours": "263.16 \u2013 270.88",
-        "expected_move": "260.20 \u2013 272.14"
+        "expected_move": null
       },
       "degraded": []
     },
@@ -85044,26 +84892,6 @@
           "distance": 3.055000000000007,
           "from_spot_text": "3.06 above spot",
           "price_text": "272.48",
-          "reference_line": false
-        },
-        {
-          "id": "EM_HIGH",
-          "key_level_price": 272.14000000000004,
-          "family": "expected_move",
-          "label": "Expected move high, \u00b1 5.97: the 11/13/2026 265 straddle's close (3.60 call + 2.37 put)",
-          "short": "EM high",
-          "evidence_tier": "DERIVED",
-          "provenance": {
-            "producer": "calc.expected_move.expected_move"
-          },
-          "staleness": {
-            "as_of_time_ct": "Thu 11/12 09:39 AM CT"
-          },
-          "pin_note": null,
-          "distance": 2.715000000000032,
-          "side": "ABOVE",
-          "from_spot_text": "2.72 above spot",
-          "price_text": "272.14",
           "reference_line": false
         },
         {
@@ -85435,26 +85263,6 @@
           "reference_line": true
         },
         {
-          "id": "EM_LOW",
-          "key_level_price": 260.2,
-          "family": "expected_move",
-          "label": "Expected move low, \u00b1 5.97: the 11/13/2026 265 straddle's close (3.60 call + 2.37 put)",
-          "short": "EM low",
-          "evidence_tier": "DERIVED",
-          "provenance": {
-            "producer": "calc.expected_move.expected_move"
-          },
-          "staleness": {
-            "as_of_time_ct": "Thu 11/12 09:39 AM CT"
-          },
-          "pin_note": null,
-          "distance": -9.225000000000023,
-          "side": "BELOW",
-          "from_spot_text": "9.23 below spot",
-          "price_text": "260.20",
-          "reference_line": false
-        },
-        {
           "id": "max_pain",
           "key_level_price": 260.0,
           "family": "gamma",
@@ -85607,7 +85415,6 @@
         "VWAP",
         "PD_VAH",
         "TODAY_POC",
-        "EM_HIGH",
         "PD_POC",
         "ORB_HIGH",
         "PDC",
@@ -85618,7 +85425,6 @@
         "lvp",
         "call_charm_wall",
         "OVERNIGHT_LOW",
-        "EM_LOW",
         "max_pain",
         "put_charm_wall",
         "gsf",
@@ -85636,7 +85442,7 @@
         "put_delta_wall",
         "ORB_MID"
       ],
-      "frame_left_out_said": "25 farther levels left out here: the Levels view lists every level",
+      "frame_left_out_said": "23 farther levels left out here: the Levels view lists every level",
       "none_said": null,
       "walls_said": "Gamma Put 0.57 above spot, Gamma Call 0.57 above spot",
       "zero_dte": [
@@ -85868,26 +85674,6 @@
           "distance": 3.055000000000007,
           "from_spot_text": "3.06 above spot",
           "price_text": "272.48",
-          "reference_line": false
-        },
-        {
-          "id": "EM_HIGH",
-          "key_level_price": 272.14000000000004,
-          "family": "expected_move",
-          "label": "Expected move high, \u00b1 5.97: the 11/13/2026 265 straddle's close (3.60 call + 2.37 put)",
-          "short": "EM high",
-          "evidence_tier": "DERIVED",
-          "provenance": {
-            "producer": "calc.expected_move.expected_move"
-          },
-          "staleness": {
-            "as_of_time_ct": "Thu 11/12 09:39 AM CT"
-          },
-          "pin_note": null,
-          "distance": 2.715000000000032,
-          "side": "ABOVE",
-          "from_spot_text": "2.72 above spot",
-          "price_text": "272.14",
           "reference_line": false
         },
         {
@@ -86177,26 +85963,6 @@
           "from_spot_text": "6.26 below spot",
           "price_text": "263.16",
           "reference_line": true
-        },
-        {
-          "id": "EM_LOW",
-          "key_level_price": 260.2,
-          "family": "expected_move",
-          "label": "Expected move low, \u00b1 5.97: the 11/13/2026 265 straddle's close (3.60 call + 2.37 put)",
-          "short": "EM low",
-          "evidence_tier": "DERIVED",
-          "provenance": {
-            "producer": "calc.expected_move.expected_move"
-          },
-          "staleness": {
-            "as_of_time_ct": "Thu 11/12 09:39 AM CT"
-          },
-          "pin_note": null,
-          "distance": -9.225000000000023,
-          "side": "BELOW",
-          "from_spot_text": "9.23 below spot",
-          "price_text": "260.20",
-          "reference_line": false
         },
         {
           "id": "max_pain",
@@ -86825,7 +86591,13 @@
         "text": "VA 265.77 \u2013 267.37"
       },
       "tf": "15",
-      "families_absent": [],
+      "families_absent": [
+        {
+          "family": "expected_move",
+          "reason": "the 11/13/2026 265 call and put are not both streamed: their closes are not held",
+          "said": "Expected move not shown: the 11/13/2026 265 call and put are not both streamed: their closes are not held"
+        }
+      ],
       "families_said": {
         "volume_profile": "POC est 271.74",
         "value_area": "VA 269.83 \u2013 273.44",
@@ -86834,7 +86606,7 @@
         "prior_day": "VA 265.77 \u2013 267.37",
         "opening_range": "267.84 \u2013 272.48",
         "extended_hours": "263.16 \u2013 270.88",
-        "expected_move": "260.20 \u2013 272.14"
+        "expected_move": null
       },
       "degraded": []
     }

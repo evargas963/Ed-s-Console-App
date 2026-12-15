@@ -1,7 +1,8 @@
 """The `levels` panel: the session's price levels and the terrain's levels, each from the price.
 
 Read from State: the price-level snapshot (state.price_level_store), the published gamma levels
-(state.level_store) and the live price. Each input absent is answered once, by its own branch.
+(state.level_store), the live price, and the streamed closes of the expected move's straddle
+(the order-flow state). Each input absent is answered once, by its own branch.
 """
 
 from __future__ import annotations
@@ -9,7 +10,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TypedDict
 
-from calc.expected_move import ExpectedMove, expected_move
+from app.options.order_flow.state import streamed_values
+from calc.expected_move import ExpectedMove, expected_move, straddle
 from calc.liquidity_models import VolumeProfile
 from calc.liquidity_value_engine import (
     LEVEL_NAMES,
@@ -410,22 +412,33 @@ EXPECTED_MOVE_LEVELS = (
 #: why there is no expected move when an input of it is not held
 NO_PRIOR_CLOSE = "no prior day close is held for this session"
 NO_CHAIN = "no option chain is published for this ticker yet"
+NOT_STREAMED = "{straddle} call and put are not both streamed: their closes are not held"
 
 
 def _expected_move(
     snap: PriceLevelSnapshot | None, published: PublishedLevels | None
 ) -> tuple[ExpectedMove, float | None] | str:
-    """Return the expected move around the session's prior close, with its chain's time; or why not.
+    """Return the expected move around the session's prior close, with its time; or why not.
 
-    The move is calc.expected_move's; the time is the published chain's (levels_ts_utc).
+    The straddle is the published chain's (calc.expected_move.straddle); its call's and put's
+    closes are the stream's (LEVELONE_OPTIONS CLOSE_PRICE, as the order-flow state holds it); the
+    time is Schwab's on the newer of the two.
     """
     close = None if snap is None else snap.price("PDC")
     if snap is None or close is None:
         return NO_PRIOR_CLOSE
     if published is None:
         return NO_CHAIN
-    em = expected_move(published.chain_by_expiry, close, snap.session_date)
-    return em if isinstance(em, str) else (em, published.levels_ts_utc)
+    at = straddle(published.chain_by_expiry, close, snap.session_date)
+    if isinstance(at, str):
+        return at
+    sent = streamed_values(at.symbol)
+    if not all(s in sent for s in at.symbol):
+        return NOT_STREAMED.format(straddle=at.said)
+    call, put = (sent[s].greeks_sent.CLOSE_PRICE for s in at.symbol)
+    em = expected_move(at, call.sent_value, put.sent_value, close)
+    times = [t for t in (call.schwab_ts, put.schwab_ts) if t is not None]
+    return em if isinstance(em, str) else (em, max(times, default=None))
 
 
 def _expected_move_rows(

@@ -34,7 +34,6 @@ import app.options.order_flow.state as ofls
 import live_market_plane as lmp
 import server
 import time_et
-from calc.terrain_read import LEVEL_ABOVE, LEVEL_BELOW
 from db import StoredCross, last_capture_per_day
 from live_price_rows import price_row
 from push import bars as push_bars
@@ -468,9 +467,8 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
     assert panels["liquidity"]["no_zones_text"] is None  # a list with a zone has no words for none
     assert all(levels["levels"] for levels in panels["levels"].values())
     # each level says whether the liquidity map draws it as a reference line: the prior day's six
-    # and the overnight's two, at every timeframe; the session's own levels, the terrain's
-    # carried beside them and the expected move's two are not (the page holds no list of
-    # families)
+    # and the overnight's two, at every timeframe; the session's own levels and the terrain's
+    # carried beside them are not (the page holds no list of families)
     prior_day = {"PDH", "PDL", "PDC", "PD_POC", "PD_VAH", "PD_VAL"}
     overnight = {"OVERNIGHT_HIGH", "OVERNIGHT_LOW"}
     for levels in panels["levels"].values():
@@ -481,20 +479,14 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
             "opening_range",
             "value_area",
             "gamma",
-            "expected_move",
         }
-    # the expected move (operator 2026-12-15): the prior close plus and minus the straddle's
-    # close of the expiry settling next, the same at every timeframe, placed against the price
-    straddle, high, low = {
-        "AMZN": ("the 11/13/2026 265 straddle's close (3.60 call + 2.37 put)", "272.14", "260.20"),
-        "SPY": ("the 11/12/2026 760 straddle's close (2.09 call + 2.25 put)", "764.15", "755.47"),
-    }[real.ticker]
+    # the expected move (operator 2026-12-15) reads the stream's closes of the straddle, and these
+    # two days hold no stream of options: not shown, and why, never the chain's closes instead
+    straddle = {"AMZN": "the 11/13/2026 265", "SPY": "the 11/12/2026 760"}[real.ticker]
     for levels in panels["levels"].values():
-        moved = {r["id"]: r for r in levels["levels"] if r["family"] == "expected_move"}
-        assert {k: r["price_text"] for k, r in moved.items()} == {"EM_HIGH": high, "EM_LOW": low}
-        assert all(straddle in r["label"] for r in moved.values())
-        assert all(
-            r["side"] == (LEVEL_ABOVE if r["distance"] > 0 else LEVEL_BELOW) for r in moved.values()
+        assert not any(r["family"] == "expected_move" for r in levels["levels"])
+        assert {a["family"]: a["reason"] for a in levels["families_absent"]}["expected_move"] == (
+            f"{straddle} call and put are not both streamed: their closes are not held"
         )
     assert all(bars["bars"] for bars in panels["bars"].values()) and panels["bars_flow"]["bars"]
     # the zones are made of the published levels and the session's price levels, so they are

@@ -1103,11 +1103,25 @@ test.describe("Ed Console shell + gamma heatmap", () => {
     await expect(page.locator("#klPdl")).toHaveText("265.62");
     await expect(page.locator("#klPdc")).toHaveText("266.17");
     await expect(page.locator("#klVwap")).toHaveText("271.02");
-    // the expected move (operator 2026-12-15): the prior close 266.17 plus and minus the
-    // 11/13/2026 265 straddle's close, 3.60 call + 2.37 put; its served label on hover
+    // the expected move (operator 2026-12-15) reads the stream's closes of the straddle, and the
+    // captured day holds no stream of options: the panel sends neither row, so both read '-'
+    await expect(page.locator("#klEmHigh")).toHaveText("-");
+    await expect(page.locator("#klEmLow")).toHaveText("-");
+    // INDUCED (no captured day streams the straddle's closes yet): the two rows as the levels
+    // panel serves them, each drawn at its served price with its served label on hover
+    const em = (id, price, label) => ({
+      ...REAL.levels["1"].levels[0],
+      id,
+      label,
+      price_text: price,
+    });
+    const high = em("EM_HIGH", "272.14", "Expected move high, ± 5.97: the 11/13/2026 265 straddle");
+    panels.levels = Object.assign({}, REAL.levels["1"], {
+      levels: REAL.levels["1"].levels.concat([high, em("EM_LOW", "260.20", "Expected move low")]),
+    });
+    sock.changed("levels");
     await expect(page.locator("#klEmHigh")).toHaveText("272.14");
     await expect(page.locator("#klEmLow")).toHaveText("260.20");
-    const high = REAL.levels["1"].levels.find((r) => r.id === "EM_HIGH");
     await expect(page.locator("#klEmHigh")).toHaveAttribute("title", high.label);
     // a level the panel does not send reads '-': induced, the same rows without VWAP
     panels.levels = Object.assign({}, REAL.levels["1"], {
