@@ -688,9 +688,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   stocks' own versions wait for that replay alone, and are taken when it ends, before the options'
   restore begins. Measured on 2026-12-14's whole day, a start at 23:59:59 ET (1,248 checkpoints, 353
   MB stored, 8,790 contracts; 325,638 stock quotes; 8,134 option messages after the last cut), on
-  the same machine, read only: with the seeds in the changes, nothing was taken until 167.8 s (the
-  stock replay 20.8 s, the checkpoints 147.0 s); with them in their own column, the stocks' quote
-  steps are taken at 34.3 s and the options' look-back restored in 74.7 s more, half of it. What is
+  the same machine, read only, back to back: with the seeds in the changes, nothing was taken until
+  181.7 s (the stock replay 35.6 s, the checkpoints 146.1 s); with them in their own column, the
+  stocks' quote steps are taken at 23.9 s and the options' look-back restored in 67.4 s more, 91.3 s
+  in all (the stock replay, the same code before and after, ran 20.8 to 35.6 s over four runs as the
+  machine's load moved; the checkpoints 146.1 and 147.0 s before, 67.4 and 74.7 s after). What is
   left is the records' JSON: of the checkpoints' 353 MB, decoded in 77.8 s, the seeds were 196 MB
   and 41.8 s; the records' arrays packed as bytes in place of JSON decode in 51.8 s against 68.8 s,
   a quarter less, not worth a second form of the record. SQLite commits each checkpoint whole or not
