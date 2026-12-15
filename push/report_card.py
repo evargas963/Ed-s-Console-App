@@ -18,6 +18,7 @@ from calc.matrix_report import (
     ACT_AFTER_DAYS,
     BY_STRIKE_SEC,
     HOUR_SEC,
+    MEAN_ABS_MOVE,
     NEAR_SEC,
     NOTHING_MARKED,
     CallSheet,
@@ -599,13 +600,15 @@ def _record_days(days: Sequence[DayMark]) -> list[DaySquare]:
     return squares + [empty] * (RECORD_SQUARES - len(squares))
 
 
-#: a tested number that is a ratio around 1, drawn from 0.4 to 1.6; one that is a percent
-RATIO, SHARE = (0.4, 1.6, 1.0), (0.0, 100.0, 50.0)
+#: a tested number that is a ratio around 1, drawn from 0.4 to 1.6; one that is a move's size
+#: over the move expected, drawn on the same scale around MEAN_ABS_MOVE, where a right one reads on
+#: average; one that is a percent
+RATIO, MOVE, SHARE = (0.4, 1.6, 1.0), (0.4, 1.6, MEAN_ABS_MOVE), (0.0, 100.0, 50.0)
 #: a tested number's name in a day's record (calc.matrix_report.Tweaks)
 type Tested = Literal[
     "moved_ratio",
     "stretch_ratio",
-    "drift_ratio",
+    "drift_slope",
     "lean_right",
     "hold_right_pct",
     "first_hour_pct",
@@ -618,15 +621,22 @@ TWEAKS: tuple[tuple[str, str, Tested | None, tuple[float, float, float], float, 
         "Expected move",
         "the move that happened ÷ the move expected",
         "moved_ratio",
-        RATIO,
-        0.8,
-        1.25,
+        MOVE,
+        0.8 * MEAN_ABS_MOVE,
+        1.25 * MEAN_ABS_MOVE,
     ),
-    ("Amplifier", "the stretch measured ÷ the stretch it said", "stretch_ratio", RATIO, 0.85, 1.15),
+    (
+        "Amplifier",
+        "the stretch measured ÷ the stretch it said",
+        "stretch_ratio",
+        MOVE,
+        0.85 * MEAN_ABS_MOVE,
+        1.15 * MEAN_ABS_MOVE,
+    ),
     (
         "Net hedging flow, size",
-        "cents the price drifted ÷ cents it predicted",
-        "drift_ratio",
+        "cents the price drifted per cent it predicted, the best-fit slope",
+        "drift_slope",
         RATIO,
         0.75,
         1.3,
@@ -662,9 +672,11 @@ TWEAKS: tuple[tuple[str, str, Tested | None, tuple[float, float, float], float, 
 def _measured(day: DayMark, key: Tested | None) -> float | None:
     """Return the day's value of the tested number `key` as a number; None when not measured.
 
-    Whether the lean was right is 100 or 0, a share of one day.
+    Whether the lean was right is 100 or 0, a share of one day. A session the record kept before
+    a number was measured holds none of it: before 2026-12-15 the drift was a ratio of the sums
+    (`drift_ratio`), not the slope, and is no value of this line.
     """
-    value = None if key is None else day["tweaks"][key]
+    value = None if key is None else day["tweaks"].get(key)
     if isinstance(value, bool):
         return 100.0 if value else 0.0
     return value if isinstance(value, float) else None
@@ -687,7 +699,7 @@ def _todo(
     if outside < ACT_AFTER_DAYS:
         return "Watch", "warn", f"{running}; it asks for action after {ACT_AFTER_DAYS}."
     yes = "A constant changes only on the operator's yes."
-    if key == "drift_ratio" and record > 0:
+    if key == "drift_slope" and record > 0:
         now, then = fixed_text(IMPACT_CONSTANT, 2), fixed_text(IMPACT_CONSTANT * record, 2)
         return (
             "Act",
@@ -702,7 +714,8 @@ def _todo(
 def _tweak_lines(today: DayMark | None, days: Sequence[DayMark]) -> list[TweakLine]:
     """Return the tweak list: each tested number today, over the record, and what it asks for."""
     lines: list[TweakLine] = []
-    for part, test, key, (low, high, middle), zone_low, zone_high in TWEAKS:
+    for part, test, key, scale, zone_low, zone_high in TWEAKS:
+        low, high, middle = scale
         span = high - low
         values = [_measured(day, key) for day in days]
         record = mean(values)
@@ -713,7 +726,7 @@ def _tweak_lines(today: DayMark | None, days: Sequence[DayMark]) -> list[TweakLi
             None
             if value is None
             else f"×{fixed_text(value, 2)}"
-            if middle == 1.0
+            if scale != SHARE
             else f"{fixed_text(value, 0)}%"
             for value in (now, record)
         ]

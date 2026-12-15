@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
+import math
 import threading
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -341,6 +342,15 @@ def test_the_session_is_marked_once_it_is_over_and_its_bars_are_held():
         sum(abs(last - spot) for spot, _left in read) / sum(left for _spot, left in read),
         rel=1e-12,
     )
+    # the dollars drifted to the close against the dollars the flow said, over the hourly
+    # sheets: the least-squares slope through the origin (docs/SOURCES.md ols-through-origin)
+    pairs = [
+        (last - s["LAST_PRICE"], said) for s in hourly(SHEETS, OVER) if (said := s["drift_dollars"])
+    ]
+    assert len(pairs) >= 2
+    assert day["tweaks"]["drift_slope"] == pytest.approx(
+        sum(a * s for a, s in pairs) / sum(s * s for _a, s in pairs), rel=1e-12
+    )
     # bars that begin after the open, or end before the close, mark nothing: a touch in the
     # missing bars would read as none
     late = [bar for bar in BARS if bar.bar_start_ts >= OPENED + 1800.0]
@@ -349,6 +359,62 @@ def test_the_session_is_marked_once_it_is_over_and_its_bars_are_held():
     assert day_mark(DATE, SHEETS, cut, OVER) is None
     assert day_mark(DATE, [], BARS, OVER) is None
     assert marked(SHEETS, late, OVER).beats == []
+
+
+def test_the_drift_is_sized_when_the_flows_hourly_calls_cancel():
+    """INDUCED: the hourly sheets said drifts that sum to 0, as QQQ's did on 2026-12-14.
+
+    A ratio of the sums divides by about 0 (QQQ read ×-127.11 that day); the slope through the
+    origin weighs each hour by what it said, so it stays the size of the drift per dollar said.
+    """
+    read = hourly(SHEETS, OVER)
+    assert len(read) >= 2
+    said = [0.5 if k % 2 == 0 else -0.5 for k in range(len(read))]
+    if len(read) % 2:
+        said[-1] = 0.0  # said nothing: the sums of what was said cancel to exactly 0
+    by_ts = dict(zip((s["call_ts"] for s in read), said, strict=True))
+    sheets: list[CallSheet] = [
+        {**s, "drift_dollars": by_ts[s["call_ts"]]} if s["call_ts"] in by_ts else s for s in SHEETS
+    ]
+    day = day_mark(DATE, sheets, BARS, OVER)
+    assert day is not None
+    assert sum(said) == 0
+    pairs = [(LAST - s["LAST_PRICE"], d) for s, d in zip(read, said, strict=True) if d]
+    assert day["tweaks"]["drift_slope"] == pytest.approx(
+        sum(a * d for a, d in pairs) / sum(d * d for _a, d in pairs), rel=1e-12
+    )
+
+
+def test_a_move_the_odds_priced_exactly_sits_inside_its_zone():
+    """A move the size of one standard deviation's average reads √(2/π) ≈ 0.798, not 1.
+
+    The mean absolute deviation of a normal variable is σ√(2/π) (docs/SOURCES.md
+    normal-mean-absolute-deviation): over many days a right expected move, and a right
+    amplifier, read it. Each zone is centred on it, so such a day reads OK, never Watch.
+    """
+    exact = (2.0 / math.pi) ** 0.5
+    by_key = {key: (low, high) for _p, _t, key, _scale, low, high in push_report_card.TWEAKS}
+    for key in ("moved_ratio", "stretch_ratio"):
+        low, high = by_key[key]
+        assert low < exact < high
+        assert days_outside([exact], low, high) == 0
+    assert by_key["moved_ratio"] == pytest.approx((0.8 * exact, 1.25 * exact), rel=1e-12)
+    assert by_key["stretch_ratio"] == pytest.approx((0.85 * exact, 1.15 * exact), rel=1e-12)
+
+
+def test_a_session_marked_before_the_slope_shows_no_slope():
+    """INDUCED: a session the record kept before 2026-12-15, its drift a ratio of the sums.
+
+    That number is not the slope: the size line shows "-" for it and counts it in no record.
+    """
+    day = day_mark(DATE, SHEETS, BARS, OVER)
+    assert day is not None
+    kept = {k: v for k, v in day["tweaks"].items() if k != "drift_slope"}
+    older = json.loads(json.dumps({**day, "tweaks": {**kept, "drift_ratio": -127.11}}))
+    assert matrix_record_store.add_day(TK, older) is True
+    card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
+    line = next(t for t in card["tweak_lines"] if t["tweak_part"] == "Net hedging flow, size")
+    assert (line["today_text"], line["record_text"], line["tweak_status"]) == (None, None, None)
 
 
 def test_a_tweak_line_counts_the_newest_days_in_a_row_outside_its_zone():
@@ -1152,7 +1218,7 @@ def test_the_impact_constants_new_value_is_said_only_when_the_drift_went_the_flo
         induced: DayMark = {
             **day,
             "call_et_date": f"2026-12-{n + 1:02d}",
-            "tweaks": {**day["tweaks"], "drift_ratio": ratio},
+            "tweaks": {**day["tweaks"], "drift_slope": ratio},
         }
         assert matrix_record_store.add_day(TK, induced) is True
     card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
