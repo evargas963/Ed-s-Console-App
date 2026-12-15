@@ -688,12 +688,16 @@ def read_streamed(content: dict[str, Any], stamps: dict[str, tuple[Any, Any]]) -
     Schwab's time of the message that brought it (a message carries only the fields that
     changed); a Greek Schwab sends as -999 is no value. TOTAL_VOLUME is read here, its one
     reader, which reads a book level's too: a count as sent (a reported 0 is 0, AGENTS.md rule
-    2), one that is not a count not held. Read once per version of the record, on its first read
-    (streamed_record).
+    2), one that is not a count not held. CLOSE_PRICE is read here too, its one reader, which
+    reads a 1-minute bar's (chart_fields): a contract's or a stock's prior close as sent, one
+    that is not a number held as none at its time. Read once per version of the record, on its
+    first read (streamed_record).
     """
     count = schwab_count(content.get("TOTAL_VOLUME"))
     volume = NOT_SENT if count is None else stamped(count, stamps["TOTAL_VOLUME"])
-    return Streamed(streamed_top(content), streamed_greeks(content, stamps, volume))
+    sent = content.get("CLOSE_PRICE")
+    close = NOT_SENT if sent is None else stamped(schwab_number(sent), stamps["CLOSE_PRICE"])
+    return Streamed(streamed_top(content), streamed_greeks(content, stamps, volume, close))
 
 
 def streamed_record(record: LevelOneRecord | None) -> Streamed:

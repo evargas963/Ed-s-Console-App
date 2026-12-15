@@ -127,23 +127,26 @@ STREAMED_NUMBERS = ("GAMMA", "DELTA", "THETA", "VEGA", "RHO", "VOLATILITY", "UND
 
 
 def streamed_greeks(
-    content: Mapping[str, Any], stamps: Mapping[str, tuple[Any, Any]], volume: Received
+    content: Mapping[str, Any],
+    stamps: Mapping[str, tuple[Any, Any]],
+    volume: Received,
+    close: Received,
 ) -> StreamedGreeks:
     """Return the Greeks and stock price a LEVELONE record carries, each with its time.
 
     The one reader of those stream fields (stream_spine.read_streamed, for the chain sweep and
-    the console's order-flow state and history), with the record's TOTAL_VOLUME as its one
-    reader read it (`volume`). A field the record does not carry is NOT_SENT (on Change delivery
-    a message carries only what changed); one it carries is as Schwab sent it, read from that
-    field alone, at Schwab's time of its `stamps` (stamped): a Greek Schwab sends as -999 is no
-    value at its time.
+    the console's order-flow state and history), with the record's TOTAL_VOLUME and CLOSE_PRICE
+    as their one reader read them (`volume`, `close`). A field the record does not carry is
+    NOT_SENT (on Change delivery a message carries only what changed); one it carries is as
+    Schwab sent it, read from that field alone, at Schwab's time of its `stamps` (stamped): a
+    Greek Schwab sends as -999 is no value at its time.
     """
     held = {
         field: stamped(schwab_number(content[field]), stamps[field])
         for field in STREAMED_NUMBERS
         if content.get(field) is not None
     }
-    return StreamedGreeks(**held, TOTAL_VOLUME=volume)
+    return StreamedGreeks(**held, TOTAL_VOLUME=volume, CLOSE_PRICE=close)
 
 
 def streamed_greek_set(greeks: StreamedGreeks) -> dict[str, float]:
@@ -235,8 +238,9 @@ class StreamedGreeks:
 
     Each under Schwab's own name, with Schwab's time of its own (a message carries only the
     fields that changed); NOT_SENT until the stream sends it. With them the stock's price the
-    record carries (UNDERLYING_PRICE), the price its DELTA is at. An equity's LEVELONE record
-    sends TOTAL_VOLUME alone of these.
+    record carries (UNDERLYING_PRICE), the price its DELTA is at, and the contract's prior close
+    (CLOSE_PRICE), which Schwab moves to a day's close the next morning (calc.expected_move). An
+    equity's LEVELONE record sends TOTAL_VOLUME and CLOSE_PRICE alone of these.
     """
 
     GAMMA: Received = NOT_SENT
@@ -247,6 +251,7 @@ class StreamedGreeks:
     VOLATILITY: Received = NOT_SENT
     TOTAL_VOLUME: Received = NOT_SENT
     UNDERLYING_PRICE: Received = NOT_SENT
+    CLOSE_PRICE: Received = NOT_SENT
 
     def newest_ts(self) -> float | None:
         """Return when Schwab sent the newest of its GAMMA, DELTA and TOTAL_VOLUME; None: none."""

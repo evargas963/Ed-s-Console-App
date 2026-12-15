@@ -552,6 +552,10 @@
   --fam-mark: repeating-linear-gradient(90deg, var(--ed-stale) 0 4px, transparent 4px 7px);
 }
 
+.tdm-fam.fam-expected_move {
+  --fam-mark: repeating-linear-gradient(90deg, var(--ed-accent) 0 4px, transparent 4px 7px);
+}
+
 .tdm-fam:not(.on) {
   --fam-mark-opacity: 0.3;
 }

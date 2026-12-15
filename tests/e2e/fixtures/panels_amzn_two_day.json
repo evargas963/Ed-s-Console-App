@@ -1795,6 +1795,11 @@
         "family": "price_levels",
         "reason": "no reference levels published for this ticker for the market's session yet (they are built from its 1-minute bars on each new bar and at the console's start)",
         "said": "Reference levels not shown: no reference levels published for this ticker for the market's session yet (they are built from its 1-minute bars on each new bar and at the console's start)"
+      },
+      {
+        "family": "expected_move",
+        "reason": "no prior day close is held for this session",
+        "said": "Expected move not shown: no prior day close is held for this session"
       }
     ],
     "families_said": {
@@ -1804,7 +1809,8 @@
       "gamma": null,
       "prior_day": null,
       "opening_range": null,
-      "extended_hours": null
+      "extended_hours": null,
+      "expected_move": null
     },
     "degraded": null
   },
@@ -82852,7 +82858,13 @@
         "text": "VA 265.77 \u2013 267.37"
       },
       "tf": "1",
-      "families_absent": [],
+      "families_absent": [
+        {
+          "family": "expected_move",
+          "reason": "the 11/13/2026 265 call and put are not both streamed: their closes are not held",
+          "said": "Expected move not shown: the 11/13/2026 265 call and put are not both streamed: their closes are not held"
+        }
+      ],
       "families_said": {
         "volume_profile": "POC est 271.74",
         "value_area": "VA 269.83 \u2013 273.44",
@@ -82860,7 +82872,8 @@
         "gamma": "14 levels",
         "prior_day": "VA 265.77 \u2013 267.37",
         "opening_range": "267.84 \u2013 272.48",
-        "extended_hours": "263.16 \u2013 270.88"
+        "extended_hours": "263.16 \u2013 270.88",
+        "expected_move": null
       },
       "degraded": []
     },
@@ -84716,7 +84729,13 @@
         "text": "VA 265.77 \u2013 267.37"
       },
       "tf": "5",
-      "families_absent": [],
+      "families_absent": [
+        {
+          "family": "expected_move",
+          "reason": "the 11/13/2026 265 call and put are not both streamed: their closes are not held",
+          "said": "Expected move not shown: the 11/13/2026 265 call and put are not both streamed: their closes are not held"
+        }
+      ],
       "families_said": {
         "volume_profile": "POC est 271.74",
         "value_area": "VA 269.83 \u2013 273.44",
@@ -84724,7 +84743,8 @@
         "gamma": "14 levels",
         "prior_day": "VA 265.77 \u2013 267.37",
         "opening_range": "267.84 \u2013 272.48",
-        "extended_hours": "263.16 \u2013 270.88"
+        "extended_hours": "263.16 \u2013 270.88",
+        "expected_move": null
       },
       "degraded": []
     },
@@ -86571,7 +86591,13 @@
         "text": "VA 265.77 \u2013 267.37"
       },
       "tf": "15",
-      "families_absent": [],
+      "families_absent": [
+        {
+          "family": "expected_move",
+          "reason": "the 11/13/2026 265 call and put are not both streamed: their closes are not held",
+          "said": "Expected move not shown: the 11/13/2026 265 call and put are not both streamed: their closes are not held"
+        }
+      ],
       "families_said": {
         "volume_profile": "POC est 271.74",
         "value_area": "VA 269.83 \u2013 273.44",
@@ -86579,7 +86605,8 @@
         "gamma": "14 levels",
         "prior_day": "VA 265.77 \u2013 267.37",
         "opening_range": "267.84 \u2013 272.48",
-        "extended_hours": "263.16 \u2013 270.88"
+        "extended_hours": "263.16 \u2013 270.88",
+        "expected_move": null
       },
       "degraded": []
     }

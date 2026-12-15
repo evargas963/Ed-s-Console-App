@@ -1,0 +1,139 @@
+"""The expected move: the at-the-money straddle's close around the prior day's close.
+
+Run on Schwab's own data (tests/fixtures/real_spy_qqq_expected_move_2026_12_15.json): each
+ticker's 2026-12-14 daily candle, its /chains answer of the 2026-12-15 expiry (which names the
+contracts, read by option_contract.read_chain) and the LEVELONE_OPTIONS messages Schwab's stream
+sent of the at-the-money call and put that carry CLOSE_PRICE, as recorded, taken in by the
+console's own intake (streaming._ingest_pushed), unpatched. Expected values are the
+definition's (calc.expected_move: the stream's CLOSE_PRICE of the call and the put at the strike
+nearest the prior close, added), read off the fixture by hand. The stream sent each contract
+three closes that night: Friday 12/11's at 17:30 CT (SPY 697 call 12.5, put 2.385), another at
+19:05 CT (5.195, 2.935; put-call parity places it at 699.26, Monday's close was 697.43) and
+Monday's at 02:58 CT (4.3047, 3.7799; QQQ 632: 5.1033, 5.0368), its digits as sent (/chains
+rounds them to two decimals and moved its own at 06:30 CT).
+"""
+
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from app.options.order_flow import state as of_state
+from calc.expected_move import NO_EXPIRY, ExpectedMove, Straddle, expected_move, straddle
+from feed.schwab_client import flatten_chain_contracts
+from option_contract import OptionContract, read_chain
+from stream_spine import verbatim_msg
+from tests.feed_live_helper import forget_streamed, pushed
+
+FIXTURE = Path(__file__).parent / "fixtures" / "real_spy_qqq_expected_move_2026_12_15.json"
+SESSION = date(2026, 12, 15)
+#: receive times, seconds since the epoch: Mon 12-14 18:00 CT (Friday's closes held), 20:00 CT
+#: (the 19:05 closes held) and Tue 12-15 07:00 CT (Monday's, sent at 02:58 CT)
+FRIDAYS, AT_19_05, AFTER_ROLL = 1797292800.0, 1797300000.0, 1797339600.0
+
+
+def _ticker(tk: str) -> dict[str, Any]:
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))["tickers"][tk]
+
+
+def _by_expiry(answer: dict[str, Any]) -> dict[str | None, list[OptionContract]]:
+    out: dict[str | None, list[OptionContract]] = defaultdict(list)
+    for c in read_chain(flatten_chain_contracts(answer)):
+        out[c.expirationDate].append(c)
+    return dict(out)
+
+
+def _prior_close(tk: str) -> float:
+    return _ticker(tk)["daily_candle_2026_12_14"]["close"]
+
+
+def _straddle(tk: str) -> Straddle:
+    at = straddle(_by_expiry(_ticker(tk)["chain"]), _prior_close(tk), SESSION)
+    assert isinstance(at, Straddle)
+    return at
+
+
+def _moved(tk: str, until: float) -> ExpectedMove | str:
+    """The expected move with the stream's messages received by `until` taken in."""
+    at = _straddle(tk)
+    of_state.clear_all_live_state()
+    forget_streamed()
+    try:
+        for m in sorted(_ticker(tk)["stream"], key=lambda m: m["ts_recv"]):
+            if m["ts_recv"] <= until:
+                pushed(
+                    f"optquote.{m['key']}",
+                    verbatim_msg(
+                        key=m["key"],
+                        content=m["content"],
+                        src="schwab_options_l1",
+                        ts_recv=m["ts_recv"],
+                        timestamp=m["timestamp"],
+                    ),
+                )
+        sent = of_state.streamed_values(at.symbol)
+        call, put = (
+            sent[s].greeks_sent.CLOSE_PRICE.sent_value if s in sent else None for s in at.symbol
+        )
+    finally:
+        of_state.clear_all_live_state()
+        forget_streamed()
+    return expected_move(at, call, put, _prior_close(tk))
+
+
+@pytest.mark.parametrize(
+    ("tk", "strike", "call", "put", "low", "high"),
+    [
+        ("SPY", 697.0, 4.3047, 3.7799, 697.43 - 8.0846, 697.43 + 8.0846),
+        ("QQQ", 632.0, 5.1033, 5.0368, 631.80 - 10.1401, 631.80 + 10.1401),
+    ],
+)
+def test_the_move_is_the_straddles_streamed_close_around_the_prior_close(
+    tk: str, strike: float, call: float, put: float, low: float, high: float
+) -> None:
+    """The stream's closes of the session's expiry, at the strike nearest the prior close, added."""
+    em = _moved(tk, AFTER_ROLL)
+    assert isinstance(em, ExpectedMove)
+    assert em.expirationDate.startswith("2026-12-15")
+    assert (em.strikePrice, em.CLOSE_PRICE) == (strike, (call, put))
+    assert em.expected_move == pytest.approx(call + put)
+    assert (em.expected_move_low, em.expected_move_high) == (
+        pytest.approx(low),
+        pytest.approx(high),
+    )
+
+
+@pytest.mark.parametrize(
+    ("tk", "until", "parity"),
+    [
+        ("SPY", FRIDAYS, "707.12"),
+        ("SPY", AT_19_05, "699.26"),
+        ("QQQ", FRIDAYS, "641.53"),
+        ("QQQ", AT_19_05, "633.93"),
+    ],
+)
+def test_closes_of_another_session_are_no_expected_move(tk: str, until: float, parity: str) -> None:
+    """Before Schwab moves the options' closes to Monday's: none, and why.
+
+    Put-call parity places those closes' own close more than half a strike width from Monday's.
+    """
+    em = _moved(tk, until)
+    assert isinstance(em, str)
+    assert f"put-call parity places their close at {parity}" in em
+
+
+def test_a_straddle_with_no_streamed_close_is_no_expected_move() -> None:
+    """Nothing streamed of the straddle: no move, and why, never a stand-in."""
+    em = _moved("SPY", 0.0)
+    assert em == "Schwab's stream has sent no close of the 12/15/2026 697 call and put"
+
+
+def test_no_expiry_on_or_after_the_session_is_no_straddle() -> None:
+    """A chain whose every expiry settled before the session holds no straddle."""
+    chain = _by_expiry(_ticker("SPY")["chain"])
+    assert straddle(chain, _prior_close("SPY"), date(2026, 12, 16)) == NO_EXPIRY

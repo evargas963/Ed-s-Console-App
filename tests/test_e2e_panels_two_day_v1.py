@@ -480,6 +480,14 @@ def test_the_browser_tests_two_day_panels_are_the_producers_own(real, tmp_path):
             "value_area",
             "gamma",
         }
+    # the expected move (operator 2026-12-15) reads the stream's closes of the straddle, and these
+    # two days hold no stream of options: not shown, and why, never the chain's closes instead
+    straddle = {"AMZN": "the 11/13/2026 265", "SPY": "the 11/12/2026 760"}[real.ticker]
+    for levels in panels["levels"].values():
+        assert not any(r["family"] == "expected_move" for r in levels["levels"])
+        assert {a["family"]: a["reason"] for a in levels["families_absent"]}["expected_move"] == (
+            f"{straddle} call and put are not both streamed: their closes are not held"
+        )
     assert all(bars["bars"] for bars in panels["bars"].values()) and panels["bars_flow"]["bars"]
     # the zones are made of the published levels and the session's price levels, so they are
     # served with both marks: the levels' verdict (the one the strikes panel serves at that

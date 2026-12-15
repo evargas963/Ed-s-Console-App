@@ -100,6 +100,7 @@ FAMILY_NAMES = {
     "extended_hours": "Extended-hours high and low",
     "vwap": "VWAP",
     "value_area": "Point of control and value area",
+    "expected_move": "Expected move",
 }
 
 
