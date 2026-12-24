@@ -368,7 +368,9 @@ def test_a_panel_is_built_once_for_every_page_that_shows_it():
     # the price rows too: one row held for a symbol, and each page sent that one
     rows = [[f["rows"] for f in c.frames if f["type"] == "quotes"][-1] for c in conns]
     assert rows[0] == rows[1] and [r["ticker"] for r in rows[0]] == ["SPY"]
-    assert list(srv.rows) == ["SPY"] and json.loads(live_ui._json(srv.rows["SPY"])) == rows[0][0]
+    assert (
+        list(srv.rows) == ["SPY"] and json.loads(live_ui._json({**srv.rows["SPY"]})) == rows[0][0]
+    )
     assert once == first + 1, "one change marked for two pages is built once"
     assert last == once + 2, "two changes, the second marked during the first's build: two builds"
     assert seen(conns[0])[-2:] == seen(conns[1])[-2:] == [once + 1, once + 2]
