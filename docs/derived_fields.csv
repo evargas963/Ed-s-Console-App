@@ -488,7 +488,7 @@ none_said,What a screen says with nothing to draw: no bar; no chain row; no queu
 not_known,How many contracts a sum leaves out because Schwab did not send their open interest,derived:calc.terrain_engine.gex_left_out|derived:calc.terrain_engine.dex_left_out|derived:calc.terrain_engine.vanna_left_out|derived:calc.terrain_engine.charm_left_out|derived:calc.math_levels.compute_charm_by_strike
 note,"Why a strike window's rows are not around the price: no live price and no pan; None when they are",ours:push.strike_rows.window
 notes,What the rows leave out in words: the window's note and the contracts the gamma could not price and those each exposure sum leaves out; none when nothing is,ours:push.confluence._matrix
-now,The time a page's ask for a panel was read; epoch seconds,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer._pump
+now,The time a page's ask for a panel was read; epoch seconds,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer._pump_panels
 oi,"A strike's open interest, its calls' and puts' as Schwab sent them: their total; or in each column drawn, the call's, the put's and the total; None when not known; a book's rows of the total, one per strike",derived:calc.math_exposure_core.strike_total_oi|derived:calc.math_exposure_core.strike_oi_legs|derived:calc.confluence_composite.readings
 oi_change,The open interest less the prior day's at this strike; None when not known or the strike is new,derived:calc.confluence_composite.readings
 oi_change_hover,The change by leg: calls and puts; shown on hover,derived:calc.confluence_composite.readings
@@ -532,7 +532,7 @@ pace_hover,Always None: pace is not held yet,ours:calc.confluence_composite._loo
 pace_reason,Why pace is a dash: its baseline of 20 sessions is not held yet,ours:calc.confluence_composite._look_cells
 pace_text,Always None: pace is not held yet,ours:calc.confluence_composite._look_cells
 page_socket,The page socket's counts by name: pages connected; rows sent; beats a page did not take; page frames refused,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer.beat
-params,The parameters a page asked one panel with,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer._pump
+params,The parameters a page asked one panel with,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer._pump_panels
 partial,How many of them have one side live and not the other,derived:push.surface._stream_coverage
 path,The spill file's path,ours:stream_spine._Spill.status
 pc_vol_lean,What the put/call volume cell shades by: 1 less the strike's put/call volume ratio; positive call-heavy; None when not known,derived:calc.math_exposure_core.put_call_volume_ratio
