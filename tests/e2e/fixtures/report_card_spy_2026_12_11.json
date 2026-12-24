@@ -129,7 +129,7 @@
         "day_hover": "not marked yet"
       }
     ],
-    "tweak_rule_text": "Each line tests one number inside the method. The green zone is where that number is doing its job. A line asks for action only after it has sat outside the zone for 5 days, so one odd day changes nothing.",
+    "tweak_rule_text": "Each line tests one number inside the method. The green zone is where that number is doing its job. A line asks for action only when its average over at least 20 full days is outside the zone by more than chance. A day with a call missing is partial: it stays in the record and is left out of the averages.",
     "tweak_lines": [
       {
         "tweak_part": "Expected move",
@@ -141,10 +141,10 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "No session has measured it yet."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Amplifier",
@@ -156,10 +156,10 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "No session has measured it yet."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Net hedging flow, size",
@@ -171,10 +171,10 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "No session has measured it yet."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Net hedging flow, direction",
@@ -186,10 +186,10 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "No session has measured it yet."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Dealer position",
@@ -201,7 +201,7 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
         "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
@@ -216,10 +216,10 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "No session has measured it yet."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "First hour",
@@ -231,10 +231,10 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "No session has measured it yet."
+        "todo_text": "No full day has measured it yet."
       }
     ]
   },
@@ -439,7 +439,7 @@
         "day_hover": "not marked yet"
       }
     ],
-    "tweak_rule_text": "Each line tests one number inside the method. The green zone is where that number is doing its job. A line asks for action only after it has sat outside the zone for 5 days, so one odd day changes nothing.",
+    "tweak_rule_text": "Each line tests one number inside the method. The green zone is where that number is doing its job. A line asks for action only when its average over at least 20 full days is outside the zone by more than chance. A day with a call missing is partial: it stays in the record and is left out of the averages.",
     "tweak_lines": [
       {
         "tweak_part": "Expected move",
@@ -451,10 +451,10 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "No session has measured it yet."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Amplifier",
@@ -466,10 +466,10 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "No session has measured it yet."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Net hedging flow, size",
@@ -481,10 +481,10 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "No session has measured it yet."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Net hedging flow, direction",
@@ -496,10 +496,10 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "No session has measured it yet."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Dealer position",
@@ -511,7 +511,7 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
         "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
@@ -526,10 +526,10 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "No session has measured it yet."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "First hour",
@@ -541,10 +541,10 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "No session has measured it yet."
+        "todo_text": "No full day has measured it yet."
       }
     ]
   },
@@ -986,7 +986,7 @@
         "day_hover": "not marked yet"
       }
     ],
-    "tweak_rule_text": "Each line tests one number inside the method. The green zone is where that number is doing its job. A line asks for action only after it has sat outside the zone for 5 days, so one odd day changes nothing.",
+    "tweak_rule_text": "Each line tests one number inside the method. The green zone is where that number is doing its job. A line asks for action only when its average over at least 20 full days is outside the zone by more than chance. A day with a call missing is partial: it stays in the record and is left out of the averages.",
     "tweak_lines": [
       {
         "tweak_part": "Expected move",
@@ -998,10 +998,10 @@
         "record_at_pct": 32.55424308304652,
         "today_text": "\u00d70.79",
         "record_text": "\u00d70.79",
-        "days_outside_text": "0",
-        "tweak_status": "OK",
-        "tweak_tone": "pos",
-        "todo_text": "Nothing."
+        "full_days_text": "1",
+        "tweak_status": "Proving",
+        "tweak_tone": null,
+        "todo_text": "1 of 20 full days: too few to ask for a change."
       },
       {
         "tweak_part": "Amplifier",
@@ -1013,10 +1013,10 @@
         "record_at_pct": 2.015437453228861,
         "today_text": "\u00d70.42",
         "record_text": "\u00d70.42",
-        "days_outside_text": "1",
-        "tweak_status": "Watch",
-        "tweak_tone": "warn",
-        "todo_text": "Outside its zone 1 session running; it asks for action after 5."
+        "full_days_text": "1",
+        "tweak_status": "Proving",
+        "tweak_tone": null,
+        "todo_text": "1 of 20 full days: too few to ask for a change."
       },
       {
         "tweak_part": "Net hedging flow, size",
@@ -1028,10 +1028,10 @@
         "record_at_pct": 0.0,
         "today_text": "\u00d7-4.41",
         "record_text": "\u00d7-4.41",
-        "days_outside_text": "1",
-        "tweak_status": "Watch",
-        "tweak_tone": "warn",
-        "todo_text": "Outside its zone 1 session running; it asks for action after 5."
+        "full_days_text": "1",
+        "tweak_status": "Proving",
+        "tweak_tone": null,
+        "todo_text": "1 of 20 full days: too few to ask for a change."
       },
       {
         "tweak_part": "Net hedging flow, direction",
@@ -1043,10 +1043,10 @@
         "record_at_pct": 0.0,
         "today_text": "wrong",
         "record_text": "0%",
-        "days_outside_text": "1",
-        "tweak_status": "Watch",
-        "tweak_tone": "warn",
-        "todo_text": "Outside its zone 1 session running; it asks for action after 5."
+        "full_days_text": "1",
+        "tweak_status": "Proving",
+        "tweak_tone": null,
+        "todo_text": "1 of 20 full days: too few to ask for a change."
       },
       {
         "tweak_part": "Dealer position",
@@ -1058,7 +1058,7 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
         "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
@@ -1073,10 +1073,10 @@
         "record_at_pct": 80.0,
         "today_text": "80%",
         "record_text": "80%",
-        "days_outside_text": "0",
-        "tweak_status": "OK",
-        "tweak_tone": "pos",
-        "todo_text": "Nothing."
+        "full_days_text": "1",
+        "tweak_status": "Proving",
+        "tweak_tone": null,
+        "todo_text": "1 of 20 full days: too few to ask for a change."
       },
       {
         "tweak_part": "First hour",
@@ -1088,19 +1088,19 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "No session has measured it yet."
+        "todo_text": "No full day has measured it yet."
       }
     ]
   },
-  "record_of_nine": {
+  "record_of_twenty": {
     "ticker": "SPY",
     "session_text": "Fri Dec 11, after the close",
     "verdict_lead_text": "Behind the plain odds today",
     "verdict_tone": "neg",
-    "verdict_rest_text": "on 3 of 4 scores. Day 9 of the record: 0 days ahead, 9 behind.",
+    "verdict_rest_text": "on 3 of 4 scores. Day 20 of the record: 0 days ahead, 20 behind. Left out: 1 partial day.",
     "near_tile": {
       "tile_title": "Touch, next 15 minutes",
       "tile_calls_text": "165 calls: 15 of 26 windows \u00d7 11 strikes",
@@ -1298,7 +1298,7 @@
         "hold_read_text": "Stalls",
         "record_grade_text": "Failing",
         "record_grade_tone": "neg",
-        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
+        "record_grade_reason": "21 sessions marked: the matrix beat the plain odds on 0, lost on 21."
       },
       {
         "strikePrice": 713.0,
@@ -1313,7 +1313,7 @@
         "hold_read_text": "Slows",
         "record_grade_text": "Failing",
         "record_grade_tone": "neg",
-        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
+        "record_grade_reason": "21 sessions marked: the matrix beat the plain odds on 0, lost on 21."
       },
       {
         "strikePrice": 712.0,
@@ -1328,7 +1328,7 @@
         "hold_read_text": "Slows",
         "record_grade_text": "Failing",
         "record_grade_tone": "neg",
-        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
+        "record_grade_reason": "21 sessions marked: the matrix beat the plain odds on 0, lost on 21."
       },
       {
         "strikePrice": 711.0,
@@ -1343,7 +1343,7 @@
         "hold_read_text": "Slows",
         "record_grade_text": "Failing",
         "record_grade_tone": "neg",
-        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
+        "record_grade_reason": "21 sessions marked: the matrix beat the plain odds on 0, lost on 21."
       },
       {
         "strikePrice": 710.0,
@@ -1358,7 +1358,7 @@
         "hold_read_text": "Runs",
         "record_grade_text": "Failing",
         "record_grade_tone": "neg",
-        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
+        "record_grade_reason": "21 sessions marked: the matrix beat the plain odds on 0, lost on 21."
       },
       {
         "strikePrice": 709.0,
@@ -1373,7 +1373,7 @@
         "hold_read_text": "Runs",
         "record_grade_text": "Failing",
         "record_grade_tone": "neg",
-        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
+        "record_grade_reason": "21 sessions marked: the matrix beat the plain odds on 0, lost on 21."
       },
       {
         "strikePrice": 708.0,
@@ -1388,7 +1388,7 @@
         "hold_read_text": "Runs",
         "record_grade_text": "Failing",
         "record_grade_tone": "neg",
-        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
+        "record_grade_reason": "21 sessions marked: the matrix beat the plain odds on 0, lost on 21."
       },
       {
         "strikePrice": 707.0,
@@ -1403,7 +1403,7 @@
         "hold_read_text": "Runs",
         "record_grade_text": "Failing",
         "record_grade_tone": "neg",
-        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
+        "record_grade_reason": "21 sessions marked: the matrix beat the plain odds on 0, lost on 21."
       },
       {
         "strikePrice": 706.0,
@@ -1418,7 +1418,7 @@
         "hold_read_text": "Runs",
         "record_grade_text": "Working",
         "record_grade_tone": "pos",
-        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 9, lost on 0."
+        "record_grade_reason": "21 sessions marked: the matrix beat the plain odds on 21, lost on 0."
       },
       {
         "strikePrice": 705.0,
@@ -1433,7 +1433,7 @@
         "hold_read_text": "Runs",
         "record_grade_text": "Failing",
         "record_grade_tone": "neg",
-        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
+        "record_grade_reason": "21 sessions marked: the matrix beat the plain odds on 0, lost on 21."
       },
       {
         "strikePrice": 704.0,
@@ -1448,10 +1448,46 @@
         "hold_read_text": "Runs",
         "record_grade_text": "Failing",
         "record_grade_tone": "neg",
-        "record_grade_reason": "9 sessions marked: the matrix beat the plain odds on 0, lost on 9."
+        "record_grade_reason": "21 sessions marked: the matrix beat the plain odds on 0, lost on 21."
       }
     ],
     "record_days": [
+      {
+        "day_tone": "neg",
+        "day_hover": "Sun Nov 22: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Mon Nov 23: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Tue Nov 24: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Wed Nov 25: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Thu Nov 26: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Fri Nov 27: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Sat Nov 28: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Sun Nov 29: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Mon Nov 30: beat the plain odds on 1 of 4 scores"
+      },
       {
         "day_tone": "neg",
         "day_hover": "Tue Dec 01: beat the plain odds on 1 of 4 scores"
@@ -1470,6 +1506,14 @@
       },
       {
         "day_tone": "neg",
+        "day_hover": "Sat Dec 05: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
+        "day_hover": "Sun Dec 06: beat the plain odds on 1 of 4 scores"
+      },
+      {
+        "day_tone": "neg",
         "day_hover": "Mon Dec 07: beat the plain odds on 1 of 4 scores"
       },
       {
@@ -1481,59 +1525,15 @@
         "day_hover": "Wed Dec 09: beat the plain odds on 1 of 4 scores"
       },
       {
-        "day_tone": "neg",
-        "day_hover": "Thu Dec 10: beat the plain odds on 1 of 4 scores"
+        "day_tone": "part",
+        "day_hover": "Thu Dec 10: beat the plain odds on 1 of 4 scores; a partial day, 18 of 26 calls made, left out of the averages"
       },
       {
         "day_tone": "neg",
         "day_hover": "Fri Dec 11: beat the plain odds on 1 of 4 scores"
-      },
-      {
-        "day_tone": null,
-        "day_hover": "not marked yet"
-      },
-      {
-        "day_tone": null,
-        "day_hover": "not marked yet"
-      },
-      {
-        "day_tone": null,
-        "day_hover": "not marked yet"
-      },
-      {
-        "day_tone": null,
-        "day_hover": "not marked yet"
-      },
-      {
-        "day_tone": null,
-        "day_hover": "not marked yet"
-      },
-      {
-        "day_tone": null,
-        "day_hover": "not marked yet"
-      },
-      {
-        "day_tone": null,
-        "day_hover": "not marked yet"
-      },
-      {
-        "day_tone": null,
-        "day_hover": "not marked yet"
-      },
-      {
-        "day_tone": null,
-        "day_hover": "not marked yet"
-      },
-      {
-        "day_tone": null,
-        "day_hover": "not marked yet"
-      },
-      {
-        "day_tone": null,
-        "day_hover": "not marked yet"
       }
     ],
-    "tweak_rule_text": "Each line tests one number inside the method. The green zone is where that number is doing its job. A line asks for action only after it has sat outside the zone for 5 days, so one odd day changes nothing.",
+    "tweak_rule_text": "Each line tests one number inside the method. The green zone is where that number is doing its job. A line asks for action only when its average over at least 20 full days is outside the zone by more than chance. A day with a call missing is partial: it stays in the record and is left out of the averages.",
     "tweak_lines": [
       {
         "tweak_part": "Expected move",
@@ -1545,7 +1545,7 @@
         "record_at_pct": 32.55424308304652,
         "today_text": "\u00d70.79",
         "record_text": "\u00d70.79",
-        "days_outside_text": "0",
+        "full_days_text": "20",
         "tweak_status": "OK",
         "tweak_tone": "pos",
         "todo_text": "Nothing."
@@ -1557,13 +1557,13 @@
         "zone_width_pct": 19.947114020071623,
         "middle_at_pct": 33.15704673357211,
         "today_at_pct": 2.015437453228861,
-        "record_at_pct": 2.015437453228861,
+        "record_at_pct": 2.015437453228866,
         "today_text": "\u00d70.42",
         "record_text": "\u00d70.42",
-        "days_outside_text": "9",
+        "full_days_text": "20",
         "tweak_status": "Act",
         "tweak_tone": "neg",
-        "todo_text": "Outside its zone 9 sessions running: review this number. A constant changes only on the operator's yes."
+        "todo_text": "Its average over 20 full days is outside the zone by more than chance: review this number. A constant changes only on the operator's yes."
       },
       {
         "tweak_part": "Net hedging flow, size",
@@ -1575,10 +1575,10 @@
         "record_at_pct": 0.0,
         "today_text": "\u00d7-4.41",
         "record_text": "\u00d7-4.41",
-        "days_outside_text": "9",
+        "full_days_text": "20",
         "tweak_status": "Act",
         "tweak_tone": "neg",
-        "todo_text": "Outside its zone 9 sessions running: review this number. A constant changes only on the operator's yes."
+        "todo_text": "Its average over 20 full days is outside the zone by more than chance: review this number. A constant changes only on the operator's yes."
       },
       {
         "tweak_part": "Net hedging flow, direction",
@@ -1590,10 +1590,10 @@
         "record_at_pct": 0.0,
         "today_text": "wrong",
         "record_text": "0%",
-        "days_outside_text": "9",
+        "full_days_text": "20",
         "tweak_status": "Act",
         "tweak_tone": "neg",
-        "todo_text": "Outside its zone 9 sessions running: review this number. A constant changes only on the operator's yes."
+        "todo_text": "Its average over 20 full days is outside the zone by more than chance: review this number. A constant changes only on the operator's yes."
       },
       {
         "tweak_part": "Dealer position",
@@ -1605,7 +1605,7 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
         "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
@@ -1617,13 +1617,13 @@
         "zone_width_pct": 45.0,
         "middle_at_pct": 50.0,
         "today_at_pct": 80.0,
-        "record_at_pct": 80.0,
+        "record_at_pct": 49.0,
         "today_text": "80%",
-        "record_text": "80%",
-        "days_outside_text": "0",
-        "tweak_status": "OK",
-        "tweak_tone": "pos",
-        "todo_text": "Nothing."
+        "record_text": "49%",
+        "full_days_text": "20",
+        "tweak_status": "Watch",
+        "tweak_tone": "warn",
+        "todo_text": "Its average is outside the zone, but by no more than chance."
       },
       {
         "tweak_part": "First hour",
@@ -1635,10 +1635,10 @@
         "record_at_pct": null,
         "today_text": null,
         "record_text": null,
-        "days_outside_text": null,
+        "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "No session has measured it yet."
+        "todo_text": "No full day has measured it yet."
       }
     ]
   }

@@ -1863,9 +1863,10 @@ def _load_stored_matrix_record(path: Path) -> None:
     """Hold the Confluence matrix's record as the Recorder kept it in the database at `path`.
 
     Each ticker's marked sessions, oldest first (matrix_days, in the order of its index by ticker
-    and session), and the calls of the newest ET date that holds one (matrix_calls, in the order
-    of its index by date, ticker and time): the session the report card shows and, while it is
-    not over, goes on with. No database or table yet is none held.
+    and session), how many calls each session made (matrix_calls, counted in its index alone), and
+    the calls of the newest ET date that holds one (in the order of that index by date, ticker and
+    time): the session the report card shows and, while it is not over, goes on with. No database
+    or table yet is none held.
     """
     marked = stored_rows(
         path,
@@ -1874,6 +1875,12 @@ def _load_stored_matrix_record(path: Path) -> None:
     )
     for tk, day in marked:
         matrix_record_store.add_day(tk, decode_json_blob(day))
+    for tk, call_et_date, count in stored_rows(
+        path,
+        "matrix_calls",
+        "SELECT ticker, call_et_date, count(*) FROM matrix_calls GROUP BY call_et_date, ticker",
+    ):
+        matrix_record_store.hold_calls_made(tk, call_et_date, count)
     newest = stored_rows(path, "matrix_calls", "SELECT max(call_et_date) FROM matrix_calls")
     said = stored_rows(
         path,

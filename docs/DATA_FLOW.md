@@ -890,9 +890,13 @@ them".
   (`server._mark_matrix_day`, `matrix_days`); never while its bars are not held. The page (Trade
   Desk, Matrix Report Card: `static/js/ed-report-card.js`) draws the `report_card` panel
   (`push/report_card.py`) and computes nothing; a score not judged yet is "-" with why. A strike's
-  grade on the matrix is from the whole record. The tweak list proposes; a constant changes only on
-  the operator's yes. Enforced by: `tests/test_matrix_report_v1.py`,
-  `tests/e2e/console-report-card.spec.js`.
+  grade on the matrix is from the whole record. A day is full when each quarter hour of Schwab's
+  regular session has its call (`push.report_card._partial_days`, the calls counted in
+  `matrix_calls`); a partial one stays in the record, marked, and is left out of the averages and of
+  the days ahead and behind. The tweak list asks for action only when the mean of at least 20 full
+  days is outside its zone by more than chance (the mean's 95% limits, `docs/SOURCES.md`
+  nist-mean-confidence-limits); it proposes, and a constant changes only on the operator's yes.
+  Enforced by: `tests/test_matrix_report_v1.py`, `tests/e2e/console-report-card.spec.js`.
 - **11. One header, the same on every page, in two rows.** The page has one header, drawn by the
   shell alone (`static/js/ed-core.js`); no style or script changes it by workspace or view, and each
   value in it is drawn from its one served producer. Row 1, the instrument and the system: the

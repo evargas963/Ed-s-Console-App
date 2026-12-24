@@ -922,8 +922,8 @@ push.report_card.ChartDot,at_y_pct,ours:push.report_card._dots,"A dot's place fr
 push.report_card.ChartDot,dot_hover,ours:push.report_card._dots,"A dot in words: what its calls said, how often it happened and how many they are"
 push.report_card.ChartDot,dot_kind,ours:push.report_card._dots,"Which calls a dot is of: near, within 15 minutes; close, by the close"
 push.report_card.ChartDot,dot_radius,ours:calc.matrix_report.Dot.dot_radius,A dot's radius in pixels: 4 and half the square root of its calls
-push.report_card.DaySquare,day_hover,ours:push.report_card._record_days,A day of the record in words: its date and the scores it beat the plain odds on
-push.report_card.DaySquare,day_tone,ours:push.report_card._record_days,"A day of the record: pos it beat the plain odds on more scores than not, neg it did not; None not marked yet"
+push.report_card.DaySquare,day_hover,ours:push.report_card._record_days,"A day of the record in words: its date, the scores it beat the plain odds on, and why it is partial when it is"
+push.report_card.DaySquare,day_tone,ours:push.report_card._record_days,"A day of the record: pos it beat the plain odds on more scores than not, neg it did not, part a partial day (a call missing); None even, not judged or not marked yet"
 push.report_card.HoldTile,tile_sub_text,ours:push.report_card._hold_tile,"What a coin would get of the touches judged, in words; None with no touch"
 push.report_card.HoldTile,touch_tones,ours:push.report_card._hold_tile,"Each touch in time order: pos called right, neg called wrong"
 push.report_card.ReportCard,chart_dots,ours:push.report_card.report_card,"The dots of said against happened: the calls within 15 minutes, then those by the close"
@@ -936,9 +936,9 @@ push.report_card.ReportCard,strike_lines,ours:push.report_card.report_card,"The 
 push.report_card.ReportCard,strikes_said_text,ours:push.report_card.report_card,The By strike table's heading: the call it shows; or why it shows none
 push.report_card.ReportCard,ticker,asked:ticker,The ticker the page selected
 push.report_card.ReportCard,tweak_lines,ours:push.report_card.report_card,"The tweak list: each tested number today, over the record, and what it asks for"
-push.report_card.ReportCard,tweak_rule_text,ours:push.report_card.report_card,"How the tweak list is read, and the days outside its zone a line acts after"
+push.report_card.ReportCard,tweak_rule_text,ours:push.report_card.report_card,"How the tweak list is read, and the full days a line needs before it can ask for action"
 push.report_card.ReportCard,verdict_lead_text,ours:push.report_card.verdict,"The card's verdict: beat, behind or even with the plain odds today, or not judged yet"
-push.report_card.ReportCard,verdict_rest_text,ours:push.report_card.verdict,"The scores of the side the verdict names (beaten when ahead, lost when behind, as many each way when even), and the record so far: its days ahead, behind and even"
+push.report_card.ReportCard,verdict_rest_text,ours:push.report_card.verdict,"The scores of the side the verdict names (beaten when ahead, lost when behind, as many each way when even), and the record so far: its full days ahead, behind and even, and how many partial days are left out"
 push.report_card.ReportCard,verdict_tone,ours:push.report_card.verdict,"The verdict's tone: pos ahead, neg behind; None even or not judged"
 push.report_card.ReportCard,way_tile,ours:push.report_card.report_card,The score of the calls of a direction
 push.report_card.ScoreTile,brier_baseline_text,ours:push.report_card._score_tile,The plain odds' Brier score as the tile shows it: three decimals; None with no call judged
@@ -973,17 +973,17 @@ push.report_card.WayTile,tile_reason,ours:push.report_card._tile,"Why a score ha
 push.report_card.WayTile,tile_title,ours:push.report_card._tile,A score tile's title
 push.report_card.WayTile,tile_tone,ours:push.report_card._tile,"A score's tone: pos ahead of the plain odds or a coin, neg behind; None when not judged"
 push.report_card.WayTile,tile_value_text,ours:push.report_card._tile,"A score's verdict as the tile shows it: how much better or worse than the plain odds, or how many called right; None before a call is judged"
-push.report_card.TweakLine,days_outside_text,ours:push.report_card._tweak_lines,The newest days in a row outside the green zone; None with no day measured
+push.report_card.TweakLine,full_days_text,ours:push.report_card._tweak_lines,How many full days measured the number; None with none
 push.report_card.TweakLine,middle_at_pct,ours:push.report_card._tweak_lines,"The gauge's middle mark, 0 to 100: a ratio of 1, or 50 percent"
-push.report_card.TweakLine,record_at_pct,ours:push.report_card._tweak_lines,"The record's dot along the gauge, 0 to 100: the mean of the days that measured it; None with none"
-push.report_card.TweakLine,record_text,ours:push.report_card._tweak_lines,The record's mean as the line shows it; None with no day measured
+push.report_card.TweakLine,record_at_pct,ours:push.report_card._tweak_lines,"The record's dot along the gauge, 0 to 100: the mean of the full days that measured it; None with none"
+push.report_card.TweakLine,record_text,ours:push.report_card._tweak_lines,The mean of the full days as the line shows it; None with no full day measured
 push.report_card.TweakLine,today_at_pct,ours:push.report_card._tweak_lines,"Today's dot along the gauge, 0 to 100; None when not measured today"
 push.report_card.TweakLine,today_text,ours:push.report_card._tweak_lines,Today's value as the line shows it; None when not measured
 push.report_card.TweakLine,todo_text,ours:push.report_card._tweak_lines,"What the line asks for, in words; a constant changes only on the operator's yes"
 push.report_card.TweakLine,tweak_part,ours:push.report_card._tweak_lines,The part of the method a line of the tweak list tests
-push.report_card.TweakLine,tweak_status,ours:push.report_card._tweak_lines,"A line's status: OK, Watch or Act; None while no day has measured it"
+push.report_card.TweakLine,tweak_status,ours:push.report_card._tweak_lines,"A line's status: Proving under 20 full days, then OK, Watch or Act by its mean and the mean's 95% limits; None while no full day has measured it"
 push.report_card.TweakLine,tweak_test,ours:push.report_card._tweak_lines,The test in words
-push.report_card.TweakLine,tweak_tone,ours:push.report_card._tweak_lines,"The status's tone: pos, warn or neg; None with no status"
+push.report_card.TweakLine,tweak_tone,ours:push.report_card._tweak_lines,"The status's tone: pos, warn or neg; None with no status, or Proving"
 push.report_card.TweakLine,zone_from_pct,ours:push.report_card._tweak_lines,"Where the green zone starts along the gauge, 0 to 100"
 push.report_card.TweakLine,zone_width_pct,ours:push.report_card._tweak_lines,"The green zone's width along the gauge, 0 to 100"
 push.report_card.WayLine,way_move_text,ours:push.report_card._way_line,The move that followed a call of a direction: up or down and its dollars a share; None for a call not judged

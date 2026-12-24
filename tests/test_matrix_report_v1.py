@@ -18,7 +18,7 @@ import inspect
 import json
 import math
 import threading
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -27,7 +27,7 @@ import live_market_plane as lmp
 import server
 import time_et
 from calc.matrix_report import (
-    ACT_AFTER_DAYS,
+    ACT_FROM_DAYS,
     BAR_LAG_SEC,
     HOLDS_FROM,
     NEAR_SEC,
@@ -39,14 +39,15 @@ from calc.matrix_report import (
     LastRow,
     StrikeCall,
     calibration,
+    calls_due,
     day_mark,
-    days_outside,
     hourly,
     into_way,
     judged_close,
     judged_near,
     lean_way,
     marked,
+    mean_limits,
     score,
     session_hours,
     sign_test_tail,
@@ -94,6 +95,19 @@ SPY_QUOTE = next(
     if q["ticker"] == "SPY"
 )
 _E2E = Path(__file__).resolve().parent / "e2e" / "fixtures" / "report_card_spy_2026_12_11.json"
+
+
+def _hold_marked(day: DayMark, call_et_date: str, made: int = len(SHEETS)) -> None:
+    """Hold `day` as the marked session of `call_et_date`, `made` calls recorded in it.
+
+    INDUCED: Schwab's hours for 2026-12-11 stand for that date's.
+    """
+    ((product, equity),) = MARKETS["equity"].items()
+    time_et.record_markets(
+        {**MARKETS, "equity": {product: {**equity, "date": call_et_date}}},
+    )
+    matrix_record_store.hold_calls_made(TK, call_et_date, made)
+    assert matrix_record_store.add_day(TK, {**day, "call_et_date": call_et_date}) is True
 
 
 def _traded(strike: float, spot: float, start: float, end: float) -> float | None:
@@ -398,7 +412,7 @@ def test_a_move_the_odds_priced_exactly_sits_inside_its_zone():
     for key in ("moved_ratio", "stretch_ratio"):
         low, high = by_key[key]
         assert low < exact < high
-        assert days_outside([exact], low, high) == 0
+        assert push_report_card._todo(key, [exact] * ACT_FROM_DAYS, low, high)[0] == "OK"
     assert by_key["moved_ratio"] == pytest.approx((0.8 * exact, 1.25 * exact), rel=1e-12)
     assert by_key["stretch_ratio"] == pytest.approx((0.85 * exact, 1.15 * exact), rel=1e-12)
 
@@ -412,19 +426,65 @@ def test_a_session_marked_before_the_slope_shows_no_slope():
     assert day is not None
     kept = {k: v for k, v in day["tweaks"].items() if k != "drift_slope"}
     older = json.loads(json.dumps({**day, "tweaks": {**kept, "drift_ratio": -127.11}}))
-    assert matrix_record_store.add_day(TK, older) is True
+    _hold_marked(older, DATE)
     card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
     line = next(t for t in card["tweak_lines"] if t["tweak_part"] == "Net hedging flow, size")
     assert (line["today_text"], line["record_text"], line["tweak_status"]) == (None, None, None)
+    move = next(t for t in card["tweak_lines"] if t["tweak_part"] == "Expected move")
+    assert move["full_days_text"] == "1"  # the same day's other numbers are counted
 
 
-def test_a_tweak_line_counts_the_newest_days_in_a_row_outside_its_zone():
-    """INDUCED: a record of days' values, as no record of several sessions is captured yet."""
-    assert days_outside([], 0.8, 1.25) == 0
-    assert days_outside([1.0, 2.0, 2.0], 0.8, 1.25) == 2
-    assert days_outside([2.0, 2.0, 1.0], 0.8, 1.25) == 0  # back inside: the run is over
-    assert days_outside([2.0, None, 0.5], 0.8, 1.25) == 2  # a day that measured none is passed
-    assert days_outside([0.8, 1.25], 0.8, 1.25) == 0  # the zone holds both its ends
+def test_a_line_asks_for_action_only_when_its_average_is_outside_by_more_than_chance():
+    """INDUCED: a record of days' values, as no record of twenty full days is captured yet.
+
+    The limits are the mean ± 2.093 s/√20 (docs/SOURCES.md nist-mean-confidence-limits).
+    """
+    spread = [0.0, 100.0] * 10
+    reach = 2.093 * math.sqrt(20 * 50.0**2 / 19) / math.sqrt(20)
+    assert mean_limits(spread) == pytest.approx((50.0 - reach, 50.0 + reach), rel=1e-12)
+    assert mean_limits(spread[:-1]) is None
+
+    def said(values: list[float]) -> tuple[str | None, str | None]:
+        return push_report_card._todo("moved_ratio", values, 0.8, 1.25)[:2]
+
+    # nineteen days far outside ask for nothing; the twentieth does
+    assert said([2.0] * 19) == ("Proving", None)
+    assert said([2.0] * 20) == ("Act", "neg")
+    # too high and too low by turns: every day is outside the zone, the average is not
+    assert said([0.5, 1.5] * 10) == ("OK", "pos")
+    # an average outside the zone, its days so spread that chance would do it
+    assert said([0.0, 3.0] * 10) == ("Watch", "warn")
+    # the zone holds both its ends
+    assert (said([0.8] * 20)[0], said([1.25] * 20)[0]) == ("OK", "OK")
+
+
+def test_a_day_with_a_call_missing_is_partial_and_left_out_of_the_averages():
+    """INDUCED: the marked day under four dates: whole, short a call, an early close, no hours.
+
+    An early close at 13:00 ET (Schwab's on 2026-12-24) is whole with its 14 quarter hours.
+    """
+    day = day_mark(DATE, SHEETS, BARS, OVER)
+    assert day is not None
+    far: DayMark = {**day, "tweaks": {**day["tweaks"], "hold_right_pct": 0.0}}
+    _hold_marked({**day, "tweaks": {**day["tweaks"], "hold_right_pct": 80.0}}, "2026-12-01")
+    _hold_marked(far, "2026-12-02", made=len(SHEETS) - 1)
+    assert calls_due(Hours(OPENED, OPENED + 3.5 * 3600.0, CLOSED)) == 14
+    assert calls_due(OVER) == len(SHEETS)
+    assert matrix_record_store.add_day(TK, {**far, "call_et_date": "2026-12-05"}) is True
+    card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
+    line = next(t for t in card["tweak_lines"] if t["tweak_part"] == "Hold if touched")
+    assert (line["record_text"], line["full_days_text"]) == ("80%", "1")
+    assert line["todo_text"] == "1 of 20 full days: too few to ask for a change."
+    assert "Day 1 of the record: " in card["verdict_rest_text"]
+    assert card["verdict_rest_text"].endswith(" Left out: 2 partial days.")
+    whole, short, unknown = card["record_days"][:3]
+    assert whole["day_tone"] != "part"
+    assert "partial" not in whole["day_hover"]
+    assert (short["day_tone"], unknown["day_tone"]) == ("part", "part")
+    assert short["day_hover"].endswith(
+        "; a partial day, 25 of 26 calls made, left out of the averages"
+    )
+    assert "Schwab's hours for it are not held" in unknown["day_hover"]
 
 
 def test_a_strikes_grade_is_a_sign_test_over_the_whole_record_and_proving_from_day_one():
@@ -693,6 +753,7 @@ def test_the_first_status_of_each_quarter_hour_is_recorded_as_said_once(recorded
             matrix_record_store._calls.clear()
         server._load_stored_matrix_record(recorded)
         assert matrix_record_store.calls("SPY") == held
+        assert matrix_record_store._made == {("SPY", "2026-10-07"): 2}
         # and a status in the quarter hour it holds again is no second call of it
         _status_with_spy(at + timedelta(minutes=14))
         assert len(_calls_stored(recorded)) == 2
@@ -934,9 +995,10 @@ def cards() -> dict:
 
     `none`: no call recorded; `so_far`: SPY's 2026-12-11 at 13:15 ET, with the calls and bars
     the program holds by then; `after_close`: the whole session marked after its close
-    (server._mark_matrix_day), the record's first day; `record_of_nine`: INDUCED, that marked
-    day held nine times under nine dates, as no record of several sessions is captured yet, so
-    the page's Watch and Act lines are drawn.
+    (server._mark_matrix_day), the record's first day; `record_of_twenty`: INDUCED, that
+    marked day held as twenty full days, its touches called right on every other one, and as a
+    partial day before the newest, as no such record is captured yet, so the page's Watch and Act
+    lines and its partial square are drawn.
     """
     at = datetime.fromtimestamp(CLOSED + 180.0, ET)
     out = {"none": push_report_card.report_card(TK, at)}
@@ -952,9 +1014,15 @@ def cards() -> dict:
     (day,) = matrix_record_store.days(TK)
     with matrix_record_store._lock:
         matrix_record_store._days.clear()
-    for n in (1, 2, 3, 4, 7, 8, 9, 10, 11):
-        matrix_record_store.add_day(TK, {**day, "call_et_date": f"2026-12-{n:02d}"})
-    out["record_of_nine"] = push_report_card.report_card(TK, at)
+    for n in range(20, 0, -1):
+        right = 100.0 if n % 2 else 0.0
+        _hold_marked(
+            {**day, "tweaks": {**day["tweaks"], "hold_right_pct": right}},
+            (date.fromisoformat(DATE) - timedelta(days=n)).isoformat(),
+            made=18 if n == 1 else len(SHEETS),
+        )
+    matrix_record_store.add_day(TK, day)
+    out["record_of_twenty"] = push_report_card.report_card(TK, at)
     return json.loads(json.dumps(out))
 
 
@@ -1185,19 +1253,23 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
     assert dealer["todo_text"] == push_report_card.NO_ESTIMATE
 
 
-def test_a_line_outside_its_zone_five_sessions_running_asks_for_action_and_changes_nothing():
-    """INDUCED: the marked day held nine times (cards). A line outside its zone reads Act."""
-    lines = cards()["record_of_nine"]["tweak_lines"]
+def test_a_line_outside_its_zone_over_twenty_full_days_asks_for_action_and_changes_nothing():
+    """INDUCED: the marked day held as twenty full days (cards). A line far outside reads Act."""
+    lines = cards()["record_of_twenty"]["tweak_lines"]
     for line in lines:
         if line["record_text"] is None:
-            assert (line["tweak_status"], line["days_outside_text"]) == (None, None)
-        elif line["days_outside_text"] == "0":
-            assert (line["tweak_status"], line["todo_text"]) == ("OK", "Nothing.")
+            assert (line["tweak_status"], line["full_days_text"]) == (None, None)
+            continue
+        assert line["full_days_text"] == "20"
+        if line["tweak_status"] == "OK":
+            assert line["todo_text"] == "Nothing."
+        elif line["tweak_part"] == "Hold if touched":
+            assert line["tweak_status"] == "Watch"
+            assert line["todo_text"].endswith("by no more than chance.")
         else:
-            assert line["days_outside_text"] == "9"
             assert line["tweak_status"] == "Act"
             assert line["todo_text"].endswith("A constant changes only on the operator's yes.")
-    assert {line["tweak_status"] for line in lines} >= {None}
+    assert {line["tweak_status"] for line in lines} >= {None, "Act", "Watch"}
 
 
 WAS = f"{IMPACT_CONSTANT:.2f}"
@@ -1209,7 +1281,7 @@ YES = "A constant changes only on the operator's yes."
     [
         (
             0.61,
-            ACT_AFTER_DAYS,
+            ACT_FROM_DAYS,
             "Act",
             "neg",
             f"Lower the impact constant from {WAS} to {IMPACT_CONSTANT * 0.61:.2f} "
@@ -1217,7 +1289,7 @@ YES = "A constant changes only on the operator's yes."
         ),
         (
             1.4,
-            ACT_AFTER_DAYS,
+            ACT_FROM_DAYS,
             "Act",
             "neg",
             f"Raise the impact constant from {WAS} to {IMPACT_CONSTANT * 1.4:.2f} "
@@ -1225,23 +1297,23 @@ YES = "A constant changes only on the operator's yes."
         ),
         (
             -9.93,
-            ACT_AFTER_DAYS,
+            ACT_FROM_DAYS,
             "Act",
             "neg",
-            f"Outside its zone {ACT_AFTER_DAYS} sessions running: review this number. {YES}",
+            f"Its average over {ACT_FROM_DAYS} full days is outside the zone by more than chance: "
+            f"review this number. {YES}",
         ),
         (
             0.61,
-            ACT_AFTER_DAYS - 1,
-            "Watch",
-            "warn",
-            f"Outside its zone {ACT_AFTER_DAYS - 1} sessions running; it asks for action after "
-            f"{ACT_AFTER_DAYS}.",
+            ACT_FROM_DAYS - 1,
+            "Proving",
+            None,
+            f"{ACT_FROM_DAYS - 1} of {ACT_FROM_DAYS} full days: too few to ask for a change.",
         ),
     ],
 )
 def test_the_impact_constants_new_value_is_said_only_when_the_drift_went_the_flows_way(
-    ratio: float, sessions: int, status: str, tone: str, todo: str
+    ratio: float, sessions: int, status: str, tone: str | None, todo: str
 ):
     """INDUCED: the marked day held under `sessions` dates, its drift at `ratio` of the flow's.
 
@@ -1251,13 +1323,9 @@ def test_the_impact_constants_new_value_is_said_only_when_the_drift_went_the_flo
     day = day_mark(DATE, SHEETS, BARS, OVER)
     assert day is not None
     for n in range(sessions):
-        induced: DayMark = {
-            **day,
-            "call_et_date": f"2026-12-{n + 1:02d}",
-            "tweaks": {**day["tweaks"], "drift_slope": ratio},
-        }
-        assert matrix_record_store.add_day(TK, induced) is True
+        induced: DayMark = {**day, "tweaks": {**day["tweaks"], "drift_slope": ratio}}
+        _hold_marked(induced, f"2026-12-{n + 1:02d}")
     card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
     line = next(t for t in card["tweak_lines"] if t["tweak_part"] == "Net hedging flow, size")
     assert (line["tweak_status"], line["tweak_tone"], line["todo_text"]) == (status, tone, todo)
-    assert line["days_outside_text"] == str(sessions)
+    assert line["full_days_text"] == str(sessions)

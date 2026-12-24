@@ -198,8 +198,9 @@
       '<tbody id="rcStrikes">' +
       d.strike_lines.map(strikeLine).join("") +
       '</tbody></table><h2 class="rc-next">The record so far</h2><div class="rc-q">one square a ' +
-      "day: green beat the plain odds, red did not. A row's grade comes from the whole record, " +
-      'never from one day.</div><div class="rc-days" id="rcDays">' +
+      "day: green beat the plain odds, red did not; an outline is a partial day, left out of the " +
+      "averages. A row's grade comes from the whole record, never from one day.</div>" +
+      '<div class="rc-days" id="rcDays">' +
       d.record_days
         .map(function (day) {
           return '<i class="' + esc(day.day_tone) + '"' + hover(day.day_hover) + "></i>";
@@ -244,7 +245,7 @@
       "</td><td>" +
       esc(orDash(line.record_text)) +
       "</td><td>" +
-      esc(orDash(line.days_outside_text)) +
+      esc(orDash(line.full_days_text)) +
       '</td><td class="rc-l"><span class="rc-chip ' +
       esc(line.tweak_tone) +
       '">' +
@@ -260,7 +261,7 @@
       esc(d.tweak_rule_text) +
       '</div><table class="rc-table"><thead><tr><th class="rc-l">Part of the ' +
       'method</th><th class="rc-l">The test</th><th class="rc-l">Today (white) and the record ' +
-      '(blue)</th><th>Today</th><th>Record</th><th>Days outside</th><th class="rc-l">Status</th>' +
+      '(blue)</th><th>Today</th><th>Record</th><th>Full days</th><th class="rc-l">Status</th>' +
       '<th class="rc-l">What to do</th></tr></thead><tbody id="rcTweaks">' +
       d.tweak_lines.map(tweakLine).join("") +
       "</tbody></table></div>"

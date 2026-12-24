@@ -14,21 +14,40 @@ from calc.matrix_report import CallSheet, DayMark
 
 _calls: dict[str, tuple[str, list[CallSheet]]] = {}
 _days: dict[str, list[DayMark]] = {}
+#: how many calls each session before a ticker's newest made, by (ticker, ET date)
+_made: dict[tuple[str, str], int] = {}
 _lock = threading.Lock()
 
 
 def add_call(tk: str, call_et_date: str, sheet: CallSheet) -> None:
     """Hold a call of `tk`'s matrix made on `call_et_date` (an ET date), after those held.
 
-    A call of a newer session starts that session's list: the one before it is let go (its
-    marked row is the record's).
+    A call of a newer session starts that session's list: the one before it is let go, but for
+    how many it made (its marked row is the record's).
     """
     with _lock:
         held = _calls.get(tk)
         if held is None or held[0] != call_et_date:
+            if held is not None:
+                _made[tk, held[0]] = len(held[1])
             _calls[tk] = (call_et_date, [sheet])
         else:
             held[1].append(sheet)
+
+
+def hold_calls_made(tk: str, call_et_date: str, count: int) -> None:
+    """Hold how many calls `tk`'s matrix made on `call_et_date`, as the Recorder kept them."""
+    with _lock:
+        _made[tk, call_et_date] = count
+
+
+def calls_made(tk: str, call_et_date: str) -> int:
+    """Return how many calls `tk`'s matrix made on `call_et_date`; 0 with none recorded."""
+    with _lock:
+        held = _calls.get(tk)
+        if held is not None and held[0] == call_et_date:
+            return len(held[1])
+        return _made.get((tk, call_et_date), 0)
 
 
 def calls(tk: str) -> tuple[str | None, list[CallSheet]]:

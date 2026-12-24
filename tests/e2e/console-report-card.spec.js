@@ -5,7 +5,7 @@
  * The cards are the panel's own (fixtures/report_card_spy_2026_12_11.json, held to the producer
  * by tests/test_matrix_report_v1.py): that session of SPY with no call recorded (none), read at
  * 13:15 ET (so_far) and marked after the close (after_close); and, INDUCED, that marked day held
- * nine times (record_of_nine), as no record of several sessions is captured yet.
+ * as twenty full days and a partial one (record_of_twenty), as no such record is captured yet.
  */
 const { test, expect } = require("./fixtures/test");
 const { mockPriceSocket } = require("./fixtures/price_socket");
@@ -123,7 +123,7 @@ test("the card after the close draws every served score, strike and line", async
     await expect(cells.nth(1)).toHaveText(line.tweak_test);
     await expect(cells.nth(3)).toHaveText(dash(line.today_text));
     await expect(cells.nth(4)).toHaveText(dash(line.record_text));
-    await expect(cells.nth(5)).toHaveText(dash(line.days_outside_text));
+    await expect(cells.nth(5)).toHaveText(dash(line.full_days_text));
     await expect(cells.nth(6)).toHaveText(dash(line.tweak_status));
     await expect(cells.nth(6).locator(".rc-chip")).toHaveClass(classes(line.tweak_tone));
     await expect(cells.nth(7)).toHaveText(line.todo_text);
@@ -181,12 +181,13 @@ test("the card fills as the program marks the session, with no reload", async ({
   expect(errs).toEqual([]);
 });
 
-test("a line outside its zone five sessions running reads Act, in the served words", async ({
+test("a line outside its zone over twenty full days reads Act, in the served words", async ({
   page,
 }) => {
-  const card = CARDS.record_of_nine;
-  const { errs } = await openCard(page, { card: "record_of_nine" });
-  await expect(page.locator("#rcVerdict")).toContainText("Day 9 of the record");
+  const card = CARDS.record_of_twenty;
+  const { errs } = await openCard(page, { card: "record_of_twenty" });
+  await expect(page.locator("#rcVerdict")).toContainText("Day 20 of the record");
+  await expect(page.locator("#rcVerdict")).toContainText("Left out: 1 partial day.");
   const acting = card.tweak_lines
     .map((line, i) => [line, i])
     .filter(([line]) => line.tweak_status === "Act");
@@ -196,10 +197,13 @@ test("a line outside its zone five sessions running reads Act, in the served wor
     await expect(cells.nth(6).locator(".rc-chip")).toHaveClass(/\bneg\b/);
     await expect(cells.nth(7)).toHaveText(line.todo_text);
   }
-  // nine days of the record drawn, the rest of the twenty empty
-  await expect(page.locator("#rcDays i.pos, #rcDays i.neg")).toHaveCount(
+  // the newest twenty days drawn, the partial one outlined and saying why
+  await expect(page.locator("#rcDays i.pos, #rcDays i.neg, #rcDays i.part")).toHaveCount(
     card.record_days.filter((day) => day.day_tone !== null).length,
   );
+  const partial = page.locator("#rcDays i.part");
+  await expect(partial).toHaveCount(1);
+  await expect(partial).toHaveAttribute("title", /a partial day, 18 of 26 calls made/);
   expect(errs).toEqual([]);
 });
 

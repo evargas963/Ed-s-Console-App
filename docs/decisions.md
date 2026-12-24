@@ -73,6 +73,10 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   cell that had a value shows its last value, marked not live with its time and age; "-" is only for
   a value never received. A strike shows as listed: whole with no decimals, its fraction when it has
   one.
+- 2026-12-24, the report card's alarm: "Change the alarm". A line of the tweak list asks for action
+  only when its average over at least 20 full days is outside its zone by more than chance, never
+  for days in a row outside it. A day with a call missing stays in the record, marked partial, and
+  is left out of the averages.
 
 ## Recommendations, his to decide
 
