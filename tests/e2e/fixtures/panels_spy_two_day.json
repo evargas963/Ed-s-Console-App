@@ -14378,7 +14378,7 @@
   "confluence": {
     "obligations": {
       "by_close": 2008845425.5484176,
-      "by_close_text": "Must buy $2.01B net by the close",
+      "by_close_text": "Must buy $2.01B net by the close, left out: the leveraged funds (not known)",
       "by_close_reason": null,
       "by_close_share": 46.006648760815395,
       "by_close_share_text": "That is 46% of what the last 30 minutes of a session normally trade ($4.37B on average).",
@@ -16423,7 +16423,7 @@
   "confluence_second_expiry": {
     "obligations": {
       "by_close": 2008845425.5484176,
-      "by_close_text": "Must buy $2.01B net by the close",
+      "by_close_text": "Must buy $2.01B net by the close, left out: the leveraged funds (not known)",
       "by_close_reason": null,
       "by_close_share": 46.006648760815395,
       "by_close_share_text": "That is 46% of what the last 30 minutes of a session normally trade ($4.37B on average).",

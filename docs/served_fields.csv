@@ -420,7 +420,7 @@ push.confluence.Obligations,by_close_share,derived:calc.obligations.closing_doll
 push.confluence.Obligations,by_close_share_text,text:by_close_share,The net's share of the normal closing dollars as the headline says it
 push.confluence.Obligations,by_close_shares,derived:calc.obligations.shares_due,"The net hedging flow to the close in shares of stock: the dollars that must trade by the close, net, over the live price; positive to buy; None when either is not known"
 push.confluence.Obligations,by_close_shares_text,text:by_close_shares,"The net hedging flow in shares as the page shows it: signed, compact, and to buy or to sell; then what the net leaves out, when it leaves any part out"
-push.confluence.Obligations,by_close_text,text:by_close,The net by the close as the headline says it: Must buy or Must sell and the dollars
+push.confluence.Obligations,by_close_text,text:by_close,"The net by the close as the headline says it: Must buy or Must sell and the dollars; then what the net leaves out, when it leaves any part out"
 push.confluence.Obligations,drift_dollars,derived:calc.obligations.ahead,"What the net hedging flow moves the price by the next regular close, in dollars a share, positive up (est.): the drift times the live price; None when either is not known"
 push.confluence.Obligations,drift_dollars_text,text:drift_dollars,"The drift as the page shows it: signed, in whole cents a share"
 push.confluence.Obligations,gamma_regime_dot_tone,ours:push.confluence._regime,"The tone of the gamma gauge's dot, the amplifier's own at the strike nearest the price: pos where the dealers dampen a move, neg where they add to one; None with no such strike"
