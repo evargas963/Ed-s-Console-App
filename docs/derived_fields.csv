@@ -502,6 +502,7 @@ ok,Whether a Schwab client was built from the token file,ours:feed.schwab_client
 on,Whether it is the one chosen,asked:lookback
 on_chain,What the bus reader calls with a chain part it settled,ours:app.options.order_flow.streaming.start_order_flow_stream
 on_checkpoint,Where each checkpoint of the look-back records goes,ours:app.options.order_flow.streaming.bind_daemon
+on_restored,What the bus reader's restore calls once the start's last replay has ended,ours:app.options.order_flow.streaming.bind_daemon
 on_feed,What the bus reader calls on each status beat,ours:app.options.order_flow.streaming.start_order_flow_stream
 on_flow,What the bus reader calls with a symbol whose quote or book changed,ours:app.options.order_flow.streaming.start_order_flow_stream
 on_list,Whether the ticker a watchlist request named is on the daemon's list after it,ours:app.options.order_flow.streaming._answer_watchlist_request

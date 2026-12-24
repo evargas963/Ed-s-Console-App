@@ -603,3 +603,26 @@ def test_a_start_with_no_checkpoint_of_its_day_restores_nothing(tmp_path, caplog
     assert "no checkpoint of 2026-11-24:" in caplog.text
     for day in (DAY, "2026-11-24"):
         assert all(live.look_back(FX["symbols"], day, start) == {} for start in WINDOWS)
+
+
+def test_what_follows_the_replays_is_called_once_after_the_last_whole_or_failed(caplog):
+    """INDUCED: two replays in turn, the second failing.
+
+    The program's short thread switch is set by what follows them (capture.serve_console binds
+    set_thread_switch), never beside them: with it the day's quote replay took 146.6 to 196.9 s
+    and 23.0 and 45.2 s without (four and two starts, 2026-12-24).
+    """
+    order: list[str] = []
+
+    def fails() -> None:
+        order.append("options")
+        msg = "INDUCED"
+        raise RuntimeError(msg)
+
+    live.clear_all_live_state()
+    live.hold_look_back()
+    replays = (("LEVELONE_EQUITIES", lambda: order.append("quotes")), ("LEVELONE_OPTIONS", fails))
+    with caplog.at_level(logging.ERROR):
+        ofs._restore(replays, lambda: order.append("followed"))
+    assert order == ["quotes", "options", "followed"]
+    assert "the restore failed (LEVELONE_OPTIONS)" in caplog.text
