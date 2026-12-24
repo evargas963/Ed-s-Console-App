@@ -672,14 +672,16 @@ class OrderFlowState:
 
         Its newest volume and volatility (the start's are not known: None) and its running
         totals, every step the stream held of the day. A contract with no record of that day is
-        left out.
+        left out. `symbols` are Schwab's own, as its chain sends them: the records' keys. The
+        records are read, not the symbols: a chain lists four times the contracts the stream
+        holds, and the matrix asks with each price row (SPY, 2026-12-24: 12,774 listed).
         """
+        asked = set(symbols)
         with self._lock:
             return {
                 sym: LookBack((None, r.volume), (None, r.iv), tuple(r.totals))
-                for sym in symbols
-                for r in (self._records.get(ticker_storage_key(sym)),)
-                if r is not None and r.day == day
+                for sym, r in self._records.items()
+                if r.day == day and sym in asked
             }
 
     def prints(self, symbol: str) -> list[KeptPrint]:

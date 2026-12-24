@@ -29,7 +29,7 @@ from app.options.order_flow.state import OrderFlowState
 from calc.confluence_composite import build_matrix, pressure, side_volatility
 from calc.math_exposure_core import compute_exposures_by_strike
 from calc.option_window import TOTALS, LookBack, strike_look_back
-from db import stored_rows
+from db import each_stored_block, stored_rows
 from json_blob_codec import decode_json_blob, encode_json_blob
 from option_contract import read_chain
 from stream_spine import (
@@ -247,6 +247,37 @@ def test_a_restart_halfway_reads_every_window_as_the_program_that_never_stopped(
     assert [prev for _cut, prev in sorted(rows)][1:] == [cut for cut, _prev in sorted(rows)][:-1]
     _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
     _same_as_never_stopped(restarted, BEFORE, whole + AFTER)
+
+
+def test_the_replay_reads_the_record_a_block_a_step_and_every_row_as_recorded(tmp_path):
+    """A start reads the messages back a block a step, each row as a row a step reads it.
+
+    A row a step gave up Python's lock 152,255 times at the start of 2026-12-24 11:36 CT, and the
+    running program's thread waited for it back each time: 414 s, against 6 s read alone. The
+    blocks are SQLite's own JSON of the rows, which carries the receive time's every digit: the
+    seven minutes the stopped program recorded are seven steps, and the same rows in order.
+    """
+    db = tmp_path / "ed.db"
+    _the_program(db, BEFORE)
+    rows = (
+        "SELECT ts_recv, key, content, timestamp FROM stream_options_quotes_raw "
+        "WHERE ts_recv >= ? AND ts_recv < ? ORDER BY ts_recv, rowid"
+    )
+    a_step = stored_rows(db, "stream_options_quotes_raw", rows, 0.0, STOP)
+    blocks = list(
+        each_stored_block(
+            db,
+            "stream_options_quotes_raw",
+            "SELECT json_group_array(json_array(ts_recv, key, content, timestamp)) FROM ("
+            "SELECT ts_recv, key, content, timestamp FROM stream_options_quotes_raw "
+            "WHERE ts_recv >= ? AND ts_recv < ? ORDER BY ts_recv, rowid)",
+            (a_step[0][0], STOP),
+            capture.OPTION_BLOCK_SEC,
+        )
+    )
+    assert len(a_step) == len(BEFORE) > 1000
+    assert [tuple(row) for row in blocks] == a_step
+    assert (a_step[-1][0] - a_step[0][0]) / capture.OPTION_BLOCK_SEC > 5, "several blocks"
 
 
 def test_a_checkpoint_a_crash_cut_short_is_passed_over_for_the_one_before(tmp_path):
