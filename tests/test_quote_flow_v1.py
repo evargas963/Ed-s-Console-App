@@ -18,6 +18,7 @@ by the definition above, or by hand. A condition Schwab has not sent is INDUCED,
 from __future__ import annotations
 
 import asyncio
+from collections import defaultdict
 from datetime import datetime
 
 import pytest
@@ -294,14 +295,16 @@ def test_the_imbalance_now_is_the_last_minutes_net_in_dollars_and_its_bar_the_ne
 
 def _line_through_zero(steps: list[tuple[float, float, float]], first: int, end: int) -> float:
     """Return the paper's fit over the 10-second intervals from `first` up to `end`, by hand."""
-    ends: dict[int, tuple[float, float]] = {}
+    nets: defaultdict[int, float] = defaultdict(float)
+    lasts: dict[int, float] = {}
     for at, imbalance, mid in steps:
         interval = int(at // 10_000)
-        ends[interval] = (ends.get(interval, (0.0, 0.0))[0] + imbalance, mid)
+        nets[interval] += imbalance
+        lasts[interval] = mid
     moves = squares = 0.0
     before = steps[0][2]
-    for interval in sorted(ends):
-        net, last = ends[interval]
+    for interval in sorted(nets):
+        net, last = nets[interval], lasts[interval]
         if first <= interval < end:
             moves += (last - before) * net
             squares += net**2

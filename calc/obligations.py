@@ -171,8 +171,11 @@ def expiry_unwind(
         in_the_money = spot > c.strikePrice if call else spot < c.strikePrice
         ends_at = (1.0 if call else -1.0) if in_the_money else 0.0
         side = 1.0 if call else -1.0
-        moved = 0.0 if c.symbol is None else changes.get(c.symbol, 0.0)
-        change = side * (c.openInterest + moved) * c.multiplier * (ends_at - c.DELTA)
+        # a contract no trade of the day moved is in no change: its open interest stands
+        open_now = c.openInterest
+        if c.symbol is not None and c.symbol in changes:
+            open_now += changes[c.symbol]
+        change = side * open_now * c.multiplier * (ends_at - c.DELTA)
         out[c.strikePrice] = held - change * spot
     return out
 

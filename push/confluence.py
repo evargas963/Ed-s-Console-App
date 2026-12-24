@@ -630,7 +630,8 @@ def _obligations(
         k: obligation_cells(
             k,
             spot,
-            (r.gamma_here, None if r.vanna is None else r.vanna + vanna.get(k, 0.0)),
+            # a strike no trade of the day moved is in no change: its vanna stands
+            (r.gamma_here, r.vanna + vanna[k] if r.vanna is not None and k in vanna else r.vanna),
             absorbed,
             close,
         )

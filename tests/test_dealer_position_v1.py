@@ -68,11 +68,15 @@ def test_trades_of_the_open_interest_add_the_open_interests_own_exposures():
     charm = charm_change(contracts, changes, at)
     charms = compute_charm_by_strike(contracts, spot, now=at.valued_at, sessions=at.sessions)
     assert any(vanna.values()) and any(charm.values())
-    for strike, bucket in book.items():
-        own_vanna = (bucket["net_vanna"] or 0.0) * spot
-        own_charm = charms[strike]["net_charm"] or 0.0
-        assert vanna.get(strike, 0.0) == pytest.approx(own_vanna, rel=1e-9)
-        assert charm.get(strike, 0.0) == pytest.approx(own_charm, rel=1e-9)
+    assert len(vanna) > 10 and len(charm) > 10, "not vacuous"
+    for strike, added in vanna.items():
+        own_vanna = book[strike]["net_vanna"]
+        assert own_vanna is not None
+        assert added == pytest.approx(own_vanna * spot, rel=1e-9)
+    for strike, added in charm.items():
+        own_charm = charms[strike]["net_charm"]
+        assert own_charm is not None
+        assert added == pytest.approx(own_charm, rel=1e-9)
     alone, _ = expiry_gamma(
         contracts, at.valued_at, sessions=at.sessions, product=at.option_product
     )
