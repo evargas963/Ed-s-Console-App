@@ -1135,10 +1135,11 @@ def _sigma_root_t(published: PublishedLevels, tk: str, expiry: str, now: datetim
     return implied_move(published.snap.atm_iv_pct_by_expiry[expiry], t)
 
 
-def _chain_status(verdict: LevelsVerdict, sent: float, now: float) -> str:
+def _chain_status(verdict: LevelsVerdict, sent: float, now: float, stood: str | None) -> str:
     """Return the matrix's status line: the levels' word, Schwab's time and its age, and why.
 
-    `sent`: the newest of Schwab's times on the values the levels priced (levels_ts_utc).
+    `sent`: the newest of Schwab's times on the values the levels priced (levels_ts_utc);
+    `stood`: the stock whose traded dollars stand for an index's (_traded_bars), said last.
     """
     parts = [
         verdict["levels_state"],
@@ -1146,6 +1147,8 @@ def _chain_status(verdict: LevelsVerdict, sent: float, now: float) -> str:
     ]
     if verdict["levels_stale_reason"]:
         parts.append(verdict["levels_stale_reason"])
+    if stood:
+        parts.append(f"traded dollars: {stood}'s, est.")
     return " · ".join(parts)
 
 
@@ -1476,8 +1479,8 @@ def confluence_payload(
             ),
             published.levels_ts_utc,
             now.timestamp(),
-        )
-        + ("" if stood is None else f" · traded dollars: {stood}'s, est."),
+            stood,
+        ),
         **tagged,
         "rows": _standing_rows(tagged["rows"], last),
         "last_values_text": None if last is None else last.said,
