@@ -1204,25 +1204,25 @@ said_hold_text,"The odds of a hold the sheet said for the strike, as the line sh
 did_text,"What the price did at the strike: not reached, held and where it turned back, broke and where it ran to, or touched with no verdict and why; None before the session is over",ours:push.report_card._happened
 did_right_text,"Whether the hold was called right, in a word; None where no hold was judged or the strike was not reached",ours:push.report_card._happened
 did_right_tone,"That word's tone: pos right, neg wrong; None with none",ours:push.report_card._happened
-day_tone,"A day of the record: pos it beat the plain odds on more scores than not, neg it did not; None not marked yet",ours:push.report_card._record_days
-day_hover,A day of the record in words: its date and the scores it beat the plain odds on,ours:push.report_card._record_days
+day_tone,"A day of the record: pos it beat the plain odds on more scores than not, neg it did not, part a partial day (a call missing); None even, not judged or not marked yet",ours:push.report_card._record_days
+day_hover,"A day of the record in words: its date, the scores it beat the plain odds on, and why it is partial when it is",ours:push.report_card._record_days
 tweak_part,The part of the method a line of the tweak list tests,ours:push.report_card._tweak_lines
 tweak_test,The test in words,ours:push.report_card._tweak_lines
 zone_from_pct,"Where the green zone starts along the gauge, 0 to 100",ours:push.report_card._tweak_lines
 zone_width_pct,"The green zone's width along the gauge, 0 to 100",ours:push.report_card._tweak_lines
 middle_at_pct,"The gauge's middle mark, 0 to 100: a ratio of 1, or 50 percent",ours:push.report_card._tweak_lines
 today_at_pct,"Today's dot along the gauge, 0 to 100; None when not measured today",ours:push.report_card._tweak_lines
-record_at_pct,"The record's dot along the gauge, 0 to 100: the mean of the days that measured it; None with none",ours:push.report_card._tweak_lines
+record_at_pct,"The record's dot along the gauge, 0 to 100: the mean of the full days that measured it; None with none",ours:push.report_card._tweak_lines
 today_text,Today's value as the line shows it; None when not measured,ours:push.report_card._tweak_lines
-record_text,The record's mean as the line shows it; None with no day measured,ours:push.report_card._tweak_lines
-days_outside_text,The newest days in a row outside the green zone; None with no day measured,ours:push.report_card._tweak_lines
-tweak_status,"A line's status: OK, Watch or Act; None while no day has measured it",ours:push.report_card._tweak_lines
-tweak_tone,"The status's tone: pos, warn or neg; None with no status",ours:push.report_card._tweak_lines
+record_text,The mean of the full days as the line shows it; None with no full day measured,ours:push.report_card._tweak_lines
+full_days_text,How many full days measured the number; None with none,ours:push.report_card._tweak_lines
+tweak_status,"A line's status: Proving under 20 full days, then OK, Watch or Act by its mean and the mean's 95% limits; None while no full day has measured it",ours:push.report_card._tweak_lines
+tweak_tone,"The status's tone: pos, warn or neg; None with no status, or Proving",ours:push.report_card._tweak_lines
 todo_text,"What the line asks for, in words; a constant changes only on the operator's yes",ours:push.report_card._tweak_lines
 session_text,The session the card is of and how far it is judged; or why there is none,ours:push.report_card.report_card
 verdict_lead_text,"The card's verdict: beat, behind or even with the plain odds today, or not judged yet",ours:push.report_card.verdict
 verdict_tone,"The verdict's tone: pos ahead, neg behind; None even or not judged",ours:push.report_card.verdict
-verdict_rest_text,"The scores of the side the verdict names (beaten when ahead, lost when behind, as many each way when even), and the record so far: its days ahead, behind and even",ours:push.report_card.verdict
+verdict_rest_text,"The scores of the side the verdict names (beaten when ahead, lost when behind, as many each way when even), and the record so far: its full days ahead, behind and even, and how many partial days are left out",ours:push.report_card.verdict
 near_tile,The score of the calls of a touch within 15 minutes,ours:push.report_card.report_card
 close_tile,The score of the hourly calls of a touch by the close,ours:push.report_card.report_card
 hold_tile,The score of the calls of a hold at each touch,ours:push.report_card.report_card
@@ -1231,7 +1231,7 @@ chart_dots,"The dots of said against happened: the calls within 15 minutes, then
 strikes_said_text,The By strike table's heading: the call it shows; or why it shows none,ours:push.report_card.report_card
 strike_lines,"The call two hours before the close strike by strike, highest first",ours:push.report_card.report_card
 record_days,"The record's strip: its newest 20 days, the days not marked yet empty",ours:push.report_card.report_card
-tweak_rule_text,"How the tweak list is read, and the days outside its zone a line acts after",ours:push.report_card.report_card
+tweak_rule_text,"How the tweak list is read, and the full days a line needs before it can ask for action",ours:push.report_card.report_card
 tweak_lines,"The tweak list: each tested number today, over the record, and what it asks for",ours:push.report_card.report_card
 bought_sold_est,Contracts bought less sold at the strike in the look-back with the estimated side of the contracts of unknown side added; an estimate; None when not known,derived:calc.option_window.strike_look_back
 est_bought,"Of a strike's contracts of unknown side in the look-back, those estimated bought: taken at the ask as the quote's sizes fell, then by the price's move net of the stock's against its usual size; None when not held",derived:calc.option_window.step_totals

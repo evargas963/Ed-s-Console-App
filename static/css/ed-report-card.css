@@ -293,6 +293,10 @@
   border: 0;
 }
 
+.rc .rc-days i.part {
+  border: 2px solid var(--ed-warn-ink);
+}
+
 .rc .rc-tweaks {
   margin-bottom: 10px;
 }

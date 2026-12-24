@@ -16,7 +16,7 @@ from typing import Literal, TypedDict
 
 from app.options.order_flow.streaming import price_state
 from calc.matrix_report import (
-    ACT_AFTER_DAYS,
+    ACT_FROM_DAYS,
     BY_STRIKE_SEC,
     HOUR_SEC,
     MEAN_ABS_MOVE,
@@ -31,10 +31,11 @@ from calc.matrix_report import (
     Touch,
     Way,
     calibration,
-    days_outside,
+    calls_due,
     from_the_open,
     marked,
     mean,
+    mean_limits,
     score,
     session_hours,
     sheet_at,
@@ -72,8 +73,8 @@ NO_SESSION = "Schwab's hours for the session of these calls are not held"
 NO_ESTIMATE = (
     "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
 )
-#: what a tweak line with an input says to do while no marked session holds its number
-NOT_MEASURED = "No session has measured it yet."
+#: what a tweak line with an input says to do while no full day holds its number
+NOT_MEASURED = "No full day has measured it yet."
 #: the verdict's lead for each standing of the session against the plain odds
 #: (calc.matrix_report.standing): ahead, even, behind, and None with no score judged
 LEADS: Mapping[int | None, str] = {
@@ -84,8 +85,9 @@ LEADS: Mapping[int | None, str] = {
 }
 TWEAK_RULE = (
     "Each line tests one number inside the method. The green zone is where that number is doing "
-    f"its job. A line asks for action only after it has sat outside the zone for {ACT_AFTER_DAYS} "
-    "days, so one odd day changes nothing."
+    f"its job. A line asks for action only when its average over at least {ACT_FROM_DAYS} full "
+    "days is outside the zone by more than chance. A day with a call missing is partial: it stays "
+    "in the record and is left out of the averages."
 )
 #: the Brier score of a coin said at 50%: the error bars' full width
 COIN_BRIER = 0.25
@@ -284,7 +286,10 @@ class StrikeLine(Happened):
 
 
 class DaySquare(TypedDict):
-    """One day of the record: "pos" beat the plain odds, "neg" did not; None not marked yet."""
+    """One day of the record: "pos" beat the plain odds, "neg" did not, "part" a partial day.
+
+    None: even or not judged, or not marked yet.
+    """
 
     day_tone: str | None
     day_hover: str
@@ -301,13 +306,13 @@ class TweakLine(TypedDict):
     middle_at_pct: float
     today_at_pct: float | None
     record_at_pct: float | None
-    #: each None while not measured: today's value, the record's, and its sessions outside
+    #: each None while not measured: today's value, the full days' mean, and how many they are
     today_text: str | None
     record_text: str | None
-    days_outside_text: str | None
-    #: "OK", "Watch" or "Act"; None while no day has measured it
+    full_days_text: str | None
+    #: "Proving", "OK", "Watch" or "Act"; None while no full day has measured it
     tweak_status: str | None
-    #: "pos", "warn" or "neg"; None with no status
+    #: "pos", "warn" or "neg"; None with no status, or Proving
     tweak_tone: str | None
     todo_text: str
 
@@ -331,7 +336,7 @@ class ReportCard(TypedDict):
     strikes_said_text: str
     strike_lines: list[StrikeLine]
     record_days: list[DaySquare]
-    #: how the tweak list is read, and the sessions outside its zone a line acts after
+    #: how the tweak list is read, and the full days a line needs before it can ask for action
     tweak_rule_text: str
     tweak_lines: list[TweakLine]
 
@@ -587,19 +592,45 @@ def _strike_lines(
     return lines
 
 
-def _record_days(days: Sequence[DayMark]) -> list[DaySquare]:
-    """Return the record's strip: its newest RECORD_SQUARES days, then empty squares to that."""
+def _full_days(tk: str, days: Sequence[DayMark], now: float) -> list[DayMark]:
+    """Return the days of `days` known to be full: a call in each quarter hour (calls_due).
+
+    A quarter hour the program did not run for, or whose price was not live, has no call. A day
+    Schwab's hours are not held for is not known to be full. The others are the partial days.
+    """
+    full: list[DayMark] = []
+    for day in days:
+        held = session(day["call_et_date"])
+        hours = held and session_hours(held.regular_hours, now)
+        made = matrix_record_store.calls_made(tk, day["call_et_date"])
+        if hours and made >= calls_due(hours):
+            full.append(day)
+    return full
+
+
+def _record_days(tk: str, days: Sequence[DayMark], full: Sequence[DayMark]) -> list[DaySquare]:
+    """Return the record's strip: its newest RECORD_SQUARES days, then empty squares to that.
+
+    A day not among the `full` ones (_full_days) is a partial day: its square says how many
+    calls it made, and that the averages leave it out.
+    """
     squares: list[DaySquare] = []
     for day in days[-RECORD_SQUARES:]:
         won, judged = day["scores_beat"], day["scores_judged"]
         side = standing(won, judged)
-        squares.append(
-            {
-                "day_tone": _tone(None if side is None else side > 0),
-                "day_hover": f"{day_text(date.fromisoformat(day['call_et_date']))}: beat the plain "
-                f"odds on {won} of {count_noun_text(judged, 'score', 'scores')}",
-            }
-        )
+        square: DaySquare = {
+            "day_tone": _tone(None if side is None else side > 0),
+            "day_hover": f"{day_text(date.fromisoformat(day['call_et_date']))}: beat the plain "
+            f"odds on {won} of {count_noun_text(judged, 'score', 'scores')}",
+        }
+        if day not in full:
+            made = matrix_record_store.calls_made(tk, day["call_et_date"])
+            square["day_tone"] = "part"
+            square["day_hover"] += (
+                f"; a partial day, {count_noun_text(made, 'call', 'calls')} made, left out of the "
+                "averages"
+            )
+        squares.append(square)
     empty: DaySquare = {"day_tone": None, "day_hover": "not marked yet"}
     return squares + [empty] * (RECORD_SQUARES - len(squares))
 
@@ -687,21 +718,29 @@ def _measured(day: DayMark, key: Tested | None) -> float | None:
 
 
 def _todo(
-    key: Tested | None, outside: int, record: float | None
+    key: Tested | None, values: Sequence[float], zone_low: float, zone_high: float
 ) -> tuple[str | None, str | None, str]:
-    """Return a tweak line's (status, its tone, what to do) from its days outside its zone.
+    """Return a tweak line's (status, its tone, what to do) from its full days' `values`.
 
-    With no record of it there is no status: what to do says why. The impact constant's new
-    value is said only while the price drifted the way the flow said over the record
-    (`record` above 0): against it there is no size to scale by.
+    With none there is no status: what to do says why. Under ACT_FROM_DAYS it is Proving.
+    From then on the mean inside the zone is OK; outside it, Watch while the mean's 95% limits
+    (mean_limits) still reach the zone, and Act once they do not. The impact constant's new
+    value is said only while the price drifted the way the flow said over the record (a mean
+    above 0): against it there is no size to scale by.
     """
+    record, limits = mean(values), mean_limits(values)
     if record is None:
         return None, None, NO_ESTIMATE if key is None else NOT_MEASURED
-    if not outside:
+    if limits is None:
+        return (
+            "Proving",
+            None,
+            f"{len(values)} of {ACT_FROM_DAYS} full days: too few to ask for a change.",
+        )
+    if zone_low <= record <= zone_high:
         return "OK", "pos", "Nothing."
-    running = f"Outside its zone {count_noun_text(outside, 'session', 'sessions')} running"
-    if outside < ACT_AFTER_DAYS:
-        return "Watch", "warn", f"{running}; it asks for action after {ACT_AFTER_DAYS}."
+    if limits[0] <= zone_high and limits[1] >= zone_low:
+        return "Watch", "warn", "Its average is outside the zone, but by no more than chance."
     yes = "A constant changes only on the operator's yes."
     if key == "drift_slope" and record > 0:
         now, then = fixed_text(IMPACT_CONSTANT, 2), fixed_text(IMPACT_CONSTANT * record, 2)
@@ -712,20 +751,20 @@ def _todo(
             f"({now} × "
             f"{fixed_text(record, 2)}). {yes}",
         )
-    return "Act", "neg", f"{running}: review this number. {yes}"
+    over = f"Its average over {len(values)} full days is outside the zone by more than chance"
+    return "Act", "neg", f"{over}: review this number. {yes}"
 
 
 def _tweak_lines(today: DayMark | None, days: Sequence[DayMark]) -> list[TweakLine]:
-    """Return the tweak list: each tested number today, over the record, and what it asks for."""
+    """Return the tweak list: each tested number today, over the full `days`, and what it asks."""
     lines: list[TweakLine] = []
     for part, test, key, scale, zone_low, zone_high in TWEAKS:
         low, high, middle = scale
         span = high - low
-        values = [_measured(day, key) for day in days]
+        values = [value for day in days if (value := _measured(day, key)) is not None]
         record = mean(values)
         now = None if today is None else _measured(today, key)
-        outside = days_outside(values, zone_low, zone_high)
-        status, tone, todo = _todo(key, outside, record)
+        status, tone, todo = _todo(key, values, zone_low, zone_high)
         shown = [
             None
             if value is None
@@ -751,7 +790,7 @@ def _tweak_lines(today: DayMark | None, days: Sequence[DayMark]) -> list[TweakLi
                 "record_at_pct": at[1],
                 "today_text": shown[0],
                 "record_text": shown[1],
-                "days_outside_text": None if record is None else str(outside),
+                "full_days_text": str(len(values)) if values else None,
                 "tweak_status": status,
                 "tweak_tone": tone,
                 "todo_text": todo,
@@ -761,14 +800,15 @@ def _tweak_lines(today: DayMark | None, days: Sequence[DayMark]) -> list[TweakLi
 
 
 def verdict(
-    won: int, judged: int, days: Sequence[DayMark], over: bool
+    won: int, judged: int, days: Sequence[DayMark], over: bool, partial: int = 0
 ) -> tuple[str, str | None, str]:
     """Return the report's one line: (its lead, the lead's tone, the rest of it).
 
     `won` of the session's `judged` scores beat the plain odds; the lead has no tone when the
     session is even or not judged. The rest counts the scores of the side the lead names: those
     beaten when the session is ahead, those lost when it is behind, as many each way when it is
-    even; then the record's days, each by the same standing.
+    even; then the record's full `days`, each by the same standing, and how many days are
+    `partial` (_full_days), which are not counted in it.
     """
     side = standing(won, judged)
     of, so_far = count_noun_text(judged, "score", "scores"), "" if over else " so far"
@@ -779,11 +819,15 @@ def verdict(
     else:
         scores = f"on {max(won, judged - won)} of {of}{so_far}"
     record = "No session of the record is marked yet."
+    if partial:
+        record = "No full day is in the record yet."
     if days:
         sides = [standing(day["scores_beat"], day["scores_judged"]) for day in days]
         ahead = count_noun_text(sides.count(1), "day", "days")
         even = f", {sides.count(0)} even" if 0 in sides else ""
         record = f"Day {len(days)} of the record: {ahead} ahead, {sides.count(-1)} behind{even}."
+    if partial:
+        record += f" Left out: {count_noun_text(partial, 'partial day', 'partial days')}."
     return f"{LEADS[side]} today", _tone(None if not side else side > 0), f"{scores}. {record}"
 
 
@@ -837,6 +881,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
     held = None if call_et_date is None else session(call_et_date)
     hours = None if held is None else session_hours(held.regular_hours, now.timestamp())
     days = matrix_record_store.days(tk)
+    full = _full_days(tk, days, now.timestamp())
     session_text, why = _session_said(call_et_date, hours)
     by_strike: tuple[str, list[StrikeLine]]
     if hours is None:
@@ -851,7 +896,11 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         done = marked(sheets, bars, read)
         by_strike = _by_strike(sheets, bars, hours, read, days)
     lead, tone, rest = verdict(
-        sum(done.beats), len(done.beats), days, read is not None and read.day_over
+        sum(done.beats),
+        len(done.beats),
+        full,
+        read is not None and read.day_over,
+        len(days) - len(full),
     )
     return {
         "ticker": tk,
@@ -871,9 +920,9 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         + _dots(done.close_judged, "close", "by the close"),
         "strikes_said_text": by_strike[0],
         "strike_lines": by_strike[1],
-        "record_days": _record_days(days),
+        "record_days": _record_days(tk, days, full),
         "tweak_rule_text": TWEAK_RULE,
         "tweak_lines": _tweak_lines(
-            next((day for day in days if day["call_et_date"] == call_et_date), None), days
+            next((day for day in days if day["call_et_date"] == call_et_date), None), full
         ),
     }

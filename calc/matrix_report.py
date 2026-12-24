@@ -11,6 +11,7 @@ before its calls were made (operator, message 282).
 from __future__ import annotations
 
 import math
+import statistics
 from bisect import bisect_left
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -36,9 +37,13 @@ FIRST_HOUR_SEC = HOUR_SEC
 HOLDS_FROM = 50.0
 #: the width of a said-against-happened dot's group, in points of the odds said
 BIN_POINTS = 10.0
-#: the days in a row outside its zone after which a line of the tweak list asks for action
-#: (operator, message 281: one odd day changes nothing)
-ACT_AFTER_DAYS = 5
+#: the full days a line of the tweak list needs before its average can ask for action
+#: (docs/decisions.md, the report card's alarm)
+ACT_FROM_DAYS = 20
+#: Student's t for 95% limits of the mean of ACT_FROM_DAYS values, 19 degrees of freedom
+#: (docs/SOURCES.md nist-mean-confidence-limits); it falls as days are added (1.984 at 100), so
+#: the limits of a longer record are a little wide, never narrow
+STUDENT_T = 2.093
 #: a move's average size over its standard deviation, for a normal variable: E|X - μ| = σ√(2/π)
 #: (docs/SOURCES.md normal-mean-absolute-deviation). A move the odds priced right reads it on
 #: average over the move expected, ≈ 0.798, not 1
@@ -741,18 +746,23 @@ def standing(scores_beat: int, scores_judged: int) -> int | None:
     return (2 * scores_beat > scores_judged) - (2 * scores_beat < scores_judged)
 
 
-def days_outside(values: Sequence[float | None], low: float, high: float) -> int:
-    """Return how many of the newest days in a row measured a value outside `low` to `high`.
+def calls_due(hours: Hours) -> int:
+    """Return how many calls a whole session of `hours` holds: one each NEAR_SEC from its open."""
+    return math.ceil((hours.closed - hours.opened) / NEAR_SEC)
 
-    `values`: one a day, oldest first; a day that measured none is passed over. The zone holds
-    both its ends.
+
+def mean_limits(values: Sequence[float]) -> tuple[float, float] | None:
+    """Return the 95% confidence limits of the mean of `values`, one a full day.
+
+    The mean ± STUDENT_T · s/√n, s their standard deviation over n - 1 (docs/SOURCES.md
+    nist-mean-confidence-limits): a zone wholly outside the limits is missed by more than chance.
+    None under ACT_FROM_DAYS values.
     """
-    count = 0
-    for value in reversed([v for v in values if v is not None]):
-        if low <= value <= high:
-            break
-        count += 1
-    return count
+    if len(values) < ACT_FROM_DAYS:
+        return None
+    middle = statistics.fmean(values)
+    reach = STUDENT_T * statistics.stdev(values) / math.sqrt(len(values))
+    return middle - reach, middle + reach
 
 
 @dataclass(frozen=True)

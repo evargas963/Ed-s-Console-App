@@ -168,7 +168,10 @@ def _live_feed_starts_down(_markets_answers_held):
         (price_level_store._MATERIALIZE_LOCK, (price_level_store._MATERIALIZED_SNAPSHOTS,)),
         (price_level_store._HOLD_LOCK, (price_level_store._HOLD_COUNTS,)),
         (overlay_store._lock, (overlay_store._MADE,)),
-        (matrix_record_store._lock, (matrix_record_store._calls, matrix_record_store._days)),
+        (
+            matrix_record_store._lock,
+            (matrix_record_store._calls, matrix_record_store._days, matrix_record_store._made),
+        ),
     ):
         with lock:
             for held in kept:
