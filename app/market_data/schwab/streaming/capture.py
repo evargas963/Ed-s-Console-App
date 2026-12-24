@@ -1011,7 +1011,7 @@ def _start_log() -> logging.handlers.QueueListener:
     writer.start()
     # at exit the writer prints every line still queued, then ends: none is lost with the process
     atexit.register(writer.stop)
-    logging.getLogger("httpx").setLevel(logging.WARNING)  # each request's line is log_request's
+    logging.getLogger("httpx2").setLevel(logging.WARNING)  # each request's line is log_request's
     return writer
 
 
