@@ -207,6 +207,9 @@ pytest_add_cli_args_test_selection = [
   # a program started in a folder of its own reads mutmut's settings from that folder, where
   # there are none (mutmut 3.8.1, configuration._config_reader)
   "--deselect=tests/test_data_path_startup_v1.py::test_the_stop_ends_the_real_daemon_and_says_when_it_could_not_ask",
+  # it fails on a date, not on a change of the code: a source due to be read again stopped every
+  # module of run 50495979186, and no mutant changes a date in docs/SOURCES.md
+  "--deselect=tests/test_source_register_v1.py::test_no_source_is_past_the_date_it_is_read_again_by",
   "-m",
   "not alone and not rail",
 ]
