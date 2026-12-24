@@ -21,7 +21,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import override
 
-import httpx2
 import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
@@ -1722,7 +1721,7 @@ def test_with_no_network_the_token_request_waits_and_is_counted_once(tmp_path, c
         schwab.server.server_close()
         with caplog.at_level("INFO", logger="feed.schwab_client"):
             for _ in range(2):
-                with pytest.raises(httpx2.ConnectError):
+                with pytest.raises(sc.UNANSWERED):
                     client.get_quotes(sorted(SPY_QUOTES)[:5])
     finally:
         schwab.close()

@@ -184,6 +184,8 @@ ERROR_BODY_LOGGED = 2000
 #: what httpx2 raises when a request's connection closed before Schwab's answer came: the request
 #: has no answer, and a GET (idempotent) may be sent once more (RFC 9110 §9.2.2)
 NO_ANSWER = (httpx2.ReadError, httpx2.WriteError, httpx2.RemoteProtocolError)
+#: every way a request gets no answer: those, no network, no connection, or none in time
+UNANSWERED = httpx2.TransportError
 #: the wait before an endpoint's next request once Schwab answers it with a server error (5xx) or
 #: it gets no answer (no network, no connection): the first, doubled for each such failure in a
 #: row up to the most, counted from that answer, or from when the request with none left, each
@@ -460,7 +462,7 @@ class OneRefreshSession(OAuth2Client):
                     e,
                 )
                 response = super().request(method, url, withhold_token, auth, **kwargs)
-        except httpx2.TransportError as e:
+        except UNANSWERED as e:
             if e.request.method == method:
                 why = f"not answered ({type(e).__name__}: {e})"
                 self._failed(method, e.request.url, why, e.request.extensions["sent"], "failures")
