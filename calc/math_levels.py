@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime
 from typing import Literal, NamedTuple, TypedDict
@@ -31,7 +31,7 @@ from numeric_contract import count_text
 from option_contract import OptionContract
 from time_et import Session
 
-#: one contract's gamma-profile row (_profile_row): strike, open interest, multiplier, years
+#: one contract's gamma-profile row (profile_row): strike, open interest, multiplier, years
 #: to expiry, sigma, side sign, rate, dividend yield
 type ProfileRow = tuple[float, float, float, float, float, int, float, float]
 
@@ -139,7 +139,7 @@ def charm_terms(
         years = t_years if t_years is not None else tte(c.expirationDate, c.settlementType)
         term = CharmTerm(c.strikePrice, c.putCall == "CALL", years != 0, None, c.openInterest)
         terms.append(term)
-        row = None if years == 0 else _profile_row(c, years)  # settled: no time left, no charm
+        row = None if years == 0 else profile_row(c, years)  # settled: no time left, no charm
         if row is None or row == ZERO_OPEN_INTEREST:  # no contract open: it adds nothing
             continue
         priced.append((len(terms) - 1, term))
@@ -291,23 +291,27 @@ def contract_inputs(
 ) -> tuple[list[ProfileRow], dict[str, int]]:
     """(priced, unpriced): the gamma profile's inputs for every contract with open interest.
 
-    Each priced row is the contract's _profile_row. They are parsed once for the gamma profile
+    Each priced row is the contract's profile_row. They are parsed once for the gamma profile
     (compute_terrain); `unpriced` counts the contracts with open interest the profile could not
     price, by reason.
     """
     tte = expiry_years(now, product, sessions)
-    return _counted(_profile_row(c, tte(c.expirationDate, c.settlementType)) for c in contracts)
+    return _counted(profile_row(c, tte(c.expirationDate, c.settlementType)) for c in contracts)
 
 
-def _profile_row(c: OptionContract, t_years: float | None) -> ProfileRow | str:
+def profile_row(
+    c: OptionContract, t_years: float | None, held: float | None = None
+) -> ProfileRow | str:
     """One contract's gamma-profile row, or the reason it cannot be priced.
 
-    The row is _contract_inputs' (strike, oi, mult, t_years, sigma, sign) and then the contract's
-    rate and dividend yield as decimals: Schwab's /chains `interestRate` (OptionChain,
-    docs/schwab/schwab_market_data_api_spec.pdf p. 27) and `dividendYield`, percents as sent. A
-    contract sent without either is not priced (NO_RATE).
+    `held`: the contracts it is priced for in place of its open interest
+    (calc.dealer_position); None, its open interest. The row is _contract_inputs' (strike, oi,
+    mult, t_years, sigma, sign) and then the contract's rate and dividend yield as decimals:
+    Schwab's /chains `interestRate` (OptionChain, docs/schwab/schwab_market_data_api_spec.pdf
+    p. 27) and `dividendYield`, percents as sent. A contract sent without either is not priced
+    (NO_RATE).
     """
-    row = _contract_inputs(c, t_years)
+    row = _contract_inputs(c, t_years, c.openInterest if held is None else held)
     rate, dividend = c.interestRate, c.dividendYield
     if isinstance(row, tuple) and rate is not None and dividend is not None:
         return (*row, schwab_percent(rate), schwab_percent(dividend))
@@ -324,7 +328,7 @@ def repriced_to_close(
     it by (`priced` and `unpriced`, as contract_inputs'). A contract with no row has neither: not
     known, never Schwab's Greek at its own expiry.
     """
-    rows = [_profile_row(c, t_close) for c in contracts]
+    rows = [profile_row(c, t_close) for c in contracts]
     greeks = (
         bsm_gamma_delta(spot, r[0], *r[3:]) if isinstance(r, tuple) else (None, None) for r in rows
     )
@@ -335,15 +339,16 @@ def repriced_to_close(
 
 
 def _contract_inputs(
-    c: OptionContract, t_years: float | None
+    c: OptionContract, t_years: float | None, oi: float | None
 ) -> tuple[float, float, float, float, float, int] | str:
     """(strike, oi, mult, t_years, sigma, sign), or the reason it cannot be priced.
 
+    `oi`: the contracts it is priced for, its open interest or what profile_row was given.
     `t_years` is the contract's INTRADAY time-to-expiry, as its caller took it once
     (calc.math_exposure_core.expiry_years, time_et.time_to_expiry_years) or the horizon it prices at
     (repriced_to_close); None: not known, so the contract is not priced (NO_EXPIRY).
     """
-    strike, oi, mult = c.strikePrice, c.openInterest, c.multiplier
+    strike, mult = c.strikePrice, c.multiplier
     if oi == 0:
         return ZERO_OPEN_INTEREST
     if t_years == 0:
@@ -399,17 +404,19 @@ def expiry_gamma(
     *,
     sessions: Mapping[str, Session],
     product: str,
+    moved: Sequence[ProfileRow] = (),
 ) -> tuple[dict[float, float], dict[str, int]]:
-    """Return one expiry's net GEX if the price were at each of its listed strikes at `now`.
+    """Return one expiry's net gamma if the price were at each of its listed strikes at `now`.
 
-    Its contracts priced as the gamma profile prices them (contract_inputs), summed at every
-    strike the expiry lists (gamma_at_strikes): the confluence matrix's gamma reading of the
-    expiry it shows, at the levels snapshot's valuation instant. Empty with no priced contract.
-    With the contracts it could not price, counted by reason.
+    Its contracts priced as the gamma profile prices them (contract_inputs), with the rows the
+    day's trades add to its open interest (`moved`, calc.dealer_position.moved_rows), summed at
+    every strike the expiry lists (gamma_at_strikes): the confluence matrix's gamma reading of
+    the expiry it shows, at the levels snapshot's valuation instant. Empty with no priced
+    contract. With the contracts it could not price, counted by reason.
     """
     parsed, unpriced = contract_inputs(contracts, now, sessions=sessions, product=product)
     return gamma_at_strikes(
-        parsed, (c.strikePrice for c in contracts if c.strikePrice is not None)
+        [*parsed, *moved], (c.strikePrice for c in contracts if c.strikePrice is not None)
     ), unpriced
 
 

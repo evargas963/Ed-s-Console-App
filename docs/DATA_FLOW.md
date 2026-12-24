@@ -653,7 +653,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   Ahead panel's ruler (`calc.confluence_composite.map_scale`, `push.confluence._ruler`), and each
   amplifier's place along its gauge (`calc.obligations.obligation_cells`); at the price line the
   dollars resting on Schwab's stock books (`calc.order_flow.resting_dollars`). Every View draws this
-  one page (operator 2026-12-14). Enforced by: `tests/test_data_path_confluence_v1.py`,
+  one page (operator 2026-12-14). The dealers' gamma, vanna, decay, unwind and regime here are the
+  morning's open interest moved by the day's option trades, est. (`calc.dealer_position`), so the
+  regime can differ from the levels screens', which read the open interest alone; the whole matrix
+  is sent again with each of the ticker's price rows (`server.PRICED_PANELS`; operator 2026-12-24).
+  Enforced by: `tests/test_data_path_confluence_v1.py`, `tests/test_dealer_position_v1.py`,
   `tests/test_matrix_look_back_v1.py`, `tests/test_matrix_obligations_v1.py`,
   `tests/test_matrix_closed_market_v1.py`, `tests/e2e/console-confluence.spec.js`.
 - **The option look-back record.** LEVELONE_OPTIONS → the bus → the console's intake →

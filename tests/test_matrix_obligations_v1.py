@@ -87,7 +87,7 @@ from calc.option_window import OptionFlow
 from feed.chain_sweep import ChainSweep, funds_sent
 from numeric_contract import dollars_text
 from stream_spine import CaptureWriter
-from tests.feed_live_helper import price_history
+from tests.feed_live_helper import daemon_bars, newest_bars, price_history
 from tests.real_chains import SPY_0DTE, spy_0dte_book
 from tests.schwab_rest_standin import LocalSchwab
 from tests.shared_helpers import fixture_json
@@ -277,6 +277,29 @@ def test_with_no_session_held_the_markets_dollars_are_not_known_and_say_why():
 
 #: nothing to trade by the close: no close ahead is held and no expiry settles on its day
 NOTHING = ByTheClose({}, NO_CLOSE_AHEAD, {}, NONE_SETTLES)
+
+
+def test_an_index_trades_nothing_so_what_it_absorbs_is_not_known():
+    """$SPX's recorded bars carry VOLUME 0: a dash with why, never $0 and a false "Stalls"."""
+    rows = newest_bars(daemon_bars("real_daemon_bars_spx_2026_10_01_02.json"), "$SPX")
+    bars = [
+        Candle(
+            bar_start_ts=r["bar_start_ms"] / 1000.0,
+            OPEN_PRICE=r["open"],
+            HIGH_PRICE=r["high"],
+            LOW_PRICE=r["low"],
+            CLOSE_PRICE=r["close"],
+            VOLUME=r["volume"],
+        )
+        for r in rows
+    ]
+    assert len(bars) > 300 and {b.VOLUME for b in bars} == {0}, "as Schwab sent them"
+    absorbed = absorption(bars, [7660.0, 7665.0])
+    assert absorbed == Absorption({7660.0: None, 7665.0: None})
+    cells = obligation_cells(7665.0, 7664.0, (5e9, None), absorbed, NOTHING)
+    assert (cells["hold_read_text"], cells["traded_per_move_reason"]) == (None, NOT_TRADED)
+    assert cells["dealer_hedge_text"] is not None, "the dealers' part is known and stays"
+
 
 #: the market trades $200M for a 0.1% move at 700 and at 701
 ABSORBED = Absorption({700.0: 200e6, 701.0: 200e6})
@@ -679,7 +702,7 @@ def test_the_delta_decay_to_the_close_is_the_charm_over_the_days_left_at_the_pri
 def test_a_same_day_expirys_unwind_is_each_contracts_delta_to_where_it_ends():
     """SPY's same-day chain, as Schwab sent each delta, open interest and multiplier."""
     contracts, spot = spy_0dte_book()
-    got = expiry_unwind(contracts, spot)
+    got = expiry_unwind(contracts, spot, {})
     want: dict[float, float | None] = {float(c["strikePrice"]): 0.0 for c in SPY_0DTE.chain}
     for c in SPY_0DTE.chain:
         strike, call = float(c["strikePrice"]), c["putCall"] == "CALL"
@@ -698,35 +721,35 @@ def test_a_same_day_expirys_unwind_is_each_contracts_delta_to_where_it_ends():
     # beside it, a later expiry's decay at the same strike: both are owed by the close
     # (operator, message 187: the approved design's two by-the-close columns are both filled)
     decay, why = delta_decay([{strike: 5.0}], spot, 0.1)
-    close = ByTheClose(decay, why, *unwind_settling([contracts], spot))
+    close = ByTheClose(decay, why, *unwind_settling([contracts], spot, {}))
     cells = obligation_cells(strike, spot, (None, None), ABSORBED, close)
     assert cells["expiry_unwind"] == got[strike]
     assert cells["expiry_unwind_text"] == side_text(got[strike])
     assert cells["decay_to_close"] == pytest.approx(-5.0 * 0.1 * spot)
     assert cells["decay_to_close_reason"] is None
     # no decay and its reason, as with no close ahead held; two expiries settling add up
-    twice = unwind_settling([contracts, contracts], spot)
+    twice = unwind_settling([contracts, contracts], spot, {})
     gone = ByTheClose({}, NO_CLOSE_AHEAD, *twice)
     late = obligation_cells(strike, spot, (None, None), ABSORBED, gone)
     assert (late["decay_to_close"], late["decay_to_close_reason"]) == (None, NO_CLOSE_AHEAD)
     assert delta_decay([{strike: 5.0}], None, 0.1) == ({}, NO_PRICE)
     assert [late["expiry_unwind"]] == pytest.approx([v + v for v in [got[strike]] if v is not None])
     # no expiry settles by the next close, or no live price: no strike, and the reason says which
-    assert unwind_settling([], spot) == ({}, NONE_SETTLES)
-    assert unwind_settling([contracts], None) == ({}, NO_PRICE)
+    assert unwind_settling([], spot, {}) == ({}, NONE_SETTLES)
+    assert unwind_settling([contracts], None, {}) == ({}, NO_PRICE)
 
 
 def test_a_strike_with_a_delta_not_sent_has_no_unwind_and_says_why():
     """INDUCED: one contract's DELTA taken away (Schwab's -999 reads as not sent)."""
     contracts, spot = spy_0dte_book()
-    strike = min(expiry_unwind(contracts, spot), key=lambda k: abs(k - spot))
+    strike = min(expiry_unwind(contracts, spot, {}), key=lambda k: abs(k - spot))
     cut = [
         type(c)(**{**c.__dict__, "DELTA": None}) if c.strikePrice == strike else c
         for c in contracts
     ]
-    got = expiry_unwind(cut, spot)
+    got = expiry_unwind(cut, spot, {})
     assert got[strike] is None
-    close = ByTheClose({}, NO_CLOSE_AHEAD, *unwind_settling([cut], spot))
+    close = ByTheClose({}, NO_CLOSE_AHEAD, *unwind_settling([cut], spot, {}))
     cells = obligation_cells(strike, spot, (None, None), ABSORBED, close)
     assert cells["expiry_unwind_text"] is None
     assert cells["expiry_unwind_reason"] == DELTA_MISSING
@@ -735,7 +758,7 @@ def test_a_strike_with_a_delta_not_sent_has_no_unwind_and_says_why():
 def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     """SPY's same-day chain: the net is the sum of the strikes' unwinds, the score its share."""
     contracts, spot = spy_0dte_book()
-    unwind = expiry_unwind(contracts, spot)
+    unwind = expiry_unwind(contracts, spot, {})
     # a later expiry decays at a strike today's expiry does not list: it is in the net too
     decay, why = delta_decay([{1.0: -2e6}], spot, 0.1)
     close = ByTheClose(decay, why, unwind, None)

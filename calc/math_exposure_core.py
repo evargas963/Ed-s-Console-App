@@ -640,7 +640,7 @@ def compute_exposures_by_strike(
     if spot is not None:
         spt = float(spot)
         sigma = schwab_percent(iv)  # as schwab_iv_to_sigma: 0 or less prices nothing
-        # the chain's own rate and dividend yield, percents as sent (calc.math_levels._profile_row)
+        # the chain's own rate and dividend yield, percents as sent (calc.math_levels.profile_row)
         vanna = bs_vanna_array(
             spt, strike, years, sigma, schwab_percent(rate), schwab_percent(dividend)
         )

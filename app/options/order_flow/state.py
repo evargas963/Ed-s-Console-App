@@ -39,7 +39,14 @@ from calc.option_window import (
     step_totals,
 )
 from calc.order_flow import Book
-from calc.quote_flow import NOW_WINDOW_SEC, MinuteFlow, QuoteStep, minute_with, quote_step
+from calc.quote_flow import (
+    NOW_WINDOW_SEC,
+    FlowInterval,
+    QuoteStep,
+    interval_at,
+    interval_with,
+    quote_step,
+)
 from instrument_identity import ticker_storage_key
 from json_blob_codec import decode_json_blob
 from option_contract import (
@@ -228,25 +235,25 @@ class _Record:
 
 
 class _QuoteFlow:
-    """A stock's quote steps of one ET day: the last minutes', and each minute's net."""
+    """A stock's quote steps of one ET day: the last minutes', and each interval's net."""
 
     def __init__(self, day: str) -> None:
         self.day = day
         self.recent: deque[QuoteStep] = deque()
-        self.minutes: list[MinuteFlow] = []
+        self.intervals: list[FlowInterval] = []
 
     def take(self, step: QuoteStep) -> None:
-        """Keep `step`: with the recent ones, those two windows older dropped, and in its minute."""
+        """Keep `step`: with the recent ones, those two windows older dropped, in its interval."""
         self.recent.append(step)
         oldest = step.QUOTE_TIME_MILLIS - 2 * NOW_WINDOW_SEC * 1000.0
         while oldest > self.recent[0].QUOTE_TIME_MILLIS:
             self.recent.popleft()
-        last = self.minutes[-1] if self.minutes else None
-        minute = minute_with(last, step)
-        if last is not None and last.minute == minute.minute:
-            self.minutes[-1] = minute
+        last = self.intervals[-1] if self.intervals else None
+        interval = interval_with(last, step)
+        if last is not None and last.flow_interval == interval.flow_interval:
+            self.intervals[-1] = interval
         else:
-            self.minutes.append(minute)
+            self.intervals.append(interval)
 
 
 class OrderFlowState:
@@ -378,20 +385,20 @@ class OrderFlowState:
             flow = self._quote_flow.get(sym)
             if (
                 flow is None
-                or not flow.minutes
-                or flow.minutes[-1].minute != int(step.QUOTE_TIME_MILLIS // 60_000)
+                or not flow.intervals
+                or flow.intervals[-1].flow_interval != interval_at(step.QUOTE_TIME_MILLIS)
             ):
-                # the ET day is read only on a new minute: one minute is one day
+                # the ET day is read only on a new interval: one interval is one day
                 day = et_date(step.QUOTE_TIME_MILLIS / 1000).isoformat()
                 if flow is None or flow.day != day:
                     flow = self._quote_flow[sym] = _QuoteFlow(day)
             flow.take(step)
 
-    def quote_steps(self, symbol: str) -> tuple[list[QuoteStep], list[MinuteFlow]]:
-        """Return a stock's quote steps of about the last minute, and its day's minutes."""
+    def quote_steps(self, symbol: str) -> tuple[list[QuoteStep], list[FlowInterval]]:
+        """Return a stock's quote steps of about the last minute, and its day's intervals."""
         with self._lock:
             flow = self._quote_flow.get(ticker_storage_key(symbol))
-            return ([], []) if flow is None else (list(flow.recent), list(flow.minutes))
+            return ([], []) if flow is None else (list(flow.recent), list(flow.intervals))
 
     def _take_record(self, sym: str, record: LevelOneRecord, trade: TradePrint | None) -> None:
         """Take one version of a LEVELONE_OPTIONS record into the contract's look-back record.
@@ -845,7 +852,7 @@ def prints(symbol: str) -> list[KeptPrint]:
     return _LIVE_STATE.prints(symbol)
 
 
-def quote_steps(symbol: str) -> tuple[list[QuoteStep], list[MinuteFlow]]:
+def quote_steps(symbol: str) -> tuple[list[QuoteStep], list[FlowInterval]]:
     """Return the live singleton's quote steps of `symbol`: the last minute's, and its day's."""
     return _LIVE_STATE.quote_steps(symbol)
 

@@ -34,6 +34,7 @@ from calc.confluence_composite import (
     side_volatility,
     window_rows,
 )
+from calc.dealer_position import Valuation
 from calc.math_exposure_core import compute_exposures_by_strike
 from calc.option_window import (
     EST_BOUGHT,
@@ -680,7 +681,8 @@ def test_the_matrix_reads_one_bid_for_a_sides_volatility_and_its_change():
         unbid = [replace(c, BID_PRICE=0.0) for c in held.sent_chain]
         published = replace(held, sent_chain=unbid, priced_chain=priced)
         expiry = expiration_of(FX["chain_rows"], DAY)
-        matrix, _notes = push_confluence._matrix("SPY", published, (spot, now), expiry, now, START)
+        at = Valuation(spot, now, sessions(), "EQO")
+        matrix, _notes = push_confluence._matrix("SPY", published, ({}, at), expiry, now, START)
     finally:
         live_state.clear_all_live_state()
         with level_store._lock:
