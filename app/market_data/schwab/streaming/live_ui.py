@@ -579,6 +579,13 @@ class LiveUiServer:
                 self.news_day = day
                 self.mark_news()
             self.rows.clear()  # each beat's rows are as of the beat: a value's age and state move
+            # the header's news line as it is now, built once for the pages it is new to: a
+            # page's first beat, and the first after a story came, changed or went, or the day
+            # turned
+            news_at = self.news_at
+            news = (
+                push_news.news(now) if any(c.news_sent != news_at for c in self.clients) else None
+            )
             for c in list(self.clients):
                 # one browser can neither stop the beat nor hold it past a beat: an error is
                 # logged and the next browser still gets its beat; a browser that does not take
@@ -587,11 +594,8 @@ class LiveUiServer:
                 try:
                     rows = [self._row(s, now) for s in sorted(c.symbols)]
                     frame: dict[str, Any] = {"type": "feed", "feed": feed, "rows": rows}
-                    news_at = self.news_at
                     if c.news_sent != news_at:
-                        # the header's news line as it is now: a page's first beat, and the
-                        # first after a story came, changed or went, or the day turned
-                        frame["news"] = push_news.news(now)
+                        frame["news"] = news
                     await self._send(c, frame)
                     c.news_sent = news_at
                 except WebSocketDisconnect:  # its connection ended, now or since this beat took
