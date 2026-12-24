@@ -5,8 +5,8 @@ Stoikov's (docs/SOURCES.md cont-kukanov-stoikov-2014, section 2.1): between two 
 the best quote, the bid's size when its price did not fall, less the old bid's size when its
 price did not rise, less the ask's size when its price did not rise, plus the old ask's size
 when its price did not fall. The response is the move of the mid per share of net imbalance in
-the last minute, over the same over today's whole minutes (the paper's section 3.1, the line
-through zero).
+the last minute, over the same over today, each the line through zero of every 10 seconds' move on
+their net imbalance (the paper's section 3.1 and its interval).
 
 Real data, each message as Schwab sent it: SPY's 226 LEVELONE_EQUITIES messages received from
 2026-12-11 13:56:00 ET up to 14:00:00 ET
@@ -27,14 +27,14 @@ from app.options.order_flow import state as live
 from app.options.order_flow.state import OrderFlowState
 from calc.quote_flow import (
     EVEN,
-    NO_MINUTES,
+    NO_INTERVALS,
     NO_PRICE,
     NO_QUOTES,
     NO_USUAL_MOVE,
-    MinuteFlow,
+    FlowInterval,
     QuoteStep,
     from_middle,
-    minute_with,
+    interval_with,
     quote_flow,
     quote_step,
     response_note,
@@ -130,25 +130,30 @@ def test_a_quote_not_whole_makes_no_step():
     assert quote_step(whole, no_size) is None
 
 
-def test_the_recorded_quotes_steps_are_the_papers_and_each_minute_is_their_net():
-    recent, minutes = _replayed().quote_steps("SPY")
+def test_an_index_has_no_order_flow():
+    # INDUCED: a quote with no size on either side, as an index has no orders; never "$0 even"
+    assert quote_step(_top(10.00, 0, 10.02, 0), _top(10.01, 0, 10.03, 0)) is None
+
+
+def test_the_recorded_quotes_steps_are_the_papers_and_each_interval_is_their_net():
+    recent, intervals = _replayed().quote_steps("SPY")
     paper = _by_the_paper()
     assert len(paper) > 100, "the capture holds quote changes"
     # the steps kept are those of the last two windows (120 s) before the newest
     newest = paper[-1][0]
     kept = [step for step in paper if step[0] >= newest - 120_000.0]
     assert [tuple(s) for s in recent] == kept
-    # each minute: the net of its steps, from the mid the minute before ended at to its last
-    by_minute: dict[int, list[tuple[float, float, float]]] = {}
+    # each 10 seconds: the net of its steps, from the mid the one before ended at to its last
+    by_interval: dict[int, list[tuple[float, float, float]]] = {}
     for step in paper:
-        by_minute.setdefault(int(step[0] // 60_000), []).append(step)
-    assert [m.minute for m in minutes] == sorted(by_minute)
-    assert len(minutes) >= 4
+        by_interval.setdefault(int(step[0] // 10_000), []).append(step)
+    assert [i.flow_interval for i in intervals] == sorted(by_interval)
+    assert len(intervals) >= 20
     last_mid = paper[0][2]
-    for minute in minutes:
-        steps = by_minute[minute.minute]
-        assert minute.net == pytest.approx(sum(s[1] for s in steps), abs=1e-9)
-        assert (minute.first_mid, minute.last_mid) == (last_mid, steps[-1][2])
+    for interval in intervals:
+        steps = by_interval[interval.flow_interval]
+        assert interval.net == pytest.approx(sum(s[1] for s in steps), abs=1e-9)
+        assert (interval.first_mid, interval.last_mid) == (last_mid, steps[-1][2])
         last_mid = steps[-1][2]
 
 
@@ -226,15 +231,15 @@ def test_a_start_reads_the_days_minutes_as_the_program_that_never_stopped(tmp_pa
     new, restarted = _restarted(tmp_path / "ed.db", restored=True)
     never = _taken([*(m for m in MESSAGES if m["ts_recv"] < STOP), *new])
     assert restarted == never.quote_steps("SPY")
-    first = int(_by_the_paper()[0][0] // 60_000)
-    assert restarted[1][0].minute == first < int(STOP // 60) - 1, "the day's minutes, not the run's"
+    first = int(_by_the_paper()[0][0] // 10_000)
+    assert restarted[1][0].flow_interval == first < int(STOP // 10) - 6, "the day's, not the run's"
 
 
 def test_a_start_whose_restore_failed_reads_its_own_minutes_alone(tmp_path):
     """INDUCED: the restore failed. The minutes begin with the start's: none is part of a day."""
     new, restarted = _restarted(tmp_path / "ed.db", restored=False)
     assert restarted == _taken(new).quote_steps("SPY")
-    assert restarted[1][0].minute == int(STOP // 60)
+    assert int(STOP // 10) <= restarted[1][0].flow_interval < int(STOP // 10) + 6
 
 
 def test_a_stocks_replay_that_ends_takes_its_quotes_while_the_options_still_wait():
@@ -287,15 +292,30 @@ def test_the_imbalance_now_is_the_last_minutes_net_in_dollars_and_its_bar_the_ne
     assert said.endswith(" bought" if net > 0 else " sold") and said[0] == "+-"[net < 0]
 
 
-def test_the_response_is_the_minutes_move_per_share_over_todays_line_through_zero():
-    state = _replayed()
-    recent, minutes = state.quote_steps("SPY")
-    got = quote_flow(recent, minutes, 709.39, NOW_MS)
-    last_minute = [s for s in _by_the_paper() if NOW_MS - 60_000.0 < s[0] <= NOW_MS]
-    now = (last_minute[-1][2] - last_minute[0][2]) / sum(s[1] for s in last_minute)
-    whole = [m for m in minutes if m.minute < int(NOW_MS // 60_000)]
-    assert len(whole) >= 3, "whole minutes before the instant's own"
-    usual = sum((m.last_mid - m.first_mid) * m.net for m in whole) / sum(m.net**2 for m in whole)
+def _line_through_zero(steps: list[tuple[float, float, float]], first: int, end: int) -> float:
+    """Return the paper's fit over the 10-second intervals from `first` up to `end`, by hand."""
+    ends: dict[int, tuple[float, float]] = {}
+    for at, imbalance, mid in steps:
+        interval = int(at // 10_000)
+        ends[interval] = (ends.get(interval, (0.0, 0.0))[0] + imbalance, mid)
+    moves = squares = 0.0
+    before = steps[0][2]
+    for interval in sorted(ends):
+        net, last = ends[interval]
+        if first <= interval < end:
+            moves += (last - before) * net
+            squares += net**2
+        before = last
+    return moves / squares
+
+
+def test_the_response_is_the_last_minutes_line_through_zero_over_todays():
+    recent, intervals = _replayed().quote_steps("SPY")
+    got = quote_flow(recent, intervals, 709.39, NOW_MS)
+    this = int(NOW_MS // 10_000)
+    paper = _by_the_paper()
+    now = _line_through_zero(paper, this - 5, this + 1)
+    usual = _line_through_zero(paper, 0, this)
     assert got["price_response"] == pytest.approx(now / usual, rel=1e-12)
     assert got["price_response_text"] == f"{now / usual:.1f}× its usual"
     assert got["price_response_reason"] is None
@@ -303,13 +323,32 @@ def test_the_response_is_the_minutes_move_per_share_over_todays_line_through_zer
     assert hover is not None and "¢ per $1M" in hover and "(est.)" in hover
 
 
-def test_a_minute_begins_at_the_mid_the_one_before_ended_at():
-    # by hand: minute 2 holds two steps; minute 3's first begins where minute 2 ended
-    first = minute_with(None, QuoteStep(120_000, 100.0, 10.0))
-    assert first == MinuteFlow(2, 100.0, 10.0, 10.0)
-    second = minute_with(first, QuoteStep(150_000, -40.0, 10.02))
-    assert second == MinuteFlow(2, 60.0, 10.0, 10.02)
-    assert minute_with(second, QuoteStep(180_000, 25.0, 10.05)) == MinuteFlow(3, 25.0, 10.02, 10.05)
+def test_buying_and_selling_that_cancel_do_not_blow_the_response_up():
+    """By hand: every 10 seconds moves 1 cent per 100 shares, today and in the last minute.
+
+    The minute's flow nearly cancels (+100, -100, +100, -99): its whole move over its net of 1
+    share is 1 cent a share, 100 times the usual; by the line through zero it is the usual.
+    """
+    nets = [100.0, -100.0] * 6 + [100.0, -100.0, 100.0, -99.0]
+    intervals: list[FlowInterval] = []
+    mid = 10.0
+    for i, net in enumerate(nets):
+        intervals.append(FlowInterval(i, net, mid, mid + net / 10_000.0))
+        mid += net / 10_000.0
+    now_ms = len(nets) * 10_000.0 - 1.0
+    recent = [QuoteStep(i.flow_interval * 10_000.0 + 1.0, i.net, i.last_mid) for i in intervals]
+    got = quote_flow(recent, intervals, 10.0, now_ms)
+    assert got["price_response"] == pytest.approx(1.0, rel=1e-9)
+
+
+def test_an_interval_begins_at_the_mid_the_one_before_ended_at():
+    # by hand: interval 12 holds two steps; 13's first begins where 12 ended
+    first = interval_with(None, QuoteStep(120_000, 100.0, 10.0))
+    assert first == FlowInterval(12, 100.0, 10.0, 10.0)
+    second = interval_with(first, QuoteStep(125_000, -40.0, 10.02))
+    assert second == FlowInterval(12, 60.0, 10.0, 10.02)
+    third = interval_with(second, QuoteStep(130_000, 25.0, 10.05))
+    assert third == FlowInterval(13, 25.0, 10.02, 10.05)
 
 
 def test_an_imbalance_not_known_is_a_dash_with_why():
@@ -331,10 +370,10 @@ def test_a_response_not_known_says_which_input_is_missing():
     assert (even["quote_flow"], even["quote_flow_text"]) == (0.0, "$0 even")
     assert (even["price_response"], even["price_response_reason"]) == (None, EVEN)
     one = [QuoteStep(60_500, 100.0, 10.0)]
-    assert quote_flow(one, [MinuteFlow(1, 100.0, 10.0, 10.0)], 10.0, 62_000.0)[
-        "price_response_reason"
-    ] == (NO_MINUTES)  # the only minute held is the instant's own, not whole
-    flat = [MinuteFlow(0, 50.0, 10.0, 10.0)]
+    # the only interval held is the instant's own, not whole
+    own = [FlowInterval(6, 100.0, 10.0, 10.0)]
+    assert quote_flow(one, own, 10.0, 62_000.0)["price_response_reason"] == NO_INTERVALS
+    flat = [FlowInterval(0, 50.0, 10.0, 10.0), *own]
     assert quote_flow(one, flat, 10.0, 62_000.0)["price_response_reason"] == NO_USUAL_MOVE
 
 

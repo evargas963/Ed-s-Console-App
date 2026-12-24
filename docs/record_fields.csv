@@ -73,6 +73,10 @@ calc.confluence_composite.StrikeReadings,vanna,derived:calc.confluence_composite
 calc.confluence_composite.StrikeReadings,visits_why,derived:calc.confluence_composite.readings,"Why a strike's touches and holds are not counted, in words; None when they are"
 calc.confluence_composite.StrikeReadings,vol_oi,derived:calc.confluence_composite.readings,The day's volume over the open interest; None with no open interest or no volume
 calc.confluence_composite.StrikeReadings,volume_legs,derived:calc.math_exposure_core.strike_volume_legs,"A strike's volume today as Schwab sent it, (calls, puts); None when not known"
+calc.dealer_position.Valuation,computed_spot,ours:server._priced_at|derived:calc.terrain_engine.compute_terrain,The price a book is priced at: its ticker's levels'
+calc.dealer_position.Valuation,option_product,ours:time_et.option_close_product,The option product a book's closing time is read by
+calc.dealer_position.Valuation,sessions,derived:time_et.record_markets,"Every date's sessions, by ET date"
+calc.dealer_position.Valuation,valued_at,clock:valued,The instant a book's time to expiry is taken at: its ticker's levels'
 calc.expected_move.ExpectedMove,CLOSE_PRICE,schwab:streaming.LevelOneOption.CLOSE_PRICE,"The at-the-money call's and put's CLOSE_PRICE as Schwab's stream sent them, in that order"
 calc.expected_move.ExpectedMove,expected_move,derived:calc.expected_move.expected_move,The at-the-money straddle's close: the call's CLOSE_PRICE plus the put's
 calc.expected_move.ExpectedMove,expected_move_high,derived:calc.expected_move.expected_move,Expected Move High: the prior day's close plus the expected move
@@ -282,7 +286,7 @@ calc.matrix_report.Judged,touch_ts,derived:calc.matrix_report.first_touch,"The s
 calc.matrix_report.LastNow,into_funds_said,ours:calc.obligations.into_close,Which way the leveraged funds trade by the close: must buy or must sell; None when not known
 calc.matrix_report.LastNow,into_funds_text,ours:calc.obligations.into_close,The dollars the leveraged funds must trade by the close as the into-the-close line shows them; None when not known
 calc.matrix_report.LastNow,into_funds_tone,ours:calc.obligations.into_close,"The tone of the leveraged funds' trade: pos to buy, neg to sell, empty at 0 or not known"
-calc.matrix_report.LastNow,price_response,derived:calc.quote_flow.quote_flow,"The price's move per share of net order flow in the last minute, over the same over today's whole minutes (the least-squares line through zero of each minute's move on its net flow): 1 its usual, above 1 the price moves more than usual for the flow; None when either is not known"
+calc.matrix_report.LastNow,price_response,derived:calc.quote_flow.quote_flow,"The price's move per share of net order flow in the last minute, over the same over today (each the least-squares line through zero of every 10 seconds' move on their net flow): 1 its usual, above 1 the price moves more than usual for the flow; None when either is not known"
 calc.matrix_report.LastNow,price_response_text,text:price_response,The price's response as the screen shows it
 calc.matrix_report.LastNow,quote_flow,derived:calc.quote_flow.quote_flow,"The order flow imbalance at the stock's best bid and ask over the last minute, in dollars: the shares added to the bid and taken from the ask less those taken from the bid and added to the ask (Cont, Kukanov and Stoikov), times the live price; positive, buyers press; None with no quote change in the minute or no live price"
 calc.matrix_report.LastNow,quote_flow_from_pct,derived:calc.quote_flow.quote_flow,"Where the order flow imbalance's bar starts on its gauge, 0 to 100, the middle 50: the net over the gross of the minute's quote changes; None when the imbalance is not known"
@@ -436,10 +440,10 @@ calc.order_flow.ReadoutView,pct,derived:calc.order_flow._views,The view's imbala
 calc.order_flow.ReadoutView,span_ask,derived:calc.order_flow._views,How far the view's ask levels reach in price
 calc.order_flow.ReadoutView,span_bid,derived:calc.order_flow._views,How far the view's bid levels reach in price
 calc.order_flow.ReadoutView,total_depth,derived:calc.order_flow._views,The view's bid total plus its ask total
-calc.quote_flow.MinuteFlow,first_mid,derived:calc.quote_flow.minute_with,"The middle of the best bid and ask as the minute began: the mid the minute before ended at, or its own first with none before"
-calc.quote_flow.MinuteFlow,last_mid,derived:calc.quote_flow.minute_with,The middle of the best bid and ask after the minute's newest quote change
-calc.quote_flow.MinuteFlow,minute,derived:calc.quote_flow.minute_with,"The minute, by Schwab's quote time: whole minutes since the epoch"
-calc.quote_flow.MinuteFlow,net,derived:calc.quote_flow.minute_with,"The minute's net order flow imbalance at the best bid and ask, in shares; positive, buyers press"
+calc.quote_flow.FlowInterval,first_mid,derived:calc.quote_flow.interval_with,"The middle of the best bid and ask as the 10 seconds began: the mid the 10 seconds before ended at, or its own first with none before"
+calc.quote_flow.FlowInterval,flow_interval,derived:calc.quote_flow.interval_with,"The 10 seconds, by Schwab's quote time: whole tens of seconds since the epoch"
+calc.quote_flow.FlowInterval,last_mid,derived:calc.quote_flow.interval_with,The middle of the best bid and ask after the 10 seconds' newest quote change
+calc.quote_flow.FlowInterval,net,derived:calc.quote_flow.interval_with,"The net order flow imbalance at the best bid and ask in the 10 seconds, in shares; positive, buyers press"
 calc.quote_flow.QuoteStep,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS,Schwab's time of the quote change; in milliseconds since the epoch
 calc.quote_flow.QuoteStep,mid,derived:calc.quote_flow.quote_step,The middle of the best bid and ask after the change
 calc.quote_flow.QuoteStep,quote_imbalance,derived:calc.quote_flow.quote_step,"The change's order flow imbalance, in shares: what was added to the bid and taken from the ask less what was taken from the bid and added to the ask (Cont, Kukanov and Stoikov); positive, buyers press"

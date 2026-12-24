@@ -18,14 +18,17 @@ from option_contract import StreamedTop
 
 #: the seconds of quote steps the imbalance now and the response now are read over
 NOW_WINDOW_SEC = 60.0
+#: the seconds of one interval of net flow: the paper's own (docs/SOURCES.md
+#: cont-kukanov-stoikov-2014), over which it fits a price's moves on their net flows
+INTERVAL_SEC = 10.0
 #: the dollars of net flow a response is said per
 RESPONSE_PER_DOLLARS = 1_000_000.0
 
 NO_QUOTES = "Schwab has sent no change of this ticker's best bid and ask in the last minute"
 NO_PRICE = "no live price is held"
 EVEN = "the bid's and the ask's changes were even in the last minute: no net flow to respond to"
-NO_MINUTES = "no whole minute of quote changes with a net flow yet today"
-NO_USUAL_MOVE = "the price has not moved with the flow over today's whole minutes"
+NO_INTERVALS = "no whole 10 seconds of quote changes with a net flow yet today"
+NO_USUAL_MOVE = "the price has not moved with the flow over today's 10-second intervals"
 
 
 class QuoteStep(NamedTuple):
@@ -37,10 +40,10 @@ class QuoteStep(NamedTuple):
     mid: float
 
 
-class MinuteFlow(NamedTuple):
-    """One minute of a stock's quote steps: its net imbalance and the mid at its ends."""
+class FlowInterval(NamedTuple):
+    """INTERVAL_SEC of a stock's quote steps: its net imbalance and the mid at its ends."""
 
-    minute: int
+    flow_interval: int
     net: float
     first_mid: float
     last_mid: float
@@ -49,8 +52,10 @@ class MinuteFlow(NamedTuple):
 def quote_step(before: StreamedTop, top: StreamedTop) -> QuoteStep | None:
     """Return the step from the best quote `before` to `top`; None when either is not whole.
 
-    A bid at a higher price adds its whole size, at a lower price takes the old size whole, at
-    the same price adds the change in size; the ask mirrored (the paper's section 2.1).
+    A quote of no size on either side is no order to trade with: Schwab sends an index's so,
+    and an index has no order flow, never an even one. A bid at a higher price adds its whole
+    size, at a lower price takes the old size whole, at the same price adds the change in size;
+    the ask mirrored (the paper's section 2.1).
     """
     bid, ask, bid_size, ask_size = top.BID_PRICE, top.ASK_PRICE, top.BID_SIZE, top.ASK_SIZE
     was_bid, was_ask = before.BID_PRICE, before.ASK_PRICE
@@ -65,6 +70,7 @@ def quote_step(before: StreamedTop, top: StreamedTop) -> QuoteStep | None:
         or was_ask is None
         or was_bid_size is None
         or was_ask_size is None
+        or bid_size == ask_size == 0
     ):
         return None
     imbalance = (
@@ -76,18 +82,23 @@ def quote_step(before: StreamedTop, top: StreamedTop) -> QuoteStep | None:
     return QuoteStep(top.QUOTE_TIME_MILLIS, float(imbalance), (bid + ask) / 2.0)
 
 
-def minute_with(last: MinuteFlow | None, step: QuoteStep) -> MinuteFlow:
-    """Return the minute `step` is in, by Schwab's time of it, with the step added.
+def interval_at(ms: float) -> int:
+    """Return the interval `ms` is in: whole INTERVAL_SEC since the epoch."""
+    return int(ms // (INTERVAL_SEC * 1000.0))
 
-    `last`: the newest minute held, or None. The step's own minute when it is `last`: its net
-    with the step's, ending at the step's mid. A new minute otherwise: it begins at the mid the
-    one before ended at, so a move between two minutes is in the later one.
+
+def interval_with(last: FlowInterval | None, step: QuoteStep) -> FlowInterval:
+    """Return the interval `step` is in, by Schwab's time of it, with the step added.
+
+    `last`: the newest interval held, or None. The step's own when it is `last`: its net with
+    the step's, ending at the step's mid. A new one otherwise: it begins at the mid the one
+    before ended at, so a move between two intervals is in the later one.
     """
-    minute = int(step.QUOTE_TIME_MILLIS // 60_000)
-    if last is not None and last.minute == minute:
-        return MinuteFlow(minute, last.net + step.quote_imbalance, last.first_mid, step.mid)
+    interval = interval_at(step.QUOTE_TIME_MILLIS)
+    if last is not None and last.flow_interval == interval:
+        return FlowInterval(interval, last.net + step.quote_imbalance, last.first_mid, step.mid)
     first = step.mid if last is None else last.last_mid
-    return MinuteFlow(minute, step.quote_imbalance, first, step.mid)
+    return FlowInterval(interval, step.quote_imbalance, first, step.mid)
 
 
 class QuoteFlow(TypedDict):
@@ -100,7 +111,7 @@ class QuoteFlow(TypedDict):
     quote_flow_from_pct: float | None
     quote_flow_width_pct: float | None
     quote_flow_reason: str | None
-    #: the price's move per dollar of that flow now, over the same over today's whole minutes
+    #: the price's move per share of that flow now, over the same over today's intervals
     price_response: float | None
     price_response_text: str | None
     #: both in cents per RESPONSE_PER_DOLLARS, in words
@@ -108,19 +119,20 @@ class QuoteFlow(TypedDict):
     price_response_reason: str | None
 
 
-def _usual(minutes: Iterable[MinuteFlow], now_ms: float) -> float | None:
-    """Return today's dollars of mid per share of imbalance, over its whole minutes; None: none.
+def _response(intervals: Iterable[FlowInterval]) -> float | None:
+    """Return the dollars of mid per share of imbalance over `intervals`; None: no net flow.
 
-    The least-squares line through zero of each whole minute's move of the mid on its net
+    The least-squares line through zero of each interval's move of the mid on its net
     imbalance (the paper's section 3.1): the sum of move x imbalance over the sum of imbalance
-    squared. The minute `now_ms` is in is not whole.
+    squared. Never the whole stretch's move over its net: buying and selling that cancel leave
+    a net near 0, and a move over it is any number (SPY, 2026-12-24: -92 to +110 times its
+    usual, against -0.7 to +4.1 by this line).
     """
-    this_minute = int(now_ms // 60_000)
-    whole = [m for m in minutes if m.minute < this_minute]
-    squares = sum(m.net * m.net for m in whole)
-    if squares <= 0:
-        return None
-    return sum((m.last_mid - m.first_mid) * m.net for m in whole) / squares
+    moves = squares = 0.0
+    for i in intervals:
+        moves += (i.last_mid - i.first_mid) * i.net
+        squares += i.net * i.net
+    return moves / squares if squares > 0 else None
 
 
 def _cents(dollars_per_share: float, spot: float) -> str:
@@ -147,16 +159,20 @@ def from_middle(value: float, scale: float | None) -> tuple[float, float]:
 
 
 def quote_flow(
-    recent: Sequence[QuoteStep], minutes: Sequence[MinuteFlow], spot: float | None, now_ms: float
+    recent: Sequence[QuoteStep],
+    intervals: Sequence[FlowInterval],
+    spot: float | None,
+    now_ms: float,
 ) -> QuoteFlow:
     """Return a stock's order flow imbalance now and the price's response (est.).
 
-    `recent`: its quote steps of the last minute or so, oldest first; `minutes`: today's, each
-    minute's net (minute_with). Now is the NOW_WINDOW_SEC before `now_ms`. The imbalance in
+    `recent`: its quote steps of the last minute or so, oldest first; `intervals`: today's, each
+    one's net (interval_with). Now is the NOW_WINDOW_SEC before `now_ms`. The imbalance in
     dollars a minute is its net shares at the live price `spot`; its bar is the net's share of
     the steps' sizes, from the gauge's middle toward the buyers' end or the sellers'. The
-    response is the move of the mid across those steps per share of their net, over today's
-    (_usual): 1, the price answers the flow as it has all day. Each None with why.
+    response is _response over that minute's intervals, the one `now_ms` is in among them as it
+    stands, over the same over today's whole ones: 1, the price answers the flow as it has all
+    day. Each None with why.
     """
     start = now_ms - NOW_WINDOW_SEC * 1000.0
     steps = [s for s in recent if start < s.QUOTE_TIME_MILLIS <= now_ms]
@@ -185,17 +201,19 @@ def quote_flow(
         "quote_flow_from_pct": start_pct,
         "quote_flow_width_pct": width_pct,
     }
-    usual = _usual(minutes, now_ms)
-    if net == 0 or not usual:
-        why = EVEN if net == 0 else NO_MINUTES if usual is None else NO_USUAL_MOVE
+    this = interval_at(now_ms)
+    first = this - int(NOW_WINDOW_SEC / INTERVAL_SEC)
+    now = _response(i for i in intervals if first < i.flow_interval <= this)
+    usual = _response(i for i in intervals if i.flow_interval < this)
+    if now is None or not usual:
+        why = EVEN if now is None else NO_INTERVALS if usual is None else NO_USUAL_MOVE
         return {**flow, "price_response_reason": why}
-    now = (steps[-1].mid - steps[0].mid) / net
     return {
         **flow,
         "price_response": now / usual,
         "price_response_text": f"{fixed_text(now / usual, 1)}× its usual",
         "price_response_hover": f"{_cents(now, spot)} in the last minute · {_cents(usual, spot)} "
-        "over today's whole minutes (est.)",
+        "over today (est.)",
     }
 
 

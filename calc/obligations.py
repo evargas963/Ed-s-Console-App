@@ -125,7 +125,9 @@ def absorption(bars: Iterable[Candle], strikes: Iterable[float]) -> Absorption:
     ranges: a minute's range mostly comes back within the session, so their sum is 10 to 30 times
     the session's and reads a tenth to a twentieth of what moves the price (SPY, 2026-12-07 to
     12-14: $74M to $106M per 0.1% on minutes, $617M to $2.0B on sessions). A bar Schwab sent no
-    volume for is read by neither; a session is the bars of one ET date (session_bars).
+    volume for is read by neither; a session is the bars of one ET date (session_bars). None
+    when the bars traded nothing: Schwab sends an index's bars with VOLUME 0, for an index does
+    not trade, and how much its market absorbs is then not known, never $0.
     """
     days: dict[date, list[Candle]] = {}
     dollars = moves = 0.0
@@ -136,16 +138,20 @@ def absorption(bars: Iterable[Candle], strikes: Iterable[float]) -> Absorption:
     for held in days.values():
         high, low = max(b.HIGH_PRICE for b in held), min(b.LOW_PRICE for b in held)
         moves += 100.0 * (high - low) / held[-1].CLOSE_PRICE / MOVE_PCT
-    per = dollars / moves if moves > 0 else None
+    per = dollars / moves if moves > 0 and dollars > 0 else None
     return Absorption(dict.fromkeys(sorted(strikes), per))
 
 
-def expiry_unwind(contracts: Iterable[OptionContract], spot: float) -> dict[float, float | None]:
+def expiry_unwind(
+    contracts: Iterable[OptionContract], spot: float, changes: Mapping[str, float]
+) -> dict[float, float | None]:
     """Return, by strike, the dollars the dealers must trade by the settlement of these contracts.
 
-    For an expiry that settles at the close, the price standing still: a contract's delta ends at
-    0 out of the money and at 1 (a call) or -1 (a put) in it, so the dealers' hedge moves by the
-    difference from Schwab's DELTA now, on the matrix's convention (long calls, short puts).
+    The dealers hold each contract's open interest and what the day's trades added to it
+    (`changes`, calc.dealer_position.position_changes). For an expiry that settles at the close,
+    the price standing still: a contract's delta ends at 0 out of the money and at 1 (a call) or
+    -1 (a put) in it, so the dealers' hedge moves by the difference from Schwab's DELTA now, on
+    the matrix's convention (long calls, short puts).
     Positive: they buy. None at a strike where a contract's DELTA, open interest or multiplier
     was not sent.
     """
@@ -165,7 +171,8 @@ def expiry_unwind(contracts: Iterable[OptionContract], spot: float) -> dict[floa
         in_the_money = spot > c.strikePrice if call else spot < c.strikePrice
         ends_at = (1.0 if call else -1.0) if in_the_money else 0.0
         side = 1.0 if call else -1.0
-        change = side * c.openInterest * c.multiplier * (ends_at - c.DELTA)
+        moved = 0.0 if c.symbol is None else changes.get(c.symbol, 0.0)
+        change = side * (c.openInterest + moved) * c.multiplier * (ends_at - c.DELTA)
         out[c.strikePrice] = held - change * spot
     return out
 
@@ -314,18 +321,19 @@ def delta_decay(
 
 
 def unwind_settling(
-    books: Sequence[Iterable[OptionContract]], spot: float | None
+    books: Sequence[Iterable[OptionContract]], spot: float | None, changes: Mapping[str, float]
 ) -> tuple[dict[float, float | None], str | None]:
     """Return (by strike, the unwind of every expiry that settles by the next close; why none).
 
-    `books`: the contracts of each expiry that settles on that close's day. A strike is the sum
+    `books`: the contracts of each expiry that settles on that close's day; `changes`: what the
+    day's trades added to the dealers' side of each (expiry_unwind). A strike is the sum
     of its expiries' expiry_unwind at the price `spot`; None where any of them is not known,
     never a part sum. With no such expiry or no live price there is no strike, and the reason
     says which.
     """
     if not books or spot is None:
         return {}, NO_PRICE if books else NONE_SETTLES
-    maps = [expiry_unwind(book, spot) for book in books]
+    maps = [expiry_unwind(book, spot, changes) for book in books]
     strikes = sorted({k for one in maps for k in one})
     out: dict[float, float | None] = {}
     for k in strikes:

@@ -41,6 +41,14 @@ from calc.confluence_composite import (
     side_volatility,
     window_rows,
 )
+from calc.dealer_position import (
+    Valuation,
+    charm_change,
+    gamma_at_spot_change,
+    moved_rows,
+    position_changes,
+    vanna_change,
+)
 from calc.l1_trade_observation import KeptPrint, net_signed_size
 from calc.leveraged_funds import FUNDS, NO_FUNDS, rebalance
 from calc.liquidity_value_engine import regular_open, visits
@@ -91,7 +99,7 @@ from calc.obligations import (
 )
 from calc.obligations import peaks as obligation_peaks
 from calc.option_book import leg, strike_resting
-from calc.option_window import OptionFlow, option_flow, strike_look_back
+from calc.option_window import option_flow, strike_look_back
 from calc.order_flow import BOOK_VENUES, Book, book_age_sec, resting_dollars
 from calc.quote_flow import QuoteFlow, from_middle, quote_flow, response_note
 from calc.terrain_engine import (
@@ -106,11 +114,7 @@ from calc.terrain_engine import (
     nearest_strike,
     vanna_left_out,
 )
-from calc.terrain_read import (
-    REGIME_NEGATIVE_GAMMA,
-    REGIME_POSITIVE_GAMMA,
-    REGIME_UNAVAILABLE,
-)
+from calc.terrain_read import REGIME_NEGATIVE_GAMMA, regime_from_signed_gamma
 from live_price_rows import price_row
 from numeric_contract import (
     dollars_text,
@@ -570,20 +574,15 @@ class Regime(TypedDict):
     price_response_note: str | None
 
 
-#: each regime the levels serve as the dealers' side of gamma: True short (they add to a move)
-SHORT_GAMMA = {
-    REGIME_NEGATIVE_GAMMA: True,
-    REGIME_POSITIVE_GAMMA: False,
-    REGIME_UNAVAILABLE: None,
-}
 #: why the Now panel names no gamma regime
 GAMMA_UNKNOWN = "the gamma at the price is not known"
 
 
 def _regime(short_gamma: bool | None, here: ObligationCells | None, flow: QuoteFlow) -> Regime:
-    """Return the Now panel's gamma regime: the levels' own, with the amplifier at the price.
+    """Return the Now panel's gamma regime, with the amplifier at the price.
 
-    `here`: the cells of the strike nearest the live price, None with no price.
+    `short_gamma`: the dealers' side now (_dealers_short_gamma); `here`: the cells of the strike
+    nearest the live price, None with no price.
     """
     moves = None if here is None else here["amplifier_text"]
     return {
@@ -617,43 +616,78 @@ def _obligations(
     candles: list[Candle],
     close: ByTheClose,
     now: datetime,
+    vanna: Mapping[float, float],
 ) -> dict[float, ObligationCells]:
     """Return each shown strike's obligation cells at the live price (calc.obligations).
 
     What the market traded for a move at each strike, from `candles` (the ticker's 1-minute bars
-    as the bar store holds them); the dealers' trade from the matrix's own gamma and vanna
-    there; `close`: what they must trade by the close, over every open expiry (_by_the_close).
+    as the bar store holds them); the dealers' trade from the matrix's own gamma there, and its
+    vanna with what the day's trades add to it (`vanna`, calc.dealer_position.vanna_change);
+    `close`: what they must trade by the close, over every open expiry (_by_the_close).
     """
     absorbed = absorption(session_bars(candles, sessions(), now), shown)
     return {
-        k: obligation_cells(k, spot, (r.gamma_here, r.vanna), absorbed, close)
+        k: obligation_cells(
+            k,
+            spot,
+            (r.gamma_here, None if r.vanna is None else r.vanna + vanna.get(k, 0.0)),
+            absorbed,
+            close,
+        )
         for k in shown
         for r in (stored.readings[k],)
     }
 
 
+def _dealers_short_gamma(
+    published: PublishedLevels, chain: list[OptionContract], changes: Mapping[str, float]
+) -> bool | None:
+    """Return whether the dealers are short gamma now, over every expiry of the chain (est.).
+
+    The levels' net gamma at their price, with what the day's trades add to it (`changes`,
+    calc.dealer_position), by the levels' own rule of its sign. None while either is not known.
+    """
+    net, spot = published.snap.net_gex_at_spot, published.snap.computed_spot
+    if net is None or spot is None:
+        return None
+    regime = regime_from_signed_gamma(net + gamma_at_spot_change(chain, changes, spot))
+    return None if regime is None else regime == REGIME_NEGATIVE_GAMMA
+
+
 def _by_the_close(
-    published: PublishedLevels, listed: list[ListedExpiry], spot: float | None, span: Horizon
+    published: PublishedLevels,
+    listed: list[ListedExpiry],
+    spot: float | None,
+    span: Horizon,
+    moved: tuple[Mapping[str, float], Valuation],
 ) -> ByTheClose:
     """Return what the dealers must trade by the next close, over every open expiry of the chain.
 
     `span`: the levels' Horizon. The expiries that settle on its close's day unwind their whole
     hedge at the live price (expiry_unwind); every later one decays by its charm over its days;
-    one that settled before it (today's, read after its close) owes nothing more. With no close
-    ahead nothing is owed by one, and both reasons say so.
+    one that settled before it (today's, read after its close) owes nothing more. The dealers'
+    side of each contract is its open interest with what the day's trades added (`moved`: those
+    changes, calc.dealer_position, and what they are priced at). With no close ahead nothing is
+    owed by one, and both reasons say so.
     """
     if span.horizon_close is None or span.horizon_days is None:
         return ByTheClose({}, NO_CLOSE_AHEAD, {}, NO_CLOSE_AHEAD)
     closing = et_date(span.horizon_close)
     days = {e["expirationDate"]: expiration_day(e["expirationDate"]) for e in listed}
     settling = [e for e, day in days.items() if day == closing]
-    charms = (
+    later = [e for e, day in days.items() if day > closing]
+    changes, at = moved
+    charms: list[Mapping[float, float | None]] = [
         {k: bucket["net_charm"] for k, bucket in published.snap.charm_by_expiry[e].items()}
-        for e, day in days.items()
-        if day > closing
+        for e in later
+    ]
+    charms.append(
+        charm_change((c for e in later for c in published.priced_by_expiry[e]), changes, at)
     )
     decay, decay_reason = delta_decay(charms, spot, span.horizon_days)
-    unwind, unwind_reason = unwind_settling([published.priced_by_expiry[e] for e in settling], spot)
+    unwind, unwind_reason = unwind_settling(
+        [published.priced_by_expiry[e] for e in settling], spot, changes
+    )
     return ByTheClose(decay, decay_reason, unwind, unwind_reason)
 
 
@@ -682,15 +716,6 @@ def _funds_rebalance(
     return rebalance(
         listed, funds_held(listed, et_date(now)), change, traded, days_to_close(sessions(), now)
     )
-
-
-def _option_flow(
-    published: PublishedLevels, listed: list[ListedExpiry], now: datetime
-) -> OptionFlow:
-    """Return the day's option flow over every open expiry of the chain (calc.option_window)."""
-    contracts = [c for e in listed for c in published.chain_by_expiry[e["expirationDate"]]]
-    held = traded_today([c.symbol for c in contracts if c.symbol], et_date(now).isoformat())
-    return option_flow(contracts, held)
 
 
 def _scored(
@@ -1008,16 +1033,18 @@ def _tags(
 def _matrix(
     tk: str,
     published: PublishedLevels,
-    priced: tuple[float, datetime],
+    moved: tuple[Mapping[str, float], Valuation],
     chosen: str,
     now: datetime,
     start: int | None,
 ) -> tuple[Matrix, list[str]]:
     """Return the readings of one expiry of a priced chain: the one the matrix request shows.
 
-    `priced`: the price and the instant the snapshot was priced at; `chosen` is an expiry of the
-    snapshot's books (_confluence_expiries); its gamma if the price were at each strike, priced
-    at that same instant (calc.math_levels.expiry_gamma, for this expiry alone); its book on the
+    `moved`: what the day's trades added to the dealers' side of each contract
+    (calc.dealer_position), and the price and instant the snapshot was priced at; `chosen` is an
+    expiry of the snapshot's books (_confluence_expiries); its gamma if the price were at each
+    strike, the dealers' side as those trades left it, priced at that same instant
+    (calc.math_levels.expiry_gamma, for this expiry alone); its book on the
     prior day (None, no prior day held; an expiry that day does not list: every strike new); the
     regular session's visits at each strike so far; each strike over the look-back from minute
     `start` (_looks). With which contracts the gamma could not price (unpriced_note) and which
@@ -1030,18 +1057,20 @@ def _matrix(
     # one reading of the expiry's contracts, as priced with the values pushed since, for the
     # gamma, each side's volatility and the look-back: a side's bid is one value in all three
     contracts = published.priced_by_expiry[chosen]
+    changes, at = moved
     gamma, unpriced = expiry_gamma(
         contracts,
-        priced[1],
-        sessions=sessions(),
-        product=option_close_product(tk),
+        at.valued_at,
+        sessions=at.sessions,
+        product=at.option_product,
+        moved=moved_rows(contracts, changes, at),
     )
     charms = snap.charm_by_expiry[chosen]
     matrix = build_matrix(
         exposures,
         charms,
         side_volatility(contracts),
-        priced[0],
+        at.computed_spot,
         gamma,
         prior,
         visits(bar_store.bars_1m(tk, bar_store.BARS_KEPT), sorted(exposures), now, sessions()),
@@ -1321,7 +1350,13 @@ def confluence_payload(
         return {**_unavailable(tk, reason), "expirationDate": chosen}
     start = _window_start(lookback, now)
     begun = None if isinstance(start, str) else start  # the window's first minute; None: none
-    stored, left_out = _matrix(tk, published, (priced_at, valued_at), chosen, now, begun)
+    # the dealers' position now: the morning's open interest, moved by each contract's trades of
+    # the day as the stream held them, over every open expiry (calc.dealer_position)
+    chain = [c for e in listed for c in published.priced_by_expiry[e["expirationDate"]]]
+    held = traded_today([c.symbol for c in chain if c.symbol], today.isoformat())
+    changes = position_changes(chain, held)
+    at = Valuation(priced_at, valued_at, sessions(), option_close_product(tk))
+    stored, left_out = _matrix(tk, published, (changes, at), chosen, now, begun)
     fetched = published.computed_ts_utc
     live_spot, _src, _ts = resolve_spot(tk, now=now.timestamp())
     sigma_root_t = _sigma_root_t(published, tk, chosen, now)
@@ -1337,17 +1372,18 @@ def confluence_payload(
     # the scores run to the next regular close: from now in a session, and from the levels'
     # own valuation once the market has closed and they stand (calc.obligations.Horizon)
     span = horizon(sessions(), valued_at, now)
-    close = _by_the_close(published, listed, live_spot, span)
+    close = _by_the_close(published, listed, live_spot, span, (changes, at))
     candles = bar_store.bars_1m(tk, bar_store.BARS_KEPT)
     # every strike of the expiry: the headline's reads are over them all, the rows the window's
-    cells = _obligations(stored, strikes, live_spot, candles, close, now)
+    vanna = vanna_change(published.priced_by_expiry[chosen], changes, at)
+    cells = _obligations(stored, strikes, live_spot, candles, close, now, vanna)
     closing = closing_dollars(candles, sessions(), now)
     books = _option_books(published.priced_by_expiry[chosen], strikes, now.timestamp())
     traded = _traded_today(tk, now)
     funds = _funds_rebalance(
         tk, price_row(tk, now.timestamp())["REGULAR_MARKET_CHANGE_PERCENT"], traded, now
     )
-    owed = summary(cells, live_spot, close, closing, _option_flow(published, listed, now), funds)
+    owed = summary(cells, live_spot, close, closing, option_flow(chain, held), funds)
     resting = _at_the_price(tk, live_spot, now)
     push = net_push(close, funds)
     usual = usual_day_volume(candles, sessions(), now)
@@ -1360,7 +1396,7 @@ def confluence_payload(
     leans = ahead(live_spot, moves)
     last = _last_call(tk, span, now, (chosen, lookback))
     flow = quote_flow(*quote_steps(tk), live_spot, now.timestamp() * 1000.0)
-    short_gamma = SHORT_GAMMA[live.regime]
+    short_gamma = _dealers_short_gamma(published, chain, changes)
     here = nearest_strike(strikes, live_spot)
     tagged = _tags(
         levels,

@@ -290,7 +290,7 @@ front,Whether the column is the front expiry,derived:calc.terrain_engine.front_e
 full_wait_sec,The full length of the last wait after an endpoint's failure; seconds,ours:feed.schwab_client.OneRefreshSession._failed
 gamma_flip,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known,derived:calc.math_levels.gamma_flip_from_profile
 gamma_flip_text,Gamma Flip as the screen shows it,text:gamma_flip
-gamma_here,The expiry's net gamma if the price were at this strike; in dollars per 1% move; the cell shades by it; None when it could not be priced,derived:calc.math_levels.expiry_gamma
+gamma_here,The expiry's net gamma if the price were at this strike: the morning's open interest moved by the day's option trades (est.); in dollars per 1% move; the cell shades by it; None when it could not be priced,derived:calc.math_levels.expiry_gamma
 gamma_here_hover,The model's value in dollars per 1% move with its effect and the convention assumed; shown on hover,text:gamma_here
 gamma_here_reason,Why the gamma here is a dash; None when known,ours:calc.confluence_composite._gamma_cells
 gamma_here_text,That gamma's sign in words,text:gamma_here
@@ -830,6 +830,7 @@ val,The value area's low,derived:calc.liquidity_value_engine.compute_volume_prof
 value,"A per-strike bar's value of the measure its panel draws: net GEX in dollars per 1% move, net DEX in dollars or net vanna (the exposure book's); total open interest; or net charm; None when not known",derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.math_exposure_core.strike_total_oi|derived:calc.math_levels.compute_charm_by_strike
 value_state,Where today's value area sits against the prior day's; by its id; None when not known,derived:calc.liquidity_value_engine.value_area_relation
 value_state_text,The value area's relation as the Desk's agreement strip says it,text:value_state
+option_product,The option product whose hours say when a ticker's options stop trading,ours:time_et.option_close_product
 valued_at,The instant every time to expiry in the levels was taken at (compute_terrain's now); None: nothing priced,clock:valued
 values,The headline percentage standing at each step of the window; oldest first; None where none was known,derived:calc.order_flow.readout_card
 vanna,"The strike's net vanna of the expiry; in dollars at the book's price; None when not known; a book's rows of it, one per strike",derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.confluence_composite.readings
@@ -1107,7 +1108,7 @@ into_regime_text,The gamma regime in two words: Short gamma or Long gamma; None 
 into_verdict_text,"What the regime, the day's change and the leveraged funds say together: all three point, they do not agree, long gamma works against the other two, or one is not known",ours:calc.obligations.into_close
 into_verdict_tone,"The tone of the way the three point when they agree: pos up, neg down; empty otherwise",ours:calc.obligations.into_close
 into_verdict_way,The way the three point when they agree: up into the close or down into the close; None otherwise,ours:calc.obligations.into_close
-price_response,"The price's move per share of net order flow in the last minute, over the same over today's whole minutes (the least-squares line through zero of each minute's move on its net flow): 1 its usual, above 1 the price moves more than usual for the flow; None when either is not known",derived:calc.quote_flow.quote_flow
+price_response,"The price's move per share of net order flow in the last minute, over the same over today (each the least-squares line through zero of every 10 seconds' move on their net flow): 1 its usual, above 1 the price moves more than usual for the flow; None when either is not known",derived:calc.quote_flow.quote_flow
 price_response_hover,"The response now and today's usual, each in cents per $1M of flow, in words; shown on hover; None when not known",ours:calc.quote_flow.quote_flow
 price_response_note,"Whether the price's response agrees with the gamma regime, in words; None when either is not known",ours:push.confluence._regime
 price_response_reason,Why the price response is a dash; None when known,ours:calc.quote_flow.quote_flow
@@ -1127,10 +1128,10 @@ record_grade_tone,The grade's tone: pos for Working or neg for Failing; empty fo
 touch_edge_marked,Whether the edge is 7 points or more and the page writes it bright; None when the edge is not known,derived:calc.obligations.touch_scores
 quote_imbalance,"A quote change's order flow imbalance, in shares: what was added to the bid and taken from the ask less what was taken from the bid and added to the ask (Cont, Kukanov and Stoikov); positive, buyers press",derived:calc.quote_flow.quote_step
 mid,The middle of the best bid and ask after a quote change,derived:calc.quote_flow.quote_step
-first_mid,"The middle of the best bid and ask as a minute began: the mid the minute before ended at, or its own first with none before",derived:calc.quote_flow.minute_with
-last_mid,The middle of the best bid and ask after a minute's newest quote change,derived:calc.quote_flow.minute_with
-minute,"A minute by Schwab's quote time: whole minutes since the epoch",derived:calc.quote_flow.minute_with
-net,"A minute's net order flow imbalance at the best bid and ask, in shares; positive, buyers press",derived:calc.quote_flow.minute_with
+first_mid,"The middle of the best bid and ask as 10 seconds began: the mid the 10 seconds before ended at, or its own first with none before",derived:calc.quote_flow.interval_with
+last_mid,The middle of the best bid and ask after 10 seconds' newest quote change,derived:calc.quote_flow.interval_with
+flow_interval,"Ten seconds by Schwab's quote time: whole tens of seconds since the epoch",derived:calc.quote_flow.interval_with
+net,"The net order flow imbalance at the best bid and ask in 10 seconds, in shares; positive, buyers press",derived:calc.quote_flow.interval_with
 tags_hover,"Every tag's own hover, joined; empty with no tag",ours:push.confluence._tags
 tags_said,"The tags on one line: the first with its price and how many more; empty with no tag",ours:push.confluence._tags
 touch_near_baseline,"The plain odds, in percent, that the price touches the strike within the next 15 minutes: touch_baseline's method over that share of the time left; None when not known",derived:calc.obligations.touch_scores
