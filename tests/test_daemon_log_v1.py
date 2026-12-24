@@ -180,6 +180,32 @@ def test_the_daemons_log_has_every_line_with_its_wall_time(tmp_path):
     datetime.strptime(text[:23], "%Y-%m-%d %H:%M:%S.%f")
 
 
+def test_a_request_to_schwab_is_logged_once(tmp_path):
+    """Feed's client asks for two real quotes: the day's file holds the one line of log_request.
+
+    From 2026-12-06 to 12-24 the client's own library logged each request a second time with its
+    whole address, 96% of a session's log. STAND-IN: the local server answers for Schwab.
+    """
+    script = (
+        "import logging, os\n"
+        "from pathlib import Path\n"
+        "from app.market_data.schwab.streaming import capture\n"
+        "from tests.schwab_rest_standin import SPY_QUOTES, LocalSchwab\n"
+        "capture._start_log()\n"
+        "schwab = LocalSchwab()\n"
+        "client = schwab.client(Path(os.environ['ED_RUNTIME_ROOT']))\n"
+        "client.get_quotes(sorted(SPY_QUOTES)[:2])\n"
+        "schwab.close()\n"
+        "logging.shutdown()\n"
+    )
+    _run_in_runtime(tmp_path, script)
+    (log,) = (tmp_path / "logs").glob("stream_capture.*.log")
+    lines = [line[24:] for line in log.read_text(encoding="utf-8").splitlines()]
+    assert [line.split(" (sent ")[0] for line in lines if "/quotes" in line] == [
+        "REQUEST GET /marketdata/v1/quotes 2 symbols -> 200"
+    ]
+
+
 def test_a_window_that_holds_its_writes_never_stops_the_daemon(tmp_path):
     """Measured 2026-11-05 05:17 to 07:07 CT: text selected in the window held every write.
 
