@@ -5,8 +5,8 @@ Stoikov's (docs/SOURCES.md cont-kukanov-stoikov-2014, section 2.1): between two 
 the best quote, the bid's size when its price did not fall, less the old bid's size when its
 price did not rise, less the ask's size when its price did not rise, plus the old ask's size
 when its price did not fall. The response is the move of the mid per share of net imbalance in
-the last minute, over the same over today, each the line through zero of every 10 seconds' move on
-their net imbalance (the paper's section 3.1 and its interval).
+the last half hour (the paper's section 3.2, its half-hour subsamples), over the same over today,
+each the line through zero of every 10 seconds' move on their net imbalance (its section 3.1).
 
 Real data, each message as Schwab sent it: SPY's 226 LEVELONE_EQUITIES messages received from
 2026-12-11 13:56:00 ET up to 14:00:00 ET
@@ -312,12 +312,12 @@ def _line_through_zero(steps: list[tuple[float, float, float]], first: int, end:
     return moves / squares
 
 
-def test_the_response_is_the_last_minutes_line_through_zero_over_todays():
+def test_the_response_is_the_last_half_hours_line_through_zero_over_todays():
     recent, intervals = _replayed().quote_steps("SPY")
     got = quote_flow(recent, intervals, 709.39, NOW_MS)
     this = int(NOW_MS // 10_000)
     paper = _by_the_paper()
-    now = _line_through_zero(paper, this - 5, this + 1)
+    now = _line_through_zero(paper, this - 179, this + 1)
     usual = _line_through_zero(paper, 0, this)
     assert got["price_response"] == pytest.approx(now / usual, rel=1e-12)
     assert got["price_response_text"] == f"{now / usual:.1f}× its usual"

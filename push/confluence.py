@@ -742,6 +742,31 @@ def _scored(
     return {k: {**cells[k], **scores[k], **touches[k], **books[k]} for k in cells}
 
 
+#: the stock whose traded dollars stand for an index's (operator 2026-12-24: SPY's for $SPX,
+#: est.): an index trades nothing, Schwab sends its bars with VOLUME 0, and the stock tracks it
+TRADED_AS = {"$SPX": "SPY"}
+
+
+def _traded_bars(tk: str) -> tuple[list[Candle], str | None]:
+    """Return the 1-minute bars `tk`'s traded volume is read from, and whose when not its own."""
+    stood = TRADED_AS.get(tk)
+    return bar_store.bars_1m(stood or tk, bar_store.BARS_KEPT), stood
+
+
+def _usual_volume(
+    candles: list[Candle], stood: str | None, spot: float | None, now: datetime
+) -> float | None:
+    """Return the usual day volume in the ticker's own shares (calc.obligations.usual_day_volume).
+
+    Bars that stand for an index's (`stood`, _traded_bars) are in the stock's shares: their
+    dollars, at the stock's newest close, over the index's price `spot` (est.).
+    """
+    usual = usual_day_volume(candles, sessions(), now)
+    if stood is None or usual is None:
+        return usual
+    return usual * candles[-1].CLOSE_PRICE / spot if spot else None
+
+
 def _moves(
     atm_iv_pct: float | None,
     spot: float | None,
@@ -1374,7 +1399,7 @@ def confluence_payload(
     # own valuation once the market has closed and they stand (calc.obligations.Horizon)
     span = horizon(sessions(), valued_at, now)
     close = _by_the_close(published, listed, live_spot, span, (changes, at))
-    candles = bar_store.bars_1m(tk, bar_store.BARS_KEPT)
+    candles, stood = _traded_bars(tk)
     # every strike of the expiry: the headline's reads are over them all, the rows the window's
     vanna = vanna_change(published.priced_by_expiry[chosen], changes, at)
     cells = _obligations(stored, strikes, live_spot, candles, close, now, vanna)
@@ -1387,7 +1412,7 @@ def confluence_payload(
     owed = summary(cells, live_spot, close, closing, option_flow(chain, held), funds)
     resting = _at_the_price(tk, live_spot, now)
     push = net_push(close, funds)
-    usual = usual_day_volume(candles, sessions(), now)
+    usual = _usual_volume(candles, stood, live_spot, now)
     # an expiry that settles before that close prices no move to it
     open_then = span.horizon_close is not None and expiration_day(chosen) >= et_date(
         span.horizon_close
@@ -1451,7 +1476,8 @@ def confluence_payload(
             ),
             published.levels_ts_utc,
             now.timestamp(),
-        ),
+        )
+        + ("" if stood is None else f" · traded dollars: {stood}'s, est."),
         **tagged,
         "rows": _standing_rows(tagged["rows"], last),
         "last_values_text": None if last is None else last.said,

@@ -1108,7 +1108,7 @@ into_regime_text,The gamma regime in two words: Short gamma or Long gamma; None 
 into_verdict_text,"What the regime, the day's change and the leveraged funds say together: all three point, they do not agree, long gamma works against the other two, or one is not known",ours:calc.obligations.into_close
 into_verdict_tone,"The tone of the way the three point when they agree: pos up, neg down; empty otherwise",ours:calc.obligations.into_close
 into_verdict_way,The way the three point when they agree: up into the close or down into the close; None otherwise,ours:calc.obligations.into_close
-price_response,"The price's move per share of net order flow in the last minute, over the same over today (each the least-squares line through zero of every 10 seconds' move on their net flow): 1 its usual, above 1 the price moves more than usual for the flow; None when either is not known",derived:calc.quote_flow.quote_flow
+price_response,"The price's move per share of net order flow in the last half hour, over the same over today (each the least-squares line through zero of every 10 seconds' move on their net flow): 1 its usual, above 1 the price moves more than usual for the flow; None when either is not known",derived:calc.quote_flow.quote_flow
 price_response_hover,"The response now and today's usual, each in cents per $1M of flow, in words; shown on hover; None when not known",ours:calc.quote_flow.quote_flow
 price_response_note,"Whether the price's response agrees with the gamma regime, in words; None when either is not known",ours:push.confluence._regime
 price_response_reason,Why the price response is a dash; None when known,ours:calc.quote_flow.quote_flow
