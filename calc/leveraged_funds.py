@@ -35,6 +35,9 @@ NOT_TRADED_TODAY = (
     "no regular trade today yet: Schwab's change on the day is the last session's, which the funds "
     "rebalanced at its close"
 )
+#: the reasons that say the funds owe nothing by the close: none is listed, their day's return
+#: is still 0, or they have traded. Any other reason says their trade is not known
+FUNDS_OWE_NOTHING = frozenset({NO_FUNDS, NOT_TRADED_TODAY, SESSION_OVER})
 
 
 @dataclass(frozen=True)

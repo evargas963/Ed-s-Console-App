@@ -2288,7 +2288,11 @@ def test_the_agreed_pages_gauge_and_position_bars_are_served_whole(name, panel):
     near = pytest.approx
     # the net by the close in shares: its dollars over the price
     assert owed["by_close_shares"] == near(owed["by_close"] / spot, rel=1e-6)
-    assert owed["by_close_shares_text"].endswith(" shares to buy")
+    said, _, left_out = owed["by_close_shares_text"].partition(", left out: ")
+    assert said.endswith(" shares to buy")
+    # SPY's capture holds no answer for its listed funds, and the net says so; AMZN lists none
+    funds_not_sent = name == "panels_spy_two_day.json"
+    assert left_out == ("the leveraged funds (not known)" if funds_not_sent else "")
     # the gauge: the regime in the page's two words, its dot the nearest strike's amplifier
     regime = json.loads((_FX.parent / "e2e" / "fixtures" / name).read_text(encoding="utf-8"))[
         "terrain"

@@ -14378,7 +14378,7 @@
   "confluence": {
     "obligations": {
       "by_close": 2008845425.5484176,
-      "by_close_text": "Must buy $2.01B net by the close",
+      "by_close_text": "Must buy $2.01B net by the close, left out: the leveraged funds (not known)",
       "by_close_reason": null,
       "by_close_share": 46.006648760815395,
       "by_close_share_text": "That is 46% of what the last 30 minutes of a session normally trade ($4.37B on average).",
@@ -14442,7 +14442,7 @@
       "move_left": 4.239254639600211,
       "move_left_text": "4.24",
       "by_close_shares": 2653429.8788738465,
-      "by_close_shares_text": "+2.65M shares to buy",
+      "by_close_shares_text": "+2.65M shares to buy, left out: the leveraged funds (not known)",
       "into_regime_text": "Short gamma",
       "REGULAR_MARKET_CHANGE_PERCENT": -0.359958,
       "REGULAR_MARKET_CHANGE_PERCENT_text": "-0.36%",
@@ -16423,7 +16423,7 @@
   "confluence_second_expiry": {
     "obligations": {
       "by_close": 2008845425.5484176,
-      "by_close_text": "Must buy $2.01B net by the close",
+      "by_close_text": "Must buy $2.01B net by the close, left out: the leveraged funds (not known)",
       "by_close_reason": null,
       "by_close_share": 46.006648760815395,
       "by_close_share_text": "That is 46% of what the last 30 minutes of a session normally trade ($4.37B on average).",
@@ -16487,7 +16487,7 @@
       "move_left": 3.344667048590156,
       "move_left_text": "3.34",
       "by_close_shares": 2653429.8788738465,
-      "by_close_shares_text": "+2.65M shares to buy",
+      "by_close_shares_text": "+2.65M shares to buy, left out: the leveraged funds (not known)",
       "into_regime_text": "Short gamma",
       "REGULAR_MARKET_CHANGE_PERCENT": -0.359958,
       "REGULAR_MARKET_CHANGE_PERCENT_text": "-0.36%",
