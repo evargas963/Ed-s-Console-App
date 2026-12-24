@@ -1015,20 +1015,6 @@ def _start_log() -> logging.handlers.QueueListener:
     return writer
 
 
-#: how long a Python thread runs before it is asked to let a waiting one in
-#: (sys.setswitchinterval; Python's own is 5 ms). The loop that takes Schwab's stream waits that
-#: long, at each message, for a worker thread building a panel: beside one busy worker, 400
-#: messages a second ran 48.7 ms late (median) at 5 ms and 1.7 ms late at 0.5 ms (measured
-#: 2026-12-24; docs/SOURCES.md python-switch-interval)
-THREAD_SWITCH_SEC = 0.0005
-
-
-def set_thread_switch() -> None:
-    """Set Python's thread switch interval so the stream's loop is let in at once."""
-    sys.setswitchinterval(THREAD_SWITCH_SEC)
-    log.info("threads: switch interval %.1f ms", sys.getswitchinterval() * 1000.0)
-
-
 #: the count of middle-generation collections gc.set_threshold takes before the oldest generation
 #: is looked at, at the largest it takes (a C int): no session reaches it
 NO_FULL_COLLECTION = 2**31 - 1
@@ -1644,7 +1630,6 @@ def main() -> int:
         return EXIT_REFUSED
     window = _start_log()
     set_collector()  # before the program holds anything large
-    set_thread_switch()  # before a worker thread runs beside the stream's loop
     request = StopRequest()  # before the lock: a program the lock names can always be asked
     try:
         fd, lock = acquire_owner_lock()
