@@ -9,13 +9,14 @@ reads them here, never the database (docs/DATA_FLOW.md).
 from __future__ import annotations
 
 import threading
+from collections import Counter
 
 from calc.matrix_report import CallSheet, DayMark
 
 _calls: dict[str, tuple[str, list[CallSheet]]] = {}
 _days: dict[str, list[DayMark]] = {}
 #: how many calls each session before a ticker's newest made, by (ticker, ET date)
-_made: dict[tuple[str, str], int] = {}
+_made: Counter[tuple[str, str]] = Counter()
 _lock = threading.Lock()
 
 
@@ -47,7 +48,7 @@ def calls_made(tk: str, call_et_date: str) -> int:
         held = _calls.get(tk)
         if held is not None and held[0] == call_et_date:
             return len(held[1])
-        return _made.get((tk, call_et_date), 0)
+        return _made[tk, call_et_date]
 
 
 def calls(tk: str) -> tuple[str | None, list[CallSheet]]:

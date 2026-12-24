@@ -481,10 +481,8 @@ def test_a_day_with_a_call_missing_is_partial_and_left_out_of_the_averages():
     assert whole["day_tone"] != "part"
     assert "partial" not in whole["day_hover"]
     assert (short["day_tone"], unknown["day_tone"]) == ("part", "part")
-    assert short["day_hover"].endswith(
-        "; a partial day, 25 of 26 calls made, left out of the averages"
-    )
-    assert "Schwab's hours for it are not held" in unknown["day_hover"]
+    assert short["day_hover"].endswith("; a partial day, 25 calls made, left out of the averages")
+    assert unknown["day_hover"].endswith("; a partial day, 0 calls made, left out of the averages")
 
 
 def test_a_strikes_grade_is_a_sign_test_over_the_whole_record_and_proving_from_day_one():

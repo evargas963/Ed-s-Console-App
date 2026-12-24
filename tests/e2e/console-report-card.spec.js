@@ -203,7 +203,7 @@ test("a line outside its zone over twenty full days reads Act, in the served wor
   );
   const partial = page.locator("#rcDays i.part");
   await expect(partial).toHaveCount(1);
-  await expect(partial).toHaveAttribute("title", /a partial day, 18 of 26 calls made/);
+  await expect(partial).toHaveAttribute("title", /a partial day, 18 calls made/);
   expect(errs).toEqual([]);
 });
 

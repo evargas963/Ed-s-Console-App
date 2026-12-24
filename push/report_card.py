@@ -592,42 +592,45 @@ def _strike_lines(
     return lines
 
 
-def _partial_days(tk: str, days: Sequence[DayMark], now: float) -> dict[str, str]:
-    """Return each partial day of `days` by its date, with why it is partial.
+def _full_days(tk: str, days: Sequence[DayMark], now: float) -> list[DayMark]:
+    """Return the days of `days` known to be full: a call in each quarter hour (calls_due).
 
-    A day is whole when every quarter hour of Schwab's regular session has its call
-    (calls_due): one the program did not run for, or whose price was not live, has none. A day
-    whose hours are not held is not known to be whole.
+    A quarter hour the program did not run for, or whose price was not live, has no call. A day
+    Schwab's hours are not held for is not known to be full. The others are the partial days.
     """
-    partial: dict[str, str] = {}
-    for call_et_date in (day["call_et_date"] for day in days):
-        held = session(call_et_date)
-        hours = None if held is None else session_hours(held.regular_hours, now)
-        made = matrix_record_store.calls_made(tk, call_et_date)
-        if hours is None:
-            partial[call_et_date] = "Schwab's hours for it are not held"
-        elif made < calls_due(hours):
-            partial[call_et_date] = f"{made} of {calls_due(hours)} calls made"
-    return partial
+    full: list[DayMark] = []
+    for day in days:
+        held = session(day["call_et_date"])
+        hours = held and session_hours(held.regular_hours, now)
+        made = matrix_record_store.calls_made(tk, day["call_et_date"])
+        if hours and made >= calls_due(hours):
+            full.append(day)
+    return full
 
 
-def _record_days(days: Sequence[DayMark], partial: Mapping[str, str]) -> list[DaySquare]:
+def _record_days(tk: str, days: Sequence[DayMark], full: Sequence[DayMark]) -> list[DaySquare]:
     """Return the record's strip: its newest RECORD_SQUARES days, then empty squares to that.
 
-    A day of `partial` (_partial_days) says why it is, and that the averages leave it out.
+    A day not among the `full` ones (_full_days) is a partial day: its square says how many
+    calls it made, and that the averages leave it out.
     """
     squares: list[DaySquare] = []
     for day in days[-RECORD_SQUARES:]:
         won, judged = day["scores_beat"], day["scores_judged"]
-        side, why = standing(won, judged), partial.get(day["call_et_date"])
-        left_out = "" if why is None else f"; a partial day, {why}, left out of the averages"
-        squares.append(
-            {
-                "day_tone": _tone(None if side is None else side > 0) if why is None else "part",
-                "day_hover": f"{day_text(date.fromisoformat(day['call_et_date']))}: beat the plain "
-                f"odds on {won} of {count_noun_text(judged, 'score', 'scores')}{left_out}",
-            }
-        )
+        side = standing(won, judged)
+        square: DaySquare = {
+            "day_tone": _tone(None if side is None else side > 0),
+            "day_hover": f"{day_text(date.fromisoformat(day['call_et_date']))}: beat the plain "
+            f"odds on {won} of {count_noun_text(judged, 'score', 'scores')}",
+        }
+        if day not in full:
+            made = matrix_record_store.calls_made(tk, day["call_et_date"])
+            square["day_tone"] = "part"
+            square["day_hover"] += (
+                f"; a partial day, {count_noun_text(made, 'call', 'calls')} made, left out of the "
+                "averages"
+            )
+        squares.append(square)
     empty: DaySquare = {"day_tone": None, "day_hover": "not marked yet"}
     return squares + [empty] * (RECORD_SQUARES - len(squares))
 
@@ -805,7 +808,7 @@ def verdict(
     session is even or not judged. The rest counts the scores of the side the lead names: those
     beaten when the session is ahead, those lost when it is behind, as many each way when it is
     even; then the record's full `days`, each by the same standing, and how many days are
-    `partial` (_partial_days), which are not counted in it.
+    `partial` (_full_days), which are not counted in it.
     """
     side = standing(won, judged)
     of, so_far = count_noun_text(judged, "score", "scores"), "" if over else " so far"
@@ -878,8 +881,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
     held = None if call_et_date is None else session(call_et_date)
     hours = None if held is None else session_hours(held.regular_hours, now.timestamp())
     days = matrix_record_store.days(tk)
-    partial = _partial_days(tk, days, now.timestamp())
-    full = [day for day in days if day["call_et_date"] not in partial]
+    full = _full_days(tk, days, now.timestamp())
     session_text, why = _session_said(call_et_date, hours)
     by_strike: tuple[str, list[StrikeLine]]
     if hours is None:
@@ -898,7 +900,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         len(done.beats),
         full,
         read is not None and read.day_over,
-        len(partial),
+        len(days) - len(full),
     )
     return {
         "ticker": tk,
@@ -918,7 +920,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         + _dots(done.close_judged, "close", "by the close"),
         "strikes_said_text": by_strike[0],
         "strike_lines": by_strike[1],
-        "record_days": _record_days(days, partial),
+        "record_days": _record_days(tk, days, full),
         "tweak_rule_text": TWEAK_RULE,
         "tweak_lines": _tweak_lines(
             next((day for day in days if day["call_et_date"] == call_et_date), None), full
