@@ -387,11 +387,12 @@ def test_each_kept_records_row_is_a_field_of_a_record_named_its_own_way() -> Non
     keys = [(r["record"], r["field"]) for r in rows]
     assert keys == sorted(keys) and len(set(keys)) == len(keys), "sorted, each field once"
     assert set(keys) <= _records(), sorted(set(keys) - _records())
+    off = off_schwabs_list(r["source"] for r in rows)
+    assert not off, off
     registered = _registered()
     unnamed = []
     for r in rows:
         assert r["holds"], r
-        assert not off_schwabs_list(origins(r["source"])), r
         if why := unnamed_why(r["field"], r["source"], registered):
             unnamed.append((r["record"], r["field"], why))
     assert len(unnamed) <= RECORD_FIELDS_UNNAMED, (len(unnamed), unnamed[:20])

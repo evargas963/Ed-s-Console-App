@@ -27,7 +27,18 @@ runs:
     # WAL-reset corruption fixed in 3.51.3, sqlite.org/wal.html), where the runners' Pythons load an
     # older one (Ubuntu 24.04's 3.45.1 lacks PRAGMA optimize's 0x10000). Each file is checked
     # against the SHA3-256 sqlite.org's download page states; Windows takes the same DLL as
-    # production, Linux builds the library from the same release's source.
+    # production, Linux builds the library from the same release's source, once for each version of
+    # this file: the build takes 35 s of every job, so it is kept (docs/SOURCES.md actions-cache).
+    - name: Keep the SQLite built on Linux
+      id: sqlite
+      if: runner.os == 'Linux'
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ${{ runner.temp }}/sqlite/lib-root
+        key:
+          sqlite-${{ runner.os }}-${{
+          hashFiles(format('{0}/.github/actions/set-up-tools/action.yml', inputs.checkout)) }}
+
     - name: Set up SQLite
       shell: bash
       env:
@@ -36,20 +47,25 @@ runs:
         LINUX_SHA3: b6ced585c750916b1052667239a12c25a7ff34e7f06e1e6e01ecb0427657d9c4
         WINDOWS_URL: https://sqlite.org/2026/sqlite-dll-win-x64-3540100.zip
         WINDOWS_SHA3: c2d09c8babb9399277055c057c97a53f1ffd7c5f11d0c1f2118ffdfa39f2daa4
+        KEPT: ${{ steps.sqlite.outputs.cache-hit }}
       run: |
         got="$RUNNER_TEMP/sqlite"
         mkdir -p "$got"
         if [ "$RUNNER_OS" = "Windows" ]; then url="$WINDOWS_URL" sha3="$WINDOWS_SHA3"; else url="$LINUX_URL" sha3="$LINUX_SHA3"; fi
-        curl -fsSL --retry 3 -o "$got/${url##*/}" "$url"
-        python -c "import hashlib, sys; d = hashlib.sha3_256(open(sys.argv[1], 'rb').read()).hexdigest(); sys.exit(0 if d == sys.argv[2] else f'{sys.argv[1]}: SHA3-256 {d}, not {sys.argv[2]}')" "$got/${url##*/}" "$sha3"
+        if [ "$KEPT" != "true" ]; then
+          curl -fsSL --retry 3 -o "$got/${url##*/}" "$url"
+          python -c "import hashlib, sys; d = hashlib.sha3_256(open(sys.argv[1], 'rb').read()).hexdigest(); sys.exit(0 if d == sys.argv[2] else f'{sys.argv[1]}: SHA3-256 {d}, not {sys.argv[2]}')" "$got/${url##*/}" "$sha3"
+        fi
         if [ "$RUNNER_OS" = "Windows" ]; then
           # Python's own zipfile, as the hash check above: the runner images do not all ship unzip
           python -c "import sys, zipfile, pathlib; pathlib.Path(sys.base_prefix, 'DLLs', 'sqlite3.dll').write_bytes(zipfile.ZipFile(sys.argv[1]).read('sqlite3.dll'))" "$got/${url##*/}"
         else
-          tar -xzf "$got/${url##*/}" -C "$got"
-          # the release's own folder, named as its tarball is; built ahead of setup-python's
-          # library folder, which stays on the path
-          (cd "$got/$(basename "$url" .tar.gz)" && ./configure --prefix="$got/lib-root" >/dev/null && make -j"$(nproc)" install >/dev/null)
+          if [ "$KEPT" != "true" ]; then
+            tar -xzf "$got/${url##*/}" -C "$got"
+            # the release's own folder, named as its tarball is
+            (cd "$got/$(basename "$url" .tar.gz)" && ./configure --prefix="$got/lib-root" >/dev/null && make -j"$(nproc)" install >/dev/null)
+          fi
+          # ahead of setup-python's library folder, which stays on the path
           export LD_LIBRARY_PATH="$got/lib-root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
         fi
