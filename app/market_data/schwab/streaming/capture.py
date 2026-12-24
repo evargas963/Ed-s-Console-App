@@ -1024,7 +1024,13 @@ THREAD_SWITCH_SEC = 0.0005
 
 
 def set_thread_switch() -> None:
-    """Set Python's thread switch interval so the stream's loop is let in at once."""
+    """Set Python's thread switch interval so the stream's loop is let in at once.
+
+    Once the start's replays have ended (serve_console): they are several busy threads, and
+    with the short interval they hand the lock around at every step (the day's quote replay
+    took 146.6 to 196.9 s with it, four starts, and 23.0 and 45.2 s on Python's own, measured
+    2026-12-24).
+    """
     sys.setswitchinterval(THREAD_SWITCH_SEC)
     log.info("threads: switch interval %.1f ms", sys.getswitchinterval() * 1000.0)
 
@@ -1287,6 +1293,7 @@ async def serve_console(
             ("LEVELONE_OPTIONS", partial(restore_look_back, writer.db_path, started, daemon.clock)),
         ),
         on_checkpoint=writer.checkpoint,
+        on_restored=set_thread_switch,
     )
     server.start_services()  # the recorded sessions, the levels loop and the bar writer
     try:
@@ -1644,7 +1651,6 @@ def main() -> int:
         return EXIT_REFUSED
     window = _start_log()
     set_collector()  # before the program holds anything large
-    set_thread_switch()  # before a worker thread runs beside the stream's loop
     request = StopRequest()  # before the lock: a program the lock names can always be asked
     try:
         fd, lock = acquire_owner_lock()

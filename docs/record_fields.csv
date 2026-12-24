@@ -16,6 +16,7 @@ app.options.order_flow.streaming.Feed,on_chain,ours:app.options.order_flow.strea
 app.options.order_flow.streaming.Feed,on_checkpoint,ours:app.options.order_flow.streaming.bind_daemon,Where each look-back checkpoint goes
 app.options.order_flow.streaming.Feed,on_feed,ours:app.options.order_flow.streaming.start_order_flow_stream,Called on each status beat
 app.options.order_flow.streaming.Feed,on_flow,ours:app.options.order_flow.streaming.start_order_flow_stream,Called with a symbol whose quote or book changed
+app.options.order_flow.streaming.Feed,on_restored,ours:app.options.order_flow.streaming.bind_daemon,Called once the start's last replay has ended
 app.options.order_flow.streaming.Feed,on_tick,ours:app.options.order_flow.streaming.start_order_flow_stream,Called with a symbol that reprices
 app.options.order_flow.streaming.Feed,restore,ours:app.options.order_flow.streaming.bind_daemon,"The look-back restore, run once"
 app.options.order_flow.streaming.Feed,running,ours:app.options.order_flow.streaming.start_order_flow_stream,Whether the reader runs
