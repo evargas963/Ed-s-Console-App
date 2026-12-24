@@ -507,12 +507,13 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   daemon, and the next start reads the stored capture. A non-200 answer fails that ticker's chain
   with its reason and the next request goes at once, but to an endpoint Schwab answered with a
   server error (5xx), or that gave no answer: that one waits first, 1 s doubled for each in a row up
-  to 30 s, with jitter, counted from the failure, until its first other answer (its owner: the one
-  session, `schwab_client.OneRefreshSession._paced`, `_took` and `_failed`; the program's stop ends
-  every wait, `capture.OneSchwabClient.end_waits`). Enforced by: `tests/test_chain_history_v1.py`,
-  `tests/test_data_path_rest_one_connection_v1.py`, `tests/test_data_path_capture_whole_v1.py`,
-  `tests/test_data_path_records_stand_v1.py`, `tests/test_canonical_gex_input_validity_v1.py`,
-  `tests/test_capture_store_v1.py`, `tests/test_data_path_rules_v1.py`
+  to 30 s, with jitter, counted from the answer or from when the unanswered request left, until its
+  first other answer (its owner: the one session, `schwab_client.OneRefreshSession._paced`, `_took`
+  and `_failed`; the program's stop ends every wait, `capture.OneSchwabClient.end_waits`). Enforced
+  by: `tests/test_chain_history_v1.py`, `tests/test_data_path_rest_one_connection_v1.py`,
+  `tests/test_data_path_capture_whole_v1.py`, `tests/test_data_path_records_stand_v1.py`,
+  `tests/test_canonical_gex_input_validity_v1.py`, `tests/test_capture_store_v1.py`,
+  `tests/test_data_path_rules_v1.py`
   (`test_a_403_from_schwabs_edge_reaches_the_console_and_the_next_ticker_is_asked_at_once`).
 - **Levels** (walls, flip, GEX, vanna, charm, max pain). One producer, `server._publish_levels`,
   called only on the pricing thread (`server._price_chain`): for each delivered chain, for a reprice

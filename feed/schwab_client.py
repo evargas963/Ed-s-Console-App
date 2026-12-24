@@ -186,8 +186,8 @@ ERROR_BODY_LOGGED = 2000
 NO_ANSWER = (httpx2.ReadError, httpx2.WriteError, httpx2.RemoteProtocolError)
 #: the wait before an endpoint's next request once Schwab answers it with a server error (5xx) or
 #: it gets no answer (no network, no connection): the first, doubled for each such failure in a
-#: row up to the most, counted from that failure, each wait between half of it and all of it at
-#: random (jitter); any other answer ends it
+#: row up to the most, counted from that answer, or from when the request with none left, each
+#: wait between half of it and all of it at random (jitter); any other answer ends it
 #: (docs/SOURCES.md google-retry-strategy and aws-backoff-jitter)
 SERVER_ERROR_FIRST_WAIT_SEC, SERVER_ERROR_MOST_WAIT_SEC = 1.0, 30.0
 
@@ -316,7 +316,7 @@ class OneRefreshSession(OAuth2Client):
     def _paced(self, request: httpx2.Request) -> None:
         """Hold a request whose endpoint's last one failed (_failed), for its wait.
 
-        The wait counts from that failure, so a request asked for later waits only what is left,
+        The wait counts from _failed's `at`, so a request asked for later waits only what is left,
         and is stamped sent as it leaves; the endpoint's first other answer and the program's
         stop end it (_Failures.wait_over).
         """
@@ -355,11 +355,12 @@ class OneRefreshSession(OAuth2Client):
         )
 
     def _failed(self, method: str, url: httpx2.URL, why: str, at: float, said: str) -> None:
-        """Count a failure of `url`'s endpoint at `at` and set when its next request may leave.
+        """Count a failure of `url`'s endpoint and set when its next request may leave.
 
         The wait is the last one's full length doubled, from SERVER_ERROR_FIRST_WAIT_SEC up to
-        SERVER_ERROR_MOST_WAIT_SEC, at random between half of it and all of it, counted from the
-        failure. `why`: the failure as the log says it; `said`: its kind (_Failures.failures_said).
+        SERVER_ERROR_MOST_WAIT_SEC, at random between half of it and all of it, counted from `at`:
+        when Schwab answered, or when the request it did not answer left. `why`: the failure as
+        the log says it; `said`: its kind (_Failures.failures_said).
         """
         with self._pace_lock:
             count, full = 1, SERVER_ERROR_FIRST_WAIT_SEC
@@ -462,7 +463,7 @@ class OneRefreshSession(OAuth2Client):
         except httpx2.TransportError as e:
             if e.request.method == method:
                 why = f"not answered ({type(e).__name__}: {e})"
-                self._failed(method, e.request.url, why, time_et.now(), "failures")
+                self._failed(method, e.request.url, why, e.request.extensions["sent"], "failures")
             raise
         self._took(method, response)
         return response
