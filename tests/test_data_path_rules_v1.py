@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import override
 
+import httpx2
 import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
@@ -1674,6 +1675,62 @@ def test_after_a_server_error_an_endpoint_waits_and_its_first_good_answer_ends_t
         "REQUEST GET /marketdata/v1/quotes: answered 200 after 2 server errors in a row; back to "
         "its pace"
     ) in told
+
+
+def test_after_requests_with_no_answer_an_endpoint_waits_as_after_a_server_error(tmp_path, caplog):
+    """A request that gets no answer holds its endpoint's next one, on the same doubling wait.
+
+    From 2026-12-16 to 12-22 every request failed to connect and the next left at once, for
+    days. INDUCED: the stand-in ends the connections of two quotes requests, each sent once
+    more, with no answer; the third is answered and puts the endpoint back to its pace.
+    """
+    schwab = LocalSchwab()
+    symbols = sorted(SPY_QUOTES)[:5]
+    try:
+        client = schwab.client(tmp_path)
+        schwab.drop_next = ["close"] * 4
+        with caplog.at_level("INFO", logger="feed.schwab_client"):
+            for _ in range(2):
+                with pytest.raises(sc.NO_ANSWER):
+                    client.get_quotes(symbols)
+            assert [client.get_quotes(symbols).status_code for _ in range(2)] == [200, 200]
+    finally:
+        schwab.close()
+    left = [r[2] for r in _gets(schwab) if r[0].endswith("/quotes")]
+    assert len(left) == 6
+    assert left[2] - left[1] >= 0.5, "after the first with no answer: between 0.5 and 1 s"
+    assert left[4] - left[3] >= 1.0, "after the second: between 1 and 2 s"
+    assert left[5] - left[4] < sc.SERVER_ERROR_FIRST_WAIT_SEC, "after a good answer: no wait"
+    told = [r.getMessage() for r in caplog.records if r.name == "feed.schwab_client"]
+    assert (
+        "REQUEST GET /marketdata/v1/quotes: answered 200 after 2 failures in a row; back to its "
+        "pace"
+    ) in told
+
+
+def test_with_no_network_the_token_request_waits_and_is_counted_once(tmp_path, caplog):
+    """With a refresh due and nothing to connect to, the token request is the one that waits.
+
+    It is made inside the quotes request, which fails with it and was never sent: the token
+    endpoint counts each failure once, the quotes endpoint none. INDUCED: the stand-in has
+    stopped listening; the token held is inside its refresh margin.
+    """
+    schwab = LocalSchwab()
+    try:
+        client = schwab.client(tmp_path, 100)
+        schwab.server.shutdown()
+        schwab.server.server_close()
+        with caplog.at_level("INFO", logger="feed.schwab_client"):
+            for _ in range(2):
+                with pytest.raises(httpx2.ConnectError):
+                    client.get_quotes(sorted(SPY_QUOTES)[:5])
+    finally:
+        schwab.close()
+    told = [r.getMessage() for r in caplog.records if "in a row" in r.getMessage()]
+    assert [(m.split(" (")[0], m.split("), ")[1].split(";")[0]) for m in told] == [
+        ("REQUEST POST /v1/oauth/token: not answered", "1 in a row"),
+        ("REQUEST POST /v1/oauth/token: not answered", "2 in a row"),
+    ]
 
 
 def test_a_request_asked_once_its_endpoints_wait_has_passed_is_sent_and_ends_the_count(

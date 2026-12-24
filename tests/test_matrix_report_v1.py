@@ -60,6 +60,7 @@ from db import stored_rows
 from json_blob_codec import decode_json_blob
 from push import confluence as push_confluence
 from push import report_card as push_report_card
+from push.spot import resolve_spot
 from state import bar_store, level_store, matrix_record_store
 from tests.feed_live_helper import ROUND_SEC, daemon_status, publish_capture
 from tests.real_chains import SPY_0DTE
@@ -718,6 +719,41 @@ def test_with_no_price_from_schwab_no_call_is_made_until_it_comes(recorded):
         late = at + timedelta(minutes=1)
         _status_with_spy(late)
         assert [row[0] for row in _calls_stored(recorded)] == [late.timestamp()]
+    finally:
+        with level_store._lock:
+            level_store._levels.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
+
+
+@pytest.mark.parametrize("down", ["the socket closed", "no status beat"])
+def test_while_the_price_is_not_live_no_call_is_made_until_it_is(recorded, down):
+    """An outage in the session records nothing: the last price stands on the page, not live.
+
+    As on 2026-12-16, 11:45 to 13:45 ET: Schwab's feed was down and each quarter hour's call was
+    recorded at the price from before it. The next quarter hour's status (12:45 ET) finds the
+    feed down and makes no call; the feed back a minute later, that quarter hour's call is made.
+    INDUCED: the daemon's status says its Schwab socket is closed, or its last one is old.
+    """
+    at = SPY_0DTE.now
+    out = at + timedelta(minutes=13)
+    try:
+        _status_with_spy(at)
+        if down == "the socket closed":
+            lmp.record_feed_heartbeat(
+                daemon_status(
+                    out.timestamp(),
+                    schwab_socket_open=False,
+                    held_symbols={},
+                    chain_round_sec=ROUND_SEC,
+                )
+            )
+        assert resolve_spot("SPY", now=out.timestamp())[0] == SPY_QUOTE["content"]["LAST_PRICE"]
+        server._keep_matrix_records(out)
+        assert push_report_card.call_sheet("SPY", out) is None
+        assert [row[0] for row in _calls_stored(recorded)] == [at.timestamp()]
+        back = out + timedelta(minutes=1)
+        _status_with_spy(back)
+        assert [row[0] for row in _calls_stored(recorded)] == [at.timestamp(), back.timestamp()]
     finally:
         with level_store._lock:
             level_store._levels.pop("SPY", None)

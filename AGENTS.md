@@ -138,8 +138,9 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
     a value is always bound. Enforced by: gitleaks and ruff `S608` (locks), pip-audit (hardening),
     `tests/test_data_path_startup_v1.py`, `tests/test_one_python_one_node_v1.py`.
 19. **Reliability.** A dropped stream reconnects on `feed.connection.RECONNECT_BACKOFF_SEC`'s waits;
-    a 429 is sent again on `feed.chain_sweep.REFUSED_WAITS_SEC`; a 5xx waits 1 s, doubled to 30 s.
-    Enforced by: `tests/test_stream_unreadable_frame_v1.py`, `tests/test_data_path_rules_v1.py`.
+    a 429 is sent again on `feed.chain_sweep.REFUSED_WAITS_SEC`; after a 5xx or no answer the next
+    request waits 1 s, doubled to 30 s. Enforced by: `tests/test_stream_unreadable_frame_v1.py`,
+    `tests/test_data_path_rules_v1.py`.
 20. **The page's guidelines.** Its JavaScript, HTML and CSS follow Google's style guides. Enforced
     by: ESLint (`tools/census/eslint.config.mjs`), html-validate, Stylelint and Prettier (locks).
 21. **The Confluence matrix is protected.** A change may improve it, never remove or weaken a

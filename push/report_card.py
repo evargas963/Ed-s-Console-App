@@ -14,6 +14,7 @@ from dataclasses import replace
 from datetime import date, datetime
 from typing import Literal, TypedDict
 
+from app.options.order_flow.streaming import price_state
 from calc.matrix_report import (
     ACT_AFTER_DAYS,
     BY_STRIKE_SEC,
@@ -46,6 +47,7 @@ from calc.matrix_report import (
 )
 from calc.micro_structure import Candle
 from calc.obligations import IMPACT_CONSTANT, lean_down
+from live_market_plane import LIVE
 from numeric_contract import count_noun_text, fixed_text, price_text, strike_text
 from push.confluence import (
     FIRST_VIEW_LOOKBACK,
@@ -96,9 +98,11 @@ def call_sheet(tk: str, now: datetime) -> CallSheet | None:
 
     The front expiry's matrix as the page's first view is served it (confluence_payload with
     no expiry picked, its rows around the price, its Bought − sold from the open), at the
-    price it reads (resolve_spot). None while no matrix or no live
-    price is held: nothing was said.
+    price it reads (resolve_spot). None while no matrix or no live price is held (price_state,
+    the one live rule: the last price stands through an outage): nothing was said.
     """
+    if price_state(tk, now.timestamp())[0] != LIVE:
+        return None
     answer = confluence_payload(tk, None, now, FIRST_VIEW_LOOKBACK)
     spot, _source, _ts = resolve_spot(tk, now=now.timestamp())
     if answer["available"] is False or spot is None:

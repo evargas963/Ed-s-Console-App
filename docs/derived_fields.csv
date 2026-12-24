@@ -245,7 +245,6 @@ down_gaps,How the opens that gapped down were followed; None when none is counte
 duplicates_said,What the chain screens say when Schwab lists two contracts at one strike and side; None when it lists each once,ours:push.chain._duplicates_said
 error,"Why a thing failed, in words: why the levels could not be computed or are not ready (with the last chain error); the database's refusal or what ended the writer's thread; None or empty when nothing failed",ours:calc.terrain_engine.compute_terrain|ours:push.terrain.terrain|ours:stream_spine.CaptureWriter.status
 error_ct,Our clock when the error began as the screen shows it; in Central Time; None with no error,clock:writer-error
-errors_in_row,How many server errors (5xx) an endpoint answered in a row,ours:feed.schwab_client.OneRefreshSession._took
 estimate_note,The note that says what the tape's estimate is; shown on hover,ours:app.options.order_flow.live_payload.flow_block
 evidence_tier,What kind of value a level is: price_fact (read from bars) or derived (computed); every terrain level is DERIVED,ours:push.levels._carried_rows|ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:calc.liquidity_value_engine.build_price_level_snapshot
 excess_points,"The level's bounce frequency less the baseline's, in percentage points",derived:calc.liquidity_value_engine.HoldCount.rates
@@ -256,6 +255,8 @@ expiries,"The expiries the priced chain lists: each Schwab's expirationDate as s
 expirationDate_text,Schwab's expirationDate as every screen names it: its ET day as MM/DD/YYYY,text:expirationDate
 explanations,"The Liquidity card's fixed explanations by name: the imbalance, how the aggregate book is built, the venues' spans and the like",ours:calc.order_flow.readout_card
 failures,How many messages a write refused; each is kept as sent in stream_write_failures,ours:stream_spine.CaptureWriter.status
+failures_in_row,How many of an endpoint's requests in a row Schwab answered with a server error (5xx) or did not answer,ours:feed.schwab_client.OneRefreshSession._failed
+failures_said,What the log calls an endpoint's failures in a row: server errors; or failures once one had no answer,ours:feed.schwab_client.OneRefreshSession._failed
 families_absent,Each level family with no levels and why; each its AbsentFamily; with no snapshot published the one entry says so,ours:calc.liquidity_value_engine.build_price_level_snapshot|ours:push.levels.levels_payload
 families_said,What each level family the Desk chart switches holds in words; None for a family the panel holds none of,ours:push.levels._families_said
 family,"A level's family by its id: prior_day, extended_hours, opening_range, vwap, value_area or gamma (the terrain's); a matrix vote's family: positioning, option trades, volatility or stock book",ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:calc.liquidity_value_engine.absent_family|ours:push.levels._carried_rows|ours:calc.liquidity_value_engine.build_price_level_snapshot
@@ -286,7 +287,7 @@ frame,The ids of the six levels nearest the price: the ones Right Now's Frame li
 frame_left_out_said,How many farther levels the Frame leaves out in words; None when it leaves none,ours:push.levels._frame_left_out_said
 from_spot_text,The distance and side in words as the screen shows them; None with no live price,text:distance
 front,Whether the column is the front expiry,derived:calc.terrain_engine.front_expiry
-full_wait_sec,The full length of the last wait after an endpoint's server error; seconds,ours:feed.schwab_client.OneRefreshSession._took
+full_wait_sec,The full length of the last wait after an endpoint's failure; seconds,ours:feed.schwab_client.OneRefreshSession._failed
 gamma_flip,Gamma Flip: the price where the book's gamma curve crosses zero; None when not known,derived:calc.math_levels.gamma_flip_from_profile
 gamma_flip_text,Gamma Flip as the screen shows it,text:gamma_flip
 gamma_here,The expiry's net gamma if the price were at this strike; in dollars per 1% move; the cell shades by it; None when it could not be priced,derived:calc.math_levels.expiry_gamma
@@ -382,7 +383,7 @@ lean_series,"A book view's imbalance sparklines by window (2m, 5m): each its sec
 lean_value,The options lean: the plain average of its calls' and puts' and volume readings; -1 to +1; None unless all three are known,derived:calc.option_book.lean
 lean_value_text,The options lean as the screen shows it: signed; to two decimals,text:lean_value
 lean_zones,"The options lean's five zones by name, in the dial's order: Defensive to Constructive",ours:push.option_book.option_book
-leaves_at,When an endpoint's next request may leave after its server errors; epoch seconds,ours:feed.schwab_client.OneRefreshSession._took
+leaves_at,When an endpoint's next request may leave after its failures; epoch seconds,ours:feed.schwab_client.OneRefreshSession._failed
 left,The bar's left total over the rows summed: resting bid; or the calls' volume; None when not known,derived:calc.option_book.summary
 left_on_disk,The spill files a stop or the writer's death left for the next writer,ours:stream_spine.CaptureWriter.status
 left_out,"What a header line's feed left out, counted, in words: the records the console failed to apply; the news messages its rule passed over; None when nothing was",ours:app.market_data.schwab.streaming.live_ui.left_out_line|derived:state.news_store.take
@@ -864,7 +865,7 @@ vwap_relation_text,VWAP's relation as the Desk's agreement strip says it,text:vw
 vwap_said,The VWAP curve as the Levels view's foot says it: how many points; or that there is none,text:vwap_series
 vwap_series,The session's VWAP curve: one point per chart bar of tf; each the bar's start in seconds since the epoch and the VWAP then; None with no snapshot,derived:calc.liquidity_value_engine.compute_session_vwap_series
 vwap_text,The session's VWAP now as the screen shows it: the curve's last point; None with no VWAP,text:vwap_series
-wait_over,Set once a wait after an endpoint's server errors no longer holds,ours:feed.schwab_client.OneRefreshSession._took
+wait_over,Set once a wait after an endpoint's failures no longer holds,ours:feed.schwab_client.OneRefreshSession._failed
 waiting,How many messages the writer took to write again while the database refuses writes,ours:stream_spine.CaptureWriter.status
 wake,Set when a LATEST reader has something to take,ours:stream_spine.MessageBus.subscribe
 walls_said,Where Gamma Put and Gamma Call sit from the price as one sentence; None unless both are placed against a live price,ours:push.levels._walls_said
