@@ -645,10 +645,11 @@ feed.schwab_client.TokenInspectionResult,json_valid,ours:feed.schwab_client.insp
 feed.schwab_client.TokenInspectionResult,message,ours:feed.schwab_client.inspect_token_file,"What the token file's structure check found, in words"
 feed.schwab_client.TokenInspectionResult,scope_value,ours:feed.schwab_client.inspect_token_file,The token's scope as Schwab sent it; None when not sent
 feed.schwab_client.TokenInspectionResult,usable_sign_in,ours:feed.schwab_client.inspect_token_file,The token and its creation time as the file holds them when a client can use them; None otherwise; never shown
-feed.schwab_client._ServerErrors,errors_in_row,ours:feed.schwab_client.OneRefreshSession._took,Server errors in a row
-feed.schwab_client._ServerErrors,full_wait_sec,ours:feed.schwab_client.OneRefreshSession._took,The last wait's full length
-feed.schwab_client._ServerErrors,leaves_at,ours:feed.schwab_client.OneRefreshSession._took,When the next request may leave
-feed.schwab_client._ServerErrors,wait_over,ours:feed.schwab_client.OneRefreshSession._took,Set once the wait no longer holds
+feed.schwab_client._Failures,failures_in_row,ours:feed.schwab_client.OneRefreshSession._failed,Server errors and requests with no answer in a row
+feed.schwab_client._Failures,failures_said,ours:feed.schwab_client.OneRefreshSession._failed,What the log calls them
+feed.schwab_client._Failures,full_wait_sec,ours:feed.schwab_client.OneRefreshSession._failed,The last wait's full length
+feed.schwab_client._Failures,leaves_at,ours:feed.schwab_client.OneRefreshSession._failed,When the next request may leave
+feed.schwab_client._Failures,wait_over,ours:feed.schwab_client.OneRefreshSession._failed,Set once the wait no longer holds
 live_market_plane.FeedNow,beat,derived:live_market_plane.feed_now,The beat in force; None when not current
 live_market_plane.FeedNow,held_symbols,ours:feed.connection.Connection.answered,The symbols on the beat in force
 live_market_plane.QuoteRow,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE,The last ask price Schwab sent for the symbol; None until one is sent

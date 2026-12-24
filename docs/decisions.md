@@ -13,6 +13,7 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
 - 2026-11-24: A state is one served word on every screen (the Desk's strip, the Liquidity card).
 - 2026-11-24: A sentence whose fact is not known is left out, never shown with "-" inside it.
 - 2026-11-24: After a 5xx, wait 1 s doubled to 30 s, jittered; a good answer or the stop ends it.
+- 2026-12-23: The same wait after a request that gets no answer (no network, no connection).
 - 2026-11-25: The page holds no words of its own (its connection's words: `server.PAGE_WORDS`).
 - 2026-11-25: Tests no Schwab value reaches are marked `no_schwab_value` and listed by name.
 - 2026-11-27: Delete only what nothing reads and is kept elsewhere; never Schwab's data, his work.

@@ -506,13 +506,14 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   window back to the window's next chain once the Recorder refuses it. A sweep that ends ends the
   daemon, and the next start reads the stored capture. A non-200 answer fails that ticker's chain
   with its reason and the next request goes at once, but to an endpoint Schwab answered with a
-  server error (5xx): that one waits first, 1 s doubled for each in a row up to 30 s, with jitter,
-  counted from the answer, until its first other answer (its owner: the one session,
-  `schwab_client.OneRefreshSession._paced` and `_took`; the program's stop ends every wait,
-  `capture.OneSchwabClient.end_waits`). Enforced by: `tests/test_chain_history_v1.py`,
-  `tests/test_data_path_rest_one_connection_v1.py`, `tests/test_data_path_capture_whole_v1.py`,
-  `tests/test_data_path_records_stand_v1.py`, `tests/test_canonical_gex_input_validity_v1.py`,
-  `tests/test_capture_store_v1.py`, `tests/test_data_path_rules_v1.py`
+  server error (5xx), or that gave no answer: that one waits first, 1 s doubled for each in a row up
+  to 30 s, with jitter, counted from the answer or from when the unanswered request left, until its
+  first other answer (its owner: the one session, `schwab_client.OneRefreshSession._paced`, `_took`
+  and `_failed`; the program's stop ends every wait, `capture.OneSchwabClient.end_waits`). Enforced
+  by: `tests/test_chain_history_v1.py`, `tests/test_data_path_rest_one_connection_v1.py`,
+  `tests/test_data_path_capture_whole_v1.py`, `tests/test_data_path_records_stand_v1.py`,
+  `tests/test_canonical_gex_input_validity_v1.py`, `tests/test_capture_store_v1.py`,
+  `tests/test_data_path_rules_v1.py`
   (`test_a_403_from_schwabs_edge_reaches_the_console_and_the_next_ticker_is_asked_at_once`).
 - **Levels** (walls, flip, GEX, vanna, charm, max pain). One producer, `server._publish_levels`,
   called only on the pricing thread (`server._price_chain`): for each delivered chain, for a reprice
@@ -881,12 +882,13 @@ them".
   (`server._keep_matrix_records`): a failure in it is logged and cannot reach a ticker's levels. At
   the loop's first status in each quarter hour of the regular session, what the Confluence matrix's
   first view says is recorded as said (`server._keep_matrix_record`, `push.report_card.call_sheet`,
-  `matrix_calls`): every ticker with levels the same. Each call is judged only once its window has
-  passed, against the ticker's 1-minute bars, forward only (`calc/matrix_report.py`): the odds of a
-  touch against the plain odds by the Brier score (`docs/SOURCES.md` brier-1950), each touched
-  strike's hold, and the two calls of a direction. Once a session is over it is marked once, by the
-  same step (`server._mark_matrix_day`, `matrix_days`); never while its bars are not held. The page
-  (Trade Desk, Matrix Report Card: `static/js/ed-report-card.js`) draws the `report_card` panel
+  `matrix_calls`): every ticker with levels the same, none while its price is not live
+  (`streaming.price_state`). Each call is judged only once its window has passed, against the
+  ticker's 1-minute bars, forward only (`calc/matrix_report.py`): the odds of a touch against the
+  plain odds by the Brier score (`docs/SOURCES.md` brier-1950), each touched strike's hold, and the
+  two calls of a direction. Once a session is over it is marked once, by the same step
+  (`server._mark_matrix_day`, `matrix_days`); never while its bars are not held. The page (Trade
+  Desk, Matrix Report Card: `static/js/ed-report-card.js`) draws the `report_card` panel
   (`push/report_card.py`) and computes nothing; a score not judged yet is "-" with why. A strike's
   grade on the matrix is from the whole record. The tweak list proposes; a constant changes only on
   the operator's yes. Enforced by: `tests/test_matrix_report_v1.py`,

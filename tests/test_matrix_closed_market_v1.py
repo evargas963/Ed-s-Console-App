@@ -57,6 +57,18 @@ STANDING_DAYS = (2 * 24 + 23 + 45 / 60) / 24
 SESSION_DAYS = 6.5 / 24
 
 
+def _feed_up(tk: str, at: datetime) -> None:
+    """Record the daemon's status at `at`: its Schwab socket open and `tk`'s quote held."""
+    lmp.record_feed_heartbeat(
+        daemon_status(
+            at.timestamp(),
+            schwab_socket_open=True,
+            held_symbols={"LEVELONE_EQUITIES": [tk]},
+            chain_round_sec=ROUND_SEC,
+        )
+    )
+
+
 def closed_market_panels(
     folder: Path, *instants: datetime, call_at: datetime | None = None
 ) -> list[dict]:
@@ -79,14 +91,7 @@ def closed_market_panels(
             time_et.record_markets(answer["body"])
         quote = REAL["quote"]
         lmp.record_from_level_one_equity(tk, quote["content"], received_ts=quote["ts_recv"])
-        lmp.record_feed_heartbeat(
-            daemon_status(
-                instants[0].timestamp(),
-                schwab_socket_open=True,
-                held_symbols={"LEVELONE_EQUITIES": [tk]},
-                chain_round_sec=ROUND_SEC,
-            )
-        )
+        _feed_up(tk, instants[0])
         server._write_streamed_bars(
             [(f"pricehistory.{tk}.{row['history_series']}", row) for row in REAL["pricehistory"]],
             instants[0],
@@ -96,8 +101,10 @@ def closed_market_panels(
         if call_at is not None:
             # the page's first view asks for the look-back the call is made over
             asked["lookback"] = push_confluence.FIRST_VIEW_LOOKBACK
+            _feed_up(tk, call_at)  # a call is made only at a live price
             sheet = push_report_card.call_sheet(tk, call_at)
             assert sheet is not None
+            _feed_up(tk, instants[0])
             matrix_record_store.add_call(tk, time_et.et_date(call_at).isoformat(), sheet)
         return json.loads(
             json.dumps(

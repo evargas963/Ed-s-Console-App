@@ -184,23 +184,28 @@ ERROR_BODY_LOGGED = 2000
 #: what httpx2 raises when a request's connection closed before Schwab's answer came: the request
 #: has no answer, and a GET (idempotent) may be sent once more (RFC 9110 §9.2.2)
 NO_ANSWER = (httpx2.ReadError, httpx2.WriteError, httpx2.RemoteProtocolError)
-#: the wait before an endpoint's next request once Schwab answers it with a server error (5xx):
-#: the first, doubled for each server error in a row up to the most, counted from that answer,
-#: each wait between half of it and all of it at random (jitter); any other answer ends it
+#: every way a request gets no answer: those, no network, no connection, or none in time
+UNANSWERED = httpx2.TransportError
+#: the wait before an endpoint's next request once Schwab answers it with a server error (5xx) or
+#: it gets no answer (no network, no connection): the first, doubled for each such failure in a
+#: row up to the most, counted from that answer, or from when the request with none left, each
+#: wait between half of it and all of it at random (jitter); any other answer ends it
 #: (docs/SOURCES.md google-retry-strategy and aws-backoff-jitter)
 SERVER_ERROR_FIRST_WAIT_SEC, SERVER_ERROR_MOST_WAIT_SEC = 1.0, 30.0
 
 
 @dataclass
-class _ServerErrors:
-    """An endpoint's server errors in a row.
+class _Failures:
+    """An endpoint's failures in a row: server errors, and requests that got no answer.
 
-    How many, the last wait's full length, and when its next request may leave (epoch seconds,
+    How many, what the log calls them ("server errors", or "failures" once one of them had no
+    answer), the last wait's full length, and when its next request may leave (epoch seconds,
     as request_sent stamps a request). `wait_over` is set once the wait no longer holds: the
     endpoint's first other answer, or the program's stop; a request waiting on it leaves then.
     """
 
-    errors_in_row: int
+    failures_in_row: int
+    failures_said: str
     full_wait_sec: float
     leaves_at: float
     wait_over: threading.Event = field(default_factory=threading.Event)
@@ -279,8 +284,8 @@ class OneRefreshSession(OAuth2Client):
     network failure or Schwab's edge page is not one), every request raises SignInRefusedError and
     nothing is sent, until a new sign-in is saved.
 
-    An endpoint Schwab answers with a server error (5xx) waits before its next request
-    (SERVER_ERROR_FIRST_WAIT_SEC, _paced); its first other answer ends the wait.
+    An endpoint Schwab answers with a server error (5xx), or that gives no answer, waits before
+    its next request (SERVER_ERROR_FIRST_WAIT_SEC, _paced); its first other answer ends the wait.
     """
 
     def __init__(
@@ -294,15 +299,15 @@ class OneRefreshSession(OAuth2Client):
         # the token file as last looked at (id, time, size)
         self._seen: tuple[int, int, int] | None = None
         self._pace_lock = threading.Lock()
-        self._server_errors: dict[str, _ServerErrors] = {}  # by endpoint path
-        self._ending = threading.Event()  # set at the program's stop: no wait for a server error
+        self._failures: dict[str, _Failures] = {}  # by endpoint path
+        self._ending = threading.Event()  # set at the program's stop: no wait after a failure
         self.event_hooks["request"].append(self._paced)  # after request_sent's stamp
 
     def end_waits(self) -> None:
-        """End every wait for a server error at once, and hold no request after (the stop)."""
+        """End every wait after a failure at once, and hold no request after (the stop)."""
         with self._pace_lock:
             self._ending.set()
-            for held in self._server_errors.values():
+            for held in self._failures.values():
                 held.wait_over.set()
 
     @property
@@ -311,60 +316,71 @@ class OneRefreshSession(OAuth2Client):
         return self._ending
 
     def _paced(self, request: httpx2.Request) -> None:
-        """Hold a request whose endpoint Schwab last answered with a server error, for its wait.
+        """Hold a request whose endpoint's last one failed (_failed), for its wait.
 
-        The wait counts from that answer, so a request asked for later waits only what is left,
+        The wait counts from _failed's `at`, so a request asked for later waits only what is left,
         and is stamped sent as it leaves; the endpoint's first other answer and the program's
-        stop end it (_ServerErrors.wait_over).
+        stop end it (_Failures.wait_over).
         """
         path = request.url.path
         with self._pace_lock:
-            if path not in self._server_errors or self._ending.is_set():
+            if path not in self._failures or self._ending.is_set():
                 return
-            held = self._server_errors[path]
+            held = self._failures[path]
         left = held.leaves_at - request.extensions["sent"]
         if left > 0:
             time_et.set_within_at_least(held.wait_over, left)
             request_sent(request)  # stamped again as it leaves
 
     def _took(self, method: str, response: httpx2.Response) -> None:
-        """Count a server error (5xx) for its endpoint and set when its next request may leave.
+        """Count a server error (5xx) for its endpoint (_failed); any other answer ends the count.
+
+        The endpoint then goes back to its pace, and a request waiting on it leaves now.
+        """
+        url, status = response.request.url, response.status_code
+        if status >= HTTPStatus.INTERNAL_SERVER_ERROR:
+            why = f"a server error ({status})"
+            self._failed(method, url, why, response.extensions["answered"], "server errors")
+            return
+        with self._pace_lock:
+            if url.path not in self._failures:
+                return
+            held = self._failures.pop(url.path)
+        held.wait_over.set()
+        log.info(
+            "REQUEST %s %s: answered %d after %d %s in a row; back to its pace",
+            method,
+            shown_path(url),
+            status,
+            held.failures_in_row,
+            held.failures_said,
+        )
+
+    def _failed(self, method: str, url: httpx2.URL, why: str, at: float, said: str) -> None:
+        """Count a failure of `url`'s endpoint and set when its next request may leave.
 
         The wait is the last one's full length doubled, from SERVER_ERROR_FIRST_WAIT_SEC up to
-        SERVER_ERROR_MOST_WAIT_SEC, at random between half of it and all of it, counted from this
-        answer. Any other answer ends the count: the endpoint goes back to its pace.
+        SERVER_ERROR_MOST_WAIT_SEC, at random between half of it and all of it, counted from `at`:
+        when Schwab answered, or when the request it did not answer left. `why`: the failure as
+        the log says it; `said`: its kind (_Failures.failures_said).
         """
-        req = response.request
-        path = req.url.path
         with self._pace_lock:
-            if path in self._server_errors:
-                held = self._server_errors.pop(path)
-                count = held.errors_in_row + 1
+            count, full = 1, SERVER_ERROR_FIRST_WAIT_SEC
+            if url.path in self._failures:
+                held = self._failures[url.path]
+                count = held.failures_in_row + 1
                 full = min(SERVER_ERROR_MOST_WAIT_SEC, held.full_wait_sec * 2)
-            else:
-                held, count, full = None, 1, SERVER_ERROR_FIRST_WAIT_SEC
-            if response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
-                wait = random.uniform(full / 2, full)
-                self._server_errors[path] = _ServerErrors(
-                    count, full, response.extensions["answered"] + wait
-                )
-                log.warning(
-                    "REQUEST %s %s: a server error (%d), %d in a row; its next one waits %.1f s",
-                    method,
-                    shown_path(req.url),
-                    response.status_code,
-                    count,
-                    wait,
-                )
-            elif held is not None:
-                held.wait_over.set()  # a request waiting on these errors leaves now
-                log.info(
-                    "REQUEST %s %s: answered %d after %d server errors in a row; back to its pace",
-                    method,
-                    shown_path(req.url),
-                    response.status_code,
-                    held.errors_in_row,
-                )
+                said = said if held.failures_said == said else "failures"
+            wait = random.uniform(full / 2, full)
+            self._failures[url.path] = _Failures(count, said, full, at + wait)
+        log.warning(
+            "REQUEST %s %s: %s, %d in a row; its next one waits %.1f s",
+            method,
+            shown_path(url),
+            why,
+            count,
+            wait,
+        )
 
     @override
     def ensure_active_token(self, token: Any = None) -> bool | None:
@@ -428,22 +444,29 @@ class OneRefreshSession(OAuth2Client):
         request may be repeated when the connection fails before its answer is read). The first
         failure is logged; a second is raised, as is any other method's: the token request, a
         POST, made inside a GET when its token is due, is the request that failed then
-        (`e.request`), and is never sent again by the GET. Its answer is counted for its
-        endpoint's wait after a server error (_took).
+        (`e.request`), and is never sent again by the GET. Its answer, or that it got none, is
+        counted for its endpoint's wait after a failure (_took, _failed), once: a token request's
+        by its own call, never again by the GET it was made inside.
         """
         try:
-            response = super().request(method, url, withhold_token, auth, **kwargs)
-        except NO_ANSWER as e:
-            if e.request.method != "GET":
-                raise
-            log.warning(
-                "REQUEST %s %s: no answer (%s: %s); sent once more",
-                method,
-                shown_path(httpx2.URL(url)),
-                type(e).__name__,
-                e,
-            )
-            response = super().request(method, url, withhold_token, auth, **kwargs)
+            try:
+                response = super().request(method, url, withhold_token, auth, **kwargs)
+            except NO_ANSWER as e:
+                if e.request.method != "GET":
+                    raise
+                log.warning(
+                    "REQUEST %s %s: no answer (%s: %s); sent once more",
+                    method,
+                    shown_path(httpx2.URL(url)),
+                    type(e).__name__,
+                    e,
+                )
+                response = super().request(method, url, withhold_token, auth, **kwargs)
+        except UNANSWERED as e:
+            if e.request.method == method:
+                why = f"not answered ({type(e).__name__}: {e})"
+                self._failed(method, e.request.url, why, e.request.extensions["sent"], "failures")
+            raise
         self._took(method, response)
         return response
 
