@@ -179,7 +179,7 @@ jobs:
 
       - &run-alone
         name: Run the tests that hold a wall-clock limit, with no workers beside them
-        if: (success() || failure()) && matrix.half == 1
+        if: (success() || failure()) && matrix.half == 0
         shell: bash
         env: *half-env
         # measured too, its data added to the workers' (--cov-append)

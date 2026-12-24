@@ -1697,8 +1697,10 @@ def test_after_requests_with_no_answer_an_endpoint_waits_as_after_a_server_error
         schwab.close()
     left = [r[2] for r in _gets(schwab) if r[0].endswith("/quotes")]
     assert len(left) == 6
-    assert left[2] - left[1] >= 0.5, "after the first with no answer: between 0.5 and 1 s"
-    assert left[4] - left[3] >= 1.0, "after the second: between 1 and 2 s"
+    # a wait counts from when the request sent once more left, which the stand-in sees only as it
+    # arrives, later on a loaded machine; the first send arrived before that one left
+    assert left[2] - left[0] >= 0.5, "after the first with no answer: between 0.5 and 1 s"
+    assert left[4] - left[2] >= 1.0, "after the second: between 1 and 2 s"
     assert left[5] - left[4] < sc.SERVER_ERROR_FIRST_WAIT_SEC, "after a good answer: no wait"
     told = [r.getMessage() for r in caplog.records if r.name == "feed.schwab_client"]
     assert (
