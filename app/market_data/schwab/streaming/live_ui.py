@@ -209,7 +209,17 @@ def left_out_line(
 
 
 class _Client:
-    __slots__ = ("ws", "symbols", "pending", "view", "panels", "news_sent", "wake", "panel_wake")
+    __slots__ = (
+        "ws",
+        "symbols",
+        "pending",
+        "view",
+        "panels",
+        "marked",
+        "news_sent",
+        "wake",
+        "panel_wake",
+    )
 
     def __init__(self, ws: WebSocket) -> None:
         self.ws = ws
@@ -222,8 +232,18 @@ class _Client:
         #: None: no ticker selected, so no panel
         self.view: tuple[str, dict[str, PanelAsk]] | None = None
         self.panels: set[str] = set()  # the selected ticker's panels changed since the last send
+        self.marked = 0  # the server's count of marks (LiveUiServer.marks) at its newest one
         self.wake = asyncio.Event()  # a price row is pending (_pump)
         self.panel_wake = asyncio.Event()  # a panel is marked (_pump_panels)
+
+
+@dataclass(frozen=True)
+class _Built:
+    """One panel's frame for one ticker and parameters, built once for every page showing it."""
+
+    #: the server's count of marks when its build began: it holds every change marked by then
+    marked: int
+    panel_frame: asyncio.Task[str]
 
 
 class LiveUiServer:
@@ -261,6 +281,12 @@ class LiveUiServer:
         #: last written on (beat_loop; None before the first beat)
         self.news_at = 0
         self.news_day: str | None = None
+        #: how many times a panel was marked changed, and each panel's newest frame by its name,
+        #: ticker and parameters: one build for every page that shows it (_built)
+        self.marks = 0
+        self.built: dict[tuple[str, str, str], _Built] = {}
+        #: each symbol's finished row, built once for every page (_row)
+        self.rows: dict[str, live_price_rows.PriceRow] = {}
         #: set by a change the pages are sent at once, not a beat later: the next beat goes now
         #: (watchlist_changed)
         self.beat_early = asyncio.Event()
@@ -273,6 +299,7 @@ class LiveUiServer:
         A browser whose selected ticker it is gets its priced panels again too: they are computed
         from that price.
         """
+        self.rows.pop(ticker, None)  # its row is built again, once, at its next read (_row)
         for c in self.clients:
             if ticker in c.symbols:
                 c.pending.add(ticker)
@@ -281,12 +308,14 @@ class LiveUiServer:
 
     def mark_all(self, ticker: str, kinds: tuple[str, ...]) -> None:
         """Mark each panel of the `kinds` changed for every browser showing it for its `ticker`."""
+        self.marks += 1
         for c in self.clients:
             if c.view is None or c.view[0] != ticker:
                 continue
             names = {n for n in c.view[1] if kind_of(n) in kinds}
             if names:
                 c.panels.update(names)
+                c.marked = self.marks
                 c.panel_wake.set()
 
     def mark_news(self) -> None:
@@ -353,22 +382,62 @@ class LiveUiServer:
             c.wake.clear()
             now = self.clock()
             syms, c.pending = c.pending, set()
-            rows = [live_price_rows.price_row(s, now) for s in syms if s in c.symbols]
+            rows = [self._row(s, now) for s in syms if s in c.symbols]
             if rows:
                 await self._send(c, {"type": "quotes", "rows": rows})
 
+    def _row(self, symbol: str, now: float) -> live_price_rows.PriceRow:
+        """Return `symbol`'s finished row, built once for every page that holds the symbol.
+
+        Built at its first read after Schwab changed it (on_row) or a beat began (beat_loop),
+        by the one producer (live_price_rows.price_row), and read by each page from here.
+        """
+        if symbol not in self.rows:
+            self.rows[symbol] = live_price_rows.price_row(symbol, now)
+        return self.rows[symbol]
+
     async def _pump_panels(self, c: _Client) -> None:
-        """Send page `c` each panel marked changed, built one at a time on a worker thread."""
+        """Send page `c` each panel marked changed: the one frame built for every page (_built)."""
         while True:
             await c.panel_wake.wait()
             c.panel_wake.clear()
             kinds, c.panels = c.panels, set()
+            marked = c.marked
             if c.view is None:  # no ticker selected: no panel to send
                 continue
             ticker, shown = c.view
             for name in sorted(kinds & shown.keys()):
-                asked = Asked(ticker, self.clock(), shown[name])
-                await self._send_text(c, await asyncio.to_thread(self._frame, name, asked))
+                await self._send_text(c, await self._built(name, ticker, shown[name], marked))
+
+    async def _built(self, name: str, ticker: str, params: PanelAsk, marked: int) -> str:
+        """Return panel `name`'s frame holding every change marked by `marked`, built once.
+
+        One producer, every page a consumer: pages that show the same panel of the same ticker
+        with the same parameters are sent the same frame. Before, each page had its own built
+        (four pages on the matrix: four builds of it at every price). A frame whose build began
+        at or after the page's mark holds its change and is the page's; an older one still being
+        built is waited for, then one new build begins, which every page waiting takes. So a
+        panel is never built twice at once, on a worker thread (_frame). Frames no page shows
+        are dropped when a build begins.
+        """
+        key = (name, ticker, json.dumps(params, sort_keys=True, default=str))
+        while (held := self.built.get(key)) is None or held.marked < marked:
+            if held is not None and not held.panel_frame.done():
+                # never cancelled with this page: the other pages wait on the same build
+                await asyncio.shield(held.panel_frame)
+                continue
+            shown = {
+                (n, c.view[0], json.dumps(p, sort_keys=True, default=str))
+                for c in self.clients
+                if c.view is not None
+                for n, p in c.view[1].items()
+            }
+            self.built = {k: b for k, b in self.built.items() if k in shown}
+            asked = Asked(ticker, self.clock(), params)
+            self.built[key] = _Built(
+                self.marks, asyncio.create_task(asyncio.to_thread(self._frame, name, asked))
+            )
+        return await asyncio.shield(held.panel_frame)
 
     def _frame(self, name: str, asked: Asked) -> str:
         """Return panel `name`'s frame as the page reads it: its producer's body, as JSON text.
@@ -444,6 +513,10 @@ class LiveUiServer:
                 c.panels |= {
                     n for n, p in shown.items() if was is None or n not in was[1] or was[1][n] != p
                 }
+                # a page's first frame of a panel is built for it: what stands is as of an
+                # earlier change
+                self.marks += 1
+                c.marked = self.marks
             c.wake.set()
             c.panel_wake.set()
 
@@ -505,13 +578,14 @@ class LiveUiServer:
                 # the Central day turned: each story's time reads by the new day (ct_dated)
                 self.news_day = day
                 self.mark_news()
+            self.rows.clear()  # each beat's rows are as of the beat: a value's age and state move
             for c in list(self.clients):
                 # one browser can neither stop the beat nor hold it past a beat: an error is
                 # logged and the next browser still gets its beat; a browser that does not take
                 # its beat within a beat is not reading, and PageSocket drops it, which ends this
                 # send
                 try:
-                    rows = [live_price_rows.price_row(s, now) for s in sorted(c.symbols)]
+                    rows = [self._row(s, now) for s in sorted(c.symbols)]
                     frame: dict[str, Any] = {"type": "feed", "feed": feed, "rows": rows}
                     news_at = self.news_at
                     if c.news_sent != news_at:
