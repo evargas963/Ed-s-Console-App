@@ -13,10 +13,10 @@ from tests.feed_live_helper import daemon_status
 
 
 async def _marked(page: _Client) -> None:
-    """Return once `page` has a panel marked: each mark wakes it (`wake`, the pump's own wait)."""
+    """Return once `page` has a panel marked: each mark wakes it (`panel_wake`, the pump's wait)."""
     while not page.panels:
-        page.wake.clear()
-        await page.wake.wait()
+        page.panel_wake.clear()
+        await page.panel_wake.wait()
 
 
 class Pages:

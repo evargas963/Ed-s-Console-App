@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import threading
 from typing import Any
 
 import pytest
@@ -254,3 +255,57 @@ def test_a_beat_one_browser_fails_to_take_is_counted_and_logged_and_the_others_g
     said = "RuntimeError: the server refused the frame"
     assert failed and all(said in r.getMessage() for r in failed)
     assert all(r.exc_info for r in failed), "each with its traceback"
+
+
+def test_a_price_row_is_sent_while_a_panel_is_still_being_built():
+    """INDUCED: a panel whose producer is held, as the matrix's works a while at each price.
+
+    The page shows the panel for SPY and is sent SPY's rows. A second price row comes while the
+    panel is still being built: it reaches the page at once, before the panel does (operator
+    2026-12-24: "there should be no delay").
+    """
+    building, finish = threading.Event(), threading.Event()
+
+    def slow(_asked: live_ui.Asked) -> dict[str, Any]:
+        building.set()
+        finish.wait(10)
+        return {"built": True}
+
+    srv = live_ui.LiveUiServer(
+        daemon_status,
+        record_heartbeat=lambda _hb: None,
+        panels={"slow": slow},
+        priced=("slow",),
+        on_select=lambda _tk: None,
+    )
+    conn = _Connection()
+    conn.release.set()
+    asked = {"op": "subscribe", "symbols": ["SPY"], "ticker": "SPY", "panels": {"slow": {}}}
+    conn.inbox.put_nowait({"type": "websocket.receive", "text": json.dumps(asked)})
+
+    def kinds() -> list[str]:
+        return [f["type"] for f in conn.frames]
+
+    async def go() -> list[str]:
+        conn.ws = WebSocket(
+            {"type": "websocket", "path": "/ws", "headers": []}, conn.receive, conn.send
+        )
+        await conn.ws.accept()
+        page = asyncio.create_task(srv.serve_client(conn.ws))
+        await until(lambda: building.is_set() and "quotes" in kinds(), 5)
+        before = kinds().count("quotes")
+        srv.on_row("SPY")  # a price row while the panel is still being built
+        await until(lambda: kinds().count("quotes") == before + 1, 5)
+        while_building = kinds()
+        finish.set()
+        await until(lambda: "slow" in kinds(), 5)
+        conn.lose()
+        await asyncio.gather(page, return_exceptions=True)
+        return while_building
+
+    try:
+        while_building = asyncio.run(asyncio.wait_for(go(), 20))
+    finally:
+        finish.set()
+    assert "slow" not in while_building and while_building.count("quotes") == 2
+    assert next(f for f in conn.frames if f["type"] == "slow")["built"] is True

@@ -4,8 +4,8 @@ app.market_data.schwab.streaming.capture._Pages,log_config,ours:app.market_data.
 app.market_data.schwab.streaming.capture._Pages,timeout_graceful_shutdown,ours:app.market_data.schwab.streaming.capture.serve_console,uvicorn's stop wait
 app.market_data.schwab.streaming.capture._Pages,ws,ours:app.market_data.schwab.streaming.capture.serve_console,The pages' socket's protocol class
 app.market_data.schwab.streaming.capture._Pages,ws_per_message_deflate,ours:app.market_data.schwab.streaming.capture.serve_console,Whether the socket compresses
-app.market_data.schwab.streaming.live_ui.Asked,now,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer._pump,When the ask was read
-app.market_data.schwab.streaming.live_ui.Asked,params,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer._pump,The panel's parameters
+app.market_data.schwab.streaming.live_ui.Asked,now,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer._pump_panels,When the ask was read
+app.market_data.schwab.streaming.live_ui.Asked,params,ours:app.market_data.schwab.streaming.live_ui.LiveUiServer._pump_panels,The panel's parameters
 app.market_data.schwab.streaming.live_ui.Asked,ticker,asked:ticker,The selected ticker's key
 app.market_data.schwab.streaming.program_lock.Ports,console,ours:app.market_data.schwab.streaming.capture.run,The port the program's socket holds
 app.options.order_flow.streaming.Feed,apply_failures,ours:app.options.order_flow.streaming._apply,The bus records that failed to apply
