@@ -86,6 +86,8 @@ from calc.obligations import (
 from calc.option_window import OptionFlow
 from feed.chain_sweep import ChainSweep, funds_sent
 from numeric_contract import dollars_text
+from push import confluence as push_confluence
+from state import bar_store
 from stream_spine import CaptureWriter
 from tests.feed_live_helper import daemon_bars, newest_bars, price_history
 from tests.real_chains import SPY_0DTE, spy_0dte_book
@@ -299,6 +301,46 @@ def test_an_index_trades_nothing_so_what_it_absorbs_is_not_known():
     cells = obligation_cells(7665.0, 7664.0, (5e9, None), absorbed, NOTHING)
     assert (cells["hold_read_text"], cells["traded_per_move_reason"]) == (None, NOT_TRADED)
     assert cells["dealer_hedge_text"] is not None, "the dealers' part is known and stays"
+
+
+def _recorded(tk: str) -> list[Candle]:
+    """`tk`'s 1-minute bars of 2026-10-01 and 02 as the daemon recorded them, oldest first."""
+    rows = newest_bars(daemon_bars("real_daemon_bars_spy_tsla_spx_2026_10_01_02.json"), tk)
+    return [
+        Candle(r["bar_start_ms"] / 1000.0, r["open"], r["high"], r["low"], r["close"], r["volume"])
+        for r in rows
+    ]
+
+
+def test_an_indexs_traded_dollars_are_its_tracking_stocks_and_a_stocks_are_its_own():
+    """$SPX's volume is read from SPY's bars (operator 2026-12-24), est.; SPY's from its own.
+
+    The daemon's record of both on 2026-10-01 and 02: $SPX's bars carry no volume, SPY's do, so
+    what the market absorbs for a 0.1% move of $SPX is SPY's dollars over SPY's moves, and its
+    usual day volume is SPY's shares at SPY's newest close over the index's price.
+    """
+    spy, spx = _recorded("SPY"), _recorded("$SPX")
+    assert spy and spx and {b.VOLUME for b in spx} == {0}
+    now = datetime(2026, 10, 5, 13, 0, tzinfo=ET)
+    try:
+        bar_store.take_history("SPY", spy)
+        bar_store.take_history("$SPX", spx)
+        candles, stood = push_confluence._traded_bars("$SPX")
+        assert (candles, stood) == (spy, "SPY")
+        assert push_confluence._traded_bars("SPY") == (spy, None)
+    finally:
+        bar_store._bars.pop("SPY", None)
+        bar_store._bars.pop("$SPX", None)
+    own = absorption(session_bars(spy, sessions(), now), [7660.0])
+    per_move = own.per_move[7660.0]
+    assert per_move is not None and per_move > 0
+    shares = usual_day_volume(spy, sessions(), now)
+    assert shares is not None
+    spot = spx[-1].CLOSE_PRICE
+    in_index_shares = push_confluence._usual_volume(spy, "SPY", spot, now)
+    assert in_index_shares == pytest.approx(shares * spy[-1].CLOSE_PRICE / spot, rel=1e-12)
+    assert push_confluence._usual_volume(spy, None, spot, now) == shares
+    assert push_confluence._usual_volume(spy, "SPY", None, now) is None
 
 
 #: the market trades $200M for a 0.1% move at 700 and at 701

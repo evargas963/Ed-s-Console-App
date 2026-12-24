@@ -16,8 +16,12 @@ from typing import NamedTuple, TypedDict
 from numeric_contract import fixed_text, signed_dollars_text
 from option_contract import StreamedTop
 
-#: the seconds of quote steps the imbalance now and the response now are read over
+#: the seconds of quote steps the imbalance now is read over
 NOW_WINDOW_SEC = 60.0
+#: the seconds of intervals the response now is fitted over: the paper's own half hour (its
+#: section 3.2, each half-hour subsample). Over a minute the line has 6 points: SPY's crossed
+#: its usual 51 times an hour on 2026-12-24, 3 times over the half hour
+RESPONSE_WINDOW_SEC = 1800.0
 #: the seconds of one interval of net flow: the paper's own (docs/SOURCES.md
 #: cont-kukanov-stoikov-2014), over which it fits a price's moves on their net flows
 INTERVAL_SEC = 10.0
@@ -26,7 +30,7 @@ RESPONSE_PER_DOLLARS = 1_000_000.0
 
 NO_QUOTES = "Schwab has sent no change of this ticker's best bid and ask in the last minute"
 NO_PRICE = "no live price is held"
-EVEN = "the bid's and the ask's changes were even in the last minute: no net flow to respond to"
+EVEN = "no 10 seconds of the last half hour had a net flow: none to respond to"
 NO_INTERVALS = "no whole 10 seconds of quote changes with a net flow yet today"
 NO_USUAL_MOVE = "the price has not moved with the flow over today's 10-second intervals"
 
@@ -170,9 +174,9 @@ def quote_flow(
     one's net (interval_with). Now is the NOW_WINDOW_SEC before `now_ms`. The imbalance in
     dollars a minute is its net shares at the live price `spot`; its bar is the net's share of
     the steps' sizes, from the gauge's middle toward the buyers' end or the sellers'. The
-    response is _response over that minute's intervals, the one `now_ms` is in among them as it
-    stands, over the same over today's whole ones: 1, the price answers the flow as it has all
-    day. Each None with why.
+    response is _response over the intervals of the RESPONSE_WINDOW_SEC before `now_ms`, the one
+    `now_ms` is in among them as it stands, over the same over today's whole ones: 1, the price
+    answers the flow as it has all day. Each None with why.
     """
     start = now_ms - NOW_WINDOW_SEC * 1000.0
     steps = [s for s in recent if start < s.QUOTE_TIME_MILLIS <= now_ms]
@@ -202,7 +206,7 @@ def quote_flow(
         "quote_flow_width_pct": width_pct,
     }
     this = interval_at(now_ms)
-    first = this - int(NOW_WINDOW_SEC / INTERVAL_SEC)
+    first = this - int(RESPONSE_WINDOW_SEC / INTERVAL_SEC)
     now = _response(i for i in intervals if first < i.flow_interval <= this)
     usual = _response(i for i in intervals if i.flow_interval < this)
     if now is None or not usual:
@@ -212,8 +216,8 @@ def quote_flow(
         **flow,
         "price_response": now / usual,
         "price_response_text": f"{fixed_text(now / usual, 1)}× its usual",
-        "price_response_hover": f"{_cents(now, spot)} in the last minute · {_cents(usual, spot)} "
-        "over today (est.)",
+        "price_response_hover": f"{_cents(now, spot)} in the last half hour · "
+        f"{_cents(usual, spot)} over today (est.)",
     }
 
 
