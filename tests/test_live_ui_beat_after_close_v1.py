@@ -309,3 +309,68 @@ def test_a_price_row_is_sent_while_a_panel_is_still_being_built():
         finish.set()
     assert "slow" not in while_building and while_building.count("quotes") == 2
     assert next(f for f in conn.frames if f["type"] == "slow")["built"] is True
+
+
+def test_a_panel_is_built_once_for_every_page_that_shows_it():
+    """INDUCED: two pages on one panel of SPY, and a build held while a second change is marked.
+
+    One producer, every page a consumer (operator 2026-12-24): a change is built once and both
+    pages are sent that one frame. A change marked while a build is under way is in neither
+    page's frame of that build, so one more build follows, again one for both, and each page
+    ends on the newest.
+    """
+    hold, built = threading.Event(), [0]
+    hold.set()
+
+    def panel(_asked: live_ui.Asked) -> dict[str, Any]:
+        built[0] += 1
+        n = built[0]
+        hold.wait(10)
+        return {"n": n}
+
+    srv = live_ui.LiveUiServer(
+        daemon_status,
+        record_heartbeat=lambda _hb: None,
+        panels={"panel": panel},
+        on_select=lambda _tk: None,
+    )
+    conns = [_Connection(), _Connection()]
+    asked = {"op": "subscribe", "symbols": ["SPY"], "ticker": "SPY", "panels": {"panel": {}}}
+    for conn in conns:
+        conn.release.set()
+        conn.inbox.put_nowait({"type": "websocket.receive", "text": json.dumps(asked)})
+
+    def seen(conn: _Connection) -> list[int]:
+        return [f["n"] for f in conn.frames if f["type"] == "panel"]
+
+    async def go() -> tuple[int, int, int]:
+        pages = [asyncio.create_task(c.serve(srv)) for c in conns]
+        await until(lambda: all(seen(c) for c in conns), 5)
+        first = built[0]
+        srv.mark_all("SPY", ("panel",))  # one change: one build, sent to both pages
+        await until(lambda: all(seen(c)[-1] == first + 1 for c in conns), 5)
+        once = built[0]
+        hold.clear()
+        srv.mark_all("SPY", ("panel",))
+        await until(lambda: built[0] == once + 1, 5)  # its build is under way, held
+        srv.mark_all("SPY", ("panel",))  # a change that build does not hold
+        hold.set()
+        await until(lambda: all(seen(c)[-1] == once + 2 for c in conns), 5)
+        for c in conns:
+            c.lose()
+        await asyncio.gather(*pages, return_exceptions=True)
+        return first, once, built[0]
+
+    try:
+        first, once, last = asyncio.run(asyncio.wait_for(go(), 30))
+    finally:
+        hold.set()
+    # the price rows too: one row held for a symbol, and each page sent that one
+    rows = [[f["rows"] for f in c.frames if f["type"] == "quotes"][-1] for c in conns]
+    assert rows[0] == rows[1] and [r["ticker"] for r in rows[0]] == ["SPY"]
+    assert (
+        list(srv.rows) == ["SPY"] and json.loads(live_ui._json({**srv.rows["SPY"]})) == rows[0][0]
+    )
+    assert once == first + 1, "one change marked for two pages is built once"
+    assert last == once + 2, "two changes, the second marked during the first's build: two builds"
+    assert seen(conns[0])[-2:] == seen(conns[1])[-2:] == [once + 1, once + 2]
