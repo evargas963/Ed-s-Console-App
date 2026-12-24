@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import TypedDict
 
+from calc.leveraged_funds import FUNDS_OWE_NOTHING
 from calc.micro_structure import Candle
 from calc.option_window import OptionFlow
 from numeric_contract import (
@@ -637,16 +638,32 @@ class Shares(TypedDict):
     by_close_shares_text: str | None
 
 
-def shares_due(push: float | None, spot: float | None) -> Shares:
-    """Return the dollars that must trade by the close (`push`) as shares at the price `spot`."""
+def left_out_by_close(close: ByTheClose, funds: tuple[float | None, str | None]) -> str | None:
+    """Return what the net by the close leaves out, in words; None when it leaves nothing out.
+
+    The net is the sum of the parts that are known (net_push). A strike's trade that could not
+    be priced, and the leveraged funds' when it is not known (any reason but one of
+    FUNDS_OWE_NOTHING), are not in it: counted and said beside the net, never read as $0.
+    """
+    strikes = sum(v is None for v in (*close.decay.values(), *close.unwind.values()))
+    said = [f"{strikes} strike trades (not priced)"] if strikes else []
+    if funds[0] is None and funds[1] not in FUNDS_OWE_NOTHING:
+        said.append("the leveraged funds (not known)")
+    return " and ".join(said) if said else None
+
+
+def shares_due(push: float | None, spot: float | None, left_out: str | None = None) -> Shares:
+    """Return the dollars that must trade by the close (`push`) as shares at the price `spot`.
+
+    `left_out`: what the dollars leave out (left_out_by_close), said after the shares.
+    """
     if push is None or not spot:
         return {"by_close_shares": None, "by_close_shares_text": None}
     shares = push / spot
     side = "even" if shares == 0 else "to buy" if shares > 0 else "to sell"
-    return {
-        "by_close_shares": shares,
-        "by_close_shares_text": f"{'+' if shares > 0 else ''}{compact_text(shares)} shares {side}",
-    }
+    without = f", left out: {left_out}" if left_out else ""
+    said = f"{'+' if shares > 0 else ''}{compact_text(shares)} shares {side}{without}"
+    return {"by_close_shares": shares, "by_close_shares_text": said}
 
 
 class IntoClose(TypedDict):

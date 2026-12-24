@@ -29,6 +29,7 @@ from calc.leveraged_funds import (
     FUNDS,
     FUNDS_NOT_SENT,
     NO_CHANGE,
+    NO_FUNDS,
     NOT_TRADED_TODAY,
     Fund,
     fund_symbols,
@@ -70,6 +71,7 @@ from calc.obligations import (
     hold_scores,
     horizon,
     into_close,
+    left_out_by_close,
     next_close,
     obligation_cells,
     session_bars,
@@ -416,6 +418,27 @@ def test_the_net_hedging_flow_in_shares_is_its_dollars_over_the_price():
     unknown = {"by_close_shares": None, "by_close_shares_text": None}
     assert shares_due(None, 700.0) == unknown
     assert shares_due(1e9, None) == unknown
+
+
+def test_what_the_net_by_the_close_leaves_out_is_said_beside_it_never_read_as_zero():
+    """INDUCED: a strike whose trade could not be priced, and funds Schwab has not sent.
+
+    The net is the sum of the parts that are known; a part not known is counted and said after
+    the shares (Standard of care 7: anything left out is counted and shown). Funds that owe
+    nothing (none listed, no trade yet today, the session over) are $0, not left out.
+    """
+    whole = ByTheClose({700.0: 1e6, 705.0: -2e6}, None, {700.0: 5e5}, None)
+    holes = ByTheClose({700.0: 1e6, 705.0: None}, None, {700.0: None}, None)
+    for owes_nothing in (NO_FUNDS, NOT_TRADED_TODAY, FUNDS_SESSION_OVER):
+        assert left_out_by_close(whole, (None, owes_nothing)) is None
+    assert left_out_by_close(whole, (3e6, None)) is None
+    assert left_out_by_close(whole, (None, FUNDS_NOT_SENT)) == "the leveraged funds (not known)"
+    assert left_out_by_close(whole, (None, NO_CHANGE)) == "the leveraged funds (not known)"
+    assert left_out_by_close(holes, (3e6, None)) == "2 strike trades (not priced)"
+    both = left_out_by_close(holes, (None, FUNDS_NOT_SENT))
+    assert both == "2 strike trades (not priced) and the leveraged funds (not known)"
+    said = shares_due(1.9e9, 702.4, both)["by_close_shares_text"]
+    assert said == f"+2.71M shares to buy, left out: {both}"
 
 
 def test_into_the_close_the_three_point_one_way_only_under_short_gamma():

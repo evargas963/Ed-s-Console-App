@@ -86,6 +86,7 @@ from calc.obligations import (
     hold_scores,
     horizon,
     into_close,
+    left_out_by_close,
     net_push,
     obligation_cells,
     session_bars,
@@ -1438,7 +1439,7 @@ def confluence_payload(
             **owed,
             **resting,
             **leans,
-            **shares_due(push[0], live_spot),
+            **shares_due(push[0], live_spot, left_out_by_close(close, funds)),
             **_standing_funds(
                 into_close(
                     short_gamma,
