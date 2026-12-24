@@ -6,6 +6,7 @@ import ast
 import asyncio
 import contextlib
 import csv
+import functools
 import json
 import logging
 import math
@@ -266,13 +267,19 @@ def off_schwabs_list(sources: Iterable[str]) -> list[str]:
     return sorted(named - listed)
 
 
+@functools.cache
+def _module_body(path: Path) -> list[ast.stmt]:
+    """Return the top-level statements of the source file `path`, parsed once a test process."""
+    return ast.parse(path.read_text(encoding="utf-8")).body
+
+
 def defined(name: str) -> bool:
     """Whether `module.function` or `module.Class.method` names a function the repository holds."""
     parts = name.split(".")
     for cut in range(len(parts) - 1, 0, -1):
         path = _ROOT.joinpath(*parts[:cut]).with_suffix(".py")
         if path.is_file():
-            body: list[ast.stmt] = ast.parse(path.read_text(encoding="utf-8")).body
+            body = _module_body(path)
             for part in parts[cut:]:
                 found = [
                     n

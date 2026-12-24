@@ -1,8 +1,8 @@
 ---
 name: Pytest Full Suite
 
-# Playwright E2E and the full Python suite, on Linux and on Windows. Each suite runs on a runner
-# of its own, side by side; the two required jobs, pytest-full and pytest-windows, pass only when
+# Playwright E2E and the full Python suite, on Linux and on Windows. The browser tests and each
+# half of the Python suite run on a runner of their own, side by side; the two required jobs, pytest-full and pytest-windows, pass only when
 # both suites of their system passed.
 
 on:
@@ -137,46 +137,62 @@ jobs:
   linux-pytest:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # The suite in two halves, every second test file each, each half on a runner of its own; the
+    # job passes only when both do, and a failure in one lets the other finish.
+    strategy: &halves
+      fail-fast: false
+      matrix:
+        half: [0, 1]
     steps:
       - *check-out
       - *set-up-tools
       - *install
 
-      - name: Run the full pytest suite
+      - &run-half
+        name: Run this half of the pytest suite
+        shell: bash
+        env: &half-env
+          HALF: ${{ matrix.half }}
+          # the tests' files on the runner's local disk (Windows' D:), as production's databases
+          # are on its machine's own disk; Windows' default temp is on C:, the runner's network
+          # disk (the runner context is a step's, not a job's)
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: |
+          # every file pytest collects by its default names, in git's order
+          mapfile -t files < <(git ls-files ':(glob)tests/**/test_*.py' ':(glob)tests/**/*_test.py' \
+            | awk -v half="$HALF" 'NR % 2 == half')
+          echo "half $HALF: ${#files[@]} test files"
           # xdist's `-n auto` reads os.process_cpu_count(), which reports fewer cores than the
-          # runner has; the worker count is pinned to nproc.
-          counts=$(python -c 'import os; print(os.cpu_count(), os.process_cpu_count())')
-          echo "CI_CPUS nproc=$(nproc) cpu_count process_cpu_count=$counts"
+          # runner has (2 workers on Windows' 4 cores); the worker count is pinned to nproc.
           # The browser tests run on a runner of their own (linux-browser): pytest on every core
           # beside Playwright starves Playwright's real-time timeouts. A test marked `alone` holds
           # a wall-clock limit, so it runs after the workers, with none beside it. Each side of an
           # if, a loop and a match is measured as well as each statement (--cov-branch, which
           # pytest-cov hands to every process a test starts; a setting in pyproject.toml reaches
           # only its own), and a side no test takes is counted by the census.
-          set +e
           python -m pytest -n "$(nproc)" --dist loadfile --durations=20 -rs -m "not alone" \
-            --cov --cov-branch --cov-context=test --cov-report=
-          pytest_rc=$?
-          # measured too, its data added to the workers' (--cov-append)
-          python -m pytest --durations=1 -rs -m alone \
-            --cov --cov-branch --cov-context=test --cov-append --cov-report=
-          alone_rc=$?
-          set -e
-          if [ "$pytest_rc" -ne 0 ]; then
-            exit "$pytest_rc"
-          fi
-          exit "$alone_rc"
+            --cov --cov-branch --cov-context=test --cov-report= "${files[@]}"
 
       - name: Every test file serves the app (.claude/rules/tests.md)
         run: python -m tools.check_tests_serve_app .coverage
+
+      - &run-alone
+        name: Run the tests that hold a wall-clock limit, with no workers beside them
+        if: (success() || failure()) && matrix.half == 1
+        shell: bash
+        env: *half-env
+        # measured too, its data added to the workers' (--cov-append)
+        run: |
+          python -m pytest --durations=1 -rs -m alone \
+            --cov --cov-branch --cov-context=test --cov-append --cov-report=
 
       - &upload-coverage
         name: Upload which product lines each test runs on this system
         if: success() || failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: coverage-${{ runner.os }}
+          name: coverage-${{ runner.os }}-${{ matrix.half }}
           path: .coverage
           include-hidden-files: true
           retention-days: 14
@@ -275,35 +291,14 @@ jobs:
   windows-pytest:
     runs-on: windows-latest
     timeout-minutes: 45
+    strategy: *halves
     steps:
       - *check-out
       - *set-up-tools
       - *install
-
-      - name: Run the full pytest suite on Windows
-        shell: bash
-        env:
-          # the tests' files on the runner's local disk (D:), as production's databases are on
-          # its machine's own disk; the default temp is on C:, the runner's network disk (the
-          # runner context is a step's, not a job's)
-          TEMP: ${{ runner.temp }}
-          TMP: ${{ runner.temp }}
-        # pinned to nproc as in linux-pytest: `-n auto` started 2 workers on this 4-core runner;
-        # measured as linux-pytest measures, so the lines only Windows runs are counted as run
-        run: |
-          python -m pytest -n "$(nproc)" --dist loadfile --durations=20 -rs -m "not alone" \
-            --cov --cov-branch --cov-context=test --cov-report=
-
-      - name: Run the tests that hold a wall-clock limit, with no workers beside them
-        if: success() || failure()
-        shell: bash
-        env:
-          TEMP: ${{ runner.temp }}
-          TMP: ${{ runner.temp }}
-        run: |
-          python -m pytest --durations=1 -rs -m alone \
-            --cov --cov-branch --cov-context=test --cov-append --cov-report=
-
+      # measured as linux-pytest measures, so the lines only Windows runs are counted as run
+      - *run-half
+      - *run-alone
       - *upload-coverage
 
   pytest-windows:

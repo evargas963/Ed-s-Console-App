@@ -16,9 +16,10 @@
    `-n 0`).
 
 If step 1 fails, step 2 does not run. Each step's exit code is its proof. CI
-(`.github/workflows/pytest.yml`) runs both on each system, each on a runner of its own, side by
-side, with the `alone` tests after the workers in the same way; the required jobs `pytest-full` and
-`pytest-windows` pass only when both suites of their system passed.
+(`.github/workflows/pytest.yml`) runs both on each system, side by side on runners of their own, the
+Python suite in two halves of every second test file, with the `alone` tests after the workers in
+the same way; the required jobs `pytest-full` and `pytest-windows` pass only when both suites of
+their system passed.
 
 ## Output goes to a log file
 
