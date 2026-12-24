@@ -7,11 +7,12 @@
 // (live_ui.watchlist_changed): the beat is the list's one source. STAND-INS: Schwab quotes every ticker added except
 // one in `invalid`, which is answered as Schwab answered ZQZQZ on 2026-10-07
 // (tests/fixtures/real_schwab_quotes_watchlist_check_2026_10_07.json: {"errors": {"invalidSymbols": [T]}});
-// the beat carries the watchlist alone and no rows, so a test's price silence stays its own, and
-// this socket answers no subscribe. A page whose socket is already stood in for (mockPriceSocket,
-// which beats the same list) keeps that one; one registered after this one replaces it.
+// the beat carries the watchlist and no price row, and this socket answers no subscribe. A page
+// whose socket is already stood in for (mockPriceSocket, which beats the same list) keeps that
+// one; one registered after this one replaces it.
 // Returns the list it keeps, so a test can read what the daemon holds or change it as the daemon
 // would for another page.
+const { held } = require("./settled");
 const lists = new WeakMap();
 const socketed = new WeakSet(); // the pages whose socket a stand-in already answers
 const beats = new WeakMap(); // each page's beat, sent on demand by beatNow
@@ -39,7 +40,9 @@ function beat(page, ws) {
   };
   beats.set(page, send);
   send();
-  const timer = setInterval(send, 1000);
+  // a page whose clock the test holds has no second go by, so no beat of the timer: one landing
+  // while the test moves the page's time past PRICE_SILENCE_MS would end the silence it tests
+  const timer = setInterval(() => held.has(page) || send(), 1000);
   timer.unref();
   ws.onClose(() => clearInterval(timer));
 }
