@@ -209,7 +209,7 @@ def left_out_line(
 
 
 class _Client:
-    __slots__ = ("ws", "symbols", "pending", "view", "panels", "news_sent", "wake")
+    __slots__ = ("ws", "symbols", "pending", "view", "panels", "news_sent", "wake", "panel_wake")
 
     def __init__(self, ws: WebSocket) -> None:
         self.ws = ws
@@ -222,7 +222,8 @@ class _Client:
         #: None: no ticker selected, so no panel
         self.view: tuple[str, dict[str, PanelAsk]] | None = None
         self.panels: set[str] = set()  # the selected ticker's panels changed since the last send
-        self.wake = asyncio.Event()
+        self.wake = asyncio.Event()  # a price row is pending (_pump)
+        self.panel_wake = asyncio.Event()  # a panel is marked (_pump_panels)
 
 
 class LiveUiServer:
@@ -286,7 +287,7 @@ class LiveUiServer:
             names = {n for n in c.view[1] if kind_of(n) in kinds}
             if names:
                 c.panels.update(names)
-                c.wake.set()
+                c.panel_wake.set()
 
     def mark_news(self) -> None:
         """Mark the header's news line changed: every browser's next beat carries it."""
@@ -342,14 +343,25 @@ class LiveUiServer:
         self.stats["clients"] = len(self.clients)
 
     async def _pump(self, c: _Client) -> None:
+        """Send page `c` each price row as it changes: no panel's work holds a price.
+
+        The panels have their own sender (_pump_panels). In one loop a row waited for every
+        panel marked with it to be built, the matrix among them, before the next row went.
+        """
         while True:
             await c.wake.wait()
             c.wake.clear()
             now = self.clock()
             syms, c.pending = c.pending, set()
             rows = [live_price_rows.price_row(s, now) for s in syms if s in c.symbols]
-            if rows:  # the prices first: no panel's work holds a price
+            if rows:
                 await self._send(c, {"type": "quotes", "rows": rows})
+
+    async def _pump_panels(self, c: _Client) -> None:
+        """Send page `c` each panel marked changed, built one at a time on a worker thread."""
+        while True:
+            await c.panel_wake.wait()
+            c.panel_wake.clear()
             kinds, c.panels = c.panels, set()
             if c.view is None:  # no ticker selected: no panel to send
                 continue
@@ -433,6 +445,7 @@ class LiveUiServer:
                     n for n, p in shown.items() if was is None or n not in was[1] or was[1][n] != p
                 }
             c.wake.set()
+            c.panel_wake.set()
 
     def _refused(self, what: str, *arrived: object) -> None:
         """Count what a page sent that this server cannot take, and log it with what arrived."""
@@ -465,11 +478,10 @@ class LiveUiServer:
         c = _Client(ws)
         self.clients.add(c)
         self.stats["clients"] = len(self.clients)
-        pump = asyncio.create_task(self._pump(c))
-        read = asyncio.create_task(self._read(c))
+        tasks = [asyncio.create_task(job(c)) for job in (self._pump, self._pump_panels, self._read)]
         try:
-            await asyncio.wait({pump, read}, return_when=asyncio.FIRST_COMPLETED)
-            for t in (pump, read):
+            await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for t in tasks:
                 if t.done() and not t.cancelled() and t.exception() is not None:
                     e = t.exception()
                     log.info("live ui client ended: %s: %s", type(e).__name__, e)
@@ -477,9 +489,9 @@ class LiveUiServer:
             # its connection has ended: it leaves the pages before its tasks are awaited, so no
             # beat sends to it meanwhile
             self._ended(c)
-            for t in (pump, read):
+            for t in tasks:
                 t.cancel()
-            await asyncio.gather(pump, read, return_exceptions=True)
+            await asyncio.gather(*tasks, return_exceptions=True)
 
     async def beat_loop(self) -> None:
         while True:
