@@ -66,7 +66,7 @@
       "move_left": 10.138296635786014,
       "move_left_text": "10.14",
       "by_close_shares": 6944249.620048948,
-      "by_close_shares_text": "+6.94M shares to buy",
+      "by_close_shares_text": "+6.94M shares to buy, left out: the leveraged funds (not known)",
       "into_regime_text": "Short gamma",
       "REGULAR_MARKET_CHANGE_PERCENT": null,
       "REGULAR_MARKET_CHANGE_PERCENT_text": null,
