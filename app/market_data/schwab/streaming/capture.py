@@ -1111,6 +1111,13 @@ PAGES: _Pages = {
 }
 
 
+#: the seconds of the record a start reads back a step (db.each_stored_block), each block about
+#: 15 MB of text in regular hours: a minute of the option stream is about 27,000 messages, an hour
+#: of the watchlist's stock quotes about 30,000 (2026-12-24)
+OPTION_BLOCK_SEC = 60.0
+QUOTE_BLOCK_SEC = 3600.0
+
+
 def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], float]) -> None:
     """Rebuild the option contracts' look-back records at a start, as they stood at its stop.
 
@@ -1149,13 +1156,14 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     begun: set[str] = set()
     stored_seeds: dict[float, dict[str, LookBackSeed]] = {}
     replayed = 0
-    for ts_recv, key, content, timestamp in db.each_stored_row(
+    for ts_recv, key, content, timestamp in db.each_stored_block(
         db_path,
         "stream_options_quotes_raw",
+        "SELECT json_group_array(json_array(ts_recv, key, content, timestamp)) FROM ("
         "SELECT ts_recv, key, content, timestamp FROM stream_options_quotes_raw "
-        "WHERE ts_recv >= ? AND ts_recv < ? ORDER BY ts_recv, rowid",
-        cut,
-        started,
+        "WHERE ts_recv >= ? AND ts_recv < ? ORDER BY ts_recv, rowid)",
+        (cut, started),
+        OPTION_BLOCK_SEC,
     ):
         if key not in begun:  # its record begun from its seed, before its first message
             begun.add(key)
@@ -1222,13 +1230,14 @@ def replay_quotes(db_path: str | Path, started: float, clock: Callable[[], float
     bus = MessageBus()
     reader = bus.subscribe("", policy=LATEST)
     replayed = 0
-    for ts_recv, key, content, timestamp in db.each_stored_row(
+    for ts_recv, key, content, timestamp in db.each_stored_block(
         db_path,
         "stream_quotes_raw",
+        "SELECT json_group_array(json_array(ts_recv, key, content, timestamp)) FROM ("
         "SELECT ts_recv, key, content, timestamp FROM stream_quotes_raw "
-        "WHERE ts_recv >= ? AND ts_recv < ? ORDER BY ts_recv, rowid",
-        midnight,
-        started,
+        "WHERE ts_recv >= ? AND ts_recv < ? ORDER BY ts_recv, rowid)",
+        (midnight, started),
+        QUOTE_BLOCK_SEC,
     ):
         kind, msg = bus_message("LEVELONE_EQUITIES", key, json.loads(content), timestamp, ts_recv)
         bus.publish(f"{kind}.{key}", msg)
