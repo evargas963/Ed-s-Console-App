@@ -92,6 +92,10 @@ class LastNow(TypedDict):
     into_funds_said: str | None
     into_funds_text: str | None
     into_funds_tone: str
+    #: the day's move over the opening one; a call recorded before 2026-12-26 has none
+    day_move_ratio: NotRequired[float | None]
+    day_move_ratio_text: NotRequired[str | None]
+    opening_straddle_said: NotRequired[str | None]
 
 
 class StrikeCall(TypedDict):

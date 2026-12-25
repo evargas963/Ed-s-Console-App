@@ -8,7 +8,7 @@ live price.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from itertools import groupby
@@ -780,7 +780,7 @@ NO_STOCK_OPEN = "Schwab has sent no opening price of the stock yet today"
 
 
 def _straddle_sent(
-    published: PublishedLevels,
+    by_expiry: Mapping[str | None, Sequence[OptionContract]],
     price: float | None,
     today: date,
     read: Callable[[StreamedTop], float | None],
@@ -793,7 +793,7 @@ def _straddle_sent(
     """
     if not price:
         return NO_STOCK_OPEN
-    at = straddle(published.chain_by_expiry, price, today)
+    at = straddle(by_expiry, price, today)
     if isinstance(at, str):
         return at
     sent = streamed_values(at.symbol)
@@ -810,12 +810,12 @@ def _day_move(
     its call's and put's own OPEN_PRICE; the straddle now is at the money at the live price
     `spot`, its call's and put's MARK. Schwab sends an OPEN_PRICE of 0 before the open.
     """
-    today = et_date(now)
+    today, chain = et_date(now), published.chain_by_expiry
     opened = lmp.get_quote(tk).OPEN_PRICE
     return day_move(
         realized,
-        _straddle_sent(published, opened, today, lambda top: top.OPEN_PRICE),
-        NO_PRICE if spot is None else _straddle_sent(published, spot, today, lambda top: top.MARK),
+        _straddle_sent(chain, opened, today, lambda top: top.OPEN_PRICE),
+        NO_PRICE if spot is None else _straddle_sent(chain, spot, today, lambda top: top.MARK),
     )
 
 
@@ -933,6 +933,42 @@ def _standing_flow(flow: QuoteFlow, last: LastCall | None) -> QuoteFlow:
             "price_response_reason": last.said,
         }
     return flow
+
+
+def _standing_day(day: DayMove, last: LastCall | None) -> DayMove:
+    """Return the day's move over the opening one, standing at the last call's with no session.
+
+    The reading is of a session: once it has closed, what the newest call said of it stands,
+    marked not live, where that call said one.
+    """
+    if last is None or "last_now" not in last.sheet:
+        return day
+    kept = last.sheet["last_now"]
+    if kept.get("day_move_ratio") is None:
+        return day
+    return {
+        **day,
+        "day_move_ratio": kept.get("day_move_ratio"),
+        "day_move_ratio_text": kept.get("day_move_ratio_text"),
+        "opening_straddle_said": kept.get("opening_straddle_said"),
+        "day_move_reason": last.said,
+    }
+
+
+def _realized(candles: list[Candle], now: datetime) -> tuple[float | None, str | None]:
+    """Return the newest session's realized volatility and, once it has closed, its mark.
+
+    calc.obligations.realized_volatility's share of the price; after that session's close the
+    words that mark it not live, with the close's time and its age (AGENTS rule 5).
+    """
+    held = realized_volatility(candles, sessions(), now)
+    if held is None:
+        return None, None
+    share, shut = held
+    if now < shut:
+        return share, None
+    age = age_text(now.timestamp() - shut.timestamp())
+    return share, f"last value, {ct_label(shut.timestamp())} · {age} old: not live"
 
 
 def _standing_funds(into: IntoClose, last: LastCall | None) -> IntoClose:
@@ -1478,9 +1514,7 @@ def confluence_payload(
     # the ticker's own bars: an index's carry its prices, though no volume
     moved = realized_move(
         live_spot,
-        realized_volatility(
-            bar_store.bars_1m(tk, bar_store.BARS_KEPT) if stood else candles, sessions(), now
-        ),
+        *_realized(bar_store.bars_1m(tk, bar_store.BARS_KEPT) if stood else candles, now),
     )
     last = _last_call(tk, span, now, (chosen, lookback))
     flow = quote_flow(*quote_steps(tk), live_spot, now.timestamp() * 1000.0)
@@ -1498,7 +1532,7 @@ def confluence_payload(
             **resting,
             **leans,
             **moved,
-            **_day_move(tk, published, moved["realized_move"], live_spot, now),
+            **_standing_day(_day_move(tk, published, moved["realized_move"], live_spot, now), last),
             **shares_due(push[0], live_spot, left_out_by_close(close, funds)),
             **_standing_funds(
                 into_close(

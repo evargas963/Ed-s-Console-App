@@ -54,7 +54,7 @@ NOT_TRADED = (
     f"no regular session of the last {ABSORB_SESSIONS} is held with bars that traded and moved"
 )
 NO_PRICE = "no live price is held"
-NO_BARS_TODAY = "the regular session has no minute traded yet today"
+NO_BARS_TODAY = "the newest regular session holds no minute traded"
 NONE_SETTLES = "no expiry of this chain settles by the next close"
 NOT_LISTED_SETTLING = "the expiry that settles by the next close lists no contract at this strike"
 NO_LATER_EXPIRY = "no later expiry lists a contract at this strike"
@@ -534,26 +534,36 @@ def usual_day_volume(
 
 def realized_volatility(
     candles: Sequence[Candle], sessions: Mapping[str, Session], now: datetime
-) -> float | None:
-    """Return the realized volatility of `now`'s regular session so far, a share of the price.
+) -> tuple[float, datetime] | None:
+    """Return the realized volatility of the newest regular session begun by `now`, and its close.
 
     The square root of the realized variance, the sum of the squared one-minute log returns
-    (docs/SOURCES.md zhang-2022, equations 3 and 4, of mid-prices there; of Schwab's bar
-    closes here, the first from the first bar's open). `candles` are oldest first; the
-    session is `now`'s ET date's as Schwab's /markets sent it. None while it holds no bar.
+    (docs/SOURCES.md zhang-intraday-realized-volatility, equations 3 and 4, of mid-prices
+    there; of Schwab's bar closes here, the first from the first bar's open), a share of the
+    price: of the session so far while it is open, of the whole of it after, which stands
+    until the next one opens (docs/shared-rules.md, Standard of care 5). `candles` are oldest
+    first; the sessions are Schwab's /markets answers. None while that session holds no bar.
     """
-    today = sessions.get(et_date(now).isoformat())
-    if today is None or not today.regular_hours:
+    begun = max(
+        (
+            (s.regular_hours[0][0], s.regular_hours[-1][1])
+            for s in sessions.values()
+            if s.regular_hours and s.regular_hours[0][0] <= now
+        ),
+        default=None,
+    )
+    if begun is None:
         return None
-    opened, shut = today.regular_hours[0][0], min(today.regular_hours[-1][1], now)
     lo, hi = (
-        bisect_left(candles, t.timestamp(), key=lambda c: c.bar_start_ts) for t in (opened, shut)
+        bisect_left(candles, t.timestamp(), key=lambda c: c.bar_start_ts)
+        for t in (begun[0], min(begun[1], now))
     )
     bars = candles[lo:hi]
     if not bars:
         return None
     prices = [bars[0].OPEN_PRICE, *(c.CLOSE_PRICE for c in bars)]
-    return math.sqrt(sum(math.log(b / a) ** 2 for a, b in zip(prices, prices[1:], strict=False)))
+    variance = sum(math.log(b / a) ** 2 for a, b in zip(prices, prices[1:], strict=False))
+    return math.sqrt(variance), begun[1]
 
 
 class RealizedMove(TypedDict):
@@ -565,17 +575,20 @@ class RealizedMove(TypedDict):
     realized_reason: str | None
 
 
-def realized_move(spot: float | None, realized: float | None) -> RealizedMove:
-    """Return today's realized move in dollars a share (RealizedMove).
+def realized_move(
+    spot: float | None, realized: float | None, stands: str | None = None
+) -> RealizedMove:
+    """Return the session's realized move in dollars a share (RealizedMove).
 
-    `realized`: realized_volatility's share of the price. None, with why, while the price or
-    the session's bars are not known.
+    `realized`: realized_volatility's share of the price; `stands`: once its session has
+    closed, the words that mark it not live. None, with why, while the price or the
+    session's bars are not known.
     """
     moved = spot * realized if spot is not None and realized is not None else None
     return {
         "realized_move": moved,
         "realized_move_text": fixed_text(moved, 2),
-        "realized_reason": None
+        "realized_reason": stands
         if moved is not None
         else NO_PRICE
         if spot is None

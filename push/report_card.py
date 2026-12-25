@@ -150,6 +150,9 @@ def _sheet(matrix: MatrixAnswer, spot: float, said_at: float) -> CallSheet:
             "into_funds_said": owed["into_funds_said"],
             "into_funds_text": owed["into_funds_text"],
             "into_funds_tone": owed["into_funds_tone"],
+            "day_move_ratio": owed["day_move_ratio"],
+            "day_move_ratio_text": owed["day_move_ratio_text"],
+            "opening_straddle_said": owed["opening_straddle_said"],
         },
     }
 

@@ -2,6 +2,8 @@
   "what": "Schwab's messages as the Recorder stored them, SPY 2026-12-21: the stock's and the 731 call's and put's first of the regular session (OPEN_PRICE), the 730 call's and put's newest before 10:00 ET carrying MARK, their newest before the open (OPEN_PRICE 0), and Schwab's 1-minute bars of 09:30 to 10:00 ET (/pricehistory)",
   "stock_open": {
     "ts_recv": 1797863402.7788572,
+    "timestamp": 1797863400930,
+    "key": "SPY",
     "content": {
       "key": "SPY",
       "52": 40,
@@ -45,6 +47,8 @@
   "before_open": {
     "C": {
       "ts_recv": 1797862850.1059072,
+      "timestamp": 1797862845699,
+      "key": "SPY   261221C00731000",
       "content": {
         "key": "SPY   261221C00731000",
         "delayed": false,
@@ -115,6 +119,8 @@
     },
     "P": {
       "ts_recv": 1797862850.1059072,
+      "timestamp": 1797862845699,
+      "key": "SPY   261221P00731000",
       "content": {
         "key": "SPY   261221P00731000",
         "delayed": false,
@@ -187,6 +193,8 @@
   "opening": {
     "C": {
       "ts_recv": 1797863402.7788572,
+      "timestamp": 1797863400930,
+      "key": "SPY   261221C00731000",
       "content": {
         "key": "SPY   261221C00731000",
         "56": 2.13,
@@ -227,6 +235,8 @@
     },
     "P": {
       "ts_recv": 1797863402.7788572,
+      "timestamp": 1797863400930,
+      "key": "SPY   261221P00731000",
       "content": {
         "key": "SPY   261221P00731000",
         "56": 1.59,
@@ -270,6 +280,8 @@
   "at_ten": {
     "C": {
       "ts_recv": 1797865199.177024,
+      "timestamp": 1797865198380,
+      "key": "SPY   261221C00730000",
       "content": {
         "key": "SPY   261221C00730000",
         "56": 1.46,
@@ -298,6 +310,8 @@
     },
     "P": {
       "ts_recv": 1797865199.177024,
+      "timestamp": 1797865198380,
+      "key": "SPY   261221P00730000",
       "content": {
         "key": "SPY   261221P00730000",
         "56": 1.79,

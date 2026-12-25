@@ -286,9 +286,12 @@ calc.matrix_report.Judged,plain_odds,derived:calc.matrix_report._judged,"The pla
 calc.matrix_report.Judged,said_odds,derived:calc.matrix_report._judged,"The matrix's odds of a touch in a call's window, in percent, as it said them"
 calc.matrix_report.Judged,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The strike as Schwab listed it
 calc.matrix_report.Judged,touch_ts,derived:calc.matrix_report.first_touch,"The start of the first 1-minute bar that traded at the strike after the call: its high for a strike at or above the price the call was made at, its low for one below; None when none did"
+calc.matrix_report.LastNow,day_move_ratio,derived:calc.expected_move.day_move,The day's move over the move the options priced at the open as the call said it; a call recorded before 2026-12-26 has none
+calc.matrix_report.LastNow,day_move_ratio_text,text:day_move_ratio,The day's move over the opening one as the screen shows it
 calc.matrix_report.LastNow,into_funds_said,ours:calc.obligations.into_close,Which way the leveraged funds trade by the close: must buy or must sell; None when not known
 calc.matrix_report.LastNow,into_funds_text,ours:calc.obligations.into_close,The dollars the leveraged funds must trade by the close as the into-the-close line shows them; None when not known
 calc.matrix_report.LastNow,into_funds_tone,ours:calc.obligations.into_close,"The tone of the leveraged funds' trade: pos to buy, neg to sell, empty at 0 or not known"
+calc.matrix_report.LastNow,opening_straddle_said,ours:calc.expected_move.day_move,"The opening straddle in words as the call said it: its expiry and strike, its call's and its put's opening price"
 calc.matrix_report.LastNow,price_response,derived:calc.quote_flow.quote_flow,"The price's move per share of net order flow in the last half hour, over the same over today (each the least-squares line through zero of every 10 seconds' move on their net flow): 1 its usual, above 1 the price moves more than usual for the flow; None when either is not known"
 calc.matrix_report.LastNow,price_response_text,text:price_response,The price's response as the screen shows it
 calc.matrix_report.LastNow,quote_flow,derived:calc.quote_flow.quote_flow,"The order flow imbalance at the stock's best bid and ask over the last minute, in dollars: the shares added to the bid and taken from the ask less those taken from the bid and added to the ask (Cont, Kukanov and Stoikov), times the live price; positive, buyers press; None with no quote change in the minute or no live price"
