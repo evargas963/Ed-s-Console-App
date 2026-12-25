@@ -811,7 +811,7 @@ def _day_move(
     `spot`, its call's and put's MARK. Schwab sends an OPEN_PRICE of 0 before the open.
     """
     today = et_date(now)
-    opened = price_row(tk, now.timestamp())["OPEN_PRICE"]
+    opened = lmp.get_quote(tk).OPEN_PRICE
     return day_move(
         realized,
         _straddle_sent(published, opened, today, lambda top: top.OPEN_PRICE),
