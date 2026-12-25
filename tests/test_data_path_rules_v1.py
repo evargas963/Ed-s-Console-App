@@ -44,6 +44,7 @@ from feed.chain_sweep import (
     chain_messages,
     price_history_message,
 )
+from instrument_identity import INDEX_FUTURES
 from push import bars as push_bars
 from push import book as push_book
 from push import levels as push_levels
@@ -644,7 +645,8 @@ def test_d5_a_ticker_selected_while_the_price_history_is_asked_has_its_own_next(
     finally:
         swept.close()
     each = len(PRICE_HISTORY)
-    assert history == ["TSLA"] * each + ["SPY"] * each
+    # after the watchlist's, each index future's 1-minute series (ChainSweep.fetch_futures)
+    assert history == ["TSLA"] * each + ["SPY"] * each + list(INDEX_FUTURES)
 
 
 def test_d5_the_quotes_of_the_ticker_a_page_shows_are_asked_two_requests_together(tmp_path):
@@ -871,15 +873,15 @@ def test_d5_the_price_history_once_a_day_and_the_chain_the_options_session(tmp_p
     finally:
         swept.close()
 
-    def history_at(when: str) -> list[str]:
-        """Return the series of the price-history requests begun at the clock `when`.
+    def history_at(when: str, of: tuple[str, ...] = ("SPY",)) -> list[str]:
+        """Return the series of the price-history requests begun at the clock `when` for `of`.
 
         Each request's endDate is the sweep's clock when it began.
         """
         return [
             q["frequencyType"] + q["frequency"]
             for q in swept.schwab.asked("/marketdata/v1/pricehistory")
-            if q["endDate"] == str(int(et_ts(when) * 1000))
+            if q["endDate"] == str(int(et_ts(when) * 1000)) and q["symbol"] in of
         ]
 
     assert (
@@ -910,6 +912,16 @@ def test_d5_the_price_history_once_a_day_and_the_chain_the_options_session(tmp_p
         "minute5",
     ], "once on the next ET date"
     assert history_at("2026-10-02 03:45") == [], "not again that day"
+    # each index future's 1-minute series: once per ET date, whatever the watchlist holds
+    assert [
+        history_at(when, INDEX_FUTURES)
+        for when in (
+            "2026-10-01 17:00",
+            "2026-10-01 20:00:30",
+            "2026-10-02 03:30",
+            "2026-10-02 03:45",
+        )
+    ] == [["minute1"] * 3, [], ["minute1"] * 3, []]
     assert _asked_since(swept, chains, after_hours) == [], "the chain waits for its window"
 
 
@@ -1069,8 +1081,11 @@ def test_d5_a_ticker_with_no_listed_option_is_asked_once_a_day_whether_it_has_on
     ]
     assert [(p, sym) for p, sym, s in asked if s <= monday] == [(exps, "TSLA")]
     assert [(p, sym) for p, sym, s in asked if s > monday] == [(exps, "TSLA")]
-    asked_history = [q for p, q, s, *_ in swept.schwab.requests if p == history and s <= monday]
-    assert len(asked_history) == len(PRICE_HISTORY)
+    asked_history = [
+        q["symbol"] for p, q, s, *_ in swept.schwab.requests if p == history and s <= monday
+    ]
+    # its own series, then each index future's one (ChainSweep.fetch_futures)
+    assert asked_history == ["TSLA"] * len(PRICE_HISTORY) + list(INDEX_FUTURES)
 
 
 def test_d5_while_closed_close_levels_stand_older_ones_are_stale_and_none_yet_is_not_live():

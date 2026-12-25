@@ -399,8 +399,12 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (Schwab's recorded answers, and the record's read).
 - **Index futures.** LEVELONE_FUTURES and CHART_FUTURES, asked for `capture.INDEX_FUTURES` (/ES,
   /NQ, /RTY) whatever the watchlist holds → the bus → the Recorder alone
-  (`stream_futures_quotes_raw`, `stream_futures_bars_raw`), each item as Schwab sent it. No page
-  reads them yet (operator 2026-12-25: "Add the futures").
+  (`stream_futures_quotes_raw`, `stream_futures_bars_raw`), each item as Schwab sent it (operator
+  2026-12-25: "Add the futures"). Each future's `FUTURE_MULTIPLIER` is held as sent
+  (`state/futures_store.py`), and its 1-minute /pricehistory candles, asked once per ET date
+  (`ChainSweep.fetch_futures`), are kept with the bars (`state/bar_store.py`), no level built of
+  them: the leveraged funds' trade is said against the future's normal close
+  (`calc.obligations.funds_share`). No page shows a future.
 - **1-minute bars and price history.** CHART_EQUITY → the bus → the Recorder (`stream_bars_raw`) and
   the console's bar writer (`server._bar_writer`) → `state/bar_store.py`. A start first reads the
   bars the Recorder kept (`server._load_stored_bars`: the archive's within `STORED_BARS_SEC` of its

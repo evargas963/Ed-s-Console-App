@@ -113,6 +113,7 @@ HISTORY = {
         "real_pricehistory_spy_tsla_2026_10_07.json",
         "real_pricehistory_5m_30m_spy_tsla_2026_10_07.json",
         "real_pricehistory_weekly_monthly_2026_11_12.json",
+        "real_index_futures_closes_2026_12_25.json",
     )
     for a in json.loads((FX / name).read_text(encoding="utf-8"))["answers"]
 }

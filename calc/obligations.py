@@ -747,6 +747,10 @@ class IntoClose(TypedDict):
     into_funds_tone: str
     #: why the funds' trade is not known; None when it is
     into_funds_reason: str | None
+    #: the funds' trade in percent of what the index future normally trades in a session's last
+    #: CLOSING_MINUTES, and its words; None when either is not known
+    into_funds_share: float | None
+    into_funds_share_text: str | None
     #: what the three say together, and the way they point when they agree
     into_verdict_text: str
     into_verdict_way: str | None
@@ -768,19 +772,43 @@ GAMMA_SIDES = {True: "Short gamma", False: "Long gamma"}
 INTO_UP, INTO_DOWN = "up into the close", "down into the close"
 
 
+def funds_share(
+    due: float | None, future: str | None, closing: float | None
+) -> tuple[float | None, str | None]:
+    """Return (the funds' trade in percent of the index future's normal close, its words).
+
+    `due`: the funds' dollars by the close; `future`: the future on the index the funds follow,
+    the size their trade is said against (operator 2026-12-25: reviewed after a week);
+    `closing`: the dollars that future normally trades in a session's last CLOSING_MINUTES
+    (closing_dollars of its bars, times its multiplier; est.). None when one is not known.
+    """
+    if due is None or future is None or closing is None or closing <= 0:
+        return None, None
+    share = 100.0 * abs(due) / closing
+    return share, (
+        f"{fixed_text(share, 0)}% of what {future} normally trades in a session's last "
+        f"{CLOSING_MINUTES} minutes ({dollars_text(closing)}, the median of recent sessions)"
+    )
+
+
 def into_close(
-    short_gamma: bool | None, change_percent: float | None, funds: tuple[float | None, str | None]
+    short_gamma: bool | None,
+    change_percent: float | None,
+    funds: tuple[float | None, str | None],
+    future_close: tuple[str | None, float | None] = (None, None),
 ) -> IntoClose:
     """Return the into-the-close line: the regime, the day's move and the leveraged funds.
 
     `short_gamma`: True where the dealers' hedging adds to a move, False where it dampens one,
     None not known; `change_percent`: Schwab's regular-session change on the day; `funds`: the
-    leveraged funds' trade by the close in dollars, or why none (calc.leveraged_funds.rebalance).
+    leveraged funds' trade by the close in dollars, or why none (calc.leveraged_funds.rebalance);
+    `future_close`: the index future the funds trade and its normal closing dollars (funds_share).
     The three agree when the dealers add to moves and the day's move and the funds' trade are on
     one side: late-day continuation (docs/SOURCES.md baltussen-2021). Dealers who dampen moves
     work against the other two, and a reading not known agrees with none.
     """
     due, why = funds
+    share, share_text = funds_share(due, *future_close)
     way = _tone(change_percent)
     agree = bool(short_gamma) and way != "" and _tone(due) == way
     if short_gamma is None or change_percent is None or due is None:
@@ -800,6 +828,8 @@ def into_close(
         "into_funds_text": None if due is None else dollars_text(abs(due)),
         "into_funds_tone": _tone(due),
         "into_funds_reason": why,
+        "into_funds_share": share,
+        "into_funds_share_text": share_text,
         "into_verdict_text": verdict,
         "into_verdict_way": (INTO_UP if way == "pos" else INTO_DOWN) if agree else None,
         "into_verdict_tone": way if agree else "",

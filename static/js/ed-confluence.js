@@ -349,6 +349,9 @@
       (o.into_funds_text
         ? ' <span class="' + esc(o.into_funds_tone) + '">' + esc(o.into_funds_text) + "</span>"
         : "") +
+      (o.into_funds_share_text
+        ? ' <span class="cms-dim" id="cmFundsShare">(' + esc(o.into_funds_share_text) + ")</span>"
+        : "") +
       '</span> <span class="cms-est">est.</span> → ' +
       esc(o.into_verdict_text) +
       (o.into_verdict_way
