@@ -397,6 +397,10 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `tests/test_option_contract_rule_v1.py` (a new connection and a restart ask within it, and hold
   the same contracts as a start that knew none), `tests/test_stream_limit_remembered_v1.py`
   (Schwab's recorded answers, and the record's read).
+- **Index futures.** LEVELONE_FUTURES and CHART_FUTURES, asked for `capture.INDEX_FUTURES` (/ES,
+  /NQ, /RTY) whatever the watchlist holds → the bus → the Recorder alone
+  (`stream_futures_quotes_raw`, `stream_futures_bars_raw`), each item as Schwab sent it. No page
+  reads them yet (operator 2026-12-25: "Add the futures").
 - **1-minute bars and price history.** CHART_EQUITY → the bus → the Recorder (`stream_bars_raw`) and
   the console's bar writer (`server._bar_writer`) → `state/bar_store.py`. A start first reads the
   bars the Recorder kept (`server._load_stored_bars`: the archive's within `STORED_BARS_SEC` of its

@@ -85,15 +85,15 @@ def test_every_feed_gets_one_row_with_the_same_checked_at(tmp_path):
 def test_a_frame_is_timed_once_and_what_it_carries_takes_that_time(tmp_path):
     """The time the stream read a frame is the time of everything the frame carries.
 
-    A daemon with an empty watchlist asks for the market context alone, the news last
+    A daemon with an empty watchlist asks for the market context and then the index futures
     (capture.Daemon.wanted). Schwab's streamer (tests/schwab_stream_standin.py, through the real
     schwab-py client), whose heartbeat does not come in the test's time (INDUCED), answers each
     request and then sends Schwab's recorded NEWS_HEADLINE frame
-    (tests/fixtures/real_schwab_news_one_frame_spx_2026_11_20.json), which, once every service
-    holds its symbols, is the last frame read. Its items reach the bus with the time the stream
-    read it (feed.stream.TimedStream, last_frame_ts), and the feed's last data is that time. The
-    answer to the SUBS is one frame too: the subscription's record and the start of the hold are
-    its one time.
+    (tests/fixtures/real_schwab_news_one_frame_spx_2026_11_20.json). Its items reach the bus with
+    one time, the feed's last data. Once every service holds its symbols the last frame read is
+    the last answer, whose record carries the time the stream read it (feed.stream.TimedStream,
+    last_frame_ts). The answer to the news SUBS is one frame too: the subscription's record and
+    the start of the hold are its one time.
     """
     entry = {
         "service": "NEWS_HEADLINE",
@@ -109,7 +109,8 @@ def test_a_frame_is_timed_once_and_what_it_carries_takes_that_time(tmp_path):
     read: dict[str, float | None] = {}
 
     def all_read() -> bool:
-        held = all(conn.held[s] for s in capture.MARKET_CONTEXT_SERVICES)
+        asked = (*capture.MARKET_CONTEXT_SERVICES, *capture.FUTURES_SERVICES)
+        held = all(conn.held[s] for s in asked)
         return held and health.last("NEWS_HEADLINE") is not None
 
     async def go():
@@ -133,8 +134,11 @@ def test_a_frame_is_timed_once_and_what_it_carries_takes_that_time(tmp_path):
     news = [m for topic, m in sent if topic.startswith("news.")]
     answers = [m for topic, m in sent if topic == "sub.NEWS_HEADLINE"]
     assert read["frame"] is not None
-    assert len(news) == 2 and {m["ts_recv"] for m in news} == {read["frame"]}
-    assert health.last("NEWS_HEADLINE") == read["frame"]
+    assert len(news) == 2 and {m["ts_recv"] for m in news} == {health.last("NEWS_HEADLINE")}
+    # the last frame read is the last request's answer: its record is timed as the stream read it
+    last = [m for topic, m in sent if topic.startswith("sub.")][-1]
+    assert last["service"] == capture.FUTURES_SERVICES[-1] and last["ts_recv"] == read["frame"]
+    assert read["frame"] == max(m["ts_recv"] for _topic, m in sent)
     assert len(answers) == 1 and answers[0]["ts_recv"] == read["hold"]
 
 

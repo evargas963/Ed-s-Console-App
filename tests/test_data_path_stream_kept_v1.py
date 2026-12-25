@@ -55,6 +55,9 @@ from tests.feed_live_helper import run_to_its_stop
 from tests.real_chains import MRVL, SPY_0DTE
 from tests.schwab_rest_standin import SPY_QUOTES
 from tests.shared_helpers import et_ts, until
+from tests.test_futures_stream_v1 import BAR as FUTURES_BAR
+from tests.test_futures_stream_v1 import FRAME_MS as FUTURES_FRAME_MS
+from tests.test_futures_stream_v1 import QUOTE as FUTURES_QUOTE
 from time_et import ET
 
 
@@ -1173,8 +1176,16 @@ def test_rows_older_than_the_sessions_move_into_the_archive_exactly_every_book_w
             at = m["ts_recv"] - 5 * 86_400 + shift
             kind, msg = connection.bus_message(m["service"], key, m["content"], m["timestamp"], at)
             writer.insert(f"{kind}.{key}", msg, conn=conn)
+        # INDUCED: a futures quote and bar (tests/test_futures_stream_v1.py), which the mix of
+        # 2026-10-05 has none of: the futures were first asked for on 2026-12-25
+        at = _MIX["messages"][0]["ts_recv"] - 5 * 86_400 + shift
+        for service, item in (("LEVELONE_FUTURES", FUTURES_QUOTE), ("CHART_FUTURES", FUTURES_BAR)):
+            kind, msg = connection.bus_message(service, item["key"], item, FUTURES_FRAME_MS, at)
+            writer.insert(f"{kind}.{item['key']}", msg, conn=conn)
     conn.commit()
     before = {t: conn.execute(f"SELECT * FROM {t} ORDER BY rowid").fetchall() for t in ARCHIVED}
+    futures = ("stream_futures_quotes_raw", "stream_futures_bars_raw")
+    assert all(len(before[t]) == 3 for t in futures), "each futures table holds rows to move"
     conn.close()
 
     async def go():

@@ -47,6 +47,58 @@ class StreamClient(EnumEnforcer):
     ) -> tuple[dict[str, Any], int]: ...
     async def login(self, websocket_connect_args: dict[str, Any] | None = None) -> None: ...
 
+    class ChartFuturesFields(_BaseFieldEnum):
+        SYMBOL = 0
+        CHART_TIME_MILLIS = 1
+        OPEN_PRICE = 2
+        HIGH_PRICE = 3
+        LOW_PRICE = 4
+        CLOSE_PRICE = 5
+        VOLUME = 6
+
+    class LevelOneFuturesFields(_BaseFieldEnum):
+        SYMBOL = 0
+        BID_PRICE = 1
+        ASK_PRICE = 2
+        LAST_PRICE = 3
+        BID_SIZE = 4
+        ASK_SIZE = 5
+        BID_ID = 6
+        ASK_ID = 7
+        TOTAL_VOLUME = 8
+        LAST_SIZE = 9
+        QUOTE_TIME_MILLIS = 10
+        TRADE_TIME_MILLIS = 11
+        HIGH_PRICE = 12
+        LOW_PRICE = 13
+        CLOSE_PRICE = 14
+        EXCHANGE_ID = 15
+        DESCRIPTION = 16
+        LAST_ID = 17
+        OPEN_PRICE = 18
+        NET_CHANGE = 19
+        FUTURE_CHANGE_PERCENT = 20
+        EXCHANGE_NAME = 21
+        SECURITY_STATUS = 22
+        OPEN_INTEREST = 23
+        MARK = 24
+        TICK = 25
+        TICK_AMOUNT = 26
+        PRODUCT = 27
+        FUTURE_PRICE_FORMAT = 28
+        FUTURE_TRADING_HOURS = 29
+        FUTURE_IS_TRADABLE = 30
+        FUTURE_MULTIPLIER = 31
+        FUTURE_IS_ACTIVE = 32
+        FUTURE_SETTLEMENT_PRICE = 33
+        FUTURE_ACTIVE_SYMBOL = 34
+        FUTURE_EXPIRATION_DATE = 35
+        EXPIRATION_STYLE = 36
+        ASK_TIME_MILLIS = 37
+        BID_TIME_MILLIS = 38
+        QUOTED_IN_SESSION = 39
+        SETTLEMENT_DATE = 40
+
     class ChartEquityFields(_BaseFieldEnum):
         SYMBOL = 0
         SEQUENCE = 1

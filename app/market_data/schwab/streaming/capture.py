@@ -156,6 +156,13 @@ EQUITY_SERVICES = ("LEVELONE_EQUITIES", "CHART_EQUITY", "NEWS_HEADLINE", "NYSE_B
 #: the market context every page asks for (live_push.MARKET_CONTEXT) is streamed on these,
 #: whatever the watchlist holds
 MARKET_CONTEXT_SERVICES = ("LEVELONE_EQUITIES", "CHART_EQUITY", "NEWS_HEADLINE")
+#: the index futures, each by its root: the S&P 500's, the Nasdaq-100's and the Russell 2000's
+#: E-minis, where the leveraged funds and the dealers of index options trade (operator
+#: 2026-12-25: "Add the futures"). Schwab's /quotes answers each root with its active contract
+#: (2026-12-25: /ESH27, /NQH27, /RTYH27)
+INDEX_FUTURES = ("/ES", "/NQ", "/RTY")
+#: each is streamed on these, whatever the watchlist holds
+FUTURES_SERVICES = ("LEVELONE_FUTURES", "CHART_FUTURES")
 
 
 # ---------------------------------------------------------------------------- the watchlist
@@ -497,14 +504,17 @@ class Daemon:
         """Return what Schwab is asked for, per service, in the order it is asked.
 
         That is every watchlist ticker on each equity service, then the market context on
-        MARKET_CONTEXT_SERVICES, and the option contracts in the rule's order on each option
-        service (the connection cuts each at the symbol limit Schwab states for it).
+        MARKET_CONTEXT_SERVICES, the option contracts in the rule's order on each option
+        service (the connection cuts each at the symbol limit Schwab states for it), and the
+        index futures on FUTURES_SERVICES.
         """
         out = {svc: tuple(self.watchlist) for svc in EQUITY_SERVICES}
         for svc in MARKET_CONTEXT_SERVICES:
             out[svc] = tuple(dict.fromkeys([*self.watchlist, *MARKET_CONTEXT]))
         for svc in lmp.OPTION_SERVICES:
             out[svc] = self.option_order
+        for svc in FUTURES_SERVICES:
+            out[svc] = INDEX_FUTURES
         return out
 
     def shown(self) -> list[str]:
@@ -1320,6 +1330,8 @@ STREAM_ITEM = {
     "bar1m": "CHART_EQUITY",
     "optquote": "LEVELONE_OPTIONS",
     "news": "NEWS_HEADLINE",
+    "futquote": "LEVELONE_FUTURES",
+    "futbar1m": "CHART_FUTURES",
     "book": None,
 }
 

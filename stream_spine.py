@@ -109,6 +109,19 @@ CREATE TABLE IF NOT EXISTS stream_bars_raw (
     content TEXT,
     timestamp INTEGER
 );
+-- LEVELONE_FUTURES and CHART_FUTURES items, as the equity tables hold theirs.
+CREATE TABLE IF NOT EXISTS stream_futures_quotes_raw (
+    ts_recv REAL NOT NULL,
+    key TEXT NOT NULL,
+    content TEXT,
+    timestamp INTEGER
+);
+CREATE TABLE IF NOT EXISTS stream_futures_bars_raw (
+    ts_recv REAL NOT NULL,
+    key TEXT NOT NULL,
+    content TEXT,
+    timestamp INTEGER
+);
 -- NEWS_HEADLINE items, verbatim (not in Schwab's Streamer API,
 -- docs/schwab/schwab_streamer_api.pdf §1.1 "Services available"; answers code 0).
 CREATE TABLE IF NOT EXISTS stream_news_raw (
@@ -346,6 +359,8 @@ READ_INDEXES = {
     "stream_book_raw": "CREATE INDEX idx_sbkr_ts ON stream_book_raw(ts_recv)",
     "stream_options_quotes_raw": "CREATE INDEX idx_soqr_ts ON stream_options_quotes_raw(ts_recv)",
     "stream_bars_raw": "CREATE INDEX idx_sbr_ts ON stream_bars_raw(ts_recv)",
+    "stream_futures_quotes_raw": ("CREATE INDEX idx_sfqr_ts ON stream_futures_quotes_raw(ts_recv)"),
+    "stream_futures_bars_raw": ("CREATE INDEX idx_sfbr_ts ON stream_futures_bars_raw(ts_recv)"),
     "stream_news_raw": "CREATE INDEX idx_snr_ts ON stream_news_raw(ts_recv)",
     "stream_pricehistory_raw": "CREATE INDEX idx_sphr_ts ON stream_pricehistory_raw(ts_recv)",
     "stream_watchlist": "CREATE INDEX idx_swl_ts ON stream_watchlist(handled_ts)",
@@ -490,7 +505,7 @@ WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024
 
 
 class VerbatimMessage(TypedDict):
-    """quote.*, optquote.*, bar1m.* (LEVELONE_EQUITIES, _OPTIONS, CHART_EQUITY): the item."""
+    """quote.*, optquote.*, bar1m.*, futquote.*, futbar1m.*: one LEVELONE or CHART item."""
 
     ts_recv: float
     timestamp: int | None
@@ -665,12 +680,12 @@ LOG, LATEST = "log", "latest"
 #: item -- a /quotes answer for its own contracts, one minute's bar, a news story, the answer to
 #: one watchlist request, a raw answer or a status for the record -- and replaces nothing a reader
 #: has not yet taken
-VERSIONED = frozenset({"quote", "optquote", "book", "chain", "pricehistory", "markets"})
+VERSIONED = frozenset({"quote", "optquote", "futquote", "book", "chain", "pricehistory", "markets"})
 #: the end of a LOG reader's messages, put in its queue once the stop is set (_end_at): no topic
 LOG_END: tuple[str, Any] = ("", None)
 #: the topics whose messages carry only the fields that changed (Schwab's LEVELONE services):
 #: their current record merges Schwab's item, `content`, field by field
-FIELD_DELTA = frozenset({"quote", "optquote"})
+FIELD_DELTA = frozenset({"quote", "optquote", "futquote"})
 #: what a message makes of its topic's current record (MessageBus._newest, _chain): nothing new
 #: (it is older, or every field it carries is); a newer version; or a newer version of a LEVELONE
 #: record that took a field of the last trade (calc.l1_trade_observation.PRINT_FIELDS), which is
@@ -904,6 +919,8 @@ SERVICE_TOPIC = {
     "NYSE_BOOK": ("book", "schwab_book"),
     "NASDAQ_BOOK": ("book", "schwab_book"),
     "OPTIONS_BOOK": ("book", "schwab_book"),
+    "LEVELONE_FUTURES": ("futquote", "schwab_futures_l1"),
+    "CHART_FUTURES": ("futbar1m", "schwab_futures_chart"),
 }
 
 
@@ -1515,6 +1532,14 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
         "INSERT INTO stream_news_raw(ts_recv,key,content,timestamp) VALUES(?,?,?,?)",
         _item_row,
     ),
+    "futquote": (
+        "INSERT INTO stream_futures_quotes_raw(ts_recv,key,content,timestamp) VALUES(?,?,?,?)",
+        _item_row,
+    ),
+    "futbar1m": (
+        "INSERT INTO stream_futures_bars_raw(ts_recv,key,content,timestamp) VALUES(?,?,?,?)",
+        _item_row,
+    ),
     "pricehistory": (
         "INSERT INTO stream_pricehistory_raw(ts_recv,ticker,history_series,pricehistory) "
         "VALUES(?,?,?,?)",
@@ -1779,7 +1804,7 @@ _STORED_FIRST = {CAPTURE: _capture_written, CROSS: _crosses_written}
 
 #: Topics stored as Schwab's item verbatim (VerbatimMessage, BookMessage): a message without that
 #: item is not a row.
-_VERBATIM = {"quote", "book", "optquote", "news"}
+_VERBATIM = {"quote", "book", "optquote", "news", "futquote"}
 
 
 #: what one message's row can raise while it is built and written: the row refused by the
@@ -1881,6 +1906,8 @@ ARCHIVED = (
     "stream_bars_raw",
     "stream_news_raw",
     "stream_book_raw",
+    "stream_futures_quotes_raw",
+    "stream_futures_bars_raw",
 )
 #: rows taken into one archive block, in one transaction (a book block is about 13 MB before
 #: compression, a fraction of a second's work between rounds of live writes)
