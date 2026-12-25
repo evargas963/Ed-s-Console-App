@@ -459,24 +459,25 @@ def _moved_text(moved: float) -> str:
     return f"{side} {fixed_text(abs(moved), 2)}"
 
 
-def _lean_said(sheet: CallSheet, said_up: bool) -> str:
-    """Return the odds the lean gave the side it took: " 52", " 62"; "" when not known."""
+def _lean_said(sheet: CallSheet, said_up: bool) -> str | None:
+    """Return the odds the lean gave the side it took: "52", "62"; None when not known."""
     up = sheet["lean_up"]
-    return "" if up is None else f" {fixed_text(up if said_up else lean_down(up), 0)}"
+    return None if up is None else fixed_text(up if said_up else lean_down(up), 0)
 
 
-def _net_said(sheet: CallSheet, _said_up: bool) -> str:
-    """Return the net's size: its dollars, and its share of a normal close when known."""
+def _net_said(sheet: CallSheet, _said_up: bool) -> str | None:
+    """Return the net's size: its dollars, then its share of a normal close when known."""
     net, share = sheet.get("by_close"), sheet.get("by_close_share")
-    if net is None:
-        return ""
-    of = "" if share is None else f", {fixed_text(share, 0)}% of a normal close"
-    return f" {dollars_text(abs(net))}{of}"
+    parts = [
+        None if net is None else dollars_text(abs(net)),
+        None if share is None else f"{fixed_text(share, 0)}% of a normal close",
+    ]
+    return ", ".join(part for part in parts if part is not None) or None
 
 
-def _no_more(_sheet: CallSheet, _said_up: bool) -> str:
+def _no_more(_sheet: CallSheet, _said_up: bool) -> str | None:
     """Return nothing: the call says its side alone."""
-    return ""
+    return None
 
 
 #: the calls of a direction: its name, the seconds before the close it is said, what its move
@@ -509,7 +510,8 @@ def _way_lines(ways: Sequence[Way], sheets: Sequence[CallSheet], closed: float) 
             lines.append(_way_line(said + "took no side", None))
             continue
         way = judged[sheet["call_ts"]]
-        said += ("up" if way.said_up else "down") + more(sheet, way.said_up)
+        words = ["up" if way.said_up else "down", more(sheet, way.said_up)]
+        said += " ".join(word for word in words if word is not None)
         lines.append(_way_line(f"{said} → {then}", way))
     return lines
 
