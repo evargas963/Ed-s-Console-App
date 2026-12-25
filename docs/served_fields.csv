@@ -465,6 +465,9 @@ push.confluence.Obligations,quote_flow_text,text:quote_flow,"The order flow imba
 push.confluence.Obligations,quote_flow_width_pct,derived:calc.quote_flow.quote_flow,"How wide the imbalance's bar is on its gauge, 0 to 50; None when the imbalance is not known"
 push.confluence.Obligations,reach_reason,ours:calc.obligations.summary,Why how far the close carries the price is a dash; None when known
 push.confluence.Obligations,reach_text,ours:calc.obligations.summary,"How far what must trade by the close carries the price: the furthest strike its dollars carry it through, or the first one's dollars when it does not reach it; None when not known"
+push.confluence.Obligations,realized_move,derived:calc.obligations.realized_move,"The stock's realized volatility over the regular session so far, in dollars a share: the square root of the sum of the squared one-minute log returns of the session's bars, times the live price; None when either is not known"
+push.confluence.Obligations,realized_move_text,text:realized_move,The realized move as the page shows it: to the cent
+push.confluence.Obligations,realized_reason,ours:calc.obligations.realized_move,Why the realized move is a dash; None when known
 push.confluence.Obligations,runs_text,ours:calc.obligations.summary,The nearest strike that reads Runs above the price and below it; None with none or no live price
 push.confluence.Obligations,stalls_text,ours:calc.obligations.summary,The nearest strike that reads Stalls above the price and below it; None with none or no live price
 push.confluence.Obligations,story_text,ours:calc.obligations.story,"The road in one line: how far the price runs each way before a strike stands in it, and which way the close pushes; None with no live price or no read"

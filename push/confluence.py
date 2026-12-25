@@ -74,6 +74,7 @@ from calc.obligations import (
     IntoClose,
     Moves,
     ObligationCells,
+    RealizedMove,
     Shares,
     Summary,
     TouchScore,
@@ -89,6 +90,8 @@ from calc.obligations import (
     left_out_by_close,
     net_push,
     obligation_cells,
+    realized_move,
+    realized_volatility,
     session_bars,
     session_days,
     shares_due,
@@ -601,7 +604,7 @@ def _regime(short_gamma: bool | None, here: ObligationCells | None, flow: QuoteF
     }
 
 
-class Obligations(Summary, AtThePrice, Ahead, Shares, IntoClose, QuoteFlow, Regime):
+class Obligations(Summary, AtThePrice, Ahead, RealizedMove, Shares, IntoClose, QuoteFlow, Regime):
     """The matrix's headline: the obligations, the book at the price, Now, Ahead and the close."""
 
     agree: list[Agrees]
@@ -1439,6 +1442,15 @@ def confluence_payload(
             **owed,
             **resting,
             **leans,
+            # the ticker's own bars: an index's carry its prices, though no volume
+            **realized_move(
+                live_spot,
+                realized_volatility(
+                    bar_store.bars_1m(tk, bar_store.BARS_KEPT) if stood else candles,
+                    sessions(),
+                    now,
+                ),
+            ),
             **shares_due(push[0], live_spot, left_out_by_close(close, funds)),
             **_standing_funds(
                 into_close(

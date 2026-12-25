@@ -46,6 +46,7 @@ from calc.obligations import (
     GAMMA_MISSING,
     IMPACT_CONSTANT,
     NEAR_CLOSED,
+    NO_BARS_TODAY,
     NO_CLOSE_AHEAD,
     NO_IMPLIED_MOVE,
     NO_MULTIPLIER,
@@ -74,6 +75,8 @@ from calc.obligations import (
     left_out_by_close,
     next_close,
     obligation_cells,
+    realized_move,
+    realized_volatility,
     session_bars,
     session_days,
     shares_due,
@@ -235,6 +238,42 @@ def test_the_usual_day_volume_is_the_mean_of_the_closed_sessions_captured_bars()
     assert usual_day_volume([], sessions(), NOON) is None
     assert session_days(sessions(), NOON) == pytest.approx(6.5 / 24.0, abs=1e-12)
     assert session_days({}, NOON) is None
+
+
+def test_the_realized_volatility_is_the_root_of_todays_squared_minute_returns():
+    """SPY's captured bars: the regular minutes of NOON's day begun before NOON, no other.
+
+    docs/SOURCES.md zhang-intraday-realized-volatility, equations 3 and 4: the sum of the
+    squared one-minute log returns; the first is from the session's first open.
+    """
+    today = [
+        c
+        for c in _sent()
+        if _regular(c)
+        and NOON.replace(hour=0) <= datetime.fromtimestamp(c["datetime"] / 1000, ET) < NOON
+    ]
+    assert len(today) == 210  # 09:30 ET to NOON, 13:00 ET
+    prices = [today[0]["open"]] + [c["close"] for c in today]
+    want = math.sqrt(sum(math.log(b / a) ** 2 for a, b in zip(prices, prices[1:], strict=False)))
+    got = realized_volatility(_candles(), sessions(), NOON)
+    assert got == pytest.approx(want, rel=1e-12)
+    assert 0.0005 < want < 0.02
+    spot = today[-1]["close"]
+    assert realized_move(spot, got) == {
+        "realized_move": spot * want,
+        "realized_move_text": f"{spot * want:.2f}",
+        "realized_reason": None,
+    }
+    # before the day's first minute, and on a day Schwab's /markets has not answered: none
+    opened = sessions()[NOON.date().isoformat()].regular_hours[0][0]
+    assert realized_volatility(_candles(), sessions(), opened) is None
+    assert realized_volatility(_candles(), {}, NOON) is None
+    assert realized_move(spot, None)["realized_reason"] == NO_BARS_TODAY
+    assert realized_move(None, got) == {
+        "realized_move": None,
+        "realized_move_text": None,
+        "realized_reason": NO_PRICE,
+    }
 
 
 def test_the_markets_dollars_per_move_are_its_sessions_dollars_over_their_ranges():
