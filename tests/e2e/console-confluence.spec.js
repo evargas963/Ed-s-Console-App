@@ -649,3 +649,34 @@ test("a failed answer says the program's own words, and no row of the last answe
   await expect(page.locator("#cmRows tr[data-i]")).toHaveCount(0);
   expect(errs).toEqual([]);
 });
+
+test("the funds' trade is drawn with its share of the index future's normal close when served", async ({
+  page,
+}) => {
+  // the closed-market payload serves no funds' trade, so no share is drawn; INDUCED: the same
+  // payload with a trade and its share served, in the words calc.obligations.funds_share writes
+  const body = CLOSED.confluence,
+    said =
+      "11% of what /NQ normally trades in a session's last 30 minutes " +
+      "($23.70B, the median of recent sessions)";
+  expect(body.obligations.into_funds_share_text).toBeNull();
+  let now = body;
+  const sock = await mockPriceSocket(page, [], undefined, { confluence: () => now });
+  await openMatrix(page);
+  await expect(page.locator("#cmFundsShare")).toHaveCount(0);
+  now = {
+    ...body,
+    obligations: {
+      ...body.obligations,
+      into_funds_said: "must buy",
+      into_funds_text: "$2.59B",
+      into_funds_tone: "pos",
+      into_funds_reason: null,
+      into_funds_share: 10.9,
+      into_funds_share_text: said,
+    },
+  };
+  sock.changed("confluence");
+  await expect(page.locator("#cmFundsShare")).toHaveText("(" + said + ")");
+  await expect(page.locator("#cmInto")).toContainText("leveraged funds must buy $2.59B (" + said);
+});

@@ -24,6 +24,14 @@ from __future__ import annotations
 BROKER_INDEX_BARE_ROOTS: frozenset[str] = frozenset(
     {"SPX", "DJI", "COMPX", "VIX", "VXN", "RVX", "NDX", "RUT", "DJX", "XSP", "OEX"},
 )
+#: the index futures, each by its root: the S&P 500's, the Nasdaq-100's and the Russell
+#: 2000's E-minis, where the leveraged funds and the dealers of index options trade
+#: (operator 2026-12-25: "Add the futures"). Schwab's /quotes answers each root with its
+#: active contract (2026-12-25: /ESH27, /NQH27, /RTYH27)
+INDEX_FUTURES = ("/ES", "/NQ", "/RTY")
+#: the index future of each ticker whose leveraged funds are listed
+#: (calc.leveraged_funds.FUNDS): the future on the index the ticker follows
+INDEX_FUTURE_OF = {"SPY": "/ES", "$SPX": "/ES", "QQQ": "/NQ", "IWM": "/RTY"}
 
 
 def ticker_storage_key(ticker: str) -> str:

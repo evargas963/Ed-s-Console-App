@@ -73,7 +73,12 @@ from calc.terrain_read import crossed
 from calibration.complete_chain_capture import CAPTURE_BASIS, StoredCapture
 from db import LevelCrossEvent, StoredCross, get_db, stored_rows
 from db_authority import canonical_db_path
-from instrument_identity import display_symbol, ticker_storage_key, vendor_option_root
+from instrument_identity import (
+    INDEX_FUTURES,
+    display_symbol,
+    ticker_storage_key,
+    vendor_option_root,
+)
 from json_blob_codec import decode_json_blob
 from live_price_rows import price_row
 from numeric_contract import (
@@ -306,7 +311,9 @@ def _write_streamed_bars(msgs: list[tuple[str, Any]], now: datetime) -> None:
                 if topic.startswith("pricehistory.")
                 else _write_streamed_bar(ticker_storage_key(topic_key(topic)), msg)
             )
-            if tk is not None:  # 1-minute bars or daily candles: both are the levels' inputs
+            # 1-minute bars or daily candles: both are the levels' inputs. An index future's
+            # bars are kept and no more: no page shows one and no level is built of one
+            if tk is not None and tk not in INDEX_FUTURES:
                 written.append(tk)
         except Exception as e:  # logged; the next bar is still written
             log.warning("%s not written: %s", topic, e, exc_info=True)

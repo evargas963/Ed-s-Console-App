@@ -1112,6 +1112,7 @@ gamma_regime_tone,"The gamma regime's tone: neg where the dealers add to a move,
 into_day_tone,"The tone of the day's change on the into-the-close line: pos up, neg down, empty at 0 or not known",ours:calc.obligations.into_close
 into_funds_reason,Why the leveraged funds' trade by the close is not known; None when it is,ours:calc.obligations.into_close
 into_funds_said,Which way the leveraged funds trade by the close: must buy or must sell; None when not known,ours:calc.obligations.into_close
+into_funds_share,"The leveraged funds' trade by the close in percent of the dollars the ticker's index future traded in the last 30 minutes of a regular session (its contracts at each bar's close times Schwab's FUTURE_MULTIPLIER; the median over the newest 20 closed sessions' bars held); None when either is not known",derived:calc.obligations.funds_share
 into_funds_text,The dollars the leveraged funds must trade by the close as the into-the-close line shows them; None when not known,ours:calc.obligations.into_close
 into_funds_tone,"The tone of the leveraged funds' trade: pos to buy, neg to sell, empty at 0 or not known",ours:calc.obligations.into_close
 into_regime_text,The gamma regime in two words: Short gamma or Long gamma; None while it is not known,ours:calc.obligations.into_close

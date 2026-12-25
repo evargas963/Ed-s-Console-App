@@ -122,6 +122,7 @@ from calc.terrain_engine import (
     vanna_left_out,
 )
 from calc.terrain_read import REGIME_NEGATIVE_GAMMA, regime_from_signed_gamma
+from instrument_identity import INDEX_FUTURE_OF
 from live_price_rows import price_row
 from numeric_contract import (
     dollars_text,
@@ -138,7 +139,7 @@ from push.option_book import OPTIONS_BOOK
 from push.spot import resolve_spot
 from push.strike_rows import WindowView, centre_asked, expiry_chosen, left_out_said, window
 from push.verdict import LevelsVerdict, terrain_staleness
-from state import bar_store, matrix_record_store
+from state import bar_store, futures_store, matrix_record_store
 from state.level_store import PublishedLevels, published_levels
 from state.price_level_store import canonical_price_level_snapshot
 from time_et import (
@@ -726,6 +727,21 @@ def _funds_rebalance(
     return rebalance(
         listed, funds_held(listed, et_date(now)), change, traded, days_to_close(sessions(), now)
     )
+
+
+def _future_close(tk: str, now: datetime) -> tuple[str | None, float | None]:
+    """Return `tk`'s index future and the dollars it normally trades in a session's last minutes.
+
+    The future's own 1-minute bars as Schwab sent them (its contracts at each bar's close), over
+    the stock's regular sessions, times the multiplier Schwab's stream sent for it (est.). The
+    dollars are None while the bars or the multiplier are not held.
+    """
+    future = INDEX_FUTURE_OF.get(tk)
+    if future is None:
+        return None, None
+    points = closing_dollars(bar_store.bars_1m(future, bar_store.BARS_KEPT), sessions(), now)
+    multiplier = futures_store.multiplier(future)
+    return future, None if points is None or multiplier is None else points * multiplier
 
 
 def _scored(
@@ -1549,6 +1565,7 @@ def confluence_payload(
                     if traded
                     else None,
                     funds,
+                    _future_close(tk, now),
                 ),
                 last,
             ),

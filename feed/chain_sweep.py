@@ -48,6 +48,7 @@ from feed.schwab_client import (
     safe_get_chain,
     safe_get_quotes,
 )
+from instrument_identity import INDEX_FUTURES
 from live_price_rows import PriceRow, price_row
 from numeric_contract import schwab_number
 from option_contract import (
@@ -236,6 +237,8 @@ HISTORY_DAYS_BACK = {"1m60": 90, "5m365": 365, "5m365r": 365}
 #: Its twin 5m365r, the regular session's bars alone, is Schwab's own mark of each past day's
 #: session (its first bar the open), which /markets answers only 7 days back
 EXTENDED_FROM_START = ("5m365",)
+#: the one series asked of an index future (ChainSweep.fetch_futures): its 1-minute bars
+FUTURES_SERIES = "1m"
 #: the series asked once per ET date
 DAILY_ONCE = ("1m", "1m60", "5m365", "5m365r")
 
@@ -541,7 +544,21 @@ class ChainSweep:
             self.rotation(schwab_client, chains, stop, candles)
         self.candles(schwab_client, candles, stop)  # of the tickers whose chain is not due
         self.fetch_funds(schwab_client, stop)  # last: no chain or candle waits for the funds
+        self.fetch_futures(schwab_client, stop)
         return asked
+
+    def fetch_futures(self, schwab_client: _SchwabClient, stop: threading.Event) -> None:
+        """Fetch each index future's 1-minute price history, once per ET date (operator 2026-12-25).
+
+        What a future normally trades in a session's last minutes is read from it
+        (calc.obligations.closing_dollars), the size the leveraged funds' trade is said
+        against. One request a future: the series FUTURES_SERIES of PRICE_HISTORY, asked as a
+        watchlist ticker's is (series_due, fetch_price_history).
+        """
+        now = datetime.fromtimestamp(self.clock(), ET)
+        for future in INDEX_FUTURES:
+            if not stop.is_set() and self.series_due(future, FUTURES_SERIES, now):
+                self.fetch_price_history(schwab_client, future, [FUTURES_SERIES])
 
     def waits(self, schwab_client: _SchwabClient) -> str | None:
         """Why the daemon holds no Schwab sign-in to ask with, kept as `waiting` for its status.

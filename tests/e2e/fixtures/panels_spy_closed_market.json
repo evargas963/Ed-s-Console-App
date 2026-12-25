@@ -86,6 +86,8 @@
       "into_funds_text": null,
       "into_funds_tone": "",
       "into_funds_reason": "no regular trade today yet: Schwab's change on the day is the last session's, which the funds rebalanced at its close",
+      "into_funds_share": null,
+      "into_funds_share_text": null,
       "into_verdict_text": "one of the three is not known",
       "into_verdict_way": null,
       "into_verdict_tone": "",

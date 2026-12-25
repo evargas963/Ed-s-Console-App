@@ -116,10 +116,10 @@ from feed.schwab_client import (
     not_answered,
     safe_get_quotes,
 )
-from instrument_identity import ticker_storage_key
+from instrument_identity import INDEX_FUTURES, ticker_storage_key
 from json_blob_codec import decode_json_blob
 from option_contract import GREEK_FIELDS, OptionContract
-from state import capture_store, news_store
+from state import capture_store, futures_store, news_store
 from stream_spine import (
     LATEST,
     LOG,
@@ -156,12 +156,8 @@ EQUITY_SERVICES = ("LEVELONE_EQUITIES", "CHART_EQUITY", "NEWS_HEADLINE", "NYSE_B
 #: the market context every page asks for (live_push.MARKET_CONTEXT) is streamed on these,
 #: whatever the watchlist holds
 MARKET_CONTEXT_SERVICES = ("LEVELONE_EQUITIES", "CHART_EQUITY", "NEWS_HEADLINE")
-#: the index futures, each by its root: the S&P 500's, the Nasdaq-100's and the Russell 2000's
-#: E-minis, where the leveraged funds and the dealers of index options trade (operator
-#: 2026-12-25: "Add the futures"). Schwab's /quotes answers each root with its active contract
-#: (2026-12-25: /ESH27, /NQH27, /RTYH27)
-INDEX_FUTURES = ("/ES", "/NQ", "/RTY")
-#: each is streamed on these, whatever the watchlist holds
+#: each index future (instrument_identity.INDEX_FUTURES) is streamed on these, whatever the
+#: watchlist holds
 FUTURES_SERVICES = ("LEVELONE_FUTURES", "CHART_FUTURES")
 
 
@@ -709,12 +705,17 @@ class Daemon:
         if news_store.take(sym, msg["headline"], msg["timestamp"]):
             news_changed(server.app.state)
 
+    async def _took_future(self, future: str, msg: VerbatimMessage) -> None:
+        """Take one index future's current record on the bus: its multiplier is held."""
+        futures_store.take(future, msg["content"])
+
     async def follow_market(self, stop: asyncio.Event) -> None:
         """Follow the market until `stop`, or a follower's end.
 
         Each equity quote goes into the plane, whose rows the browsers and the option rule read
         (_took_quote), each ticker's newest whole chain into the option rule (_took_chain), and
-        every news message into the header's news line (_took_news).
+        every news message into the header's news line (_took_news), and each index future's
+        record into its multiplier (_took_future).
         """
 
         async def follow(prefix: str, take: Callable[[str, Any], Awaitable[None]]) -> None:
@@ -730,6 +731,7 @@ class Daemon:
             asyncio.create_task(follow("quote.", self._took_quote)),
             asyncio.create_task(follow("chain.", self._took_chain)),
             asyncio.create_task(follow("news.", self._took_news)),
+            asyncio.create_task(follow("futquote.", self._took_future)),
             asyncio.ensure_future(stop.wait()),
         }
         try:
