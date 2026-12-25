@@ -1007,6 +1007,8 @@ def _standing_funds(into: IntoClose, last: LastCall | None) -> IntoClose:
         "into_funds_text": kept["into_funds_text"],
         "into_funds_tone": kept["into_funds_tone"],
         "into_funds_reason": last.said,
+        "into_funds_share": kept.get("into_funds_share"),
+        "into_funds_share_text": kept.get("into_funds_share_text"),
     }
 
 

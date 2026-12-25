@@ -1004,7 +1004,7 @@ push.report_card.WayLine,way_move_tone,ours:push.report_card._way_line,"The move
 push.report_card.WayLine,way_right_text,ours:push.report_card._way_line,"Whether the direction was called right, in a word: right or wrong; None for a call not judged"
 push.report_card.WayLine,way_right_tone,ours:push.report_card._way_line,"That word's tone: pos right, neg wrong; None for a call not judged"
 push.report_card.WayLine,way_said_text,ours:push.report_card._way_line,"Who called a direction, when and which way, in words; for a call not judged, that it took no side or that none was recorded then"
-push.report_card.WayTile,way_lines,ours:push.report_card._way_tile,"The two calls of a direction once the session is over, in words: each against the move that followed, or why it was not judged"
+push.report_card.WayTile,way_lines,ours:push.report_card._way_tile,"The calls of a direction once the session is over, in words: each against the move that followed, or why it was not judged"
 push.strike_bars.StrikeBarPanel,available,ours:push.strike_bars.strike_bar_payload,Whether there is a bar to draw: the expiry has a row
 push.strike_bars.StrikeBarPanel,expirationDate,asked:expirationDate,The expirationDate the page chose; None for every expiry
 push.strike_bars.StrikeBarPanel,left_out_said,ours:push.strike_rows.left_out_said,Which contracts the sums leave out in sentences: settled ones; ones that cannot be priced; ones with no open interest sent; None when none

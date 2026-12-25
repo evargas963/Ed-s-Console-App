@@ -41,6 +41,7 @@ from calc.matrix_report import (
     StrikeCall,
     calibration,
     calls_due,
+    close_way,
     day_mark,
     hourly,
     into_way,
@@ -1097,6 +1098,7 @@ def test_after_the_close_a_score_with_nothing_to_judge_counts_what_it_read_and_s
     assert [line["way_said_text"] for line in card["way_tile"]["way_lines"]] == [
         "Lean at 01:00 PM CT: took no side",
         "Into the close at 02:00 PM CT: took no side",
+        "Net by the close at 02:30 PM CT: took no side",
     ]
     # what the price did at each strike is a fact of the bars, said whatever the call said
     shown = next(s for s in SHEETS if s["call_ts"] >= CLOSED - 2 * 3600.0)
@@ -1160,12 +1162,48 @@ def test_a_lean_to_the_downside_says_the_odds_of_the_side_it_took():
     assert line["way_right_text"] == ("right" if moved < 0 else "wrong")
 
 
+def test_the_net_by_the_close_is_judged_against_the_last_half_hour():
+    """The net said at 15:30 ET, to buy is up and to sell is down, against the move to the close.
+
+    INDUCED: the captured sheets of 2026-12-11 were recorded before a call held the net, so the
+    15:30 sheet is given one, each side in turn, then 0 and none: neither takes a side.
+    """
+    at_half = next(s for s in SHEETS if s["call_ts"] >= CLOSED - 1800.0)
+    assert "by_close" not in at_half
+    assert close_way(SHEETS, BARS, OVER) is None
+    moved = LAST - at_half["LAST_PRICE"]
+    assert moved != 0
+    for net, up in ((1.2e9, True), (-1.2e9, False)):
+        said: list[CallSheet] = [
+            {**s, "by_close": net, "by_close_share": 25.4} if s is at_half else s for s in SHEETS
+        ]
+        way = close_way(said, BARS, OVER)
+        assert way is not None
+        assert (way.call_ts, way.said_up) == (at_half["call_ts"], up)
+        assert way.move_after == pytest.approx(moved, abs=1e-12)
+        assert way.right is ((moved > 0) == up)
+        assert way in marked(said, BARS, OVER).ways_judged
+        assert close_way(said, BARS, EARLY) is None  # before the close no direction is judged
+        _hold_the_day(BARS, said)
+        card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
+        line = card["way_tile"]["way_lines"][2]
+        side = "up" if up else "down"
+        assert line["way_said_text"] == (
+            f"Net by the close at 02:30 PM CT: {side} $1.20B, 25% of a normal close "
+            "→ last half hour"
+        )
+        assert line["way_right_text"] == ("right" if way.right else "wrong")
+    for net in (0.0, None):
+        none: list[CallSheet] = [{**s, "by_close": net} if s is at_half else s for s in SHEETS]
+        assert close_way(none, BARS, OVER) is None
+
+
 def test_a_direction_call_never_recorded_says_so_once_the_session_is_over():
     """INDUCED: no call in the quarter hour from 15:00 ET, as when the program was not running."""
     due = CLOSED - 3600.0
     _hold_the_day(BARS, [s for s in SHEETS if not due <= s["call_ts"] < due + NEAR_SEC])
     card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
-    said_lean, said_into = card["way_tile"]["way_lines"]
+    said_lean, said_into, _said_net = card["way_tile"]["way_lines"]
     assert said_lean["way_said_text"].startswith("Lean at 01:00 PM CT: ")
     assert said_into["way_said_text"] == "Into the close: no call was recorded at 02:00 PM CT"
     assert (said_into["way_move_text"], said_into["way_right_text"]) == (None, None)
@@ -1227,7 +1265,7 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
     lean = lean_way(SHEETS, BARS, OVER)
     assert lean is not None
     assert into_way(SHEETS, BARS, OVER) is None
-    said_lean, said_into = done["way_tile"]["way_lines"]
+    said_lean, said_into, _said_net = done["way_tile"]["way_lines"]
     assert said_lean["way_said_text"].startswith("Lean at 01:00 PM CT: ")
     assert said_lean["way_right_text"] == ("right" if lean.right else "wrong")
     assert said_into == {

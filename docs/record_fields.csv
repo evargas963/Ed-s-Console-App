@@ -258,6 +258,8 @@ calc.math_levels.GammaSupport,grc,derived:calc.math_levels.compute_gamma_support
 calc.math_levels.GammaSupport,gsf,derived:calc.math_levels.compute_gamma_support_levels,GSF: the Gamma Support Floor; the highest price below the live price where the modelled net GEX profile falls to its set share of its value at the price; None when not known
 calc.matrix_report.CallSheet,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,Schwab's last trade price the call was made at
 calc.matrix_report.CallSheet,amplifier,derived:calc.obligations.obligation_cells,"The market's own share of the dollars to get through the strike: under 1 the dealers' hedging dampens a move there, over 1 it adds to it; None when not known, or when the dealers add at least all the market absorbs"
+calc.matrix_report.CallSheet,by_close,derived:calc.obligations.summary,"The net trade by the close: the dealers' over every strike of every open expiry, the price standing still (the later expiries' delta decay and the unwind of the expiries that settle at it), and the leveraged funds' rebalance; positive they buy; None when none of them is known"
+calc.matrix_report.CallSheet,by_close_share,derived:calc.obligations.closing_dollars,"The net by the close in percent of the dollars the last 30 minutes of a regular session traded, the median over the newest 20 closed sessions' bars; None when either is not known"
 calc.matrix_report.CallSheet,call_ts,ours:push.report_card.call_sheet,The instant a call of the Confluence matrix was made; in seconds since the epoch
 calc.matrix_report.CallSheet,drift_dollars,derived:calc.obligations.ahead,"What the net hedging flow moves the price by the next regular close, in dollars a share, positive up (est.): the drift times the live price; None when either is not known"
 calc.matrix_report.CallSheet,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,"The front expiry the matrix was of, Schwab's expirationDate as sent"
@@ -289,6 +291,8 @@ calc.matrix_report.Judged,touch_ts,derived:calc.matrix_report.first_touch,"The s
 calc.matrix_report.LastNow,day_move_ratio,derived:calc.expected_move.day_move,The day's move over the move the options priced at the open as the call said it; a call recorded before 2026-12-26 has none
 calc.matrix_report.LastNow,day_move_ratio_text,text:day_move_ratio,The day's move over the opening one as the screen shows it
 calc.matrix_report.LastNow,into_funds_said,ours:calc.obligations.into_close,Which way the leveraged funds trade by the close: must buy or must sell; None when not known
+calc.matrix_report.LastNow,into_funds_share,derived:calc.obligations.funds_share,The leveraged funds' trade by the close in percent of the dollars the ticker's index future traded in the last 30 minutes of a regular session (its contracts at each bar's close times Schwab's FUTURE_MULTIPLIER; the median over the newest 20 closed sessions' bars held); None when either is not known
+calc.matrix_report.LastNow,into_funds_share_text,text:into_funds_share,The funds' trade as a share of the index future's normal close as the into-the-close line shows it; None when not known
 calc.matrix_report.LastNow,into_funds_text,ours:calc.obligations.into_close,The dollars the leveraged funds must trade by the close as the into-the-close line shows them; None when not known
 calc.matrix_report.LastNow,into_funds_tone,ours:calc.obligations.into_close,"The tone of the leveraged funds' trade: pos to buy, neg to sell, empty at 0 or not known"
 calc.matrix_report.LastNow,opening_straddle_said,ours:calc.expected_move.day_move,"The opening straddle in words as the call said it: its expiry and strike, its call's and its put's opening price"
@@ -313,7 +317,7 @@ calc.matrix_report.Marked,close_sheets,derived:calc.matrix_report.marked,"The ho
 calc.matrix_report.Marked,near_judged,derived:calc.matrix_report.marked,"Each call of a touch within 15 minutes whose window has passed, against what happened"
 calc.matrix_report.Marked,near_sheets,derived:calc.matrix_report.marked,"The call sheets whose 15-minute window has passed: those read for the touch within 15 minutes, those that said no odds among them"
 calc.matrix_report.Marked,touches_judged,derived:calc.matrix_report.marked,"Each strike's first touch after a call of its hold, and whether it held, in time order"
-calc.matrix_report.Marked,ways_judged,derived:calc.matrix_report.marked,"The calls of a direction judged: the lean two hours before the close, and the into-the-close line an hour before it"
+calc.matrix_report.Marked,ways_judged,derived:calc.matrix_report.marked,"The calls of a direction judged: the lean two hours before the close, the into-the-close line an hour before it, and the net by the close half an hour before it"
 calc.matrix_report.NextExpiryCall,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,"The front expiry the matrix was of, Schwab's expirationDate as sent"
 calc.matrix_report.NextExpiryCall,strike_calls,ours:push.report_card.call_sheet,Each shown strike's odds as the matrix said them at a call
 calc.matrix_report.Score,brier,derived:calc.matrix_report.score,"The matrix's Brier score over the calls judged: the mean squared distance between the odds said and what happened, 0 perfect; None with no call judged"
