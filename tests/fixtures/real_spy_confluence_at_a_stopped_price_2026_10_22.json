@@ -195,6 +195,9 @@
     "quote_flow_width_pct": null,
     "reach_reason": "no strike of this expiry has a trade by the close that could be priced",
     "reach_text": null,
+    "realized_move": null,
+    "realized_move_text": null,
+    "realized_reason": "the regular session has no minute traded yet today",
     "runs_text": null,
     "stalls_text": null,
     "story_text": null

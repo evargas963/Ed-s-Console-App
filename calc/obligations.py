@@ -54,6 +54,7 @@ NOT_TRADED = (
     f"no regular session of the last {ABSORB_SESSIONS} is held with bars that traded and moved"
 )
 NO_PRICE = "no live price is held"
+NO_BARS_TODAY = "the regular session has no minute traded yet today"
 NONE_SETTLES = "no expiry of this chain settles by the next close"
 NOT_LISTED_SETTLING = "the expiry that settles by the next close lists no contract at this strike"
 NO_LATER_EXPIRY = "no later expiry lists a contract at this strike"
@@ -529,6 +530,57 @@ def usual_day_volume(
         if volumes:
             days.append(float(sum(volumes)))
     return sum(days) / len(days) if days else None
+
+
+def realized_volatility(
+    candles: Sequence[Candle], sessions: Mapping[str, Session], now: datetime
+) -> float | None:
+    """Return the realized volatility of `now`'s regular session so far, a share of the price.
+
+    The square root of the realized variance, the sum of the squared one-minute log returns
+    (docs/SOURCES.md zhang-2022, equations 3 and 4, of mid-prices there; of Schwab's bar
+    closes here, the first from the first bar's open). `candles` are oldest first; the
+    session is `now`'s ET date's as Schwab's /markets sent it. None while it holds no bar.
+    """
+    today = sessions.get(et_date(now).isoformat())
+    if today is None or not today.regular_hours:
+        return None
+    opened, shut = today.regular_hours[0][0], min(today.regular_hours[-1][1], now)
+    lo, hi = (
+        bisect_left(candles, t.timestamp(), key=lambda c: c.bar_start_ts) for t in (opened, shut)
+    )
+    bars = candles[lo:hi]
+    if not bars:
+        return None
+    prices = [bars[0].OPEN_PRICE, *(c.CLOSE_PRICE for c in bars)]
+    return math.sqrt(sum(math.log(b / a) ** 2 for a, b in zip(prices, prices[1:], strict=False)))
+
+
+class RealizedMove(TypedDict):
+    """How far the stock has moved over the regular session so far."""
+
+    #: the realized volatility of the regular session so far, in dollars a share
+    realized_move: float | None
+    realized_move_text: str | None
+    realized_reason: str | None
+
+
+def realized_move(spot: float | None, realized: float | None) -> RealizedMove:
+    """Return today's realized move in dollars a share (RealizedMove).
+
+    `realized`: realized_volatility's share of the price. None, with why, while the price or
+    the session's bars are not known.
+    """
+    moved = spot * realized if spot is not None and realized is not None else None
+    return {
+        "realized_move": moved,
+        "realized_move_text": fixed_text(moved, 2),
+        "realized_reason": None
+        if moved is not None
+        else NO_PRICE
+        if spot is None
+        else NO_BARS_TODAY,
+    }
 
 
 def session_days(sessions: Mapping[str, Session], now: datetime) -> float | None:

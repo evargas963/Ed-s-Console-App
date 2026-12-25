@@ -1090,6 +1090,8 @@ lean_down,"The odds, in percent, that the next regular close is below the price 
 lean_reason,Why the lean at the close is a dash; None when known,ours:calc.obligations.ahead
 drift_dollars,"What the net hedging flow moves the price by the next regular close, in dollars a share, positive up (est.): the drift times the live price; None when either is not known",derived:calc.obligations.ahead
 move_left,"The expected move left to the next regular close, one standard deviation, in dollars a share: the move the at-the-money implied volatility gives times the live price; None when either is not known",derived:calc.obligations.ahead
+realized_move,"The stock's realized volatility over the regular session so far, in dollars a share: the square root of the sum of the squared one-minute log returns of the session's bars, times the live price; None when either is not known",derived:calc.obligations.realized_move
+realized_reason,Why the realized move is a dash; None when known,ours:calc.obligations.realized_move
 expiry_said,"The matrix's expiry in the header's words: same-day expiry, or expiry and its date",ours:push.confluence.confluence_payload
 into_from_text,"The time the into-the-close line reads from, an hour before the next regular close, in Central Time, with its day when that is not today; None when the close is not known",ours:push.confluence.confluence_payload
 to_close_text,"The time left to the next regular close in words, hours and minutes, the close named when it is not today's; None when the close is not known",ours:push.confluence.confluence_payload
