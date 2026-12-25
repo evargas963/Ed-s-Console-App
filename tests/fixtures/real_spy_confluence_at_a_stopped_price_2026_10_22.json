@@ -122,7 +122,7 @@
     "by_close_text": null,
     "day_move_ratio": null,
     "day_move_ratio_text": null,
-    "day_move_reason": "Schwab has sent no opening price of the stock yet today",
+    "day_move_reason": "no regular session is open",
     "drift_dollars": null,
     "drift_dollars_text": null,
     "gamma_regime_dot_tone": null,

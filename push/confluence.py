@@ -50,7 +50,7 @@ from calc.dealer_position import (
     position_changes,
     vanna_change,
 )
-from calc.expected_move import DayMove, Straddle, day_move, straddle
+from calc.expected_move import SESSION_SHUT, DayMove, Straddle, day_move, straddle
 from calc.l1_trade_observation import KeptPrint, net_signed_size
 from calc.leveraged_funds import FUNDS, NO_FUNDS, rebalance
 from calc.liquidity_value_engine import regular_open, visits
@@ -935,19 +935,22 @@ def _standing_flow(flow: QuoteFlow, last: LastCall | None) -> QuoteFlow:
     return flow
 
 
-def _standing_day(day: DayMove, last: LastCall | None) -> DayMove:
-    """Return the day's move over the opening one, standing at the last call's with no session.
+def _standing_day(day: DayMove, last: LastCall | None, open_now: bool) -> DayMove:
+    """Return the day's move over the opening one: `day` in a session, the last call's with none.
 
-    The reading is of a session: once it has closed, what the newest call said of it stands,
-    marked not live, where that call said one.
+    The reading is of a session. With none open (`open_now` False) the live one is not said:
+    the chain's next expiry is by then another day's, and its straddle is no measure of the
+    session past. What the newest call said of that session stands, marked not live, where
+    that call said one; else none, with why.
     """
-    if last is None or "last_now" not in last.sheet:
+    if open_now:
         return day
-    kept = last.sheet["last_now"]
-    if kept.get("day_move_ratio") is None:
-        return day
+    shut = day_move(None, SESSION_SHUT, SESSION_SHUT)
+    kept = None if last is None else last.sheet.get("last_now")
+    if last is None or kept is None or kept.get("day_move_ratio") is None:
+        return shut
     return {
-        **day,
+        **shut,
         "day_move_ratio": kept.get("day_move_ratio"),
         "day_move_ratio_text": kept.get("day_move_ratio_text"),
         "opening_straddle_said": kept.get("opening_straddle_said"),
@@ -1532,7 +1535,11 @@ def confluence_payload(
             **resting,
             **leans,
             **moved,
-            **_standing_day(_day_move(tk, published, moved["realized_move"], live_spot, now), last),
+            **_standing_day(
+                _day_move(tk, published, moved["realized_move"], live_spot, now),
+                last,
+                span.near_share is not None,
+            ),
             **shares_due(push[0], live_spot, left_out_by_close(close, funds)),
             **_standing_funds(
                 into_close(

@@ -287,6 +287,13 @@ def test_the_realized_volatility_is_the_root_of_todays_squared_minute_returns():
         stood = realized_volatility(_candles(), sessions(), later)
         assert stood is not None and stood[1] == shut
         assert stood[0] == pytest.approx(day, rel=1e-12)
+    # as the panel reads it: live in the session, marked with the close's time and age after
+    assert push_confluence._realized(_candles(), NOON) == (pytest.approx(want, rel=1e-12), None)
+    assert push_confluence._realized(_candles(), datetime(2026, 10, 6, 20, 0, tzinfo=ET)) == (
+        pytest.approx(day, rel=1e-12),
+        "last value, Tue 10/06 03:00 PM CT · 4h old: not live",
+    )
+    assert push_confluence._realized([], NOON) == (None, None)
     assert realized_move(spot, day, "last value: not live")["realized_reason"] == (
         "last value: not live"
     )

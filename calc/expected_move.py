@@ -153,6 +153,7 @@ def expected_move(
 #: absolute deviation, sqrt(2 / pi), the "about 0.8" of docs/SOURCES.md apexvol-expected-move
 #: (normal-mean-absolute-deviation; measured 0.81 to 0.85 on SPY 2026-12-21)
 STRADDLE_OF_MOVE = math.sqrt(2.0 / math.pi)
+SESSION_SHUT = "no regular session is open"
 NO_REALIZED = "the newest regular session holds no minute traded"
 NOT_OPENED = "Schwab has sent no opening price of {straddle} call and put yet today"
 NOT_MARKED = "Schwab has sent no mark of {straddle} call and put"
