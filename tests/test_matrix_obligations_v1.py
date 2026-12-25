@@ -948,11 +948,32 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     assert got["ledger_peak"] == max(abs(net), abs(unwound), 1e6 * len(cells))
 
 
+def _funds_sent() -> dict[str, Any]:
+    """Schwab's /quotes answers for the listed funds: 2026-12-11's, and 12-25's of the six added."""
+    return fixture_json("real_leveraged_fund_quotes_2026_12_11.json") | fixture_json(
+        "real_leveraged_fund_quotes_added_2026_12_25.json"
+    )
+
+
 def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_change():
-    """Schwab's /quotes answer for the funds, 2026-12-11: each fund's trade, summed, in the net."""
-    sent = fixture_json("real_leveraged_fund_quotes_2026_12_11.json")
+    """Schwab's /quotes answer for the funds, 2026-12-11: each fund's trade, summed, in the net.
+
+    The six funds listed on 2026-12-25 are Schwab's answer of that day.
+    """
+    sent = _funds_sent()
     by_symbol = {f.symbol: f for f in funds_sent(sent)}
     assert sorted(by_symbol) == fund_symbols()  # every listed fund, each with its three fields
+    # the funds listed 2026-12-25, as Schwab sent them: the issuer's multiple in percent
+    assert by_symbol["SPYU"] == Fund("SPYU", 400.0, 16_000_000, 26.18)
+    assert by_symbol["URTY"] == Fund("URTY", 300.0, 4_150_000, 57.01)
+    assert [by_symbol[s].fundLeverageFactor for s in ("SPUU", "SPDN", "SRTY", "RWM")] == [
+        200.0,
+        -100.0,
+        -300.0,
+        -100.0,
+    ]
+    assert set(FUNDS["IWM"]) >= {"URTY", "SRTY", "RWM"}
+    assert FUNDS["SPY"] == FUNDS["$SPX"] and set(FUNDS["SPY"]) >= {"SPUU", "SPDN", "SPYU"}
     held = [by_symbol[s] for s in FUNDS["QQQ"]]
     # TQQQ as sent: 300 percent, 604,050,000 shares, closed 44.38
     tqqq = sent["TQQQ"]
@@ -1079,7 +1100,7 @@ def test_the_normal_closing_dollars_are_the_last_half_hour_of_each_closed_sessio
 
 def test_the_funds_are_asked_once_a_day_recorded_as_sent_and_held_by_the_console(tmp_path):
     """The sweep's one /quotes request for the funds: recorded whole, each fund kept as sent."""
-    body = (FX / "real_leveraged_fund_quotes_2026_12_11.json").read_bytes()
+    body = json.dumps(_funds_sent()).encode()
     published: list[tuple[str, Any]] = []
     schwab = LocalSchwab()
     schwab.quotes_body = body

@@ -16,13 +16,17 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 #: the daily leveraged and inverse funds on each ticker's index or stock, by the ticker the
-#: matrix shows. Schwab names no fund's index, so the list is ours; a symbol counts only once
-#: Schwab has sent its leverage, shares and close (Fund)
+#: matrix shows. Schwab names no fund's index, so the list is ours, from the issuers' product
+#: lists (ProShares, Direxion, MAX exchange-traded notes; read 2026-12-25, when Schwab's
+#: fundLeverageFactor matched the issuer's multiple for every one); a symbol counts only once
+#: Schwab has sent its leverage, shares and close (Fund). A fund of VIX futures is none of the
+#: VIX index's: its day's return is the futures', which Schwab's change of $VIX is not
+_SP500 = ("UPRO", "SPXL", "SSO", "SH", "SDS", "SPXU", "SPXS", "SPUU", "SPDN", "SPYU")
 FUNDS: Mapping[str, tuple[str, ...]] = {
-    "SPY": ("UPRO", "SPXL", "SSO", "SH", "SDS", "SPXU", "SPXS"),
-    "$SPX": ("UPRO", "SPXL", "SSO", "SH", "SDS", "SPXU", "SPXS"),
+    "SPY": _SP500,
+    "$SPX": _SP500,
     "QQQ": ("TQQQ", "QLD", "PSQ", "QID", "SQQQ"),
-    "IWM": ("TNA", "UWM", "TZA", "TWM"),
+    "IWM": ("TNA", "UWM", "TZA", "TWM", "URTY", "SRTY", "RWM"),
     "TSLA": ("TSLL", "TSLQ"),
     "NVDA": ("NVDL", "NVDS"),
 }
