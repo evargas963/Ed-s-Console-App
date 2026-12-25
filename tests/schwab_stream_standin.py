@@ -55,6 +55,9 @@ HIGHEST_FIELD = {
     for f, code, _m in replies
     if code == 0
 }
+#: INDUCED: the two futures services, of which no answer of Schwab's is captured yet: the top
+#: field number its Streamer API lists for each (docs/schwab/schwab_streamer_api.pdf, 3.3, 5.2)
+HIGHEST_FIELD |= {"LEVELONE_FUTURES": 40, "CHART_FUTURES": 6}
 
 
 #: how often the streamer sends its heartbeat

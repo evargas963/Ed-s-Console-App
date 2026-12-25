@@ -147,7 +147,8 @@ def test_the_daemon_subscribes_once_and_each_of_schwabs_answers_reaches_its_own_
     Code 19 and then code 24, and every request after it was logged "unexpected requestid": each
     answer had been taken as the next request's. Now one reader matches each answer to its
     request by its requestid. Every watchlist ticker is asked for on each equity service and the
-    market context on quotes, bars and news, in one request per service; SPY's 442
+    market context on quotes, bars and news, and the index futures (capture.INDEX_FUTURES) on
+    their two services, in one request per service; SPY's 442
     2026-11-20 contracts on LEVELONE_OPTIONS past a limit of 2 (a stand-in limit) get Schwab's
     refusal, both answers recorded as sent. The refusal states the limit, so that service is
     asked once more, a SUBS of the first 2 of the option rule's order, which Schwab accepts; on
@@ -175,11 +176,11 @@ def test_the_daemon_subscribes_once_and_each_of_schwabs_answers_reaches_its_own_
         ]
         _market(bus, "SPY", SPY_CHAIN["chain"], SPY_CHAIN["spot"], SPY_CHAIN["capture_ts_utc"])
         await until(
-            lambda: len(schwab.streamer.answers) >= 10
-        )  # login + 8 requests, one answered twice
+            lambda: len(schwab.streamer.answers) >= 12
+        )  # login + 10 requests, one answered twice
         # the daemon has recorded each answer but the login's, and taken SPY's data entry (its
         # quote follows the one _market published)
-        await until(lambda: log.queue.qsize() == 9 and quotes.queue.qsize() >= 2)
+        await until(lambda: log.queue.qsize() == 11 and quotes.queue.qsize() >= 2)
         return await _held_when_settled(daemon, stop, tasks)
 
     try:
@@ -203,6 +204,7 @@ def test_the_daemon_subscribes_once_and_each_of_schwabs_answers_reaches_its_own_
                 for svc in ("LEVELONE_EQUITIES", "CHART_EQUITY", "NEWS_HEADLINE")
             ],
             *[(svc, "SUBS", ["SPY", "TSLA"]) for svc in ("NYSE_BOOK", "NASDAQ_BOOK")],
+            *[(svc, "SUBS", sorted(capture.INDEX_FUTURES)) for svc in capture.FUTURES_SERVICES],
             ("LEVELONE_OPTIONS", "SUBS", symbols),
             ("OPTIONS_BOOK", "SUBS", symbols),
             ("LEVELONE_OPTIONS", "SUBS", sorted(order[:2])),  # within the limit Schwab stated
@@ -216,6 +218,7 @@ def test_the_daemon_subscribes_once_and_each_of_schwabs_answers_reaches_its_own_
     ], "both of Schwab's answers to the refused request, as sent, then its answer to the next"
     assert all(code == 0 for svc, _c, code, _m in answers if svc != "LEVELONE_OPTIONS"), answers
     assert held["NYSE_BOOK"] == {"SPY", "TSLA"} and held["OPTIONS_BOOK"] == set(symbols)
+    assert held["LEVELONE_FUTURES"] == held["CHART_FUTURES"] == {"/ES", "/NQ", "/RTY"}
     # the daemon holds what Schwab holds: the first 2 of the rule's order
     assert held["LEVELONE_OPTIONS"] == set(order[:2])
     assert schwab.streamer.held["LEVELONE_OPTIONS"] == order[:2]
@@ -597,7 +600,7 @@ def test_a_frame_the_daemon_cannot_take_is_logged_and_the_stream_read_on(tmp_pat
         {"service": "ADMIN", "timestamp": real["timestamp"], "content": {"code": 30, "msg": "-"}},
     ]
     # a data entry of a service the program takes none of (INDUCED: SPY's entry, renamed)
-    untaken = {**real, "service": "LEVELONE_FUTURES"}
+    untaken = {**real, "service": "LEVELONE_FOREX"}
     schwab = _Schwab(tmp_path, limits={}, data={"LEVELONE_EQUITIES": real})
     answer = schwab.streamer.answer
 
@@ -713,11 +716,12 @@ def test_an_answer_schwab_sent_at_once_but_read_late_keeps_the_connection(tmp_pa
     """
     schwab = _Schwab(tmp_path, limits={}, data={}, lag=READER_LAG_SEC)
     daemon = capture.Daemon(MessageBus(), HealthRegistry(), ["SPY"])
+    asked = (*EQUITY, *capture.FUTURES_SERVICES)  # with no option contract: one request each
 
     async def go():
         stop = asyncio.Event()
         run = asyncio.create_task(daemon.connection.run_connection(schwab.client, stop))
-        await until(lambda: run.done() or all(daemon.connection.held[s] for s in EQUITY), 30)
+        await until(lambda: run.done() or all(daemon.connection.held[s] for s in asked), 30)
         held = dict(daemon.connection.held)
         answers = [s.answer_count for s in daemon.connection._sent.values()]
         stop.set()
@@ -733,7 +737,7 @@ def test_an_answer_schwab_sent_at_once_but_read_late_keeps_the_connection(tmp_pa
     assert [r["command"] for r in schwab.streamer.requests].count("LOGIN") == 1, "one session"
     wanted = {svc: frozenset(want) for svc, want in daemon.wanted().items()}
     assert {svc: held[svc] for svc in wanted} == wanted, "every request answered and held"
-    assert answers == [1] * len(EQUITY), answers
+    assert answers == [1] * len(asked), answers
 
 
 def test_an_added_ticker_is_checked_once_asked_for_everywhere_and_a_removed_one_no_more(tmp_path):

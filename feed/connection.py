@@ -88,7 +88,11 @@ SERVICES = (
     "LEVELONE_OPTIONS",
     "OPTIONS_BOOK",
     "NEWS_HEADLINE",
+    "LEVELONE_FUTURES",
+    "CHART_FUTURES",
 )
+#: the services whose item is a book: its message names its service (book_msg)
+BOOK_SERVICES = ("NYSE_BOOK", "NASDAQ_BOOK", "OPTIONS_BOOK")
 #: Schwab's answer code for a request past its symbol limit (Schwab Streamer API §1.4, Response
 #: Codes: 19 REACHED_SYMBOL_LIMIT, which does not sever the connection)
 SYMBOL_LIMIT = 19
@@ -124,7 +128,9 @@ def stated_limit(service: str, code: int | None, msg: str, at: float) -> SymbolL
 #: The highest field number Schwab accepts on each service: every number above it, asked alone, is
 #: answered code 22 "SUBS command failed"
 #: (tests/fixtures/real_schwab_field_number_replies_2026_10_12.json). The daemon asks for every
-#: number up to it, so each field Schwab sends, documented or not, is kept.
+#: number up to it, so each field Schwab sends, documented or not, is kept. The two futures
+#: services are asked for the fields Schwab's Streamer API lists (0 to 40, 0 to 6): no answer of
+#: Schwab's to a number past them is recorded yet.
 HIGHEST_FIELD = {
     "LEVELONE_EQUITIES": 150,
     "LEVELONE_OPTIONS": 150,
@@ -133,6 +139,8 @@ HIGHEST_FIELD = {
     "NASDAQ_BOOK": 300,
     "OPTIONS_BOOK": 300,
     "NEWS_HEADLINE": 300,
+    "LEVELONE_FUTURES": 40,
+    "CHART_FUTURES": 6,
 }
 FIELDS = {svc: ",".join(str(f) for f in range(top + 1)) for svc, top in HIGHEST_FIELD.items()}
 
@@ -188,12 +196,12 @@ def bus_message(
     """
     kind, src = SERVICE_TOPIC[service]
     at: dict[str, Any] = {"src": src, "timestamp": timestamp, "ts_recv": ts_recv}
-    if service in ("LEVELONE_EQUITIES", "LEVELONE_OPTIONS", "CHART_EQUITY"):
-        return kind, verbatim_msg(key=key, content=item, **at)
     if service == "NEWS_HEADLINE":
         news = verbatim_msg(key=key, content=item, **at)
         return kind, {**news, "headline": news_headline(item)}
-    return kind, book_msg(key=key, service=service, content=item, **at)
+    if service in BOOK_SERVICES:
+        return kind, book_msg(key=key, service=service, content=item, **at)
+    return kind, verbatim_msg(key=key, content=item, **at)
 
 
 def _publisher(

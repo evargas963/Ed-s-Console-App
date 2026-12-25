@@ -113,3 +113,11 @@ matrix_days,call_et_date,ours:server._keep_matrix_record,"The Eastern Time date 
 matrix_days,ticker,watchlist:ticker,The watchlist ticker the matrix is of,server._mark_matrix_day
 matrix_days,marked_ts,ours:server._mark_matrix_day,Our clock when a session of the matrix's calls was marked; in seconds since the epoch,server._mark_matrix_day
 matrix_days,day_mark,derived:calc.matrix_report.day_mark,"One ticker's session of calls marked once it is over: its scores against the plain odds, the tweak list's numbers and each strike's errors; compressed JSON in the database",server._mark_matrix_day
+stream_futures_bars_raw,ts_recv,clock:received,Our clock when the reader took Schwab's frame,feed.connection._publisher
+stream_futures_bars_raw,key,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
+stream_futures_bars_raw,content,schwab:streaming.content.*,The CHART_FUTURES item as Schwab sent it,feed.connection.bus_message
+stream_futures_bars_raw,timestamp,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher
+stream_futures_quotes_raw,ts_recv,clock:received,Our clock when the reader took Schwab's frame,feed.connection._publisher
+stream_futures_quotes_raw,key,schwab:streaming.content.*.key,The item's symbol; in capitals,feed.connection._publisher
+stream_futures_quotes_raw,content,schwab:streaming.content.*,The LEVELONE_FUTURES item as Schwab sent it,feed.connection.bus_message
+stream_futures_quotes_raw,timestamp,schwab:streaming.timestamp,The time Schwab put on the frame; in milliseconds,feed.connection._publisher

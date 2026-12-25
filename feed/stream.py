@@ -26,6 +26,8 @@ FIELD_NAMES = {
     "NYSE_BOOK": StreamClient.BookFields,
     "NASDAQ_BOOK": StreamClient.BookFields,
     "OPTIONS_BOOK": StreamClient.BookFields,
+    "LEVELONE_FUTURES": StreamClient.LevelOneFuturesFields,
+    "CHART_FUTURES": StreamClient.ChartFuturesFields,
 }
 #: a book's sides: each price level's field names, and each venue's on it
 BOOK_SIDES = (
