@@ -1906,6 +1906,8 @@ ARCHIVED = (
     "stream_bars_raw",
     "stream_news_raw",
     "stream_book_raw",
+    "stream_futures_quotes_raw",
+    "stream_futures_bars_raw",
 )
 #: rows taken into one archive block, in one transaction (a book block is about 13 MB before
 #: compression, a fraction of a second's work between rounds of live writes)
