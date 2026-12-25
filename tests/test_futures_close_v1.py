@@ -65,7 +65,8 @@ def _last_half_hours(future: str) -> dict[str, float]:
     return by_day
 
 
-def test_schwab_sent_each_futures_multiplier_and_it_is_held_as_sent(futures_held):
+@pytest.mark.usefixtures("futures_held")
+def test_schwab_sent_each_futures_multiplier_and_it_is_held_as_sent():
     """The stream's LEVELONE_FUTURES items of 2026-12-25: 50, 20 and 50 dollars a point."""
     assert SENT_MULTIPLIER == {"/ES": 50, "/NQ": 20, "/RTY": 50}
     assert {f: futures_store.multiplier(f) for f in INDEX_FUTURES} == SENT_MULTIPLIER
@@ -74,7 +75,8 @@ def test_schwab_sent_each_futures_multiplier_and_it_is_held_as_sent(futures_held
     assert futures_store.multiplier("/YM") is None  # never sent: not known
 
 
-def test_a_futures_normal_close_is_the_median_of_its_last_half_hours_in_dollars(futures_held):
+@pytest.mark.usefixtures("futures_held")
+def test_a_futures_normal_close_is_the_median_of_its_last_half_hours_in_dollars():
     """Each ticker's future, its seven sessions of Schwab's candles, the half day's own close."""
     for tk, future in INDEX_FUTURE_OF.items():
         halves = _last_half_hours(future)
@@ -86,7 +88,8 @@ def test_a_futures_normal_close_is_the_median_of_its_last_half_hours_in_dollars(
     assert confluence._future_close("QQQ", CHRISTMAS) == ("/NQ", None)
 
 
-def test_the_funds_trade_is_said_as_a_share_of_the_futures_normal_close(futures_held):
+@pytest.mark.usefixtures("futures_held")
+def test_the_funds_trade_is_said_as_a_share_of_the_futures_normal_close():
     """The Nasdaq-100 funds' 2,585M dollars on a 1% day (measured 2026-12-25) against /NQ."""
     future, closing = confluence._future_close("QQQ", CHRISTMAS)
     points = closing_dollars(
@@ -117,7 +120,8 @@ def test_the_funds_trade_is_said_as_a_share_of_the_futures_normal_close(futures_
     assert into_close(True, 1.0, (2.585e9, None))["into_funds_share_text"] is None
 
 
-def test_a_futures_candles_are_kept_and_no_level_is_built_of_them(futures_held, caplog):
+@pytest.mark.usefixtures("futures_held")
+def test_a_futures_candles_are_kept_and_no_level_is_built_of_them(caplog):
     """The bar writer keeps a future's history; it builds no price level and tells no page."""
     assert len(bar_store.bars_1m("/NQ", bar_store.BARS_KEPT)) == len(ANSWERS["/NQ"]["candles"])
     with caplog.at_level(logging.WARNING):
