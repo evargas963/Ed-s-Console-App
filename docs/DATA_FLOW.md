@@ -900,7 +900,7 @@ them".
   (`streaming.price_state`). Each call is judged only once its window has passed, against the
   ticker's 1-minute bars, forward only (`calc/matrix_report.py`): the odds of a touch against the
   plain odds by the Brier score (`docs/SOURCES.md` brier-1950), each touched strike's hold, and the
-  two calls of a direction. Once a session is over it is marked once, by the same step
+  three calls of a direction. Once a session is over it is marked once, by the same step
   (`server._mark_matrix_day`, `matrix_days`); never while its bars are not held. The page (Trade
   Desk, Matrix Report Card: `static/js/ed-report-card.js`) draws the `report_card` panel
   (`push/report_card.py`) and computes nothing; a score not judged yet is "-" with why. A strike's

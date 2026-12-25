@@ -253,7 +253,7 @@ class WayLine(TypedDict):
 
 
 class WayTile(Tile):
-    """Direction: the lean and the into-the-close line, each against what the price did."""
+    """Direction: the lean, the into-the-close line and the net by the close, each as judged."""
 
     way_lines: list[WayLine]
 

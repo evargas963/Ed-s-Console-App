@@ -1261,7 +1261,7 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
     assert 0 < len({j.call_ts for j in by_close}) < len(each_hour)
     assert none["near_tile"]["tile_calls_text"] == "0 calls"
     assert so_far["close_tile"]["tile_calls_text"] == "0 calls"
-    # the direction tile names both calls: the lean as judged, the into-the-close line's none
+    # the direction tile names each call: the lean as judged, the other two as taking no side
     lean = lean_way(SHEETS, BARS, OVER)
     assert lean is not None
     assert into_way(SHEETS, BARS, OVER) is None
