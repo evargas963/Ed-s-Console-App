@@ -920,6 +920,10 @@ def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_ch
     # the change of a day the regular session has not traded yet is the last session's
     assert rebalance(listed, held, -1.25, False, 0.1) == (None, NOT_TRADED_TODAY)
     assert rebalance(listed, held, -1.25, True, None) == (None, FUNDS_SESSION_OVER)
+    # a day not yet traded, or over, owes nothing whatever Schwab has sent of the funds: that
+    # reason is the one said, never "not sent" (which would read as a trade not known)
+    assert rebalance(listed, [], None, False, 0.1) == (None, NOT_TRADED_TODAY)
+    assert rebalance(listed, [], None, True, None) == (None, FUNDS_SESSION_OVER)
     assert rebalance(listed, held, 0.0, True, 0.1) == (0.0, None)
     # INDUCED: a fund Schwab sent no shares for, and one it left out, are no fund
     cut = {**tqqq, "fundamental": {**tqqq["fundamental"], "sharesOutstanding": None}}

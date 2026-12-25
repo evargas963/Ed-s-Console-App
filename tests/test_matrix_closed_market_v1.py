@@ -27,7 +27,7 @@ from pathlib import Path
 import live_market_plane as lmp
 import server
 import time_et
-from calc.leveraged_funds import FUNDS_NOT_SENT
+from calc.leveraged_funds import NOT_TRADED_TODAY
 from calc.obligations import NEAR_CLOSED, NO_CLOSE_AHEAD
 from db import last_capture_per_day
 from live_price_rows import price_row
@@ -214,8 +214,9 @@ def test_before_the_days_first_regular_trade_the_change_on_the_day_is_not_known(
         owed = panel["confluence"]["obligations"]
         assert owed["REGULAR_MARKET_CHANGE_PERCENT"] is None
         assert owed["into_funds_text"] is None
-        # the set holds no leveraged fund's answer, the first thing the funds' trade lacks
-        assert owed["into_funds_reason"] == FUNDS_NOT_SENT
+        # the set holds no leveraged fund's answer, yet the reason said is the day's: with no
+        # regular trade today the funds owe nothing, whatever Schwab has sent of them
+        assert owed["into_funds_reason"] == NOT_TRADED_TODAY
         assert owed["into_verdict_text"] == "one of the three is not known"
         # the header's price row keeps Schwab's field as sent, the last session's
         assert panel["price_row"]["REGULAR_MARKET_CHANGE_PERCENT"] == 0.254442
