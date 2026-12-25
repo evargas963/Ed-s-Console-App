@@ -1172,7 +1172,7 @@ move_after,"The move from the price a direction was called at to the session's l
 near_judged,"Each call of a touch within 15 minutes whose window has passed, against what happened",derived:calc.matrix_report.marked
 close_judged,"Each hourly call of a touch by the close, against what happened, once the session is over",derived:calc.matrix_report.marked
 touches_judged,"Each strike's first touch after a call of its hold, and whether it held, in time order",derived:calc.matrix_report.marked
-ways_judged,"The calls of a direction judged: the lean two hours before the close, and the into-the-close line an hour before it",derived:calc.matrix_report.marked
+ways_judged,"The calls of a direction judged: the lean two hours before the close, the into-the-close line an hour before it, and the net by the close half an hour before it",derived:calc.matrix_report.marked
 near_sheets,"The call sheets whose 15-minute window has passed: those read for the touch within 15 minutes, those that said no odds among them",derived:calc.matrix_report.marked
 close_sheets,"The hourly call sheets read for the touch by the close once the session is over, those that said no odds among them",derived:calc.matrix_report.marked
 moved_ratio,"The move that happened over the move expected, over the day's hourly calls; None when not measured",derived:calc.matrix_report.tweaks
@@ -1199,7 +1199,7 @@ brier_baseline_text,The plain odds' Brier score as the tile shows it: three deci
 brier_baseline_width_pct,"The plain odds' error bar's width, in percent of a coin's Brier score (0.25); None with no call judged",ours:push.report_card._score_tile
 tile_sub_text,"What a coin would get of the touches judged, in words; None with no touch",ours:push.report_card._hold_tile
 touch_tones,"Each touch in time order: pos called right, neg called wrong",ours:push.report_card._hold_tile
-way_lines,"The two calls of a direction once the session is over, in words: each against the move that followed, or why it was not judged",ours:push.report_card._way_tile
+way_lines,"The calls of a direction once the session is over, in words: each against the move that followed, or why it was not judged",ours:push.report_card._way_tile
 way_said_text,"Who called a direction, when and which way, in words; for a call not judged, that it took no side or that none was recorded then",ours:push.report_card._way_line
 way_move_text,The move that followed a call of a direction: up or down and its dollars a share; None for a call not judged,ours:push.report_card._way_line
 way_move_tone,"The move's tone: pos up, neg down; None for no move or a call not judged",ours:push.report_card._way_line

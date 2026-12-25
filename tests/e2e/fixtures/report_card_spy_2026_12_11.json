@@ -38,7 +38,7 @@
     },
     "way_tile": {
       "tile_title": "Direction",
-      "tile_calls_text": "the lean, and the into-the-close line",
+      "tile_calls_text": "the lean, the into-the-close line, and the net by the close",
       "tile_value_text": null,
       "tile_tone": null,
       "tile_reason": "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of the regular session",
@@ -277,7 +277,7 @@
     },
     "way_tile": {
       "tile_title": "Direction",
-      "tile_calls_text": "the lean, and the into-the-close line",
+      "tile_calls_text": "the lean, the into-the-close line, and the net by the close",
       "tile_value_text": null,
       "tile_tone": null,
       "tile_reason": "judged once its window has passed",
@@ -587,7 +587,7 @@
     },
     "way_tile": {
       "tile_title": "Direction",
-      "tile_calls_text": "the lean, and the into-the-close line",
+      "tile_calls_text": "the lean, the into-the-close line, and the net by the close",
       "tile_value_text": "0 of 1 right",
       "tile_tone": "neg",
       "tile_reason": null,
@@ -601,6 +601,13 @@
         },
         {
           "way_said_text": "Into the close at 02:00 PM CT: took no side",
+          "way_move_text": null,
+          "way_move_tone": null,
+          "way_right_text": null,
+          "way_right_tone": null
+        },
+        {
+          "way_said_text": "Net by the close at 02:30 PM CT: took no side",
           "way_move_text": null,
           "way_move_tone": null,
           "way_right_text": null,
@@ -1134,7 +1141,7 @@
     },
     "way_tile": {
       "tile_title": "Direction",
-      "tile_calls_text": "the lean, and the into-the-close line",
+      "tile_calls_text": "the lean, the into-the-close line, and the net by the close",
       "tile_value_text": "0 of 1 right",
       "tile_tone": "neg",
       "tile_reason": null,
@@ -1148,6 +1155,13 @@
         },
         {
           "way_said_text": "Into the close at 02:00 PM CT: took no side",
+          "way_move_text": null,
+          "way_move_tone": null,
+          "way_right_text": null,
+          "way_right_tone": null
+        },
+        {
+          "way_said_text": "Net by the close at 02:30 PM CT: took no side",
           "way_move_text": null,
           "way_move_tone": null,
           "way_right_text": null,

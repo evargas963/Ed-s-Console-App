@@ -18,6 +18,7 @@ from app.options.order_flow.streaming import price_state
 from calc.matrix_report import (
     ACT_FROM_DAYS,
     BY_STRIKE_SEC,
+    CLOSING_SEC,
     HOUR_SEC,
     MEAN_ABS_MOVE,
     NEAR_SEC,
@@ -49,7 +50,13 @@ from calc.matrix_report import (
 from calc.micro_structure import Candle
 from calc.obligations import IMPACT_CONSTANT, lean_down
 from live_market_plane import LIVE
-from numeric_contract import count_noun_text, fixed_text, price_text, strike_text
+from numeric_contract import (
+    count_noun_text,
+    dollars_text,
+    fixed_text,
+    price_text,
+    strike_text,
+)
 from push.confluence import (
     FIRST_VIEW_LOOKBACK,
     MatrixAnswer,
@@ -139,6 +146,8 @@ def _sheet(matrix: MatrixAnswer, spot: float, said_at: float) -> CallSheet:
         "move_left": owed["move_left"],
         "amplifier": owed["amplifier"],
         "into_verdict_way": owed["into_verdict_way"],
+        "by_close": owed["by_close"],
+        "by_close_share": owed["by_close_share"],
         "strike_calls": [_strike_call(row) for row in matrix["rows"]],
         "last_now": {
             "quote_flow": owed["quote_flow"],
@@ -150,6 +159,8 @@ def _sheet(matrix: MatrixAnswer, spot: float, said_at: float) -> CallSheet:
             "into_funds_said": owed["into_funds_said"],
             "into_funds_text": owed["into_funds_text"],
             "into_funds_tone": owed["into_funds_tone"],
+            "into_funds_share": owed["into_funds_share"],
+            "into_funds_share_text": owed["into_funds_share_text"],
             "day_move_ratio": owed["day_move_ratio"],
             "day_move_ratio_text": owed["day_move_ratio_text"],
             "opening_straddle_said": owed["opening_straddle_said"],
@@ -242,7 +253,7 @@ class WayLine(TypedDict):
 
 
 class WayTile(Tile):
-    """Direction: the lean and the into-the-close line, each against what the price did."""
+    """Direction: the lean, the into-the-close line and the net by the close, each as judged."""
 
     way_lines: list[WayLine]
 
@@ -448,11 +459,33 @@ def _moved_text(moved: float) -> str:
     return f"{side} {fixed_text(abs(moved), 2)}"
 
 
-#: the two calls of a direction: its name, the seconds before the close it is said, what its
-#: move is read to, and whether it says the odds its lean gave the side it took
+def _lean_said(sheet: CallSheet, said_up: bool) -> str | None:
+    """Return the odds the lean gave the side it took: "52", "62"; None when not known."""
+    up = sheet["lean_up"]
+    return None if up is None else fixed_text(up if said_up else lean_down(up), 0)
+
+
+def _net_said(sheet: CallSheet, _said_up: bool) -> str | None:
+    """Return the net's size: its dollars, then its share of a normal close when known."""
+    net, share = sheet.get("by_close"), sheet.get("by_close_share")
+    parts = [
+        None if net is None else dollars_text(abs(net)),
+        None if share is None else f"{fixed_text(share, 0)}% of a normal close",
+    ]
+    return ", ".join(part for part in parts if part is not None) or None
+
+
+def _no_more(_sheet: CallSheet, _said_up: bool) -> str | None:
+    """Return nothing: the call says its side alone."""
+    return None
+
+
+#: the calls of a direction: its name, the seconds before the close it is said, what its move
+#: is read to, and what it says after its side (the lean its odds, the net its size)
 WAY_CALLS = (
-    ("Lean", BY_STRIKE_SEC, "closed", True),
-    ("Into the close", HOUR_SEC, "last hour", False),
+    ("Lean", BY_STRIKE_SEC, "closed", _lean_said),
+    ("Into the close", HOUR_SEC, "last hour", _no_more),
+    ("Net by the close", CLOSING_SEC, "last half hour", _net_said),
 )
 
 
@@ -460,12 +493,13 @@ def _way_lines(ways: Sequence[Way], sheets: Sequence[CallSheet], closed: float) 
     """Return the direction tile's lines once the session is over: the lean, then the other.
 
     Each says the move that followed its call (`ways`, the judged ones), or that the call
-    took no side (a lean not known or even, an into-the-close line that named none), or that
-    none was recorded then. The lean says the odds of the side it took: "up 52", "down 62".
+    took no side (a lean not known or even, an into-the-close line that named none, a net not
+    known or 0), or that none was recorded then. The lean says the odds of the side it took
+    ("up 52", "down 62"), the net its dollars and their share of a normal close.
     """
     judged = {way.call_ts: way for way in ways}
     lines: list[WayLine] = []
-    for name, before, then, says_lean in WAY_CALLS:
+    for name, before, then, more in WAY_CALLS:
         sheet = sheet_at(sheets, closed - before)
         if sheet is None:
             said = f"{name}: no call was recorded at {_clock(closed - before)}"
@@ -476,10 +510,8 @@ def _way_lines(ways: Sequence[Way], sheets: Sequence[CallSheet], closed: float) 
             lines.append(_way_line(said + "took no side", None))
             continue
         way = judged[sheet["call_ts"]]
-        said += "up" if way.said_up else "down"
-        up = sheet["lean_up"] if says_lean else None
-        if up is not None:
-            said += f" {fixed_text(up if way.said_up else lean_down(up), 0)}"
+        words = ["up" if way.said_up else "down", more(sheet, way.said_up)]
+        said += " ".join(word for word in words if word is not None)
         lines.append(_way_line(f"{said} → {then}", way))
     return lines
 
@@ -487,12 +519,12 @@ def _way_lines(ways: Sequence[Way], sheets: Sequence[CallSheet], closed: float) 
 def _way_tile(
     ways: Sequence[Way], sheets: Sequence[CallSheet], hours: Hours | None, why: str
 ) -> WayTile:
-    """Return the direction tile: the lean and the into-the-close line, each as it was judged.
+    """Return the direction tile: the lean, the into-the-close line and the net by the close.
 
     `hours`: the session's, as far as its bars are read. Once it is over each call has its line.
     """
     said, tone = _rights([w.right for w in ways])
-    calls = "the lean, and the into-the-close line"
+    calls = "the lean, the into-the-close line, and the net by the close"
     lines = [] if hours is None or not hours.day_over else _way_lines(ways, sheets, hours.closed)
     return {**_tile("Direction", calls, said, tone, why), "way_lines": lines}
 

@@ -19,13 +19,15 @@ from datetime import datetime
 from typing import Literal, NotRequired, TypedDict
 
 from calc.micro_structure import Candle
-from calc.obligations import AMPLIFIER_SAID_TO, INTO_UP, NEAR_MINUTES
+from calc.obligations import AMPLIFIER_SAID_TO, CLOSING_MINUTES, INTO_UP, NEAR_MINUTES
 from numeric_contract import count_noun_text
 
 #: seconds a call for the next NEAR_MINUTES runs
 NEAR_SEC = NEAR_MINUTES * 60.0
 #: seconds between the calls read for the close: the report reads them each hour
 HOUR_SEC = 3600.0
+#: the session's last minutes the net by the close is said against, in seconds
+CLOSING_SEC = CLOSING_MINUTES * 60.0
 #: seconds before the close of the call the report shows strike by strike, and of the lean it
 #: judges (1:00 PM CT on a full day); the into-the-close line is judged one HOUR_SEC before it
 BY_STRIKE_SEC = 2 * HOUR_SEC
@@ -92,6 +94,10 @@ class LastNow(TypedDict):
     into_funds_said: str | None
     into_funds_text: str | None
     into_funds_tone: str
+    #: the funds' trade against the index future's normal close; a call before 2026-12-25
+    #: holds neither
+    into_funds_share: NotRequired[float | None]
+    into_funds_share_text: NotRequired[str | None]
     #: the day's move over the opening one; a call recorded before 2026-12-26 has none
     day_move_ratio: NotRequired[float | None]
     day_move_ratio_text: NotRequired[str | None]
@@ -146,6 +152,10 @@ class CallSheet(TypedDict):
     move_left: float | None
     amplifier: float | None
     into_verdict_way: str | None
+    #: the net dollars that must trade by the close (bought positive) and their share of a
+    #: normal close; a call before 2026-12-25 holds neither
+    by_close: NotRequired[float | None]
+    by_close_share: NotRequired[float | None]
     strike_calls: list[StrikeCall]
     #: the Now panel's cells that stop with the session; an earlier call has none
     last_now: NotRequired[LastNow]
@@ -524,6 +534,17 @@ def into_way(sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours) 
     return _way(sheet, None if side is None else side == INTO_UP, bars, hours)
 
 
+def close_way(sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours) -> Way | None:
+    """Return the net by the close said CLOSING_SEC before the close against those minutes.
+
+    Up when the net is to buy, down when it is to sell. None before the day is over, with no
+    sheet then, or when the net is not known or exactly 0 (nothing must trade: no side).
+    """
+    sheet = sheet_at(sheets, hours.closed - CLOSING_SEC)
+    net = None if sheet is None else sheet.get("by_close")
+    return _way(sheet, None if net is None or net == 0 else net > 0, bars, hours)
+
+
 def _ratio(top: float, bottom: float) -> float | None:
     """Return `top` over `bottom`; None when `bottom` is 0."""
     return top / bottom if bottom else None
@@ -682,13 +703,18 @@ def marked(sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours | N
     """Return the session's calls against what happened in `bars`, each once its window is over.
 
     The calls of a touch within NEAR_SEC of every sheet; those by the close of the hourly
-    sheets; each strike's first touch; and the two calls of a direction (lean_way, into_way).
+    sheets; each strike's first touch; and the calls of a direction (lean_way, into_way,
+    close_way).
     With no hours for the session (`hours` None), or bars that do not hold it from its open
     (from_the_open), nothing can be judged.
     """
     if hours is None or not from_the_open(bars, hours):
         return NOTHING_MARKED
-    ways = [lean_way(sheets, bars, hours), into_way(sheets, bars, hours)]
+    ways = [
+        lean_way(sheets, bars, hours),
+        into_way(sheets, bars, hours),
+        close_way(sheets, bars, hours),
+    ]
     each_hour = hourly(sheets, hours) if hours.day_over else []
     return Marked(
         near_judged=judged_near(sheets, bars, hours),

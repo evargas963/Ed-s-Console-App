@@ -66,11 +66,11 @@ test("the card after the close draws every served score, strike and line", async
   await expect(squares).toHaveCount(card.hold_tile.touch_tones.length);
   for (const [i, tone] of card.hold_tile.touch_tones.entries())
     await expect(squares.nth(i)).toHaveClass(tone);
-  // both calls of a direction: the lean as judged; the into-the-close line took no side that
-  // day and says so, with no move and no verdict after it
+  // the calls of a direction: the lean as judged; the into-the-close line took no side that
+  // day and says so, with no move and no verdict after it, as does the net by the close
   const ways = tiles.nth(3).locator(".rc-ways .rc-sub");
   await expect(ways).toHaveCount(card.way_tile.way_lines.length);
-  expect(card.way_tile.way_lines.length).toBe(2);
+  expect(card.way_tile.way_lines.length).toBe(3);
   for (const [i, line] of card.way_tile.way_lines.entries())
     await expect(ways.nth(i)).toHaveText(
       words(line.way_said_text, line.way_move_text, line.way_right_text),
