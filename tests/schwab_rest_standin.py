@@ -90,10 +90,13 @@ MARKETS_ANSWERS = json.loads(
     (FX / "real_schwab_markets_2026_10_07.json").read_text(encoding="utf-8")
 )["answers"]
 PREFERENCES = "/trader/v1/userPreference"
-#: Schwab's /quotes answer for the leveraged funds, quote and fundamental, of 2026-12-11, and the
+#: Schwab's /quotes answer for the leveraged funds, quote and fundamental, of 2026-12-11 (the six
+#: funds listed on 2026-12-25 as Schwab answered that day), and the
 #: `fields` such a request carries
 FUND_QUOTES = json.loads(
     (FX / "real_leveraged_fund_quotes_2026_12_11.json").read_text(encoding="utf-8")
+) | json.loads(
+    (FX / "real_leveraged_fund_quotes_added_2026_12_25.json").read_text(encoding="utf-8")
 )
 FUND_FIELDS = "quote,fundamental"
 #: ticker -> Schwab's captured /quotes answer to it asked alone (status and body)
