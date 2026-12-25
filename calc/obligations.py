@@ -18,6 +18,7 @@ from bisect import bisect_left
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from statistics import median
 from typing import TypedDict
 
 from calc.leveraged_funds import FUNDS_OWE_NOTHING
@@ -1306,11 +1307,16 @@ def _line(name: str, amounts: Sequence[float | None], reason: str) -> LedgerLine
 def closing_dollars(
     candles: Sequence[Candle], sessions: Mapping[str, Session], now: datetime
 ) -> float | None:
-    """Return the dollars a regular session's last CLOSING_MINUTES traded, on average.
+    """Return the dollars a regular session's last CLOSING_MINUTES normally traded: the median.
 
     Over the newest ABSORB_SESSIONS sessions that closed by `now`, each session's bars of its
     last CLOSING_MINUTES as Schwab sent them (VOLUME at CLOSE_PRICE, est.); a session Schwab
-    sent no such bar with a volume for is not averaged. None with none.
+    sent no such bar with a volume for is not counted. None with none. The median, not the
+    mean: a few closes trade several times the rest (a month's last session, a quarterly
+    expiration: SPY's last half hour reached 3.43 times its median on 2026-11-20, Schwab's
+    30-minute candles of 2026-04-09 to 12-24), and "for data with extreme values in the tails,
+    the median provides a better estimate of location than does the mean" (docs/SOURCES.md
+    nist-measures-of-location).
     """
     closed = sorted(
         s.regular_hours[-1][1].timestamp()
@@ -1326,7 +1332,7 @@ def closing_dollars(
         traded = [c.VOLUME * c.CLOSE_PRICE for c in candles[lo:hi] if c.VOLUME is not None]
         if traded:
             totals.append(sum(traded))
-    return sum(totals) / len(totals) if totals else None
+    return median(totals) if totals else None
 
 
 def _share_said(net: float | None, closing: float | None) -> tuple[float | None, str | None]:
@@ -1336,7 +1342,7 @@ def _share_said(net: float | None, closing: float | None) -> tuple[float | None,
     share = 100.0 * abs(net) / closing
     return share, (
         f"That is {fixed_text(share, 0)}% of what the last {CLOSING_MINUTES} minutes of a "
-        f"session normally trade ({dollars_text(closing)} on average)."
+        f"session normally trade ({dollars_text(closing)}, the median of recent sessions)."
     )
 
 
