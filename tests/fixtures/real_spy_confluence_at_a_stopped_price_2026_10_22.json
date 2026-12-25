@@ -128,7 +128,7 @@
     "gamma_regime_text": "Short gamma",
     "gamma_regime_tone": "neg",
     "into_day_tone": "",
-    "into_funds_reason": "Schwab has not sent every listed fund's shares, leverage and close today",
+    "into_funds_reason": "no regular trade today yet: Schwab's change on the day is the last session's, which the funds rebalanced at its close",
     "into_funds_said": null,
     "into_funds_text": null,
     "into_funds_tone": "",
@@ -158,7 +158,7 @@
       {
         "owed": null,
         "owed_by": "Leveraged funds, rebalancing (est.)",
-        "owed_reason": "Schwab has not sent every listed fund's shares, leverage and close today",
+        "owed_reason": "no regular trade today yet: Schwab's change on the day is the last session's, which the funds rebalanced at its close",
         "owed_text": null
       },
       {

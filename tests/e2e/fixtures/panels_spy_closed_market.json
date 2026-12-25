@@ -2,7 +2,7 @@
   "confluence": {
     "obligations": {
       "by_close": 4917709253.430063,
-      "by_close_text": "Must buy $4.92B net by the close, left out: the leveraged funds (not known)",
+      "by_close_text": "Must buy $4.92B net by the close",
       "by_close_reason": null,
       "by_close_share": 85.09704104813402,
       "by_close_share_text": "That is 85% of what the last 30 minutes of a session normally trade ($5.78B on average).",
@@ -30,7 +30,7 @@
           "owed_by": "Leveraged funds, rebalancing (est.)",
           "owed": null,
           "owed_text": null,
-          "owed_reason": "Schwab has not sent every listed fund's shares, leverage and close today"
+          "owed_reason": "no regular trade today yet: Schwab's change on the day is the last session's, which the funds rebalanced at its close"
         },
         {
           "owed_by": "If implied volatility falls 1 point (vanna)",
@@ -66,7 +66,7 @@
       "move_left": 10.138296635786014,
       "move_left_text": "10.14",
       "by_close_shares": 6944249.620048948,
-      "by_close_shares_text": "+6.94M shares to buy, left out: the leveraged funds (not known)",
+      "by_close_shares_text": "+6.94M shares to buy",
       "into_regime_text": "Short gamma",
       "REGULAR_MARKET_CHANGE_PERCENT": null,
       "REGULAR_MARKET_CHANGE_PERCENT_text": null,
@@ -74,7 +74,7 @@
       "into_funds_said": null,
       "into_funds_text": null,
       "into_funds_tone": "",
-      "into_funds_reason": "Schwab has not sent every listed fund's shares, leverage and close today",
+      "into_funds_reason": "no regular trade today yet: Schwab's change on the day is the last session's, which the funds rebalanced at its close",
       "into_verdict_text": "one of the three is not known",
       "into_verdict_way": null,
       "into_verdict_tone": "",

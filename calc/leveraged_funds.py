@@ -84,14 +84,18 @@ def rebalance(
     open; before it the change is the last session's, which the funds traded at its close);
     `days_left`: the time left in today's regular session, None when it has none (the funds
     have traded).
+
+    The reasons that say the funds owe nothing (FUNDS_OWE_NOTHING) are read first: with no
+    regular trade today or no session left their trade is $0 whatever Schwab has sent of them,
+    and only a day that has traded can lack a fund or its change.
     """
+    if not traded_today:
+        return None, NOT_TRADED_TODAY
+    if days_left is None:
+        return None, SESSION_OVER
     held = list(funds)
     if {f.symbol for f in held} != set(listed):
         return None, FUNDS_NOT_SENT
     if change_percent is None:
         return None, NO_CHANGE
-    if not traded_today:
-        return None, NOT_TRADED_TODAY
-    if days_left is None:
-        return None, SESSION_OVER
     return sum(owed(f, change_percent / 100.0) for f in held), None
