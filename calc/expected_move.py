@@ -19,11 +19,13 @@ there is none, and why is said.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
+from typing import TypedDict
 
-from numeric_contract import price_text, strike_text
+from numeric_contract import fixed_text, price_text, strike_text
 from option_contract import OptionContract
 from time_et import expiration_day, expiration_text
 
@@ -145,3 +147,86 @@ def expected_move(
         expected_move_low=prior_close - move,
         expected_move_high=prior_close + move,
     )
+
+
+#: a straddle's price over the one-standard-deviation move it prices: a normal variable's mean
+#: absolute deviation, sqrt(2 / pi), the "about 0.8" of docs/SOURCES.md apexvol-expected-move
+#: (normal-mean-absolute-deviation; measured 0.81 to 0.85 on SPY 2026-12-21)
+STRADDLE_OF_MOVE = math.sqrt(2.0 / math.pi)
+NO_REALIZED = "the regular session has no minute traded yet today"
+NOT_OPENED = "Schwab has sent no opening price of {straddle} call and put yet today"
+NOT_MARKED = "Schwab has sent no mark of {straddle} call and put"
+
+
+class DayMove(TypedDict):
+    """The day's move as it looks now, over the move the options priced at the open (day_move)."""
+
+    #: above 1 the day is running larger than the options priced at the open; below, smaller
+    day_move_ratio: float | None
+    day_move_ratio_text: str | None
+    day_move_reason: str | None
+    #: the at-the-money call's and put's opening prices, added; and which straddle, in words
+    opening_straddle: float | None
+    opening_straddle_text: str | None
+    opening_straddle_said: str | None
+    #: the at-the-money call's and put's marks now, added
+    straddle_now: float | None
+    straddle_now_text: str | None
+
+
+def _added(pair: tuple[float | None, float | None]) -> float | None:
+    """Return a call's and a put's prices added; None unless Schwab sent both above 0."""
+    call, put = pair
+    return call + put if call and put else None
+
+
+def day_move(
+    realized: float | None,
+    opened: tuple[Straddle, tuple[float | None, float | None]] | str,
+    marked: tuple[Straddle, tuple[float | None, float | None]] | str,
+) -> DayMove:
+    """Return the day's move as it looks now over the one the options priced at the open.
+
+    `realized`: the stock's realized volatility of the session so far, in dollars a share
+    (calc.obligations.realized_move); `opened`: the straddle at the money at the stock's open
+    and the OPEN_PRICE Schwab's stream sent of its call and put; `marked`: the straddle at the
+    money now and the MARK Schwab's stream sent of its call and put; either a reason when the
+    chain gives no straddle. The move so far and the move the options still price are taken
+    as uncorrelated, so their variances add (docs/SOURCES.md variance-of-a-sum):
+    sqrt(realized^2 + (straddle now / STRADDLE_OF_MOVE)^2) over
+    (opening straddle / STRADDLE_OF_MOVE). Schwab sends an OPEN_PRICE of 0 until a
+    contract's first trade of the day (measured 2026-12-24, SPY): no opening price. None, with
+    why, while any part is not known.
+    """
+    first = None if isinstance(opened, str) else _added(opened[1])
+    now = None if isinstance(marked, str) else _added(marked[1])
+    if isinstance(opened, str):
+        why = opened
+    elif first is None:
+        why = NOT_OPENED.format(straddle=opened[0].said)
+    elif isinstance(marked, str):
+        why = marked
+    elif now is None:
+        why = NOT_MARKED.format(straddle=marked[0].said)
+    else:
+        why = NO_REALIZED if realized is None else None
+    ratio = (
+        None
+        if first is None or now is None or realized is None
+        else math.hypot(realized, now / STRADDLE_OF_MOVE) / (first / STRADDLE_OF_MOVE)
+    )
+    said = (
+        None
+        if first is None or isinstance(opened, str)
+        else f"{opened[0].said} call {price_text(opened[1][0])} + put {price_text(opened[1][1])}"
+    )
+    return {
+        "day_move_ratio": ratio,
+        "day_move_ratio_text": fixed_text(ratio, 2),
+        "day_move_reason": why,
+        "opening_straddle": first,
+        "opening_straddle_text": price_text(first),
+        "opening_straddle_said": said,
+        "straddle_now": now,
+        "straddle_now_text": price_text(now),
+    }

@@ -120,6 +120,9 @@
     "by_close_shares": null,
     "by_close_shares_text": null,
     "by_close_text": null,
+    "day_move_ratio": null,
+    "day_move_ratio_text": null,
+    "day_move_reason": "Schwab has sent no opening price of the stock yet today",
     "drift_dollars": null,
     "drift_dollars_text": null,
     "gamma_regime_dot_tone": null,
@@ -176,6 +179,9 @@
     ],
     "move_left": null,
     "move_left_text": null,
+    "opening_straddle": null,
+    "opening_straddle_said": null,
+    "opening_straddle_text": null,
     "option_flow": null,
     "option_flow_known_text": "side known for 0% of today's 9,570,957 contracts",
     "option_flow_reason": "the stream holds no option trade of today with a side",
@@ -200,7 +206,9 @@
     "realized_reason": "the regular session has no minute traded yet today",
     "runs_text": null,
     "stalls_text": null,
-    "story_text": null
+    "story_text": null,
+    "straddle_now": null,
+    "straddle_now_text": null
   },
   "peaks": {
     "active_pressure": 100.0,

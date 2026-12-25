@@ -1092,6 +1092,11 @@ drift_dollars,"What the net hedging flow moves the price by the next regular clo
 move_left,"The expected move left to the next regular close, one standard deviation, in dollars a share: the move the at-the-money implied volatility gives times the live price; None when either is not known",derived:calc.obligations.ahead
 realized_move,"The stock's realized volatility over the regular session so far, in dollars a share: the square root of the sum of the squared one-minute log returns of the session's bars, times the live price; None when either is not known",derived:calc.obligations.realized_move
 realized_reason,Why the realized move is a dash; None when known,ours:calc.obligations.realized_move
+day_move_ratio,"The day's move as it looks now over the move the options priced at the open: the square root of the realized move squared plus the move the straddle now prices squared, over the move the opening straddle priced; above 1 the day is running larger than priced at the open; None when a part is not known",derived:calc.expected_move.day_move
+day_move_reason,Why the day's move over the opening one is a dash; None when known,ours:calc.expected_move.day_move
+opening_straddle,"The at-the-money straddle at the open: the OPEN_PRICE Schwab's stream sent of the call and the put at the strike nearest the stock's OPEN_PRICE, added; None until Schwab has sent both",derived:calc.expected_move.day_move
+opening_straddle_said,"The opening straddle in words: its expiry and strike, its call's and its put's opening price",ours:calc.expected_move.day_move
+straddle_now,"The at-the-money straddle now: the MARK Schwab's stream sent of the call and the put at the strike nearest the live price, added; None until Schwab has sent both",derived:calc.expected_move.day_move
 expiry_said,"The matrix's expiry in the header's words: same-day expiry, or expiry and its date",ours:push.confluence.confluence_payload
 into_from_text,"The time the into-the-close line reads from, an hour before the next regular close, in Central Time, with its day when that is not today; None when the close is not known",ours:push.confluence.confluence_payload
 to_close_text,"The time left to the next regular close in words, hours and minutes, the close named when it is not today's; None when the close is not known",ours:push.confluence.confluence_payload

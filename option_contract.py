@@ -177,6 +177,7 @@ STREAMED_TOP = (
     ("BID_SIZE", schwab_count),
     ("ASK_SIZE", schwab_count),
     ("MARK", schwab_number),
+    ("OPEN_PRICE", schwab_number),
     ("QUOTE_TIME_MILLIS", schwab_time_ms),
     ("MONEY_INTRINSIC_VALUE", schwab_number),
 )
@@ -198,6 +199,7 @@ class StreamedTop:
     BID_SIZE: float | None = None
     ASK_SIZE: float | None = None
     MARK: float | None = None
+    OPEN_PRICE: float | None = None
     QUOTE_TIME_MILLIS: float | None = None
     MONEY_INTRINSIC_VALUE: float | None = None
 
