@@ -40,6 +40,7 @@ from calc.micro_structure import Candle
 from calc.obligations import realized_move, realized_volatility
 from feed.schwab_client import flatten_chain_contracts
 from option_contract import OptionContract, read_chain, streamed_top
+from push import confluence as push_confluence
 from stream_spine import verbatim_msg
 from tests.feed_live_helper import forget_streamed, pushed
 from time_et import ET, sessions
@@ -171,7 +172,9 @@ def test_the_days_move_is_over_the_straddle_schwab_opened() -> None:
         for c in real["candles"]
     ]
     at = datetime(2026, 12, 21, 10, 0, tzinfo=ET)
-    realized = realized_move(730.0, realized_volatility(candles, sessions(), at))["realized_move"]
+    held = realized_volatility(candles, sessions(), at)
+    assert held is not None
+    realized = realized_move(730.0, held[0])["realized_move"]
     assert realized is not None
     opened, now, before = (
         tuple(streamed_top(real[part][side]["content"]) for side in "CP")
@@ -204,4 +207,65 @@ def test_the_days_move_is_over_the_straddle_schwab_opened() -> None:
     assert (
         day_move(None, (first, (1.98, 1.71)), (here, (1.465, 1.785)))["day_move_reason"]
         == NO_REALIZED
+    )
+
+
+def test_the_panel_reads_the_straddle_from_what_the_stream_holds() -> None:
+    """SPY 2026-12-21: Schwab's recorded messages through the intake, read as the panel reads them.
+
+    The 731 and 730 calls' and puts' messages are Schwab's as the Recorder stored them, taken
+    in as the console takes them. INDUCED: the chain's listing of the two strikes (their
+    symbols are the messages' own keys): no chain of that day is captured. With the realized
+    move of Schwab's bars, the day's move is the one the definition gives; a strike the
+    stream has sent nothing of reads none on both sides.
+    """
+    real = json.loads(OPENING.read_text(encoding="utf-8"))
+    parts = ("opening", "at_ten")
+    chain: dict[str | None, list[OptionContract]] = {
+        "2026-12-21T21:00:00.000+00:00": read_chain(
+            {
+                "symbol": real[part][side]["key"],
+                "putCall": {"C": "CALL", "P": "PUT"}[side],
+                "strikePrice": strike,
+                "expirationDate": "2026-12-21T21:00:00.000+00:00",
+                "nonStandard": False,
+            }
+            for part, strike in zip(parts, (731.0, 730.0), strict=True)
+            for side in "CP"
+        )
+    }
+    day = date(2026, 12, 21)
+    of_state.clear_all_live_state()
+    forget_streamed()
+    try:
+        none_yet = push_confluence._straddle_sent(chain, 731.34, day, lambda top: top.OPEN_PRICE)
+        for m in (real[part][side] for part in parts for side in "CP"):
+            pushed(
+                f"optquote.{m['key']}",
+                verbatim_msg(
+                    key=m["key"],
+                    content=m["content"],
+                    src="schwab_options_l1",
+                    ts_recv=m["ts_recv"],
+                    timestamp=m["timestamp"],
+                ),
+            )
+        opened = push_confluence._straddle_sent(chain, 731.34, day, lambda top: top.OPEN_PRICE)
+        marked = push_confluence._straddle_sent(chain, 729.59, day, lambda top: top.MARK)
+    finally:
+        of_state.clear_all_live_state()
+        forget_streamed()
+    assert not isinstance(none_yet, str) and none_yet[1] == (None, None)
+    assert not isinstance(opened, str) and not isinstance(marked, str)
+    assert (opened[0].strikePrice, opened[1]) == (731.0, (1.98, 1.71))
+    assert (marked[0].strikePrice, marked[1]) == (730.0, (1.465, 1.785))
+    got = day_move(2.67, opened, marked)
+    scale = math.sqrt(2.0 / math.pi)
+    assert got["day_move_ratio"] == pytest.approx(
+        math.sqrt(2.67**2 + (3.25 / scale) ** 2) / (3.69 / scale), rel=1e-12
+    )
+    assert got["day_move_ratio_text"] == "1.05"
+    # no price: the reason, and no straddle
+    assert push_confluence._straddle_sent(chain, None, day, lambda top: top.MARK) == (
+        push_confluence.NO_STOCK_OPEN
     )

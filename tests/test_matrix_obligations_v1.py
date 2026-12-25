@@ -255,8 +255,11 @@ def test_the_realized_volatility_is_the_root_of_todays_squared_minute_returns():
     assert len(today) == 210  # 09:30 ET to NOON, 13:00 ET
     prices = [today[0]["open"]] + [c["close"] for c in today]
     want = math.sqrt(sum(math.log(b / a) ** 2 for a, b in zip(prices, prices[1:], strict=False)))
-    got = realized_volatility(_candles(), sessions(), NOON)
+    held = realized_volatility(_candles(), sessions(), NOON)
+    assert held is not None
+    got, shut = held
     assert got == pytest.approx(want, rel=1e-12)
+    assert shut == datetime(2026, 10, 6, 16, 0, tzinfo=ET)
     assert 0.0005 < want < 0.02
     spot = today[-1]["close"]
     assert realized_move(spot, got) == {
@@ -274,6 +277,26 @@ def test_the_realized_volatility_is_the_root_of_todays_squared_minute_returns():
         "realized_move_text": None,
         "realized_reason": NO_PRICE,
     }
+    # after the close the whole session's stands, and still does before the next one opens
+    # (docs/shared-rules.md, Standard of care 5), marked with the words it is given
+    whole = [c for c in _sent() if _regular(c) and c["datetime"] / 1000 >= opened.timestamp()]
+    assert len(whole) == 390
+    closes = [whole[0]["open"]] + [c["close"] for c in whole]
+    day = math.sqrt(sum(math.log(b / a) ** 2 for a, b in zip(closes, closes[1:], strict=False)))
+    for later in (datetime(2026, 10, 6, 20, 0, tzinfo=ET), datetime(2026, 10, 7, 8, 0, tzinfo=ET)):
+        stood = realized_volatility(_candles(), sessions(), later)
+        assert stood is not None and stood[1] == shut
+        assert stood[0] == pytest.approx(day, rel=1e-12)
+    # as the panel reads it: live in the session, marked with the close's time and age after
+    assert push_confluence._realized(_candles(), NOON) == (pytest.approx(want, rel=1e-12), None)
+    assert push_confluence._realized(_candles(), datetime(2026, 10, 6, 20, 0, tzinfo=ET)) == (
+        pytest.approx(day, rel=1e-12),
+        "last value, Tue 10/06 03:00 PM CT · 4h old: not live",
+    )
+    assert push_confluence._realized([], NOON) == (None, None)
+    assert realized_move(spot, day, "last value: not live")["realized_reason"] == (
+        "last value: not live"
+    )
 
 
 def test_the_markets_dollars_per_move_are_its_sessions_dollars_over_their_ranges():

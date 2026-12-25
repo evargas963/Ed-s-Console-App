@@ -26,6 +26,7 @@ import pytest
 import live_market_plane as lmp
 import server
 import time_et
+from calc.expected_move import SESSION_SHUT
 from calc.matrix_report import (
     ACT_FROM_DAYS,
     BAR_LAG_SEC,
@@ -672,7 +673,14 @@ def _the_last_call_stands_after_the_close(
         "into_funds_said": "must buy",
         "into_funds_text": "$660.24M",
         "into_funds_tone": "pos",
+        "day_move_ratio": 1.07,
+        "day_move_ratio_text": "1.07",
+        "opening_straddle_said": "the 11/12/2026 757 call 2.10 + put 2.05",
     }
+    # the day's move is of a session: with none open the live one is not said
+    assert in_session["obligations"]["day_move_reason"] != SESSION_SHUT
+    assert (owed["day_move_ratio"], owed["day_move_reason"]) == (None, SESSION_SHUT)
+    assert owed["opening_straddle_said"] is None
     try:
         newest["last_now"] = now_said
         for call in newest["strike_calls"]:
@@ -687,6 +695,7 @@ def _the_last_call_stands_after_the_close(
         assert {k: shown[k] for k in now_said} == now_said
         assert shown["quote_flow_reason"] == shown["price_response_reason"] == said
         assert shown["into_funds_reason"] == said
+        assert shown["day_move_reason"] == said
         # under another look-back the strikes' cells are not that call's: they stay a dash,
         # while the cells of the ticker itself (the flow, the funds) stand
         other = push_confluence.confluence_payload("SPY", None, after, "5")
