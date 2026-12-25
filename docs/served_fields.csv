@@ -421,6 +421,9 @@ push.confluence.Obligations,by_close_share_text,text:by_close_share,The net's sh
 push.confluence.Obligations,by_close_shares,derived:calc.obligations.shares_due,"The net hedging flow to the close in shares of stock: the dollars that must trade by the close, net, over the live price; positive to buy; None when either is not known"
 push.confluence.Obligations,by_close_shares_text,text:by_close_shares,"The net hedging flow in shares as the page shows it: signed, compact, and to buy or to sell; then what the net leaves out, when it leaves any part out"
 push.confluence.Obligations,by_close_text,text:by_close,"The net by the close as the headline says it: Must buy or Must sell and the dollars; then what the net leaves out, when it leaves any part out"
+push.confluence.Obligations,day_move_ratio,derived:calc.expected_move.day_move,"The day's move as it looks now over the move the options priced at the open: the square root of the realized move squared plus the move the straddle now prices squared, over the move the opening straddle priced; above 1 the day is running larger than priced at the open; None when a part is not known"
+push.confluence.Obligations,day_move_ratio_text,text:day_move_ratio,The day's move over the opening one as the page shows it: two decimals
+push.confluence.Obligations,day_move_reason,ours:calc.expected_move.day_move,Why the day's move over the opening one is a dash; None when known
 push.confluence.Obligations,drift_dollars,derived:calc.obligations.ahead,"What the net hedging flow moves the price by the next regular close, in dollars a share, positive up (est.): the drift times the live price; None when either is not known"
 push.confluence.Obligations,drift_dollars_text,text:drift_dollars,"The drift as the page shows it: signed, in whole cents a share"
 push.confluence.Obligations,gamma_regime_dot_tone,ours:push.confluence._regime,"The tone of the gamma gauge's dot, the amplifier's own at the strike nearest the price: pos where the dealers dampen a move, neg where they add to one; None with no such strike"
@@ -446,6 +449,9 @@ push.confluence.Obligations,ledger_peak,derived:calc.obligations.summary,The lar
 push.confluence.Obligations,lines,derived:calc.obligations.summary,What must trade by a time; each its LedgerLine
 push.confluence.Obligations,move_left,derived:calc.obligations.ahead,"The expected move left to the next regular close, one standard deviation, in dollars a share: the move the at-the-money implied volatility gives times the live price; None when either is not known"
 push.confluence.Obligations,move_left_text,text:move_left,The expected move left as the page shows it: to the cent
+push.confluence.Obligations,opening_straddle,derived:calc.expected_move.day_move,"The at-the-money straddle at the open: the OPEN_PRICE Schwab's stream sent of the call and the put at the strike nearest the stock's OPEN_PRICE, added; None until Schwab has sent both"
+push.confluence.Obligations,opening_straddle_said,ours:calc.expected_move.day_move,"The opening straddle in words: its expiry and strike, its call's and its put's opening price"
+push.confluence.Obligations,opening_straddle_text,text:opening_straddle,The opening straddle as the page shows it: to the cent
 push.confluence.Obligations,option_flow,derived:calc.option_window.option_flow,"The stock the dealers traded against the day's option trades over every open expiry, in dollars: each contract's signed steps x Schwab's delta x its multiplier x the stock's price, the dealers on the other side of each trade; positive, bought; est.; None when not known"
 push.confluence.Obligations,option_flow_known_text,ours:calc.obligations.summary,"The share of the day's contracts whose side is known, and the day's contracts, in words; None with no contract traded"
 push.confluence.Obligations,option_flow_reason,ours:calc.obligations.summary,Why the day's option flow is a dash; None when known
@@ -470,6 +476,8 @@ push.confluence.Obligations,realized_move_text,text:realized_move,The realized m
 push.confluence.Obligations,realized_reason,ours:calc.obligations.realized_move,Why the realized move is a dash; None when known
 push.confluence.Obligations,runs_text,ours:calc.obligations.summary,The nearest strike that reads Runs above the price and below it; None with none or no live price
 push.confluence.Obligations,stalls_text,ours:calc.obligations.summary,The nearest strike that reads Stalls above the price and below it; None with none or no live price
+push.confluence.Obligations,straddle_now,derived:calc.expected_move.day_move,"The at-the-money straddle now: the MARK Schwab's stream sent of the call and the put at the strike nearest the live price, added; None until Schwab has sent both"
+push.confluence.Obligations,straddle_now_text,text:straddle_now,The straddle now as the page shows it: to the cent
 push.confluence.Obligations,story_text,ours:calc.obligations.story,"The road in one line: how far the price runs each way before a strike stands in it, and which way the close pushes; None with no live price or no read"
 push.confluence.Ruler,expected_range,derived:calc.confluence_composite.map_scale,The stretch one expected move to the next regular close each side of the live price; its MapSpan
 push.confluence.Ruler,lean_text,ours:push.confluence._ruler,"The lean in words: lean and the drift in cents, signed; None while the drift is not known"

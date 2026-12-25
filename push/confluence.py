@@ -8,9 +8,9 @@ live price.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from itertools import groupby
 from typing import Literal, NotRequired, TypedDict
 
@@ -21,6 +21,7 @@ from app.options.order_flow.state import (
     newest_book,
     prints,
     quote_steps,
+    streamed_values,
     traded_today,
 )
 from calc.confluence_composite import (
@@ -49,6 +50,7 @@ from calc.dealer_position import (
     position_changes,
     vanna_change,
 )
+from calc.expected_move import DayMove, Straddle, day_move, straddle
 from calc.l1_trade_observation import KeptPrint, net_signed_size
 from calc.leveraged_funds import FUNDS, NO_FUNDS, rebalance
 from calc.liquidity_value_engine import regular_open, visits
@@ -67,6 +69,7 @@ from calc.obligations import (
     GAMMA_SIDES,
     NO_CLOSE_AHEAD,
     NO_IMPLIED_MOVE,
+    NO_PRICE,
     Ahead,
     ByTheClose,
     HoldScore,
@@ -126,7 +129,7 @@ from numeric_contract import (
     signed_count_text,
     strike_text,
 )
-from option_contract import OptionContract
+from option_contract import OptionContract, StreamedTop
 from push.answers import NotAvailable, not_available
 from push.asked import PanelAsk
 from push.bars import traded_since
@@ -604,7 +607,9 @@ def _regime(short_gamma: bool | None, here: ObligationCells | None, flow: QuoteF
     }
 
 
-class Obligations(Summary, AtThePrice, Ahead, RealizedMove, Shares, IntoClose, QuoteFlow, Regime):
+class Obligations(
+    Summary, AtThePrice, Ahead, RealizedMove, DayMove, Shares, IntoClose, QuoteFlow, Regime
+):
     """The matrix's headline: the obligations, the book at the price, Now, Ahead and the close."""
 
     agree: list[Agrees]
@@ -769,6 +774,49 @@ def _usual_volume(
     if stood is None or usual is None:
         return usual
     return usual * candles[-1].CLOSE_PRICE / spot if spot else None
+
+
+NO_STOCK_OPEN = "Schwab has sent no opening price of the stock yet today"
+
+
+def _straddle_sent(
+    published: PublishedLevels,
+    price: float | None,
+    today: date,
+    read: Callable[[StreamedTop], float | None],
+) -> tuple[Straddle, tuple[float | None, float | None]] | str:
+    """Return the straddle at the money at `price` and what `read` gives of its call and put.
+
+    The chain's straddle of the expiry settling next (calc.expected_move.straddle) and a field
+    of each side as LEVELONE_OPTIONS holds it, None for one it has sent nothing of; why not,
+    with no price or no straddle.
+    """
+    if not price:
+        return NO_STOCK_OPEN
+    at = straddle(published.chain_by_expiry, price, today)
+    if isinstance(at, str):
+        return at
+    sent = streamed_values(at.symbol)
+    call, put = (read(sent[s].top_of_book) if s in sent else None for s in at.symbol)
+    return at, (call, put)
+
+
+def _day_move(
+    tk: str, published: PublishedLevels, realized: float | None, spot: float | None, now: datetime
+) -> DayMove:
+    """Return the day's move against the one the options priced at the open (day_move).
+
+    The opening straddle is at the money at the OPEN_PRICE Schwab's stream sent of the stock,
+    its call's and put's own OPEN_PRICE; the straddle now is at the money at the live price
+    `spot`, its call's and put's MARK. Schwab sends an OPEN_PRICE of 0 before the open.
+    """
+    today = et_date(now)
+    opened = lmp.get_quote(tk).OPEN_PRICE
+    return day_move(
+        realized,
+        _straddle_sent(published, opened, today, lambda top: top.OPEN_PRICE),
+        NO_PRICE if spot is None else _straddle_sent(published, spot, today, lambda top: top.MARK),
+    )
 
 
 def _moves(
@@ -1427,6 +1475,13 @@ def confluence_payload(
     priced_move = live.atm_iv_pct_by_expiry[chosen] if open_then else None
     moves = _moves(priced_move, live_spot, push, usual, span)
     leans = ahead(live_spot, moves)
+    # the ticker's own bars: an index's carry its prices, though no volume
+    moved = realized_move(
+        live_spot,
+        realized_volatility(
+            bar_store.bars_1m(tk, bar_store.BARS_KEPT) if stood else candles, sessions(), now
+        ),
+    )
     last = _last_call(tk, span, now, (chosen, lookback))
     flow = quote_flow(*quote_steps(tk), live_spot, now.timestamp() * 1000.0)
     short_gamma = _dealers_short_gamma(published, chain, changes)
@@ -1442,15 +1497,8 @@ def confluence_payload(
             **owed,
             **resting,
             **leans,
-            # the ticker's own bars: an index's carry its prices, though no volume
-            **realized_move(
-                live_spot,
-                realized_volatility(
-                    bar_store.bars_1m(tk, bar_store.BARS_KEPT) if stood else candles,
-                    sessions(),
-                    now,
-                ),
-            ),
+            **moved,
+            **_day_move(tk, published, moved["realized_move"], live_spot, now),
             **shares_due(push[0], live_spot, left_out_by_close(close, funds)),
             **_standing_funds(
                 into_close(

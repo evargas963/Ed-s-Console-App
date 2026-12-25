@@ -16,19 +16,33 @@ rounds them to two decimals and moved its own at 06:30 CT).
 from __future__ import annotations
 
 import json
+import math
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from app.options.order_flow import state as of_state
-from calc.expected_move import NO_EXPIRY, ExpectedMove, Straddle, expected_move, straddle
+from calc.expected_move import (
+    NO_EXPIRY,
+    NO_REALIZED,
+    NOT_MARKED,
+    NOT_OPENED,
+    ExpectedMove,
+    Straddle,
+    day_move,
+    expected_move,
+    straddle,
+)
+from calc.micro_structure import Candle
+from calc.obligations import realized_move, realized_volatility
 from feed.schwab_client import flatten_chain_contracts
-from option_contract import OptionContract, read_chain
+from option_contract import OptionContract, read_chain, streamed_top
 from stream_spine import verbatim_msg
 from tests.feed_live_helper import forget_streamed, pushed
+from time_et import ET, sessions
 
 FIXTURE = Path(__file__).parent / "fixtures" / "real_spy_qqq_expected_move_2026_12_15.json"
 SESSION = date(2026, 12, 15)
@@ -137,3 +151,57 @@ def test_no_expiry_on_or_after_the_session_is_no_straddle() -> None:
     """A chain whose every expiry settled before the session holds no straddle."""
     chain = _by_expiry(_ticker("SPY")["chain"])
     assert straddle(chain, _prior_close("SPY"), date(2026, 12, 16)) == NO_EXPIRY
+
+
+OPENING = Path(__file__).parent / "fixtures" / "real_spy_opening_straddle_2026_12_21.json"
+
+
+def test_the_days_move_is_over_the_straddle_schwab_opened() -> None:
+    """SPY 2026-12-21, 10:00 ET: Schwab's own opening prices, marks and bars, by the definition.
+
+    The 731 call's and put's OPEN_PRICE (1.98 and 1.71, sent 2 seconds after the open), the 730
+    call's and put's MARK before 10:00 and the realized move of Schwab's 30 one-minute bars,
+    each through the program's own reader. Before the open Schwab sent an OPEN_PRICE of 0 for
+    both: no opening price, and the reading is none and says why.
+    """
+    real = json.loads(OPENING.read_text(encoding="utf-8"))
+    assert real["stock_open"]["content"]["OPEN_PRICE"] == 731.34
+    candles = [
+        Candle(c["datetime"] / 1000, c["open"], c["high"], c["low"], c["close"], c["volume"])
+        for c in real["candles"]
+    ]
+    at = datetime(2026, 12, 21, 10, 0, tzinfo=ET)
+    realized = realized_move(730.0, realized_volatility(candles, sessions(), at))["realized_move"]
+    assert realized is not None
+    opened, now, before = (
+        tuple(streamed_top(real[part][side]["content"]) for side in "CP")
+        for part in ("opening", "at_ten", "before_open")
+    )
+    first = Straddle("2026-12-21", 731.0, ("C", "P"), 1.0)
+    here = Straddle("2026-12-21", 730.0, ("C", "P"), 1.0)
+    got = day_move(
+        realized,
+        (first, (opened[0].OPEN_PRICE, opened[1].OPEN_PRICE)),
+        (here, (now[0].MARK, now[1].MARK)),
+    )
+    assert got["opening_straddle"] == pytest.approx(1.98 + 1.71)
+    assert got["straddle_now"] == pytest.approx(1.465 + 1.785)
+    scale = math.sqrt(2.0 / math.pi)
+    want = math.sqrt(realized**2 + (3.25 / scale) ** 2) / (3.69 / scale)
+    assert got["day_move_ratio"] == pytest.approx(want, rel=1e-12)
+    assert 1.0 < want < 1.1 and got["day_move_ratio_text"] == f"{want:.2f}"
+    assert got["day_move_reason"] is None
+    assert got["opening_straddle_said"] == f"{first.said} call 1.98 + put 1.71"
+    # before the open: Schwab's OPEN_PRICE is 0 on both sides
+    assert (before[0].OPEN_PRICE, before[1].OPEN_PRICE) == (0, 0)
+    closed = day_move(realized, (first, (before[0].OPEN_PRICE, before[1].OPEN_PRICE)), NO_EXPIRY)
+    assert closed["day_move_ratio"] is None and closed["opening_straddle"] is None
+    assert closed["day_move_reason"] == NOT_OPENED.format(straddle=first.said)
+    # each other missing part says why, in the order it is needed
+    assert day_move(realized, NO_EXPIRY, NO_EXPIRY)["day_move_reason"] == NO_EXPIRY
+    unmarked = day_move(realized, (first, (1.98, 1.71)), (here, (None, 1.785)))
+    assert unmarked["day_move_reason"] == NOT_MARKED.format(straddle=here.said)
+    assert (
+        day_move(None, (first, (1.98, 1.71)), (here, (1.465, 1.785)))["day_move_reason"]
+        == NO_REALIZED
+    )
