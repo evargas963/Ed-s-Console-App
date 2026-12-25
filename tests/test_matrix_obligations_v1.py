@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import math
+import statistics
 import threading
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -1080,7 +1081,7 @@ def test_the_road_says_how_far_the_price_runs_each_way_and_how_far_the_close_car
 
 
 def test_the_normal_closing_dollars_are_the_last_half_hour_of_each_closed_session():
-    """Schwab's SPY bars: each closed session's last 30 regular minutes, averaged."""
+    """Schwab's SPY bars: each closed session's last 30 regular minutes, their median."""
     got = closing_dollars(_candles(), sessions(), NOON)
     by_day: dict[str, float] = {}
     for c in _sent():
@@ -1094,7 +1095,9 @@ def test_the_normal_closing_dollars_are_the_last_half_hour_of_each_closed_sessio
                 by_day.get(et_date(at).isoformat(), 0.0) + c["volume"] * c["close"]
             )
     assert len(by_day) >= 2
-    assert got == pytest.approx(sum(by_day.values()) / len(by_day))
+    assert got == pytest.approx(statistics.median(by_day.values()))
+    # on these sessions the mean is another number: the heavy closes pull it
+    assert got != pytest.approx(sum(by_day.values()) / len(by_day))
     assert closing_dollars([], sessions(), NOON) is None
 
 
