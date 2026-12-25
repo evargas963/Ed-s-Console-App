@@ -13,11 +13,10 @@ once Schwab has sent one.
 from __future__ import annotations
 
 import json
-import sqlite3
 
 from app.market_data.schwab.streaming import capture
 from feed import connection
-from stream_spine import CaptureWriter, HealthRegistry, MessageBus
+from stream_spine import CaptureWriter, HealthRegistry, MessageBus, writer_connection
 
 #: INDUCED: one LEVELONE_FUTURES entry and one CHART_FUTURES entry, in the documented shape
 QUOTE = {"key": "/ES", "1": 6950.25, "2": 6950.5, "3": 6950.25, "8": 120345, "23": 1860629}
@@ -88,7 +87,7 @@ def test_futures_items_are_recorded_as_sent_each_in_its_own_table(tmp_path):
     writer = CaptureWriter(tmp_path / "ed.db")
     while not log.queue.empty():
         writer._write_alone(log.queue.get_nowait())
-    db = sqlite3.connect(tmp_path / "ed.db")
+    db = writer_connection(tmp_path / "ed.db")
     try:
         quotes = db.execute("SELECT * FROM stream_futures_quotes_raw").fetchall()
         bars = db.execute("SELECT * FROM stream_futures_bars_raw").fetchall()
