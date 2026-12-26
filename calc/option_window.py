@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from statistics import NormalDist
 
 from calc.confluence_composite import NOT_HELD, SIDES, StrikeLookBack, has_bid
-from calc.l1_trade_observation import trade_sign
+from calc.l1_trade_observation import KeptPrint, newest_signed, trade_sign
 from option_contract import OptionContract, StreamedTop
 
 #: the running totals each step adds to, in this order: contracts bought (the last trade above the
@@ -172,6 +172,44 @@ def step_totals(
     if quotes is not None:
         adds[EST_BOUGHT:] = _estimated(step - seen, quotes, delta, underlying)
     return tuple(adds)
+
+
+def quoted_net(top: StreamedTop) -> float | None:
+    """Return the contracts quoted to buy less those quoted to sell at a contract's best prices.
+
+    Schwab's BID_SIZE less its ASK_SIZE, each as LEVELONE_OPTIONS last sent it; None while
+    either was not sent.
+    """
+    if top.BID_SIZE is None or top.ASK_SIZE is None:
+        return None
+    return top.BID_SIZE - top.ASK_SIZE
+
+
+@dataclass(frozen=True)
+class NewestTrade:
+    """The trade Schwab timed newest among a strike's contracts (newest_trade).
+
+    `putCall`: its contract's side as Schwab sent it; `LAST_SIZE`, `TRADE_TIME_MILLIS`: the
+    trade's, Schwab's; `signed_size`: the size as bought (+) or sold (-) by where the trade
+    landed against the quote in force (calc.l1_trade_observation.signed_walk), est.; None when
+    it landed on the middle with no change of price before it, or no quote was in force.
+    """
+
+    putCall: str | None
+    LAST_SIZE: float
+    TRADE_TIME_MILLIS: float
+    signed_size: float | None
+
+
+def newest_trade(tapes: Iterable[tuple[OptionContract, list[KeptPrint]]]) -> NewestTrade | None:
+    """Return the trade Schwab timed newest among the contracts' tapes; None when none traded."""
+    trades = [
+        NewestTrade(c.putCall, size, traded, signed)
+        for c, prints in tapes
+        for traded, size, signed in [newest_signed(prints) or (None, None, None)]
+        if traded is not None and size is not None
+    ]
+    return max(trades, key=lambda t: t.TRADE_TIME_MILLIS, default=None)
 
 
 @dataclass(frozen=True)
