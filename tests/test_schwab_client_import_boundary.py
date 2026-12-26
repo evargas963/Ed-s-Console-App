@@ -74,8 +74,8 @@ def test_server_import_does_not_build_client_or_run_login_flow() -> None:
         "assert server.app is not None\n"
         "CLIENTS = {'Client', 'AsyncClient', 'OAuth2Client', 'AsyncOAuth2Client'}\n"
         "held = [type(o).__module__ + '.' + type(o).__name__ for o in gc.get_objects()\n"
-        "        if type(o).__module__.split('.')[0] in ('schwab', 'authlib')\n"
-        "        and type(o).__name__ in CLIENTS]\n"
+        "        if type(o).__name__ in CLIENTS\n"
+        "        and type(o).__module__.split('.')[0] in ('schwab', 'authlib')]\n"
         "assert held == [], held\n"
     )
     r = subprocess.run(

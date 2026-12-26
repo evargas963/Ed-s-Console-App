@@ -41,6 +41,7 @@ from calc.confluence_composite import (
     implied_move,
     map_scale,
     near_price,
+    out_of_the_money,
     pressure,
     side_volatility,
     window_rows,
@@ -57,6 +58,7 @@ from calc.expected_move import SESSION_SHUT, DayMove, Straddle, day_move, stradd
 from calc.l1_trade_observation import KeptPrint, net_signed_size
 from calc.leveraged_funds import FUNDS, NO_FUNDS, rebalance
 from calc.liquidity_value_engine import regular_open, visits
+from calc.math_exposure_core import schwab_iv_to_sigma
 from calc.math_levels import expiry_gamma, unpriced_note
 from calc.matrix_report import (
     CallSheet,
@@ -984,21 +986,18 @@ def _smile(
     The strikes with a local volatility, and at each the standard deviation the log price
     would have over `years` there, a share of the price.
 
-    A strike's implied volatility is Schwab's VOLATILITY of its out-of-the-money contract, the
-    put under `spot` and the call at or over it (docs/SOURCES.md figlewski-implied-density), a
-    percent; one Schwab sent as no number or as 0 prices nothing and is no strike of the
-    smile. The local volatility is calc.read_model.local_volatility's. Empty with no price or
-    no time.
+    A strike's implied volatility is its out-of-the-money side's, read as every volatility of
+    the matrix is: Schwab's VOLATILITY of a contract with a bid (side_volatility), the put's
+    under `spot`, the call's over it, both averaged at it (out_of_the_money; docs/SOURCES.md
+    figlewski-implied-density, cboe-vix-methodology), a percent made a sigma
+    (schwab_iv_to_sigma: 0 or less gives none). A strike with none is no strike of the smile.
+    The local volatility is calc.read_model.local_volatility's. Empty with no price or no time.
     """
     if spot is None or not years:
         return [], []
-    implied = {
-        c.strikePrice: c.VOLATILITY / 100.0
-        for c in contracts
-        if c.strikePrice is not None
-        and c.VOLATILITY
-        and c.putCall == ("PUT" if c.strikePrice < spot else "CALL")
-    }
+    sides = side_volatility(contracts)
+    sigmas = {k: schwab_iv_to_sigma(out_of_the_money(legs, k, spot)) for k, legs in sides.items()}
+    implied = {k: sigma for k, sigma in sigmas.items() if sigma is not None}
     strikes = sorted(implied)
     kept, local = local_volatility(strikes, [implied[k] for k in strikes], spot)
     return kept, [v * math.sqrt(years) for v in local]
