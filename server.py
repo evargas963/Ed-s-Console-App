@@ -137,7 +137,9 @@ from state.price_level_store import (
 from stream_spine import (
     CAPTURE_HELD,
     CAPTURE_STORED,
+    WRITER_DEAD,
     BarFields,
+    CaptureWriter,
     PriceHistory,
     StoredFirst,
     chart_fields,
@@ -1925,9 +1927,9 @@ def _keep_matrix_record(tk: str, now: datetime) -> None:
 
     The session held is marked before a call of a newer one takes its place. In the regular
     session Schwab answered for `now`'s ET date, the first status of each quarter hour from the
-    open is a call: what the matrix says then (push.report_card.call_sheet), held and handed
-    to the Recorder. With nothing said then (no matrix or no live price) the next status of the
-    quarter hour makes the call.
+    open is a call: what the matrix says then (push.report_card.call_sheet), handed to the
+    Recorder and then held (_matrix_recorder). With nothing said then (no matrix or no live
+    price) the next status of the quarter hour makes the call.
     """
     _mark_matrix_day(tk, now)
     today = et_date(now).isoformat()
@@ -1942,18 +1944,31 @@ def _keep_matrix_record(tk: str, now: datetime) -> None:
     held_date, sheets = matrix_record_store.calls(tk)
     if held_date == today and sheets[-1]["call_ts"] >= quarter:
         return
-    sheet = push_report_card.call_sheet(tk, now, RUNNING_COMMIT)
-    if sheet is None:
+    writer = _matrix_recorder(f"call of {tk}")
+    sheet = None if writer is None else push_report_card.call_sheet(tk, now, RUNNING_COMMIT)
+    if writer is None or sheet is None:
         return
-    matrix_record_store.add_call(tk, today, sheet)
-    live_ui.changed(app.state, tk, "report_card")
-    daemon = FEED.daemon
-    if daemon is None or daemon.writer is None:
-        log.warning("matrix call of %s not recorded: no Recorder runs", tk)
-        return
-    daemon.writer.matrix_call(
+    writer.matrix_call(
         {"call_ts": sheet["call_ts"], "call_et_date": today, "ticker": tk, "call_sheet": sheet}
     )
+    matrix_record_store.add_call(tk, today, sheet)
+    live_ui.changed(app.state, tk, "report_card")
+
+
+def _matrix_recorder(what: str) -> CaptureWriter | None:
+    """Return the Recorder's writer for the matrix's record `what`; None, logged, when none can.
+
+    The record is handed to the Recorder first and held only then (store first, as a price's
+    crosses are: _log_level_crosses), so the card never shows a call or a mark the database will
+    not hold, and the next status makes it again. None while no Recorder runs or its writer
+    is dead (it would count the message unrecorded).
+    """
+    daemon = FEED.daemon
+    writer = None if daemon is None else daemon.writer
+    if writer is None or writer.state == WRITER_DEAD:
+        log.warning("matrix %s not made: no Recorder runs to record it", what)
+        return None
+    return writer
 
 
 def _no_session_between(first: str, last: str) -> bool:
@@ -2000,7 +2015,8 @@ def _mark_matrix_day(tk: str, now: datetime) -> None:
     """Mark `tk`'s newest session of calls once it is over: its row of the record, once.
 
     Its calls against the ticker's 1-minute bars of that session (calc.matrix_report.day_mark)
-    and the dealers' position's record (_position_record), held and handed to the Recorder.
+    and the dealers' position's record (_position_record), handed to the Recorder and then
+    held (_matrix_recorder).
     Nothing while the session is not over, Schwab's hours for it are not held, or it is marked
     already.
     """
@@ -2012,19 +2028,15 @@ def _mark_matrix_day(tk: str, now: datetime) -> None:
     if any(day["call_et_date"] == call_et_date for day in matrix_record_store.days(tk)):
         return
     day = day_mark(call_et_date, sheets, bar_store.bars_from(tk, hours.opened), hours)
-    if day is None:
+    writer = None if day is None else _matrix_recorder(f"session {call_et_date} of {tk}")
+    if day is None or writer is None:
         return
     _position_record(tk, day, now)
-    if not matrix_record_store.add_day(tk, day):
-        return
-    live_ui.changed(app.state, tk, "report_card", "confluence")
-    daemon = FEED.daemon
-    if daemon is None or daemon.writer is None:
-        log.warning("matrix session %s of %s not recorded: no Recorder runs", call_et_date, tk)
-        return
-    daemon.writer.matrix_day(
+    writer.matrix_day(
         {"call_et_date": call_et_date, "ticker": tk, "marked_ts": now.timestamp(), "day_mark": day}
     )
+    matrix_record_store.add_day(tk, day)
+    live_ui.changed(app.state, tk, "report_card", "confluence")
 
 
 def _load_stored_levels(watchlist: list[str]) -> int:

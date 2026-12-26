@@ -1015,7 +1015,7 @@ push.report_card.ScoreTile,brier_text,ours:push.report_card._score_tile,The matr
 push.report_card.ScoreTile,brier_width_pct,ours:push.report_card._score_tile,"The matrix's error bar's width, in percent of a coin's Brier score (0.25); None with no call judged"
 push.report_card.StrikeLine,did_right_text,ours:push.report_card._happened,"Whether the hold was called right, in a word; None where no hold was judged or the strike was not reached"
 push.report_card.StrikeLine,did_right_tone,ours:push.report_card._happened,"That word's tone: pos right, neg wrong; None with none"
-push.report_card.StrikeLine,did_text,ours:push.report_card._happened,"What the price did at the strike: not reached, held and where it turned back, broke and where it ran to, or touched with no verdict and why; None before the session is over"
+push.report_card.StrikeLine,did_text,ours:push.report_card._happened,"What the price did at the strike: not reached, held and where it turned back, broke and where it ran to, touched with no verdict and why, or undetermined where the bars cannot tell (the score counts the same call undetermined); None before the session is over"
 push.report_card.StrikeLine,hold_read_text,text:hold_read,"The read in a word: Stalls, Slows or Runs"
 push.report_card.StrikeLine,record_grade_reason,derived:calc.matrix_report.strike_grades,What the grade rests on: its sessions marked and how many the matrix won and lost against the plain odds
 push.report_card.StrikeLine,record_grade_text,derived:calc.matrix_report.strike_grades,A strike's grade from the whole record of calls marked at the close: Working or Failing once its sessions won or lost pass the exact sign test at 5% one-sided; Proving until then
@@ -1023,7 +1023,7 @@ push.report_card.StrikeLine,record_grade_tone,derived:calc.matrix_report.strike_
 push.report_card.StrikeLine,said_hold_text,ours:push.report_card._strike_lines,"The odds of a hold the sheet said for the strike, as the line shows them; None where it said none"
 push.report_card.StrikeLine,said_touch_text,ours:push.report_card._strike_lines,"The odds of a touch by the close the sheet said for the strike, as the line shows them; None where it said none"
 push.report_card.StrikeLine,strikePrice_text,text:strikePrice,The strike as the screen shows it
-push.report_card.StrikeLine,touched_text,ours:push.report_card._happened,"Whether the price touched the strike after the call, and when; None before the session is over"
+push.report_card.StrikeLine,touched_text,ours:push.report_card._happened,"Whether the price touched the strike after the call, and when; not known where the bars cannot tell; None before the session is over"
 push.report_card.HoldTile,tile_calls_text,ours:push.report_card._tile,"What a score tile counts, in words: its calls judged and how they are made up, of how many windows or hours read when some said no odds"
 push.report_card.HoldTile,tile_reason,ours:push.report_card._tile,"Why a score has no verdict: its window has not passed, or the session is over and held nothing it judges; None when it has one"
 push.report_card.HoldTile,tile_title,ours:push.report_card._tile,A score tile's title

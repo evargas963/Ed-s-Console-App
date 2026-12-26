@@ -487,17 +487,27 @@ def _beyond(call: StrikeCall, sheet: CallSheet) -> float | None:
     return strikes[j] if 0 <= j < len(strikes) else None
 
 
-def _touch(sheet: CallSheet, call: StrikeCall, bars: Sequence[Candle]) -> Touch | None:
-    """Return the touch of `call`'s strike in `bars`, the bars from its sheet to the close."""
+def _touch(
+    sheet: CallSheet, call: StrikeCall, bars: Sequence[Candle], closed: float
+) -> Touch | None:
+    """Return the touch of `call`'s strike from its sheet to the close `closed`, its hold judged.
+
+    The touch is the one the score reads (window_touch). A break is told by a bar that traded
+    at the price the hold was said against; a hold only when every minute from the touch to
+    the close has its bar, for a minute not held may hold the break: None then, as where no
+    hold was said or no price to hold against is listed.
+    """
     strike, spot, said = call["strikePrice"], sheet["LAST_PRICE"], call["hold_if_touched"]
     beyond = _beyond(call, sheet)
-    at = first_touch(strike, spot, bars)
+    _told, at = window_touch(strike, spot, bars, (sheet["call_ts"], closed))
     if said is None or beyond is None or at is None:
         return None
-    after = _between(bars, at, bars[-1].bar_start_ts + 1.0)
+    after = _between(bars, at, closed)
     up = strike >= spot
     reached = max(b.HIGH_PRICE for b in after) if up else min(b.LOW_PRICE for b in after)
     held = reached < beyond if up else reached > beyond
+    if held and len(after) != round((closed - at) / MINUTE_SEC):
+        return None
     return Touch(strike, sheet["call_ts"], at, said, beyond, held, reached)
 
 
@@ -505,28 +515,28 @@ def touches_of(sheet: CallSheet, bars: Sequence[Candle], hours: Hours) -> dict[f
     """Return one sheet's touched strikes whose hold it called, by strike, once the day is over."""
     if not hours.day_over:
         return {}
-    rest = _between(bars, sheet["call_ts"], hours.closed)
     return {
         strike_of(call): touch
         for call in sheet["strike_calls"]
-        if (touch := _touch(sheet, call, rest)) is not None
+        if (touch := _touch(sheet, call, bars, hours.closed)) is not None
     }
 
 
-def touched_at(sheet: CallSheet, bars: Sequence[Candle], hours: Hours) -> dict[float, float] | None:
-    """Return when the price first traded at each of `sheet`'s strikes after it, by strike.
+def touched_at(
+    sheet: CallSheet, bars: Sequence[Candle], hours: Hours
+) -> dict[float, tuple[bool, float | None]] | None:
+    """Return what the bars tell of each of `sheet`'s strikes from it to the close, by strike.
 
-    The strikes a bar from the sheet to the close traded at (first_touch), each with that
-    bar's start; a strike not among them was not reached. None before the session is over:
-    what happened is not known yet.
+    Each strike's (whether the bars tell, its first touch), the one outcome the score reads
+    (window_touch): told with a time is a touch, told with none is not reached, not told is
+    undetermined. None before the session is over: what happened is not known yet.
     """
     if not hours.day_over:
         return None
-    rest = _between(bars, sheet["call_ts"], hours.closed)
+    window = (sheet["call_ts"], hours.closed)
     return {
-        strike: at
+        strike: window_touch(strike, sheet["LAST_PRICE"], bars, window)
         for strike in strikes_of(sheet)
-        if (at := first_touch(strike, sheet["LAST_PRICE"], rest)) is not None
     }
 
 
