@@ -232,6 +232,28 @@
     );
   }
 
+  // who agrees: which way each independent reading points, a pill each with its served side
+  // and dollars; what the reading is on its hover
+  function agreement(parts) {
+    return (
+      '<div class="cms-agree" id="cmAgree"><span title="Which way each independent reading points, side by side: none is weighted or blended.">Agreement</span>' +
+      parts
+        .map(function (p) {
+          return (
+            '<span class="cms-pill' +
+            toned(p.agree_tone) +
+            '"' +
+            hover(p.agree_hover) +
+            ">" +
+            esc(joined([p.agree_part, p.agree_said, p.agree_amount_text], " · ")) +
+            "</span>"
+          );
+        })
+        .join("") +
+      "</div>"
+    );
+  }
+
   // the stock's order flow imbalance: its served words and its bar from the middle
   function flowCard(o) {
     return card(
@@ -406,7 +428,8 @@
         depthCard(o),
         squeezeCard(o),
       ].join("") +
-      "</div>"
+      "</div>" +
+      agreement(o.agree)
     );
   }
 

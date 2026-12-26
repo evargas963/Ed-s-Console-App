@@ -363,8 +363,10 @@ push.chain.ServedLadderRow,put_itm,derived:calc.terrain_engine.chain_ladder,Whet
 push.chain.ServedLadderRow,series,ours:push.chain._series,The row's contract-level fields; each once for its call and put
 push.chain.ServedLadderRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike price: its call's and its put's strikePrice as sent
 push.chain.ServedLadderRow,strikePrice_text,text:strikePrice,The strike as the screen shows it: to the cent with no trailing zeros
+push.confluence.Agrees,agree_amount_text,ours:push.confluence._agreement,The size of the reading's dollars as the screen shows it; None when not known
 push.confluence.Agrees,agree_hover,ours:push.confluence._agreement,What the reading is and which way it points; shown on hover
 push.confluence.Agrees,agree_part,ours:push.confluence._agreement,"The reading whose side is shown: positioning, trades, option flow or book"
+push.confluence.Agrees,agree_said,ours:push.confluence._agreement,"The side the reading points, in words: to buy, to sell, even, not known"
 push.confluence.Agrees,agree_tone,ours:push.confluence._agreement,"The side the reading points: pos to buy, neg to sell, empty when even or not known"
 push.confluence.Centre,centre,derived:calc.terrain_engine.strike_window,The strike the rows are centred on: the one the page asked with while the live price lies within the rows; else the strike nearest the price; None with no strike
 push.confluence.Level,abbrev,ours:push.confluence._confluence_markers,The level's tag: its short name

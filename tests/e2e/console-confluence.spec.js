@@ -307,6 +307,19 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   const body = SPY_PANELS.confluence,
     o = body.obligations,
     r = body.ruler;
+  // Agreement, under the band: each independent reading's served side and dollars, a pill each
+  // toned by its side, what it is on its hover (operator 2026-12-26)
+  const pills = page.locator("#cmAgree .cms-pill");
+  await expect(pills).toHaveText(
+    o.agree.map((p) =>
+      [p.agree_part, p.agree_said, p.agree_amount_text].filter(Boolean).join(" · "),
+    ),
+  );
+  expect(o.agree.map((p) => p.agree_said)).toEqual(["to buy", "not known", "not known", "to sell"]);
+  for (const [k, p] of o.agree.entries()) {
+    await expect(pills.nth(k)).toHaveAttribute("title", p.agree_hover);
+    await expect(pills.nth(k)).toHaveClass(p.agree_tone ? new RegExp(p.agree_tone) : /^cms-pill$/);
+  }
   // Direction: the lean's heavier side, both sides' odds as one bar, the strike touched first
   const direction = page.locator("#cmDirection");
   expect(o.lean_said).toBe("▲ Up 61%");
