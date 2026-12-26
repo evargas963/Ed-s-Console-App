@@ -947,19 +947,23 @@ them".
   1-minute bar wholly inside it that traded at the strike; no touch is told only when every minute
   wholly inside has its bar and neither bar the window begins or ends inside traded there; anything
   else is undetermined, counted and never scored as a touch or a miss. The window by the close ends
-  at Schwab's regular close: a bar that begins at or after it is never read. A session's mark and a
-  strike's grade carry the one version that made every call of the session
-  (`calc.matrix_report.session_version`); a session not wholly of the formulas in force (earlier
-  ones, or two versions in one day) stays in the record, marked, and is counted in no average or
-  grade of the model in force. On the screen a value that is not live is amber where it is read
-  (`docs/STYLE.md`): the last session's 15-minute odds, order flow and price response; the odds by
-  the close, computed now, carry no last-value words. A stock book that is not whole (no book, one
-  venue's alone, a side with no level) is not known, never even (`calc.order_flow.resting_dollars`);
-  a net by the close that leaves a part out says "partial" beside its dollars
-  (`calc.obligations.shares_due`); a realized volatility with no minute of the session yet says it
-  is the prior; the squeeze counts the conditions in place of those known; the direction is the lean
-  at the close, and the page says a 15-minute direction is not available. Enforced by:
-  `tests/test_matrix_report_v1.py`, `tests/test_matrix_obligations_v1.py`,
+  at Schwab's regular close: a bar that begins at or after it is never read. The report card says of
+  each strike that same outcome (`calc.matrix_report.touched_at`): touched, not reached, or not
+  known where the score counts the call undetermined; a touch is judged a hold only when every
+  minute from it to the close has its bar. A call and a session's mark are handed to the Recorder
+  first and held for the card only then (`server._matrix_recorder`): with no Recorder to keep it
+  none is made, and the next status makes it. A session's mark and a strike's grade carry the one
+  version that made every call of the session (`calc.matrix_report.session_version`); a session not
+  wholly of the formulas in force (earlier ones, or two versions in one day) stays in the record,
+  marked, and is counted in no average or grade of the model in force. On the screen a value that is
+  not live is amber where it is read (`docs/STYLE.md`): the last session's 15-minute odds, order
+  flow and price response; the odds by the close, computed now, carry no last-value words. A stock
+  book that is not whole (no book, one venue's alone, a side with no level) is not known, never even
+  (`calc.order_flow.resting_dollars`); a net by the close that leaves a part out says "partial"
+  beside its dollars (`calc.obligations.shares_due`); a realized volatility with no minute of the
+  session yet says it is the prior; the squeeze counts the conditions in place of those known; the
+  direction is the lean at the close, and the page says a 15-minute direction is not available.
+  Enforced by: `tests/test_matrix_report_v1.py`, `tests/test_matrix_obligations_v1.py`,
   `tests/test_read_model_v1.py`, `tests/test_matrix_closed_market_v1.py`,
   `tests/test_liquidity_readout_v1.py`, `tests/e2e/console-confluence.spec.js`.
 - **11. One header, the same on every page, in two rows.** The page has one header, drawn by the

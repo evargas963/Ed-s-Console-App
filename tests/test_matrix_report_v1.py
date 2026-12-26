@@ -17,6 +17,7 @@ import asyncio
 import inspect
 import json
 import math
+import tempfile
 import threading
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -24,6 +25,7 @@ from typing import cast
 
 import pytest
 
+import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import server
 import time_et
@@ -57,7 +59,10 @@ from calc.matrix_report import (
     sign_test_tail,
     standing,
     strike_grades,
+    strikes_of,
+    touched_at,
     touches,
+    window_touch,
 )
 from calc.micro_structure import Candle
 from calc.obligations import IMPACT_CONSTANT, INTO_DOWN, INTO_UP
@@ -68,7 +73,8 @@ from push import confluence as push_confluence
 from push import report_card as push_report_card
 from push.spot import resolve_spot
 from state import bar_store, level_store, matrix_record_store
-from tests.feed_live_helper import ROUND_SEC, daemon_status, publish_capture
+from stream_spine import WRITER_DEAD
+from tests.feed_live_helper import ROUND_SEC, daemon_status, publish_capture, recorder
 from tests.real_chains import SPY_0DTE
 from tests.shared_helpers import fixture_json, until
 from time_et import ET
@@ -381,6 +387,66 @@ def test_a_touched_strike_held_when_the_price_did_not_reach_the_next_strike_out(
         beyond_hit = _traded(touch.strike_beyond, spot, touch.touch_ts, CLOSED)
         assert touch.strike_held is (beyond_hit is None)
         assert touch.right is ((touch.hold_if_touched >= HOLDS_FROM) == touch.strike_held)
+
+
+def test_the_card_says_of_each_strike_what_the_score_counts_of_it():
+    """What happened at a strike is one outcome, the score's (operator 2026-12-26).
+
+    Every sheet of the day, and INDUCED each 30 seconds later (as the live program makes
+    them): each strike's outcome is the window's rule by hand, so a strike only the minute
+    of the call traded at is undetermined, never "not reached". INDUCED: the minute ten
+    minutes before the close not held. The card says "not known" of every strike of its
+    sheet the held bars did not touch, where the score counts the same call undetermined,
+    and "not reached" of none; a touch then is judged a break by the bars held, a hold by
+    none, for the minute not held may hold the break.
+    """
+    late: list[CallSheet] = [{**s, "call_ts": s["call_ts"] + 30.0} for s in SHEETS]
+    for sheet in (*SHEETS, *late):
+        by_hand = {
+            k: _window(k, sheet["LAST_PRICE"], sheet["call_ts"], CLOSED) for k in strikes_of(sheet)
+        }
+        assert touched_at(sheet, BARS, OVER) == (
+            {k: at for k, (_known, at) in by_hand.items() if at is not None},
+            frozenset(k for k, (known, _at) in by_hand.items() if not known),
+        )
+    assert any(
+        not window_touch(k, s["LAST_PRICE"], BARS, (s["call_ts"], CLOSED))[0]
+        for s in late
+        for k in strikes_of(s)
+    )
+    gap = CLOSED - 600.0
+    cut = [bar for bar in BARS if bar.bar_start_ts != gap]
+    _hold_the_day(cut)
+    lines = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))[
+        "strike_lines"
+    ]
+    shown = next(s for s in SHEETS if s["call_ts"] >= CLOSED - 2 * 3600.0)
+    unknown = 0
+    for line in lines:
+        known, at = window_touch(
+            line["strikePrice"], shown["LAST_PRICE"], cut, (shown["call_ts"], CLOSED)
+        )
+        if known:
+            assert at is not None
+            assert line["touched_text"] == "yes, " + time_et.ct_dated(at, at)
+            assert line["did_text"] != push_report_card.UNDETERMINED["did_text"]
+        else:
+            assert (line["touched_text"], line["did_text"]) == (
+                "not known",
+                push_report_card.UNDETERMINED["did_text"],
+            )
+        unknown += not known
+    judged, undetermined = judged_close([shown], cut, OVER)
+    odds_said = sum(
+        c["touch_close"] is not None and c["touch_baseline"] is not None
+        for c in shown["strike_calls"]
+    )
+    assert 0 < unknown < len(lines) and len(judged) + undetermined == odds_said
+    assert all(j.touch_ts is not None for j in judged)
+    held = [t for t in touches(SHEETS, BARS, OVER) if t.strike_held and t.touch_ts < gap]
+    after_cut = {t.strikePrice: t for t in touches(SHEETS, cut, OVER)}
+    assert held and not any(t.strikePrice in after_cut for t in held)
+    assert all(t.touch_ts > gap for t in after_cut.values() if t.strike_held)
 
 
 def test_a_call_that_recorded_its_hold_price_is_graded_against_that_price():
@@ -1030,37 +1096,81 @@ def test_a_session_is_marked_once_after_its_close_and_kept_by_the_recorder(recor
     assert len(_days_stored(recorded)) == 1
 
 
-def test_with_no_recorder_the_call_is_held_for_the_card_and_logged(caplog):
-    """No Recorder runs (no daemon bound): the call is made and held; none kept it, logged."""
-    at = SPY_0DTE.now
+@pytest.mark.parametrize("dead", [False, True], ids=["no Recorder runs", "its writer is dead"])
+def test_a_call_no_recorder_can_keep_is_not_made_and_the_next_status_records_it_once(
+    dead, tmp_path, caplog
+):
+    """INDUCED: no daemon bound, or a Recorder whose writer is dead, at the quarter's first status.
+
+    No call is made or held: the card never shows one the database does not hold (operator
+    2026-12-26). Once a Recorder runs, the next status of the same quarter hour makes the
+    call, one row; a later status and a restart add none, and the start holds that row.
+    """
+    path, at = tmp_path / "ed.db", SPY_0DTE.now
     try:
+        if dead:
+            recorder(path).state = WRITER_DEAD
         with caplog.at_level("WARNING", logger="ed_server"):
             _status_with_spy(at)
-        held_date, sheets = matrix_record_store.calls("SPY")
+        assert (matrix_record_store.calls("SPY"), _calls_stored(path)) == ((None, []), [])
+        said = "matrix call of SPY not made: no Recorder runs to record it"
+        assert [r.getMessage() for r in caplog.records].count(said) == 1
+        recorder(path)
+        for minutes in (1, 2):
+            _status_with_spy(at + timedelta(minutes=minutes))
+        made = (at + timedelta(minutes=1)).timestamp()
+        assert [row[0] for row in _calls_stored(path)] == [made]
+        held = matrix_record_store.calls("SPY")
+        assert (held[0], [sheet["call_ts"] for sheet in held[1]]) == ("2026-10-07", [made])
+        with matrix_record_store._lock:
+            matrix_record_store._calls.clear()
+        server._load_stored_matrix_record(path)
+        assert matrix_record_store.calls("SPY") == held
+        _status_with_spy(at + timedelta(minutes=3))
+        assert [row[0] for row in _calls_stored(path)] == [made]
     finally:
+        ofs.bind_daemon(None)
         with level_store._lock:
             level_store._levels.pop("SPY", None)
         lmp._by_ticker.pop("SPY", None)
-    assert (held_date, [sheet["call_ts"] for sheet in sheets]) == ("2026-10-07", [at.timestamp()])
-    assert any(
-        r.getMessage() == "matrix call of SPY not recorded: no Recorder runs"
-        for r in caplog.records
-    )
 
 
-def test_with_no_recorder_the_session_is_marked_for_the_card_and_logged(caplog):
-    """No Recorder runs: the session is marked in memory, once; that none kept it is logged."""
+def test_a_session_no_recorder_can_keep_is_not_marked_and_the_next_status_records_it_once(
+    tmp_path, caplog
+):
+    """INDUCED: no daemon bound when the session is over. No mark is made or held, logged.
+
+    Once a Recorder runs the next status marks it, one row; a later status and a restart
+    add none, and the start holds that row.
+    """
+    path = tmp_path / "ed.db"
     _hold_the_day(BARS)
     after = datetime.fromtimestamp(CLOSED + BAR_LAG_SEC, ET)
-    with caplog.at_level("WARNING", logger="ed_server"):
-        server._mark_matrix_day(TK, after)
-        server._keep_matrix_records(after + timedelta(minutes=1))
-    assert matrix_record_store.days(TK) == [day_mark(DATE, SHEETS, BARS, OVER)]
-    said = f"matrix session {DATE} of {TK} not recorded: no Recorder runs"
-    assert [r.getMessage() for r in caplog.records].count(said) == 1
+    try:
+        with caplog.at_level("WARNING", logger="ed_server"):
+            server._mark_matrix_day(TK, after)
+        assert (matrix_record_store.days(TK), _days_stored(path)) == ([], [])
+        said = f"matrix session {DATE} of {TK} not made: no Recorder runs to record it"
+        assert [r.getMessage() for r in caplog.records].count(said) == 1
+        recorder(path)
+        for minutes in (1, 2):
+            server._keep_matrix_records(after + timedelta(minutes=minutes))
+        want = day_mark(DATE, SHEETS, BARS, OVER)
+        assert matrix_record_store.days(TK) == [want]
+        ((_date, _ticker, marked_ts, blob),) = _days_stored(path)
+        assert marked_ts == (after + timedelta(minutes=1)).timestamp()
+        assert decode_json_blob(blob) == json.loads(json.dumps(want))
+        with matrix_record_store._lock:
+            matrix_record_store._days.clear()
+        server._load_stored_matrix_record(path)
+        server._keep_matrix_records(after + timedelta(minutes=3))
+        assert len(_days_stored(path)) == 1
+        assert matrix_record_store.days(TK) == [json.loads(json.dumps(want))]
+    finally:
+        ofs.bind_daemon(None)
 
 
-def test_a_record_that_cannot_be_kept_is_logged_and_the_next_tickers_is_kept(caplog):
+def test_a_record_that_cannot_be_kept_is_logged_and_the_next_tickers_is_kept(recorded, caplog):
     """INDUCED: ZZZZ holds a call that carries nothing, as a damaged row of the record would.
 
     The levels loop's record step (server._keep_matrix_records) logs ZZZZ's failure with its
@@ -1084,6 +1194,7 @@ def test_a_record_that_cannot_be_kept_is_logged_and_the_next_tickers_is_kept(cap
         "matrix record of ZZZZ not kept: 'call_ts'"
     ]
     assert (held_date, [sheet["call_ts"] for sheet in sheets]) == ("2026-10-07", [at.timestamp()])
+    assert [(row[0], row[2]) for row in _calls_stored(recorded)] == [(at.timestamp(), "SPY")]
 
 
 def test_nothing_of_the_matrix_record_runs_where_the_levels_are_priced():
@@ -1097,13 +1208,13 @@ def test_nothing_of_the_matrix_record_runs_where_the_levels_are_priced():
         assert "matrix" not in source and "report_card" not in source, priced.__name__
 
 
-def test_the_levels_loop_keeps_the_record_at_each_status():
+def test_the_levels_loop_keeps_the_record_at_each_status(recorded):
     """The levels loop itself marks SPY's session of 2026-12-11, over long before the test runs.
 
     INDUCED, as tests/test_data_path_startup_v1.py runs the loop: a status due every 0.05 s,
     where the program's is every STATUS_EVERY_SEC, and a watchlist of one ticker the database
     holds nothing of. The loop's record step reads the store's own tickers, so SPY's session is
-    marked though SPY is on no watchlist now; no Recorder runs, so the mark is held in memory.
+    marked though SPY is on no watchlist now, kept by the Recorder and held.
     """
     _hold_the_day(BARS)
     lmp.record_feed_heartbeat(daemon_status(CLOSED, schwab_socket_open=True, watchlist=["ZZZZ"]))
@@ -1117,6 +1228,7 @@ def test_the_levels_loop_keeps_the_record_at_each_status():
         loop.join(10)
     assert not loop.is_alive(), "the stop did not end the loop's wait"
     assert matrix_record_store.days(TK) == [day_mark(DATE, SHEETS, BARS, OVER)]
+    assert len(_days_stored(recorded)) == 1
 
 
 def test_a_session_whose_bars_are_not_held_from_the_open_is_not_marked(recorded):
@@ -1179,7 +1291,12 @@ def cards() -> dict:
     _hold_the_day(
         [bar for bar in BARS if bar.bar_start_ts >= early.timestamp()], SHEETS[len(said) :]
     )
-    server._mark_matrix_day(TK, at)
+    with tempfile.TemporaryDirectory() as kept:
+        recorder(Path(kept) / "ed.db")  # a session is marked only with a Recorder to keep it
+        try:
+            server._mark_matrix_day(TK, at)
+        finally:
+            ofs.bind_daemon(None)
     out["after_close"] = push_report_card.report_card(TK, at)
     (day,) = matrix_record_store.days(TK)
     with matrix_record_store._lock:
@@ -1305,7 +1422,7 @@ def test_a_touched_strike_with_no_verdict_says_why():
     assert at is not None
     assert last["touched_text"] == "yes, " + time_et.ct_dated(at, at)
     assert (last["did_text"], last["did_right_text"], last["did_right_tone"]) == (
-        "touched: the call's last strike, not judged",
+        "touched: not judged (the call's last strike, or a minute after the touch is not held)",
         None,
         None,
     )

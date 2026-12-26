@@ -315,10 +315,10 @@ class ChartDot(TypedDict):
 class Happened(TypedDict):
     """What the price did at one strike of a call after it; each None until the session is over."""
 
-    #: "no", or "yes, " and when the price first traded there
+    #: "no", "yes, " and when the price first traded there, or "not known" (UNDETERMINED)
     touched_text: str | None
-    #: "not reached", "held: turned back at 706.81", "broke: ran to 705.00", or touched with
-    #: no verdict and why (TOUCHED_UNJUDGED)
+    #: "not reached", "held: turned back at 706.81", "broke: ran to 705.00", touched with no
+    #: verdict and why (TOUCHED_UNJUDGED), or why the bars cannot tell (UNDETERMINED)
     did_text: str | None
     #: "right" or "wrong"; None where no hold was called or the strike was not reached
     did_right_text: str | None
@@ -608,17 +608,31 @@ NOT_KNOWN_YET: Happened = {
 #: them said, the call lists no strike past this one, so a break cannot be told from a hold
 TOUCHED_UNJUDGED = {
     False: "touched: no hold was called",
-    True: "touched: the call's last strike, not judged",
+    True: "touched: not judged (the call's last strike, or a minute after the touch is not held)",
+}
+#: what a strike says where the bars cannot tell whether it was touched (window_touch): the
+#: score counts the same call undetermined
+UNDETERMINED: Happened = {
+    "touched_text": "not known",
+    "did_text": "undetermined: a minute is not held, or the minute at the call traded here",
+    "did_right_text": None,
+    "did_right_tone": None,
 }
 
 
-def _happened(call: StrikeCall, touched: Mapping[float, float], touch: Touch | None) -> Happened:
+def _happened(
+    call: StrikeCall, told: tuple[Mapping[float, float], frozenset[float]], touch: Touch | None
+) -> Happened:
     """Return what the price did at `call`'s strike once the session is over.
 
-    `touched`: the strikes the price traded at, each with when (touched_at); `touch`: this
-    strike's touch where its hold could be judged (touches_of), else None: no verdict.
+    `told`: the strikes the price traded at, each with when, and those the bars cannot tell
+    (touched_at); `touch`: this strike's touch where its hold could be judged (touches_of),
+    else None: no verdict.
     """
+    touched, undetermined = told
     strike = call["strikePrice"]
+    if strike in undetermined:
+        return UNDETERMINED
     if strike not in touched:
         did = "not reached"
     elif touch is not None:
