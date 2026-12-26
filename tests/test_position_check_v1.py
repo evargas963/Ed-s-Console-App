@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import datetime
 
 import server
+import time_et
 from calc.dealer_position import PositionMark, position_check, position_marks
 from calc.matrix_report import DayMark, position_match
 from option_contract import read_chain
@@ -157,8 +158,7 @@ def test_a_sessions_mark_keeps_its_marks_and_checks_the_session_before():
     """2026-12-24's mark, with its chain published: the check of 2026-12-23's marks.
 
     INDUCED: the price the chain is published at (690.00), and no trade of 2026-12-24 held, so
-    its own marks are none. A session between the two (Schwab's hours) stops the check, as does
-    a mark made on a later date than the session's own.
+    its own marks are none. A mark made on a later date than the session's own keeps nothing.
     """
     at = datetime(2026, 12, 24, 13, 5, tzinfo=ET)  # after that day's 13:00 ET close
     publish_capture(
@@ -172,7 +172,32 @@ def test_a_sessions_mark_keeps_its_marks_and_checks_the_session_before():
     late = _day("2026-12-24")
     server._position_record(TK, late, datetime(2026, 12, 25, 9, 0, tzinfo=ET))
     assert "position_marks" not in late and "position_check" not in late
-    # 2026-12-22 to 2026-12-24: the session of 2026-12-23 lies between
-    assert server._sessions_between("2026-12-22", "2026-12-24") is True
-    assert server._sessions_between("2026-12-23", "2026-12-24") is False
-    assert server._sessions_between("2026-12-24", "2026-12-28") is False  # a holiday, a weekend
+
+
+def test_a_check_is_made_only_when_schwabs_hours_say_no_session_lies_between():
+    """On Schwab's captured hours (tests/fixtures/real_schwab_markets_2026_10_07.json).
+
+    Two sessions in a row, a Friday and its Monday, and 2026-12-24 and 2026-12-28 (Schwab
+    answered the holiday and both weekend dates: no regular session): checked. A session
+    between, or a date between whose hours Schwab has not answered (unknown, after days off):
+    no check.
+    """
+    assert server._no_session_between("2026-10-08", "2026-10-09") is True
+    assert server._no_session_between("2026-10-09", "2026-10-12") is True
+    assert server._no_session_between("2026-10-07", "2026-10-09") is False
+    assert server._no_session_between("2026-12-24", "2026-12-28") is True
+    assert time_et.session("2030-03-02") is None
+    assert server._no_session_between("2030-03-01", "2030-03-04") is False
+
+
+def test_marks_a_session_apart_are_not_checked():
+    """2026-12-22's marks at 2026-12-24's mark: 2026-12-23 was a session, no check."""
+    at = datetime(2026, 12, 24, 13, 5, tzinfo=ET)
+    publish_capture(
+        TK, _SENT["morning_after"]["contracts"], at.timestamp(), 690.0, "2026-12-24", at
+    )
+    assert matrix_record_store.add_day(TK, {**_day("2026-12-22"), "position_marks": _marks()})
+    day = _day("2026-12-24")
+    server._position_record(TK, day, at)
+    assert day.get("position_marks") == []
+    assert "position_check" not in day

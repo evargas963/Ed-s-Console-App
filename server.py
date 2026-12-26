@@ -10,7 +10,7 @@ from collections.abc import AsyncGenerator, Callable, Collection, Iterable, Mapp
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field, replace
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from html import escape as html_escape
 from pathlib import Path
 from typing import Annotated, Any, Literal, NamedTuple, NotRequired, TypedDict
@@ -1956,11 +1956,18 @@ def _keep_matrix_record(tk: str, now: datetime) -> None:
     )
 
 
-def _sessions_between(first: str, last: str) -> bool:
-    """Return whether Schwab's hours hold a regular session on an ET date between the two."""
-    return any(
-        first < day < last and held.regular_hours for day, held in time_et.sessions().items()
+def _no_session_between(first: str, last: str) -> bool:
+    """Return whether Schwab's hours say no regular session lies between two ET dates.
+
+    Every date between them is held and has no regular session; a date whose hours are not
+    held is unknown, and says nothing (rule 3: after days off, no check, never a wrong one).
+    """
+    days = (date.fromisoformat(last) - date.fromisoformat(first)).days
+    between = (
+        time_et.session((date.fromisoformat(first) + timedelta(days=n)).isoformat())
+        for n in range(1, days)
     )
+    return all(held is not None and not held.regular_hours for held in between)
 
 
 def _position_record(tk: str, day: DayMark, now: datetime) -> None:
@@ -1969,7 +1976,8 @@ def _position_record(tk: str, day: DayMark, now: datetime) -> None:
     Only on the session's own ET date, with its chain published: later its trades are no
     longer held and its open interest has moved. `position_marks`: each strike the day's trades
     moved, with that morning's open interest, for the next morning's check. `position_check`:
-    the marks of the session before, when no session lies between, against this session's open
+    the marks of the session before, when Schwab's hours say no session lies between, against
+    this session's open
     interest (calc.dealer_position.position_check).
     """
     published = published_levels(tk)
@@ -1983,7 +1991,7 @@ def _position_record(tk: str, day: DayMark, now: datetime) -> None:
     if (
         before
         and "position_marks" in before[-1]
-        and not _sessions_between(before[-1]["call_et_date"], call_et_date)
+        and _no_session_between(before[-1]["call_et_date"], call_et_date)
     ):
         day["position_check"] = position_check(before[-1]["position_marks"], chain)
 
