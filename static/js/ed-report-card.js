@@ -268,6 +268,23 @@
     );
   }
 
+  // the dealer position's morning check: the share of strikes matched, or why there is none
+  function position(d) {
+    return (
+      '<div class="rc-panel rc-position"' +
+      hover(
+        "Each morning Schwab publishes the new open interest. It is compared with what the " +
+          "dealers' position was estimated to have become from the trades of the session before. " +
+          "Match: the share of strikes where the estimated change has the same sign as the real change.",
+      ) +
+      '><h2>Dealer position, checked each morning</h2><div class="rc-big" id="rcPosition">' +
+      esc(orDash(d.position_match_text)) +
+      '</div><div class="rc-q" id="rcPositionSaid">' +
+      esc(d.position_match_said) +
+      "</div></div>"
+    );
+  }
+
   var KEY =
     '<div class="rc-key"><span><i class="rc-bar rc-matrix"></i>the matrix</span>' +
     '<span><i class="rc-bar rc-plain"></i>the plain odds: no flow, no dealers</span>' +
@@ -304,6 +321,7 @@
       byStrike(d) +
       "</div>" +
       tweaks(d) +
+      position(d) +
       KEY +
       "</div>";
   }

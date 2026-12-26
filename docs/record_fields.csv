@@ -76,6 +76,12 @@ calc.confluence_composite.StrikeReadings,vanna,derived:calc.confluence_composite
 calc.confluence_composite.StrikeReadings,visits_why,derived:calc.confluence_composite.readings,"Why a strike's touches and holds are not counted, in words; None when they are"
 calc.confluence_composite.StrikeReadings,vol_oi,derived:calc.confluence_composite.readings,The day's volume over the open interest; None with no open interest or no volume
 calc.confluence_composite.StrikeReadings,volume_legs,derived:calc.math_exposure_core.strike_volume_legs,"A strike's volume today as Schwab sent it, (calls, puts); None when not known"
+calc.dealer_position.PositionCheck,strikes_checked,derived:calc.dealer_position.position_check,"The strikes of the session before a morning checked: still listed, their open interest known, and their real change in open interest not 0"
+calc.dealer_position.PositionCheck,strikes_matched,derived:calc.dealer_position.position_check,"Of the strikes a morning checked, those whose estimated change in the dealers' position and real change in open interest had one sign"
+calc.dealer_position.PositionMark,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,"The expiry of the strike, Schwab's expirationDate as sent"
+calc.dealer_position.PositionMark,position_change,derived:calc.dealer_position.position_marks,"What a session's trades were estimated to add to the dealers' side of a strike of an expiry, in contracts (est.): its contracts' changes summed"
+calc.dealer_position.PositionMark,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The strike as Schwab listed it
+calc.dealer_position.PositionMark,strike_open_interest,derived:calc.dealer_position.position_marks,The open interest of a strike of an expiry on the morning of a session: Schwab's openInterest of its contracts summed
 calc.dealer_position.Valuation,computed_spot,ours:server._priced_at|derived:calc.terrain_engine.compute_terrain,The price a book is priced at: its ticker's levels'
 calc.dealer_position.Valuation,option_product,ours:time_et.option_close_product,The option product a book's closing time is read by
 calc.dealer_position.Valuation,sessions,derived:time_et.record_markets,"Every date's sessions, by ET date"
@@ -270,6 +276,8 @@ calc.matrix_report.CallSheet,move_left,derived:calc.obligations.ahead,"The expec
 calc.matrix_report.CallSheet,next_expiry,ours:push.report_card.call_sheet,"The strikes of the expiry after a call's own, said at the same instant and kept when the call's expiry settles that day: once the session is over the page reads this expiry, and its strikes' last values are these"
 calc.matrix_report.CallSheet,strike_calls,ours:push.report_card.call_sheet,Each shown strike's odds as the matrix said them at a call
 calc.matrix_report.DayMark,call_et_date,ours:server._keep_matrix_record,"The Eastern Time date of a call of the matrix, and of the session its calls are marked as"
+calc.matrix_report.DayMark,position_check,derived:calc.dealer_position.position_check,"The morning's check of the session before against this session's open interest; absent when no session before holds marks, or a session lies between"
+calc.matrix_report.DayMark,position_marks,derived:calc.dealer_position.position_marks,"Each strike a session's trades moved, with that morning's open interest, kept for the next morning's check; absent from a session marked before 2026-12-26 or on a later date than its own"
 calc.matrix_report.DayMark,scores_beat,derived:calc.matrix_report.day_mark,"How many of the day's judged scores beat the plain odds, or a coin where there are none"
 calc.matrix_report.DayMark,scores_judged,derived:calc.matrix_report.day_mark,"How many of the day's four scores could be judged: touch within 15 minutes, touch by the close, hold if touched, direction"
 calc.matrix_report.DayMark,strike_days,derived:calc.matrix_report.day_mark,"Each strike's judged calls of the day summed, lowest strike first"
@@ -320,6 +328,9 @@ calc.matrix_report.Marked,touches_judged,derived:calc.matrix_report.marked,"Each
 calc.matrix_report.Marked,ways_judged,derived:calc.matrix_report.marked,"The calls of a direction judged: the lean two hours before the close, the into-the-close line an hour before it, and the net by the close half an hour before it"
 calc.matrix_report.NextExpiryCall,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,"The front expiry the matrix was of, Schwab's expirationDate as sent"
 calc.matrix_report.NextExpiryCall,strike_calls,ours:push.report_card.call_sheet,Each shown strike's odds as the matrix said them at a call
+calc.matrix_report.PositionMatch,match_limits,derived:calc.matrix_report.position_match,"The 95% confidence limits of the mornings' mean share matched, in percent; None under 20 mornings"
+calc.matrix_report.PositionMatch,matched_pct,derived:calc.matrix_report.position_match,"The share of the strikes the mornings checked whose estimated and real changes had one sign, in percent; a coin gives 50; None with none checked"
+calc.matrix_report.PositionMatch,mornings_checked,derived:calc.matrix_report.position_match,How many mornings of the record checked at least one strike of the dealers' position
 calc.matrix_report.Score,brier,derived:calc.matrix_report.score,"The matrix's Brier score over the calls judged: the mean squared distance between the odds said and what happened, 0 perfect; None with no call judged"
 calc.matrix_report.Score,brier_baseline,derived:calc.matrix_report.score,The plain odds' Brier score over the same calls; None with no call judged
 calc.matrix_report.Score,calls_judged,derived:calc.matrix_report.score,How many calls of the odds of a touch the score is over: those whose window has passed

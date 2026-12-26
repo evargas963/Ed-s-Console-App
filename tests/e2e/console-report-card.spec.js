@@ -81,6 +81,11 @@ test("the card after the close draws every served score, strike and line", async
   expect(into.way_said_text).toContain("took no side");
   expect([into.way_move_text, into.way_right_text]).toEqual([null, null]);
   await expect(ways.nth(1).locator("span")).toHaveCount(0);
+  // the dealer position's morning check: no morning is checked in this record, so the share is
+  // a dash and the line under it says why, as served
+  expect(card.position_match_text).toBeNull();
+  await expect(page.locator("#rcPosition")).toHaveText("-");
+  await expect(page.locator("#rcPositionSaid")).toHaveText(card.position_match_said);
   // said against happened: a dot a served group, at its served place, and the legend's two
   const dots = page.locator("#rcChart svg circle.rc-dot");
   await expect(dots).toHaveCount(card.chart_dots.length);
