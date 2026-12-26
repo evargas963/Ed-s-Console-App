@@ -18,6 +18,8 @@ from statistics import NormalDist
 import pytest
 
 import app.options.order_flow.state as live_state
+from app.options.order_flow import history
+from app.options.order_flow.live_payload import customer_flow
 from app.options.order_flow.state import OrderFlowState
 from calc.confluence_composite import (
     LOOK_REASON,
@@ -36,6 +38,7 @@ from calc.confluence_composite import (
     window_rows,
 )
 from calc.dealer_position import Valuation
+from calc.l1_trade_observation import TradePrint, compute_cum_delta_proxy
 from calc.math_exposure_core import compute_exposures_by_strike
 from calc.option_window import (
     EST_BOUGHT,
@@ -45,13 +48,16 @@ from calc.option_window import (
     MOVES_SUM,
     TOTALS,
     StepQuotes,
+    customer_net,
     customer_side,
+    customer_unsigned,
     option_flow,
     step_totals,
     strike_look_back,
+    tape_seen_share,
 )
 from numeric_contract import dollars_text
-from option_contract import StreamedTop, read_chain
+from option_contract import NO_GREEKS, Received, StreamedTop, read_chain
 from push import confluence as push_confluence
 from state import level_store
 from stream_spine import LATEST, MessageBus
@@ -288,6 +294,44 @@ def test_a_trade_is_read_as_the_customers_side():
     assert customer_side(1.90, 30.0, StreamedTop()) is None
     # the step's sided contracts are the trade's own, on the customer's side
     assert step_totals(100.0, 1.90, 30.0, quote, 0.5, 700.0, None)[:3] == (30.0, 0.0, 70.0)
+
+
+def test_a_tape_is_read_as_the_customers_side_and_says_how_much_it_saw():
+    """INDUCED: a contract's tape read for the customer, beside its cumulative delta.
+
+    Three prints against one quote (bid 1.90 x 30, ask 2.00 x 80), each kept as the live
+    intake keeps it (history.quoted), volume 100, 150 and 160 when each came. The whole bid
+    filled at the bid is a customer's buy of 30 (grauer-2026's trade size rule), where the
+    side that crossed sold 30; 10 at the ask is bought on both readings; 5 on the middle of
+    a quote with equal sizes has no side. From the first print to the last the volume rose
+    60 and the two later prints are 15 of it: a quarter came as a trade of its own.
+    """
+    quote = StreamedTop(BID_PRICE=1.90, ASK_PRICE=2.00, BID_SIZE=30.0, ASK_SIZE=80.0)
+    level = replace(quote, ASK_SIZE=30.0)
+
+    def kept(price, size, ms, volume, top):
+        sent = replace(NO_GREEKS, TOTAL_VOLUME=Received(volume, 0.0))
+        return history.quoted(TradePrint(price, size, ms), 0.0, top, sent)
+
+    tape = [
+        kept(1.90, 30.0, 1000.0, 100.0, quote),
+        kept(2.00, 10.0, 2000.0, 150.0, quote),
+        kept(1.95, 5.0, 3000.0, 160.0, level),
+    ]
+    assert customer_net(tape) == 30.0 + 10.0
+    # the side that crossed: 30 sold at the bid, 10 bought at the ask, and the print on the
+    # middle by its downtick (the tick test), 5 sold
+    assert compute_cum_delta_proxy(tape) == -30.0 + 10.0 - 5.0
+    assert customer_unsigned(tape) == 5.0 / 45.0
+    assert tape_seen_share(tape) == (10.0 + 5.0) / 60.0
+    # no print, or none with a side, is no value; one print spans no volume
+    assert customer_net([]) is None and customer_unsigned([]) is None
+    assert customer_net(tape[2:]) is None and tape_seen_share(tape[:1]) is None
+    assert customer_flow(tape) == {
+        "customer_net": 40.0,
+        "customer_unsigned": 5.0 / 45.0,
+        "tape_seen_share": 0.25,
+    }
 
 
 def test_a_console_behind_reads_each_step_by_its_own_trade():

@@ -38,5 +38,25 @@
     return n == null ? null : COUNT.format(n);
   }
 
-  window.EdFormat = { clock: clock, day: day, count: count };
+  var FLOW = new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 0,
+    signDisplay: "exceptZero",
+  });
+
+  // a count that says which way (contracts bought less sold), its sign shown: "+1,240", "-36"
+  function flow(n) {
+    return n == null ? null : FLOW.format(n);
+  }
+
+  var SHARE = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  // a share of a whole, 0 to 1, to two decimals: "0.22"
+  function share(x) {
+    return x == null ? null : SHARE.format(x);
+  }
+
+  window.EdFormat = { clock: clock, day: day, count: count, flow: flow, share: share };
 })();
