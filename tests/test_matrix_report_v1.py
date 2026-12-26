@@ -17,10 +17,8 @@ import asyncio
 import inspect
 import json
 import math
-import sqlite3
 import tempfile
 import threading
-from contextlib import closing
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import cast
@@ -80,7 +78,12 @@ from stream_spine import WRITER_DEAD, CaptureWriter, HealthRegistry, MessageBus,
 from tests.feed_live_helper import ROUND_SEC, daemon_status, publish_capture, recorder
 from tests.real_chains import SPY_0DTE
 from tests.shared_helpers import fixture_json, until
-from tests.test_data_path_capture_whole_v1 import _running, _until_counted
+from tests.test_data_path_capture_whole_v1 import (
+    _hold_write_lock,
+    _running,
+    _until_counted,
+    refuse_rows,
+)
 from time_et import ET
 
 DAY = fixture_json("real_spy_matrix_calls_2026_12_11.json")
@@ -1162,13 +1165,13 @@ def test_a_call_the_database_does_not_take_yet_is_held_once_committed_as_it_was_
     ofs.bind_daemon(daemon)
 
     def console(writer: CaptureWriter) -> tuple[tuple, float]:
-        with closing(sqlite3.connect(path)) as other:
-            other.execute("BEGIN EXCLUSIVE")
-            _status_with_spy(at)  # the wait ends: the Recorder holds it
-            _status_with_spy(at + timedelta(minutes=1))
-            while_held = matrix_record_store.calls("SPY")
-            handed = server._calls_handed["SPY"][0][1]["call_ts"]
-            other.commit()
+        release, holder = _hold_write_lock(path)
+        _status_with_spy(at)  # the wait ends: the Recorder holds it
+        _status_with_spy(at + timedelta(minutes=1))
+        while_held = matrix_record_store.calls("SPY")
+        handed = server._calls_handed["SPY"][0][1]["call_ts"]
+        release.set()
+        holder.join(10)
         _until_counted(writer, "rows_written")
         _status_with_spy(at + timedelta(minutes=2))
         return while_held, handed
@@ -1196,11 +1199,7 @@ def test_a_call_refused_as_a_row_is_kept_as_sent_and_held_and_one_lost_is_handed
     """
     path, at = tmp_path / "ed.db", SPY_0DTE.now
     recorder(path)
-    with closing(sqlite3.connect(path)) as conn, conn:
-        conn.execute(
-            "CREATE TRIGGER refuse_spy BEFORE INSERT ON matrix_calls "
-            "WHEN NEW.ticker = 'SPY' BEGIN SELECT RAISE(ABORT, 'refused'); END"
-        )
+    refuse_rows(path, "matrix_calls", "NEW.ticker = 'SPY'")
     try:
         with caplog.at_level("WARNING", logger="ed_server"):
             for minutes in (0, 1):
@@ -1214,8 +1213,6 @@ def test_a_call_refused_as_a_row_is_kept_as_sent_and_held_and_one_lost_is_handed
         said = "matrix call of SPY refused as a row, kept as sent in stream_write_failures"
         assert [r.getMessage() for r in caplog.records].count(said) == 1
         # the next quarter hour's call, handed and then told lost
-        with closing(sqlite3.connect(path)) as conn, conn:
-            conn.execute("DROP TRIGGER refuse_spy")
         ofs.bind_daemon(None)
         later = at + timedelta(minutes=13)
         lost = StoredFirst()
