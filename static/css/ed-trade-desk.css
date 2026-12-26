@@ -1614,7 +1614,8 @@
   color: var(--ed-ink);
 
   /* the app's faces, then Arial's widths ahead of a machine's own system face: 25 columns fit a
-     1920 px screen in each of them (measured: 1,520 px, Segoe UI 1,556, Arial 1,611 of 1,644) */
+     1920 px screen in each of them, a heading wrapping at its spaces (measured 2026-12-26: the
+     app's face, Segoe UI and Arial each 1,644 px of 1,644) */
   font:
     13px / 1.35 var(--ed-faces),
     "Segoe UI",
@@ -1902,10 +1903,13 @@
   cursor: help;
 }
 
+/* a column's heading wraps at its spaces before the table grows past the screen: its numbers
+   set a column's width, never its name */
 .cms .cms-table tr.cms-c th {
   color: var(--ed-ink-2);
   font-weight: 600;
   font-size: 11.5px;
+  white-space: normal;
   vertical-align: bottom;
   background: var(--ed-panel-2);
   cursor: help;

@@ -680,10 +680,12 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   stream last sent of its contracts: the quoted size, net (`calc.option_window.quoted_net`: every
   exchange's size at the best prices from the contract's option book in force, `book_in_force`, else
   the one quote's BID_SIZE less ASK_SIZE, the call's and the put's), and the trade Schwab timed
-  newest (`calc.option_window.newest_trade`), read as the customer's side, est.; its volume over
-  open interest and its contracts bought less sold with the calls and the puts apart; the change in
-  its skew over the look-back (`calc.confluence_composite.skew_change`); and its net gamma over
-  every expiry, the levels' own per-strike number (`push.confluence._whole_book`). Enforced by:
+  newest (`calc.option_window.newest_trade`), read as the customer's side, est., and served aged
+  once Schwab's time of it is more than 30 seconds old (`push.confluence.TRADE_AGED_SEC`, the
+  operator's limit, 2026-12-26: the page draws it amber and unshaded); its volume over open interest
+  and its contracts bought less sold with the calls and the puts apart; the change in its skew over
+  the look-back (`calc.confluence_composite.skew_change`); and its net gamma over every expiry, the
+  levels' own per-strike number (`push.confluence._whole_book`). Enforced by:
   `tests/test_matrix_now_cells_v1.py`, `tests/test_data_path_confluence_v1.py`,
   `tests/test_dealer_position_v1.py`, `tests/test_matrix_look_back_v1.py`,
   `tests/test_matrix_obligations_v1.py`, `tests/test_matrix_closed_market_v1.py`,
