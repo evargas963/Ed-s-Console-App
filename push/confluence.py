@@ -694,7 +694,7 @@ def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
 class Regime(TypedDict):
     """The gamma regime on the Now panel's gauge, and the price's response beside it (_regime)."""
 
-    #: the regime and the amplifier at the strike nearest the price: "Short gamma, moves ×1.2"
+    #: the regime and the amplifier at the strike nearest the price: "Short gamma ×1.13"
     gamma_regime_text: str | None
     #: "neg" where the dealers add to a move, "pos" where they dampen one; None not known
     gamma_regime_tone: str | None
@@ -726,7 +726,7 @@ def _regime(short_gamma: bool | None, here: ObligationCells | None, flow: QuoteF
         if short_gamma is None
         else GAMMA_SIDES[short_gamma]
         if moves is None
-        else f"{GAMMA_SIDES[short_gamma]}, moves {moves}",
+        else f"{GAMMA_SIDES[short_gamma]} {moves}",
         "gamma_regime_tone": None if short_gamma is None else "neg" if short_gamma else "pos",
         "gamma_regime_place": None if here is None else here["amplifier_place"],
         "gamma_regime_dot_tone": None if here is None else here["amplifier_tone"],

@@ -1612,11 +1612,7 @@
   box-sizing: border-box;
   padding: 12px;
   color: var(--ed-ink);
-  font:
-    13px / 1.35 system-ui,
-    "Segoe UI",
-    arial,
-    sans-serif;
+  font: 13px / 1.35 var(--ed-sans);
   background: var(--ed-bg);
 }
 
@@ -1876,7 +1872,7 @@
 
 .cms .cms-table th,
 .cms .cms-table td {
-  padding: 5px;
+  padding: 5px 4px;
   white-space: nowrap;
   text-align: right;
   border: 1px solid var(--ed-bg);
@@ -1909,8 +1905,7 @@
 }
 
 .cms .cms-table .cms-lane {
-  width: 150px;
-  min-width: 150px;
+  width: 1px;
   background: var(--ed-bg);
 }
 

@@ -122,7 +122,7 @@
       "price_response_text": null,
       "price_response_hover": null,
       "price_response_reason": "Schwab has sent no change of this ticker's best bid and ask in the last minute",
-      "gamma_regime_text": "Short gamma, moves \u00d71.01",
+      "gamma_regime_text": "Short gamma \u00d71.01",
       "gamma_regime_tone": "neg",
       "gamma_regime_place": 50.41149558333292,
       "gamma_regime_dot_tone": "neg",

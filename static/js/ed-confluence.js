@@ -312,7 +312,7 @@
     return card(
       "cmMove",
       "Expected move",
-      "schwab",
+      "measured",
       [
         '<div class="cms-v">± ' +
           esc(orDash(o.move_left_text)) +
@@ -343,7 +343,7 @@
     return card(
       "cmRealized",
       "Realized vol",
-      "measured",
+      "est",
       [
         value(o.realized_ratio_text),
         track({ from: 0, width: o.realized_ratio_place, tone: "size" }, 50),

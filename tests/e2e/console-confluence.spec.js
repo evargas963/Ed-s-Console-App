@@ -57,6 +57,9 @@ const CARDS = [
   "cmDepth",
   "cmSqueeze",
 ];
+// where each card's reading comes from, as its tag says: measured from Schwab's values, or our
+// estimate (a model of ours stands between Schwab's values and the number)
+const CARD_TAGS = ["EST.", "MEASURED", "EST.", "EST.", "MEASURED", "EST.", "MEASURED", "EST."];
 const col = (name) => HEADS.indexOf(name);
 const STRIKES = "#cmRows tr.cms-strike";
 
@@ -260,6 +263,7 @@ test("the band: eight cards of one short height over the strikes, on one screen,
   const boxes = [];
   for (const [k, id] of CARDS.entries()) {
     await expect(cards.nth(k)).toHaveAttribute("id", id);
+    await expect(cards.nth(k).locator(".cms-k span")).toHaveText(CARD_TAGS[k]);
     expect(await cards.nth(k).getAttribute("title")).toBeTruthy();
     boxes.push(await cards.nth(k).boundingBox());
     // no line of a card is cut: what does not fit a line is on its hover
@@ -313,7 +317,7 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   expect(await page.locator("#cmFlow").getAttribute("title")).toContain(o.quote_flow_reason);
   await expect(page.locator("#cmFlow .cms-fill")).toHaveCount(0);
   // Gamma regime: its served words in their tone
-  expect(o.gamma_regime_text).toBe("Short gamma, moves ×1.13");
+  expect(o.gamma_regime_text).toBe("Short gamma ×1.13");
   await expect(page.locator("#cmRegime .cms-v")).toHaveText(o.gamma_regime_text);
   await expect(page.locator("#cmRegime .cms-v")).toHaveClass(/neg/);
   // Hedging flow: shares and dollars, its size against a normal close as the bar, and the

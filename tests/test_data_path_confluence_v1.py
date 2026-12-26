@@ -2351,7 +2351,7 @@ def test_the_agreed_pages_gauge_and_position_bars_are_served_whole(name, panel):
     ]["regime_text"]
     side = {"Negative gamma": "Short gamma", "Positive gamma": "Long gamma"}[regime]
     here = min(body["rows"], key=lambda r: (abs(r["strikePrice"] - spot), r["strikePrice"]))
-    assert owed["gamma_regime_text"] == f"{side}, moves {here['amplifier_text']}"
+    assert owed["gamma_regime_text"] == f"{side} {here['amplifier_text']}"
     assert owed["into_regime_text"] == side
     assert owed["gamma_regime_tone"] == {"Short gamma": "neg", "Long gamma": "pos"}[side]
     assert owed["gamma_regime_place"] == here["amplifier_place"]
