@@ -253,6 +253,11 @@ class NewestTrade:
     signed_size: float | None
 
 
+def _timed(p: KeptPrint) -> bool:
+    """Return whether a print has both a trade time and a size, as Schwab sent them."""
+    return p.TRADE_TIME_MILLIS is not None and p.LAST_SIZE is not None
+
+
 def _signed(p: KeptPrint) -> float | None:
     """Return a print's size as the customer bought (+) or sold (-) it; None with no side."""
     quote = StreamedTop(p.BID_PRICE, p.ASK_PRICE, p.BID_SIZE, p.ASK_SIZE)
@@ -265,8 +270,9 @@ def newest_trade(tapes: Iterable[tuple[OptionContract, list[KeptPrint]]]) -> New
     trades = [
         NewestTrade(c.putCall, p.LAST_SIZE, p.TRADE_TIME_MILLIS, _signed(p))
         for c, prints in tapes
-        for p in prints
-        if p.TRADE_TIME_MILLIS is not None and p.LAST_SIZE is not None
+        # a tape is in receive order: its newest print with a size and a time, read from its end
+        for p in [next((p for p in reversed(prints) if _timed(p)), None)]
+        if p is not None and p.TRADE_TIME_MILLIS is not None and p.LAST_SIZE is not None
     ]
     return max(trades, key=lambda t: t.TRADE_TIME_MILLIS, default=None)
 
