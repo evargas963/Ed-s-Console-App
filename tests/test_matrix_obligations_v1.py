@@ -1705,3 +1705,42 @@ def test_the_squeeze_counts_the_conditions_in_place_on_each_side_and_never_one_n
     # no price: no strike is beside it, and no model: nothing is in place on either side
     blind = squeeze((amplifiers, richer), None, None, read(even, None, _moves(even)))
     assert (blind["squeeze_down"], blind["squeeze_up"], blind["squeeze_marked"]) == (0, 0, False)
+
+
+def test_the_lean_at_15_minutes_reads_the_paths_at_that_windows_end_with_its_own_reason():
+    """The lean at 15 minutes is the model's paths counted at the near window's end.
+
+    By hand on a flat smile (the formula tests/test_read_model_v1.py checks the paths by): a
+    drift of 0.4% over the horizon and a move of 0.5%, the next 15 minutes an eighth of it:
+    Φ(0.004 x √0.125 / 0.005) = 61.1% at 15 minutes, Φ(0.8) = 78.8% at the close. Two
+    forecasts of one run, never one number said twice. Outside a regular session's whole 15
+    minutes there is none and the reason is the near window's; with no model, the model's.
+    """
+    even = dict.fromkeys(EVEN, 1.0)
+    got = _ahead(even, 700.0, _moves(even, drift=0.004))
+    assert got["lean_near_up"] == pytest.approx(61.1, abs=PATHS_WITHIN)
+    assert got["lean_up"] == pytest.approx(78.8, abs=PATHS_WITHIN)
+    assert (got["lean_near_way"], got["lean_near_said"], got["lean_near_reason"]) == (
+        1,
+        f"▲ Up {got['lean_near_up']:.0f}%",
+        None,
+    )
+    down = _ahead(even, 700.0, _moves(even, drift=-0.004))
+    assert down["lean_near_up"] is not None
+    assert (down["lean_near_way"], down["lean_near_said"]) == (
+        -1,
+        f"▼ Down {100.0 - down['lean_near_up']:.0f}%",
+    )
+    flat = _ahead(even, 700.0, _moves(even, drift=0.0))
+    assert (flat["lean_near_up"], flat["lean_near_way"], flat["lean_near_said"]) == (
+        50.0,
+        0,
+        "Even 50%",
+    )
+    shut = _ahead(even, 700.0, _moves(even, near_share=None))
+    assert shut["lean_up"] is not None
+    assert [shut[k] for k in ("lean_near_up", "lean_near_way", "lean_near_said")] == [None] * 3
+    assert shut["lean_near_reason"] == NEAR_CLOSED
+    none = _ahead(even, 700.0, _moves(even, drift=None, drift_reason="the push is not known"))
+    assert (none["lean_near_up"], none["lean_near_reason"]) == (None, none["lean_reason"])
+    assert none["lean_reason"] is not None

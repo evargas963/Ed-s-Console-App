@@ -463,6 +463,10 @@ push.confluence.Obligations,into_verdict_tone,ours:calc.obligations.into_close,"
 push.confluence.Obligations,into_verdict_way,ours:calc.obligations.into_close,The way the three point when they agree: up into the close or down into the close; None otherwise
 push.confluence.Obligations,lean_down,derived:calc.obligations.ahead,"The odds, in percent, that the next regular close is below the price now (est.): 100 less lean_up; None when it is not known"
 push.confluence.Obligations,lean_down_text,text:lean_down,The odds of a close below the price as the page shows them: whole
+push.confluence.Obligations,lean_near_reason,ours:calc.obligations.ahead,Why the lean at 15 minutes is a dash; None when known
+push.confluence.Obligations,lean_near_said,ours:calc.obligations.ahead,"The lean at 15 minutes as the Direction card says it: up or down with its arrow, or even, and the percent, whole"
+push.confluence.Obligations,lean_near_up,derived:calc.obligations.ahead,"The odds, in percent, that the price 15 minutes from now is above the price now (est.): the share of touch_close's paths that are above it at the end of the next 15 minutes; None with no model or outside a regular session's whole 15 minutes"
+push.confluence.Obligations,lean_near_way,derived:calc.obligations.ahead,"The heavier side of the lean at 15 minutes: 1 up (lean_near_up over 50), -1 down, 0 even; None with no lean"
 push.confluence.Obligations,lean_reason,ours:calc.obligations.ahead,Why the lean at the close is a dash; None when known
 push.confluence.Obligations,lean_up,derived:calc.obligations.ahead,"The odds, in percent, that the next regular close is above the price now (est.): the share of touch_close's paths that end above it; None with no live price, no smile, no drift or no bound on the amplifier at the price"
 push.confluence.Obligations,lean_up_text,text:lean_up,The odds of a close above the price as the page shows them: whole

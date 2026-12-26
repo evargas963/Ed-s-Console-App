@@ -139,8 +139,9 @@
   };
 
   // one card of the band: its name and tag, its served value, a graphic, one small line; what it
-  // is and the rest of its readings on its hover
-  function card(id, name, tag, parts, words, cls) {
+  // is and the rest of its readings on its hover. `aside`: a second served reading, drawn at
+  // the right of the name's row; none on most cards
+  function card(id, name, tag, parts, words, cls, aside) {
     return (
       '<div class="cms-card' +
       toned(cls) +
@@ -149,6 +150,7 @@
       '"' +
       hover(words) +
       '><div class="cms-k">' +
+      (aside || "") +
       name +
       " " +
       TAGS[tag] +
@@ -193,8 +195,9 @@
     );
   }
 
-  // Direction: the lean at the close as its heavier side and both sides' odds, and the strike
-  // the price is more likely to touch first; the push and the size on the hover
+  // Direction: the lean at the close as its heavier side and both sides' odds, the lean at the
+  // end of the next 15 minutes apart from it in the name's row, and the strike the price is
+  // more likely to touch first; the push and the size on the hover
   function directionCard(o) {
     var call =
       o.target_strike_text == null
@@ -223,12 +226,19 @@
       joined(
         [
           o.lean_reason,
+          o.lean_near_said == null ? o.lean_near_reason : null,
           o.target_said || o.target_reason,
           o.drift_dollars_text && "Push: net hedging flow " + o.drift_dollars_text + " a share.",
           o.story_text,
         ],
         " ",
       ),
+      null,
+      '<small class="cms-aside' +
+        toned(side(o.lean_near_way)) +
+        '" id="cmNearLean">15 min ' +
+        esc(orDash(o.lean_near_said)) +
+        "</small>",
     );
   }
 
@@ -467,8 +477,9 @@
     '· <span class="cms-est">dotted underline</span>: our estimate · "-": not known, ' +
     'never shaded · <span class="cms-aged">amber</span>: not live, a value of the last ' +
     "session or a newest trade older than 30 seconds, never shaded</span>" +
-    "<span>Direction is the lean at the close; a direction for the next 15 minutes is " +
-    "not available</span></div>";
+    "<span>Direction: the lean at the close, and apart from it (15 min) the lean at the end " +
+    "of the next 15 minutes; each the share of the model's paths above the price then, not " +
+    "a strike's odds of a touch</span></div>";
 
   // the table's heads: the groups with where their values come from, then each column with its
   // fields and formula on hover

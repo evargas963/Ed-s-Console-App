@@ -28,6 +28,8 @@ from calc.matrix_report import (
     Grade,
     Hours,
     Judged,
+    Marked,
+    NearWay,
     StrikeCall,
     Touch,
     Way,
@@ -37,6 +39,7 @@ from calc.matrix_report import (
     marked,
     mean,
     mean_limits,
+    near_way_day,
     position_match,
     score,
     session_hours,
@@ -108,6 +111,7 @@ RECORD_SQUARES = 20
 #: kept with the call (CallSheet.inputs_missing)
 INPUT_REASONS = (
     "lean_reason",
+    "lean_near_reason",
     "target_reason",
     "by_close_reason",
     "into_funds_reason",
@@ -183,6 +187,7 @@ def _sheet(matrix: MatrixAnswer, spot: float, said_at: float) -> CallSheet:
         "expirationDate": matrix["expirationDate"],
         "LAST_PRICE": spot,
         "lean_up": owed["lean_up"],
+        "lean_near_up": owed["lean_near_up"],
         "drift_dollars": owed["drift_dollars"],
         "move_left": owed["move_left"],
         "amplifier": owed["amplifier"],
@@ -566,17 +571,48 @@ def _way_lines(ways: Sequence[Way], sheets: Sequence[CallSheet], closed: float) 
     return lines
 
 
-def _way_tile(
-    ways: Sequence[Way], sheets: Sequence[CallSheet], hours: Hours | None, why: str
-) -> WayTile:
+def _near_way_lines(ways: Sequence[NearWay]) -> list[WayLine]:
+    """Return the direction at 15 minutes as one line of the direction tile; none with no call.
+
+    The calls whose window has passed (near_ways), summed: how many of those the bars tell
+    took the right side, their error against a coin's, and those not scored, each counted
+    by why: a tie, an end the bars cannot tell, no bar.
+    """
+    if not ways:
+        return []
+    day = near_way_day(ways)
+    marked_n = day["ways_marked"]
+    scored = (
+        "none judged yet"
+        if not marked_n
+        else f"{day['ways_right']} of {marked_n} right · error "
+        f"{fixed_text(day['ways_squared_error'] / marked_n, 3)}, "
+        f"a coin's {fixed_text(COIN_BRIER, 3)}"
+    )
+    left = [
+        (day["ways_tied"], "tied at the call's price"),
+        (day["ways_undetermined"], "undetermined (the minute at the mark traded on both sides)"),
+        (day["ways_missing"], "with no bar at the mark"),
+    ]
+    parts = [scored, *(f"{n} {what}" for n, what in left if n)]
+    return [_way_line("Direction at 15 minutes, each call: " + " · ".join(parts), None)]
+
+
+def _way_tile(done: Marked, sheets: Sequence[CallSheet], hours: Hours | None, why: str) -> WayTile:
     """Return the direction tile: the lean, the into-the-close line and the net by the close.
 
-    `hours`: the session's, as far as its bars are read. Once it is over each call has its line.
+    `hours`: the session's, as far as its bars are read. Once it is over each call has its
+    line. The direction at 15 minutes has its own line as its calls' windows pass, and is no
+    part of the tile's count: that is of the three calls by the close.
     """
+    ways = done.ways_judged
     said, tone = _rights([w.right for w in ways])
     calls = "the lean, the into-the-close line, and the net by the close"
     lines = [] if hours is None or not hours.day_over else _way_lines(ways, sheets, hours.closed)
-    return {**_tile("Direction", calls, said, tone, why), "way_lines": lines}
+    return {
+        **_tile("Direction", calls, said, tone, why),
+        "way_lines": lines + _near_way_lines(done.near_ways),
+    }
 
 
 def _dots(judged: Sequence[Judged], kind: str, name: str) -> list[ChartDot]:
@@ -1068,7 +1104,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
             why,
         ),
         "hold_tile": _hold_tile(done.touches_judged, why),
-        "way_tile": _way_tile(done.ways_judged, sheets, read, why),
+        "way_tile": _way_tile(done, sheets, read, why),
         "chart_dots": _dots(done.near_judged, "near", "next 15 minutes")
         + _dots(done.close_judged, "close", "by the close"),
         "strikes_said_text": by_strike[0],

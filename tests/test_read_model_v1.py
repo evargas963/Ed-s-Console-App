@@ -228,3 +228,28 @@ def test_on_schwabs_captured_smile_the_puts_skew_raises_the_odds_of_the_far_stri
     assert paths.touch(far) > _touch(far, at_money, 0.0) + PATHS_WITHIN
     assert paths.touch(close) == pytest.approx(_touch(close, at_money, 0.0), abs=2 * PATHS_WITHIN)
     assert paths.first(1.0, 1.0) is None
+
+
+def test_the_paths_at_the_near_windows_end_are_above_the_price_as_the_formula_says():
+    """The same paths, counted where they are at the near window's end, not the horizon.
+
+    With one volatility at every level the price at the end of a share s of the horizon is
+    normal with mean drift x s and deviation sigma x √s, so it is above the price now
+    Φ(drift x √s / sigma) of the time: by hand for an eighth, Φ(0.004 x 0.35355 / 0.005) =
+    Φ(0.2828) = 61.1%, against Φ(0.8) = 78.8% at the horizon. With no drift it is exactly
+    half (the paths are in mirrored pairs); a near window that is the whole horizon ends
+    where the horizon does; with no near window there is none.
+    """
+    levels, sigma, drift = [-0.05, 0.05], 0.005, 0.004
+    for share in (0.125, 15.0 / 389.0, 1.0):
+        paths = simulate(levels, [sigma, sigma], (1.0, 1.0), drift, share)
+        want = 100.0 * NormalDist().cdf(drift * math.sqrt(share) / sigma)
+        assert paths.above_near() == pytest.approx(want, abs=PATHS_WITHIN)
+    eighth = simulate(levels, [sigma, sigma], (1.0, 1.0), drift, 0.125)
+    near, close = eighth.above_near(), eighth.above()
+    assert near is not None and near == pytest.approx(61.1, abs=PATHS_WITHIN)
+    assert close == pytest.approx(78.8, abs=PATHS_WITHIN) and close > near + 10.0
+    assert simulate(levels, [sigma, sigma], (1.0, 1.0), 0.0, 0.125).above_near() == 50.0
+    whole = simulate(levels, [sigma, sigma], (1.0, 1.0), drift, 1.0)
+    assert whole.above_near() == whole.above()
+    assert simulate(levels, [sigma, sigma], (1.0, 1.0), drift, None).above_near() is None

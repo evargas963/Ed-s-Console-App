@@ -122,13 +122,15 @@ class Paths:
 
     `path_highs`, `path_lows`: each path's highest and lowest log price by the end of each step, the
     bridge's between-step extremes included; `path_ends`: where each is at the horizon;
-    `near_steps`: the steps of the near window, None with none.
+    `near_steps`: the steps of the near window, and `near_ends`: where each path is at that
+    window's end; both None with none.
     """
 
     path_highs: NDArray[np.float64]
     path_lows: NDArray[np.float64]
     path_ends: NDArray[np.float64]
     near_steps: int | None
+    near_ends: NDArray[np.float64] | None
 
     def touch(self, level: float, by: int = STEPS) -> float:
         """Return the odds, in percent, that the log price touches `level` within `by` steps."""
@@ -140,6 +142,14 @@ class Paths:
     def above(self) -> float:
         """Return the odds, in percent, that the price at the horizon is above the price now."""
         return 100.0 * float(np.mean(self.path_ends > 0))
+
+    def above_near(self) -> float | None:
+        """Return the odds, in percent, of a price above the price now at the near window's end.
+
+        The same paths, counted where they are at that window's last step; None with no near
+        window.
+        """
+        return None if self.near_ends is None else 100.0 * float(np.mean(self.near_ends > 0))
 
     def first(self, up: float, down: float) -> float | None:
         """Return the odds, in percent, that `up` is touched before `down`.
@@ -189,6 +199,7 @@ def simulate(
         spans[:near], spans[near:] = near_share / near, (1.0 - near_share) / (STEPS - near)
     now, day = heats
     x = np.zeros(2 * PAIRS)
+    near_ends = None
     high, low = np.zeros_like(x), np.zeros_like(x)
     highs, lows = np.empty((STEPS, 2 * PAIRS)), np.empty((STEPS, 2 * PAIRS))
     for step in range(STEPS):
@@ -200,4 +211,6 @@ def simulate(
         low = np.minimum(low, 0.5 * (x + after - np.sqrt(gap - 2.0 * variance * _LOG_DOWN[step])))
         highs[step], lows[step] = high, low
         x = after
-    return Paths(highs, lows, x, near)
+        if step + 1 == near:
+            near_ends = x
+    return Paths(highs, lows, x, near, near_ends)

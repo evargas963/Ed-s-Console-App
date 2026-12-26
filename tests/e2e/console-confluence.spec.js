@@ -275,6 +275,13 @@ test("where every input is held the model's odds draw: its shaded cells, the lea
   await expect(direction.locator(".cms-v")).toHaveClass(/pos/);
   expect(await along(direction.locator(".cms-split .pos"), "width")).toBeCloseTo(o.lean_up, 0);
   expect(await along(direction.locator(".cms-split .neg"), "width")).toBeCloseTo(o.lean_down, 0);
+  // apart from it, in the name's row, the lean at the end of the next 15 minutes: the same
+  // paths counted there, its own odds and never the close's (operator 2026-12-26)
+  expect([o.lean_near_said, o.lean_near_way, o.lean_near_reason]).toEqual(["▲ Up 50%", 1, null]);
+  expect(o.lean_near_up).toBeGreaterThan(50);
+  expect(o.lean_near_up).toBeLessThan(o.lean_up);
+  await expect(page.locator("#cmNearLean")).toHaveText("15 min " + o.lean_near_said);
+  await expect(page.locator("#cmNearLean")).toHaveClass(/pos/);
   await expect(direction.locator(".cms-n")).toHaveText(
     o.target_strike_text + " before " + o.wrong_if_strike_text + " · " + o.target_odds_text + "%",
   );
@@ -409,10 +416,18 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   await expect(direction.locator(".cms-v")).toHaveText("-");
   await expect(direction.locator(".cms-split")).toHaveCount(0);
   await expect(direction.locator(".cms-n")).toHaveText("-");
-  // the lean is of the close; the direction at the end of 15 minutes is no reading of the
-  // matrix yet, and the page says so in words (operator 2026-12-26)
+  await expect(page.locator("#cmNearLean")).toHaveText("15 min -");
+  expect([o.lean_near_said, o.lean_near_up, o.lean_near_reason]).toEqual([
+    null,
+    null,
+    o.lean_reason,
+  ]);
+  // the lean is of the close; the lean at the end of the next 15 minutes stands apart from
+  // it, and the page says in words what each is (operator 2026-12-26)
   await expect(page.locator("#cmLegend")).toContainText(
-    "a direction for the next 15 minutes is not available",
+    "Direction: the lean at the close, and apart from it (15 min) the lean at the end of the " +
+      "next 15 minutes; each the share of the model's paths above the price then, not a " +
+      "strike's odds of a touch",
   );
   const told = await direction.getAttribute("title");
   expect(o.lean_reason).toContain("left out: the leveraged funds (not known)");
@@ -793,6 +808,13 @@ test("with the market closed the agreed page reads the next session: its close n
     owed.move_high_text,
   ]);
   await expect(page.locator("#cmDirection .cms-v")).toHaveText(owed.lean_said + " to close");
+  // no next 15 minutes while the regular session is closed: a dash, and why on the hover
+  await expect(page.locator("#cmNearLean")).toHaveText("15 min -");
+  expect([owed.lean_near_said, owed.lean_near_reason]).toEqual([
+    null,
+    "the regular session is closed: there is no next 15 minutes",
+  ]);
+  expect(await page.locator("#cmDirection").getAttribute("title")).toContain(owed.lean_near_reason);
   expect(await page.locator("#cmHedge").getAttribute("title")).toContain(
     "Into the close (from " + body.into_from_text + ")",
   );
