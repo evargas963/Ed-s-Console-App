@@ -2528,9 +2528,11 @@ BARS_PANELS = ("bars", "liquidity", "desk", "report_card")
 #: the chain screens and the Options Book show each contract's newest streamed values (push.chain,
 #: push.option_book), and the live price
 FLOW_PANELS = ("book", "book_heatmap", "tape", "contract", "chain", "option_book")
-#: the panels an option contract's own quote or book moves: its Flow panel, the chain screens and
-#: the Options Book
-OPTION_PANELS = ("contract", "chain", "option_book")
+#: the panels an option contract's own quote, trade or book moves: its Flow panel, the chain
+#: screens, the Options Book and the matrix (its strikes' resting size, trades and the dealers'
+#: position moved by them; operator 2026-12-24: "these numbers and data need to be calculated in
+#: real time. there can be no delay.")
+OPTION_PANELS = ("contract", "chain", "option_book", "confluence")
 #: the panels computed from the ticker's live price (each level's distance and side, the spot
 #: they are measured from; today's gap and open; each zone's side of the price and the zones
 #: nearest it; the bar forming from its trades; the Desk's walls the price is through; the

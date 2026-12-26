@@ -2398,3 +2398,16 @@ def test_with_no_move_left_no_ruler_is_served_and_the_lean_says_why():
             iv, spot, nothing, None, obligations.horizon({}, open_at, evening)
         )
         assert (shut.sigma_to_close, shut.sigma_reason) == (None, obligations.NO_CLOSE_AHEAD)
+
+
+def test_each_option_quote_trade_and_book_sends_the_matrix_again():
+    """The matrix is live on its options, not only on the stock's price.
+
+    A contract's quote, trade or book (server.flow_changed, OPTION_PANELS) marks it, as each of
+    the ticker's price rows (PRICED_PANELS) and each publication of its levels (LEVELS_PANELS)
+    do: its strikes' resting size, their trades and the dealers' position moved by them are read
+    at each (operator 2026-12-24: "these numbers and data need to be calculated in real time").
+    """
+    assert "confluence" in server.OPTION_PANELS
+    assert "confluence" in server.PRICED_PANELS
+    assert "confluence" in server.LEVELS_PANELS

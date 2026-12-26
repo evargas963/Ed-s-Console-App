@@ -46,6 +46,7 @@ from calc.obligations import (
     DELTA_MISSING,
     GAMMA_MISSING,
     IMPACT_CONSTANT,
+    MOVE_PCT,
     NEAR_CLOSED,
     NO_BARS_TODAY,
     NO_CLOSE_AHEAD,
@@ -1143,3 +1144,30 @@ def test_the_funds_are_asked_once_a_day_recorded_as_sent_and_held_by_the_console
     upro = sent["UPRO"]
     assert held[0] == Fund("UPRO", 300.0, 38_600_000, upro["quote"]["closePrice"])
     assert held[0].sharesOutstanding == upro["fundamental"]["sharesOutstanding"]
+
+
+def test_a_session_is_the_bars_of_one_et_date_across_the_change_of_clocks():
+    """INDUCED: two bars an hour, around the clock, from 2026-10-30 to 2026-11-03 ET.
+
+    The clocks changed on 2026-11-01. What the market traded per move is each ET date's dollars
+    over that date's own range: the same as reading every bar's date on its own (et_date), which
+    the calculator reads once an hour of bars.
+    """
+    first = datetime(2026, 10, 30, tzinfo=ET).timestamp()
+    bars = [
+        Candle(first + 1800 * n, 600.0, 601.0 + n % 7, 599.0 - n % 5, 600.0 + n % 3, 1000.0 + n)
+        for n in range(5 * 48 + 2)  # the day of 25 hours among them
+    ]
+    days: dict[date, list[Candle]] = {}
+    for bar in bars:
+        days.setdefault(et_date(bar.bar_start_ts), []).append(bar)
+    assert len(days) == 5
+    dollars = sum(b.VOLUME * b.CLOSE_PRICE for b in bars if b.VOLUME is not None)
+    moves = sum(
+        100.0
+        * (max(b.HIGH_PRICE for b in held) - min(b.LOW_PRICE for b in held))
+        / held[-1].CLOSE_PRICE
+        / MOVE_PCT
+        for held in days.values()
+    )
+    assert absorption(bars, [600.0]).per_move == {600.0: pytest.approx(dollars / moves, rel=1e-12)}

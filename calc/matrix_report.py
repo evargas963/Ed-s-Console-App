@@ -20,13 +20,17 @@ from typing import Literal, NotRequired, TypedDict
 
 from calc.dealer_position import PositionCheck, PositionMark
 from calc.micro_structure import Candle
-from calc.obligations import AMPLIFIER_SAID_TO, CLOSING_MINUTES, INTO_UP, NEAR_MINUTES
+from calc.obligations import (
+    AMPLIFIER_SAID_TO,
+    CLOSING_MINUTES,
+    HOUR_SEC,
+    INTO_UP,
+    NEAR_MINUTES,
+)
 from numeric_contract import count_noun_text
 
 #: seconds a call for the next NEAR_MINUTES runs
 NEAR_SEC = NEAR_MINUTES * 60.0
-#: seconds between the calls read for the close: the report reads them each hour
-HOUR_SEC = 3600.0
 #: the session's last minutes the net by the close is said against, in seconds
 CLOSING_SEC = CLOSING_MINUTES * 60.0
 #: seconds before the close of the call the report shows strike by strike, and of the lean it
