@@ -24,6 +24,7 @@ from typing import TypedDict
 from calc.leveraged_funds import FUNDS_OWE_NOTHING
 from calc.micro_structure import Candle
 from calc.option_window import OptionFlow
+from calc.read_model import Paths, heat, simulate, variance_ratios
 from numeric_contract import (
     change_percent_text,
     compact_text,
@@ -63,6 +64,7 @@ NOT_LISTED_SETTLING = "the expiry that settles by the next close lists no contra
 NO_LATER_EXPIRY = "no later expiry lists a contract at this strike"
 NO_CLOSE_AHEAD = "Schwab's hours for the next regular session are not held"
 NO_IMPLIED_MOVE = "the expiry's at-the-money volatility gives no move to the close"
+NO_SMILE = "fewer than two of the expiry's strikes carry a volatility of Schwab's"
 DELTA_MISSING = "Schwab sent no delta or open interest for a contract at this strike"
 CHARM_MISSING = "the charm could not be priced at this strike"
 RUNS_AWAY = "the dealers add more to a move here than the market traded for one"
@@ -454,45 +456,6 @@ def carry(through: Mapping[float, float | None], spot: float | None) -> dict[flo
     return out
 
 
-def _phi(x: float) -> float:
-    """Return the standard normal's distribution function at `x`."""
-    return 0.5 * math.erfc(-x / math.sqrt(2.0))
-
-
-def _log_phi(x: float) -> float:
-    """Return the log of the standard normal's distribution function at `x`.
-
-    Far in the lower tail the function itself is 0 to a float, so its log is taken from the
-    tail's expansion, ln Φ(x) = -x²/2 - ln(-x) - ln(2π)/2, good to 1 part in x² there.
-    """
-    if x > -30.0:
-        return math.log(_phi(x))
-    return -0.5 * x * x - math.log(-x) - 0.5 * math.log(2.0 * math.pi)
-
-
-def touch_odds(
-    strike: float, spot: float | None, sigma: float | None, drift: float
-) -> float | None:
-    """Return the odds, in percent, that the price touches `strike` within a stretch of time.
-
-    `sigma`: the move the price's log makes over the stretch, one standard deviation, a share
-    of the price; `drift`: what it is pushed over the same stretch, a share of the price,
-    positive up. A level a = |ln(strike / spot)| away, with m the drift toward it, is touched
-    with odds Φ((m - a) / s) + e^(2ma / s²) Φ((-a - m) / s): the first passage of a Wiener
-    process with drift (docs/SOURCES.md first-passage-with-drift). With no drift that is twice
-    the odds of ending beyond the level, the reflection principle (docs/SOURCES.md
-    reflection-principle). None with no price or no move left.
-    """
-    if spot is None or not sigma:
-        return None
-    away = abs(math.log(strike / spot))
-    pushed = drift if strike >= spot else -drift
-    tilt = 2.0 * pushed * away / sigma**2
-    back = (-away - pushed) / sigma
-    comes_back = math.exp(tilt + _log_phi(back)) if tilt else _phi(back)
-    return 100.0 * (_phi((pushed - away) / sigma) + comes_back)
-
-
 #: the square-root law's constant against a day's standard deviation (est.), 0.24: the fit on
 #: US stocks is 0.15 against a day's range over its open (docs/SOURCES.md zarinelli-2015), and
 #: a driftless price's range over a day is on average sqrt(8 / pi) of its standard deviation
@@ -541,17 +504,14 @@ def usual_day_volume(
     return sum(days) / len(days) if days else None
 
 
-def realized_volatility(
+def session_prices(
     candles: Sequence[Candle], sessions: Mapping[str, Session], now: datetime
-) -> tuple[float, datetime] | None:
-    """Return the realized volatility of the newest regular session begun by `now`, and its close.
+) -> tuple[list[float], datetime] | None:
+    """Return the newest regular session's price at each minute's end by `now`, and its close.
 
-    The square root of the realized variance, the sum of the squared one-minute log returns
-    (docs/SOURCES.md zhang-intraday-realized-volatility, equations 3 and 4, of mid-prices
-    there; of Schwab's bar closes here, the first from the first bar's open), a share of the
-    price: of the session so far while it is open, of the whole of it after, which stands
-    until the next one opens (docs/shared-rules.md, Standard of care 5). `candles` are oldest
-    first; the sessions are Schwab's /markets answers. None while that session holds no bar.
+    Schwab's bar closes, before them the first bar's open; of the session so far while it is
+    open, of the whole of it after. `candles` are oldest first; the sessions are Schwab's
+    /markets answers. None while that session holds no bar.
     """
     begun = max(
         (
@@ -570,9 +530,26 @@ def realized_volatility(
     bars = candles[lo:hi]
     if not bars:
         return None
-    prices = [bars[0].OPEN_PRICE, *(c.CLOSE_PRICE for c in bars)]
+    return [bars[0].OPEN_PRICE, *(c.CLOSE_PRICE for c in bars)], begun[1]
+
+
+def realized_volatility(
+    candles: Sequence[Candle], sessions: Mapping[str, Session], now: datetime
+) -> tuple[float, datetime] | None:
+    """Return the realized volatility of the newest regular session begun by `now`, and its close.
+
+    The square root of the realized variance, the sum of the squared one-minute log returns
+    (docs/SOURCES.md zhang-intraday-realized-volatility, equations 3 and 4, of mid-prices
+    there; of Schwab's bar closes here, session_prices), a share of the price: of the session
+    so far while it is open, of the whole of it after, which stands until the next one opens
+    (docs/shared-rules.md, Standard of care 5). None while that session holds no bar.
+    """
+    held = session_prices(candles, sessions, now)
+    if held is None:
+        return None
+    prices, shut = held
     variance = sum(math.log(b / a) ** 2 for a, b in zip(prices, prices[1:], strict=False))
-    return math.sqrt(variance), begun[1]
+    return math.sqrt(variance), shut
 
 
 class RealizedMove(TypedDict):
@@ -634,12 +611,18 @@ def drift_to_close(
 
 @dataclass(frozen=True)
 class Moves:
-    """What the price can do over a Horizon: touch_scores' inputs, each a share of the price.
+    """What the price can do over a Horizon: the Read's inputs, each a share of the price.
 
-    `sigma_to_close`: one standard deviation over the Horizon's days, with no dealers (implied
-    volatility), or none with `sigma_reason`: NO_CLOSE_AHEAD, or NO_IMPLIED_MOVE while a close
-    is ahead; `drift`: the net hedging flow's push by that close (drift_to_close), or None with
-    `drift_reason`; `near_share`: the Horizon's.
+    `sigma_to_close`: one standard deviation over the Horizon's days, with no dealers (the
+    at-the-money implied volatility), or none with `sigma_reason`: NO_CLOSE_AHEAD, or
+    NO_IMPLIED_MOVE while a close is ahead; `drift`: the net hedging flow's push by that close
+    (drift_to_close), or None with `drift_reason`; `near_share`: the Horizon's; `smile`: the
+    strikes that have a local volatility, ascending, and at each the standard deviation the
+    log price would have over the Horizon there (calc.read_model.local_volatility of Schwab's
+    VOLATILITY at every strike, times the root of the years left), fewer than two with
+    `smile_reason`; `session_prices`: the price at each minute's end of the regular session open
+    now (session_prices), empty with none open, and `horizon_minutes`: the Horizon's length
+    in minutes: what the variance's Bayes level is read from (read).
     """
 
     sigma_to_close: float | None
@@ -647,6 +630,10 @@ class Moves:
     drift_reason: str | None
     near_share: float | None
     sigma_reason: str | None
+    smile: tuple[Sequence[float], Sequence[float]]
+    smile_reason: str | None
+    session_prices: Sequence[float]
+    horizon_minutes: float | None
 
 
 class Ahead(TypedDict):
@@ -672,22 +659,15 @@ def lean_down(lean_up: float) -> float:
     return 100.0 - lean_up
 
 
-def ahead(spot: float | None, moves: Moves) -> Ahead:
+def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
     """Return where the price is likely to be at the close (est.): its lean and its move left.
 
-    A price with `moves.drift` over a move of `moves.sigma_to_close` closes above where it is
-    with odds Φ(drift / sigma), the end of the same Wiener process touch_odds reads; below it
-    with the rest. The drift and the move in dollars are each its share times `spot`. None,
-    with why, while the price, the move left or the drift is not known.
+    The lean is the share of the model's paths (`seen`, read) that end above the price now,
+    and below it the rest. The drift and the move in dollars are each its share times `spot`.
+    None, with why, while there is no model.
     """
     sigma, drift = moves.sigma_to_close, moves.drift
-    why = up = None
-    if spot is None or not sigma:
-        why = NO_PRICE if spot is None else moves.sigma_reason
-    elif drift is None:
-        why = moves.drift_reason
-    else:
-        up = 100.0 * _phi(drift / sigma)
+    up = None if seen.model_paths is None else seen.model_paths.above()
     down = None if up is None else lean_down(up)
     pushed = None if spot is None or drift is None else spot * drift
     left = spot * sigma if spot is not None and sigma else None
@@ -696,7 +676,7 @@ def ahead(spot: float | None, moves: Moves) -> Ahead:
         "lean_up_text": fixed_text(up, 0),
         "lean_down": down,
         "lean_down_text": fixed_text(down, 0),
-        "lean_reason": why,
+        "lean_reason": seen.model_reason,
         "drift_dollars": pushed,
         "drift_dollars_text": None if pushed is None else f"{signed_text(100.0 * pushed, 0)}¢",
         "move_left": left,
@@ -877,76 +857,92 @@ def hold_beyond(strike: float, spot: float, move_left: float) -> float:
 
 
 def _hold_if_touched(
-    strike: float, here: float | None, scored: float, at: tuple[float, Moves]
+    strike: float, here: float | None, scored: float, at: tuple[float, Moves, Paths]
 ) -> tuple[float | None, str | None]:
     """Return (the odds, in percent, that a touched strike holds; why they are not known).
 
-    Holds: the price does not go on past the strike to hold_beyond by the close. With one move,
-    the one this strike's own amplifier `here` shapes, the odds of reaching hold_beyond over the
-    odds of reaching the strike are those of going on from the strike once there (the strong
-    Markov property of the Wiener process touch_odds reads, docs/SOURCES.md reflection-principle);
-    a hold is 1 less them. The farther level is the harder to reach, so the odds are from 0 to
-    100 with no bound applied. A strike the score says cannot be touched (`scored`, its odds of
-    a touch, 0) has no hold: there is no touch for it to hold.
+    Holds: the price does not go on past the strike to hold_beyond by the close. Of the model's
+    paths (`at`'s Paths, Read.model_paths) that touch the strike, the share that do not reach
+    hold_beyond: 1 less the odds of reaching the farther level over those of reaching the
+    strike (`scored`). The farther level is the harder to reach, so the odds are from 0 to 100
+    with no bound applied. A strike whose own amplifier `here` is not known, or one the score
+    says cannot be touched (`scored` 0), has no hold.
     """
-    spot, moves = at
-    sigma, drift = moves.sigma_to_close, moves.drift
-    if here is None or sigma is None or drift is None:
+    spot, moves, model = at
+    if here is None:
         return None, AMPLIFIER_HERE
     if scored <= 0:
         return None, NO_TOUCH
     if not here:
         # an amplifier of 0 is a strike where the dealers meet the whole move: nothing goes past
         return 100.0, None
-    touch = touch_odds(strike, spot, sigma * here, drift)
-    past = touch_odds(hold_beyond(strike, spot, spot * sigma), spot, sigma * here, drift)
-    if touch is None or past is None:
+    if not moves.sigma_to_close:
         return None, moves.sigma_reason
-    if touch <= 0:
-        return None, NO_TOUCH
-    return 100.0 * (1.0 - past / touch), None
+    beyond = hold_beyond(strike, spot, spot * moves.sigma_to_close)
+    return 100.0 * (1.0 - model.touch(math.log(beyond / spot)) / scored), None
 
 
-def _stretched_move(
-    amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves
-) -> tuple[float | None, str | None]:
-    """Return the move to the close stretched by the amplifier at the price, or why there is none.
+@dataclass(frozen=True)
+class Read:
+    """The price simulated over a Horizon (calc.read_model), est.: the market's odds and ours.
 
-    The one size the touch scores and the target read: `moves.sigma_to_close` times the
-    amplifier of the strike nearest `spot`. None, with why, while the price, the move, the drift
-    or that amplifier is not known, or the amplifier is AMPLIFIER_SAID_TO or more.
+    `priced_paths`: on the options' smile alone, with no push, no dealers and the variance as
+    priced: the market's own odds; None, with `priced_reason`, while the price or the smile is
+    not known. `model_paths`: the same with each strike's amplifier where the path is, the
+    variance's Bayes level and the net hedging flow's drift; None, with `model_reason`.
     """
-    at_price = None if spot is None else _strike_of(spot, sorted(amplifiers))
+
+    priced_paths: Paths | None
+    priced_reason: str | None
+    model_paths: Paths | None
+    model_reason: str | None
+
+
+def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves) -> Read:
+    """Return the Read of `spot` over `moves`: the one run every odds of the matrix is read from.
+
+    The market's paths step on `moves.smile` alone. The model's step on the smile times each
+    strike's amplifier (`amplifiers`, obligation_cells: what the dealers' gamma does to a move
+    there), with `moves.drift`; a strike whose amplifier is not known or is AMPLIFIER_SAID_TO
+    or more is no knot of it, and the path reads the line between its neighbours. Its variance
+    is at the Bayes level of the session's minutes (calc.read_model.heat): each minute of
+    `moves.session_prices` against the variance this same model has for a minute at the price it
+    began at (variance_ratios), so what the dealers did to the move is counted once, in the
+    amplifier, and the level says only what the smile and the dealers did not. No model, with
+    why, while the drift or the amplifier at the price is not known, or that amplifier is
+    AMPLIFIER_SAID_TO or more: a move stretched ten times or more reads every strike as
+    certain.
+    """
+    strikes, sigmas = moves.smile
+    if spot is None or len(strikes) < 2:
+        why = NO_PRICE if spot is None else moves.smile_reason
+        return Read(None, why, None, why)
+    levels = [math.log(k / spot) for k in strikes]
+    priced = simulate(levels, sigmas, (1.0, 1.0), 0.0, moves.near_share)
+    at_price = _strike_of(spot, sorted(amplifiers))
     stretch = None if at_price is None else amplifiers[at_price]
-    why = None
-    if spot is None or not moves.sigma_to_close:
-        why = NO_PRICE if spot is None else moves.sigma_reason
-    elif moves.drift is None:
-        why = moves.drift_reason
-    elif stretch is None or stretch >= AMPLIFIER_SAID_TO:
-        # a move stretched ten times or more reads every strike as certain: not a number
-        why = AMPLIFIER_AT_PRICE
-    sigma = moves.sigma_to_close
-    return (sigma * stretch if why is None and sigma and stretch else None), why
-
-
-def first_touch(up: float, down: float, sigma: float, drift: float) -> float:
-    """Return the odds, in percent, that a level `up` above is touched before one `down` below.
-
-    `up`, `down`: each level's distance from the price, a share of it, both positive; `sigma`,
-    `drift`: the move and the push over one stretch of time, as touch_odds reads them. For
-    X(t) = σB(t) + μt from 0, the level a is hit before -b with probability
-    (1 - e^(kb)) / (e^(-ka) - e^(kb)), k = 2μ/σ², which is (1 - e^(-kb)) / (1 - e^(-k(a + b)));
-    with no drift, b / (a + b) (docs/SOURCES.md two-level-first-touch). The stretch of time
-    cancels in k: the answer is which level comes first, whenever that is.
-    """
-    k = 2.0 * drift / sigma**2
-    if not k * (up + down):
-        return 100.0 * down / (up + down)
-    if k > 0:
-        return 100.0 * math.expm1(-k * down) / math.expm1(-k * (up + down))
-    # the mirror image, so that no exponent is large and positive: the lower level first
-    return 100.0 * (1.0 - math.expm1(k * up) / math.expm1(k * (up + down)))
+    bounded = {k: a for k, a in amplifiers.items() if a is not None and a < AMPLIFIER_SAID_TO}
+    shaped = [
+        (k, level, sigma * bounded[k])
+        for level, sigma, k in zip(levels, sigmas, strikes, strict=True)
+        if k in bounded
+    ]
+    if moves.drift is None:
+        return Read(priced, None, None, moves.drift_reason)
+    if stretch is None or stretch >= AMPLIFIER_SAID_TO or not shaped:
+        return Read(priced, None, None, AMPLIFIER_AT_PRICE)
+    stretched = [sigma for _, _, sigma in shaped]
+    ratios = (
+        []
+        if moves.horizon_minutes is None
+        else variance_ratios(
+            moves.session_prices, [k for k, _, _ in shaped], stretched, moves.horizon_minutes
+        )
+    )
+    model = simulate(
+        [level for _, level, _ in shaped], stretched, heat(ratios), moves.drift, moves.near_share
+    )
+    return Read(priced, None, model, None)
 
 
 class Target(TypedDict):
@@ -966,35 +962,40 @@ class Target(TypedDict):
 
 
 NO_STRIKE_BESIDE = "the expiry lists no strike on each side of the one nearest the price"
+NO_PATH_BESIDE = "no simulated path touches either strike beside the price's own by the close"
 
 
-def target(amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves) -> Target:
+def target(strikes: Iterable[float], spot: float | None, seen: Read) -> Target:
     """Return the strike the price is more likely to touch first, and the one that proves it wrong.
 
-    The two levels are the listed strikes on each side of the strike nearest `spot` (the price
-    sits at that one: touching it says nothing). Which comes first is first_touch's, on the
-    move and the drift the touch scores read (_stretched_move): with no drift the nearer of the
-    two, and the net hedging flow's drift leans it. None, with why, while that move is not
-    known or the price's own strike is the expiry's first or last.
+    The two levels are the listed `strikes` on each side of the strike nearest `spot` (the
+    price sits at that one: touching it says nothing). Which comes first is counted over the
+    model's paths (`seen`, read): of those that touch either by the close, the share that
+    touch the upper first. None, with why, while there is no model, the price's own strike is
+    the expiry's first or last, or no path touches either.
     """
-    held = sorted(amplifiers)
-    sigma, why = _stretched_move(amplifiers, spot, moves)
+    held = sorted(strikes)
+    model, why = seen.model_paths, seen.model_reason
     here = None if spot is None else _strike_of(spot, held)
     at = None if here is None else held.index(here)
     aimed = wrong = odds = said = None
     if why is None and (at is None or at == 0 or at == len(held) - 1):
         why = NO_STRIKE_BESIDE
-    elif sigma is not None and spot is not None and at is not None and moves.drift is not None:
+    elif model is not None and spot is not None and at is not None:
         below, above = held[at - 1], held[at + 1]
-        up = first_touch(math.log(above / spot), math.log(spot / below), sigma, moves.drift)
-        aimed, wrong, odds = (above, below, up) if up >= 50.0 else (below, above, 100.0 - up)
-        said = (
-            f"est.: the price is more likely to touch {strike_text(aimed)} before "
-            f"{strike_text(wrong)}, {fixed_text(odds, 0)}%: which of the two strikes beside the "
-            "price's own comes first, by the first passage between two levels, on the move to "
-            "the close and the net hedging flow's drift. Wrong if "
-            f"{strike_text(wrong)} is touched first. Neither may be touched before the close."
-        )
+        up = model.first(math.log(above / spot), math.log(spot / below))
+        if up is None:
+            why = NO_PATH_BESIDE
+        else:
+            aimed, wrong, odds = (above, below, up) if up >= 50.0 else (below, above, 100.0 - up)
+            said = (
+                f"est.: the price is more likely to touch {strike_text(aimed)} before "
+                f"{strike_text(wrong)}, {fixed_text(odds, 0)}%: of the simulated paths that "
+                "touch either by the close, the share that touch it first, on the options' "
+                "smile at every strike, the dealers' gamma at each, today's realized variance "
+                f"and the net hedging flow's drift. Wrong if {strike_text(wrong)} is touched "
+                "first. Neither may be touched before the close."
+            )
     return {
         "target_strike": aimed,
         "target_strike_text": None if aimed is None else strike_text(aimed),
@@ -1011,45 +1012,44 @@ def touch_scores(
     amplifiers: Mapping[float, float | None],
     spot: float | None,
     moves: Moves,
+    seen: Read,
     runs_away: Collection[float] = (),
 ) -> dict[float, TouchScore]:
     """Return each strike's score (est.): its odds of a touch, the plain odds, and of a hold.
 
     `amplifiers`: each strike's amplifier (obligation_cells); `runs_away`: the strikes whose
     amplifier has no bound (the dollars to get through are 0 or under it): one that can be
-    touched holds at odds of 0, the limit of _hold_if_touched as the amplifier grows. The
-    plain odds, the baseline:
-    touch_odds over the move to the close with no drift and no dealers. The score: the same
-    over the move stretched by the amplifier at the strike nearest the price, with the net
-    hedging flow's drift; by the close, and within NEAR_MINUTES (the move and the drift taken
-    for that share of the time left; none, with NEAR_CLOSED, while `moves` has no such share).
-    The edge is the score less the baseline, in points. The odds that a touched strike holds
-    are _hold_if_touched's. None, with why, while the price, the drift or the amplifier at the
-    price is not known, or that amplifier is AMPLIFIER_SAID_TO or more.
+    touched holds at odds of 0. Every odds is a count over `seen`'s paths (read). The plain
+    odds, the baseline: the share of the market's paths (the options' smile at every strike,
+    no drift, no dealers) that touch the strike. The score: the share of the model's (the
+    smile, each strike's amplifier on the way, the variance's Bayes level, the net hedging
+    flow's drift); by the close, and within NEAR_MINUTES (none, with NEAR_CLOSED, while the
+    Horizon has no such window). The edge is the score less the baseline, in points. The odds
+    that a touched strike holds are _hold_if_touched's. None, with why, while there is no
+    model (read).
     """
-    held = sorted(amplifiers)
-    sigma, unknown = _stretched_move(amplifiers, spot, moves)
+    priced, model = seen.priced_paths, seen.model_paths
     out: dict[float, TouchScore] = {}
-    for strike in held:
-        base = touch_odds(strike, spot, moves.sigma_to_close, 0.0)
-        near_base = (
-            None
-            if moves.sigma_to_close is None or moves.near_share is None
-            else touch_odds(strike, spot, moves.sigma_to_close * math.sqrt(moves.near_share), 0.0)
-        )
-        close = near = hold = hold_why = None
-        why, share = unknown, moves.near_share
-        if sigma is not None and moves.drift is not None:
-            close = touch_odds(strike, spot, sigma, moves.drift)
-            if share is None:
+    for strike in sorted(amplifiers):
+        level = None if spot is None else math.log(strike / spot)
+        base = near_base = close = near = hold = hold_why = None
+        why = seen.model_reason
+        if priced is not None and level is not None:
+            base = priced.touch(level)
+            near_base = None if priced.near is None else priced.touch(level, priced.near)
+        if model is not None and level is not None:
+            close = model.touch(level)
+            if model.near is None:
                 why = NEAR_CLOSED
             else:
-                near = touch_odds(strike, spot, sigma * math.sqrt(share), moves.drift * share)
+                near = model.touch(level, model.near)
         if close and strike in runs_away:
             # the dealers add at least all the market absorbs: a move through it meets nothing
             hold = 0.0
-        elif spot is not None and close is not None:
-            hold, hold_why = _hold_if_touched(strike, amplifiers[strike], close, (spot, moves))
+        elif spot is not None and model is not None and close is not None:
+            hold, hold_why = _hold_if_touched(
+                strike, amplifiers[strike], close, (spot, moves, model)
+            )
         edge = None if close is None or base is None else close - base
         out[strike] = {
             "touch_close": close,
@@ -1112,7 +1112,7 @@ def hold_scores(
     through: Mapping[float, float | None],
     spot: float | None,
     push: tuple[float | None, str | None],
-    sigma_to_close: float | None,
+    priced: Paths | None,
 ) -> dict[float, HoldScore]:
     """Return each strike's Hold score, 0 to 100: the share of the dollars standing that holds.
 
@@ -1122,8 +1122,8 @@ def hold_scores(
     funds' net, or why it is not known; toward). The score is the share of the standing dollars
     the push does not cover: 100, nothing pushes at the strike; 0, the push covers it all, or
     the dealers themselves carry the price there. The odds of the price touching the strike by
-    the close (touch_odds over `sigma_to_close`) are said beside them. None while the standing
-    dollars, the push or the live price is not known, with why.
+    the close the options price (`priced`, Read.priced_paths) are said beside them. None while the
+    standing dollars, the push or the live price is not known, with why.
     """
     carried = carry(through, spot)
     out: dict[float, HoldScore] = {}
@@ -1139,13 +1139,12 @@ def hold_scores(
             continue
         pushed = toward(strike, spot, push[0])
         score = 0.0 if dollars <= 0 else 100.0 * max(0.0, 1.0 - pushed / dollars)
+        odds = None if priced is None else priced.touch(math.log(strike / spot))
         out[strike] = {
             "hold_score": score,
             "hold_score_text": fixed_text(score, 0),
             "hold_score_reason": None,
-            "hold_score_hover": _hold_said(
-                dollars, pushed, touch_odds(strike, spot, sigma_to_close, 0.0)
-            ),
+            "hold_score_hover": _hold_said(dollars, pushed, odds),
         }
     return out
 

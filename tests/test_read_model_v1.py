@@ -1,0 +1,204 @@
+"""calc.read_model: the smile's local volatility, the variance's Bayes level, the paths.
+
+Every expectation is a published result worked out here apart from the program (docs/SOURCES.md
+ids in each test), on Schwab's captured SPY chain of 2026-11-12 (tests/real_chains.quoted) where
+the test needs a smile, and on hand numbers (INDUCED) where the result is exact only for them.
+"""
+
+from __future__ import annotations
+
+import math
+from statistics import NormalDist
+
+import numpy as np
+import pytest
+
+from calc.read_model import (
+    DISCOUNT,
+    PAIRS,
+    PRIOR_MINUTES,
+    STEPS,
+    heat,
+    local_volatility,
+    simulate,
+    variance_ratios,
+)
+from tests import real_chains
+
+#: the odds are counts over 4,000 paths: a standard error of at most sqrt(0.25 / 4000), 0.8
+#: points (monte-carlo-standard-error), so a published value is met within 2
+PATHS_WITHIN = 2.0
+#: the capture's time left to the close, 10:30:41 ET to 16:00, in years of calendar time
+YEARS = (5.0 + 29.0 / 60.0 + 19.0 / 3600.0) / 8760.0
+
+
+def _spy_smile() -> tuple[list[float], list[float], float]:
+    """Return the captured same-day SPY smile: strikes, Schwab's volatility at each, the price."""
+    book = real_chains.quoted("spy")
+    front = min(c["expirationDate"] for c in book.chain)
+    implied = {
+        c["strikePrice"]: c["volatility"] / 100.0
+        for c in book.chain
+        if c["expirationDate"] == front
+        and isinstance(c.get("volatility"), (int, float))
+        and c["volatility"] > 0
+    }
+    strikes = sorted(implied)
+    return strikes, [implied[k] for k in strikes], book.spot
+
+
+def test_a_flat_smile_has_its_own_volatility_at_every_level_and_a_skew_is_doubled():
+    """local-volatility-short-maturity, on hand numbers (INDUCED) where the result is exact.
+
+    1 / local(k) = d/dk (k / implied(k)). A flat smile: the local volatility is the implied.
+    A smile implied(k) = s / (1 - a k): k / implied is k (1 - a k) / s, its slope (1 - 2 a k) / s,
+    so local(k) = s / (1 - 2 a k), whose slope at the price, 2 a s, is twice the implied's, a s:
+    the local skew is twice the implied skew.
+    """
+    strikes = [690.0, 695.0, 698.0, 700.0, 702.0, 705.0, 710.0]
+    kept, local = local_volatility(strikes, [0.2] * len(strikes), 700.0)
+    assert kept == strikes
+    assert local == pytest.approx([0.2] * len(strikes), rel=1e-12)
+    s, a = 0.2, 3.0
+    k = [math.log(x / 700.0) for x in strikes]
+    kept, local = local_volatility(strikes, [s / (1.0 - a * x) for x in k], 700.0)
+    assert kept == strikes
+    # the slope is read on three strikes at a time, exact for this smile at each strike between
+    assert local[1:-1] == pytest.approx([s / (1.0 - 2.0 * a * x) for x in k[1:-1]], rel=1e-9)
+    assert local_volatility([700.0], [0.2], 700.0) == ([], [])
+    # INDUCED: a quote that breaks the result (k / implied falling with k) is no strike of it
+    kept, _ = local_volatility([698.0, 700.0, 702.0, 704.0], [0.2, 0.2, 0.2, 0.9], 700.0)
+    assert kept == [698.0, 700.0, 702.0]
+
+
+def test_schwabs_captured_smile_is_the_harmonic_mean_of_its_local_volatility():
+    """SPY's same-day smile of 2026-11-12: every strike with a volatility of Schwab's counts.
+
+    The result's own statement (local-volatility-short-maturity): the implied volatility at a
+    strike is the harmonic mean of the local between the price and the strike, so the area
+    under 1 / local between two strikes is the change of k / implied between them. Checked from
+    the lowest strike to the highest, by the trapezoid rule, apart from the program. The puts'
+    skew is in it: under the price the local volatility stands over the implied.
+    """
+    strikes, implied, spot = _spy_smile()
+    kept, local = local_volatility(strikes, implied, spot)
+    assert len(strikes) >= 20 and kept == strikes
+    k = np.log(np.asarray(strikes) / spot)
+    inverse = 1.0 / np.asarray(local)
+    area = float(np.sum(0.5 * (inverse[1:] + inverse[:-1]) * np.diff(k)))
+    want = k[-1] / implied[-1] - k[0] / implied[0]
+    assert area == pytest.approx(want, rel=0.02)
+    below = [i for i, x in enumerate(strikes) if spot - 8.0 <= x <= spot - 3.0]
+    assert below and all(local[i] > implied[i] for i in below)
+
+
+def test_each_minute_is_measured_against_the_variance_the_model_has_where_it_began():
+    """variance_ratios on hand numbers (INDUCED): a 0.1% minute against two strikes' moves.
+
+    Strikes 700 and 710 with a move of 1% and 2% over 100 minutes: a minute begun at 700 has a
+    variance of 0.01^2 / 100, one begun at 705 (halfway) 0.015^2 / 100, one beyond the last
+    strike that strike's. A strike where the model has no variance is no observation.
+    """
+    prices = [700.0, 700.0 * math.exp(0.001), 705.0, 705.0 * math.exp(-0.001), 720.0, 720.0]
+    got = variance_ratios(prices, [700.0, 710.0], [0.01, 0.02], 100.0)
+    assert len(got) == 5
+    assert got[0] == pytest.approx(0.001**2 / (0.01**2 / 100.0), rel=1e-9)
+    assert got[2] == pytest.approx(0.001**2 / (0.015**2 / 100.0), rel=1e-9)
+    assert got[4] == 0.0
+    assert variance_ratios([700.0], [700.0, 710.0], [0.01, 0.02], 100.0) == []
+    assert variance_ratios(prices[:2], [700.0, 710.0], [0.0, 0.0], 100.0) == []
+
+
+def test_the_bayes_level_is_the_prior_and_the_minutes_weighted_by_their_counts():
+    """conjugate-normal-variance and variance-discounting, by hand.
+
+    A variance with a known mean: the posterior scale is (n0 x s0 + the sum of squares) /
+    (n0 + n), the prior counting as n0 = 390 minutes at 1. With no minute it is the prior. Sixty
+    minutes at 1.8 times the model's variance: (390 + 108) / 450 = 1.1067 over the day; now,
+    each older minute counting 0.97 as much from the prior's limit 1 / 0.03: the count stays
+    33.33 and the level is 1 + 0.8 x (1 - 0.97^60) = 1.6714.
+    """
+    assert (PRIOR_MINUTES, DISCOUNT) == (390.0, 0.97)
+    assert heat([]) == (1.0, 1.0)
+    now, day = heat([1.8] * 60)
+    assert day == pytest.approx((390.0 + 108.0) / 450.0, rel=1e-12)
+    assert now == pytest.approx(1.0 + 0.8 * (1.0 - 0.97**60), rel=1e-9)
+    assert now == pytest.approx(1.6714, abs=1e-4)
+    # a calm day lowers both, the newest minutes first
+    now, day = heat([0.5] * 200)
+    assert day == pytest.approx((390.0 + 100.0) / 590.0, rel=1e-12)
+    assert now == pytest.approx(0.5 + 0.5 * 0.97**200, rel=1e-9)
+    assert now < day < 1.0
+    # one wild minute moves the level now by its discounted share and the day's by 1 in 391
+    now, day = heat([10.0])
+    assert day == pytest.approx(400.0 / 391.0, rel=1e-12)
+    assert now == pytest.approx((0.97 / 0.03 + 10.0) / (0.97 / 0.03 + 1.0), rel=1e-12)
+
+
+def _touch(level: float, sigma: float, drift: float) -> float:
+    """Return the published odds, in percent, that a Wiener process touches `level`.
+
+    Its `drift` and `sigma` are over the horizon (first-passage-with-drift): written from the
+    source, apart from the program.
+    """
+    away, pushed = abs(level), drift if level >= 0 else -drift
+    cdf = NormalDist().cdf
+    return 100.0 * (
+        cdf((pushed - away) / sigma)
+        + math.exp(2.0 * pushed * away / sigma**2) * cdf((-away - pushed) / sigma)
+    )
+
+
+def test_the_paths_of_one_volatility_touch_end_and_cross_as_the_published_formulas_say():
+    """With one volatility at every level the paths are the process the formulas are for.
+
+    A touch (first-passage-with-drift) by the horizon and by the near window, the close above
+    the price (Φ(drift / move)), and the Bayes levels: a level of 4 over the day doubles the
+    move; a level now of 0.25 halves it inside the near window alone. The high and the low
+    between two steps are the bridge's (brownian-bridge-barrier), so 96 steps meet the
+    formula, which is of a price watched without a break.
+    """
+    levels, sigma, drift = [-0.05, 0.05], 0.005, 0.0004
+    plain = simulate(levels, [sigma, sigma], (1.0, 1.0), drift, 0.125)
+    assert plain.highs.shape == (STEPS, 2 * PAIRS) and plain.near == 12
+    for level in (-0.006, -0.003, -0.001, 0.001, 0.003, 0.006):
+        assert plain.touch(level) == pytest.approx(_touch(level, sigma, drift), abs=PATHS_WITHIN)
+        assert plain.touch(level, 12) == pytest.approx(
+            _touch(level, sigma * math.sqrt(0.125), drift * 0.125), abs=PATHS_WITHIN
+        )
+    assert plain.above() == pytest.approx(100.0 * NormalDist().cdf(drift / sigma), abs=PATHS_WITHIN)
+    assert simulate(levels, [sigma, sigma], (1.0, 1.0), 0.0, None).above() == 50.0
+    hot = simulate(levels, [sigma, sigma], (4.0, 4.0), drift, 0.125)
+    assert hot.touch(0.006) == pytest.approx(_touch(0.006, 2.0 * sigma, drift), abs=PATHS_WITHIN)
+    calm = simulate(levels, [sigma, sigma], (0.25, 1.0), drift, 0.125)
+    assert calm.touch(0.001, 12) == pytest.approx(
+        _touch(0.001, 0.5 * sigma * math.sqrt(0.125), drift * 0.125), abs=PATHS_WITHIN
+    )
+    # with no near window every step reads the day's level
+    assert simulate(levels, [sigma, sigma], (9.0, 1.0), drift, None).touch(0.003) == (
+        plain.touch(0.003)
+    )
+    # the same inputs are the same paths: a number moves only when an input moves
+    again = simulate(levels, [sigma, sigma], (1.0, 1.0), drift, 0.125)
+    assert np.array_equal(again.highs, plain.highs) and np.array_equal(again.ends, plain.ends)
+
+
+def test_on_schwabs_captured_smile_the_puts_skew_raises_the_odds_of_the_far_strikes_below():
+    """SPY 2026-11-12, 5 h 29 m to the close: the market's odds from every strike's volatility.
+
+    Against one volatility at every level (the at-the-money strike's, the formula the model
+    replaced read), the smile's paths reach a strike $7 under the price more often: the puts
+    there are priced at a higher volatility (the skew), which the one number left out. Near the
+    price both say the same within the paths' error.
+    """
+    strikes, implied, spot = _spy_smile()
+    kept, local = local_volatility(strikes, implied, spot)
+    root = math.sqrt(YEARS)
+    paths = simulate(
+        [math.log(k / spot) for k in kept], [v * root for v in local], (1.0, 1.0), 0.0, None
+    )
+    at_money = implied[min(range(len(strikes)), key=lambda i: abs(strikes[i] - spot))] * root
+    far, close = math.log((spot - 7.0) / spot), math.log((spot - 1.0) / spot)
+    assert paths.touch(far) > _touch(far, at_money, 0.0) + PATHS_WITHIN
+    assert paths.touch(close) == pytest.approx(_touch(close, at_money, 0.0), abs=2 * PATHS_WITHIN)
+    assert paths.first(1.0, 1.0) is None
