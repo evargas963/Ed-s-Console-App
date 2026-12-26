@@ -22,7 +22,7 @@ received updates. It is not native trade identity.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, Final, NamedTuple, TypedDict
 
@@ -228,31 +228,6 @@ def signed_walk(prints: list[KeptPrint], cutoff_ms: float | None) -> Iterator[_W
         if tick is not None:
             last = tick
         prev_price = p.LAST_PRICE
-
-
-def newest_signed(prints: Sequence[KeptPrint]) -> _Walked | None:
-    """Return the newest print of the walk: its trade time, its size and its signed size.
-
-    The same as the last print signed_walk gives over the whole tape, read from the tape's end
-    alone: the tick test of a print reads no further back than the last change of price before
-    it, so the walk runs from the print before that change. None when no print has a size and a
-    trade time.
-    """
-    newest = next(
-        (
-            n
-            for n in range(len(prints) - 1, -1, -1)
-            if prints[n].TRADE_TIME_MILLIS is not None and prints[n].LAST_SIZE is not None
-        ),
-        None,
-    )
-    if newest is None:
-        return None
-    changed = newest
-    while changed > 0 and prints[changed].LAST_PRICE == prints[changed - 1].LAST_PRICE:
-        changed -= 1
-    *_, last = signed_walk(list(prints[max(changed - 1, 0) : newest + 1]), None)
-    return last
 
 
 def unsigned_share(prints: list[KeptPrint], cutoff_ms: float | None = None) -> float | None:

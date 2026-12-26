@@ -355,9 +355,9 @@ NO_QUOTED_SIZE = "Schwab has sent no bid size or no ask size for a contract list
 NO_TRADE_HELD = "the stream holds no trade of a contract listed at this strike"
 #: how a trade's side is said in its hover, by the sign of its signed size
 TRADE_SIDE_SAID = {
-    1: "bought: above the middle of the quote in force (est.)",
-    -1: "sold: below the middle of the quote in force (est.)",
-    None: "side not known: on the middle of the quote, or no quote in force",
+    1: "a customer bought: the trade's size and price against the quote in force (est.)",
+    -1: "a customer sold: the trade's size and price against the quote in force (est.)",
+    None: "side not known: on the middle of a quote with equal sizes, or no quote in force",
 }
 
 
@@ -368,7 +368,7 @@ def _option_quotes(
 
     Each side's quoted size, net (calc.option_window.quoted_net, from the contract's top of
     book as the console holds it), and the trade Schwab timed newest among the strike's
-    contracts, signed by the one walk (calc.option_window.newest_trade).
+    contracts, read as the customer's side (calc.option_window.newest_trade).
     """
     held: dict[float, list[OptionContract]] = {k: [] for k in strikes}
     for c in contracts:

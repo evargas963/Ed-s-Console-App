@@ -629,7 +629,7 @@ push.confluence.TaggedRow,touch_near,derived:calc.obligations.touch_scores,"The 
 push.confluence.TaggedRow,touch_near_baseline,derived:calc.obligations.touch_scores,"The plain odds, in percent, that the price touches the strike within the next 15 minutes: the share of touch_baseline's paths that reach it within that share of the time left; None when not known"
 push.confluence.TaggedRow,touch_near_text,text:touch_near,The odds of a touch within 15 minutes as the cell shows them: whole
 push.confluence.TaggedRow,touch_reason,ours:calc.obligations.touch_scores,Why the odds of a touch are a dash; None when known
-push.confluence.TaggedRow,traded_now,derived:calc.l1_trade_observation.newest_signed,The size of the trade Schwab timed newest among the strike's contracts as bought (+) or sold (-) by where it landed against the quote in force; an estimate; None with no trade held or when its side is not known
+push.confluence.TaggedRow,traded_now,derived:calc.option_window.customer_side,The size of the trade Schwab timed newest among the strike's contracts as a customer bought (+) or sold (-) it, read against the quote in force; an estimate; None with no trade held or when its side is not known
 push.confluence.TaggedRow,traded_now_age_text,ours:push.confluence._option_quotes,How long ago Schwab timed the strike's newest trade; as the screen shows an age; None with no trade held
 push.confluence.TaggedRow,traded_now_hover,ours:push.confluence._option_quotes,The strike's newest trade in words: its contract's side; Schwab's time of it in Central Time; and how it was signed
 push.confluence.TaggedRow,traded_now_reason,ours:push.confluence._option_quotes,Why the strike's newest trade is a dash; None when a trade is held

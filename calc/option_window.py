@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from statistics import NormalDist
 
 from calc.confluence_composite import NOT_HELD, SIDES, StrikeLookBack, has_bid
-from calc.l1_trade_observation import KeptPrint, newest_signed, trade_sign
+from calc.l1_trade_observation import KeptPrint, trade_sign
 from option_contract import OptionContract, StreamedTop
 
 #: the running totals each step adds to, in this order: contracts the customer bought (the last
@@ -238,9 +238,10 @@ class NewestTrade:
     """The trade Schwab timed newest among a strike's contracts (newest_trade).
 
     `putCall`: its contract's side as Schwab sent it; `LAST_SIZE`, `TRADE_TIME_MILLIS`: the
-    trade's, Schwab's; `signed_size`: the size as bought (+) or sold (-) by where the trade
-    landed against the quote in force (calc.l1_trade_observation.signed_walk), est.; None when
-    it landed on the middle with no change of price before it, or no quote was in force.
+    trade's, Schwab's; `signed_size`: the size as the customer bought (+) or sold (-) it,
+    read against
+    the quote in force (customer_side), est.; None when the rules give no side or no quote
+    was in force.
     """
 
     putCall: str | None
@@ -249,13 +250,20 @@ class NewestTrade:
     signed_size: float | None
 
 
+def _signed(p: KeptPrint) -> float | None:
+    """Return a print's size as the customer bought (+) or sold (-) it; None with no side."""
+    quote = StreamedTop(p.BID_PRICE, p.ASK_PRICE, p.BID_SIZE, p.ASK_SIZE)
+    side = customer_side(p.LAST_PRICE, p.LAST_SIZE, quote)
+    return None if side is None or p.LAST_SIZE is None else side * p.LAST_SIZE
+
+
 def newest_trade(tapes: Iterable[tuple[OptionContract, list[KeptPrint]]]) -> NewestTrade | None:
     """Return the trade Schwab timed newest among the contracts' tapes; None when none traded."""
     trades = [
-        NewestTrade(c.putCall, size, traded, signed)
+        NewestTrade(c.putCall, p.LAST_SIZE, p.TRADE_TIME_MILLIS, _signed(p))
         for c, prints in tapes
-        for traded, size, signed in [newest_signed(prints) or (None, None, None)]
-        if traded is not None and size is not None
+        for p in prints
+        if p.TRADE_TIME_MILLIS is not None and p.LAST_SIZE is not None
     ]
     return max(trades, key=lambda t: t.TRADE_TIME_MILLIS, default=None)
 
