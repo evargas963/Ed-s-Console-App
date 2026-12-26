@@ -851,7 +851,7 @@ def _publish_spy(at: datetime) -> None:
 def _status_with_spy(at: datetime) -> None:
     """Publish SPY's chain at `at` (_publish_spy), then run the levels loop's record step then."""
     _publish_spy(at)
-    server._keep_matrix_records(at)
+    server._keep_matrix_records(at.timestamp)
 
 
 def _the_last_call_stands_after_the_close(
@@ -947,6 +947,27 @@ def _the_last_call_stands_after_the_close(
             call["last_row"] = real_row
 
 
+def test_a_call_is_timed_when_its_own_price_is_read_not_when_the_status_began(recorded):
+    """INDUCED: a clock 1 s on at each reading, as a status that keeps several tickers takes.
+
+    The trace of 2026-12-24 (Trading/matrix_sheet_price_trace_2026_12_26_output.txt) found a
+    sheet's time 1.1 to 4.1 s before the price it recorded. One reading for the whole status
+    does that to every ticker but the first. The record reads the clock for the session's
+    mark and again as the call is made, so the call's time, and the start of its 15 minutes,
+    is the second reading: the instant its price is read.
+    """
+    at = SPY_0DTE.now
+    readings = iter([at.timestamp(), at.timestamp() + 1.0])
+    try:
+        _publish_spy(at)
+        server._keep_matrix_records(lambda: next(readings))
+        ((call_ts, _date, _ticker, blob),) = _calls_stored(recorded)
+        assert call_ts == decode_json_blob(blob)["call_ts"] == at.timestamp() + 1.0
+        assert next(readings, None) is None, "two readings a ticker: the mark's, the call's"
+    finally:
+        _forget_spy()
+
+
 def test_the_first_status_of_each_quarter_hour_is_recorded_as_said_once(recorded):
     """SPY's 0DTE chain of 2026-10-07 published at 12:32:07 ET, in Schwab's regular session.
 
@@ -959,7 +980,7 @@ def test_the_first_status_of_each_quarter_hour_is_recorded_as_said_once(recorded
     try:
         _publish_spy(at)
         assert (_calls_stored(recorded), matrix_record_store.calls("SPY")) == ([], (None, []))
-        server._keep_matrix_records(at)
+        server._keep_matrix_records(at.timestamp)
         ((call_ts, call_et_date, ticker, blob),) = _calls_stored(recorded)
         sheet = decode_json_blob(blob)
         assert (call_ts, call_et_date, ticker) == (at.timestamp(), "2026-10-07", "SPY")
@@ -1027,7 +1048,7 @@ def test_with_no_price_from_schwab_no_call_is_made_until_it_comes(recorded):
         publish_capture(
             "SPY", SPY_0DTE.chain, at.timestamp(), SPY_0DTE.spot, at.date().isoformat(), at
         )
-        server._keep_matrix_records(at)
+        server._keep_matrix_records(at.timestamp)
         assert push_report_card.call_sheet("SPY", at) is None
         assert _calls_stored(recorded) == []
         assert matrix_record_store.calls("SPY") == (None, [])
@@ -1063,7 +1084,7 @@ def test_while_the_price_is_not_live_no_call_is_made_until_it_is(recorded, down)
                 )
             )
         assert resolve_spot("SPY", now=out.timestamp())[0] == SPY_QUOTE["content"]["LAST_PRICE"]
-        server._keep_matrix_records(out)
+        server._keep_matrix_records(out.timestamp)
         assert push_report_card.call_sheet("SPY", out) is None
         assert [row[0] for row in _calls_stored(recorded)] == [at.timestamp()]
         back = out + timedelta(minutes=1)
@@ -1101,7 +1122,7 @@ def test_a_session_is_marked_once_after_its_close_and_kept_by_the_recorder(recor
     assert decode_json_blob(blob) == json.loads(json.dumps(want))
     assert matrix_record_store.days(TK) == [want]
     # the levels loop's step, each minute after the close, marks every ticker with calls: once
-    server._keep_matrix_records(after + timedelta(minutes=30))
+    server._keep_matrix_records((after + timedelta(minutes=30)).timestamp)
     assert len(_days_stored(recorded)) == 1
     assert matrix_record_store.add_day(TK, want) is False
     # a restart holds the marked session again
@@ -1110,7 +1131,7 @@ def test_a_session_is_marked_once_after_its_close_and_kept_by_the_recorder(recor
     server._load_stored_matrix_record(recorded)
     assert matrix_record_store.days(TK) == [json.loads(json.dumps(want))]
     # and the session it holds again is not marked a second time
-    server._keep_matrix_records(after + timedelta(minutes=31))
+    server._keep_matrix_records((after + timedelta(minutes=31)).timestamp)
     assert len(_days_stored(recorded)) == 1
 
 
@@ -1278,7 +1299,7 @@ def test_a_session_no_recorder_can_keep_is_not_marked_and_the_next_status_record
         assert [r.getMessage() for r in caplog.records].count(said) == 1
         recorder(path)
         for minutes in (1, 2):
-            server._keep_matrix_records(after + timedelta(minutes=minutes))
+            server._keep_matrix_records((after + timedelta(minutes=minutes)).timestamp)
         want = day_mark(DATE, SHEETS, BARS, OVER)
         assert matrix_record_store.days(TK) == [want]
         ((_date, _ticker, marked_ts, blob),) = _days_stored(path)
@@ -1287,7 +1308,7 @@ def test_a_session_no_recorder_can_keep_is_not_marked_and_the_next_status_record
         with matrix_record_store._lock:
             matrix_record_store._days.clear()
         server._load_stored_matrix_record(path)
-        server._keep_matrix_records(after + timedelta(minutes=3))
+        server._keep_matrix_records((after + timedelta(minutes=3)).timestamp)
         assert len(_days_stored(path)) == 1
         assert matrix_record_store.days(TK) == [json.loads(json.dumps(want))]
     finally:
@@ -1307,7 +1328,7 @@ def test_a_record_that_cannot_be_kept_is_logged_and_the_next_tickers_is_kept(rec
         _publish_spy(at)
         published = level_store.published_levels("SPY")
         with caplog.at_level("WARNING", logger="ed_server"):
-            server._keep_matrix_records(at)
+            server._keep_matrix_records(at.timestamp)
         held_date, sheets = matrix_record_store.calls("SPY")
         assert published is not None and level_store.published_levels("SPY") is published
     finally:
