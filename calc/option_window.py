@@ -154,6 +154,9 @@ def _deeper(quote: StreamedTop) -> int | None:
 def customer_side(price: float | None, size: float | None, quote: StreamedTop) -> int | None:
     """Return the customer's side of an option trade: +1 bought, -1 sold, None not known. est.
 
+    The one producer of this side, for the look-back's bought and sold and for the newest
+    trade (the tape's cumulative delta reads the other side, the aggressor's:
+    calc.l1_trade_observation.signed_walk).
     Whose position the trade was for, not who crossed the spread: in options a customer often
     rests an order at the bid or the ask and a market maker fills it, and a rule that reads the
     price alone then gives the market maker's side. `quote` is the quote in force when the trade

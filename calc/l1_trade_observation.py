@@ -209,7 +209,14 @@ type _Walked = tuple[float, float, float | None]
 
 
 def signed_walk(prints: list[KeptPrint], cutoff_ms: float | None) -> Iterator[_Walked]:
-    """Walk the prints by Lee and Ready (trade_sign); THE one signed-size walk.
+    """Walk the prints by Lee and Ready (trade_sign): the one walk of the aggressor's side.
+
+    Its sign is the side that crossed the spread, the one a tape's cumulative delta and
+    pressure are defined on, for a stock's tape and an option's alike. It is not whose
+    position the trade was for: in options the side that crossed is often the market maker,
+    and the matrix's dealer readings read the customer's side, another value with its own
+    one producer (calc.option_window.customer_side; docs/SOURCES.md grauer-2026, which
+    names the two apart as trade classification and demand classification).
 
     Each print with a size and a trade time, traded at or after `cutoff_ms` (every one when
     None), as (trade time in ms, size, signed size or None). A print with no trade time is in no
