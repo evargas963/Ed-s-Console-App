@@ -95,6 +95,20 @@ class StrikeReadings:
         return _sum(self.look.look_volume_legs)
 
     @property
+    def vol_oi_legs(self) -> tuple[float | None, float | None]:
+        """The day's volume over the open interest on each side, (calls, puts).
+
+        A side None with no open interest there, or while either is not known.
+        """
+        if self.volume_legs is None or self.oi_legs is None:
+            return (None, None)
+        call, put = (
+            volume / oi if oi else None
+            for volume, oi in zip(self.volume_legs, self.oi_legs, strict=True)
+        )
+        return (call, put)
+
+    @property
     def bought_sold(self) -> float | None:
         """Contracts bought less sold at the strike in the look-back (est.)."""
         b, s = self.look.bought, self.look.sold
@@ -135,6 +149,8 @@ class StrikeLookBack:
     #: of `unknown`, the contracts est. bought and est. sold (calc.option_window._estimated)
     est_bought: float | None = None
     est_sold: float | None = None
+    #: the contracts bought less sold in the window, (calls, puts): `bought` less `sold` by side
+    bought_sold_legs: tuple[float, float] | None = None
 
 
 #: a strike whose contracts the stream did not hold over the whole window: nothing known
@@ -422,6 +438,9 @@ class Matrix:
     readings: dict[float, StrikeReadings]
     peaks: dict[str, float | None]
     strikes: list[float]
+    #: the look-back change in volatility of the strike nearest the price the book was priced
+    #: at: what each strike's own change is read against (skew_change); None when not known
+    at_the_money_change: float | None = None
 
 
 def _peak(values: Iterable[object]) -> float | None:
@@ -521,7 +540,13 @@ def build_matrix(
     shades: list[Mapping[str, object]] = [_shades(r) for r in by_strike.values()]
     peaks = {key: _peak(s[key] for s in shades) for key in shades[0]} if shades else {}
     peaks.update(SCORE_PEAKS)
-    return Matrix(readings=by_strike, peaks=peaks, strikes=strikes)
+    nearest = min(strikes, key=lambda s: abs(s - spot), default=None)
+    return Matrix(
+        readings=by_strike,
+        peaks=peaks,
+        strikes=strikes,
+        at_the_money_change=None if nearest is None else by_strike[nearest].iv_change,
+    )
 
 
 def window_rows(matrix: Matrix, shown: list[float], at_the_money: float | None) -> list[MatrixRow]:
@@ -532,7 +557,7 @@ def window_rows(matrix: Matrix, shown: list[float], at_the_money: float | None) 
     the levels' own, calc.terrain_engine.atm_by_expiry, the one the card shows).
     """
     return [
-        _row(strike, matrix.readings[strike], at_the_money)
+        _row(strike, matrix.readings[strike], (at_the_money, matrix.at_the_money_change))
         for strike in sorted(shown, reverse=True)
     ]
 
@@ -911,6 +936,9 @@ class LookCells(TypedDict):
     bought_sold_text: str | None
     bought_sold_reason: str | None
     bought_sold_hover: str | None
+    #: the contracts bought less sold in the look-back, (calls, puts); None when not known
+    bought_sold_legs: list[float] | None
+    bought_sold_legs_text: list[str | None] | None
     flow_text: str | None
     flow_reason: str | None
     flow_hover: str | None
@@ -959,6 +987,13 @@ class MatrixRow(Shades, GammaCells, LookCells, VisitsCells):
     pc_vol_reason: str | None
     vol_oi_text: str | None
     vol_oi_reason: str | None
+    #: the day's volume over the open interest on each side, (calls, puts)
+    vol_oi_legs: list[float | None]
+    vol_oi_legs_text: list[str | None]
+    #: the change in the strike's skew over the look-back (skew_change), in vol points
+    skew_change: float | None
+    skew_change_text: str | None
+    skew_change_reason: str | None
 
 
 class ShownRow(MatrixRow, Distance, PressureCells):
@@ -968,14 +1003,29 @@ class ShownRow(MatrixRow, Distance, PressureCells):
     heading_said: str
 
 
-def _row(strike: float, r: StrikeReadings, at_the_money: float | None) -> MatrixRow:
+def skew_change(change: float | None, at_the_money_change: float | None) -> float | None:
+    """Return the change in a strike's skew over the look-back, in vol points.
+
+    Its out-of-the-money side's volatility change less the at-the-money strike's over the
+    same window: how much richer (+) or cheaper (-) the strike became against the money
+    (docs/SOURCES.md xing-zhang-zhao-2010). None while either change is not known.
+    """
+    if change is None or at_the_money_change is None:
+        return None
+    return change - at_the_money_change
+
+
+def _row(strike: float, r: StrikeReadings, money: tuple[float | None, float | None]) -> MatrixRow:
     """One strike's row of the matrix.
 
     Each column's text and the number its cell shades by (_shades), against the expiry's peaks;
     where a cell sums parts, its parts on hover. The volatility cells say the call's and the
-    put's, as Schwab sent them, each against the at-the-money volatility on hover.
+    put's, as Schwab sent them, each against the at-the-money volatility on hover (`money`:
+    that volatility, and the at-the-money strike's change over the look-back).
     """
+    at_the_money, at_the_money_change = money
     iv_said = _sides_text(r.iv_legs, iv_text)
+    skew = skew_change(r.iv_change, at_the_money_change)
     return {
         "strikePrice": strike,
         "strikePrice_text": strike_text(strike),
@@ -1001,11 +1051,16 @@ def _row(strike: float, r: StrikeReadings, at_the_money: float | None) -> Matrix
         "iv_legs_text": iv_said,
         "iv_reason": None if iv_said else IV_REASON,
         "iv_hover": _skew_text(r.iv_legs, at_the_money),
+        "skew_change": skew,
+        "skew_change_text": signed_text(skew, 2),
+        "skew_change_reason": _absent(skew, SKEW_CHANGE_MISSING),
         **_look_cells(r),
         "pc_vol_text": fixed_text(r.pc_vol, 2),
         "pc_vol_reason": _absent(r.pc_vol, _no_ratio(r.volume_legs, NO_CALL_VOLUME, PC_MISSING)),
         "vol_oi_text": fixed_text(r.vol_oi, 2),
         "vol_oi_reason": _absent(r.vol_oi, _no_ratio((r.oi,), NO_OPEN_INTEREST, VOL_OI_MISSING)),
+        "vol_oi_legs": list(r.vol_oi_legs),
+        "vol_oi_legs_text": [fixed_text(v, 2) for v in r.vol_oi_legs],
         **_visits_cells(r.touches, r.holds, r.visits_why),
     }
 
@@ -1016,6 +1071,10 @@ NO_CALL_VOLUME = "no call has traded at this strike today: a ratio over 0 has no
 NO_OPEN_INTEREST = "open interest is 0 at this strike: a ratio over 0 has no value"
 PC_MISSING = "put/call volume is missing"
 VOL_OI_MISSING = "volume/open interest is missing"
+SKEW_CHANGE_MISSING = (
+    "the change in volatility over the look-back is not known at this strike or at the "
+    "at-the-money strike"
+)
 
 
 def _no_ratio(under: tuple[float | None, ...] | None, zero: str, missing: str) -> str:
@@ -1123,6 +1182,10 @@ def _look_cells(r: StrikeReadings) -> LookCells:
             "vol points; the cell shades by the out-of-the-money side's. It moves with the price "
             "too, not only with volatility."
         ),
+        "bought_sold_legs": _legs_drawn(look.bought_sold_legs),
+        "bought_sold_legs_text": None
+        if look.bought_sold_legs is None
+        else [signed_count_text(v) for v in look.bought_sold_legs],
         "bought_sold_text": signed_count_text(r.bought_sold),
         "bought_sold_reason": _absent(r.bought_sold, why),
         "bought_sold_hover": None
