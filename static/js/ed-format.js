@@ -38,6 +38,16 @@
     return n == null ? null : COUNT.format(n);
   }
 
+  var PRICE = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  // a price, or a volatility in percent, to the cent: "758.40"
+  function price(n) {
+    return n == null ? null : PRICE.format(n);
+  }
+
   var FLOW = new Intl.NumberFormat("en-US", {
     maximumFractionDigits: 0,
     signDisplay: "exceptZero",
@@ -58,5 +68,12 @@
     return x == null ? null : SHARE.format(x);
   }
 
-  window.EdFormat = { clock: clock, day: day, count: count, flow: flow, share: share };
+  window.EdFormat = {
+    clock: clock,
+    day: day,
+    count: count,
+    price: price,
+    flow: flow,
+    share: share,
+  };
 })();

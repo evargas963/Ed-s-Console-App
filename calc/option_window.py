@@ -372,12 +372,14 @@ class OptionFlow:
     `hedge`: the stock the dealers on the other side of the day's trades would have traded, in
     dollars, positive bought; None when a contract that traded has no multiplier. `gross`: the
     sum of each contract's size of it, the scale `hedge` is read on. `sided` of `traded`: the
-    contracts whose side is known, of all the day's.
+    contracts whose side a trade showed, of all the day's; `est_sided`: those of the rest whose
+    side is estimated from the quote over their step (EST_BOUGHT, EST_SOLD).
     """
 
     hedge: float | None
     gross: float
     sided: float
+    est_sided: float
     traded: float
 
 
@@ -392,7 +394,7 @@ def option_flow(contracts: Iterable[OptionContract], held: Mapping[str, LookBack
     did not hold from its first trade lowers the share.
     """
     hedge: float | None = 0.0
-    gross = sided = traded = 0.0
+    gross = sided = est_sided = traded = 0.0
     for c in contracts:
         if c.symbol is None or c.symbol not in held:
             # not on the stream today: its trades count in the day's, none with a side
@@ -403,6 +405,7 @@ def option_flow(contracts: Iterable[OptionContract], held: Mapping[str, LookBack
         if look.volume_ends[1] is not None:
             traded += look.volume_ends[1]
         sided += look.window_totals[0] + look.window_totals[1]
+        est_sided += look.window_totals[EST_BOUGHT] + look.window_totals[EST_SOLD]
         per_share = look.window_totals[FLOW]
         if per_share == 0:
             continue
@@ -411,7 +414,7 @@ def option_flow(contracts: Iterable[OptionContract], held: Mapping[str, LookBack
             continue
         gross += abs(c.multiplier * per_share)
         hedge += c.multiplier * per_share
-    return OptionFlow(hedge, gross, sided, traded)
+    return OptionFlow(hedge, gross, sided, est_sided, traded)
 
 
 @dataclass(frozen=True)

@@ -101,22 +101,6 @@
     }
     return prices.length;
   }
-  // names drawn along one row, in the order given: each is told its line (--line, 0 the first),
-  // the next line down for one that would run into the name before it on its line, so every
-  // name is read whole, and `box` is told the lines used (--lines); the style sheet places each
-  // name by its line and sizes the box by its lines
-  var NAME_GAP_PX = 8;
-  function stackNames(box, names) {
-    var ends = [];
-    Array.prototype.forEach.call(names, function (name) {
-      var rect = name.getBoundingClientRect();
-      var line = 0;
-      while (line < ends.length && rect.left < ends[line] + NAME_GAP_PX) line++;
-      ends[line] = rect.right;
-      name.style.setProperty("--line", String(line));
-    });
-    box.style.setProperty("--lines", String(ends.length));
-  }
   // a card's small chart, as the reference draws it (line or bars), of served series in a W x H
   // box: sets [{ys, xs (served x values; else evenly spaced), color, kind: 'line'|'bars', colors
   // (bars: one per y)}]; a null y is a gap. The SVG's inner markup, or null when no
@@ -298,7 +282,6 @@
     stepWithin: stepWithin,
     fitCount: fitCount,
     rowUnder: rowUnder,
-    stackNames: stackNames,
     sparkline: sparkline,
     tapeSeconds: tapeSeconds,
     wrappedAway: wrappedAway,

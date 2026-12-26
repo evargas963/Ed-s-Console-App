@@ -160,7 +160,6 @@ def test_with_the_market_closed_the_matrix_reads_the_next_session(tmp_path):
     # the ruler, the lean and the move left are served, none a dash
     assert matrix["ruler"] is not None and owed["lean_reason"] is None
     assert owed["lean_up"] + owed["lean_down"] == 100.0
-    assert matrix["ruler"]["lean_text"] == "lean " + owed["drift_dollars_text"]
     # every strike's odds of a touch by that close, the nearest the price the likeliest; the
     # next 15 minutes are not scored while the regular session is closed, and the cell says why
     rows = matrix["rows"]

@@ -9,10 +9,9 @@ live price.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
-from itertools import groupby
 from typing import Literal, NotRequired, TypedDict
 
 import live_market_plane as lmp
@@ -83,14 +82,17 @@ from calc.obligations import (
     IntoClose,
     Moves,
     ObligationCells,
+    PathMark,
     Read,
     RealizedMove,
     Shares,
+    Squeeze,
     Summary,
     Target,
     TouchScore,
     absorption,
     ahead,
+    amplifier_reach,
     closing_dollars,
     days_to_close,
     delta_decay,
@@ -101,6 +103,7 @@ from calc.obligations import (
     left_out_by_close,
     net_push,
     obligation_cells,
+    path_marks,
     read,
     realized_move,
     realized_volatility,
@@ -108,6 +111,7 @@ from calc.obligations import (
     session_days,
     session_prices,
     shares_due,
+    squeeze,
     story,
     summary,
     target,
@@ -147,7 +151,6 @@ from numeric_contract import (
     dollars_text,
     price_text,
     signed_count_text,
-    strike_text,
 )
 from option_contract import OptionContract, StreamedTop
 from push.answers import NotAvailable, not_available
@@ -356,6 +359,9 @@ class QuoteCells(TypedDict):
     #: side, the time, and how the trade was signed
     traded_now_age_text: str | None
     traded_now_hover: str | None
+    #: whether that trade is older than TRADE_AGED_SEC: the page draws it amber and unshaded;
+    #: None with no trade
+    traded_now_aged: bool | None
     #: why the cell is "-"; None when a trade is held
     traded_now_reason: str | None
 
@@ -369,6 +375,9 @@ QUOTED_NET_SAID = {
     False: "one exchange's size a side (Schwab's quote): no option book in force",
 }
 NO_TRADE_HELD = "the stream holds no trade of a contract listed at this strike"
+#: how old the strike's newest trade may be, by Schwab's time of it, and still read as now
+#: (the operator's limit, 2026-12-26: "Yes, 30 seconds")
+TRADE_AGED_SEC = 30.0
 #: how a trade's side is said in its hover, by the sign of its signed size
 TRADE_SIDE_SAID = {
     1: "a customer bought: the trade's size and price against the quote in force (est.)",
@@ -435,6 +444,9 @@ def _option_quotes(
                 )
                 if said is not None
             ),
+            "traded_now_aged": None
+            if trade is None
+            else now - trade.TRADE_TIME_MILLIS / 1000.0 > TRADE_AGED_SEC,
             "traded_now_reason": NO_TRADE_HELD if trade is None else None,
         }
     return out
@@ -466,7 +478,9 @@ def _whole_book(snap: TerrainSnapshot, strikes: list[float]) -> dict[float, Whol
     }
 
 
-class ScoredCells(ObligationCells, HoldScore, TouchScore, BookCells, QuoteCells, WholeBookCells):
+class ScoredCells(
+    ObligationCells, HoldScore, TouchScore, PathMark, BookCells, QuoteCells, WholeBookCells
+):
     """A strike's obligation, option-book and option-quote cells with its Hold and touch scores."""
 
 
@@ -528,11 +542,6 @@ class TaggedRow(ShownRow, ScoredCells, PositionCells):
     """A shown row with its obligations and the key levels nearest its strike tagged on it."""
 
     tags: list[Level]
-    #: the tags on one line: the first with its price and how many more ("VWAP 707.06 +1"); ""
-    #: with none
-    tags_said: str
-    #: every tag's own hover, joined; "" with none
-    tags_hover: str
 
 
 class Tags(TypedDict):
@@ -716,14 +725,10 @@ def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
 class Regime(TypedDict):
     """The gamma regime on the Now panel's gauge, and the price's response beside it (_regime)."""
 
-    #: the regime and the amplifier at the strike nearest the price: "Short gamma, moves ×1.2"
+    #: the regime and the amplifier at the strike nearest the price: "Short gamma ×1.13"
     gamma_regime_text: str | None
     #: "neg" where the dealers add to a move, "pos" where they dampen one; None not known
     gamma_regime_tone: str | None
-    #: the dot's place on the gauge: that amplifier's (amplifier_place); None with none
-    gamma_regime_place: float | None
-    #: the dot's tone, that amplifier's own (amplifier_tone); None with none
-    gamma_regime_dot_tone: str | None
     gamma_regime_reason: str | None
     #: the amplifier at the strike nearest the price, the one the regime's words and the
     #: touch scores carry (calc.obligations.touch_scores); None with none
@@ -748,10 +753,8 @@ def _regime(short_gamma: bool | None, here: ObligationCells | None, flow: QuoteF
         if short_gamma is None
         else GAMMA_SIDES[short_gamma]
         if moves is None
-        else f"{GAMMA_SIDES[short_gamma]}, moves {moves}",
+        else f"{GAMMA_SIDES[short_gamma]} {moves}",
         "gamma_regime_tone": None if short_gamma is None else "neg" if short_gamma else "pos",
-        "gamma_regime_place": None if here is None else here["amplifier_place"],
-        "gamma_regime_dot_tone": None if here is None else here["amplifier_tone"],
         "gamma_regime_reason": GAMMA_UNKNOWN if short_gamma is None else None,
         "amplifier": None if here is None else here["amplifier"],
         "price_response_note": response_note(flow["price_response"], short_gamma),
@@ -769,6 +772,7 @@ class Obligations(
     IntoClose,
     QuoteFlow,
     Regime,
+    Squeeze,
 ):
     """The matrix's headline: the obligations, the book at the price, Now, Ahead and the close."""
 
@@ -928,10 +932,41 @@ def _scored(
         {k: row["amplifier"] for k, row in cells.items()}, spot, moves, seen, runs_away
     )
     resting, quoted, whole = books
+    marks = path_marks({k: amplifier_reach(row) for k, row in cells.items()}, spot)
     return {
-        k: {**cells[k], **scores[k], **touches[k], **resting[k], **quoted[k], **whole[k]}
+        k: {
+            **cells[k],
+            **scores[k],
+            **touches[k],
+            **marks[k],
+            **resting[k],
+            **quoted[k],
+            **whole[k],
+        }
         for k in cells
     }
+
+
+#: a row's pairs (call, put) and amounts the page shades against the largest among the rows shown
+LEG_PEAKS = ("oi_legs", "volume_legs", "vol_oi_legs", "quoted_net_legs", "bought_sold_legs")
+ROW_PEAKS = ("traded_now", "skew_change", "net_gex", "net_gex_all", "flow")
+
+
+def _shown_peaks(rows: list[TaggedRow]) -> dict[str, float | None]:
+    """Return the largest size among the rows shown of each pair and amount the page shades.
+
+    A pair's two sides share one scale, so a call's cell and a put's read against each other;
+    None where no row holds a value.
+    """
+    out: dict[str, float | None] = {}
+    for key in LEG_PEAKS:
+        pairs = [row[key] for row in rows]
+        sizes = [abs(v) for pair in pairs if pair is not None for v in pair if v is not None]
+        out[key] = max(sizes) if sizes else None
+    for key in ROW_PEAKS:
+        sizes = [abs(v) for row in rows if (v := row[key]) is not None]
+        out[key] = max(sizes) if sizes else None
+    return out
 
 
 #: the stock whose traded dollars stand for an index's (operator 2026-12-24: SPY's for $SPX,
@@ -1333,14 +1368,6 @@ def _agreement(owed: Summary, book: AtThePrice) -> list[Agrees]:
     ]
 
 
-def _one_name(names: list[str]) -> str:
-    """Return one line for key levels that stand together: the first's name and how many more.
-
-    "Gamma Call +5" for six; "" for none. Each is named whole on the line's hover.
-    """
-    return names[0] + (f" +{len(names) - 1}" if len(names) > 1 else "") if names else ""
-
-
 def _tags(
     levels: list[Level],
     rows: list[ShownRow],
@@ -1372,8 +1399,6 @@ def _tags(
                 **cells[k],
                 **position,
                 "tags": tags[k],
-                "tags_said": _one_name([lv["text"] for lv in tags[k]]),
-                "tags_hover": " · ".join(lv["hover"] for lv in tags[k]),
             }
             for r, k, position in zip(rows, strikes, _position(rows, grades), strict=True)
         ],
@@ -1478,14 +1503,6 @@ def _chain_status(verdict: LevelsVerdict, sent: float, now: float, stood: str | 
     return " · ".join(parts)
 
 
-class MapMark(TypedDict):
-    """A mark on the ruler: where it lies along the axis, its words and its hover."""
-
-    at_pct: float
-    mark_said: str
-    mark_hover: str | None
-
-
 class MapSpan(TypedDict):
     """A stretch of the ruler: where it starts, how wide it is, and its words."""
 
@@ -1500,67 +1517,34 @@ def _span(scale: MapScale, low: float, high: float, said: str) -> MapSpan:
     return {"from_pct": start, "width_pct": width, "span_said": said}
 
 
-def _marks(scale: MapScale, said_at: Iterable[tuple[float, str, str | None]]) -> list[MapMark]:
-    """Return a mark for each price of `said_at` on `scale`, with its words and its hover.
-
-    `said_at`: each price with its words and its hover, in the order served. A price past either
-    end of the axis is no mark.
-    """
-    return [
-        {"at_pct": where, "mark_said": said, "mark_hover": hover}
-        for price, said, hover in said_at
-        if (where := scale.at_pct(price)) is not None
-    ]
-
-
 #: the seconds before the regular close the into-the-close line is about: the last hour
 INTO_CLOSE_SEC = 3600.0
 #: how far the ruler reaches each side of the live price, in moves left to the close: the
 #: expected range (one) and as much again past it, as the agreed page draws it (message 282)
 RULER_REACH_MOVES = 2.0
-#: the most strikes the ruler's axis names; a chain with more inside it names round prices
-RULER_TICKS = 17
 
 
 class Ruler(TypedDict):
-    """The Ahead panel's price ruler, to the next regular close (_ruler).
+    """The expected move's bar on the header's card, to the next regular close (_ruler).
 
-    The live price's place, the expected range to the close, the axis's prices, the key levels
-    on it, and the way the net hedging flow leans the price by the close.
+    The live price's place and the expected range to the close, along one axis.
     """
 
     price_at_pct: float
     expected_range: MapSpan
-    ticks: list[MapMark]
-    ruler_levels: list[MapMark]
-    #: the lean in words ("lean +24¢"); None while the drift is not known
-    lean_text: str | None
 
 
-def _ruler(
-    spot: float | None, moves: Moves, strikes: list[float], levels: list[Level], close: Ahead
-) -> Ruler | None:
-    """Return the price ruler around `spot` over the move left to the close; None with none.
+def _ruler(spot: float | None, moves: Moves) -> Ruler | None:
+    """Return the expected range around `spot` over the move left to the close; None with none.
 
-    Its axis reaches RULER_REACH_MOVES of `moves.sigma_to_close` each side; it names each of the
-    expiry's `strikes` on it, or round prices when they are more than RULER_TICKS; the key levels
-    at one price are one mark (_one_name); a key level past its ends is not on it (the full price
-    map names those). With no live price or no move left there is no ruler: the close's lean has
-    none either, and its reason (`close`'s lean_reason, calc.obligations.ahead, which reads the
-    same price and move) is why.
+    Its axis reaches RULER_REACH_MOVES of `moves.sigma_to_close` each side. With no live price
+    or no move left there is none: the close's lean has none either, and its reason
+    (calc.obligations.ahead, which reads the same price and move) is why.
     """
     scale = map_scale(spot, moves.sigma_to_close, RULER_REACH_MOVES)
     at = None if scale is None or spot is None else scale.at_pct(spot)
     if scale is None or at is None:
         return None
-    inside = [k for k in strikes if scale.map_low <= k <= scale.map_high]
-    named = inside if len(inside) <= RULER_TICKS else scale.ticks(RULER_TICKS)
-    by_price = sorted(levels, key=lambda lv: lv["key_level_price"])
-    at_prices = [
-        (price, list(group))
-        for price, group in groupby(by_price, key=lambda lv: lv["key_level_price"])
-    ]
-    drift = close["drift_dollars"]
     return {
         "price_at_pct": at,
         "expected_range": _span(
@@ -1569,19 +1553,6 @@ def _ruler(
             scale.range_high,
             f"expected range {price_text(scale.range_low)} to {price_text(scale.range_high)}",
         ),
-        "ticks": _marks(scale, ((tick, strike_text(tick), None) for tick in named)),
-        "ruler_levels": _marks(
-            scale,
-            (
-                (
-                    price,
-                    _one_name([lv["abbrev"] for lv in here]),
-                    " · ".join(lv["hover"] for lv in here),
-                )
-                for price, here in at_prices
-            ),
-        ),
-        "lean_text": None if drift is None else f"lean {close['drift_dollars_text']}",
     }
 
 
@@ -1803,17 +1774,30 @@ def confluence_payload(
             # the regime reads the live flow alone; a last value is shown, never read
             **_standing_flow(flow, last),
             **_regime(short_gamma, None if here is None else cells[here], flow),
+            **squeeze(
+                (
+                    {k: amplifier_reach(row) for k, row in cells.items()},
+                    {row["strikePrice"]: row["skew_change"] for row in rows},
+                ),
+                live_spot,
+                flow["quote_flow"],
+                seen,
+            ),
             "agree": _agreement(owed, resting),
             "story_text": story(cells, near, live_spot, owed["by_close"]),
         },
-        "ruler": _ruler(live_spot, moves, strikes, levels, leans),
+        "ruler": _ruler(live_spot, moves),
         "expiry_said": "same-day expiry" if same_day else f"expiry {expiration_text(chosen)}",
         "to_close_text": _to_close_text(span.horizon_close, now),
         "into_from_text": None
         if span.horizon_close is None
         else ct_dated(span.horizon_close.timestamp() - INTO_CLOSE_SEC, now.timestamp()),
         "notes": [note for note in (view["note"], *left_out) if note is not None],
-        "peaks": {**stored.peaks, **obligation_peaks(cells[k] for k in strikes[lo : hi + 1])},
+        "peaks": {
+            **stored.peaks,
+            **obligation_peaks(cells[k] for k in strikes[lo : hi + 1]),
+            **_shown_peaks(tagged["rows"]),
+        },
         # the strike the rows are centred on: the page asks with it again, so they hold
         "view": {"centre": view["centre"]},
         "ticker": tk,

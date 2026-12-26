@@ -393,6 +393,7 @@ calc.obligations.Read,model_paths,derived:calc.read_model.simulate,"The price si
 calc.obligations.Read,model_reason,derived:calc.obligations.read,Why there are no model_paths; None when there are
 calc.obligations.Read,priced_paths,derived:calc.read_model.simulate,"The price simulated to the next regular close on the expiry's smile alone, with no drift and no dealers (est.): the market's own odds are counts over these paths; None while the price or the smile is not known"
 calc.obligations.Read,priced_reason,derived:calc.obligations.read,Why there are no priced_paths; None when there are
+calc.obligations.Read,variance_levels,derived:calc.obligations.read,"The variance of the session's minutes against the model's own at its Bayes level (est.): (now, over the day so far); None with no model"
 calc.option_book.BookRow,call,derived:calc.option_book.book_rows,The call listed at the strike: its Leg; None when none is listed
 calc.option_book.BookRow,put,derived:calc.option_book.book_rows,The put listed at the strike: its Leg; None when none is listed
 calc.option_book.BookRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.option_book.book_rows,The row's strike
@@ -427,6 +428,7 @@ calc.option_window.NewestTrade,LAST_SIZE,schwab:streaming.LevelOneOption.LAST_SI
 calc.option_window.NewestTrade,TRADE_TIME_MILLIS,schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,Schwab's time of that trade; in milliseconds since the epoch; as sent
 calc.option_window.NewestTrade,putCall,schwab:chains.callExpDateMap.*.putCall|schwab:chains.putExpDateMap.*.putCall,The side of the contract that traded; CALL or PUT as Schwab's chain sent it; None when it sent neither
 calc.option_window.NewestTrade,signed_size,derived:calc.option_window.customer_side,The trade's size as a customer bought (+) or sold (-) it, read against the quote in force; an estimate; None when its side is not known
+calc.option_window.OptionFlow,est_sided,derived:calc.option_window.option_flow,"The day's contracts whose side no trade showed and is estimated from the quote over their step: the steps read as estimated bought or sold"
 calc.option_window.OptionFlow,gross,derived:calc.option_window.option_flow,The sum of each contract's size of the day's hedging flow: the scale the flow is read on
 calc.option_window.OptionFlow,hedge,derived:calc.option_window.option_flow,"The stock the dealers on the other side of the day's option trades would have traded, in dollars, positive bought; None when a contract that traded has no multiplier"
 calc.option_window.OptionFlow,sided,derived:calc.option_window.option_flow,The day's contracts whose side is known: the steps read as bought or sold

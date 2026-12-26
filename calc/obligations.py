@@ -221,8 +221,6 @@ class ObligationCells(TypedDict):
     amplifier: float | None
     amplifier_text: str | None
     amplifier_reason: str | None
-    #: the amplifier's place on its gauge, 0 to 100 (_amplifier_place); None when not known
-    amplifier_place: float | None
     #: which way the dealers turn a move here: "pos" they dampen it, "neg" they add to it, ""
     #: neither (an amplifier of exactly 1); None when not known
     amplifier_tone: str | None
@@ -239,6 +237,15 @@ class ObligationCells(TypedDict):
     vanna_trade: float | None
     vanna_trade_text: str | None
     vanna_trade_reason: str | None
+    #: 1 less the amplifier, what the gamma effect's cell is shaded by: above 0 the dealers
+    #: dampen a move here, under 0 they add to one; None when the amplifier is not known
+    amplifier_lean: float | None
+    #: what the dealers must trade at this strike by the close (_due): its delta decay and
+    #: its expiry unwind, the known ones summed; positive, they buy
+    due_by_close: float | None
+    due_by_close_text: str | None
+    #: its parts in words, one not known said so; when neither is known, why
+    due_by_close_hover: str
 
 
 @dataclass(frozen=True)
@@ -373,7 +380,15 @@ def days_to_close(sessions: Mapping[str, Session], now: datetime) -> float | Non
 
 
 #: the cells a column of bars or shades is scaled by, each against the largest shown
-SCALED = ("to_get_through", "dealer_hedge", "traded_per_move", "decay_to_close", "expiry_unwind")
+SCALED = (
+    "to_get_through",
+    "dealer_hedge",
+    "traded_per_move",
+    "decay_to_close",
+    "expiry_unwind",
+    "due_by_close",
+    "amplifier_lean",
+)
 #: the scales that are fixed: a score is of 100; an amplifier shades by its distance from 1
 FIXED_PEAKS = {
     "hold_score": 100.0,
@@ -652,6 +667,48 @@ class Ahead(TypedDict):
     #: the expected move left to the close, one standard deviation, in dollars a share
     move_left: float | None
     move_left_text: str | None
+    #: the heavier side of the lean: 1 up, -1 down, 0 even; and its words ("▲ Up 61%")
+    lean_way: int | None
+    lean_said: str | None
+    #: the price less and plus the move left: the expected move's low and high bounds
+    move_low: float | None
+    move_low_text: str | None
+    move_high: float | None
+    move_high_text: str | None
+    #: the same move over the next NEAR_MINUTES alone; None outside a regular session
+    move_near: float | None
+    move_near_text: str | None
+    #: today's realized volatility over the model's own, now (the root of the variance's
+    #: Bayes level, Read.variance_levels): above 1 the stock moves more than was priced
+    realized_ratio: float | None
+    realized_ratio_text: str | None
+    #: its place on a gauge of 0 to 2 times, 0 to 100, the model's own at 50
+    realized_ratio_place: float | None
+    realized_ratio_hover: str | None
+
+
+#: the lean's heavier side in words
+LEAN_SIDES = {1: "▲ Up", -1: "▼ Down", 0: "Even"}
+
+
+def _lean_said(up: float | None) -> tuple[int | None, str | None]:
+    """Return the lean's heavier side (1 up, -1 down, 0 even) and its words; None with no lean."""
+    if up is None:
+        return None, None
+    way = (up > 50.0) - (up < 50.0)
+    return way, f"{LEAN_SIDES[way]} {fixed_text(max(up, lean_down(up)), 0)}%"
+
+
+def _realized_ratio(seen: Read) -> tuple[float | None, str | None]:
+    """Return today's realized volatility over the model's own now, and both levels in words."""
+    if seen.variance_levels is None:
+        return None, None
+    now, day = (math.sqrt(level) for level in seen.variance_levels)
+    return now, (
+        "The volatility of the minutes traded today over the volatility the model had for "
+        f"them (the options' smile and the dealers' gamma): now ×{fixed_text(now, 2)}, the "
+        f"newest minutes counting most; over the day so far ×{fixed_text(day, 2)}. est."
+    )
 
 
 def lean_down(lean_up: float) -> float:
@@ -671,6 +728,11 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
     down = None if up is None else lean_down(up)
     pushed = None if spot is None or drift is None else spot * drift
     left = spot * sigma if spot is not None and sigma else None
+    way, said = _lean_said(up)
+    low = None if spot is None or left is None else spot - left
+    high = None if spot is None or left is None else spot + left
+    near = None if left is None or moves.near_share is None else left * math.sqrt(moves.near_share)
+    ratio, ratio_said = _realized_ratio(seen)
     return {
         "lean_up": up,
         "lean_up_text": fixed_text(up, 0),
@@ -681,6 +743,18 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "drift_dollars_text": None if pushed is None else f"{signed_text(100.0 * pushed, 0)}¢",
         "move_left": left,
         "move_left_text": fixed_text(left, 2),
+        "lean_way": way,
+        "lean_said": said,
+        "move_low": low,
+        "move_low_text": price_text(low),
+        "move_high": high,
+        "move_high_text": price_text(high),
+        "move_near": near,
+        "move_near_text": fixed_text(near, 2),
+        "realized_ratio": ratio,
+        "realized_ratio_text": None if ratio is None else f"{fixed_text(ratio, 1)}× priced",
+        "realized_ratio_place": None if ratio is None else min(100.0, 50.0 * ratio),
+        "realized_ratio_hover": ratio_said,
     }
 
 
@@ -690,6 +764,8 @@ class Shares(TypedDict):
     #: positive, to buy
     by_close_shares: float | None
     by_close_shares_text: str | None
+    #: the shares and the dollars alone, as the header's card says them: "+2.65M sh · $2.01B"
+    by_close_short_text: str | None
 
 
 def left_out_by_close(close: ByTheClose, funds: tuple[float | None, str | None]) -> str:
@@ -713,11 +789,15 @@ def shares_due(push: float | None, spot: float | None, left_out: str = "") -> Sh
     `left_out`: the words for what the dollars leave out (left_out_by_close), said after them.
     """
     if push is None or not spot:
-        return {"by_close_shares": None, "by_close_shares_text": None}
+        return {"by_close_shares": None, "by_close_shares_text": None, "by_close_short_text": None}
     shares = push / spot
     side = "even" if shares == 0 else "to buy" if shares > 0 else "to sell"
-    said = f"{'+' if shares > 0 else ''}{compact_text(shares)} shares {side}{left_out}"
-    return {"by_close_shares": shares, "by_close_shares_text": said}
+    signed = f"{'+' if shares > 0 else ''}{compact_text(shares)}"
+    return {
+        "by_close_shares": shares,
+        "by_close_shares_text": f"{signed} shares {side}{left_out}",
+        "by_close_short_text": f"{signed} sh · {dollars_text(abs(push))}",
+    }
 
 
 class IntoClose(TypedDict):
@@ -896,6 +976,9 @@ class Read:
     priced_reason: str | None
     model_paths: Paths | None
     model_reason: str | None
+    #: the variance of the session's minutes against the model's own, at its Bayes level
+    #: (calc.read_model.heat): (now, over the day so far); None with no model
+    variance_levels: tuple[float, float] | None = None
 
 
 def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves) -> Read:
@@ -933,10 +1016,162 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
         return Read(priced, None, None, AMPLIFIER_AT_PRICE)
     stretched = [sigma for _, _, sigma in shaped]
     ratios = variance_ratios(moves.session_prices, [k for k, _, _ in shaped], stretched, minutes)
+    heats = heat(ratios)
     model = simulate(
-        [level for _, level, _ in shaped], stretched, heat(ratios), moves.drift, moves.near_share
+        [level for _, level, _ in shaped], stretched, heats, moves.drift, moves.near_share
     )
-    return Read(priced, None, model, None)
+    return Read(priced, None, model, None, heats)
+
+
+#: the amplifier from which a move is said to speed up, est., ours (the agreed picture)
+SPEEDS_UP_AT = 1.2
+
+
+class PathMark(TypedDict):
+    """What the dealers' gamma does to a move from a strike on (path_marks), est."""
+
+    #: "stalls: long gamma" or "speeds up: short gamma"; None at a strike with no mark
+    path_said: str | None
+    path_hover: str | None
+
+
+def amplifier_reach(row: ObligationCells) -> float | None:
+    """Return a strike's amplifier, one with no bound as infinity; None when it is not known.
+
+    Where the dealers add at least all the market absorbs (the dollars to get through at 0 or
+    under it, _hold) the amplifier has no bound: the strongest short gamma there is, which
+    path_marks and squeeze read as that and never as a strike whose gamma is not known.
+    """
+    through = row["to_get_through"]
+    if through is not None and through <= 0:
+        return math.inf
+    return row["amplifier"]
+
+
+#: a strike where a move neither stalls nor speeds up
+NO_MARK: PathMark = {"path_said": None, "path_hover": None}
+
+
+def _mark(
+    side: list[float], amplifiers: Mapping[float, float | None], way: str
+) -> dict[float, PathMark]:
+    """Return the two marks of one side of the price: `side` its strikes, nearest first."""
+    known = [(k, a) for k in side if (a := amplifiers[k]) is not None]
+    stalls: PathMark = {
+        "path_said": "stalls: long gamma",
+        "path_hover": f"est.: the dealers are long gamma from here {way} (gamma effect "
+        "under ×1): their hedging trades against a move, so one tends to stall.",
+    }
+    speeds: PathMark = {
+        "path_said": "speeds up: short gamma",
+        "path_hover": f"est.: the dealers are short gamma from here {way} (gamma effect "
+        f"×{fixed_text(SPEEDS_UP_AT, 1)} or more): their hedging adds to a move, so one "
+        "tends to speed up.",
+    }
+    # the first strike of each kind, if the side has one
+    return {
+        **{k: stalls for k in [k for k, a in known if a < 1.0][:1]},
+        **{k: speeds for k in [k for k, a in known if a >= SPEEDS_UP_AT][:1]},
+    }
+
+
+def path_marks(
+    amplifiers: Mapping[float, float | None], spot: float | None
+) -> dict[float, PathMark]:
+    """Return each strike's PathMark: where a move from the price `spot` stalls or speeds up.
+
+    On each side of the price, the first strike whose amplifier (amplifier_reach) is under
+    1 is where a move stalls, and the first at SPEEDS_UP_AT or more where it speeds up; every
+    other strike, and every strike with no price, has no mark.
+    """
+    held = sorted(amplifiers)
+    marks: dict[float, PathMark] = dict.fromkeys(held, NO_MARK)
+    if spot is not None:
+        marks.update(_mark([k for k in held if k > spot], amplifiers, "up"))
+        marks.update(_mark([k for k in reversed(held) if k < spot], amplifiers, "down"))
+    return marks
+
+
+#: the conditions of a side at or over which the header's card is marked
+SQUEEZE_MARKED = 3
+#: how a condition is said: in place, not in place, not known
+SQUEEZE_SAID = {True: "yes", False: "no", None: "not known"}
+
+
+class Squeeze(TypedDict):
+    """The gamma squeeze conditions in place on each side of the price (squeeze), est."""
+
+    #: the conditions in place below the price and above it, of the four
+    squeeze_down: int
+    squeeze_up: int
+    squeeze_said: str
+    squeeze_hover: str
+    #: whether a side has SQUEEZE_MARKED or more in place
+    squeeze_marked: bool
+
+
+def _squeeze_side(
+    beside: float | None,
+    readings: tuple[Mapping[float, float | None], Mapping[float, float | None]],
+    toward: float | None,
+    hot: bool | None,
+) -> list[tuple[str, bool | None]]:
+    """Return one side's four conditions, each in place, not in place, or None: not known.
+
+    `beside`: the first strike on that side of the price; `readings`: each strike's amplifier
+    and skew change; `toward`: the stock's order flow imbalance signed toward that side.
+    """
+    amplifiers, richer = readings
+    amplifier = None if beside is None else amplifiers.get(beside)
+    skew = None if beside is None else richer.get(beside)
+    return [
+        ("dealers short gamma there", None if amplifier is None else amplifier > 1.0),
+        ("the stock's order flow that way", None if toward is None else toward > 0),
+        ("options there richer today", None if skew is None else skew > 0),
+        ("realized volatility above priced", hot),
+    ]
+
+
+def squeeze(
+    readings: tuple[Mapping[float, float | None], Mapping[float, float | None]],
+    spot: float | None,
+    flow: float | None,
+    seen: Read,
+) -> Squeeze:
+    """Return the gamma squeeze conditions in place below and above the price `spot`, est.
+
+    Four a side, one from each source, never blended: the dealers are short gamma at the
+    first strike that way (its amplifier over 1); the stock's order flow imbalance `flow`
+    presses that way; the options there are getting richer today (the strike's skew change
+    over 0); and today's realized variance is over the model's own (`seen`'s Bayes level
+    now over 1), the same on both sides. `readings`: each strike's amplifier (amplifier_reach)
+    and skew change.
+    A condition not known is not counted in place, and is said not known in the words.
+    Conditions in place, never a certainty.
+    """
+    held = sorted(readings[0])
+    below = None if spot is None else next((k for k in reversed(held) if k < spot), None)
+    above = None if spot is None else next((k for k in held if k > spot), None)
+    hot = None if seen.variance_levels is None else seen.variance_levels[0] > 1.0
+    sides = {
+        "down": _squeeze_side(below, readings, None if flow is None else -flow, hot),
+        "up": _squeeze_side(above, readings, flow, hot),
+    }
+    counts = {way: sum(met is True for _, met in checks) for way, checks in sides.items()}
+    return {
+        "squeeze_down": counts["down"],
+        "squeeze_up": counts["up"],
+        "squeeze_said": " · ".join(f"{way} {n} of 4" for way, n in counts.items()),
+        "squeeze_hover": "est. Four conditions a side, one from each source. "
+        + " ".join(
+            f"{way.capitalize()}: "
+            + ", ".join(f"{name} {SQUEEZE_SAID[met]}" for name, met in checks)
+            + "."
+            for way, checks in sides.items()
+        )
+        + " Conditions in place, not a certainty.",
+        "squeeze_marked": max(counts.values()) >= SQUEEZE_MARKED,
+    }
 
 
 class Target(TypedDict):
@@ -1165,6 +1400,26 @@ def _unwind(strike: float, close: ByTheClose) -> tuple[float | None, str | None]
     return None, DELTA_MISSING if strike in close.unwind else NOT_LISTED_SETTLING
 
 
+def _due(
+    decay: tuple[float | None, str | None], unwind: tuple[float | None, str | None]
+) -> tuple[float | None, str]:
+    """Return what the dealers must trade at a strike by the close, and its parts in words.
+
+    `decay`, `unwind`: the strike's delta decay and expiry unwind, each with why it is not
+    known (_decay, _unwind). The known ones are summed, as the headline's net sums them
+    (net_push); one not known is said in the words, never read as $0. None when neither is.
+    """
+    parts = (("delta decay (charm)", *decay), ("expiry unwind", *unwind))
+    known = [amount for _, amount, _ in parts if amount is not None]
+    said = " · ".join(
+        f"{name} {signed_dollars_text(amount)}"
+        if amount is not None
+        else f"{name} not known: {why}"
+        for name, amount, why in parts
+    )
+    return (sum(known) if known else None), said
+
+
 def _amplifier_said(
     through: float | None, amplifier: float | None
 ) -> tuple[str | None, str | None]:
@@ -1178,19 +1433,20 @@ def _amplifier_said(
     top = f"×{fixed_text(AMPLIFIER_SAID_TO, 0)}+"
     if amplifier is None:
         return top, RUNS_AWAY
-    return (top if amplifier >= AMPLIFIER_SAID_TO else f"×{fixed_text(amplifier, 1)}"), None
+    return (top if amplifier >= AMPLIFIER_SAID_TO else f"×{fixed_text(amplifier, 2)}"), None
 
 
-def _amplifier_place(traded: float | None, through: float | None) -> float | None:
-    """Return the amplifier's place on its gauge, 0 to 100; None when it is not known.
+def _amplifier_lean(traded: float | None, through: float | None) -> float | None:
+    """Return what the gamma effect's cell is shaded by, from -1 to 1; None when not known.
 
-    The amplifier is `traded` over `through` (_hold). ×1, where the dealers neither dampen nor
-    add, is the middle, 50; ×0 the dampened end, 0; ×2 and past it, no bound included (the
-    dollars to get through at or under half of what the market trades), the amplified end, 100.
+    1 less the amplifier, which is `traded` over `through` (_hold): above 0 the dealers dampen
+    a move, 0 where they neither dampen nor add (×1), under 0 they add to one; ×2 and past it,
+    no bound included (the dollars to get through at or under half of what the market
+    trades), is the full shade, -1.
     """
     if traded is None or through is None:
         return None
-    return 100.0 if 2.0 * through <= traded else 50.0 * traded / through
+    return -1.0 if 2.0 * through <= traded else 1.0 - traded / through
 
 
 def _amplifier_tone(amplifier: float | None) -> str:
@@ -1228,6 +1484,7 @@ def obligation_cells(
     hedge = None if against is None or away is None else -against * away
     decay, decay_why = _decay(strike, close)
     unwind, unwind_why = _unwind(strike, close)
+    due, due_said = _due((decay, decay_why), (unwind, unwind_why))
     amplifier_text, amplifier_why = _amplifier_said(through, amplifier)
     return {
         "to_get_through": through,
@@ -1253,7 +1510,6 @@ def obligation_cells(
         "amplifier": amplifier,
         "amplifier_text": amplifier_text,
         "amplifier_reason": amplifier_why if traded is not None else NOT_TRADED,
-        "amplifier_place": _amplifier_place(traded, through),
         "amplifier_tone": None if read is None else _amplifier_tone(amplifier),
         "dealer_against": against,
         "dealer_against_text": signed_dollars_text(against),
@@ -1266,6 +1522,10 @@ def obligation_cells(
         "vanna_trade": vanna,
         "vanna_trade_text": side_text(vanna),
         "vanna_trade_reason": None if vanna is not None else VANNA_MISSING,
+        "amplifier_lean": _amplifier_lean(traded, through),
+        "due_by_close": due,
+        "due_by_close_text": signed_dollars_text(due),
+        "due_by_close_hover": due_said,
     }
 
 
@@ -1291,6 +1551,8 @@ class Summary(TypedDict):
     #: the net's size in percent of what a session's last CLOSING_MINUTES normally trade
     by_close_share: float | None
     by_close_share_text: str | None
+    #: the same as the header's card says it: "by close · 46% of last 30 min"
+    by_close_share_short_text: str | None
     #: the stock the dealers traded against the day's option trades, est.: positive, bought
     option_flow: float | None
     option_flow_text: str | None
@@ -1460,14 +1722,18 @@ def closing_dollars(
     return median(totals) if totals else None
 
 
-def _share_said(net: float | None, closing: float | None) -> tuple[float | None, str | None]:
-    """Return (the net's size in percent of the normal closing dollars, its words)."""
+def _share_said(
+    net: float | None, closing: float | None
+) -> tuple[float | None, str | None, str | None]:
+    """Return (the net's size in percent of the normal closing dollars, its words, in short)."""
     if net is None or closing is None or closing <= 0:
-        return None, None
+        return None, None, None
     share = 100.0 * abs(net) / closing
-    return share, (
+    return (
+        share,
         f"That is {fixed_text(share, 0)}% of what the last {CLOSING_MINUTES} minutes of a "
-        f"session normally trade ({dollars_text(closing)}, the median of recent sessions)."
+        f"session normally trade ({dollars_text(closing)}, the median of recent sessions).",
+        f"by close · {fixed_text(share, 0)}% of last {CLOSING_MINUTES} min",
     )
 
 
@@ -1486,7 +1752,8 @@ def _flow_said(flow: OptionFlow) -> tuple[str | None, str | None, str | None]:
     known = (
         None
         if flow.traded <= 0
-        else f"side known for {fixed_text(100.0 * flow.sided / flow.traded, 0)}% of today's "
+        else f"side measured for {fixed_text(100.0 * flow.sided / flow.traded, 0)}%, estimated "
+        f"for {fixed_text(100.0 * flow.est_sided / flow.traded, 0)}% of today's "
         f"{count_text(flow.traded)} contracts"
     )
     if flow.hedge is None:
@@ -1543,7 +1810,7 @@ def summary(
     flow_text, flow_reason, flow_known = _flow_said(flow)
     hedge = flow.hedge if flow_text is not None else None
     score, parts_text = _pressure(_part(net, sum(abs(v) for v in due)), _part(hedge, flow.gross))
-    share, share_text = _share_said(net, closing)
+    share, share_text, share_short = _share_said(net, closing)
     lines = [
         _line(
             "Dealers, as later expiries' deltas decay (charm)",
@@ -1575,6 +1842,7 @@ def summary(
         "by_close_reason": None if net is not None else NOTHING_BY_CLOSE,
         "by_close_share": share,
         "by_close_share_text": share_text,
+        "by_close_share_short_text": share_short,
         "option_flow": hedge,
         "option_flow_text": flow_text,
         "option_flow_reason": flow_reason,

@@ -1601,24 +1601,23 @@
   background: var(--ed-panel);
 }
 
-/* ---- The Confluence matrix: the page the operator agreed (message 282), in every scope, its
-   stylesheet ported from the mock-up file (matrix_scoring_graphic_2026_12_12.html): its sizes,
-   spacing and colours as drawn there. The mock-up's palette is the dark theme's own tokens,
-   value for value; the few colours it adds are named here, with their light-theme partners. */
+/* ---- The Confluence matrix: the page the operator agreed (2026-12-26), in every scope, its
+   stylesheet ported from the mock-up file (matrix_redesign_mock_2026_12_24.html): a band of
+   cards, then one heat table. Its colours are the theme's own tokens; a heat cell's shade and
+   ink are drawn by the one heat rule (EdDraw.heatFill, EdDraw.heatInk), never here. */
 .cms {
-  --cms-damp: #16402a;
-  --cms-amp: #4a1c1c;
-  --cms-hold: #7c8aa0;
   --cms-tag-bg: #3a1d08;
   --cms-tag-ink: #ffb35c;
 
   box-sizing: border-box;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 16px 20px 28px;
+  padding: 12px;
   color: var(--ed-ink);
+
+  /* the app's faces, then Arial's widths ahead of a machine's own system face: 25 columns fit a
+     1920 px screen in each of them, a heading wrapping at its spaces (measured 2026-12-26: the
+     app's face, Segoe UI and Arial each 1,644 px of 1,644) */
   font:
-    14px / 1.4 system-ui,
+    13px / 1.35 var(--ed-faces),
     "Segoe UI",
     arial,
     sans-serif;
@@ -1626,9 +1625,6 @@
 }
 
 :root[data-theme="light"] .cms {
-  --cms-damp: #bfe3cc;
-  --cms-amp: #f0c4c4;
-  --cms-hold: #6b7a90;
   --cms-tag-bg: #fbe6cf;
   --cms-tag-ink: #8a3d05;
 }
@@ -1639,335 +1635,284 @@
 
 .cms .cms-head {
   display: flex;
-  gap: 18px;
+  gap: 14px;
   align-items: baseline;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .cms .cms-head h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 650;
 }
 
 .cms .cms-px {
-  font-size: 20px;
+  font-size: 18px;
   font-variant-numeric: tabular-nums;
 }
 
-.cms .cms-meta {
-  color: var(--ed-ink-3);
-}
-
-.cms .cms-top {
-  display: grid;
-  grid-template-columns: 470px 1fr;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.cms .cms-panel {
-  min-width: 0;
-  padding: 10px 14px 12px;
-  background: var(--ed-panel);
-  border: 1px solid var(--ed-edge);
-  border-radius: 6px;
-}
-
-.cms .cms-panel > h2 {
-  margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.cms .cms-sub {
-  color: var(--ed-ink-3);
-  font-weight: 400;
-}
-
-.cms .cms-g {
-  display: grid;
-  grid-template-columns: 150px 1fr;
-  gap: 12px 10px;
-  align-items: center;
-}
-
-.cms .cms-lab {
-  color: var(--ed-ink-2);
-  font-size: 13px;
-}
-
-.cms .cms-lab small {
-  display: block;
-  color: var(--ed-ink-3);
-  font-size: 12.5px;
-}
-
-.cms .cms-val,
-.cms .cms-big {
-  font-size: 17px;
-  font-variant-numeric: tabular-nums;
-}
-
-.cms .cms-note {
-  font-size: 13px;
-}
-
-.cms .cms-top .pos,
-.cms .cms-line3 .pos,
-.cms .cms-table .pos {
-  color: var(--ed-pos-ink);
-}
-
-.cms .cms-top .neg,
-.cms .cms-line3 .neg,
-.cms .cms-table .neg {
-  color: var(--ed-neg-ink);
-}
-
-.cms .cms-est {
-  color: var(--ed-warn-ink);
-}
-
+.cms .cms-meta,
 .cms .cms-dim {
   color: var(--ed-ink-3);
 }
 
-.cms .cms-strong {
-  color: var(--ed-ink);
+.cms .pos {
+  color: var(--ed-pos-ink);
+}
+
+.cms .neg {
+  color: var(--ed-neg-ink);
+}
+
+/* the band: eight cards of one short height; what does not fit a line is on the card's hover */
+.cms .cms-band {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.cms .cms-card {
+  min-width: 0;
+  padding: 5px 8px 6px;
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-edge-strong);
+  border-radius: 6px;
+  cursor: help;
+}
+
+.cms .cms-card.cms-near {
+  border-color: var(--ed-warn);
+}
+
+.cms .cms-card > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cms .cms-k {
+  color: var(--ed-ink-3);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.cms .cms-v {
+  margin: 1px 0 3px;
   font-weight: 650;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
 }
 
-/* the SVG shapes, each in the mock-up's colour */
-.cms .cms-svg {
+.cms .cms-n,
+.cms .cms-ends {
+  margin-top: 2px;
+  color: var(--ed-ink-3);
+  font-size: 11px;
+}
+
+.cms .cms-ends {
+  display: flex;
+  justify-content: space-between;
+}
+
+.cms .cms-tag-s,
+.cms .cms-tag-m,
+.cms .cms-tag-d,
+.cms .cms-tag-e {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 0 3px;
+  font-weight: 700;
+  font-size: 9px;
+  border-radius: 3px;
+}
+
+.cms .cms-tag-s {
+  color: var(--ed-native);
+  background: var(--ed-native-bg);
+}
+
+.cms .cms-tag-m {
+  color: var(--ed-accent-2);
+  background: var(--ed-derived-bg);
+}
+
+.cms .cms-tag-d {
+  color: var(--ed-derived);
+  background: var(--ed-derived-bg);
+}
+
+.cms .cms-tag-e {
+  color: var(--ed-proxy);
+  background: var(--ed-proxy-bg);
+}
+
+.cms .cms-split {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.cms .cms-split i {
   display: block;
-  flex: none;
-  overflow: visible;
 }
 
-.cms svg text {
-  font:
-    12px system-ui,
-    "Segoe UI",
-    arial,
-    sans-serif;
-  fill: var(--ed-ink-2);
+.cms .cms-split .pos,
+.cms .cms-fill.pos {
+  background: var(--ed-heat-pos);
+}
+
+.cms .cms-split .neg,
+.cms .cms-fill.neg {
+  background: var(--ed-heat-neg);
 }
 
 .cms .cms-track {
-  fill: var(--ed-panel-3);
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  background: var(--ed-panel-3);
+  border-radius: 2px;
 }
 
-.cms .cms-fill.pos,
-.cms .cms-dot.pos,
-.cms .cms-amp-dot.pos {
-  fill: var(--ed-pos-ink);
+.cms .cms-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--ed-heat-size);
+  border-radius: 2px;
 }
 
-.cms .cms-fill.neg,
-.cms .cms-dot.neg,
-.cms .cms-amp-dot.neg {
-  fill: var(--ed-neg-ink);
+.cms .cms-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ed-ink);
 }
 
-.cms .cms-outline {
-  fill: none;
-  stroke-width: 1;
+.cms .cms-dots b {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 2px;
+  vertical-align: middle;
+  border: 1px solid var(--ed-ink-3);
+  border-radius: 50%;
 }
 
-.cms .cms-outline.pos {
-  stroke: var(--ed-pos-ink);
+.cms .cms-dots b.neg {
+  background: var(--ed-heat-neg);
+  border-color: var(--ed-heat-neg);
 }
 
-.cms .cms-outline.neg {
-  stroke: var(--ed-neg-ink);
+.cms .cms-dots b.pos {
+  background: var(--ed-heat-pos);
+  border-color: var(--ed-heat-pos);
 }
 
-.cms .cms-mid {
-  stroke: var(--ed-ink);
-  stroke-width: 1.5;
-}
-
-.cms .cms-damp {
-  fill: var(--cms-damp);
-}
-
-.cms .cms-amp {
-  fill: var(--cms-amp);
-}
-
-.cms .cms-dot {
-  fill: var(--ed-ink-3);
-  stroke: var(--ed-bg);
-  stroke-width: 2;
-}
-
-.cms .cms-amp-dot {
-  fill: var(--ed-ink-3);
-}
-
-.cms .cms-ruler {
-  padding: 0 30px;
-}
-
-/* the ruler grows by the lines its level names take, each name down by its line
-   (EdDraw.stackNames) */
-.cms .cms-ruler .cms-svg {
-  height: calc(122px + var(--lines) * 17px);
-}
-
-/* no ruler to draw (no live price, or no move left to today's close): its place is kept, as
-   tall as a ruler with one line of names, and holds a dash and why */
-.cms .cms-no-ruler {
+/* the legend: the one heat rule's shades as swatches */
+.cms .cms-legend {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 22px;
   align-items: center;
-  justify-content: center;
-  height: 139px;
-}
-
-.cms .cms-range {
-  fill: var(--ed-accent-bg);
-  stroke: var(--ed-accent);
-}
-
-.cms .cms-axis {
-  stroke: var(--ed-edge-strong);
-}
-
-.cms .cms-tick {
-  stroke: var(--ed-quiet);
-}
-
-.cms .cms-one {
-  stroke: var(--ed-ink-3);
-}
-
-.cms .cms-level {
-  stroke: var(--ed-warn);
-  stroke-dasharray: 3 3;
-}
-
-.cms svg .cms-level-name {
-  transform: translateY(calc(var(--line) * 17px));
-  fill: var(--ed-warn-ink);
-}
-
-.cms .cms-last {
-  stroke: var(--ed-ink);
-  stroke-width: 2;
-}
-
-.cms svg .cms-last-said {
-  font-weight: 650;
-  fill: var(--ed-ink);
-}
-
-.cms .cms-lean line {
-  stroke: var(--ed-ink-3);
-  stroke-width: 3;
-}
-
-.cms .cms-lean path,
-.cms svg .cms-lean text {
-  font-weight: 650;
-  fill: var(--ed-ink-3);
-}
-
-/* the lean's words stand in the expected range's box, on a rim of the box's own colour: a key
-   level's dashed line that crosses them passes behind */
-.cms svg .cms-lean text {
-  paint-order: stroke;
-  stroke: var(--ed-accent-bg);
-  stroke-width: 5px;
-  stroke-linejoin: round;
-}
-
-.cms .cms-lean.pos line {
-  stroke: var(--ed-pos-ink);
-}
-
-.cms .cms-lean.pos path,
-.cms svg .cms-lean.pos text {
-  fill: var(--ed-pos-ink);
-}
-
-.cms .cms-lean.neg line {
-  stroke: var(--ed-neg-ink);
-}
-
-.cms .cms-lean.neg path,
-.cms svg .cms-lean.neg text {
-  fill: var(--ed-neg-ink);
-}
-
-.cms .cms-touch {
-  fill: var(--ed-accent-2);
-}
-
-.cms .cms-base {
-  stroke: var(--ed-ink);
-  stroke-width: 2;
-}
-
-.cms .cms-near {
-  fill: var(--ed-warn);
-}
-
-.cms .cms-hold {
-  fill: var(--cms-hold);
-}
-
-.cms .cms-through {
-  fill: var(--ed-heat-size);
-}
-
-.cms .cms-facts {
-  display: flex;
-  gap: 34px;
-  align-items: baseline;
-  margin-top: 2px;
-}
-
-.cms .cms-line3 {
-  margin-bottom: 12px;
-  padding: 8px 14px;
-  font-size: 15px;
-  background: var(--ed-panel-2);
-  border: 1px solid var(--ed-edge-strong);
-  border-left: 4px solid var(--ed-warn);
-  border-radius: 6px;
-}
-
-.cms .cms-h {
-  margin-right: 10px;
+  margin-bottom: 8px;
   color: var(--ed-ink-3);
-  font-size: 12.5px;
+  font-size: 12px;
+}
+
+.cms .cms-sw {
+  display: inline-block;
+  width: 22px;
+  height: 14px;
+  vertical-align: middle;
+  border: 1px solid var(--ed-edge-strong);
+}
+
+.cms .cms-sw.size1 {
+  background: color-mix(in srgb, var(--ed-heat-size) 14%, var(--ed-heat-zero));
+}
+
+.cms .cms-sw.size3 {
+  background: color-mix(in srgb, var(--ed-heat-size) 44%, var(--ed-heat-zero));
+}
+
+.cms .cms-sw.size5 {
+  background: color-mix(in srgb, var(--ed-heat-size) 82%, var(--ed-heat-zero));
+}
+
+.cms .cms-sw.neg1 {
+  background: color-mix(in srgb, var(--ed-heat-neg) 14%, var(--ed-heat-zero));
+}
+
+.cms .cms-sw.neg3 {
+  background: color-mix(in srgb, var(--ed-heat-neg) 44%, var(--ed-heat-zero));
+}
+
+.cms .cms-sw.neg5 {
+  background: color-mix(in srgb, var(--ed-heat-neg) 82%, var(--ed-heat-zero));
+}
+
+.cms .cms-sw.pos1 {
+  background: color-mix(in srgb, var(--ed-heat-pos) 14%, var(--ed-heat-zero));
+}
+
+.cms .cms-sw.pos3 {
+  background: color-mix(in srgb, var(--ed-heat-pos) 44%, var(--ed-heat-zero));
+}
+
+.cms .cms-sw.pos5 {
+  background: color-mix(in srgb, var(--ed-heat-pos) 82%, var(--ed-heat-zero));
+}
+
+.cms .cms-legend .cms-est {
+  border-bottom: 1px dotted var(--ed-warn);
+}
+
+/* the table: a strike a row, every column a heat column; it scrolls sideways, never cut */
+.cms .cms-scroll {
+  overflow-x: auto;
 }
 
 .cms .cms-table {
   width: 100%;
   font-variant-numeric: tabular-nums;
   background: var(--ed-panel);
-  border: 1px solid var(--ed-edge);
-  text-align: right;
   border-collapse: collapse;
 }
 
 .cms .cms-table th,
-.cms .cms-table .cms-rows tr td {
-  padding: 6px 7px;
+.cms .cms-table td {
+  padding: 5px 4px;
   white-space: nowrap;
-  border-bottom: 1px solid var(--ed-edge);
+  text-align: right;
+  border: 1px solid var(--ed-bg);
 }
 
-.cms .cms-table th {
-  color: var(--ed-ink-2);
-  text-align: right;
+.cms .cms-table .cms-l {
+  text-align: left;
+}
+
+.cms .cms-table tr.cms-g th {
   font-size: 12px;
+  text-align: center;
+  background: var(--ed-panel-3);
+  cursor: help;
+}
+
+/* a column's heading wraps at its spaces before the table grows past the screen: its numbers
+   set a column's width, never its name */
+.cms .cms-table tr.cms-c th {
+  color: var(--ed-ink-2);
   font-weight: 600;
+  font-size: 11.5px;
+  white-space: normal;
   vertical-align: bottom;
   background: var(--ed-panel-2);
+  cursor: help;
 }
 
 .cms .cms-table th small {
@@ -1976,175 +1921,101 @@
   font-weight: 400;
 }
 
-.cms .cms-table th.cms-grp {
-  color: var(--ed-ink-3);
-  text-align: left;
-  border-left: 1px solid var(--ed-edge-strong);
+.cms .cms-table .cms-lane {
+  width: 1px;
+  background: var(--ed-bg);
 }
 
-.cms .cms-table .cms-l {
-  text-align: left;
+/* a heat cell's number, the heatmap's weight (docs/STYLE.md) */
+.cms .cms-table td.cms-heat {
+  font-weight: 500;
 }
 
-.cms .cms-table .cms-s {
-  border-left: 1px solid var(--ed-edge-strong);
+/* a newest trade older than the program's limit: amber, never shaded */
+.cms .cms-table td.cms-aged,
+.cms .cms-legend .cms-aged {
+  color: var(--ed-warn-ink);
 }
 
-/* a strike's key levels, however many the day holds there, wrap within their column */
+.cms .cms-table td.cms-est {
+  border-bottom: 1px dotted var(--ed-warn);
+}
+
 .cms .cms-table .cms-missing {
   color: var(--ed-ink-3);
 }
 
-.cms .cms-table .cms-rows tr.cms-last td {
-  padding: 0;
+.cms .cms-table tr.cms-edge td {
+  color: var(--ed-ink-3);
+  font-size: 12px;
   text-align: left;
-  border-bottom: 0;
+  background: var(--ed-bg);
 }
 
-.cms .cms-pl {
+/* a line of the ladder: no height of its own, its pill centred on it in the lane */
+.cms .cms-table tr.cms-line td {
   position: relative;
-  height: 22px;
-}
-
-.cms .cms-pl::before {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  left: 0;
-  content: "";
+  height: 0;
+  padding: 0;
+  border: 0;
   border-top: 1px dashed var(--ed-ink-3);
 }
 
-.cms .cms-tag {
-  position: absolute;
-  top: 1px;
-  left: 6px;
-  padding: 0 6px;
-  color: var(--cms-tag-ink);
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 18px;
-  background: var(--cms-tag-bg);
-  border: 1px solid var(--ed-stale);
-  border-radius: 3px;
+.cms .cms-table tr.cms-line.cms-last td {
+  border-top: 2px solid var(--ed-accent);
 }
 
-.cms .cms-msg {
+.cms .cms-pl {
   position: absolute;
-  top: 1px;
-  right: 6px;
+  top: 0;
+  left: 0;
+  transform: translateY(-50%);
+  cursor: help;
+}
+
+.cms .cms-pill,
+.cms .cms-call {
+  display: block;
+  width: max-content;
+  margin: 2px 0;
   padding: 0 8px;
   color: var(--ed-ink);
-  font-size: 12.5px;
-  line-height: 18px;
+  font-weight: 600;
+  font-size: 11.5px;
   background: var(--ed-panel-3);
-  border: 1px solid var(--ed-edge-strong);
-  border-radius: 3px;
+  border: 1px solid var(--ed-ink-3);
+  border-radius: 9px;
 }
 
-.cms .cms-chip {
-  display: inline-block;
-  padding: 1px 8px;
-  color: var(--ed-ink-2);
-  font-size: 12px;
-  border: 1px solid var(--ed-edge-strong);
-  border-radius: 10px;
+.cms .cms-pill.cms-price {
+  color: var(--cms-tag-ink);
+  font-weight: 700;
+  background: var(--cms-tag-bg);
+  border-color: var(--ed-stale);
 }
 
-.cms .cms-chip.runs,
-.cms .cms-chip.neg {
-  color: var(--ed-neg-ink);
-  border-color: var(--ed-neg-ink);
+.cms .cms-call {
+  font-style: italic;
+  cursor: help;
 }
 
-.cms .cms-chip.stalls,
-.cms .cms-chip.pos {
+.cms .cms-call.cms-path {
+  background: none;
+  border-style: dashed;
+}
+
+.cms .cms-call.pos {
   color: var(--ed-pos-ink);
-  border-color: var(--ed-pos-ink);
+  border-color: var(--ed-pos);
 }
 
-.cms .cms-chip.slows {
-  color: var(--ed-warn-ink);
-  border-color: var(--ed-warn-ink);
-}
-
-.cms .cms-cell {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.cms .cms-num {
-  display: inline-block;
-  min-width: 36px;
-  text-align: right;
-}
-
-.cms .cms-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 22px;
-  margin-top: 10px;
-  color: var(--ed-ink-2);
-  font-size: 12.5px;
-}
-
-.cms .cms-k-touch,
-.cms .cms-k-near,
-.cms .cms-k-base,
-.cms .cms-k-hold,
-.cms .cms-k-dot {
-  display: inline-block;
-  margin-right: 6px;
-  vertical-align: middle;
-}
-
-.cms .cms-k-touch {
-  width: 26px;
-  height: 8px;
-  background: var(--ed-accent-2);
-  border-radius: 2px;
-}
-
-.cms .cms-k-near {
-  width: 26px;
-  height: 5px;
-  background: var(--ed-warn);
-  border-radius: 2px;
-}
-
-.cms .cms-k-base {
-  width: 2px;
-  height: 14px;
-  background: var(--ed-ink);
-}
-
-.cms .cms-k-hold {
-  width: 26px;
-  height: 8px;
-  background: var(--cms-hold);
-  border-radius: 2px;
-}
-
-.cms .cms-k-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-.cms .cms-k-dot.pos {
-  background: var(--ed-pos-ink);
-}
-
-.cms .cms-k-dot.neg {
-  margin-left: 8px;
-  background: var(--ed-neg-ink);
+.cms .cms-call.neg {
+  color: var(--ed-neg-ink);
+  border-color: var(--ed-neg);
 }
 
 .cms .cms-none {
-  padding: 8px 14px;
-  color: var(--ed-ink-2);
-  background: var(--ed-panel);
-  border: 1px solid var(--ed-edge);
-  border-radius: 6px;
+  padding: 24px;
+  color: var(--ed-ink-3);
+  text-align: center;
 }

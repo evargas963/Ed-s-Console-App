@@ -1003,15 +1003,11 @@ map_low,The price at the ruler's low end: two moves left to the close below the 
 map_high,The price at the ruler's high end: two moves left to the close above the live price,derived:calc.confluence_composite.map_scale
 range_low,The expected range's low edge: one implied move below the live price,derived:calc.confluence_composite.map_scale
 range_high,The expected range's high edge: one implied move above the live price,derived:calc.confluence_composite.map_scale
-at_pct,Where a price lies along the ruler's axis; 0 at its low end to 100 at its high end,derived:calc.confluence_composite.map_scale
 from_pct,Where a stretch of the ruler starts along its axis; 0 to 100,derived:calc.confluence_composite.map_scale
 width_pct,How wide a stretch of the ruler is along its axis; 0 to 100,derived:calc.confluence_composite.map_scale
 price_at_pct,Where the live price lies along the ruler's axis; 0 to 100,derived:calc.confluence_composite.map_scale
 expected_range,The stretch of the ruler one move left to the close each side of the live price; its MapSpan,derived:calc.confluence_composite.map_scale
-mark_said,A mark's words on the ruler: the first key level's short name at its price and how many more are there; an axis price as the screen shows it,derived:push.confluence._ruler
-mark_hover,A mark's hover on the ruler: the key levels at its price, each its name and price with its hold rate in words; None for an axis price,derived:push.confluence._ruler
 span_said,The expected range on the ruler in words: its two prices,derived:push.confluence._ruler
-ticks,The prices the ruler's axis names: the expiry's strikes on it, or round prices in a 1-2-5 step when they are more than 17,derived:calc.confluence_composite.map_scale
 amplifier,"The market's own share of the dollars to get through the strike: under 1 the dealers' hedging dampens a move there, over 1 it adds to it; None when not known, or when the dealers add at least all the market absorbs",derived:calc.obligations.obligation_cells
 dealer_hedge,"The dollars the dealers must trade for a 0.1% move through the strike away from the price, from the expiry's gamma there on the convention; positive they buy; None when the gamma or the price is not known",derived:calc.obligations.obligation_cells
 dealer_hedge_reason,Why the dealers' trade is a dash; None when known,ours:calc.obligations.obligation_cells
@@ -1031,6 +1027,7 @@ option_flow_reason,Why the day's option flow is a dash; None when known,ours:cal
 pressure_parts_text,"Each part of the pressure score with its own score, in words",ours:calc.obligations.summary
 hedge,"The stock the dealers on the other side of the day's option trades would have traded, in dollars, positive bought; None when a contract that traded has no multiplier",derived:calc.option_window.option_flow
 gross,The sum of each contract's size of the day's hedging flow: the scale the flow is read on,derived:calc.option_window.option_flow
+est_sided,"The day's contracts whose side no trade showed and is estimated from the quote over their step: the steps read as estimated bought or sold",derived:calc.option_window.option_flow
 sided,The day's contracts whose side is known: the steps read as bought or sold,derived:calc.option_window.option_flow
 traded,"The day's contracts: each contract's newest TOTAL_VOLUME, the stream's where it has a record, else the chain's",derived:calc.option_window.option_flow
 traded_per_move,"The market's dollars for each 0.1% the price moves: the regular sessions' dollar volume over the last 20 sessions, over the 0.1% moves of each session's own range (high less low); the same at every strike; est.; None when no session held traded",derived:calc.obligations.absorption
@@ -1050,7 +1047,6 @@ by_close_reason,Why the net by the close is a dash; None when known,ours:calc.ob
 by_close_share,"The net by the close in percent of the dollars the last 30 minutes of a regular session traded, the median over the newest 20 closed sessions' bars; None when either is not known",derived:calc.obligations.closing_dollars
 book_hit_dollars,"The dollars a minute taken from the book: the size bought less the size sold by Schwab's stock trades of the last minute, each signed against its quote, at the live price; positive, buyers take the offers; None with no signed trade or no live price",derived:calc.l1_trade_observation.net_signed_size
 amplifier_reason,Why the amplifier has no number; None when it has one,ours:calc.obligations.obligation_cells
-amplifier_place,"The amplifier's place on its gauge, 0 to 100: x1 the middle, x0 the dampened end, x2 and past it or no bound the amplified end; None when the amplifier is not known",derived:calc.obligations.obligation_cells
 ledger_peak,The largest line's size: the scale the ledger's bars are drawn on; None with no line known,derived:calc.obligations.summary
 lines,What must trade by a time; each its LedgerLine,derived:calc.obligations.summary
 pressure_score,"The equal-weight mean of its parts known, each -100 (all to sell) to +100 (all to buy): the net by the close over the sum of each strike's size, and the day's option flow over the sum of each contract's; None when neither is known",derived:calc.obligations.summary
@@ -1076,6 +1072,7 @@ signed_size,The trade's size as a customer bought (+) or sold (-) it, read again
 quoted_net_legs_text,The quoted size net of the call and of the put as the screen shows them: whole and signed,text:quoted_net_legs
 quoted_net_reason,Why the quoted size net is a dash on both sides; None when one is known,ours:push.confluence._option_quotes
 traded_now,The size of the trade Schwab timed newest among the strike's contracts as a customer bought (+) or sold (-) it, read against the quote in force; an estimate; None with no trade held or when its side is not known,derived:calc.option_window.customer_side
+traded_now_aged,"Whether the strike's newest trade is older than 30 seconds by Schwab's time of it (TRADE_AGED_SEC, the operator's limit): the page draws it amber and unshaded; None with no trade held",ours:push.confluence._option_quotes
 traded_now_age_text,How long ago Schwab timed the strike's newest trade; as the screen shows an age; None with no trade held,ours:push.confluence._option_quotes
 traded_now_hover,The strike's newest trade in words: its contract's side; Schwab's time of it in Central Time; and how it was signed,ours:push.confluence._option_quotes
 traded_now_reason,Why the strike's newest trade is a dash; None when a trade is held,ours:push.confluence._option_quotes
@@ -1127,12 +1124,8 @@ straddle_now,"The at-the-money straddle now: the MARK Schwab's stream sent of th
 expiry_said,"The matrix's expiry in the header's words: same-day expiry, or expiry and its date",ours:push.confluence.confluence_payload
 into_from_text,"The time the into-the-close line reads from, an hour before the next regular close, in Central Time, with its day when that is not today; None when the close is not known",ours:push.confluence.confluence_payload
 to_close_text,"The time left to the next regular close in words, hours and minutes, the close named when it is not today's; None when the close is not known",ours:push.confluence.confluence_payload
-ruler,"The Ahead panel's price ruler to the next regular close: the live price's place, the expected range, the axis's prices, the key levels on it and the lean; None while the live price or the move left is not known",derived:push.confluence._ruler
-ruler_levels,"The key levels on the ruler, in price order, one mark a price under the first level's short name and how many more are at that price, each named on its hover; one past the ruler's ends is not on it; each its MapMark",derived:push.confluence._ruler
-lean_text,"The lean on the ruler in words: lean and the drift in cents, signed; None while the drift is not known",ours:push.confluence._ruler
+ruler,The expected move's bar to the next regular close: the live price's place and the expected range along one axis; None while the live price or the move left is not known,derived:push.confluence._ruler
 by_close_shares,"The net hedging flow to the close in shares of stock: the dollars that must trade by the close, net, over the live price; positive to buy; None when either is not known",derived:calc.obligations.shares_due
-gamma_regime_dot_tone,"The tone of the gamma gauge's dot, the amplifier's own at the strike nearest the price: pos where the dealers dampen a move, neg where they add to one; None with no such strike",ours:push.confluence._regime
-gamma_regime_place,"The dot's place on the gamma gauge, 0 to 100: the amplifier's place at the strike nearest the live price; None with no such strike or no amplifier",derived:calc.obligations.obligation_cells
 gamma_regime_reason,Why the gamma regime is a dash; None when known,ours:push.confluence._regime
 gamma_regime_text,"The gamma regime in words with the amplifier at the strike nearest the price: Short gamma or Long gamma, and how many times a move is multiplied; None while the regime is not known",ours:push.confluence._regime
 gamma_regime_tone,"The gamma regime's tone: neg where the dealers add to a move, pos where they dampen one; None when not known",ours:push.confluence._regime
@@ -1170,8 +1163,6 @@ first_mid,"The middle of the best bid and ask as 10 seconds began: the mid the 1
 last_mid,The middle of the best bid and ask after 10 seconds' newest quote change,derived:calc.quote_flow.interval_with
 flow_interval,"Ten seconds by Schwab's quote time: whole tens of seconds since the epoch",derived:calc.quote_flow.interval_with
 net,"The net order flow imbalance at the best bid and ask in 10 seconds, in shares; positive, buyers press",derived:calc.quote_flow.interval_with
-tags_hover,"Every tag's own hover, joined; empty with no tag",ours:push.confluence._tags
-tags_said,"The tags on one line: the first with its price and how many more; empty with no tag",ours:push.confluence._tags
 touch_near_baseline,"The plain odds, in percent, that the price touches the strike within the next 15 minutes: the share of touch_baseline's paths that reach it within that share of the time left; None when not known",derived:calc.obligations.touch_scores
 call_ts,The instant a call of the Confluence matrix was made; in seconds since the epoch,ours:push.report_card.call_sheet
 strike_calls,Each shown strike's odds as the matrix said them at a call,ours:push.report_card.call_sheet
@@ -1315,3 +1306,21 @@ path_highs,"Each simulated path's highest log price, from 0 at the price now, by
 path_lows,"Each simulated path's lowest log price, from 0 at the price now, by the end of each step to the horizon, the low between two steps included (est.)",derived:calc.read_model.simulate
 path_ends,"Each simulated path's log price at the horizon, from 0 at the price now (est.)",derived:calc.read_model.simulate
 near_steps,The steps of the simulated paths that the next 15 minutes are; None outside a regular session,derived:calc.read_model.simulate
+lean_way,"The heavier side of the lean at the close: 1 up (lean_up over 50), -1 down, 0 even; None with no lean",derived:calc.obligations.ahead
+move_high,The expected move's high bound: the live price plus the move left to the next regular close; None when either is not known,derived:calc.obligations.ahead
+move_low,The expected move's low bound: the live price less the move left to the next regular close; None when either is not known,derived:calc.obligations.ahead
+move_near,"The expected move over the next 15 minutes alone, one standard deviation, in dollars a share: the move left times the root of those minutes' share of the time left; None outside a regular session or with no move left",derived:calc.obligations.ahead
+realized_ratio,"Today's realized volatility over the model's own, now (est.): the root of the variance's Bayes level now (variance_levels); above 1 the stock moves more than was priced; None with no model",derived:calc.obligations.ahead
+realized_ratio_hover,The realized volatility over the model's own in words: now and over the day so far; None with no model,ours:calc.obligations.ahead
+realized_ratio_place,"The realized ratio's place on a gauge of 0 to 2 times, 0 to 100: the model's own at 50, 2 times and past it at 100; None with no model",derived:calc.obligations.ahead
+squeeze_down,"The gamma squeeze conditions in place below the price, of four (est.): the dealers short gamma at the first strike below (its amplifier over 1); the stock's order flow imbalance selling; the options there richer today (the strike's skew change over 0); today's realized variance over the model's own. One not known is not counted",derived:calc.obligations.squeeze
+squeeze_hover,"Each side's four squeeze conditions in words: in place, not in place, or not known",ours:calc.obligations.squeeze
+squeeze_marked,"Whether a side has three or more of its four squeeze conditions in place, which the page marks on the card",derived:calc.obligations.squeeze
+squeeze_said,"The squeeze conditions in place on each side as the header's card says them: down n of 4, up n of 4",ours:calc.obligations.squeeze
+squeeze_up,"The gamma squeeze conditions in place above the price, of four (est.): the dealers short gamma at the first strike above (its amplifier over 1); the stock's order flow imbalance buying; the options there richer today (the strike's skew change over 0); today's realized variance over the model's own. One not known is not counted",derived:calc.obligations.squeeze
+amplifier_lean,"What the gamma effect's cell is shaded by, from -1 to 1: 1 less the strike's amplifier, an amplifier of 2 and past it or with no bound -1; above 0 the dealers dampen a move there, under 0 they add to one; None when the dollars to get through are not known",derived:calc.obligations.obligation_cells
+due_by_close,"The dollars the dealers must trade at the strike by the next regular close (est.): its delta decay and its expiry unwind, the known ones summed; positive they buy; None when neither is known",derived:calc.obligations.obligation_cells
+due_by_close_hover,"The strike's trade due by the close in its parts, in words: the delta decay and the expiry unwind, one not known said so with why",ours:calc.obligations.obligation_cells
+path_hover,"What the dealers' gamma does to a move from the strike on, in words; None at a strike with no mark",ours:calc.obligations.path_marks
+path_said,"Where a move from the price stalls or speeds up (est.): on each side, stalls: long gamma at the first strike whose amplifier is under 1, speeds up: short gamma at the first at 1.2 or more; None at every other strike",ours:calc.obligations.path_marks
+variance_levels,"The variance of the session's minutes against the model's own at its Bayes level (est.): (now, over the day so far); None with no model",derived:calc.obligations.read
