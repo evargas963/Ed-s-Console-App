@@ -46,7 +46,7 @@ from calc.math_levels import (
 from calc.quote_flow import NO_QUOTES
 from calc.terrain_engine import compute_terrain
 from calibration.complete_chain_capture import CAPTURE_BASIS
-from numeric_contract import price_text, signed_count_text, strike_text
+from numeric_contract import dollars_text, price_text, signed_count_text, strike_text
 from option_contract import read_chain, sent_at
 from push import chain as push_chain
 from push import confluence as push_confluence
@@ -2291,6 +2291,35 @@ def test_the_expected_moves_bar_is_served_at_its_place(name, panel):
         f"expected range {price_text(edges[0])} to {price_text(edges[1])}"
     )
     assert owed["drift_dollars_text"] == f"{100.0 * owed['drift_dollars']:+.0f}¢"
+
+
+@pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])
+@pytest.mark.parametrize("panel", ["confluence", "confluence_second_expiry"])
+def test_the_agreement_says_each_readings_side_and_dollars(name, panel):
+    """SPY's and AMZN's two-day captures: which way each independent reading points.
+
+    Four readings, in order, none weighted (operator 2026-12-26: drawn on the matrix): each
+    says its side in words and the size of its dollars, or not known with no dollars; the
+    positioning and the option flow are the served amounts of the same payload.
+    """
+    body, _every = _panel_and_levels(name, panel)
+    owed = body["obligations"]
+    agree = owed["agree"]
+    assert [p["agree_part"] for p in agree] == ["positioning", "trades", "option flow", "book"]
+    words = {"pos": {"to buy"}, "neg": {"to sell"}, "": {"even", "not known"}}
+    for part in agree:
+        assert part["agree_said"] in words[part["agree_tone"]]
+        assert part["agree_hover"].endswith(": " + part["agree_said"])
+        assert (part["agree_amount_text"] is None) == (part["agree_said"] == "not known")
+    for part, value in ((agree[0], owed["by_close"]), (agree[2], owed["option_flow"])):
+        if value is None:
+            assert (part["agree_said"], part["agree_amount_text"]) == ("not known", None)
+        else:
+            side = "to buy" if value > 0 else "to sell" if value < 0 else "even"
+            assert (part["agree_said"], part["agree_amount_text"]) == (
+                side,
+                dollars_text(abs(value)),
+            )
 
 
 @pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])

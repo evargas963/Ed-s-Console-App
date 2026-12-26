@@ -1813,6 +1813,27 @@
   border-color: var(--ed-heat-pos);
 }
 
+/* who agrees: the independent readings side by side, a pill each */
+.cms .cms-agree {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  margin-bottom: 8px;
+  color: var(--ed-ink-3);
+  font-size: 12px;
+}
+
+.cms .cms-agree .cms-pill.pos {
+  color: var(--ed-pos-ink);
+  border-color: var(--ed-pos-ink);
+}
+
+.cms .cms-agree .cms-pill.neg {
+  color: var(--ed-neg-ink);
+  border-color: var(--ed-neg-ink);
+}
+
 /* the legend: the one heat rule's shades as swatches */
 .cms .cms-legend {
   display: flex;

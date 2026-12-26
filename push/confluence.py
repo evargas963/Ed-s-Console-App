@@ -1326,6 +1326,10 @@ class Agrees(TypedDict):
     agree_part: str
     #: "pos": to buy; "neg": to sell; "": even, or not known
     agree_tone: str
+    #: the side in words: to buy, to sell, even, not known
+    agree_said: str
+    #: the size of the reading's dollars as the screen shows it; None when not known
+    agree_amount_text: str | None
     agree_hover: str
 
 
@@ -1362,6 +1366,8 @@ def _agreement(owed: Summary, book: AtThePrice) -> list[Agrees]:
         {
             "agree_part": name,
             "agree_tone": AGREE_SIDES[_side(value)][0],
+            "agree_said": AGREE_SIDES[_side(value)][1],
+            "agree_amount_text": None if value is None else dollars_text(abs(value)),
             "agree_hover": f"{what}: {AGREE_SIDES[_side(value)][1]}",
         }
         for name, value, what in parts

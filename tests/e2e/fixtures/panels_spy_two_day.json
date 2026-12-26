@@ -14512,21 +14512,29 @@
         {
           "agree_part": "positioning",
           "agree_tone": "pos",
+          "agree_said": "to buy",
+          "agree_amount_text": "$2.01B",
           "agree_hover": "what must trade by the close: to buy"
         },
         {
           "agree_part": "trades",
           "agree_tone": "",
+          "agree_said": "not known",
+          "agree_amount_text": null,
           "agree_hover": "Schwab's stock trades of the last minute: not known"
         },
         {
           "agree_part": "option flow",
           "agree_tone": "",
+          "agree_said": "not known",
+          "agree_amount_text": null,
           "agree_hover": "the dealers' hedges of today's option trades: not known"
         },
         {
           "agree_part": "book",
           "agree_tone": "neg",
+          "agree_said": "to sell",
+          "agree_amount_text": "$72.65K",
           "agree_hover": "the dollars resting to buy less those resting to sell on Schwab's stock books: to sell"
         }
       ],
@@ -16744,21 +16752,29 @@
         {
           "agree_part": "positioning",
           "agree_tone": "pos",
+          "agree_said": "to buy",
+          "agree_amount_text": "$2.01B",
           "agree_hover": "what must trade by the close: to buy"
         },
         {
           "agree_part": "trades",
           "agree_tone": "",
+          "agree_said": "not known",
+          "agree_amount_text": null,
           "agree_hover": "Schwab's stock trades of the last minute: not known"
         },
         {
           "agree_part": "option flow",
           "agree_tone": "",
+          "agree_said": "not known",
+          "agree_amount_text": null,
           "agree_hover": "the dealers' hedges of today's option trades: not known"
         },
         {
           "agree_part": "book",
           "agree_tone": "neg",
+          "agree_said": "to sell",
+          "agree_amount_text": "$72.65K",
           "agree_hover": "the dollars resting to buy less those resting to sell on Schwab's stock books: to sell"
         }
       ],

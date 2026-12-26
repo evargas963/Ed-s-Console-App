@@ -1081,8 +1081,10 @@ traded_now_text,The strike's newest trade as the cell writes it: its signed size
 option_book_hover,What the strike's resting contracts sum and the oldest of its books' times as Schwab sent it with its age; shown on hover; None when not known,ours:push.confluence._option_books
 option_book_reason,Why the strike's resting contracts are a dash; None when known,ours:push.confluence._option_books
 agree,"Which way each independent reading points: positioning, trades, option flow, book; each its Agrees",ours:push.confluence._agreement
+agree_amount_text,The size of the reading's dollars as the screen shows it; None when not known,ours:push.confluence._agreement
 agree_hover,What the reading is and which way it points; shown on hover,ours:push.confluence._agreement
 agree_part,"The reading whose side is shown: positioning, trades, option flow or book",ours:push.confluence._agreement
+agree_said,"The side the reading points, in words: to buy, to sell, even, not known",ours:push.confluence._agreement
 agree_tone,"The side the reading points: pos to buy, neg to sell, empty when even or not known",ours:push.confluence._agreement
 book_hit_text,The dollars a minute taken from the book in words; None when not known,ours:push.confluence.hitting
 price_side,"Which side of the live price the strike is: 1 at it or above, -1 below; None with no live price",ours:calc.obligations.obligation_cells
