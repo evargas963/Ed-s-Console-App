@@ -155,10 +155,15 @@ def _stored(db) -> list:
 def _refuse(db, expiry: str) -> None:
     """Induced test condition: a trigger refuses this expiry, as a locked or full database would."""
     CaptureWriter(db)  # the database as the Recorder makes it at its start
+    refuse_rows(db, "complete_chain_captures", f"NEW.expiry = '{expiry}'")
+
+
+def refuse_rows(db, table: str, when: str) -> None:
+    """INDUCED CONDITION: a trigger refuses each new row of `table` that `when` is true of."""
     conn = sqlite3.connect(db)
     conn.execute(
-        "CREATE TRIGGER refuse BEFORE INSERT ON complete_chain_captures "
-        f"WHEN NEW.expiry = '{expiry}' BEGIN SELECT RAISE(ABORT, 'refused'); END"
+        f"CREATE TRIGGER refuse BEFORE INSERT ON {table} "
+        f"WHEN {when} BEGIN SELECT RAISE(ABORT, 'refused'); END"
     )
     conn.commit()
     conn.close()
