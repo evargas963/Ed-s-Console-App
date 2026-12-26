@@ -850,7 +850,7 @@ def _the_last_call_stands_after_the_close(
     cells given values, as no capture holds a session's stream with its calls yet; each stands
     as said, with the call's time on its hover, and the regime does not read the flow.
     """
-    assert in_session["last_values_text"] is None
+    assert (in_session["last_values_text"], in_session["touch_near_head_text"]) == (None, None)
     closed = push_confluence.confluence_payload("SPY", None, after, "open")
     assert closed["available"] is True
     _date, sheets = matrix_record_store.calls("SPY")
@@ -858,6 +858,7 @@ def _the_last_call_stands_after_the_close(
     age = time_et.age_text(after.timestamp() - newest["call_ts"])
     said = f"last value, {time_et.ct_label(newest['call_ts'])} · {age} old: not live"
     assert closed["last_values_text"] == said
+    assert closed["touch_near_head_text"] == push_confluence.LAST_SESSION == "Last session"
     assert all(row["touch_near"] is None for row in closed["rows"])
     assert all(row["bought_sold"] is None for row in closed["rows"])
     owed = closed["obligations"]

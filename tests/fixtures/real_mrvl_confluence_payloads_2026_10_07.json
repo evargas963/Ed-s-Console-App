@@ -59,6 +59,8 @@
         "book_hit_text": null,
         "book_text": null,
         "book_reason": "Schwab has sent no stock book of this ticker since the console started",
+        "book_age_text": null,
+        "book_vote_reason": "Schwab has sent no stock book of this ticker since the console started",
         "lean_up": null,
         "lean_up_text": null,
         "lean_down": null,
@@ -2169,7 +2171,8 @@
           "sigma_text": null
         }
       ],
-      "last_values_text": null
+      "last_values_text": null,
+      "touch_near_head_text": null
     },
     "2026-10-16T20:00:00.000+00:00": {
       "obligations": {
@@ -2229,6 +2232,8 @@
         "book_hit_text": null,
         "book_text": null,
         "book_reason": "Schwab has sent no stock book of this ticker since the console started",
+        "book_age_text": null,
+        "book_vote_reason": "Schwab has sent no stock book of this ticker since the console started",
         "lean_up": null,
         "lean_up_text": null,
         "lean_down": null,
@@ -4338,7 +4343,8 @@
           "sigma_text": null
         }
       ],
-      "last_values_text": null
+      "last_values_text": null,
+      "touch_near_head_text": null
     }
   },
   "front_passed": {

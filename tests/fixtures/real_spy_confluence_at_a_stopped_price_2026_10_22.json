@@ -115,12 +115,14 @@
       }
     ],
     "amplifier": null,
+    "book_age_text": null,
     "book_ask_dollars": null,
     "book_bid_dollars": null,
     "book_hit_dollars": null,
     "book_hit_text": null,
     "book_reason": "Schwab has sent no stock book of this ticker since the console started",
     "book_text": null,
+    "book_vote_reason": "Schwab has sent no stock book of this ticker since the console started",
     "by_close": null,
     "by_close_reason": "no strike of this expiry has a trade by the close that could be priced",
     "by_close_share": null,
@@ -2186,6 +2188,7 @@
   "status_text": "CLOSE \u00b7 chain as of Thu 10/22 03:15 PM CT, 2h old",
   "ticker": "SPY",
   "to_close_text": "21 h 59 m to the close, Fri 10/23 03:00 PM CT",
+  "touch_near_head_text": null,
   "view": {
     "centre": 773.0
   }

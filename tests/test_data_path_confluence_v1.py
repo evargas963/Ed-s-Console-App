@@ -16,7 +16,7 @@ import app.options.order_flow.state as ofls
 import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import server
-from calc import obligations
+from calc import obligations, order_flow
 from calc.confluence_composite import (
     IV_REASON,
     LOOK_REASON,
@@ -2290,7 +2290,54 @@ def test_the_expected_moves_bar_is_served_at_its_place(name, panel):
     assert ruler["expected_range"]["span_said"] == (
         f"expected range {price_text(edges[0])} to {price_text(edges[1])}"
     )
-    assert owed["drift_dollars_text"] == f"{100.0 * owed['drift_dollars']:+.0f}¢"
+    if owed["drift_dollars"] is not None:
+        assert owed["drift_dollars_text"] == f"{100.0 * owed['drift_dollars']:+.0f}¢"
+    else:
+        # a net that leaves a part out is no drift of the model's (operator 2026-12-26,
+        # docs/DATA_FLOW.md The matrix's record)
+        assert owed["drift_dollars_text"] is None
+        assert owed["lean_reason"].startswith(push_confluence.PUSH_PARTIAL)
+
+
+@pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])
+@pytest.mark.parametrize("panel", ["confluence", "confluence_second_expiry"])
+def test_the_models_odds_are_withheld_while_the_net_by_the_close_leaves_a_part_out(name, panel):
+    """SPY's and AMZN's two-day captures: a required input missing withholds the model's odds.
+
+    SPY's capture holds no leveraged funds' trade (Schwab had not sent every fund's fields):
+    the net by the close is a part sum, so the model says no odds, no lean and no drift at
+    any strike, and the reason names what is left out; the plain odds, which read the smile
+    alone, stand at every strike. AMZN's net is whole: the model says its odds (operator
+    2026-12-26: withheld when a required input is missing, the plain odds kept).
+    """
+    body, _every = _panel_and_levels(name, panel)
+    owed, rows = body["obligations"], body["rows"]
+    left_out = owed["by_close_shares_text"].partition(", left out: ")[2]
+    assert (name == "panels_spy_two_day.json") is bool(left_out)
+    assert all(row["touch_baseline"] is not None for row in rows), "the plain odds stand"
+    if not left_out:
+        assert all(row["touch_close"] is not None for row in rows)
+        assert (owed["lean_up"] is None, owed["lean_reason"]) == (False, None)
+        return
+    why = f"{push_confluence.PUSH_PARTIAL}, left out: {left_out}"
+    assert left_out == "the leveraged funds (not known)"
+    for row in rows:
+        assert (row["touch_close"], row["touch_near"], row["touch_edge"]) == (None, None, None)
+        assert (row["touch_reason"], row["hold_if_touched"]) == (why, None)
+    assert (owed["lean_up"], owed["lean_said"], owed["lean_reason"]) == (None, None, why)
+    assert (owed["drift_dollars"], owed["target_strike"]) == (None, None)
+
+
+def test_a_book_points_a_way_only_when_whole_timed_live_and_counted_once():
+    """INDUCED: each way the stock book's freshness or coverage is not known, in its order."""
+    vote = push_confluence._book_vote
+    assert vote(None, 4.0, [], False) is None, "whole, timed, live, counted once: it votes"
+    assert vote(order_flow.BOOK_SIDE_EMPTY, 4.0, [], False) == order_flow.BOOK_SIDE_EMPTY
+    assert vote(None, None, [], False) == push_confluence.BOOK_NO_TIME
+    assert vote(None, 4.0, ["NYSE book: no session"], True) == (
+        f"{push_confluence.BOOK_NOT_LIVE}: NYSE book: no session"
+    )
+    assert vote(None, 4.0, [], True) == push_confluence.BOOK_PARTIAL
 
 
 @pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])
@@ -2310,7 +2357,19 @@ def test_the_agreement_says_each_readings_side_and_dollars(name, panel):
     for part in agree:
         assert part["agree_said"] in words[part["agree_tone"]]
         assert part["agree_hover"].endswith(": " + part["agree_said"])
+    for part in agree[:3]:
         assert (part["agree_amount_text"] is None) == (part["agree_said"] == "not known")
+    # the book's age is said beside its reading, and with no vote alone, the reason on its
+    # hover (operator 2026-12-26, docs/DATA_FLOW.md The matrix's record)
+    book, aged, no_vote = agree[3], f"{owed['book_age_text']} old", owed["book_vote_reason"]
+    assert owed["book_age_text"] is not None
+    if no_vote is None:
+        net = owed["book_bid_dollars"] - owed["book_ask_dollars"]
+        assert book["agree_amount_text"] == f"{dollars_text(abs(net))} · {aged}"
+    else:
+        assert (book["agree_said"], book["agree_amount_text"]) == ("not known", aged)
+        assert f"({no_vote})" in book["agree_hover"]
+    assert (no_vote is None) is (name == "panels_spy_two_day.json")
     for part, value in ((agree[0], owed["by_close"]), (agree[2], owed["option_flow"])):
         if value is None:
             assert (part["agree_said"], part["agree_amount_text"]) == ("not known", None)

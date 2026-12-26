@@ -999,7 +999,8 @@ class Read:
     model_paths: Paths | None
     model_reason: str | None
     #: the variance of the session's minutes against the model's own, at its Bayes level
-    #: (calc.read_model.heat): (now, over the day so far); None with no model
+    #: (calc.read_model.heat): (now, over the day so far); None while the smile or the
+    #: amplifier at the price is not known (held with no drift: it reads none)
     variance_levels: tuple[float, float] | None = None
 
 
@@ -1032,13 +1033,15 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
         for level, sigma, k in zip(levels, sigmas, strikes, strict=True)
         if k in bounded
     ]
-    if moves.drift is None:
-        return Read(priced, None, None, moves.drift_reason)
     if stretch is None or stretch >= AMPLIFIER_SAID_TO or not shaped:
-        return Read(priced, None, None, AMPLIFIER_AT_PRICE)
+        why = moves.drift_reason if moves.drift is None else AMPLIFIER_AT_PRICE
+        return Read(priced, None, None, why)
     stretched = [sigma for _, _, sigma in shaped]
     ratios = variance_ratios(moves.session_prices, [k for k, _, _ in shaped], stretched, minutes)
     heats = heat(ratios)
+    if moves.drift is None:
+        # the variance's level reads the smile, the dealers and the minutes, never the drift
+        return Read(priced, None, None, moves.drift_reason, heats)
     model = simulate(
         [level for _, level, _ in shaped], stretched, heats, moves.drift, moves.near_share
     )

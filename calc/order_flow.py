@@ -623,17 +623,18 @@ BOOK_SIDE_EMPTY = "no displayed liquidity on a side of the received book"
 
 def resting_dollars(
     books: Mapping[str, Book | None],
-) -> tuple[float | None, float | None, float | None, str | None]:
-    """Return the dollars resting on Schwab's stock books: (to buy, to sell, time, why none).
+) -> tuple[float | None, float | None, float | None, str | None, bool]:
+    """Return the dollars resting on Schwab's stock books: (to buy, to sell, time, why none, part).
 
     Every level of each side as Schwab sent it, its shares at its price, a quote in two books
     counted once (_composite_side); the time is its older book's BOOK_TIME, None when a book was
     sent none. The two sides are a number only of a whole, two-sided book: with no book held,
     a venue's not held, or a side with no level, neither is, and the reason says which
-    (operator 2026-12-26: an empty book is not an even one).
+    (operator 2026-12-26: an empty book is not an even one). The last value: whether a quote
+    may be counted in both books (_composite_side's partial), on either side.
     """
     held = {v: b for v in BOOK_VENUES if (b := books[v]) is not None}
-    (bids, _), (asks, _) = (_composite_side(held, side) for side in ("BIDS", "ASKS"))
+    (bids, part_bid), (asks, part_ask) = (_composite_side(held, side) for side in ("BIDS", "ASKS"))
     times = [t for b in held.values() if (t := b.BOOK_TIME) is not None]
     when = min(times) if held and len(times) == len(held) else None
     why = None
@@ -644,12 +645,13 @@ def resting_dollars(
     elif not bids or not asks:
         why = BOOK_SIDE_EMPTY
     if why is not None:
-        return None, None, when, why
+        return None, None, when, why, part_bid or part_ask
     return (
         sum(price * size for price, size in bids),
         sum(price * size for price, size in asks),
         when,
         None,
+        part_bid or part_ask,
     )
 
 

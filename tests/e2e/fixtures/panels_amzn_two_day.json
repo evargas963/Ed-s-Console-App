@@ -67595,6 +67595,8 @@
       "book_hit_text": null,
       "book_text": null,
       "book_reason": "Schwab has sent the stock book of one venue only: the whole is not known",
+      "book_age_text": "22s",
+      "book_vote_reason": "Schwab has sent the stock book of one venue only: the whole is not known",
       "lean_up": 52.5,
       "lean_up_text": "53",
       "lean_down": 47.5,
@@ -67698,7 +67700,7 @@
           "agree_part": "book",
           "agree_tone": "",
           "agree_said": "not known",
-          "agree_amount_text": null,
+          "agree_amount_text": "22s old",
           "agree_hover": "the dollars resting to buy less those resting to sell on Schwab's stock books (Schwab has sent the stock book of one venue only: the whole is not known): not known"
         }
       ],
@@ -69736,7 +69738,8 @@
         "sigma_text": "-4.2\u03c3"
       }
     ],
-    "last_values_text": null
+    "last_values_text": null,
+    "touch_near_head_text": null
   },
   "confluence_second_expiry": {
     "obligations": {
@@ -69796,6 +69799,8 @@
       "book_hit_text": null,
       "book_text": null,
       "book_reason": "Schwab has sent the stock book of one venue only: the whole is not known",
+      "book_age_text": "22s",
+      "book_vote_reason": "Schwab has sent the stock book of one venue only: the whole is not known",
       "lean_up": 51.349999999999994,
       "lean_up_text": "51",
       "lean_down": 48.650000000000006,
@@ -69899,7 +69904,7 @@
           "agree_part": "book",
           "agree_tone": "",
           "agree_said": "not known",
-          "agree_amount_text": null,
+          "agree_amount_text": "22s old",
           "agree_hover": "the dollars resting to buy less those resting to sell on Schwab's stock books (Schwab has sent the stock book of one venue only: the whole is not known): not known"
         }
       ],
@@ -71937,7 +71942,8 @@
         "sigma_text": "-3.1\u03c3"
       }
     ],
-    "last_values_text": null
+    "last_values_text": null,
+    "touch_near_head_text": null
   },
   "chain": {
     "ticker": "AMZN",
