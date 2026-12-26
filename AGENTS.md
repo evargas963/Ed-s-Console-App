@@ -76,8 +76,9 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
 4. **The page draws; it computes nothing.** Every value it shows, a state's words too, is served by
    the one push, a time as its one number; the page turns a served value into its text the
    industry's way, in one module (`static/js/ed-format.js`, `Intl` in Central Time), and reads no
-   clock (operator 2026-12-08, message 83). Text meets WCAG 2.2 contrast in both themes. Enforced
-   by: ESLint in `locks`, `tests/e2e/console-contrast.spec.js`.
+   clock (operator 2026-12-08, message 83). How every page looks and reads (type, number formats,
+   signs, colour, heat) is `docs/STYLE.md`, the one style standard, stated nowhere else (operator
+   2026-12-26). Enforced by: ESLint in `locks`, `tests/e2e/console-contrast.spec.js`.
 5. **The numbers.** Every digit kept, rounded only on screen; each value shows its time, one that
    stops is marked not live with its age, and one never received shows "-". Enforced by:
    `tests/test_live_quote_and_order_flow_no_fallbacks_v1.py`.
@@ -113,10 +114,9 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
 13. **Python's guidelines.** PEP 8, 257 and 20 as ruff reads them; imports at the top (`PLC0415`).
     One formatter per format: a value's screen text by the page's `static/js/ed-format.js` (rule 4);
     until a value moves there (message 83), its text is served, a time by `time_et`, a number by
-    `numeric_contract`, a signed change by `numeric_contract._signed`; either keeps the direction of
-    one that rounds to zero ("-0.00") and gives exactly 0 no sign (operator 2026-11-30). Enforced
-    by: ruff, `tests/test_served_numbers_v1.py`, `tests/test_matrix_key_levels_v1.py`,
-    `tests/test_watchlist_chg_pct_universality_v1.py`.
+    `numeric_contract`, a signed change by `numeric_contract._signed`; what each writes is
+    `docs/STYLE.md`. Enforced by: ruff, `tests/test_served_numbers_v1.py`,
+    `tests/test_matrix_key_levels_v1.py`, `tests/test_watchlist_chg_pct_universality_v1.py`.
 14. **The builder answers for the change.** It audits it end to end and deletes what it replaces; a
     construct a check refused is fixed, never reshaped. Every fix is at bedrock: its description's
     `## Bedrock` states the cause to the file and line (`path:line`), why the fix is at that source
