@@ -34,6 +34,11 @@
     },
     "contract": "SPY   261023C00761000",
     "crossed": false,
+    "customer_flow": {
+      "customer_net": -10.0,
+      "customer_unsigned": 0.07692307692307693,
+      "tape_seen_share": 0.375
+    },
     "deferred": [
       "aggressor side (estimated on the tape, each print by Lee and Ready's rules)",
       "cumulative volume delta (estimated on the tape, from those signed prints)",
@@ -186,6 +191,11 @@
     },
     "contract": "SPY   261023P00762000",
     "crossed": false,
+    "customer_flow": {
+      "customer_net": -1.0,
+      "customer_unsigned": 0.5,
+      "tape_seen_share": 1.0
+    },
     "deferred": [
       "aggressor side (estimated on the tape, each print by Lee and Ready's rules)",
       "cumulative volume delta (estimated on the tape, from those signed prints)",

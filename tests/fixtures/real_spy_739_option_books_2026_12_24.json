@@ -1,0 +1,405 @@
+{
+  "source": "ed.db stream_book_raw, 2026-12-24, OPTIONS_BOOK content as Schwab sent it: each contract's newest book before the quotes of real_spy_739_option_quotes_2026_12_24.json",
+  "books": {
+    "SPY   261224C00739000": {
+      "key": "SPY   261224C00739000",
+      "BOOK_TIME": 1798124069844,
+      "BIDS": [
+        {
+          "BID_PRICE": 0.71,
+          "TOTAL_VOLUME": 2752,
+          "NUM_BIDS": 15,
+          "BIDS": [
+            {
+              "EXCHANGE": "CBOE",
+              "BID_VOLUME": 380,
+              "SEQUENCE": 35669734
+            },
+            {
+              "EXCHANGE": "AMEX",
+              "BID_VOLUME": 304,
+              "SEQUENCE": 35669506
+            },
+            {
+              "EXCHANGE": "MIAX",
+              "BID_VOLUME": 299,
+              "SEQUENCE": 35669800
+            },
+            {
+              "EXCHANGE": "BATS",
+              "BID_VOLUME": 278,
+              "SEQUENCE": 35669829
+            },
+            {
+              "EXCHANGE": "IEXO",
+              "BID_VOLUME": 259,
+              "SEQUENCE": 35669764
+            },
+            {
+              "EXCHANGE": "PACX",
+              "BID_VOLUME": 190,
+              "SEQUENCE": 35668909
+            },
+            {
+              "EXCHANGE": "NYSE",
+              "BID_VOLUME": 188,
+              "SEQUENCE": 35668879
+            },
+            {
+              "EXCHANGE": "ISEX",
+              "BID_VOLUME": 173,
+              "SEQUENCE": 35668777
+            },
+            {
+              "EXCHANGE": "MEMX",
+              "BID_VOLUME": 152,
+              "SEQUENCE": 35669844
+            },
+            {
+              "EXCHANGE": "NSDQ",
+              "BID_VOLUME": 121,
+              "SEQUENCE": 35668834
+            },
+            {
+              "EXCHANGE": "GMNI",
+              "BID_VOLUME": 98,
+              "SEQUENCE": 35668842
+            },
+            {
+              "EXCHANGE": "BOSX",
+              "BID_VOLUME": 96,
+              "SEQUENCE": 35668826
+            },
+            {
+              "EXCHANGE": "PHLX",
+              "BID_VOLUME": 79,
+              "SEQUENCE": 35668790
+            },
+            {
+              "EXCHANGE": "XBXO",
+              "BID_VOLUME": 70,
+              "SEQUENCE": 35668828
+            },
+            {
+              "EXCHANGE": "MERC",
+              "BID_VOLUME": 65,
+              "SEQUENCE": 35668834
+            }
+          ]
+        },
+        {
+          "BID_PRICE": 0.7,
+          "TOTAL_VOLUME": 743,
+          "NUM_BIDS": 3,
+          "BIDS": [
+            {
+              "EXCHANGE": "EDGX",
+              "BID_VOLUME": 421,
+              "SEQUENCE": 35668855
+            },
+            {
+              "EXCHANGE": "S",
+              "BID_VOLUME": 312,
+              "SEQUENCE": 35668834
+            },
+            {
+              "EXCHANGE": "MXTO",
+              "BID_VOLUME": 10,
+              "SEQUENCE": 35668838
+            }
+          ]
+        }
+      ],
+      "ASKS": [
+        {
+          "ASK_PRICE": 0.72,
+          "TOTAL_VOLUME": 2566,
+          "NUM_ASKS": 18,
+          "ASKS": [
+            {
+              "EXCHANGE": "GMNI",
+              "ASK_VOLUME": 359,
+              "SEQUENCE": 35669829
+            },
+            {
+              "EXCHANGE": "BATS",
+              "ASK_VOLUME": 312,
+              "SEQUENCE": 35669299
+            },
+            {
+              "EXCHANGE": "IEXO",
+              "ASK_VOLUME": 295,
+              "SEQUENCE": 35668863
+            },
+            {
+              "EXCHANGE": "AMEX",
+              "ASK_VOLUME": 219,
+              "SEQUENCE": 35668878
+            },
+            {
+              "EXCHANGE": "MEMX",
+              "ASK_VOLUME": 203,
+              "SEQUENCE": 35669844
+            },
+            {
+              "EXCHANGE": "S",
+              "ASK_VOLUME": 194,
+              "SEQUENCE": 35668834
+            },
+            {
+              "EXCHANGE": "BOSX",
+              "ASK_VOLUME": 163,
+              "SEQUENCE": 35668826
+            },
+            {
+              "EXCHANGE": "MIAX",
+              "ASK_VOLUME": 151,
+              "SEQUENCE": 35668863
+            },
+            {
+              "EXCHANGE": "PACX",
+              "ASK_VOLUME": 144,
+              "SEQUENCE": 35668760
+            },
+            {
+              "EXCHANGE": "NSDQ",
+              "ASK_VOLUME": 135,
+              "SEQUENCE": 35668834
+            },
+            {
+              "EXCHANGE": "NYSE",
+              "ASK_VOLUME": 127,
+              "SEQUENCE": 35668879
+            },
+            {
+              "EXCHANGE": "XBXO",
+              "ASK_VOLUME": 126,
+              "SEQUENCE": 35668828
+            },
+            {
+              "EXCHANGE": "CBOE",
+              "ASK_VOLUME": 91,
+              "SEQUENCE": 35668877
+            },
+            {
+              "EXCHANGE": "MXTO",
+              "ASK_VOLUME": 20,
+              "SEQUENCE": 35668838
+            },
+            {
+              "EXCHANGE": "EDGX",
+              "ASK_VOLUME": 15,
+              "SEQUENCE": 35668855
+            },
+            {
+              "EXCHANGE": "ISEX",
+              "ASK_VOLUME": 10,
+              "SEQUENCE": 35668777
+            },
+            {
+              "EXCHANGE": "PHLX",
+              "ASK_VOLUME": 1,
+              "SEQUENCE": 35668790
+            },
+            {
+              "EXCHANGE": "MERC",
+              "ASK_VOLUME": 1,
+              "SEQUENCE": 35668834
+            }
+          ]
+        }
+      ]
+    },
+    "SPY   261224P00739000": {
+      "key": "SPY   261224P00739000",
+      "BOOK_TIME": 1798124069801,
+      "BIDS": [
+        {
+          "BID_PRICE": 0.92,
+          "TOTAL_VOLUME": 128,
+          "NUM_BIDS": 7,
+          "BIDS": [
+            {
+              "EXCHANGE": "NSDQ",
+              "BID_VOLUME": 44,
+              "SEQUENCE": 35669801
+            },
+            {
+              "EXCHANGE": "BATS",
+              "BID_VOLUME": 19,
+              "SEQUENCE": 35668856
+            },
+            {
+              "EXCHANGE": "MEMX",
+              "BID_VOLUME": 19,
+              "SEQUENCE": 35669481
+            },
+            {
+              "EXCHANGE": "XBXO",
+              "BID_VOLUME": 19,
+              "SEQUENCE": 35668839
+            },
+            {
+              "EXCHANGE": "NYSE",
+              "BID_VOLUME": 19,
+              "SEQUENCE": 35669776
+            },
+            {
+              "EXCHANGE": "PACX",
+              "BID_VOLUME": 7,
+              "SEQUENCE": 35669776
+            },
+            {
+              "EXCHANGE": "GMNI",
+              "BID_VOLUME": 1,
+              "SEQUENCE": 35669490
+            }
+          ]
+        },
+        {
+          "BID_PRICE": 0.91,
+          "TOTAL_VOLUME": 1502,
+          "NUM_BIDS": 10,
+          "BIDS": [
+            {
+              "EXCHANGE": "ISEX",
+              "BID_VOLUME": 263,
+              "SEQUENCE": 35669667
+            },
+            {
+              "EXCHANGE": "CBOE",
+              "BID_VOLUME": 255,
+              "SEQUENCE": 35669776
+            },
+            {
+              "EXCHANGE": "IEXO",
+              "BID_VOLUME": 251,
+              "SEQUENCE": 35669728
+            },
+            {
+              "EXCHANGE": "S",
+              "BID_VOLUME": 186,
+              "SEQUENCE": 35668856
+            },
+            {
+              "EXCHANGE": "BOSX",
+              "BID_VOLUME": 161,
+              "SEQUENCE": 35668839
+            },
+            {
+              "EXCHANGE": "PHLX",
+              "BID_VOLUME": 126,
+              "SEQUENCE": 35668843
+            },
+            {
+              "EXCHANGE": "MXTO",
+              "BID_VOLUME": 84,
+              "SEQUENCE": 35668839
+            },
+            {
+              "EXCHANGE": "MIAX",
+              "BID_VOLUME": 84,
+              "SEQUENCE": 35668863
+            },
+            {
+              "EXCHANGE": "MERC",
+              "BID_VOLUME": 62,
+              "SEQUENCE": 35668842
+            },
+            {
+              "EXCHANGE": "EDGX",
+              "BID_VOLUME": 30,
+              "SEQUENCE": 35668845
+            }
+          ]
+        },
+        {
+          "BID_PRICE": 0.9,
+          "TOTAL_VOLUME": 201,
+          "NUM_BIDS": 1,
+          "BIDS": [
+            {
+              "EXCHANGE": "AMEX",
+              "BID_VOLUME": 201,
+              "SEQUENCE": 35668878
+            }
+          ]
+        }
+      ],
+      "ASKS": [
+        {
+          "ASK_PRICE": 0.93,
+          "TOTAL_VOLUME": 2386,
+          "NUM_ASKS": 13,
+          "ASKS": [
+            {
+              "EXCHANGE": "EDGX",
+              "ASK_VOLUME": 273,
+              "SEQUENCE": 35669490
+            },
+            {
+              "EXCHANGE": "CBOE",
+              "ASK_VOLUME": 267,
+              "SEQUENCE": 35669801
+            },
+            {
+              "EXCHANGE": "MIAX",
+              "ASK_VOLUME": 260,
+              "SEQUENCE": 35669394
+            },
+            {
+              "EXCHANGE": "AMEX",
+              "ASK_VOLUME": 248,
+              "SEQUENCE": 35669785
+            },
+            {
+              "EXCHANGE": "IEXO",
+              "ASK_VOLUME": 221,
+              "SEQUENCE": 35669777
+            },
+            {
+              "EXCHANGE": "BOSX",
+              "ASK_VOLUME": 220,
+              "SEQUENCE": 35669207
+            },
+            {
+              "EXCHANGE": "S",
+              "ASK_VOLUME": 220,
+              "SEQUENCE": 35669040
+            },
+            {
+              "EXCHANGE": "NYSE",
+              "ASK_VOLUME": 159,
+              "SEQUENCE": 35668839
+            },
+            {
+              "EXCHANGE": "ISEX",
+              "ASK_VOLUME": 140,
+              "SEQUENCE": 35668879
+            },
+            {
+              "EXCHANGE": "MERC",
+              "ASK_VOLUME": 126,
+              "SEQUENCE": 35668842
+            },
+            {
+              "EXCHANGE": "MXTO",
+              "ASK_VOLUME": 100,
+              "SEQUENCE": 35668839
+            },
+            {
+              "EXCHANGE": "PHLX",
+              "ASK_VOLUME": 77,
+              "SEQUENCE": 35668843
+            },
+            {
+              "EXCHANGE": "NSDQ",
+              "ASK_VOLUME": 75,
+              "SEQUENCE": 35668844
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

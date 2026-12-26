@@ -18,6 +18,8 @@ from statistics import NormalDist
 import pytest
 
 import app.options.order_flow.state as live_state
+from app.options.order_flow import history
+from app.options.order_flow.live_payload import customer_flow
 from app.options.order_flow.state import OrderFlowState
 from calc.confluence_composite import (
     LOOK_REASON,
@@ -36,6 +38,7 @@ from calc.confluence_composite import (
     window_rows,
 )
 from calc.dealer_position import Valuation
+from calc.l1_trade_observation import TradePrint, compute_cum_delta_proxy
 from calc.math_exposure_core import compute_exposures_by_strike
 from calc.option_window import (
     EST_BOUGHT,
@@ -45,12 +48,16 @@ from calc.option_window import (
     MOVES_SUM,
     TOTALS,
     StepQuotes,
+    customer_net,
+    customer_side,
+    customer_unsigned,
     option_flow,
     step_totals,
     strike_look_back,
+    tape_seen_share,
 )
 from numeric_contract import dollars_text
-from option_contract import StreamedTop, read_chain
+from option_contract import NO_GREEKS, Received, StreamedTop, read_chain
 from push import confluence as push_confluence
 from state import level_store
 from stream_spine import LATEST, MessageBus
@@ -91,7 +98,10 @@ def _worked_out(start_ts: float) -> dict:
     TOTAL_VOLUME received from the start on: its last trade (LAST_PRICE, TRADE_TIME_MILLIS as
     held then) against the newest of the quote held then and the one it replaced (a quote is
     replaced when a quote field already held changes value) that Schwab timed at or before the
-    trade (same ET day); above their middle bought, below sold, else unknown, for the contracts
+    trade (same ET day), as the customer's side (docs/SOURCES.md grauer-2026): a trade at or
+    inside that quote whose LAST_SIZE is its whole BID_SIZE bought, its whole ASK_SIZE sold
+    (the sizes differing); else above their middle bought, below sold; on the middle bought
+    when the ask's size is the larger, sold when the bid's; else unknown, for the contracts
     of that last trade alone (LAST_SIZE as held, at most the step), the step's others unknown;
     its flow per share the contract is on those sided contracts x DELTA x UNDERLYING_PRICE as
     held then.
@@ -117,7 +127,7 @@ def _worked_out(start_ts: float) -> dict:
             continue
         step = volume - before_volume
         trade_ms = was.get("TRADE_TIME_MILLIS")
-        bid = ask = None
+        bid = ask = bid_size = ask_size = None
         for q in quotes:
             t = q.get("QUOTE_TIME_MILLIS")
             # a quote of the trade's own ET day, made at or before the trade
@@ -128,16 +138,24 @@ def _worked_out(start_ts: float) -> dict:
                 and t <= trade_ms
             ):
                 bid, ask = _number(q.get("BID_PRICE")), _number(q.get("ASK_PRICE"))
+                bid_size, ask_size = _number(q.get("BID_SIZE")), _number(q.get("ASK_SIZE"))
                 break
         price = _number(was.get("LAST_PRICE"))
+        size = _number(was.get("LAST_SIZE"))
         side = None
         if price is not None and bid is not None and ask is not None:
             mid = (bid + ask) / 2
-            side = 1 if price > mid else -1 if price < mid else None
+            # the ask's size less the bid's: None when one was not sent, 0 when they are equal
+            deeper = None if bid_size is None or ask_size is None else ask_size - bid_size
+            if deeper and bid <= price <= ask and size in (bid_size, ask_size):
+                side = 1 if size == bid_size else -1
+            elif price != mid:
+                side = 1 if price > mid else -1
+            elif deeper:
+                side = 1 if deeper > 0 else -1
         delta, under = _number(was.get("DELTA")), _number(was.get("UNDERLYING_PRICE"))
         # the side is the last trade's own contracts alone (LAST_SIZE as held, at most the
         # step); the step's others are unknown (operator, message 204)
-        size = _number(was.get("LAST_SIZE"))
         seen = 0.0 if side is None or size is None or trade_ms is None else min(size, step)
         if side is not None:
             s[{1: 0, -1: 1}[side]] += seen
@@ -212,7 +230,7 @@ def test_a_steps_unknown_contracts_are_sided_by_the_quote_then_by_the_price_move
         return StreamedTop(BID_PRICE=bid, ASK_PRICE=ask, BID_SIZE=bid_size, ASK_SIZE=ask_size)
 
     def step(quotes: StepQuotes | None) -> tuple[float, ...]:
-        return step_totals(100.0, 2.05, 10.0, 1.90, 2.00, 0.5, 700.0, quotes)
+        return step_totals(100.0, 2.05, 10.0, top(1.90, 2.00, None, 80.0), 0.5, 700.0, quotes)
 
     before = top(1.90, 2.00, 50.0, 80.0)
     got = step(StepQuotes(before, 700.0, top(1.90, 2.00, 30.0, 20.0), 0.0, 0.0, 0.0))
@@ -243,6 +261,77 @@ def test_a_steps_unknown_contracts_are_sided_by_the_quote_then_by_the_price_move
     unsized = top(1.90, 2.00, None, 80.0)
     blind = step(StepQuotes(unsized, None, top(1.90, 2.00, 30.0, 20.0), 4.0, 0.04, 0.0040))
     assert blind[EST_BOUGHT:] == (60.0, 0.0, 0.0, 0.0, 0.0)
+
+
+def test_a_trade_is_read_as_the_customers_side():
+    """INDUCED: one quote, 1.90 x 2.00 with 30 at the bid and 80 at the ask, and a trade against it.
+
+    Each expectation is the rule's own definition (docs/SOURCES.md grauer-2026, sections 4.1,
+    4.3 and 4.4): a trade the size of the whole bid is a customer's buy and of the whole ask a
+    sell, when priced at or inside the quote and the two sizes differ; else above the middle
+    bought, below it sold; on the middle, bought when the ask is the deeper side, sold when
+    the bid is.
+    """
+    quote = StreamedTop(BID_PRICE=1.90, ASK_PRICE=2.00, BID_SIZE=30.0, ASK_SIZE=80.0)
+    # the whole bid filled at the bid: the customer's resting buy, where the price alone says sold
+    assert customer_side(1.90, 30.0, quote) == 1
+    # the whole ask filled at the ask: the customer's resting sell; the price alone says bought
+    assert customer_side(2.00, 80.0, quote) == -1
+    # a size that is neither: the quote rule
+    assert customer_side(2.00, 10.0, quote) == 1
+    assert customer_side(1.90, 10.0, quote) == -1
+    # outside the quote the trade size rule is not read: the quote rule
+    assert customer_side(1.85, 30.0, quote) == -1
+    # equal sizes name neither side's order: the quote rule
+    assert customer_side(1.90, 30.0, replace(quote, ASK_SIZE=30.0)) == -1
+    # on the middle: the deeper side waits, the customer is the other
+    assert customer_side(1.95, 10.0, quote) == 1
+    assert customer_side(1.95, 10.0, replace(quote, BID_SIZE=90.0)) == -1
+    assert customer_side(1.95, 10.0, replace(quote, BID_SIZE=80.0)) is None
+    # no size sent, no price or no quote: the price alone, or nothing
+    assert customer_side(1.90, None, quote) == -1
+    assert customer_side(None, 30.0, quote) is None
+    assert customer_side(1.90, 30.0, StreamedTop()) is None
+    # the step's sided contracts are the trade's own, on the customer's side
+    assert step_totals(100.0, 1.90, 30.0, quote, 0.5, 700.0, None)[:3] == (30.0, 0.0, 70.0)
+
+
+def test_a_tape_is_read_as_the_customers_side_and_says_how_much_it_saw():
+    """INDUCED: a contract's tape read for the customer, beside its cumulative delta.
+
+    Three prints against one quote (bid 1.90 x 30, ask 2.00 x 80), each kept as the live
+    intake keeps it (history.quoted), volume 100, 150 and 160 when each came. The whole bid
+    filled at the bid is a customer's buy of 30 (grauer-2026's trade size rule), where the
+    side that crossed sold 30; 10 at the ask is bought on both readings; 5 on the middle of
+    a quote with equal sizes has no side. From the first print to the last the volume rose
+    60 and the two later prints are 15 of it: a quarter came as a trade of its own.
+    """
+    quote = StreamedTop(BID_PRICE=1.90, ASK_PRICE=2.00, BID_SIZE=30.0, ASK_SIZE=80.0)
+    level = replace(quote, ASK_SIZE=30.0)
+
+    def kept(price, size, ms, volume, top):
+        sent = replace(NO_GREEKS, TOTAL_VOLUME=Received(volume, 0.0))
+        return history.quoted(TradePrint(price, size, ms), 0.0, top, sent)
+
+    tape = [
+        kept(1.90, 30.0, 1000.0, 100.0, quote),
+        kept(2.00, 10.0, 2000.0, 150.0, quote),
+        kept(1.95, 5.0, 3000.0, 160.0, level),
+    ]
+    assert customer_net(tape) == 30.0 + 10.0
+    # the side that crossed: 30 sold at the bid, 10 bought at the ask, and the print on the
+    # middle by its downtick (the tick test), 5 sold
+    assert compute_cum_delta_proxy(tape) == -30.0 + 10.0 - 5.0
+    assert customer_unsigned(tape) == 5.0 / 45.0
+    assert tape_seen_share(tape) == (10.0 + 5.0) / 60.0
+    # no print, or none with a side, is no value; one print spans no volume
+    assert customer_net([]) is None and customer_unsigned([]) is None
+    assert customer_net(tape[2:]) is None and tape_seen_share(tape[:1]) is None
+    assert customer_flow(tape) == {
+        "customer_net": 40.0,
+        "customer_unsigned": 5.0 / 45.0,
+        "tape_seen_share": 0.25,
+    }
 
 
 def test_a_console_behind_reads_each_step_by_its_own_trade():

@@ -209,6 +209,9 @@ cum_delta_unsigned,The share of the whole tape's traded size that no side could 
 cum_delta_unsigned_text,The cumulative delta's unsigned share as the screen shows it: to two decimals,text:cum_delta_unsigned
 cum_delta_window,The window the cumulative delta sums in words: Schwab's trade time of the tape's first and last print; in Central Time; None with no timed print,schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS|derived:calc.l1_trade_observation.cum_delta_window
 current,"The bus's newest record of each topic, by key",ours:stream_spine.MessageBus.subscribe
+customer_flow,The customer's side of a contract's tape: the customers' net; its unsigned share; the share of volume seen as trades,ours:app.options.order_flow.live_payload.customer_flow
+customer_net,The contracts the customers bought less those they sold over the tape's prints (est.): each print read as the customer's side; None when no print has a side,derived:calc.option_window.customer_net
+customer_unsigned,The share of the tape's traded size that the customer's side rules gave no side; None with no print,derived:calc.option_window.customer_unsigned
 cut_et_date,The Eastern Time date of a look-back checkpoint's cut,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 cut_ts,A look-back checkpoint's cut: the newest receive time it applied; every option message received before it is in the checkpoint and none after,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 daemon,The capture daemon the console runs in,ours:app.options.order_flow.streaming.bind_daemon
@@ -777,6 +780,7 @@ tape_pressure_30s,The trade imbalance of the tape's prints in the last 30 second
 tape_pressure_30s_text,The 30-second trade imbalance as the screen shows it: to three decimals,text:tape_pressure_30s
 tape_pressure_5m,The trade imbalance of the tape's prints in the last 5 minutes; estimated from where each landed against its quote; None with no signed print,derived:calc.l1_trade_observation.compute_tape_pressure
 tape_pressure_5m_text,The 5-minute trade imbalance as the screen shows it: to three decimals,text:tape_pressure_5m
+tape_seen_share,The share of the contracts traded from the tape's first print to its last that came as a trade of their own; None when the volume did not rise,derived:calc.option_window.tape_seen_share
 tape_unsigned_2m,The share of the last 2 minutes' traded size that no side could be given to; None with no print in the window,derived:calc.l1_trade_observation.unsigned_share
 tape_unsigned_2m_text,The 2-minute unsigned share as the screen shows it: to two decimals,text:tape_unsigned_2m
 tape_unsigned_30s,The share of the last 30 seconds' traded size that no side could be given to; None with no print in the window,derived:calc.l1_trade_observation.unsigned_share
@@ -1054,7 +1058,8 @@ stalls_text,The nearest strike that reads Stalls above the price and below it; N
 obligations,"What must trade by the close over every strike of every open expiry, the pressure score, and the book at the price; its Summary and its AtThePrice",derived:calc.obligations.summary
 option_book_ask,"The contracts resting to sell on Schwab's option books at a strike of the expiry: its call's and its put's resting ask, summed; None while a contract listed there has no book",derived:calc.option_book.strike_resting
 option_book_bid,"The contracts resting to buy on Schwab's option books at a strike of the expiry: its call's and its put's resting bid, summed; None while a contract listed there has no book",derived:calc.option_book.strike_resting
-quoted_net_legs,"The contracts quoted to buy less those quoted to sell at the best prices of the strike's call and put; (call, put): each contract's BID_SIZE less its ASK_SIZE as LEVELONE_OPTIONS last sent them; a side None while Schwab sent either no size",derived:calc.option_window.quoted_net
+quoted_net_hover,What each side's quoted size net counts in words: every exchange's from the option book in force or the one quote's; None when neither side is known,ours:push.confluence._option_quotes
+quoted_net_legs,"The contracts quoted to buy less those quoted to sell at the best prices of the strike's call and put; (call, put): every exchange's size at the best bid less at the best ask from each contract's option book in force; with none its BID_SIZE less its ASK_SIZE as LEVELONE_OPTIONS last sent them (one exchange's); a side None while Schwab sent either no size",derived:calc.option_window.quoted_net
 bought_sold_legs,"Contracts bought less sold at the strike in the look-back; (calls, puts); an estimate; None when not known",derived:calc.option_window.strike_look_back
 net_gex_all,The strike's net gamma exposure over every expiry of the chain; the levels' own per-strike number on the open interest; in dollars per 1% move; None when the levels hold none for the strike,derived:calc.math_exposure_core.compute_exposures_by_strike
 net_gex_all_reason,Why the net gamma over every expiry is a dash; None when known,ours:push.confluence._whole_book
@@ -1062,10 +1067,10 @@ skew_change,The change in the strike's skew over the look-back: its out-of-the-m
 skew_change_reason,Why the skew change is a dash; None when known,ours:calc.confluence_composite._row
 vol_oi_legs,"The day's volume over the open interest on each side of the strike; (calls, puts); a side None with no open interest there or while either is not known",derived:calc.confluence_composite.readings
 at_the_money_change,The look-back change in volatility of the strike nearest the price the book was priced at; in vol points; None when not known,derived:calc.confluence_composite.build_matrix
-signed_size,The trade's size as bought (+) or sold (-) by where it landed against the quote in force; an estimate; None when its side is not known,derived:calc.l1_trade_observation.newest_signed
+signed_size,The trade's size as a customer bought (+) or sold (-) it, read against the quote in force; an estimate; None when its side is not known,derived:calc.option_window.customer_side
 quoted_net_legs_text,The quoted size net of the call and of the put as the screen shows them: whole and signed,text:quoted_net_legs
 quoted_net_reason,Why the quoted size net is a dash on both sides; None when one is known,ours:push.confluence._option_quotes
-traded_now,The size of the trade Schwab timed newest among the strike's contracts as bought (+) or sold (-) by where it landed against the quote in force; an estimate; None with no trade held or when its side is not known,derived:calc.l1_trade_observation.newest_signed
+traded_now,The size of the trade Schwab timed newest among the strike's contracts as a customer bought (+) or sold (-) it, read against the quote in force; an estimate; None with no trade held or when its side is not known,derived:calc.option_window.customer_side
 traded_now_age_text,How long ago Schwab timed the strike's newest trade; as the screen shows an age; None with no trade held,ours:push.confluence._option_quotes
 traded_now_hover,The strike's newest trade in words: its contract's side; Schwab's time of it in Central Time; and how it was signed,ours:push.confluence._option_quotes
 traded_now_reason,Why the strike's newest trade is a dash; None when a trade is held,ours:push.confluence._option_quotes

@@ -121,7 +121,13 @@ from calc.obligations import (
 )
 from calc.obligations import peaks as obligation_peaks
 from calc.option_book import leg, strike_resting
-from calc.option_window import newest_trade, option_flow, quoted_net, strike_look_back
+from calc.option_window import (
+    book_in_force,
+    newest_trade,
+    option_flow,
+    quoted_net,
+    strike_look_back,
+)
 from calc.order_flow import BOOK_VENUES, Book, book_age_sec, resting_dollars
 from calc.quote_flow import QuoteFlow, from_middle, quote_flow, response_note
 from calc.read_model import local_volatility
@@ -336,9 +342,12 @@ class QuoteCells(TypedDict):
     """What LEVELONE_OPTIONS last sent of one strike of the expiry (_option_quotes)."""
 
     #: the contracts quoted to buy less those quoted to sell at the best prices, (call, put):
-    #: each contract's BID_SIZE less its ASK_SIZE; a side None while Schwab sent either no size
+    #: every exchange's from the contract's option book in force, else its one quote's
+    #: BID_SIZE less ASK_SIZE; a side None with no book and either size not sent
     quoted_net_legs: list[float | None]
     quoted_net_legs_text: list[str | None]
+    #: what each side's net counts, in words, for the hover; None when neither is known
+    quoted_net_hover: str | None
     #: why both sides are "-"; None when one is known
     quoted_net_reason: str | None
     #: the trade Schwab timed newest among the strike's contracts: its size, the size as bought
@@ -354,13 +363,20 @@ class QuoteCells(TypedDict):
     traded_now_reason: str | None
 
 
-NO_QUOTED_SIZE = "Schwab has sent no bid size or no ask size for a contract listed at this strike"
+NO_QUOTED_SIZE = (
+    "Schwab has sent no book and no bid size or no ask size for a contract listed at this strike"
+)
+#: what a side's quoted size net counts, by whether its option book is in force
+QUOTED_NET_SAID = {
+    True: "every exchange's size at the best bid less at the best ask (Schwab's option book)",
+    False: "one exchange's size a side (Schwab's quote): no option book in force",
+}
 NO_TRADE_HELD = "the stream holds no trade of a contract listed at this strike"
 #: how a trade's side is said in its hover, by the sign of its signed size
 TRADE_SIDE_SAID = {
-    1: "bought: above the middle of the quote in force (est.)",
-    -1: "sold: below the middle of the quote in force (est.)",
-    None: "side not known: on the middle of the quote, or no quote in force",
+    1: "a customer bought: the trade's size and price against the quote in force (est.)",
+    -1: "a customer sold: the trade's size and price against the quote in force (est.)",
+    None: "side not known: on the middle of a quote with equal sizes, or no quote in force",
 }
 
 
@@ -369,9 +385,10 @@ def _option_quotes(
 ) -> dict[float, QuoteCells]:
     """Return what the option stream last sent at each of `strikes`, from the expiry's `contracts`.
 
-    Each side's quoted size, net (calc.option_window.quoted_net, from the contract's top of
-    book as the console holds it), and the trade Schwab timed newest among the strike's
-    contracts, signed by the one walk (calc.option_window.newest_trade).
+    Each side's quoted size, net (calc.option_window.quoted_net: the whole market's from the
+    contract's option book in force, else its one quote's, the hover saying which), and the
+    trade Schwab timed newest among the strike's
+    contracts, read as the customer's side (calc.option_window.newest_trade).
     """
     held: dict[float, list[OptionContract]] = {k: [] for k in strikes}
     for c in contracts:
@@ -379,8 +396,18 @@ def _option_quotes(
             held[c.strikePrice].append(c)
     out: dict[float, QuoteCells] = {}
     for k, listed in held.items():
-        net = {c.putCall: quoted_net(option_top(c.symbol)) for c in listed if c.symbol}
-        legs = [net.get(side) for side in SIDES]
+        tops = {c.putCall: option_top(c.symbol) for c in listed if c.symbol}
+        books = {
+            c.putCall: book_in_force(tops[c.putCall], newest_book(c.symbol, OPTIONS_BOOK))
+            for c in listed
+            if c.symbol
+        }
+        legs = [quoted_net(tops[side], books[side]) if side in tops else None for side in SIDES]
+        said = [
+            f"{side.lower()}: {QUOTED_NET_SAID[books[side] is not None]}"
+            for side, net in zip(SIDES, legs, strict=True)
+            if net is not None
+        ]
         trade = newest_trade((c, prints(c.symbol)) for c in listed if c.symbol)
         signed = None if trade is None else trade.signed_size
         side = None if not signed else (1 if signed > 0 else -1)
@@ -388,6 +415,7 @@ def _option_quotes(
         out[k] = {
             "quoted_net_legs": legs,
             "quoted_net_legs_text": [signed_count_text(v) for v in legs],
+            "quoted_net_hover": " · ".join(said) if said else None,
             "quoted_net_reason": NO_QUOTED_SIZE if all(v is None for v in legs) else None,
             "traded_now_size": None if trade is None else trade.LAST_SIZE,
             "traded_now": signed,

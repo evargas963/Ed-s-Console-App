@@ -475,18 +475,18 @@
       "<th title=\"The gamma effect at this strike, the amplifier, est.: the market's own share of the dollars it takes to move the price through the strike. Above ×1 the dealers' hedging adds to a move here (red); under ×1 it dampens one (green). The read, the dollars to get through and the dealers' trade are on each cell's hover.\">Gamma<small>effect</small></th>" +
       '<th title="Net gamma exposure at this strike over every open expiry, est., in dollars per 1% move: (calls − puts) × GAMMA × 100 × price² × 1%, on the convention dealers long calls, short puts. The chosen expiry alone is on each cell\'s hover.">Net gamma<small>all expiries</small></th>' +
       '<th title="What the dealers must trade at this strike by the close, est., in dollars of stock: its delta decay (charm) and its expiry unwind. Plus: they buy.">Due by close</th>' +
-      '<th title="The hedging flow of today\'s option trades at this strike, est., in dollars of stock: each trade signed by the quote rule, × DELTA × the multiplier. Plus: the dealers bought stock.">Hedged today</th>' +
-      '<th title="Schwab\'s newest trade at this strike: LAST_SIZE, + bought or − sold by where it landed against the quote, with its age.">Traded now<small>size · age</small></th>' +
-      '<th title="Quoted size, net, puts: BID_SIZE less ASK_SIZE.">Quoted net<small>puts</small></th>' +
-      '<th title="Quoted size, net, calls: BID_SIZE less ASK_SIZE.">Quoted net<small>calls</small></th>' +
+      "<th title=\"The hedging flow of today's option trades at this strike, est., in dollars of stock: each trade read as the customer's side (est.), × DELTA × the multiplier. Plus: the dealers bought stock.\">Hedged today</th>" +
+      "<th title=\"Schwab's newest trade at this strike: LAST_SIZE, + a customer bought or − sold, by the trade's size and price against the quote in force (est.), with its age.\">Traded now<small>size · age</small></th>" +
+      "<th title=\"Quoted size, net, puts: the contracts quoted to buy less those quoted to sell at the best prices, every exchange's from Schwab's option book; each cell's hover says what it counts.\">Quoted net<small>puts</small></th>" +
+      "<th title=\"Quoted size, net, calls: the contracts quoted to buy less those quoted to sell at the best prices, every exchange's from Schwab's option book; each cell's hover says what it counts.\">Quoted net<small>calls</small></th>" +
       '<th title="Schwab TOTAL_VOLUME, puts at the strike: the day\'s running total.">Volume<small>puts</small></th>' +
       '<th title="Schwab TOTAL_VOLUME, calls at the strike: the day\'s running total.">Volume<small>calls</small></th>' +
       '<th title="Schwab OPEN_INTEREST, puts at the strike: as of the prior clearing, fixed all session.">OI<small>puts</small></th>' +
       '<th title="Schwab OPEN_INTEREST, calls at the strike: as of the prior clearing, fixed all session.">OI<small>calls</small></th>' +
       '<th title="Volume today over open interest, puts.">Vol ÷ OI<small>puts</small></th>' +
       '<th title="Volume today over open interest, calls.">Vol ÷ OI<small>calls</small></th>' +
-      '<th title="Signed volume today, puts: contracts bought less sold by the quote rule, the trades Schwab shows.">Signed vol<small>puts</small></th>' +
-      '<th title="Signed volume today, calls: contracts bought less sold by the quote rule, the trades Schwab shows.">Signed vol<small>calls</small></th>' +
+      '<th title="Signed volume today, puts: contracts the customers bought less those they sold (est.), the trades Schwab shows.">Signed vol<small>puts</small></th>' +
+      '<th title="Signed volume today, calls: contracts the customers bought less those they sold (est.), the trades Schwab shows.">Signed vol<small>calls</small></th>' +
       '<th title="Schwab VOLATILITY at this strike, in percent. Second number and shade: the change since the open in its difference from the at-the-money strike, in vol points. Green: getting richer today. Red: getting cheaper.">Implied vol<small>skew chg today</small></th>' +
       '<th class="cms-l" title="The key levels nearest this strike, one pill each, each at its own price.">Key levels</th>' +
       "<th title=\"Proving, Working or Failing: how this row's calls have done against the market's odds over the whole record of marked sessions.\">Grade</th>" +
@@ -623,13 +623,13 @@
         by: leg(row.quoted_net_legs, 1),
         peak: peaks.quoted_net_legs,
         signed: true,
-        why: row.quoted_net_reason,
+        why: row.quoted_net_hover || row.quoted_net_reason,
       }),
       shaded(leg(row.quoted_net_legs_text, 0), {
         by: leg(row.quoted_net_legs, 0),
         peak: peaks.quoted_net_legs,
         signed: true,
-        why: row.quoted_net_reason,
+        why: row.quoted_net_hover || row.quoted_net_reason,
       }),
     ].join("");
   }

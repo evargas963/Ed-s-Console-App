@@ -33,6 +33,11 @@
   },
   "contract": "TSLA  260831C00367500",
   "crossed": false,
+  "customer_flow": {
+    "customer_net": 6.0,
+    "customer_unsigned": 0.2222222222222222,
+    "tape_seen_share": 0.03463203463203463
+  },
   "deferred": [
     "aggressor side (estimated on the tape, each print by Lee and Ready's rules)",
     "cumulative volume delta (estimated on the tape, from those signed prints)",

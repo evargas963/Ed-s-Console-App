@@ -58,6 +58,9 @@ app.options.order_flow.history.TapeRow,putCall,schwab:chains.callExpDateMap.*.pu
 app.options.order_flow.history.TapeRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The contract's strike as Schwab listed it; None while no chain the console holds lists it
 app.options.order_flow.history.TapeRow,strikePrice_text,text:strikePrice,The strike as the screen shows it
 app.options.order_flow.history.TapeRow,TRADE_TIME_MILLIS_text,text:TRADE_TIME_MILLIS,Schwab's time of the trade as the screen shows it; in Central Time; None when the message carried none
+app.options.order_flow.live_payload.CustomerFlow,customer_net,derived:calc.option_window.customer_net,The contracts the customers bought less those they sold over the tape's prints (est.): each print read as the customer's side; None when no print has a side
+app.options.order_flow.live_payload.CustomerFlow,customer_unsigned,derived:calc.option_window.customer_unsigned,The share of the tape's traded size that the customer's side rules gave no side; None with no print
+app.options.order_flow.live_payload.CustomerFlow,tape_seen_share,derived:calc.option_window.tape_seen_share,The share of the contracts traded from the tape's first print to its last that came as a trade of their own; None when the volume did not rise
 app.options.order_flow.live_payload.FlowBlock,classification,ours:app.options.order_flow.live_payload.flow_block,Each flow number's kind by name: PROXY when estimated from the tape; DERIVED when computed from Schwab's sizes
 app.options.order_flow.live_payload.FlowBlock,cum_delta_proxy,derived:calc.l1_trade_observation.compute_cum_delta_proxy,The cumulative volume delta of the tape's prints; estimated: size bought less size sold by where each print landed; None when no print was signed
 app.options.order_flow.live_payload.FlowBlock,cum_delta_proxy_text,text:cum_delta_proxy,The cumulative volume delta as the screen shows it: to one decimal
@@ -610,7 +613,8 @@ push.confluence.TaggedRow,pc_vol_lean,derived:calc.math_exposure_core.put_call_v
 push.confluence.TaggedRow,pc_vol_reason,ours:calc.confluence_composite._row,Why the put/call volume is a dash; None when known
 push.confluence.TaggedRow,pc_vol_text,derived:calc.math_exposure_core.put_call_volume_ratio,The strike's put/call volume ratio as the screen shows it
 push.confluence.TaggedRow,price_side,ours:calc.obligations.obligation_cells,"Which side of the live price the strike is: 1 at it or above, -1 below; None with no live price"
-push.confluence.TaggedRow,quoted_net_legs,derived:calc.option_window.quoted_net,"The contracts quoted to buy less those quoted to sell at the best prices of the strike's call and put; (call, put): each contract's BID_SIZE less its ASK_SIZE as LEVELONE_OPTIONS last sent them; a side None while Schwab sent either no size"
+push.confluence.TaggedRow,quoted_net_hover,ours:push.confluence._option_quotes,What each side's quoted size net counts in words: every exchange's from the option book in force or the one quote's; None when neither side is known
+push.confluence.TaggedRow,quoted_net_legs,derived:calc.option_window.quoted_net,"The contracts quoted to buy less those quoted to sell at the best prices of the strike's call and put; (call, put): every exchange's size at the best bid less at the best ask from each contract's option book in force; with none its BID_SIZE less its ASK_SIZE as LEVELONE_OPTIONS last sent them (one exchange's); a side None while Schwab sent either no size"
 push.confluence.TaggedRow,quoted_net_legs_text,text:quoted_net_legs,The quoted size net of the call and of the put as the screen shows them: whole and signed
 push.confluence.TaggedRow,quoted_net_reason,ours:push.confluence._option_quotes,Why the quoted size net is a dash on both sides; None when one is known
 push.confluence.TaggedRow,record_grade_reason,derived:calc.matrix_report.strike_grades,What the grade rests on: its sessions marked and how many the matrix won and lost against the plain odds
@@ -643,7 +647,7 @@ push.confluence.TaggedRow,touch_near,derived:calc.obligations.touch_scores,"The 
 push.confluence.TaggedRow,touch_near_baseline,derived:calc.obligations.touch_scores,"The plain odds, in percent, that the price touches the strike within the next 15 minutes: the share of touch_baseline's paths that reach it within that share of the time left; None when not known"
 push.confluence.TaggedRow,touch_near_text,text:touch_near,The odds of a touch within 15 minutes as the cell shows them: whole
 push.confluence.TaggedRow,touch_reason,ours:calc.obligations.touch_scores,Why the odds of a touch are a dash; None when known
-push.confluence.TaggedRow,traded_now,derived:calc.l1_trade_observation.newest_signed,The size of the trade Schwab timed newest among the strike's contracts as bought (+) or sold (-) by where it landed against the quote in force; an estimate; None with no trade held or when its side is not known
+push.confluence.TaggedRow,traded_now,derived:calc.option_window.customer_side,The size of the trade Schwab timed newest among the strike's contracts as a customer bought (+) or sold (-) it, read against the quote in force; an estimate; None with no trade held or when its side is not known
 push.confluence.TaggedRow,traded_now_age_text,ours:push.confluence._option_quotes,How long ago Schwab timed the strike's newest trade; as the screen shows an age; None with no trade held
 push.confluence.TaggedRow,traded_now_hover,ours:push.confluence._option_quotes,The strike's newest trade in words: its contract's side; Schwab's time of it in Central Time; and how it was signed
 push.confluence.TaggedRow,traded_now_reason,ours:push.confluence._option_quotes,Why the strike's newest trade is a dash; None when a trade is held
@@ -682,6 +686,7 @@ push.contract.ContractPanel,classification,ours:calc.order_flow.compute_book_mic
 push.contract.ContractPanel,contract,asked:contract,The option contract the page asked for; as its symbol
 push.contract.ContractPanel,crossed,derived:calc.order_flow.compute_book_microstructure,Whether the contract's bid is above its ask; None without both
 push.contract.ContractPanel,deferred,ours:calc.order_flow.compute_book_microstructure,The book measures not served; each with why
+push.contract.ContractPanel,customer_flow,ours:app.options.order_flow.live_payload.customer_flow,The customer's side of the contract's tape: the customers' net; its unsigned share; the share of volume seen as trades
 push.contract.ContractPanel,depth,derived:calc.order_flow._views,Each side's total size over the book's best 1 and 3 and 5 levels with their imbalance; by depth
 push.contract.ContractPanel,depth_pressure,derived:calc.order_flow._book_pressure_curve,Each side's best five levels with the running sum of their sizes; and the largest size among them
 push.contract.ContractPanel,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,The contract's Schwab expirationDate as sent; None while no chain the console holds lists it

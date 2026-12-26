@@ -83,6 +83,7 @@
     var tob = d.top_of_book;
     var depth = d.depth;
     var flow = d.tape_flow; // the ONE flow block (never flattened)
+    var customer = d.customer_flow; // the same tape read as the customer's side
     var bookCls = d.classification; // engine's book/microstructure classification
     var flowCls = flow.classification; // live_payload's flow classification
     function bk(k) {
@@ -167,6 +168,20 @@
           (flow.cum_delta_window ? " · " + flow.cum_delta_window : ""),
         "flow.cum_delta_proxy",
         fk("cum_delta_proxy"),
+      ],
+      [
+        "Customers bought less sold (est.)",
+        orDash(window.EdFormat.flow(customer.customer_net)) +
+          " · unsigned " +
+          orDash(window.EdFormat.share(customer.customer_unsigned)),
+        "customer.customer_net",
+        undefined,
+      ],
+      [
+        "Share of volume seen as trades",
+        orDash(window.EdFormat.share(customer.tape_seen_share)),
+        "customer.tape_seen_share",
+        undefined,
       ],
       [
         "Cumulative volume delta slope (est.)",
