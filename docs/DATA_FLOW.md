@@ -286,7 +286,7 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (`CaptureWriter.total_gamma`); each call of the Confluence matrix (`matrix_calls`, one row per
   ticker a quarter hour of the regular session) and each session of them marked after its close
   (`matrix_days`, one row per ticker a session), written by the same writer
-  (`CaptureWriter.matrix_call`, `matrix_day`), kept whole and read back at a start
+  (`CaptureWriter.store_matrix_call`, `store_matrix_day`), kept whole and read back at a start
   (`server._load_stored_matrix_record`) into `state/matrix_record_store.py`, which the report card
   and each row's grade read, never the database. Each column of every table is in the dictionary
   with what it holds, the Schwab field or other source of its value, and its writer
@@ -950,22 +950,26 @@ them".
   at Schwab's regular close: a bar that begins at or after it is never read. The report card says of
   each strike that same outcome (`calc.matrix_report.touched_at`): touched, not reached, or not
   known where the score counts the call undetermined; a touch is judged a hold only when every
-  minute from it to the close has its bar. A call and a session's mark are handed to the Recorder
-  first and held for the card only then (`server._matrix_recorder`): with no Recorder to keep it
-  none is made, and the next status makes it. A session's mark and a strike's grade carry the one
-  version that made every call of the session (`calc.matrix_report.session_version`); a session not
-  wholly of the formulas in force (earlier ones, or two versions in one day) stays in the record,
-  marked, and is counted in no average or grade of the model in force. On the screen a value that is
-  not live is amber where it is read (`docs/STYLE.md`): the last session's 15-minute odds, order
-  flow and price response; the odds by the close, computed now, carry no last-value words. A stock
-  book that is not whole (no book, one venue's alone, a side with no level) is not known, never even
-  (`calc.order_flow.resting_dollars`); a net by the close that leaves a part out says "partial"
-  beside its dollars (`calc.obligations.shares_due`); a realized volatility with no minute of the
-  session yet says it is the prior; the squeeze counts the conditions in place of those known; the
-  direction is the lean at the close, and the page says a 15-minute direction is not available.
-  Enforced by: `tests/test_matrix_report_v1.py`, `tests/test_matrix_obligations_v1.py`,
-  `tests/test_read_model_v1.py`, `tests/test_matrix_closed_market_v1.py`,
-  `tests/test_liquidity_readout_v1.py`, `tests/e2e/console-confluence.spec.js`.
+  minute from it to the close has its bar. A call and a session's mark are stored first
+  (`server._committed`): handed to the Recorder and held for the card only once it has committed
+  them. With no Recorder to keep it none is made, and the next status makes it; one the database
+  does not take yet is kept as issued and read again at each status, with no second call of its
+  quarter hour; one the Recorder lost is handed again as issued; a row the database refused is
+  recorded as sent (`stream_write_failures`), held, and said. A session's mark and a strike's grade
+  carry the one version that made every call of the session (`calc.matrix_report.session_version`);
+  a session not wholly of the formulas in force (earlier ones, or two versions in one day) stays in
+  the record, marked, and is counted in no average or grade of the model in force. On the screen a
+  value that is not live is amber where it is read (`docs/STYLE.md`): the last session's 15-minute
+  odds, order flow and price response; the odds by the close, computed now, carry no last-value
+  words. A stock book that is not whole (no book, one venue's alone, a side with no level) is not
+  known, never even (`calc.order_flow.resting_dollars`); a net by the close that leaves a part out
+  says "partial" beside its dollars (`calc.obligations.shares_due`); a realized volatility with no
+  minute of the session yet says it is the prior; the squeeze counts the conditions in place of
+  those known; the direction is the lean at the close, and the page says a 15-minute direction is
+  not available. Enforced by: `tests/test_matrix_report_v1.py`,
+  `tests/test_matrix_obligations_v1.py`, `tests/test_read_model_v1.py`,
+  `tests/test_matrix_closed_market_v1.py`, `tests/test_liquidity_readout_v1.py`,
+  `tests/e2e/console-confluence.spec.js`.
 - **The matrix's required inputs** (operator 2026-12-26). The plain odds read the options' smile
   alone and stand whenever it is known. The model's odds, its lean, its first touch and its drift
   are withheld, each a dash, while an input the model requires is missing, and the reason names it:

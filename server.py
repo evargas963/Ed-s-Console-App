@@ -53,7 +53,7 @@ from calc.math_exposure_core import (
     strike_total_volume,
     strike_volume_legs,
 )
-from calc.matrix_report import NEAR_SEC, DayMark, day_mark, session_hours
+from calc.matrix_report import NEAR_SEC, CallSheet, DayMark, day_mark, session_hours
 from calc.micro_structure import Candle
 from calc.terrain_engine import (
     OPTION_LEVELS,
@@ -136,6 +136,7 @@ from state.price_level_store import (
 )
 from stream_spine import (
     CAPTURE_HELD,
+    CAPTURE_REFUSED,
     CAPTURE_STORED,
     WRITER_DEAD,
     BarFields,
@@ -144,6 +145,7 @@ from stream_spine import (
     StoredFirst,
     chart_fields,
     cross_ids,
+    kept_as_sent,
     topic_key,
     unarchived,
 )
@@ -1927,46 +1929,123 @@ def _keep_matrix_record(tk: str, now: datetime) -> None:
 
     The session held is marked before a call of a newer one takes its place. In the regular
     session Schwab answered for `now`'s ET date, the first status of each quarter hour from the
-    open is a call: what the matrix says then (push.report_card.call_sheet), handed to the
-    Recorder and then held (_matrix_recorder). With nothing said then (no matrix or no live
+    open is a call: what the matrix says then (push.report_card.call_sheet), held once the
+    Recorder has committed it (_committed). With nothing said then (no matrix or no live
     price) the next status of the quarter hour makes the call.
     """
+    _hold_call(tk, lambda: None)  # a call the Recorder had not answered stored
     _mark_matrix_day(tk, now)
+    _hold_call(tk, lambda: _call_due(tk, now))
+
+
+def _call_due(tk: str, now: datetime) -> tuple[str, CallSheet] | None:
+    """Return (the ET date, the call) of `tk` when `now`'s quarter hour has none yet; else None."""
     today = et_date(now).isoformat()
     held = time_et.session(today)
     if held is None or not held.regular_hours:
-        return
+        return None
     opened, closed = held.regular_hours[0][0], held.regular_hours[-1][1]
     if not opened <= now < closed:
-        return
+        return None
     begun = opened.timestamp()
     quarter = begun + NEAR_SEC * ((now.timestamp() - begun) // NEAR_SEC)
     held_date, sheets = matrix_record_store.calls(tk)
     if held_date == today and sheets[-1]["call_ts"] >= quarter:
-        return
-    writer = _matrix_recorder(f"call of {tk}")
-    sheet = None if writer is None else push_report_card.call_sheet(tk, now, RUNNING_COMMIT)
-    if writer is None or sheet is None:
-        return
-    writer.matrix_call(
-        {"call_ts": sheet["call_ts"], "call_et_date": today, "ticker": tk, "call_sheet": sheet}
+        return None
+    sheet = push_report_card.call_sheet(tk, now, RUNNING_COMMIT)
+    return None if sheet is None else (today, sheet)
+
+
+def _hold_call(tk: str, make: Callable[[], tuple[str, CallSheet] | None]) -> None:
+    """Hold `tk`'s call for the report card once the Recorder has committed it (_committed)."""
+    said = _committed(
+        _calls_handed,
+        tk,
+        make,
+        lambda _said: f"call of {tk}",
+        lambda writer, said: writer.store_matrix_call(
+            {
+                "call_ts": said[1]["call_ts"],
+                "call_et_date": said[0],
+                "ticker": tk,
+                "call_sheet": said[1],
+            }
+        ),
     )
-    matrix_record_store.add_call(tk, today, sheet)
-    live_ui.changed(app.state, tk, "report_card")
+    if said is not None:
+        matrix_record_store.add_call(tk, *said)
+        live_ui.changed(app.state, tk, "report_card")
 
 
-def _matrix_recorder(what: str) -> CaptureWriter | None:
-    """Return the Recorder's writer for the matrix's record `what`; None, logged, when none can.
+#: each ticker's call (its ET date, the call) and marked session (when marked, the mark) the
+#: Recorder has not answered stored, each with that answer (told once it commits it), kept
+#: until it is (_committed); the levels loop's thread alone
+_calls_handed: dict[str, tuple[tuple[str, CallSheet], StoredFirst]] = {}
+_days_handed: dict[str, tuple[tuple[float, DayMark], StoredFirst]] = {}
 
-    The record is handed to the Recorder first and held only then (store first, as a price's
-    crosses are: _log_level_crosses), so the card never shows a call or a mark the database will
-    not hold, and the next status makes it again. None while no Recorder runs or its writer
-    is dead (it would count the message unrecorded).
+
+def _committed[T](
+    handed: dict[str, tuple[T, StoredFirst]],
+    tk: str,
+    make: Callable[[], T | None],
+    said: Callable[[T], str],
+    hand: Callable[[CaptureWriter, T], StoredFirst],
+) -> T | None:
+    """Return `tk`'s record of the matrix once the Recorder has committed it; None until then.
+
+    Store first, as a price's crosses are (_log_level_crosses): the record `make` returns is
+    handed to the Recorder (`hand`) and held by the caller only once it is in the database,
+    so the card never shows a call or a mark the record does not hold (operator 2026-12-26).
+    One the Recorder has not committed in CROSS_WAIT_SEC (the database refuses writes) is
+    kept in `handed` and read again at each status, with no wait; one it lost or could not
+    record is handed again as it was issued, never made anew; while one is kept no other is
+    made. A row the database refused, kept as sent in stream_write_failures, is recorded: it
+    is held, and said. With no Recorder, or a dead writer (it would count the message
+    unrecorded), nothing new is handed: the next status makes it again.
+    """
+    waiting = handed.get(tk)
+    # lost or not recorded by the Recorder; one kept as sent is recorded, never handed again
+    lost = (
+        waiting is not None
+        and waiting[1].outcome() == CAPTURE_REFUSED
+        and not kept_as_sent(waiting[1])
+    )
+    asked = waiting is None or lost
+    if waiting is None or lost:
+        made = make() if waiting is None else waiting[0]
+        writer = None if made is None else _matrix_recorder(said, made)
+        if made is None or writer is None:
+            return None
+        waiting = (made, hand(writer, made))
+        handed[tk] = waiting
+    record, answer = waiting
+    outcome = answer.outcome(CROSS_WAIT_SEC if asked else 0.0)
+    if outcome != CAPTURE_STORED and not kept_as_sent(answer):
+        log.warning(
+            "matrix %s %s by the Recorder: kept as issued, asked again at the next status",
+            said(record),
+            outcome,
+        )
+        return None
+    if outcome != CAPTURE_STORED:
+        log.warning(
+            "matrix %s refused as a row, kept as sent in stream_write_failures",
+            said(record),
+        )
+    del handed[tk]
+    return record
+
+
+def _matrix_recorder[T](said: Callable[[T], str], record: T) -> CaptureWriter | None:
+    """Return the Recorder's writer for the matrix's `record`; None, logged, when none can.
+
+    None while no Recorder runs or its writer is dead (it would count the message
+    unrecorded); `said`: the record in the log's words.
     """
     daemon = FEED.daemon
     writer = None if daemon is None else daemon.writer
     if writer is None or writer.state == WRITER_DEAD:
-        log.warning("matrix %s not made: no Recorder runs to record it", what)
+        log.warning("matrix %s not made: no Recorder runs to record it", said(record))
         return None
     return writer
 
@@ -2015,28 +2094,47 @@ def _mark_matrix_day(tk: str, now: datetime) -> None:
     """Mark `tk`'s newest session of calls once it is over: its row of the record, once.
 
     Its calls against the ticker's 1-minute bars of that session (calc.matrix_report.day_mark)
-    and the dealers' position's record (_position_record), handed to the Recorder and then
-    held (_matrix_recorder).
-    Nothing while the session is not over, Schwab's hours for it are not held, or it is marked
-    already.
+    and the dealers' position's record (_position_record), held once the Recorder has
+    committed it (_committed).
+    """
+    marked = _committed(
+        _days_handed,
+        tk,
+        lambda: _day_due(tk, now),
+        lambda marked: f"session {marked[1]['call_et_date']} of {tk}",
+        lambda writer, marked: writer.store_matrix_day(
+            {
+                "call_et_date": marked[1]["call_et_date"],
+                "ticker": tk,
+                "marked_ts": marked[0],
+                "day_mark": marked[1],
+            }
+        ),
+    )
+    if marked is not None:
+        matrix_record_store.add_day(tk, marked[1])
+        live_ui.changed(app.state, tk, "report_card", "confluence")
+
+
+def _day_due(tk: str, now: datetime) -> tuple[float, DayMark] | None:
+    """Return (`now`, the mark) of `tk`'s newest session of calls once it is over; else None.
+
+    None while the session is not over, Schwab's hours for it are not held, it is marked
+    already, or a call of it is still with the Recorder (_calls_handed): the mark reads the
+    calls held.
     """
     call_et_date, sheets = matrix_record_store.calls(tk)
     held = None if call_et_date is None else time_et.session(call_et_date)
     hours = None if held is None else session_hours(held.regular_hours, now.timestamp())
-    if call_et_date is None or hours is None:
-        return
+    if call_et_date is None or hours is None or tk in _calls_handed:
+        return None
     if any(day["call_et_date"] == call_et_date for day in matrix_record_store.days(tk)):
-        return
+        return None
     day = day_mark(call_et_date, sheets, bar_store.bars_from(tk, hours.opened), hours)
-    writer = None if day is None else _matrix_recorder(f"session {call_et_date} of {tk}")
-    if day is None or writer is None:
-        return
+    if day is None:
+        return None
     _position_record(tk, day, now)
-    writer.matrix_day(
-        {"call_et_date": call_et_date, "ticker": tk, "marked_ts": now.timestamp(), "day_mark": day}
-    )
-    matrix_record_store.add_day(tk, day)
-    live_ui.changed(app.state, tk, "report_card", "confluence")
+    return now.timestamp(), day
 
 
 def _load_stored_levels(watchlist: list[str]) -> int:

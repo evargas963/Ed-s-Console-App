@@ -1257,8 +1257,8 @@ class LookBackCheckpoint(TypedDict):
 
 
 #: the topic kinds of a call of the Confluence matrix (MatrixCallMessage) and of a session of them
-#: marked (MatrixDayMessage), the console's own (CaptureWriter.matrix_call, matrix_day), one row
-#: of matrix_calls or matrix_days each
+#: marked (MatrixDayMessage), the console's own (CaptureWriter.store_matrix_call,
+#: store_matrix_day), one row of matrix_calls or matrix_days each
 MATRIX_CALL, MATRIX_DAY = "matrixcall", "matrixday"
 
 
@@ -1592,7 +1592,7 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
         "absolute_gamma_strike_after,LAST_PRICE) VALUES(?,?,?,?,?,?)",
         _total_gamma_row,
     ),
-    # one row a call (CaptureWriter.matrix_call), one a marked session (matrix_day)
+    # one row a call (CaptureWriter.store_matrix_call), one a marked session
     MATRIX_CALL: (
         "INSERT INTO matrix_calls(call_ts,call_et_date,ticker,call_sheet) VALUES(?,?,?,?)",
         _matrix_call_row,
@@ -1800,6 +1800,20 @@ def cross_ids(stored: StoredFirst) -> tuple[int, ...]:
 
 #: the kinds stored first, each message written as its several rows, all or none (_stored_first)
 _STORED_FIRST = {CAPTURE: _capture_written, CROSS: _crosses_written}
+#: every kind whose sender is told at its commit (_stored_first), with the field of its message
+#: that tells one of a ticker's from the next: those above, and the matrix's call and marked
+#: session, one row each (its RowWritten's third value, the ticker or the mark's time, is never
+#: empty: StoredFirst.outcome reads it stored)
+_STORED_AT = {CAPTURE: "ts_utc", CROSS: "ts_utc", MATRIX_CALL: "call_ts", MATRIX_DAY: "marked_ts"}
+
+
+def kept_as_sent(stored: StoredFirst) -> bool:
+    """Return whether a message stored first was refused as a row and kept as sent.
+
+    Its row is in stream_write_failures, whole: recorded, though not in its table. False
+    until it is told, when stored, and when lost or not recorded.
+    """
+    return bool(stored.outcome_held) and isinstance(stored.outcome_held[0], KeptFailure)
 
 
 #: Topics stored as Schwab's item verbatim (VerbatimMessage, BookMessage): a message without that
@@ -2648,21 +2662,22 @@ class CaptureWriter:
         """
         self._take((f"{TOTAL_GAMMA}.{msg['ticker']}", dict(msg)))
 
-    def matrix_call(self, msg: MatrixCallMessage) -> None:
-        """Write one call of the Confluence matrix (MATRIX_CALL), one row.
+    def store_matrix_call(self, msg: MatrixCallMessage) -> StoredFirst:
+        """Write one call of the Confluence matrix, one row; told once it is committed.
 
-        Another thread: the console's levels loop (server._keep_matrix_record), which waits for
-        no commit (_take).
+        Another thread: the console's levels loop (server._keep_matrix_record), which holds
+        the call for the report card only once it is stored (store first) and keeps one not
+        answered stored until it is (server._committed).
         """
-        self._take((f"{MATRIX_CALL}.{msg['ticker']}", dict(msg)))
+        return self._stored_first(MATRIX_CALL, dict(msg))
 
-    def matrix_day(self, msg: MatrixDayMessage) -> None:
-        """Write one ticker's marked session (MATRIX_DAY), one row.
+    def store_matrix_day(self, msg: MatrixDayMessage) -> StoredFirst:
+        """Write one ticker's marked session, one row; told once it is committed.
 
-        Another thread: the console's levels loop (server._mark_matrix_day), which waits for no
-        commit (_take).
+        Another thread: the console's levels loop (server._mark_matrix_day), store first as
+        a call is (store_matrix_call).
         """
-        self._take((f"{MATRIX_DAY}.{msg['ticker']}", dict(msg)))
+        return self._stored_first(MATRIX_DAY, dict(msg))
 
     def checkpoint(self, msg: LookBackCheckpoint) -> None:
         """Write the option contracts' look-back checkpoint (LOOK_BACK), one row.
@@ -2737,7 +2752,7 @@ class CaptureWriter:
                 self.unrecorded += 1
                 stored.told(None)
                 return stored
-            self._waiters[(kind, msg["ticker"], msg["ts_utc"])] = stored
+            self._waiters[(kind, msg["ticker"], msg[_STORED_AT[kind]])] = stored
             if not standalone:
                 self._q.put(item)
         if standalone:
@@ -2794,9 +2809,9 @@ class CaptureWriter:
         `out` is its row record or kept failure once committed, or None once it never will be
         (lost, or not recorded): its waiter reads it refused (StoredFirst.outcome).
         """
-        if isinstance(item, tuple) and (kind := item[0].split(".", 1)[0]) in _STORED_FIRST:
+        if isinstance(item, tuple) and (kind := item[0].split(".", 1)[0]) in _STORED_AT:
             msg = item[1]
-            waiter = self._waiters.pop((kind, msg["ticker"], msg["ts_utc"]), None)
+            waiter = self._waiters.pop((kind, msg["ticker"], msg[_STORED_AT[kind]]), None)
             if waiter is not None:
                 waiter.told(out)
 
