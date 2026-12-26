@@ -481,6 +481,14 @@ push.confluence.Obligations,stalls_text,ours:calc.obligations.summary,The neares
 push.confluence.Obligations,straddle_now,derived:calc.expected_move.day_move,"The at-the-money straddle now: the MARK Schwab's stream sent of the call and the put at the strike nearest the live price, added; None until Schwab has sent both"
 push.confluence.Obligations,straddle_now_text,text:straddle_now,The straddle now as the page shows it: to the cent
 push.confluence.Obligations,story_text,ours:calc.obligations.story,"The road in one line: how far the price runs each way before a strike stands in it, and which way the close pushes; None with no live price or no read"
+push.confluence.Obligations,target_odds,derived:calc.obligations.target,The odds; in percent; that the target strike is touched before the strike on the other side (est.): the first passage between two levels of a price with the net hedging flow's drift over the move to the close; 50 or more; None with no call
+push.confluence.Obligations,target_odds_text,text:target_odds,The target's odds as the page shows them: whole
+push.confluence.Obligations,target_reason,derived:calc.obligations.target,Why there is no target; None when there is one
+push.confluence.Obligations,target_said,derived:calc.obligations.target,The target call in words; for the hover: the two strikes; the odds; what proves it wrong; None with no call
+push.confluence.Obligations,target_strike,derived:calc.obligations.target,The strike the price is more likely to touch first (est.): of the two listed strikes on each side of the strike nearest the price; None with no call
+push.confluence.Obligations,target_strike_text,text:target_strike,The target strike as the page shows it
+push.confluence.Obligations,wrong_if_strike,derived:calc.obligations.target,The strike on the other side of the price from the target: touched first; the call was wrong; None with no call
+push.confluence.Obligations,wrong_if_strike_text,text:wrong_if_strike,The strike that proves the call wrong as the page shows it
 push.confluence.Ruler,expected_range,derived:calc.confluence_composite.map_scale,The stretch one expected move to the next regular close each side of the live price; its MapSpan
 push.confluence.Ruler,lean_text,ours:push.confluence._ruler,"The lean in words: lean and the drift in cents, signed; None while the drift is not known"
 push.confluence.Ruler,price_at_pct,derived:calc.confluence_composite.map_scale,Where the live price lies along the ruler's axis; 0 to 100

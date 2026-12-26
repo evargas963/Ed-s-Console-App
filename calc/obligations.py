@@ -907,6 +907,106 @@ def _hold_if_touched(
     return 100.0 * (1.0 - past / touch), None
 
 
+def _stretched_move(
+    amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves
+) -> tuple[float | None, str | None]:
+    """Return the move to the close stretched by the amplifier at the price, or why there is none.
+
+    The one size the touch scores and the target read: `moves.sigma_to_close` times the
+    amplifier of the strike nearest `spot`. None, with why, while the price, the move, the drift
+    or that amplifier is not known, or the amplifier is AMPLIFIER_SAID_TO or more.
+    """
+    at_price = None if spot is None else _strike_of(spot, sorted(amplifiers))
+    stretch = None if at_price is None else amplifiers[at_price]
+    why = None
+    if spot is None or not moves.sigma_to_close:
+        why = NO_PRICE if spot is None else moves.sigma_reason
+    elif moves.drift is None:
+        why = moves.drift_reason
+    elif stretch is None or stretch >= AMPLIFIER_SAID_TO:
+        # a move stretched ten times or more reads every strike as certain: not a number
+        why = AMPLIFIER_AT_PRICE
+    sigma = moves.sigma_to_close
+    return (sigma * stretch if why is None and sigma and stretch else None), why
+
+
+def first_touch(up: float, down: float, sigma: float, drift: float) -> float:
+    """Return the odds, in percent, that a level `up` above is touched before one `down` below.
+
+    `up`, `down`: each level's distance from the price, a share of it, both positive; `sigma`,
+    `drift`: the move and the push over one stretch of time, as touch_odds reads them. For
+    X(t) = σB(t) + μt from 0, the level a is hit before -b with probability
+    (1 - e^(kb)) / (e^(-ka) - e^(kb)), k = 2μ/σ², which is (1 - e^(-kb)) / (1 - e^(-k(a + b)));
+    with no drift, b / (a + b) (docs/SOURCES.md two-level-first-touch). The stretch of time
+    cancels in k: the answer is which level comes first, whenever that is.
+    """
+    k = 2.0 * drift / sigma**2
+    if not k * (up + down):
+        return 100.0 * down / (up + down)
+    if k > 0:
+        return 100.0 * math.expm1(-k * down) / math.expm1(-k * (up + down))
+    # the mirror image, so that no exponent is large and positive: the lower level first
+    return 100.0 * (1.0 - math.expm1(k * up) / math.expm1(k * (up + down)))
+
+
+class Target(TypedDict):
+    """Which of the two strikes beside the price's own the price touches first (target), est."""
+
+    #: the strike more likely touched first, and the odds of it, in percent (50 or more)
+    target_strike: float | None
+    target_strike_text: str | None
+    target_odds: float | None
+    target_odds_text: str | None
+    #: the strike on the other side: touched first, the call was wrong
+    wrong_if_strike: float | None
+    wrong_if_strike_text: str | None
+    #: the call in words, for the hover; None with no call
+    target_said: str | None
+    target_reason: str | None
+
+
+NO_STRIKE_BESIDE = "the expiry lists no strike on each side of the one nearest the price"
+
+
+def target(amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves) -> Target:
+    """Return the strike the price is more likely to touch first, and the one that proves it wrong.
+
+    The two levels are the listed strikes on each side of the strike nearest `spot` (the price
+    sits at that one: touching it says nothing). Which comes first is first_touch's, on the
+    move and the drift the touch scores read (_stretched_move): with no drift the nearer of the
+    two, and the net hedging flow's drift leans it. None, with why, while that move is not
+    known or the price's own strike is the expiry's first or last.
+    """
+    held = sorted(amplifiers)
+    sigma, why = _stretched_move(amplifiers, spot, moves)
+    here = None if spot is None else _strike_of(spot, held)
+    at = None if here is None else held.index(here)
+    aimed = wrong = odds = said = None
+    if why is None and (at is None or at == 0 or at == len(held) - 1):
+        why = NO_STRIKE_BESIDE
+    elif sigma is not None and spot is not None and at is not None and moves.drift is not None:
+        below, above = held[at - 1], held[at + 1]
+        up = first_touch(math.log(above / spot), math.log(spot / below), sigma, moves.drift)
+        aimed, wrong, odds = (above, below, up) if up >= 50.0 else (below, above, 100.0 - up)
+        said = (
+            f"est.: the price is more likely to touch {strike_text(aimed)} before "
+            f"{strike_text(wrong)}, {fixed_text(odds, 0)}%: which of the two strikes beside the "
+            "price's own comes first, by the first passage between two levels, on the move to "
+            "the close and the net hedging flow's drift. Wrong if "
+            f"{strike_text(wrong)} is touched first. Neither may be touched before the close."
+        )
+    return {
+        "target_strike": aimed,
+        "target_strike_text": None if aimed is None else strike_text(aimed),
+        "target_odds": odds,
+        "target_odds_text": fixed_text(odds, 0),
+        "wrong_if_strike": wrong,
+        "wrong_if_strike_text": None if wrong is None else strike_text(wrong),
+        "target_said": said,
+        "target_reason": why,
+    }
+
+
 def touch_scores(
     amplifiers: Mapping[float, float | None],
     spot: float | None,
@@ -928,8 +1028,7 @@ def touch_scores(
     price is not known, or that amplifier is AMPLIFIER_SAID_TO or more.
     """
     held = sorted(amplifiers)
-    at_price = None if spot is None else _strike_of(spot, held)
-    stretch = None if at_price is None else amplifiers[at_price]
+    sigma, unknown = _stretched_move(amplifiers, spot, moves)
     out: dict[float, TouchScore] = {}
     for strike in held:
         base = touch_odds(strike, spot, moves.sigma_to_close, 0.0)
@@ -938,16 +1037,9 @@ def touch_scores(
             if moves.sigma_to_close is None or moves.near_share is None
             else touch_odds(strike, spot, moves.sigma_to_close * math.sqrt(moves.near_share), 0.0)
         )
-        close = near = hold = why = hold_why = None
-        if spot is None or base is None:
-            why = NO_PRICE if spot is None else moves.sigma_reason
-        elif moves.drift is None or moves.sigma_to_close is None:
-            why = moves.drift_reason
-        elif stretch is None or stretch >= AMPLIFIER_SAID_TO:
-            # a move stretched ten times or more reads every strike as certain: not a number
-            why = AMPLIFIER_AT_PRICE
-        else:
-            sigma, share = moves.sigma_to_close * stretch, moves.near_share
+        close = near = hold = hold_why = None
+        why, share = unknown, moves.near_share
+        if sigma is not None and moves.drift is not None:
             close = touch_odds(strike, spot, sigma, moves.drift)
             if share is None:
                 why = NEAR_CLOSED

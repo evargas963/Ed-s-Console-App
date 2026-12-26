@@ -82,6 +82,7 @@ from calc.obligations import (
     RealizedMove,
     Shares,
     Summary,
+    Target,
     TouchScore,
     absorption,
     ahead,
@@ -102,6 +103,7 @@ from calc.obligations import (
     shares_due,
     story,
     summary,
+    target,
     touch_scores,
     unwind_settling,
     usual_day_volume,
@@ -721,7 +723,16 @@ def _regime(short_gamma: bool | None, here: ObligationCells | None, flow: QuoteF
 
 
 class Obligations(
-    Summary, AtThePrice, Ahead, RealizedMove, DayMove, Shares, IntoClose, QuoteFlow, Regime
+    Summary,
+    AtThePrice,
+    Ahead,
+    Target,
+    RealizedMove,
+    DayMove,
+    Shares,
+    IntoClose,
+    QuoteFlow,
+    Regime,
 ):
     """The matrix's headline: the obligations, the book at the price, Now, Ahead and the close."""
 
@@ -1674,6 +1685,7 @@ def confluence_payload(
             **owed,
             **resting,
             **leans,
+            **target({k: row["amplifier"] for k, row in cells.items()}, live_spot, moves),
             **moved,
             **_standing_day(
                 _day_move(tk, published, moved["realized_move"], live_spot, now),

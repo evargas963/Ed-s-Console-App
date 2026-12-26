@@ -54,6 +54,7 @@ from calc.obligations import (
     NO_MULTIPLIER,
     NO_PRICE,
     NO_SIDED_TRADE,
+    NO_STRIKE_BESIDE,
     NO_TOUCH,
     NONE_SETTLES,
     NOT_TRADED,
@@ -71,6 +72,7 @@ from calc.obligations import (
     delta_decay,
     drift_to_close,
     expiry_unwind,
+    first_touch,
     hold_scores,
     horizon,
     into_close,
@@ -85,6 +87,7 @@ from calc.obligations import (
     side_text,
     story,
     summary,
+    target,
     touch_odds,
     touch_scores,
     unwind_settling,
@@ -750,6 +753,74 @@ def test_a_touch_score_with_an_unknown_input_is_a_dash_with_why_and_keeps_its_ba
     far = touch_scores({700.0: 1.0, 1900.0: 1.0, 1901.0: 1.0}, 700.0, MOVES)[1900.0]
     assert (far["touch_close"], far["hold_if_touched"]) == (0.0, None)
     assert far["hold_if_touched_reason"] == NO_TOUCH
+
+
+def test_the_level_touched_first_is_the_published_two_level_result():
+    """Which of two levels a price touches first, against the source's own words and numbers.
+
+    docs/SOURCES.md two-level-first-touch: with no drift, b / (a + b) (its example: level 10
+    before level -2 is 1/6); with a drift, (1 - e^(kb)) / (e^(-ka) - e^(kb)), k = 2 x the drift
+    over the variance, written here as the source writes it. The picture's case: 758 before 756
+    from 757.075 with no drift is 53.75%. A drift toward a level raises its odds, the mirror
+    image adds up to 100, and a drift of any size stays a number.
+    """
+    assert first_touch(10.0, 2.0, 1.0, 0.0) == pytest.approx(100.0 / 6.0, rel=1e-12)
+    assert first_touch(0.925, 1.075, 4.24, 0.0) == pytest.approx(53.75, rel=1e-12)
+    for a, b, sigma, drift in (
+        (0.925, 1.075, 1.0, 0.3),
+        (2.0, 1.0, 1.5, -0.2),
+        (0.004, 0.006, 0.0056, 0.0005),
+    ):
+        k = 2.0 * drift / sigma**2
+        written = (1.0 - math.exp(k * b)) / (math.exp(-k * a) - math.exp(k * b))
+        assert first_touch(a, b, sigma, drift) == pytest.approx(100.0 * written, rel=1e-9)
+        assert first_touch(a, b, sigma, drift) + first_touch(b, a, sigma, -drift) == (
+            pytest.approx(100.0, rel=1e-12)
+        )
+    # the measurement of 2026-12-25 on 40,000 simulated paths: 0.6807 and 0.2762
+    assert first_touch(0.925, 1.075, 1.0, 0.3) == pytest.approx(68.07, abs=0.2)
+    assert first_touch(2.0, 1.0, 1.5, -0.2) == pytest.approx(27.62, abs=0.2)
+    assert first_touch(1.0, 1.0, 1.0, 0.0) < first_touch(1.0, 1.0, 1.0, 0.2)
+    assert first_touch(1.0, 1.0, 0.01, 5.0) == pytest.approx(100.0)
+    assert first_touch(1.0, 1.0, 0.01, -5.0) == pytest.approx(0.0, abs=1e-9)
+
+
+def test_the_target_is_the_neighbour_strike_touched_first_and_the_other_proves_it_wrong():
+    """The target on AMPLIFIERS' strikes at 700: its own strike's neighbours are 698 and 702.
+
+    Equally far, so with no drift each comes first half the time and the call is the upper one
+    at 50; MOVES' drift, up, leans it up, by first_touch on the move stretched by the
+    amplifier at the price (1.15). A drift down turns the call to 698 with 702 proving it wrong.
+    With an input not known there is no call, and the reason is the touch scores' own; at the
+    expiry's last strike there is no strike beside it.
+    """
+    sigma = MOVES.sigma_to_close
+    assert sigma is not None and MOVES.drift is not None
+    up, down = math.log(702.0 / 700.0), math.log(700.0 / 698.0)
+    want = first_touch(up, down, sigma * 1.15, MOVES.drift)
+    got = target(AMPLIFIERS, 700.0, MOVES)
+    assert want > 50.0, "the drift is up: not vacuous"
+    assert (got["target_strike"], got["wrong_if_strike"]) == (702.0, 698.0)
+    assert got["target_odds"] == pytest.approx(want, rel=1e-12)
+    assert (got["target_strike_text"], got["wrong_if_strike_text"]) == ("702", "698")
+    assert got["target_odds_text"] == f"{want:.0f}" and got["target_reason"] is None
+    said = got["target_said"]
+    assert said is not None and f"touch 702 before 698, {want:.0f}%" in said
+    assert "Wrong if 698 is touched first" in said
+    fell = target(AMPLIFIERS, 700.0, Moves(sigma, -MOVES.drift, None, 0.125, None))
+    assert (fell["target_strike"], fell["wrong_if_strike"]) == (698.0, 702.0)
+    assert fell["target_odds"] == pytest.approx(
+        100.0 - first_touch(up, down, sigma * 1.15, -MOVES.drift), rel=1e-12
+    )
+    for unknown, why in (
+        (target(AMPLIFIERS, None, MOVES), NO_PRICE),
+        (target(AMPLIFIERS, 700.0, NO_MOVE), NO_IMPLIED_MOVE),
+        (target(AMPLIFIERS, 703.6, MOVES), AMPLIFIER_AT_PRICE),
+        (target({699.0: 1.0, 700.0: 1.0}, 700.0, MOVES), NO_STRIKE_BESIDE),
+    ):
+        assert unknown["target_reason"] == why
+        assert unknown["target_strike"] is None and unknown["target_said"] is None
+        assert unknown["target_odds_text"] is None and unknown["wrong_if_strike_text"] is None
 
 
 def test_levels_that_stand_score_the_close_and_have_no_next_fifteen_minutes():
