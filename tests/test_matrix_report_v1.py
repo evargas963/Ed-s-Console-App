@@ -402,10 +402,13 @@ def test_the_card_says_of_each_strike_what_the_score_counts_of_it():
     """
     late: list[CallSheet] = [{**s, "call_ts": s["call_ts"] + 30.0} for s in SHEETS]
     for sheet in (*SHEETS, *late):
-        told = touched_at(sheet, BARS, OVER)
-        assert told == {
+        by_hand = {
             k: _window(k, sheet["LAST_PRICE"], sheet["call_ts"], CLOSED) for k in strikes_of(sheet)
         }
+        assert touched_at(sheet, BARS, OVER) == (
+            {k: at for k, (_known, at) in by_hand.items() if at is not None},
+            frozenset(k for k, (known, _at) in by_hand.items() if not known),
+        )
     assert any(
         not window_touch(k, s["LAST_PRICE"], BARS, (s["call_ts"], CLOSED))[0]
         for s in late
@@ -423,11 +426,16 @@ def test_the_card_says_of_each_strike_what_the_score_counts_of_it():
         known, at = window_touch(
             line["strikePrice"], shown["LAST_PRICE"], cut, (shown["call_ts"], CLOSED)
         )
-        assert known is (at is not None)
-        said = "not known" if at is None else "yes, " + time_et.ct_dated(at, at)
-        assert line["touched_text"] == said
-        assert (line["did_text"] == push_report_card.UNDETERMINED["did_text"]) is (at is None)
-        unknown += at is None
+        if known:
+            assert at is not None
+            assert line["touched_text"] == "yes, " + time_et.ct_dated(at, at)
+            assert line["did_text"] != push_report_card.UNDETERMINED["did_text"]
+        else:
+            assert (line["touched_text"], line["did_text"]) == (
+                "not known",
+                push_report_card.UNDETERMINED["did_text"],
+            )
+        unknown += not known
     judged, undetermined = judged_close([shown], cut, OVER)
     odds_said = sum(
         c["touch_close"] is not None and c["touch_baseline"] is not None

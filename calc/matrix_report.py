@@ -524,20 +524,19 @@ def touches_of(sheet: CallSheet, bars: Sequence[Candle], hours: Hours) -> dict[f
 
 def touched_at(
     sheet: CallSheet, bars: Sequence[Candle], hours: Hours
-) -> dict[float, tuple[bool, float | None]] | None:
-    """Return what the bars tell of each of `sheet`'s strikes from it to the close, by strike.
+) -> tuple[dict[float, float], frozenset[float]] | None:
+    """Return (when each of `sheet`'s strikes was first touched after it, those undetermined).
 
-    Each strike's (whether the bars tell, its first touch), the one outcome the score reads
-    (window_touch): told with a time is a touch, told with none is not reached, not told is
-    undetermined. None before the session is over: what happened is not known yet.
+    The one outcome the score reads, from the sheet to the close (window_touch): a strike
+    touched, with that bar's start; a strike the bars cannot tell, undetermined; a strike in
+    neither was not reached. None before the session is over: what happened is not known yet.
     """
     if not hours.day_over:
         return None
     window = (sheet["call_ts"], hours.closed)
-    return {
-        strike: window_touch(strike, sheet["LAST_PRICE"], bars, window)
-        for strike in strikes_of(sheet)
-    }
+    told = {k: window_touch(k, sheet["LAST_PRICE"], bars, window) for k in strikes_of(sheet)}
+    touched = {k: at for k, (_known, at) in told.items() if at is not None}
+    return touched, frozenset(k for k, (known, _at) in told.items() if not known)
 
 
 def touches(sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours) -> list[Touch]:

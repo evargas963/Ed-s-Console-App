@@ -621,17 +621,19 @@ UNDETERMINED: Happened = {
 
 
 def _happened(
-    call: StrikeCall, touched: Mapping[float, tuple[bool, float | None]], touch: Touch | None
+    call: StrikeCall, told: tuple[Mapping[float, float], frozenset[float]], touch: Touch | None
 ) -> Happened:
     """Return what the price did at `call`'s strike once the session is over.
 
-    `touched`: what the bars tell of each strike, and its first touch (touched_at); `touch`:
-    this strike's touch where its hold could be judged (touches_of), else None: no verdict.
+    `told`: the strikes the price traded at, each with when, and those the bars cannot tell
+    (touched_at); `touch`: this strike's touch where its hold could be judged (touches_of),
+    else None: no verdict.
     """
-    told, at = touched[call["strikePrice"]]
-    if not told:
+    touched, undetermined = told
+    strike = call["strikePrice"]
+    if strike in undetermined:
         return UNDETERMINED
-    if at is None:
+    if strike not in touched:
         did = "not reached"
     elif touch is not None:
         did = (
@@ -643,7 +645,7 @@ def _happened(
         did = TOUCHED_UNJUDGED[call["hold_if_touched"] is not None]
     right = None if touch is None else touch.right
     return {
-        "touched_text": "no" if at is None else f"yes, {_clock(at)}",
+        "touched_text": f"yes, {_clock(touched[strike])}" if strike in touched else "no",
         "did_text": did,
         "did_right_text": _right_said(right),
         "did_right_tone": _tone(right),
