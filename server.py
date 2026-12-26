@@ -1702,9 +1702,10 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
     if watchlist is None:  # the stop came first: the daemon never said what the watchlist is
         return
     ready = _levels_ready(watchlist, stop)
+    clock = time_et.now
     while not stop.wait(status_every):
         try:
-            now = time_et.now()
+            now = clock()
             log.info(_status_line(now))
             refresh_not_live_pages(now)
             watchlist = lmp.watchlist()
@@ -1712,7 +1713,7 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
                 ready = _levels_ready(watchlist, stop)
             elif watchlist is not None:
                 _publish_missing_price_levels(watchlist, datetime.fromtimestamp(now, ET))
-            _keep_matrix_records(datetime.fromtimestamp(now, ET))
+            _keep_matrix_records(clock)
         except Exception as e:  # the status line says it failed, never silence
             log.warning("levels loop: %s: %s", type(e).__name__, e, exc_info=True)
     log.info("Terrain loop stopped")
@@ -1906,8 +1907,12 @@ def _load_stored_matrix_record(path: Path) -> None:
     log.info("Matrix record held: %d marked sessions, %d calls", len(marked), len(said))
 
 
-def _keep_matrix_records(now: datetime) -> None:
-    """Keep the matrix's record of every ticker at `now` (_keep_matrix_record), each on its own.
+def _keep_matrix_records(clock: Callable[[], float]) -> None:
+    """Keep the matrix's record of every ticker (_keep_matrix_record), each on its own.
+
+    `clock`: the one clock, read at each ticker's own turn. One reading for the whole list
+    stamped a later ticker's call seconds before its price was read (measured 2026-12-24: 1.1
+    to 4.1 s), so its 15 minutes began before its starting price.
 
     The levels loop's last step, every STATUS_EVERY_SEC, on the loop's thread alone and never
     the pricing thread: a failure here cannot reach a ticker's levels. Every ticker whose
@@ -1919,23 +1924,25 @@ def _keep_matrix_records(now: datetime) -> None:
     published = [tk for tk, _levels in level_store.every_published()]
     for tk in dict.fromkeys([*matrix_record_store.tickers(), *published]):
         try:
-            _keep_matrix_record(tk, now)
+            _keep_matrix_record(tk, clock)
         except Exception as e:  # logged; the next ticker's record is still kept
             log.warning("matrix record of %s not kept: %s", tk, e, exc_info=True)
 
 
-def _keep_matrix_record(tk: str, now: datetime) -> None:
+def _keep_matrix_record(tk: str, clock: Callable[[], float]) -> None:
     """Mark `tk`'s newest session of calls once it is over, and record this quarter hour's call.
 
     The session held is marked before a call of a newer one takes its place. In the regular
-    session Schwab answered for `now`'s ET date, the first status of each quarter hour from the
-    open is a call: what the matrix says then (push.report_card.call_sheet), held once the
+    session Schwab answered for the ET date then, the first status of each quarter hour from
+    the open is a call: what the matrix says then (push.report_card.call_sheet), held once the
     Recorder has committed it (_committed). With nothing said then (no matrix or no live
-    price) the next status of the quarter hour makes the call.
+    price) the next status of the quarter hour makes the call. `clock` is read for the mark,
+    and again as the call is made: the call's time is the instant its price is read, whatever
+    the mark and the Recorder's answer took.
     """
     _hold_call(tk, lambda: None)  # a call the Recorder had not answered stored
-    _mark_matrix_day(tk, now)
-    _hold_call(tk, lambda: _call_due(tk, now))
+    _mark_matrix_day(tk, datetime.fromtimestamp(clock(), ET))
+    _hold_call(tk, lambda: _call_due(tk, datetime.fromtimestamp(clock(), ET)))
 
 
 def _call_due(tk: str, now: datetime) -> tuple[str, CallSheet] | None:
