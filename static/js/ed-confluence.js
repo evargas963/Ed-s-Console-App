@@ -139,9 +139,8 @@
   };
 
   // one card of the band: its name and tag, its served value, a graphic, one small line; what it
-  // is and the rest of its readings on its hover. `aside`: a second served reading, drawn at
-  // the right of the name's row; none on most cards
-  function card(id, name, tag, parts, words, cls, aside) {
+  // is and the rest of its readings on its hover
+  function card(id, name, tag, parts, words, cls) {
     return (
       '<div class="cms-card' +
       toned(cls) +
@@ -150,7 +149,6 @@
       '"' +
       hover(words) +
       '><div class="cms-k">' +
-      (aside || "") +
       name +
       " " +
       TAGS[tag] +
@@ -210,7 +208,11 @@
           "%";
     return card(
       "cmDirection",
-      "Direction",
+      '<small class="cms-aside' +
+        toned(side(o.lean_near_way)) +
+        '" id="cmNearLean">15 min ' +
+        esc(orDash(o.lean_near_said)) +
+        "</small>Direction",
       "est",
       [
         value(o.lean_said == null ? null : o.lean_said + " to close", side(o.lean_way)),
@@ -233,12 +235,6 @@
         ],
         " ",
       ),
-      null,
-      '<small class="cms-aside' +
-        toned(side(o.lean_near_way)) +
-        '" id="cmNearLean">15 min ' +
-        esc(orDash(o.lean_near_said)) +
-        "</small>",
     );
   }
 

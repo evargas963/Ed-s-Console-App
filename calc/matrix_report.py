@@ -409,12 +409,16 @@ def near_ways(sheets: Iterable[CallSheet], bars: Sequence[Candle], hours: Hours)
     window's end (end_side), from the price the call was said at.
     """
     return [
-        NearWay(
-            sheet["call_ts"], up, end_side(sheet["LAST_PRICE"], bars, sheet["call_ts"] + NEAR_SEC)
-        )
+        _near_way(sheet, up, bars)
         for sheet in near_read(sheets, hours)
         if (up := sheet.get("lean_near_up")) is not None
     ]
+
+
+def _near_way(sheet: CallSheet, up: float, bars: Sequence[Candle]) -> NearWay:
+    """Return `sheet`'s call of `up` with where the price was NEAR_SEC after it."""
+    at = sheet["call_ts"]
+    return NearWay(at, up, end_side(sheet["LAST_PRICE"], bars, at + NEAR_SEC))
 
 
 class NearWayDay(TypedDict):
