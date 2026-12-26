@@ -17,8 +17,10 @@ import asyncio
 import inspect
 import json
 import math
+import sqlite3
 import tempfile
 import threading
+from contextlib import closing
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import cast
@@ -29,6 +31,7 @@ import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import server
 import time_et
+from app.market_data.schwab.streaming import capture
 from calc.expected_move import SESSION_SHUT
 from calc.matrix_report import (
     ACT_FROM_DAYS,
@@ -73,10 +76,11 @@ from push import confluence as push_confluence
 from push import report_card as push_report_card
 from push.spot import resolve_spot
 from state import bar_store, level_store, matrix_record_store
-from stream_spine import WRITER_DEAD
+from stream_spine import WRITER_DEAD, CaptureWriter, HealthRegistry, MessageBus, StoredFirst
 from tests.feed_live_helper import ROUND_SEC, daemon_status, publish_capture, recorder
 from tests.real_chains import SPY_0DTE
 from tests.shared_helpers import fixture_json, until
+from tests.test_data_path_capture_whole_v1 import _running, _until_counted
 from time_et import ET
 
 DAY = fixture_json("real_spy_matrix_calls_2026_12_11.json")
@@ -1133,6 +1137,104 @@ def test_a_call_no_recorder_can_keep_is_not_made_and_the_next_status_records_it_
         with level_store._lock:
             level_store._levels.pop("SPY", None)
         lmp._by_ticker.pop("SPY", None)
+
+
+def _forget_spy() -> None:
+    """Drop SPY's published levels, live price and any call still with the Recorder."""
+    ofs.bind_daemon(None)
+    server._calls_handed.clear()
+    with level_store._lock:
+        level_store._levels.pop("SPY", None)
+    lmp._by_ticker.pop("SPY", None)
+
+
+def test_a_call_the_database_does_not_take_yet_is_held_once_committed_as_it_was_issued(tmp_path):
+    """INDUCED: another connection holds the database's write lock while the call is handed.
+
+    The Recorder's thread runs and holds the call (the database refuses writes): the card
+    holds none, and a status later in the quarter hour makes no second call. Once the lock
+    is released the Recorder commits it; the next status holds it: one row, the call as it
+    was issued, at its own time (operator 2026-12-26: held only once committed).
+    """
+    path, at = tmp_path / "ed.db", SPY_0DTE.now
+    daemon = capture.Daemon(MessageBus(), HealthRegistry(), [])
+    daemon.writer = CaptureWriter(path, timeout_sec=0.05, retry_sec=0.05)
+    ofs.bind_daemon(daemon)
+
+    def console(writer: CaptureWriter) -> tuple[tuple, float]:
+        with closing(sqlite3.connect(path)) as other:
+            other.execute("BEGIN EXCLUSIVE")
+            _status_with_spy(at)  # the wait ends: the Recorder holds it
+            _status_with_spy(at + timedelta(minutes=1))
+            while_held = matrix_record_store.calls("SPY")
+            handed = server._calls_handed["SPY"][0][1]["call_ts"]
+            other.commit()
+        _until_counted(writer, "rows_written")
+        _status_with_spy(at + timedelta(minutes=2))
+        return while_held, handed
+
+    try:
+        while_held, handed = asyncio.run(_running(daemon.writer, console))
+        held = matrix_record_store.calls("SPY")
+    finally:
+        _forget_spy()
+    assert (while_held, handed) == ((None, []), at.timestamp())
+    assert [row[0] for row in _calls_stored(path)] == [at.timestamp()]
+    assert (held[0], [sheet["call_ts"] for sheet in held[1]]) == ("2026-10-07", [at.timestamp()])
+
+
+def test_a_call_refused_as_a_row_is_kept_as_sent_and_held_and_one_lost_is_handed_again(
+    tmp_path, caplog
+):
+    """INDUCED: a trigger refuses SPY's row of matrix_calls, as a damaged table would.
+
+    The Recorder keeps the call as sent (stream_write_failures): it is recorded, so the card
+    holds it, said, and the quarter hour gets no second call. INDUCED then, the next quarter
+    hour: the Recorder tells the call lost after it was handed (as CaptureWriter._unrecorded
+    tells one a dead writer held), and a new Recorder runs on a database of its own: the
+    next status hands the same call again, as issued, and that database holds it once.
+    """
+    path, at = tmp_path / "ed.db", SPY_0DTE.now
+    recorder(path)
+    with closing(sqlite3.connect(path)) as conn, conn:
+        conn.execute(
+            "CREATE TRIGGER refuse_spy BEFORE INSERT ON matrix_calls "
+            "WHEN NEW.ticker = 'SPY' BEGIN SELECT RAISE(ABORT, 'refused'); END"
+        )
+    try:
+        with caplog.at_level("WARNING", logger="ed_server"):
+            for minutes in (0, 1):
+                _status_with_spy(at + timedelta(minutes=minutes))
+        kept = stored_rows(
+            path, "stream_write_failures", "SELECT refused_topic FROM stream_write_failures"
+        )
+        held = matrix_record_store.calls("SPY")
+        assert (kept, _calls_stored(path)) == ([("matrixcall.SPY",)], [])
+        assert [sheet["call_ts"] for sheet in held[1]] == [at.timestamp()]
+        said = "matrix call of SPY refused as a row, kept as sent in stream_write_failures"
+        assert [r.getMessage() for r in caplog.records].count(said) == 1
+        # the next quarter hour's call, handed and then told lost
+        with closing(sqlite3.connect(path)) as conn, conn:
+            conn.execute("DROP TRIGGER refuse_spy")
+        ofs.bind_daemon(None)
+        later = at + timedelta(minutes=13)
+        lost = StoredFirst()
+        lost.told(None)
+        _publish_spy(later)
+        said_then = push_report_card.call_sheet("SPY", later, server.RUNNING_COMMIT)
+        assert said_then is not None
+        server._calls_handed["SPY"] = (("2026-10-07", said_then), lost)
+        again = tmp_path / "again.db"
+        recorder(again)
+        for minutes in (14, 15):
+            _status_with_spy(at + timedelta(minutes=minutes))
+        assert [row[0] for row in _calls_stored(again)] == [said_then["call_ts"]]
+        assert [sheet["call_ts"] for sheet in matrix_record_store.calls("SPY")[1]] == [
+            at.timestamp(),
+            said_then["call_ts"],
+        ]
+    finally:
+        _forget_spy()
 
 
 def test_a_session_no_recorder_can_keep_is_not_marked_and_the_next_status_records_it_once(
