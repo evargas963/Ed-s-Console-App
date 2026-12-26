@@ -14500,8 +14500,6 @@
       "price_response_reason": "Schwab has sent no change of this ticker's best bid and ask in the last minute",
       "gamma_regime_text": "Short gamma \u00d71.13",
       "gamma_regime_tone": "neg",
-      "gamma_regime_place": 56.50424031118178,
-      "gamma_regime_dot_tone": "neg",
       "gamma_regime_reason": null,
       "amplifier": 1.1300848062236355,
       "price_response_note": null,
@@ -14540,132 +14538,7 @@
         "from_pct": 24.790411670577242,
         "width_pct": 49.999216145361146,
         "span_said": "expected range 752.85 to 761.33"
-      },
-      "ticks": [
-        {
-          "at_pct": 2.100622840316117,
-          "mark_said": "749",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 7.997762681252363,
-          "mark_said": "750",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 13.894902522188609,
-          "mark_said": "751",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 19.792042363124853,
-          "mark_said": "752",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 25.6891822040611,
-          "mark_said": "753",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 31.586322044997345,
-          "mark_said": "754",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 37.48346188593359,
-          "mark_said": "755",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 43.38060172686984,
-          "mark_said": "756",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 49.27774156780608,
-          "mark_said": "757",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 55.17488140874233,
-          "mark_said": "758",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 61.07202124967858,
-          "mark_said": "759",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 66.96916109061482,
-          "mark_said": "760",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 72.86630093155107,
-          "mark_said": "761",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 78.76344077248731,
-          "mark_said": "762",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 84.66058061342356,
-          "mark_said": "763",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 90.55772045435981,
-          "mark_said": "764",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 96.45486029529606,
-          "mark_said": "765",
-          "mark_hover": null
-        }
-      ],
-      "ruler_levels": [
-        {
-          "at_pct": 43.38060172686984,
-          "mark_said": "OI Pin +2",
-          "mark_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet \u00b7 0DTE Gamma Put 756.00 \u00b7 hold rate: no record yet \u00b7 0DTE Gamma Total 756.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 46.830616872023974,
-          "mark_said": "VWAP",
-          "mark_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 61.07202124967858,
-          "mark_said": "0DTE Gamma Call",
-          "mark_hover": "0DTE Gamma Call 759.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 65.84870452083662,
-          "mark_said": "PDC",
-          "mark_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)]"
-        },
-        {
-          "at_pct": 66.21661959963977,
-          "mark_said": "0DTE Gamma Flip",
-          "mark_hover": "0DTE Gamma Flip 759.87 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 66.96916109061482,
-          "mark_said": "Gamma Put +1",
-          "mark_hover": "Gamma Put 760.00 \u00b7 hold rate: no record yet \u00b7 Gamma Total 760.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 74.17844735323905,
-          "mark_said": "Gamma Flip",
-          "mark_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
-        }
-      ],
-      "lean_text": "lean +37\u00a2"
+      }
     },
     "expiry_said": "same-day expiry",
     "to_close_text": "5 h 28 m to the close",
@@ -14701,7 +14574,7 @@
       "decay_to_close": 21700926.836866315,
       "expiry_unwind": 470768107.4284373,
       "due_by_close": 470655881.92495644,
-      "amplifier_lean": 0.23066965735080544,
+      "amplifier_lean": 0.23066965735080536,
       "oi_legs": 18325.0,
       "volume_legs": 136249.0,
       "vol_oi_legs": 29.6903073286052,
@@ -14825,7 +14698,6 @@
         "amplifier": 0.9140320449424136,
         "amplifier_text": "\u00d70.91",
         "amplifier_reason": null,
-        "amplifier_place": 45.70160224712068,
         "amplifier_tone": "pos",
         "dealer_against": 127006351.24010521,
         "dealer_against_text": "+$127.01M",
@@ -14838,7 +14710,7 @@
         "vanna_trade": -1488105.3633494736,
         "vanna_trade_text": "Sell $1.49M",
         "vanna_trade_reason": null,
-        "amplifier_lean": 0.08596795505758635,
+        "amplifier_lean": 0.08596795505758636,
         "due_by_close": -9716067.571561463,
         "due_by_close_text": "-$9.72M",
         "due_by_close_hover": "delta decay (charm) +$7.81M \u00b7 expiry unwind -$17.52M",
@@ -14888,9 +14760,7 @@
         "record_grade_text": "Proving",
         "record_grade_tone": "",
         "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-        "tags": [],
-        "tags_said": "",
-        "tags_hover": ""
+        "tags": []
       },
       {
         "strikePrice": 761.0,
@@ -14996,7 +14866,6 @@
         "amplifier": 0.9516073066284308,
         "amplifier_text": "\u00d70.95",
         "amplifier_reason": null,
-        "amplifier_place": 47.58036533142155,
         "amplifier_tone": "pos",
         "dealer_against": 68670829.15130414,
         "dealer_against_text": "+$68.67M",
@@ -15009,7 +14878,7 @@
         "vanna_trade": 2984874.122855869,
         "vanna_trade_text": "Buy $2.98M",
         "vanna_trade_reason": null,
-        "amplifier_lean": 0.04839269337156907,
+        "amplifier_lean": 0.04839269337156915,
         "due_by_close": 52996697.641245,
         "due_by_close_text": "+$53.00M",
         "due_by_close_hover": "delta decay (charm) +$3.17M \u00b7 expiry unwind +$49.83M",
@@ -15072,9 +14941,7 @@
             "sigma": 0.9541422370335787,
             "sigma_text": "+1.0\u03c3"
           }
-        ],
-        "tags_said": "Gamma Flip 761.22",
-        "tags_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
+        ]
       },
       {
         "strikePrice": 760.0,
@@ -15180,7 +15047,6 @@
         "amplifier": 0.9942779147476586,
         "amplifier_text": "\u00d70.99",
         "amplifier_reason": null,
-        "amplifier_place": 49.713895737382934,
         "amplifier_tone": "pos",
         "dealer_against": 7771355.859141331,
         "dealer_against_text": "+$7.77M",
@@ -15193,7 +15059,7 @@
         "vanna_trade": 93488.89667382657,
         "vanna_trade_text": "Buy $93.49K",
         "vanna_trade_reason": null,
-        "amplifier_lean": 0.005722085252341315,
+        "amplifier_lean": 0.005722085252341413,
         "due_by_close": -19098717.381240588,
         "due_by_close_text": "-$19.10M",
         "due_by_close_hover": "delta decay (charm) -$21.70M \u00b7 expiry unwind +$2.60M",
@@ -15292,9 +15158,7 @@
             "sigma": 0.6441169637256796,
             "sigma_text": "+0.6\u03c3"
           }
-        ],
-        "tags_said": "PDC 759.81 +3",
-        "tags_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)] \u00b7 Gamma Put 760.00 \u00b7 hold rate: no record yet \u00b7 Gamma Total 760.00 \u00b7 hold rate: no record yet \u00b7 0DTE Gamma Flip 759.87 \u00b7 hold rate: no record yet"
+        ]
       },
       {
         "strikePrice": 759.0,
@@ -15400,7 +15264,6 @@
         "amplifier": 1.0401123215197134,
         "amplifier_text": "\u00d71.04",
         "amplifier_reason": null,
-        "amplifier_place": 52.00561607598567,
         "amplifier_tone": "neg",
         "dealer_against": -52077223.48019725,
         "dealer_against_text": "-$52.08M",
@@ -15413,7 +15276,7 @@
         "vanna_trade": 695289.9623621706,
         "vanna_trade_text": "Buy $695.29K",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.04011232151971342,
+        "amplifier_lean": -0.040112321519713445,
         "due_by_close": 38465708.28984661,
         "due_by_close_text": "+$38.47M",
         "due_by_close_hover": "delta decay (charm) -$78.27K \u00b7 expiry unwind +$38.54M",
@@ -15476,9 +15339,7 @@
             "sigma": 0.44349856929526604,
             "sigma_text": "+0.4\u03c3"
           }
-        ],
-        "tags_said": "0DTE Gamma Call 759.00",
-        "tags_hover": "0DTE Gamma Call 759.00 \u00b7 hold rate: no record yet"
+        ]
       },
       {
         "strikePrice": 758.0,
@@ -15584,7 +15445,6 @@
         "amplifier": 1.0864362937553043,
         "amplifier_text": "\u00d71.09",
         "amplifier_reason": null,
-        "amplifier_place": 54.32181468776521,
         "amplifier_tone": "neg",
         "dealer_against": -107434096.66907233,
         "dealer_against_text": "-$107.43M",
@@ -15597,7 +15457,7 @@
         "vanna_trade": -128834.04683412203,
         "vanna_trade_text": "Sell $128.83K",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.08643629375530423,
+        "amplifier_lean": -0.08643629375530426,
         "due_by_close": -25203260.907738764,
         "due_by_close_text": "-$25.20M",
         "due_by_close_hover": "delta decay (charm) -$574.22K \u00b7 expiry unwind -$24.63M",
@@ -15647,9 +15507,7 @@
         "record_grade_text": "Proving",
         "record_grade_tone": "",
         "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-        "tags": [],
-        "tags_said": "",
-        "tags_hover": ""
+        "tags": []
       },
       {
         "strikePrice": 757.0,
@@ -15755,7 +15613,6 @@
         "amplifier": 1.1300848062236355,
         "amplifier_text": "\u00d71.13",
         "amplifier_reason": null,
-        "amplifier_place": 56.50424031118178,
         "amplifier_tone": "neg",
         "dealer_against": -155441079.43109697,
         "dealer_against_text": "-$155.44M",
@@ -15768,7 +15625,7 @@
         "vanna_trade": 407781.59351657477,
         "vanna_trade_text": "Buy $407.78K",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.13008480622363564,
+        "amplifier_lean": -0.1300848062236355,
         "due_by_close": 108099345.0700387,
         "due_by_close_text": "+$108.10M",
         "due_by_close_hover": "delta decay (charm) +$298.78K \u00b7 expiry unwind +$107.80M",
@@ -15831,9 +15688,7 @@
             "sigma": -0.11306322954023586,
             "sigma_text": "-0.1\u03c3"
           }
-        ],
-        "tags_said": "VWAP 756.59",
-        "tags_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
+        ]
       },
       {
         "strikePrice": 756.0,
@@ -15939,7 +15794,6 @@
         "amplifier": 1.1679097405153578,
         "amplifier_text": "\u00d71.17",
         "amplifier_reason": null,
-        "amplifier_place": 58.395487025767885,
         "amplifier_tone": "neg",
         "dealer_against": -194140826.8788523,
         "dealer_against_text": "-$194.14M",
@@ -15952,7 +15806,7 @@
         "vanna_trade": 6541851.644996091,
         "vanna_trade_text": "Buy $6.54M",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.1679097405153577,
+        "amplifier_lean": -0.16790974051535779,
         "due_by_close": 470655881.92495644,
         "due_by_close_text": "+$470.66M",
         "due_by_close_hover": "delta decay (charm) -$112.23K \u00b7 expiry unwind +$470.77M",
@@ -16039,9 +15893,7 @@
             "sigma": -0.24815899629298738,
             "sigma_text": "-0.2\u03c3"
           }
-        ],
-        "tags_said": "OI Pin 756.00 +2",
-        "tags_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet \u00b7 0DTE Gamma Put 756.00 \u00b7 hold rate: no record yet \u00b7 0DTE Gamma Total 756.00 \u00b7 hold rate: no record yet"
+        ]
       },
       {
         "strikePrice": 755.0,
@@ -16147,7 +15999,6 @@
         "amplifier": 1.1974353424084274,
         "amplifier_text": "\u00d71.20",
         "amplifier_reason": null,
-        "amplifier_place": 59.871767120421374,
         "amplifier_tone": "neg",
         "dealer_against": -222650200.26646224,
         "dealer_against_text": "-$222.65M",
@@ -16160,7 +16011,7 @@
         "vanna_trade": 3970388.4309338112,
         "vanna_trade_text": "Buy $3.97M",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.1974353424084275,
+        "amplifier_lean": -0.19743534240842742,
         "due_by_close": 170459276.82423037,
         "due_by_close_text": "+$170.46M",
         "due_by_close_hover": "delta decay (charm) +$15.27M \u00b7 expiry unwind +$155.19M",
@@ -16210,9 +16061,7 @@
         "record_grade_text": "Proving",
         "record_grade_tone": "",
         "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-        "tags": [],
-        "tags_said": "",
-        "tags_hover": ""
+        "tags": []
       },
       {
         "strikePrice": 754.0,
@@ -16318,7 +16167,6 @@
         "amplifier": 1.2174149964165748,
         "amplifier_text": "\u00d71.22",
         "amplifier_reason": null,
-        "amplifier_place": 60.87074982082874,
         "amplifier_tone": "neg",
         "dealer_against": -241157689.64559904,
         "dealer_against_text": "-$241.16M",
@@ -16331,7 +16179,7 @@
         "vanna_trade": 457192.5047912717,
         "vanna_trade_text": "Buy $457.19K",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.21741499641657483,
+        "amplifier_lean": -0.2174149964165748,
         "due_by_close": 10086944.663567893,
         "due_by_close_text": "+$10.09M",
         "due_by_close_hover": "delta decay (charm) -$1.87M \u00b7 expiry unwind +$11.96M",
@@ -16381,9 +16229,7 @@
         "record_grade_text": "Proving",
         "record_grade_tone": "",
         "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-        "tags": [],
-        "tags_said": "",
-        "tags_hover": ""
+        "tags": []
       },
       {
         "strikePrice": 753.0,
@@ -16489,7 +16335,6 @@
         "amplifier": 1.2280337747279928,
         "amplifier_text": "\u00d71.23",
         "amplifier_reason": null,
-        "amplifier_place": 61.40168873639964,
         "amplifier_tone": "neg",
         "dealer_against": -250748953.98681188,
         "dealer_against_text": "-$250.75M",
@@ -16502,7 +16347,7 @@
         "vanna_trade": 4046816.108256634,
         "vanna_trade_text": "Buy $4.05M",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.22803377472799283,
+        "amplifier_lean": -0.2280337747279928,
         "due_by_close": 88621258.05014889,
         "due_by_close_text": "+$88.62M",
         "due_by_close_hover": "delta decay (charm) +$9.02M \u00b7 expiry unwind +$79.60M",
@@ -16552,9 +16397,7 @@
         "record_grade_text": "Proving",
         "record_grade_tone": "",
         "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-        "tags": [],
-        "tags_said": "",
-        "tags_hover": ""
+        "tags": []
       },
       {
         "strikePrice": 752.0,
@@ -16660,7 +16503,6 @@
         "amplifier": 1.2306696573508054,
         "amplifier_text": "\u00d71.23",
         "amplifier_reason": null,
-        "amplifier_place": 61.53348286754027,
         "amplifier_tone": "neg",
         "dealer_against": -253104136.2805082,
         "dealer_against_text": "-$253.10M",
@@ -16673,7 +16515,7 @@
         "vanna_trade": 1828371.8875520607,
         "vanna_trade_text": "Buy $1.83M",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.23066965735080544,
+        "amplifier_lean": -0.23066965735080536,
         "due_by_close": 31786539.886157107,
         "due_by_close_text": "+$31.79M",
         "due_by_close_hover": "delta decay (charm) +$3.58M \u00b7 expiry unwind +$28.21M",
@@ -16723,9 +16565,7 @@
         "record_grade_text": "Proving",
         "record_grade_tone": "",
         "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-        "tags": [],
-        "tags_said": "",
-        "tags_hover": ""
+        "tags": []
       }
     ],
     "levels_above": [
@@ -16870,8 +16710,6 @@
       "price_response_reason": "Schwab has sent no change of this ticker's best bid and ask in the last minute",
       "gamma_regime_text": "Short gamma \u00d71.14",
       "gamma_regime_tone": "neg",
-      "gamma_regime_place": 56.77982764288746,
-      "gamma_regime_dot_tone": "neg",
       "gamma_regime_reason": null,
       "amplifier": 1.1355965528577492,
       "price_response_note": null,
@@ -16910,102 +16748,7 @@
         "from_pct": 24.834574250138658,
         "width_pct": 49.99951206221662,
         "span_said": "expected range 753.74 to 760.43"
-      },
-      "ticks": [
-        {
-          "at_pct": 4.371591003176714,
-          "mark_said": "751",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 11.846079299104213,
-          "mark_said": "752",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 19.32056759503171,
-          "mark_said": "753",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 26.795055890959212,
-          "mark_said": "754",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 34.26954418688671,
-          "mark_said": "755",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 41.74403248281421,
-          "mark_said": "756",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 49.218520778741706,
-          "mark_said": "757",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 56.693009074669206,
-          "mark_said": "758",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 64.1674973705967,
-          "mark_said": "759",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 71.6419856665242,
-          "mark_said": "760",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 79.1164739624517,
-          "mark_said": "761",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 86.59096225837921,
-          "mark_said": "762",
-          "mark_hover": null
-        },
-        {
-          "at_pct": 94.06545055430671,
-          "mark_said": "763",
-          "mark_hover": null
-        }
-      ],
-      "ruler_levels": [
-        {
-          "at_pct": 41.74403248281421,
-          "mark_said": "OI Pin",
-          "mark_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 46.11684685025054,
-          "mark_said": "VWAP",
-          "mark_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 70.22183289029758,
-          "mark_said": "PDC",
-          "mark_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)]"
-        },
-        {
-          "at_pct": 71.6419856665242,
-          "mark_said": "Gamma Put +1",
-          "mark_hover": "Gamma Put 760.00 \u00b7 hold rate: no record yet \u00b7 Gamma Total 760.00 \u00b7 hold rate: no record yet"
-        },
-        {
-          "at_pct": 80.77958919050994,
-          "mark_said": "Gamma Flip",
-          "mark_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
-        }
-      ],
-      "lean_text": "lean +29\u00a2"
+      }
     },
     "expiry_said": "expiry 11/13/2026",
     "to_close_text": "5 h 28 m to the close",
@@ -17041,7 +16784,7 @@
       "decay_to_close": 21700926.836866315,
       "expiry_unwind": 470768107.4284373,
       "due_by_close": 470655881.92495644,
-      "amplifier_lean": 0.23219009253801048,
+      "amplifier_lean": 0.23219009253801026,
       "oi_legs": 34901.0,
       "volume_legs": 15619.0,
       "vol_oi_legs": 6.327825159914712,
@@ -17165,7 +16908,6 @@
         "amplifier": 0.9863542447976834,
         "amplifier_text": "\u00d70.99",
         "amplifier_reason": null,
-        "amplifier_place": 49.31771223988417,
         "amplifier_tone": "pos",
         "dealer_against": 18681636.743730627,
         "dealer_against_text": "+$18.68M",
@@ -17178,7 +16920,7 @@
         "vanna_trade": 4436215.875640113,
         "vanna_trade_text": "Buy $4.44M",
         "vanna_trade_reason": null,
-        "amplifier_lean": 0.013645755202316536,
+        "amplifier_lean": 0.01364575520231659,
         "due_by_close": -9716067.571561463,
         "due_by_close_text": "-$9.72M",
         "due_by_close_hover": "delta decay (charm) +$7.81M \u00b7 expiry unwind -$17.52M",
@@ -17228,9 +16970,7 @@
         "record_grade_text": "Proving",
         "record_grade_tone": "",
         "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-        "tags": [],
-        "tags_said": "",
-        "tags_hover": ""
+        "tags": []
       },
       {
         "strikePrice": 761.0,
@@ -17336,7 +17076,6 @@
         "amplifier": 1.0173606708187306,
         "amplifier_text": "\u00d71.02",
         "amplifier_reason": null,
-        "amplifier_place": 50.86803354093653,
         "amplifier_tone": "neg",
         "dealer_against": -23043148.721554484,
         "dealer_against_text": "-$23.04M",
@@ -17349,7 +17088,7 @@
         "vanna_trade": 1820007.9961048646,
         "vanna_trade_text": "Buy $1.82M",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.017360670818730595,
+        "amplifier_lean": -0.017360670818730606,
         "due_by_close": 52996697.641245,
         "due_by_close_text": "+$53.00M",
         "due_by_close_hover": "delta decay (charm) +$3.17M \u00b7 expiry unwind +$49.83M",
@@ -17412,9 +17151,7 @@
             "sigma": 0.5329412392083194,
             "sigma_text": "+0.5\u03c3"
           }
-        ],
-        "tags_said": "Gamma Flip 761.22",
-        "tags_hover": "Gamma Flip 761.22 \u00b7 hold rate: no record yet"
+        ]
       },
       {
         "strikePrice": 760.0,
@@ -17520,7 +17257,6 @@
         "amplifier": 1.0484866204111614,
         "amplifier_text": "\u00d71.05",
         "amplifier_reason": null,
-        "amplifier_place": 52.42433102055807,
         "amplifier_tone": "neg",
         "dealer_against": -62446670.29570866,
         "dealer_against_text": "-$62.45M",
@@ -17533,7 +17269,7 @@
         "vanna_trade": -12637854.862908315,
         "vanna_trade_text": "Sell $12.64M",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.048486620411161425,
+        "amplifier_lean": -0.04848662041116136,
         "due_by_close": -19098717.381240588,
         "due_by_close_text": "-$19.10M",
         "due_by_close_hover": "delta decay (charm) -$21.70M \u00b7 expiry unwind +$2.60M",
@@ -17620,9 +17356,7 @@
             "sigma": 0.3761555771712124,
             "sigma_text": "+0.4\u03c3"
           }
-        ],
-        "tags_said": "PDC 759.81 +2",
-        "tags_hover": "Prior day close 759.81 \u00b7 hold rate: - (0 hits) [30 min: - (0 hits)] \u00b7 Gamma Put 760.00 \u00b7 hold rate: no record yet \u00b7 Gamma Total 760.00 \u00b7 hold rate: no record yet"
+        ]
       },
       {
         "strikePrice": 759.0,
@@ -17728,7 +17462,6 @@
         "amplifier": 1.0790171603777734,
         "amplifier_text": "\u00d71.08",
         "amplifier_reason": null,
-        "amplifier_place": 53.95085801888867,
         "amplifier_tone": "neg",
         "dealer_against": -98887940.45826682,
         "dealer_against_text": "-$98.89M",
@@ -17741,7 +17474,7 @@
         "vanna_trade": -30428.790170409306,
         "vanna_trade_text": "Sell $30.43K",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.07901716037777334,
+        "amplifier_lean": -0.0790171603777734,
         "due_by_close": 38465708.28984661,
         "due_by_close_text": "+$38.47M",
         "due_by_close_hover": "delta decay (charm) -$78.27K \u00b7 expiry unwind +$38.54M",
@@ -17791,9 +17524,7 @@
         "record_grade_text": "Proving",
         "record_grade_tone": "",
         "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-        "tags": [],
-        "tags_said": "",
-        "tags_hover": ""
+        "tags": []
       },
       {
         "strikePrice": 758.0,
@@ -17899,7 +17630,6 @@
         "amplifier": 1.1082593681222488,
         "amplifier_text": "\u00d71.11",
         "amplifier_reason": null,
-        "amplifier_place": 55.41296840611244,
         "amplifier_tone": "neg",
         "dealer_against": -131908973.85960174,
         "dealer_against_text": "-$131.91M",
@@ -17912,7 +17642,7 @@
         "vanna_trade": -188008.0337566747,
         "vanna_trade_text": "Sell $188.01K",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.10825936812224882,
+        "amplifier_lean": -0.10825936812224879,
         "due_by_close": -25203260.907738764,
         "due_by_close_text": "-$25.20M",
         "due_by_close_hover": "delta decay (charm) -$574.22K \u00b7 expiry unwind -$24.63M",
@@ -17962,9 +17692,7 @@
         "record_grade_text": "Proving",
         "record_grade_tone": "",
         "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-        "tags": [],
-        "tags_said": "",
-        "tags_hover": ""
+        "tags": []
       },
       {
         "strikePrice": 757.0,
@@ -18070,7 +17798,6 @@
         "amplifier": 1.1355965528577492,
         "amplifier_text": "\u00d71.14",
         "amplifier_reason": null,
-        "amplifier_place": 56.77982764288746,
         "amplifier_tone": "neg",
         "dealer_against": -161240764.46980044,
         "dealer_against_text": "-$161.24M",
@@ -18083,7 +17810,7 @@
         "vanna_trade": 408908.97096219484,
         "vanna_trade_text": "Buy $408.91K",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.13559655285774924,
+        "amplifier_lean": -0.1355965528577492,
         "due_by_close": 108099345.0700387,
         "due_by_close_text": "+$108.10M",
         "due_by_close_hover": "delta decay (charm) +$298.78K \u00b7 expiry unwind +$107.80M",
@@ -18146,9 +17873,7 @@
             "sigma": -0.0631520703322008,
             "sigma_text": "-0.1\u03c3"
           }
-        ],
-        "tags_said": "VWAP 756.59",
-        "tags_hover": "VWAP 756.59 \u00b7 hold rate: no record yet"
+        ]
       },
       {
         "strikePrice": 756.0,
@@ -18254,7 +17979,6 @@
         "amplifier": 1.1605365847784925,
         "amplifier_text": "\u00d71.16",
         "amplifier_reason": null,
-        "amplifier_place": 58.02682923892463,
         "amplifier_tone": "neg",
         "dealer_against": -186795086.8197974,
         "dealer_against_text": "-$186.80M",
@@ -18330,9 +18054,7 @@
             "sigma": -0.13861053192263523,
             "sigma_text": "-0.1\u03c3"
           }
-        ],
-        "tags_said": "OI Pin 756.00",
-        "tags_hover": "OI Pin 756.00 \u00b7 hold rate: no record yet"
+        ]
       },
       {
         "strikePrice": 755.0,
@@ -18438,7 +18160,6 @@
         "amplifier": 1.1827460216307761,
         "amplifier_text": "\u00d71.18",
         "amplifier_reason": null,
-        "amplifier_place": 59.137301081538816,
         "amplifier_tone": "neg",
         "dealer_against": -208644384.4207697,
         "dealer_against_text": "-$208.64M",
@@ -18451,7 +18172,7 @@
         "vanna_trade": 9328061.984309468,
         "vanna_trade_text": "Buy $9.33M",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.1827460216307763,
+        "amplifier_lean": -0.18274602163077613,
         "due_by_close": 170459276.82423037,
         "due_by_close_text": "+$170.46M",
         "due_by_close_hover": "delta decay (charm) +$15.27M \u00b7 expiry unwind +$155.19M",
@@ -18501,9 +18222,7 @@
         "record_grade_text": "Proving",
         "record_grade_tone": "",
         "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-        "tags": [],
-        "tags_said": "",
-        "tags_hover": ""
+        "tags": []
       },
       {
         "strikePrice": 754.0,
@@ -18609,7 +18328,6 @@
         "amplifier": 1.2020643745449497,
         "amplifier_text": "\u00d71.20",
         "amplifier_reason": null,
-        "amplifier_place": 60.10321872724749,
         "amplifier_tone": "neg",
         "dealer_against": -226992908.60357904,
         "dealer_against_text": "-$226.99M",
@@ -18672,9 +18390,7 @@
         "record_grade_text": "Proving",
         "record_grade_tone": "",
         "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-        "tags": [],
-        "tags_said": "",
-        "tags_hover": ""
+        "tags": []
       },
       {
         "strikePrice": 753.0,
@@ -18780,7 +18496,6 @@
         "amplifier": 1.2184970731067084,
         "amplifier_text": "\u00d71.22",
         "amplifier_reason": null,
-        "amplifier_place": 60.924853655335426,
         "amplifier_tone": "neg",
         "dealer_against": -242142709.91922894,
         "dealer_against_text": "-$242.14M",
@@ -18793,7 +18508,7 @@
         "vanna_trade": 5225561.384944307,
         "vanna_trade_text": "Buy $5.23M",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.21849707310670852,
+        "amplifier_lean": -0.2184970731067084,
         "due_by_close": 88621258.05014889,
         "due_by_close_text": "+$88.62M",
         "due_by_close_hover": "delta decay (charm) +$9.02M \u00b7 expiry unwind +$79.60M",
@@ -18843,9 +18558,7 @@
         "record_grade_text": "Proving",
         "record_grade_tone": "",
         "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-        "tags": [],
-        "tags_said": "",
-        "tags_hover": ""
+        "tags": []
       },
       {
         "strikePrice": 752.0,
@@ -18951,7 +18664,6 @@
         "amplifier": 1.2321900925380103,
         "amplifier_text": "\u00d71.23",
         "amplifier_reason": null,
-        "amplifier_place": 61.609504626900524,
         "amplifier_tone": "neg",
         "dealer_against": -254458074.88516998,
         "dealer_against_text": "-$254.46M",
@@ -18964,7 +18676,7 @@
         "vanna_trade": 1752250.3695193257,
         "vanna_trade_text": "Buy $1.75M",
         "vanna_trade_reason": null,
-        "amplifier_lean": -0.23219009253801048,
+        "amplifier_lean": -0.23219009253801026,
         "due_by_close": 31786539.886157107,
         "due_by_close_text": "+$31.79M",
         "due_by_close_hover": "delta decay (charm) +$3.58M \u00b7 expiry unwind +$28.21M",
@@ -19014,9 +18726,7 @@
         "record_grade_text": "Proving",
         "record_grade_tone": "",
         "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-        "tags": [],
-        "tags_said": "",
-        "tags_hover": ""
+        "tags": []
       }
     ],
     "levels_above": [

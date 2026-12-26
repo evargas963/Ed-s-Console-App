@@ -663,17 +663,17 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   15-minute odds a dash (operator 2026-12-13); over the table, Now beside Ahead, to the close, with
   the close's lean and the move left (`calc.obligations.ahead`), the strike the price is more likely
   to touch first of the two beside its own, with its odds and the strike that proves it wrong
-  (`calc.obligations.target`, est.), that lean said at the price on the Ahead panel's ruler
-  (`calc.confluence_composite.map_scale`, `push.confluence._ruler`), and each amplifier's place
-  along its gauge (`calc.obligations.obligation_cells`); the page is the picture the operator agreed
-  2026-12-26: a band of eight short cards over one heat table, a strike a row, every cell shaded by
-  one rule against its column's largest value among the strikes shown (the peaks served with the
-  rows, `push.confluence._shown_peaks`; the shade drawn by `EdDraw.heatCell`), with where a move
-  stalls or speeds up (`calc.obligations.path_marks`) and the gamma squeeze conditions in place on
-  each side (`calc.obligations.squeeze`); at the price line the dollars resting on Schwab's stock
-  books (`calc.order_flow.resting_dollars`). Every View draws this one page (operator 2026-12-14).
-  The dealers' gamma, vanna, decay, unwind and regime here are the morning's open interest moved by
-  the day's option trades, est. (`calc.dealer_position`), so the regime can differ from the levels
+  (`calc.obligations.target`, est.), the expected range's place along its bar
+  (`calc.confluence_composite.map_scale`, `push.confluence._ruler`), and each amplifier's shade
+  (`calc.obligations.obligation_cells`); the page is the picture the operator agreed 2026-12-26: a
+  band of eight short cards over one heat table, a strike a row, every cell shaded by one rule
+  against its column's largest value among the strikes shown (the peaks served with the rows,
+  `push.confluence._shown_peaks`; the shade drawn by `EdDraw.heatCell`), with where a move stalls or
+  speeds up (`calc.obligations.path_marks`) and the gamma squeeze conditions in place on each side
+  (`calc.obligations.squeeze`); at the price line the dollars resting on Schwab's stock books
+  (`calc.order_flow.resting_dollars`). Every View draws this one page (operator 2026-12-14). The
+  dealers' gamma, vanna, decay, unwind and regime here are the morning's open interest moved by the
+  day's option trades, est. (`calc.dealer_position`), so the regime can differ from the levels
   screens', which read the open interest alone; the whole matrix is sent again with each of the
   ticker's price rows (`server.PRICED_PANELS`; operator 2026-12-24) and with each quote, trade and
   book of its option contracts (`server.OPTION_PANELS`). Each strike also carries what the option

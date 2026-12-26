@@ -24,7 +24,6 @@ from calc.confluence_composite import (
     NO_OPEN_INTEREST,
     NOT_HELD,
     SCORE_PEAKS,
-    MapScale,
     Matrix,
     Shades,
     at_price,
@@ -54,7 +53,7 @@ from push import confluence as push_confluence
 from push import strike_rows
 from push import verdict as push_verdict
 from push.asked import PanelAsk
-from push.confluence import LEG_PEAKS, ROW_PEAKS, RULER_TICKS, MatrixAnswer, MatrixUnavailable
+from push.confluence import LEG_PEAKS, ROW_PEAKS, MatrixAnswer, MatrixUnavailable
 from state import capture_store, level_store
 from stream_spine import verbatim_msg
 from tests.capture_store import store_capture
@@ -2274,8 +2273,7 @@ def test_the_agreed_pages_ruler_is_served_whole(name, panel):
     The ruler (docs/derived_register.md "The price ruler"): one axis two expected moves to
     today's close each side of the live price, worked out here from the served move left and
     the price read back from the levels' own distances; the expected range one move each side;
-    each key level on it at its own price under its short name, in price order; the lean the
-    served drift in cents.
+    the served drift in cents.
     """
     body, every = _panel_and_levels(name, panel)
     owed, ruler = body["obligations"], body["ruler"]
@@ -2291,41 +2289,7 @@ def test_the_agreed_pages_ruler_is_served_whole(name, panel):
     assert ruler["expected_range"]["span_said"] == (
         f"expected range {price_text(edges[0])} to {price_text(edges[1])}"
     )
-    # one mark a price, in price order: the first level there by name and how many more are at
-    # that price, every one of them on its hover, none left out
-    on: dict[float, list[dict[str, str]]] = {}
-    for lv in every:
-        if low <= lv["key_level_price"] <= high:
-            on.setdefault(lv["key_level_price"], []).append(lv)
-    marks = ruler["ruler_levels"]
-    assert sum(len(group) for group in on.values()) > 1 and len(marks) == len(on)
-    for mark, price in zip(marks, sorted(on), strict=True):
-        group = on[price]
-        more = f" +{len(group) - 1}" if len(group) > 1 else ""
-        assert mark["mark_said"] == group[0]["abbrev"] + more
-        assert mark["at_pct"] == near(at(price), rel=1e-6)
-        assert mark["mark_hover"] == " · ".join(lv["hover"] for lv in group)
-    # the axis names prices on it, each at its own place; every shown strike on it is named
-    named = [float(t["mark_said"]) for t in ruler["ticks"]]
-    assert 2 <= len(named) <= 17 and named == sorted(named)
-    for tick, price in zip(ruler["ticks"], named, strict=True):
-        assert low <= price <= high and tick["at_pct"] == near(at(price), rel=1e-6)
-    shown = [r["strikePrice"] for r in body["rows"] if low <= r["strikePrice"] <= high]
-    assert shown and set(shown) <= set(named)
-    assert ruler["lean_text"] == f"lean {owed['drift_dollars_text']}"
     assert owed["drift_dollars_text"] == f"{100.0 * owed['drift_dollars']:+.0f}¢"
-
-
-def test_a_wide_ruler_names_as_many_round_prices_as_the_ruler_holds():
-    """SPY on 2026-12-14 01:25 CT: a ruler from 688.00 to 728.60, about 40 strikes on it.
-
-    The agreed picture names a price along its axis at each step; past RULER_TICKS (17) strikes
-    the ruler names round prices up to its own cap, every $5 here, and with a cap of 7 only
-    every $10.
-    """
-    scale = MapScale(688.0, 728.6, 698.1, 718.38)
-    assert scale.ticks(RULER_TICKS) == [690.0 + 5.0 * n for n in range(8)]
-    assert scale.ticks(7) == [690.0, 700.0, 710.0, 720.0]
 
 
 @pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])
@@ -2358,8 +2322,6 @@ def test_the_agreed_pages_gauge_and_position_bars_are_served_whole(name, panel):
     assert owed["gamma_regime_text"] == f"{side} {here['amplifier_text']}"
     assert owed["into_regime_text"] == side
     assert owed["gamma_regime_tone"] == {"Short gamma": "neg", "Long gamma": "pos"}[side]
-    assert owed["gamma_regime_place"] == here["amplifier_place"]
-    assert owed["gamma_regime_dot_tone"] == here["amplifier_tone"]
     assert owed["amplifier"] == here["amplifier"]
     assert owed["gamma_regime_reason"] is None
     # no quote change of the ticker was captured with the chain: the imbalance says why

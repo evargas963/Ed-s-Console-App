@@ -9,10 +9,9 @@ live price.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
-from itertools import groupby
 from typing import Literal, NotRequired, TypedDict
 
 import live_market_plane as lmp
@@ -146,7 +145,6 @@ from numeric_contract import (
     dollars_text,
     price_text,
     signed_count_text,
-    strike_text,
 )
 from option_contract import OptionContract, StreamedTop
 from push.answers import NotAvailable, not_available
@@ -507,11 +505,6 @@ class TaggedRow(ShownRow, ScoredCells, PositionCells):
     """A shown row with its obligations and the key levels nearest its strike tagged on it."""
 
     tags: list[Level]
-    #: the tags on one line: the first with its price and how many more ("VWAP 707.06 +1"); ""
-    #: with none
-    tags_said: str
-    #: every tag's own hover, joined; "" with none
-    tags_hover: str
 
 
 class Tags(TypedDict):
@@ -699,10 +692,6 @@ class Regime(TypedDict):
     gamma_regime_text: str | None
     #: "neg" where the dealers add to a move, "pos" where they dampen one; None not known
     gamma_regime_tone: str | None
-    #: the dot's place on the gauge: that amplifier's (amplifier_place); None with none
-    gamma_regime_place: float | None
-    #: the dot's tone, that amplifier's own (amplifier_tone); None with none
-    gamma_regime_dot_tone: str | None
     gamma_regime_reason: str | None
     #: the amplifier at the strike nearest the price, the one the regime's words and the
     #: touch scores carry (calc.obligations.touch_scores); None with none
@@ -729,8 +718,6 @@ def _regime(short_gamma: bool | None, here: ObligationCells | None, flow: QuoteF
         if moves is None
         else f"{GAMMA_SIDES[short_gamma]} {moves}",
         "gamma_regime_tone": None if short_gamma is None else "neg" if short_gamma else "pos",
-        "gamma_regime_place": None if here is None else here["amplifier_place"],
-        "gamma_regime_dot_tone": None if here is None else here["amplifier_tone"],
         "gamma_regime_reason": GAMMA_UNKNOWN if short_gamma is None else None,
         "amplifier": None if here is None else here["amplifier"],
         "price_response_note": response_note(flow["price_response"], short_gamma),
@@ -1344,14 +1331,6 @@ def _agreement(owed: Summary, book: AtThePrice) -> list[Agrees]:
     ]
 
 
-def _one_name(names: list[str]) -> str:
-    """Return one line for key levels that stand together: the first's name and how many more.
-
-    "Gamma Call +5" for six; "" for none. Each is named whole on the line's hover.
-    """
-    return names[0] + (f" +{len(names) - 1}" if len(names) > 1 else "") if names else ""
-
-
 def _tags(
     levels: list[Level],
     rows: list[ShownRow],
@@ -1383,8 +1362,6 @@ def _tags(
                 **cells[k],
                 **position,
                 "tags": tags[k],
-                "tags_said": _one_name([lv["text"] for lv in tags[k]]),
-                "tags_hover": " · ".join(lv["hover"] for lv in tags[k]),
             }
             for r, k, position in zip(rows, strikes, _position(rows, grades), strict=True)
         ],
@@ -1489,14 +1466,6 @@ def _chain_status(verdict: LevelsVerdict, sent: float, now: float, stood: str | 
     return " · ".join(parts)
 
 
-class MapMark(TypedDict):
-    """A mark on the ruler: where it lies along the axis, its words and its hover."""
-
-    at_pct: float
-    mark_said: str
-    mark_hover: str | None
-
-
 class MapSpan(TypedDict):
     """A stretch of the ruler: where it starts, how wide it is, and its words."""
 
@@ -1511,67 +1480,34 @@ def _span(scale: MapScale, low: float, high: float, said: str) -> MapSpan:
     return {"from_pct": start, "width_pct": width, "span_said": said}
 
 
-def _marks(scale: MapScale, said_at: Iterable[tuple[float, str, str | None]]) -> list[MapMark]:
-    """Return a mark for each price of `said_at` on `scale`, with its words and its hover.
-
-    `said_at`: each price with its words and its hover, in the order served. A price past either
-    end of the axis is no mark.
-    """
-    return [
-        {"at_pct": where, "mark_said": said, "mark_hover": hover}
-        for price, said, hover in said_at
-        if (where := scale.at_pct(price)) is not None
-    ]
-
-
 #: the seconds before the regular close the into-the-close line is about: the last hour
 INTO_CLOSE_SEC = 3600.0
 #: how far the ruler reaches each side of the live price, in moves left to the close: the
 #: expected range (one) and as much again past it, as the agreed page draws it (message 282)
 RULER_REACH_MOVES = 2.0
-#: the most strikes the ruler's axis names; a chain with more inside it names round prices
-RULER_TICKS = 17
 
 
 class Ruler(TypedDict):
-    """The Ahead panel's price ruler, to the next regular close (_ruler).
+    """The expected move's bar on the header's card, to the next regular close (_ruler).
 
-    The live price's place, the expected range to the close, the axis's prices, the key levels
-    on it, and the way the net hedging flow leans the price by the close.
+    The live price's place and the expected range to the close, along one axis.
     """
 
     price_at_pct: float
     expected_range: MapSpan
-    ticks: list[MapMark]
-    ruler_levels: list[MapMark]
-    #: the lean in words ("lean +24¢"); None while the drift is not known
-    lean_text: str | None
 
 
-def _ruler(
-    spot: float | None, moves: Moves, strikes: list[float], levels: list[Level], close: Ahead
-) -> Ruler | None:
-    """Return the price ruler around `spot` over the move left to the close; None with none.
+def _ruler(spot: float | None, moves: Moves) -> Ruler | None:
+    """Return the expected range around `spot` over the move left to the close; None with none.
 
-    Its axis reaches RULER_REACH_MOVES of `moves.sigma_to_close` each side; it names each of the
-    expiry's `strikes` on it, or round prices when they are more than RULER_TICKS; the key levels
-    at one price are one mark (_one_name); a key level past its ends is not on it (the full price
-    map names those). With no live price or no move left there is no ruler: the close's lean has
-    none either, and its reason (`close`'s lean_reason, calc.obligations.ahead, which reads the
-    same price and move) is why.
+    Its axis reaches RULER_REACH_MOVES of `moves.sigma_to_close` each side. With no live price
+    or no move left there is none: the close's lean has none either, and its reason
+    (calc.obligations.ahead, which reads the same price and move) is why.
     """
     scale = map_scale(spot, moves.sigma_to_close, RULER_REACH_MOVES)
     at = None if scale is None or spot is None else scale.at_pct(spot)
     if scale is None or at is None:
         return None
-    inside = [k for k in strikes if scale.map_low <= k <= scale.map_high]
-    named = inside if len(inside) <= RULER_TICKS else scale.ticks(RULER_TICKS)
-    by_price = sorted(levels, key=lambda lv: lv["key_level_price"])
-    at_prices = [
-        (price, list(group))
-        for price, group in groupby(by_price, key=lambda lv: lv["key_level_price"])
-    ]
-    drift = close["drift_dollars"]
     return {
         "price_at_pct": at,
         "expected_range": _span(
@@ -1580,19 +1516,6 @@ def _ruler(
             scale.range_high,
             f"expected range {price_text(scale.range_low)} to {price_text(scale.range_high)}",
         ),
-        "ticks": _marks(scale, ((tick, strike_text(tick), None) for tick in named)),
-        "ruler_levels": _marks(
-            scale,
-            (
-                (
-                    price,
-                    _one_name([lv["abbrev"] for lv in here]),
-                    " · ".join(lv["hover"] for lv in here),
-                )
-                for price, here in at_prices
-            ),
-        ),
-        "lean_text": None if drift is None else f"lean {close['drift_dollars_text']}",
     }
 
 
@@ -1826,7 +1749,7 @@ def confluence_payload(
             "agree": _agreement(owed, resting),
             "story_text": story(cells, near, live_spot, owed["by_close"]),
         },
-        "ruler": _ruler(live_spot, moves, strikes, levels, leans),
+        "ruler": _ruler(live_spot, moves),
         "expiry_said": "same-day expiry" if same_day else f"expiry {expiration_text(chosen)}",
         "to_close_text": _to_close_text(span.horizon_close, now),
         "into_from_text": None

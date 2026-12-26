@@ -374,9 +374,6 @@ push.confluence.Level,sigma,derived:calc.confluence_composite.distance,The level
 push.confluence.Level,sigma_text,text:sigma,That distance as the screen shows it
 push.confluence.Level,text,text:key_level_price,The level's tag with its price
 push.confluence.Level,title,ours:push.confluence._confluence_markers,The level's name as every screen names it
-push.confluence.MapMark,at_pct,derived:calc.confluence_composite.map_scale,Where the mark's price lies along the ruler's axis; 0 to 100
-push.confluence.MapMark,mark_hover,derived:push.confluence._ruler,The key levels at the mark's price, each its name and price with its hold rate in words; None for an axis price
-push.confluence.MapMark,mark_said,derived:push.confluence._ruler,The first key level's short name at the mark's price and how many more are there; an axis price as the screen shows it
 push.confluence.MapSpan,from_pct,derived:calc.confluence_composite.map_scale,Where the stretch starts along the ruler's axis; 0 to 100
 push.confluence.MapSpan,span_said,derived:push.confluence._ruler,The expected range's two prices in words
 push.confluence.MapSpan,width_pct,derived:calc.confluence_composite.map_scale,How wide the stretch is along the ruler's axis; 0 to 100
@@ -440,8 +437,6 @@ push.confluence.Obligations,day_move_ratio_text,text:day_move_ratio,The day's mo
 push.confluence.Obligations,day_move_reason,ours:calc.expected_move.day_move,"Why the day's move over the opening one is a dash; with no session open, the words that mark the last call's not live; None while live"
 push.confluence.Obligations,drift_dollars,derived:calc.obligations.ahead,"What the net hedging flow moves the price by the next regular close, in dollars a share, positive up (est.): the drift times the live price; None when either is not known"
 push.confluence.Obligations,drift_dollars_text,text:drift_dollars,"The drift as the page shows it: signed, in whole cents a share"
-push.confluence.Obligations,gamma_regime_dot_tone,ours:push.confluence._regime,"The tone of the gamma gauge's dot, the amplifier's own at the strike nearest the price: pos where the dealers dampen a move, neg where they add to one; None with no such strike"
-push.confluence.Obligations,gamma_regime_place,derived:calc.obligations.obligation_cells,"The dot's place on the gamma gauge, 0 to 100: the amplifier's place at the strike nearest the live price; None with no such strike or no amplifier"
 push.confluence.Obligations,gamma_regime_reason,ours:push.confluence._regime,Why the gamma regime is a dash; None when known
 push.confluence.Obligations,gamma_regime_text,ours:push.confluence._regime,"The gamma regime in words with the amplifier at the strike nearest the price: Short gamma or Long gamma, and how many times a move is multiplied; None while the regime is not known"
 push.confluence.Obligations,gamma_regime_tone,ours:push.confluence._regime,"The regime's tone: neg where the dealers add to a move, pos where they dampen one; None when not known"
@@ -509,17 +504,13 @@ push.confluence.Obligations,target_strike_text,text:target_strike,The target str
 push.confluence.Obligations,wrong_if_strike,derived:calc.obligations.target,The strike on the other side of the price from the target: touched first; the call was wrong; None with no call
 push.confluence.Obligations,wrong_if_strike_text,text:wrong_if_strike,The strike that proves the call wrong as the page shows it
 push.confluence.Ruler,expected_range,derived:calc.confluence_composite.map_scale,The stretch one expected move to the next regular close each side of the live price; its MapSpan
-push.confluence.Ruler,lean_text,ours:push.confluence._ruler,"The lean in words: lean and the drift in cents, signed; None while the drift is not known"
 push.confluence.Ruler,price_at_pct,derived:calc.confluence_composite.map_scale,Where the live price lies along the ruler's axis; 0 to 100
-push.confluence.Ruler,ruler_levels,derived:push.confluence._ruler,"The key levels on the ruler, in price order, one mark a price under the first level's short name and how many more are at that price, each named on its hover; one past the ruler's ends is not on it; each its MapMark"
-push.confluence.Ruler,ticks,derived:calc.confluence_composite.map_scale,"The prices the ruler's axis names: the expiry's strikes on it, or round prices when they are more than 17; each its MapMark"
 push.confluence.TaggedRow,active_pressure,derived:calc.confluence_composite.pressure,A strike's active pressure: its look-back volume's rank among the strikes near the price; 0 to 100; None when it is not known
 push.confluence.TaggedRow,active_pressure_hover,ours:calc.confluence_composite._pressure_cells,What the active pressure says in words: the score; how many strikes it is ranked among and its inputs; shown on hover
 push.confluence.TaggedRow,active_pressure_reason,ours:calc.confluence_composite._pressure_cells,Why the active pressure is a dash; None when known
 push.confluence.TaggedRow,active_pressure_text,text:active_pressure,The active pressure as the cell shows it: whole
 push.confluence.TaggedRow,amplifier,derived:calc.obligations.obligation_cells,"The market's own share of the dollars to get through the strike: under 1 the dealers' hedging dampens a move there, over 1 it adds to it; None when not known, or when the dealers add at least all the market absorbs"
-push.confluence.TaggedRow,amplifier_lean,derived:calc.obligations.obligation_cells,"What the gamma effect's cell is shaded by, from -1 to 1: 1 less the strike's amplifier, an amplifier of 2 and past it or with no bound -1 (the amplifier's gauge, amplifier_place); above 0 the dealers dampen a move there, under 0 they add to one; None when the dollars to get through are not known"
-push.confluence.TaggedRow,amplifier_place,derived:calc.obligations.obligation_cells,"The amplifier's place on its gauge, 0 to 100: x1 the middle, x0 the dampened end, x2 and past it or no bound the amplified end; None when the amplifier is not known"
+push.confluence.TaggedRow,amplifier_lean,derived:calc.obligations.obligation_cells,"What the gamma effect's cell is shaded by, from -1 to 1: 1 less the strike's amplifier, an amplifier of 2 and past it or with no bound -1; above 0 the dealers dampen a move there, under 0 they add to one; None when the dollars to get through are not known"
 push.confluence.TaggedRow,amplifier_reason,ours:calc.obligations.obligation_cells,Why the amplifier has no number; None when it has one
 push.confluence.TaggedRow,amplifier_text,text:amplifier,"The amplifier as the cell shows it: a multiple to two decimals, ×10+ at ten and past it or with no bound"
 push.confluence.TaggedRow,amplifier_tone,ours:calc.obligations.obligation_cells,"Which way the dealers turn a move at the strike: pos they dampen it (an amplifier under 1), neg they add to it (over 1 or no bound), empty at exactly 1; None when the read is not known"
@@ -638,8 +629,6 @@ push.confluence.TaggedRow,standing_pressure_text,text:standing_pressure,The stan
 push.confluence.TaggedRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice,The row's strike: Schwab's strike price of its contracts
 push.confluence.TaggedRow,strikePrice_text,text:strikePrice,The strike as the screen shows it
 push.confluence.TaggedRow,tags,derived:push.confluence._tags,The key levels whose price is nearest this strike; each its Level with its own price
-push.confluence.TaggedRow,tags_hover,ours:push.confluence._tags,"Every tag's own hover, joined; empty with no tag"
-push.confluence.TaggedRow,tags_said,ours:push.confluence._tags,"The tags on one line: the first with its price and how many more; empty with no tag"
 push.confluence.TaggedRow,to_get_through,derived:calc.obligations.obligation_cells,"The dollars it takes to move the price 0.1% through the strike: what the market traded for such a move there plus what the dealers trade against it (less what they trade with it); under 0 where they trade with it by more than the market traded; None when either is not known"
 push.confluence.TaggedRow,to_get_through_reason,ours:calc.obligations.obligation_cells,Why the dollars to get through and the read are a dash; None when known
 push.confluence.TaggedRow,to_get_through_text,text:to_get_through,The dollars to get through as the cell shows them

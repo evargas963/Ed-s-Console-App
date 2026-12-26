@@ -126,8 +126,6 @@
         "price_response_reason": "no live price is held",
         "gamma_regime_text": "Long gamma",
         "gamma_regime_tone": "pos",
-        "gamma_regime_place": null,
-        "gamma_regime_dot_tone": null,
         "gamma_regime_reason": null,
         "amplifier": null,
         "price_response_note": null,
@@ -319,7 +317,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 3005101.7960182354,
           "dealer_against_text": "+$3.01M",
@@ -382,9 +379,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 272.5,
@@ -490,7 +485,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 2360660.031066892,
           "dealer_against_text": "+$2.36M",
@@ -553,9 +547,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 270.0,
@@ -661,7 +653,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 1711005.138160773,
           "dealer_against_text": "+$1.71M",
@@ -737,9 +728,7 @@
               "sigma": null,
               "sigma_text": null
             }
-          ],
-          "tags_said": "Gamma Put 270.00",
-          "tags_hover": "Gamma Put 270.00 \u00b7 hold rate: no record yet"
+          ]
         },
         {
           "strikePrice": 267.5,
@@ -845,7 +834,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 1075653.2745921817,
           "dealer_against_text": "+$1.08M",
@@ -908,9 +896,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 265.0,
@@ -1016,7 +1002,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 472985.53691582347,
           "dealer_against_text": "+$472.99K",
@@ -1079,9 +1064,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 262.5,
@@ -1187,7 +1170,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": -81040.442313746,
           "dealer_against_text": "-$81.04K",
@@ -1250,9 +1232,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 260.0,
@@ -1358,7 +1338,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": -573929.674214367,
           "dealer_against_text": "-$573.93K",
@@ -1421,9 +1400,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 257.5,
@@ -1529,7 +1506,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": -997315.4729119907,
           "dealer_against_text": "-$997.32K",
@@ -1592,9 +1568,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 255.0,
@@ -1700,7 +1674,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": -1347184.0649155197,
           "dealer_against_text": "-$1.35M",
@@ -1763,9 +1736,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 252.5,
@@ -1871,7 +1842,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": -1623659.1797144292,
           "dealer_against_text": "-$1.62M",
@@ -1934,9 +1904,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 250.0,
@@ -2042,7 +2010,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": -1830413.7739643042,
           "dealer_against_text": "-$1.83M",
@@ -2105,9 +2072,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         }
       ],
       "levels_above": [
@@ -2277,8 +2242,6 @@
         "price_response_reason": "no live price is held",
         "gamma_regime_text": "Long gamma",
         "gamma_regime_tone": "pos",
-        "gamma_regime_place": null,
-        "gamma_regime_dot_tone": null,
         "gamma_regime_reason": null,
         "amplifier": null,
         "price_response_note": null,
@@ -2470,7 +2433,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 6803399.501282495,
           "dealer_against_text": "+$6.80M",
@@ -2533,9 +2495,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 312.5,
@@ -2641,7 +2601,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 6852956.354632995,
           "dealer_against_text": "+$6.85M",
@@ -2704,9 +2663,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 310.0,
@@ -2812,7 +2769,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 6880284.297987863,
           "dealer_against_text": "+$6.88M",
@@ -2875,9 +2831,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 307.5,
@@ -2983,7 +2937,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 6883743.874416996,
           "dealer_against_text": "+$6.88M",
@@ -3046,9 +2999,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 305.0,
@@ -3154,7 +3105,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 6861869.419554159,
           "dealer_against_text": "+$6.86M",
@@ -3217,9 +3167,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 302.5,
@@ -3325,7 +3273,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 6813414.527273247,
           "dealer_against_text": "+$6.81M",
@@ -3388,9 +3335,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 300.0,
@@ -3496,7 +3441,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 6737397.240166549,
           "dealer_against_text": "+$6.74M",
@@ -3584,9 +3528,7 @@
               "sigma": null,
               "sigma_text": null
             }
-          ],
-          "tags_said": "Gamma Call 300.00 +1",
-          "tags_hover": "Gamma Call 300.00 \u00b7 hold rate: no record yet \u00b7 Gamma Total 300.00 \u00b7 hold rate: no record yet"
+          ]
         },
         {
           "strikePrice": 297.5,
@@ -3692,7 +3634,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 6633143.2241901085,
           "dealer_against_text": "+$6.63M",
@@ -3755,9 +3696,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 295.0,
@@ -3863,7 +3802,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 6500324.999312277,
           "dealer_against_text": "+$6.50M",
@@ -3926,9 +3864,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 292.5,
@@ -4034,7 +3970,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 6338995.191716723,
           "dealer_against_text": "+$6.34M",
@@ -4097,9 +4032,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         },
         {
           "strikePrice": 290.0,
@@ -4205,7 +4138,6 @@
           "amplifier": null,
           "amplifier_text": null,
           "amplifier_reason": "no regular session of the last 20 is held with bars that traded and moved",
-          "amplifier_place": null,
           "amplifier_tone": null,
           "dealer_against": 6149611.769982502,
           "dealer_against_text": "+$6.15M",
@@ -4268,9 +4200,7 @@
           "record_grade_text": "Proving",
           "record_grade_tone": "",
           "record_grade_reason": "0 sessions marked: the matrix beat the plain odds on 0, lost on 0. Not yet enough to tell from chance.",
-          "tags": [],
-          "tags_said": "",
-          "tags_hover": ""
+          "tags": []
         }
       ],
       "levels_above": [],

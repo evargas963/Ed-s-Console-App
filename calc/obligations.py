@@ -221,8 +221,6 @@ class ObligationCells(TypedDict):
     amplifier: float | None
     amplifier_text: str | None
     amplifier_reason: str | None
-    #: the amplifier's place on its gauge, 0 to 100 (_amplifier_place); None when not known
-    amplifier_place: float | None
     #: which way the dealers turn a move here: "pos" they dampen it, "neg" they add to it, ""
     #: neither (an amplifier of exactly 1); None when not known
     amplifier_tone: str | None
@@ -1438,16 +1436,17 @@ def _amplifier_said(
     return (top if amplifier >= AMPLIFIER_SAID_TO else f"×{fixed_text(amplifier, 2)}"), None
 
 
-def _amplifier_place(traded: float | None, through: float | None) -> float | None:
-    """Return the amplifier's place on its gauge, 0 to 100; None when it is not known.
+def _amplifier_lean(traded: float | None, through: float | None) -> float | None:
+    """Return what the gamma effect's cell is shaded by, from -1 to 1; None when not known.
 
-    The amplifier is `traded` over `through` (_hold). ×1, where the dealers neither dampen nor
-    add, is the middle, 50; ×0 the dampened end, 0; ×2 and past it, no bound included (the
-    dollars to get through at or under half of what the market trades), the amplified end, 100.
+    1 less the amplifier, which is `traded` over `through` (_hold): above 0 the dealers dampen
+    a move, 0 where they neither dampen nor add (×1), under 0 they add to one; ×2 and past it,
+    no bound included (the dollars to get through at or under half of what the market
+    trades), is the full shade, -1.
     """
     if traded is None or through is None:
         return None
-    return 100.0 if 2.0 * through <= traded else 50.0 * traded / through
+    return -1.0 if 2.0 * through <= traded else 1.0 - traded / through
 
 
 def _amplifier_tone(amplifier: float | None) -> str:
@@ -1487,7 +1486,6 @@ def obligation_cells(
     unwind, unwind_why = _unwind(strike, close)
     due, due_said = _due((decay, decay_why), (unwind, unwind_why))
     amplifier_text, amplifier_why = _amplifier_said(through, amplifier)
-    place = _amplifier_place(traded, through)
     return {
         "to_get_through": through,
         "to_get_through_text": _through_said(through),
@@ -1512,7 +1510,6 @@ def obligation_cells(
         "amplifier": amplifier,
         "amplifier_text": amplifier_text,
         "amplifier_reason": amplifier_why if traded is not None else NOT_TRADED,
-        "amplifier_place": place,
         "amplifier_tone": None if read is None else _amplifier_tone(amplifier),
         "dealer_against": against,
         "dealer_against_text": signed_dollars_text(against),
@@ -1525,7 +1522,7 @@ def obligation_cells(
         "vanna_trade": vanna,
         "vanna_trade_text": side_text(vanna),
         "vanna_trade_reason": None if vanna is not None else VANNA_MISSING,
-        "amplifier_lean": None if place is None else (50.0 - place) / 50.0,
+        "amplifier_lean": _amplifier_lean(traded, through),
         "due_by_close": due,
         "due_by_close_text": signed_dollars_text(due),
         "due_by_close_hover": due_said,

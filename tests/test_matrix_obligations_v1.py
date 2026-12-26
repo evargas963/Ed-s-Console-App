@@ -438,8 +438,8 @@ def test_positive_gamma_trades_against_a_move_and_the_strike_stalls():
     assert above["to_get_through"] == 400e6
     assert above["amplifier"] == 0.5
     assert above["amplifier_text"] == "×0.50"
-    # on its gauge ×1 is the middle, 50: ×0.5 is a quarter of the way along
-    assert above["amplifier_place"] == 25.0
+    # its shade: 1 less the amplifier, half of the dampening side
+    assert above["amplifier_lean"] == 0.5
     assert above["hold_read_text"] == "Stalls"
     assert above["to_get_through_text"] == "$400.00M"
     assert above["to_get_through_reason"] is None
@@ -463,8 +463,7 @@ def test_negative_gamma_trades_with_a_move_and_the_strike_runs():
     assert more["amplifier"] is None
     # no bound: said as ten times or more, with why (operator, message 187: no blank cell)
     assert (more["amplifier_text"], more["amplifier_reason"]) == ("×10+", RUNS_AWAY)
-    # ×2 and past it, or no bound, is the gauge's amplified end, and the cell's strongest shade
-    assert (some["amplifier_place"], more["amplifier_place"]) == (100.0, 100.0)
+    # ×2 and past it, or no bound, is the cell's strongest shade on the amplifying side
     assert (some["amplifier_lean"], more["amplifier_lean"]) == (-1.0, -1.0)
     # no bound is the strongest short gamma there is, never an amplifier not known: a move
     # speeds up at that strike, and the squeeze counts the dealers short there
@@ -479,7 +478,7 @@ def test_negative_gamma_trades_with_a_move_and_the_strike_runs():
     no_model = read({700.0: 1.0}, None, NO_MOVE)
     assert squeeze((reach, {}), 700.4, None, no_model)["squeeze_up"] == 1
     unknown = obligation_cells(701.0, 700.4, (None, None), ABSORBED, NOTHING)
-    assert (unknown["amplifier"], unknown["amplifier_place"]) == (None, None)
+    assert (unknown["amplifier"], unknown["amplifier_lean"]) == (None, None)
     assert more["hold_read_text"] == "Runs"
     # with the move: signed -, and the dot's tone amplifies, with a bound or with none
     assert (some["dealer_against"], some["dealer_against_text"]) == (-100e6, "-$100.00M")
