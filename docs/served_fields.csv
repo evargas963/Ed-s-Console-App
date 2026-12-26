@@ -390,7 +390,7 @@ push.confluence.MatrixAnswer,obligations,derived:calc.obligations.summary,"What 
 push.confluence.MatrixAnswer,peaks,derived:calc.confluence_composite.build_matrix,Each shaded column's largest size over the expiry: what a cell is shaded against
 push.confluence.MatrixAnswer,reason,ours:push.confluence.confluence_payload,Always None: a matrix is held
 push.confluence.MatrixAnswer,rows,derived:calc.confluence_composite.build_matrix,The shown strikes' rows highest first; each its TaggedRow
-push.confluence.MatrixAnswer,ruler,derived:push.confluence._ruler,The Ahead panel's price ruler to the next regular close; its Ruler; None while the live price or the move left is not known
+push.confluence.MatrixAnswer,ruler,derived:push.confluence._ruler,The expected move's bar to the next regular close: the live price's place and the expected range along one axis; None while the live price or the move left is not known
 push.confluence.MatrixAnswer,status_text,derived:push.verdict.terrain_staleness,The levels' verdict with the newest of Schwab's times on the values priced and its age; and why when not LIVE or CLOSE
 push.confluence.MatrixAnswer,ticker,asked:ticker,The ticker the page selected
 push.confluence.MatrixAnswer,to_close_text,ours:push.confluence.confluence_payload,"The time left to the next regular close in words, hours and minutes, the close named when it is not today's; None when the close is not known"

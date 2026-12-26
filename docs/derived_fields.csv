@@ -1117,7 +1117,7 @@ straddle_now,"The at-the-money straddle now: the MARK Schwab's stream sent of th
 expiry_said,"The matrix's expiry in the header's words: same-day expiry, or expiry and its date",ours:push.confluence.confluence_payload
 into_from_text,"The time the into-the-close line reads from, an hour before the next regular close, in Central Time, with its day when that is not today; None when the close is not known",ours:push.confluence.confluence_payload
 to_close_text,"The time left to the next regular close in words, hours and minutes, the close named when it is not today's; None when the close is not known",ours:push.confluence.confluence_payload
-ruler,"The Ahead panel's price ruler to the next regular close: the live price's place, the expected range, the axis's prices, the key levels on it and the lean; None while the live price or the move left is not known",derived:push.confluence._ruler
+ruler,The expected move's bar to the next regular close: the live price's place and the expected range along one axis; None while the live price or the move left is not known,derived:push.confluence._ruler
 by_close_shares,"The net hedging flow to the close in shares of stock: the dollars that must trade by the close, net, over the live price; positive to buy; None when either is not known",derived:calc.obligations.shares_due
 gamma_regime_reason,Why the gamma regime is a dash; None when known,ours:push.confluence._regime
 gamma_regime_text,"The gamma regime in words with the amplifier at the strike nearest the price: Short gamma or Long gamma, and how many times a move is multiplied; None while the regime is not known",ours:push.confluence._regime
