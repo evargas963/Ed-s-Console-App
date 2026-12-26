@@ -925,7 +925,7 @@ def _scored(
 
 #: a row's pairs (call, put) and amounts the page shades against the largest among the rows shown
 LEG_PEAKS = ("oi_legs", "volume_legs", "vol_oi_legs", "quoted_net_legs", "bought_sold_legs")
-ROW_PEAKS = ("traded_now", "skew_change", "net_gex_all")
+ROW_PEAKS = ("traded_now", "skew_change", "net_gex_all", "flow")
 
 
 def _shown_peaks(rows: list[TaggedRow]) -> dict[str, float | None]:

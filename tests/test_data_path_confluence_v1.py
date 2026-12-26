@@ -1183,6 +1183,10 @@ def test_the_mrvl_answers_the_browser_draws_are_the_routes_own_with_every_peak()
     assert front["peaks"]["net_gex_all"] == max(
         abs(r["net_gex_all"]) for r in rows if r["net_gex_all"] is not None
     )
+    # the hedging flow of the day's trades reads against the strikes shown too, never the
+    # whole expiry's largest
+    flows = [abs(r["flow"]) for r in rows if r["flow"] is not None]
+    assert front["peaks"]["flow"] == (max(flows) if flows else None)
     # a column with no value at any strike shown has no peak: nothing is shaded against 0
     assert all(r["traded_now"] is None for r in rows) and front["peaks"]["traded_now"] is None
 

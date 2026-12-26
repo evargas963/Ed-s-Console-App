@@ -436,7 +436,7 @@
     '<span>Negative / sold: <i class="cms-sw neg5"></i><i class="cms-sw neg3"></i>' +
     '<i class="cms-sw neg1"></i> <i class="cms-sw pos1"></i><i class="cms-sw pos3"></i>' +
     '<i class="cms-sw pos5"></i> Positive / bought</span>' +
-    "<span>Each column shaded against its own largest value among the strikes shown, in five " +
+    "<span>Odds shaded on 0 to 100%, every other column against its own largest value among the strikes shown, in five " +
     'steps · <span class="cms-est">dotted underline</span>: our estimate · "-": not known, ' +
     "never shaded</span></div>";
 
