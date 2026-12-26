@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from itertools import pairwise
 from statistics import NormalDist
 
 from calc.confluence_composite import NOT_HELD, SIDES, StrikeLookBack, has_bid
@@ -263,6 +264,62 @@ def _signed(p: KeptPrint) -> float | None:
     quote = StreamedTop(p.BID_PRICE, p.ASK_PRICE, p.BID_SIZE, p.ASK_SIZE)
     side = customer_side(p.LAST_PRICE, p.LAST_SIZE, quote)
     return None if side is None or p.LAST_SIZE is None else side * p.LAST_SIZE
+
+
+def _tape(prints: list[KeptPrint]) -> list[tuple[float, float | None, float | None]]:
+    """Return each print with a size and a trade time: (size, customer's signed size, volume)."""
+    return [
+        (p.LAST_SIZE, _signed(p), p.TOTAL_VOLUME)
+        for p in prints
+        if p.TRADE_TIME_MILLIS is not None and p.LAST_SIZE is not None
+    ]
+
+
+def customer_net(prints: list[KeptPrint]) -> float | None:
+    """Return the contracts the customers bought less those they sold over a contract's tape. est.
+
+    Each print with a size and a trade time, read as the customer's side (customer_side): the
+    prints the tape's cumulative delta sums (calc.l1_trade_observation.cum_delta_window), read
+    for the other side of the trade. None when no print has a side: nothing read is no value.
+    """
+    sides = [signed for _size, signed, _volume in _tape(prints) if signed is not None]
+    return sum(sides) if sides else None
+
+
+def customer_unsigned(prints: list[KeptPrint]) -> float | None:
+    """Return the share of the tape's traded size that customer_side gave no side; 0 to 1.
+
+    None when no size traded on it.
+    """
+    tape = _tape(prints)
+    total = sum(size for size, _signed, _volume in tape)
+    if total <= 0:
+        return None
+    return sum(size for size, signed, _volume in tape if signed is None) / total
+
+
+def tape_seen_share(prints: list[KeptPrint]) -> float | None:
+    """Return the share of a tape's traded contracts that came as a trade of their own; 0 to 1.
+
+    Schwab sends a contract's volume about once a second with its last trade alone, so a rise of
+    TOTAL_VOLUME is often several trades and the tape holds one. From the tape's first print to
+    its last: each print's size, at most the rise of TOTAL_VOLUME since the print before it
+    (step_totals reads a step's last trade the same way), over the whole rise. None when the
+    volume was not sent with a print or did not rise.
+    """
+    volumes = [(size, volume) for size, _signed, volume in _tape(prints) if volume is not None]
+    if len(volumes) != len(_tape(prints)) or len(volumes) < 2:
+        return None
+    rise = volumes[-1][1] - volumes[0][1]
+    if rise <= 0:
+        return None
+    return (
+        sum(
+            min(size, max(volume - before, 0.0))
+            for (_s, before), (size, volume) in pairwise(volumes)
+        )
+        / rise
+    )
 
 
 def newest_trade(tapes: Iterable[tuple[OptionContract, list[KeptPrint]]]) -> NewestTrade | None:

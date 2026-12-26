@@ -258,6 +258,16 @@ test.describe("D — Gamma Flow subview", () => {
     await expect(rowV(page, "flow.top_book_pressure")).toHaveText(
       decimals(FIXTURE.tape_flow.top_book_pressure, 3),
     );
+    // the same tape read as the customer's side, beside the cumulative delta: the served numbers
+    // as the page's one formatter writes them (a signed whole count, a share to two decimals)
+    const customer = FIXTURE.customer_flow;
+    const net = customer.customer_net;
+    await expect(rowV(page, "customer.customer_net")).toHaveText(
+      (net > 0 ? "+" : "") + String(net) + " · unsigned " + decimals(customer.customer_unsigned, 2),
+    );
+    await expect(rowV(page, "customer.tape_seen_share")).toHaveText(
+      decimals(customer.tape_seen_share, 2),
+    );
     await expect(rowV(page, "MARK")).toHaveText(decimals(FIXTURE.MARK, 2));
     await expect(rowV(page, "microprice")).toHaveText(decimals(FIXTURE.microprice, 2));
     await expect(rowV(page, "depth.1.imbalance")).toHaveText(

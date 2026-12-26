@@ -209,6 +209,9 @@ cum_delta_unsigned,The share of the whole tape's traded size that no side could 
 cum_delta_unsigned_text,The cumulative delta's unsigned share as the screen shows it: to two decimals,text:cum_delta_unsigned
 cum_delta_window,The window the cumulative delta sums in words: Schwab's trade time of the tape's first and last print; in Central Time; None with no timed print,schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS|derived:calc.l1_trade_observation.cum_delta_window
 current,"The bus's newest record of each topic, by key",ours:stream_spine.MessageBus.subscribe
+customer_flow,The customer's side of a contract's tape: the customers' net; its unsigned share; the share of volume seen as trades,ours:app.options.order_flow.live_payload.customer_flow
+customer_net,The contracts the customers bought less those they sold over the tape's prints (est.): each print read as the customer's side; None when no print has a side,derived:calc.option_window.customer_net
+customer_unsigned,The share of the tape's traded size that the customer's side rules gave no side; None with no print,derived:calc.option_window.customer_unsigned
 cut_et_date,The Eastern Time date of a look-back checkpoint's cut,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 cut_ts,A look-back checkpoint's cut: the newest receive time it applied; every option message received before it is in the checkpoint and none after,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 daemon,The capture daemon the console runs in,ours:app.options.order_flow.streaming.bind_daemon
@@ -777,6 +780,7 @@ tape_pressure_30s,The trade imbalance of the tape's prints in the last 30 second
 tape_pressure_30s_text,The 30-second trade imbalance as the screen shows it: to three decimals,text:tape_pressure_30s
 tape_pressure_5m,The trade imbalance of the tape's prints in the last 5 minutes; estimated from where each landed against its quote; None with no signed print,derived:calc.l1_trade_observation.compute_tape_pressure
 tape_pressure_5m_text,The 5-minute trade imbalance as the screen shows it: to three decimals,text:tape_pressure_5m
+tape_seen_share,The share of the contracts traded from the tape's first print to its last that came as a trade of their own; None when the volume did not rise,derived:calc.option_window.tape_seen_share
 tape_unsigned_2m,The share of the last 2 minutes' traded size that no side could be given to; None with no print in the window,derived:calc.l1_trade_observation.unsigned_share
 tape_unsigned_2m_text,The 2-minute unsigned share as the screen shows it: to two decimals,text:tape_unsigned_2m
 tape_unsigned_30s,The share of the last 30 seconds' traded size that no side could be given to; None with no print in the window,derived:calc.l1_trade_observation.unsigned_share
