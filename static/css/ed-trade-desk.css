@@ -1932,7 +1932,8 @@
 }
 
 /* a newest trade older than the program's limit: amber, never shaded */
-.cms .cms-table td.cms-aged {
+.cms .cms-table td.cms-aged,
+.cms .cms-legend .cms-aged {
   color: var(--ed-warn-ink);
 }
 

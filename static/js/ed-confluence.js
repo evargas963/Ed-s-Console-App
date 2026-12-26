@@ -439,6 +439,7 @@
     '<i class="cms-sw pos5"></i> Positive / bought</span>' +
     "<span>Odds shaded on 0 to 100%, every other column against its own largest value among the strikes shown " +
     '· <span class="cms-est">dotted underline</span>: our estimate · "-": not known, ' +
+    'never shaded · <span class="cms-aged">amber</span>: a newest trade older than 30 seconds, ' +
     "never shaded</span></div>";
 
   // the table's heads: the groups with where their values come from, then each column with its
