@@ -37,6 +37,7 @@ from calc.matrix_report import (
     marked,
     mean,
     mean_limits,
+    position_match,
     score,
     session_hours,
     sheet_at,
@@ -353,6 +354,10 @@ class ReportCard(TypedDict):
     #: how the tweak list is read, and the full days a line needs before it can ask for action
     tweak_rule_text: str
     tweak_lines: list[TweakLine]
+    #: the dealer position's morning checks: "61% of strikes matched"; None with none yet
+    position_match_text: str | None
+    #: "chance alone gives 50% · range 55% to 67% · 6 mornings", or why there is no check
+    position_match_said: str
 
 
 def _right(right: bool) -> str:
@@ -904,6 +909,36 @@ def _by_strike(
     return f"no call was recorded at {_clock(made)}", []
 
 
+#: what the dealer position's box says before a morning has checked a strike
+NO_MORNING_CHECKED = (
+    "no morning checked yet: a session's estimate is checked against the next session's open "
+    "interest, once both are marked"
+)
+
+
+def _position_said(days: Sequence[DayMark]) -> tuple[str | None, str]:
+    """Return the dealer position's morning checks in words: (the share matched, the rest).
+
+    The rest: what chance gives, the 95% limits of the mornings' mean once ACT_FROM_DAYS
+    mornings are held, and how many mornings checked a strike.
+    """
+    match = position_match(days)
+    if match.matched_pct is None:
+        return None, NO_MORNING_CHECKED
+    limits = match.match_limits
+    parts = [
+        "chance alone gives 50%",
+        None
+        if limits is None
+        else f"range {fixed_text(limits[0], 0)}% to {fixed_text(limits[1], 0)}%",
+        count_noun_text(match.mornings_checked, "morning", "mornings"),
+    ]
+    return (
+        f"{fixed_text(match.matched_pct, 0)}% of strikes matched",
+        " · ".join(part for part in parts if part is not None),
+    )
+
+
 def report_card(tk: str, now: datetime) -> ReportCard:
     """Return `tk`'s report card: its newest session of calls, marked as far as `now` allows.
 
@@ -930,6 +965,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         why = why if seen else NO_BARS
         done = marked(sheets, bars, read)
         by_strike = _by_strike(sheets, bars, hours, read, days)
+    position_text, position_said = _position_said(days)
     lead, tone, rest = verdict(
         sum(done.beats),
         len(done.beats),
@@ -960,4 +996,6 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         "tweak_lines": _tweak_lines(
             next((day for day in days if day["call_et_date"] == call_et_date), None), full
         ),
+        "position_match_text": position_text,
+        "position_match_said": position_said,
     }

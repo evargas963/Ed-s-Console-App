@@ -1251,6 +1251,17 @@ est_sold,"Of a strike's contracts of unknown side in the look-back, those estima
 bought_sold_est_from_pct,"Where the outline of bought less sold with the estimate starts on its gauge, 0 to 100, the middle 50: the strike's against the largest of the rows shown, measured or estimated; None when not known",derived:push.confluence._position
 bought_sold_est_width_pct,"How wide the outline of bought less sold with the estimate is on its gauge, 0 to 50; None when not known",derived:push.confluence._position
 last_now,"The Now panel's and the into-the-close line's cells that stop with the session, as a call said them: they stand as last values while no regular session is open",ours:push.report_card.call_sheet
+strikes_checked,"The strikes of the session before a morning checked: still listed, their open interest known, and their real change in open interest not 0",derived:calc.dealer_position.position_check
+strikes_matched,"Of the strikes a morning checked, those whose estimated change in the dealers' position and real change in open interest had one sign",derived:calc.dealer_position.position_check
+position_change,"What a session's trades were estimated to add to the dealers' side of a strike of an expiry, in contracts (est.): its contracts' changes summed",derived:calc.dealer_position.position_marks
+strike_open_interest,The open interest of a strike of an expiry on the morning of a session: Schwab's openInterest of its contracts summed,derived:calc.dealer_position.position_marks
+position_marks,"Each strike a session's trades moved, with that morning's open interest, kept for the next morning's check; absent from a session marked before 2026-12-26 or on a later date than its own",derived:calc.dealer_position.position_marks
+position_check,"The morning's check of the session before against this session's open interest; absent when no session before holds marks, or a session lies between",derived:calc.dealer_position.position_check
+mornings_checked,How many mornings of the record checked at least one strike of the dealers' position,derived:calc.matrix_report.position_match
+matched_pct,"The share of the strikes the mornings checked whose estimated and real changes had one sign, in percent; a coin gives 50; None with none checked",derived:calc.matrix_report.position_match
+match_limits,"The 95% confidence limits of the mornings' mean share matched, in percent; None under 20 mornings",derived:calc.matrix_report.position_match
+position_match_text,The dealer position's morning checks as the report card shows them: the share of strikes matched; None with no morning checked,ours:push.report_card._position_said
+position_match_said,"What stands under the share matched: what chance gives, the range once 20 mornings are held and the mornings counted; or why no morning is checked yet",ours:push.report_card._position_said
 next_expiry,"The strikes of the expiry after a call's own, said at the same instant and kept when the call's expiry settles that day: once the session is over the page reads this expiry, and its strikes' last values are these",ours:push.report_card.call_sheet
 last_row,"A strike's cells that stop with the session, as a call said them: they stand as last values while no regular session is open",ours:push.report_card.call_sheet
 last_values_text,"With no regular session open and a call held: that the cells which stop with a session show that call's values, its time and its age, not live; None otherwise",ours:push.confluence._last_call

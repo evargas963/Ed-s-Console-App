@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, NotRequired, TypedDict
 
+from calc.dealer_position import PositionCheck, PositionMark
 from calc.micro_structure import Candle
 from calc.obligations import AMPLIFIER_SAID_TO, CLOSING_MINUTES, INTO_UP, NEAR_MINUTES
 from numeric_contract import count_noun_text
@@ -654,6 +655,11 @@ class DayMark(TypedDict):
     scores_beat: int
     tweaks: Tweaks
     strike_days: list[StrikeDay]
+    #: the strikes the day's trades moved, kept for the next morning's check, and the check
+    #: of the session before against this session's open interest; a session marked before
+    #: 2026-12-26, or on a later date than its own, holds neither
+    position_marks: NotRequired[list[PositionMark]]
+    position_check: NotRequired[PositionCheck]
 
 
 def _most(rights: Sequence[bool]) -> bool | None:
@@ -764,6 +770,30 @@ def day_mark(
         "tweaks": tweaks(sheets, bars, hours, done.touches_judged),
         "strike_days": _strike_days(done.near_judged + done.close_judged),
     }
+
+
+@dataclass(frozen=True)
+class PositionMatch:
+    """The dealer position's morning checks over the record: the mornings that checked a strike,
+    the share of their strikes that matched in percent, and the 95% limits of the mornings'
+    mean share (None under ACT_FROM_DAYS mornings).
+    """
+
+    mornings_checked: int
+    matched_pct: float | None
+    match_limits: tuple[float, float] | None
+
+
+def position_match(days: Iterable[DayMark]) -> PositionMatch:
+    """Return the morning checks of `days` together (PositionMatch); a coin gives 50%."""
+    checks = [day["position_check"] for day in days if "position_check" in day]
+    read = [check for check in checks if check["strikes_checked"]]
+    shares = [100.0 * c["strikes_matched"] / c["strikes_checked"] for c in read]
+    return PositionMatch(
+        len(read),
+        _share(sum(c["strikes_matched"] for c in read), sum(c["strikes_checked"] for c in read)),
+        mean_limits(shares),
+    )
 
 
 def standing(scores_beat: int, scores_judged: int) -> int | None:

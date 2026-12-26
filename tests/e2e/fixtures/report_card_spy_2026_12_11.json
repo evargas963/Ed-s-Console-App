@@ -236,7 +236,9 @@
         "tweak_tone": null,
         "todo_text": "No full day has measured it yet."
       }
-    ]
+    ],
+    "position_match_text": null,
+    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked"
   },
   "so_far": {
     "ticker": "SPY",
@@ -546,7 +548,9 @@
         "tweak_tone": null,
         "todo_text": "No full day has measured it yet."
       }
-    ]
+    ],
+    "position_match_text": null,
+    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked"
   },
   "after_close": {
     "ticker": "SPY",
@@ -1100,7 +1104,9 @@
         "tweak_tone": null,
         "todo_text": "No full day has measured it yet."
       }
-    ]
+    ],
+    "position_match_text": null,
+    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked"
   },
   "record_of_twenty": {
     "ticker": "SPY",
@@ -1654,6 +1660,8 @@
         "tweak_tone": null,
         "todo_text": "No full day has measured it yet."
       }
-    ]
+    ],
+    "position_match_text": null,
+    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked"
   }
 }

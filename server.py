@@ -10,7 +10,7 @@ from collections.abc import AsyncGenerator, Callable, Collection, Iterable, Mapp
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field, replace
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from html import escape as html_escape
 from pathlib import Path
 from typing import Annotated, Any, Literal, NamedTuple, NotRequired, TypedDict
@@ -25,7 +25,7 @@ import live_market_plane as lmp
 import time_et
 from app.market_data.schwab.streaming import live_ui
 from app.market_data.schwab.streaming.live_push import MARKET_CONTEXT, VOLATILITY_INDEX
-from app.options.order_flow.state import rest_quotes, streamed_values
+from app.options.order_flow.state import rest_quotes, streamed_values, traded_today
 from app.options.order_flow.streaming import (
     FEED,
     select_flow_contract,
@@ -34,6 +34,7 @@ from app.options.order_flow.streaming import (
     streamed_bars,
     watchlist_request,
 )
+from calc.dealer_position import position_changes, position_check, position_marks
 from calc.liquidity_value_engine import (
     PriceLevelSnapshot,
     levels_start,
@@ -52,7 +53,7 @@ from calc.math_exposure_core import (
     strike_total_volume,
     strike_volume_legs,
 )
-from calc.matrix_report import NEAR_SEC, day_mark, session_hours
+from calc.matrix_report import NEAR_SEC, DayMark, day_mark, session_hours
 from calc.micro_structure import Candle
 from calc.terrain_engine import (
     OPTION_LEVELS,
@@ -1955,12 +1956,53 @@ def _keep_matrix_record(tk: str, now: datetime) -> None:
     )
 
 
+def _no_session_between(first: str, last: str) -> bool:
+    """Return whether Schwab's hours say no regular session lies between two ET dates.
+
+    Every date between them is held and has no regular session; a date whose hours are not
+    held is unknown, and says nothing (rule 3: after days off, no check, never a wrong one).
+    """
+    days = (date.fromisoformat(last) - date.fromisoformat(first)).days
+    between = (
+        time_et.session((date.fromisoformat(first) + timedelta(days=n)).isoformat())
+        for n in range(1, days)
+    )
+    return all(held is not None and not held.regular_hours for held in between)
+
+
+def _position_record(tk: str, day: DayMark, now: datetime) -> None:
+    """Keep in a session's mark `day` what it records of the dealers' position.
+
+    Only on the session's own ET date, with its chain published: later its trades are no
+    longer held and its open interest has moved. `position_marks`: each strike the day's trades
+    moved, with that morning's open interest, for the next morning's check. `position_check`:
+    the marks of the session before, when Schwab's hours say no session lies between, against
+    this session's open
+    interest (calc.dealer_position.position_check).
+    """
+    published = published_levels(tk)
+    call_et_date = day["call_et_date"]
+    if published is None or time_et.et_date(now).isoformat() != call_et_date:
+        return
+    chain = published.priced_chain
+    traded = traded_today([c.symbol for c in chain if c.symbol], call_et_date)
+    day["position_marks"] = position_marks(chain, position_changes(chain, traded))
+    before = matrix_record_store.days(tk)
+    if (
+        before
+        and "position_marks" in before[-1]
+        and _no_session_between(before[-1]["call_et_date"], call_et_date)
+    ):
+        day["position_check"] = position_check(before[-1]["position_marks"], chain)
+
+
 def _mark_matrix_day(tk: str, now: datetime) -> None:
     """Mark `tk`'s newest session of calls once it is over: its row of the record, once.
 
-    Its calls against the ticker's 1-minute bars of that session (calc.matrix_report.day_mark),
-    held and handed to the Recorder. Nothing while the session is not over, Schwab's hours for
-    it are not held, or it is marked already.
+    Its calls against the ticker's 1-minute bars of that session (calc.matrix_report.day_mark)
+    and the dealers' position's record (_position_record), held and handed to the Recorder.
+    Nothing while the session is not over, Schwab's hours for it are not held, or it is marked
+    already.
     """
     call_et_date, sheets = matrix_record_store.calls(tk)
     held = None if call_et_date is None else time_et.session(call_et_date)
@@ -1970,7 +2012,10 @@ def _mark_matrix_day(tk: str, now: datetime) -> None:
     if any(day["call_et_date"] == call_et_date for day in matrix_record_store.days(tk)):
         return
     day = day_mark(call_et_date, sheets, bar_store.bars_from(tk, hours.opened), hours)
-    if day is None or not matrix_record_store.add_day(tk, day):
+    if day is None:
+        return
+    _position_record(tk, day, now)
+    if not matrix_record_store.add_day(tk, day):
         return
     live_ui.changed(app.state, tk, "report_card", "confluence")
     daemon = FEED.daemon

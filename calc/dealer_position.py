@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from typing import TypedDict
 
 import numpy as np
 from numpy.typing import NDArray
@@ -47,6 +48,97 @@ def position_changes(
         if bought != 0:
             out[c.symbol] = -bought if c.putCall == "CALL" else bought
     return out
+
+
+class PositionMark(TypedDict):
+    """One strike of an expiry at a session's close: what the day's trades were estimated to add
+    to the dealers' side of it (`position_change`, contracts, est.), and the open interest of
+    its contracts that morning (`strike_open_interest`: Schwab's openInterest summed). Kept to
+    be checked against the next morning's open interest (position_check).
+    """
+
+    expirationDate: str
+    strikePrice: float
+    position_change: float
+    strike_open_interest: float
+
+
+class PositionCheck(TypedDict):
+    """A morning's check of the session before: of its strikes whose estimated change and real
+    change in open interest were both not 0 (`strikes_checked`), those of one sign
+    (`strikes_matched`).
+    """
+
+    strikes_checked: int
+    strikes_matched: int
+
+
+def _strike_open_interest(contracts: Iterable[OptionContract]) -> dict[tuple[str, float], float]:
+    """Return each (expirationDate, strikePrice)'s open interest: its contracts' summed.
+
+    A strike with a contract whose openInterest Schwab did not send is left out: not known.
+    """
+    held: dict[tuple[str, float], list[float | None]] = {}
+    for c in contracts:
+        if c.expirationDate is not None and c.strikePrice is not None:
+            held.setdefault((c.expirationDate, c.strikePrice), []).append(c.openInterest)
+    return {
+        key: sum(sent)
+        for key, each in held.items()
+        if len(sent := [oi for oi in each if oi is not None]) == len(each)
+    }
+
+
+def position_marks(
+    contracts: Iterable[OptionContract], changes: Mapping[str, float]
+) -> list[PositionMark]:
+    """Return each strike the day's trades moved, as kept for the next morning's check (est.).
+
+    `changes`: position_changes of `contracts`. A strike's change is its contracts' summed; one
+    whose changes sum to 0, or whose open interest is not known, is left out.
+    """
+    chain = list(contracts)
+    moved: dict[tuple[str, float], float] = {}
+    for c in chain:
+        change = None if c.symbol is None else changes.get(c.symbol)
+        if change is not None and c.expirationDate is not None and c.strikePrice is not None:
+            key = (c.expirationDate, c.strikePrice)
+            moved[key] = moved.get(key, 0.0) + change
+    open_interest = _strike_open_interest(chain)
+    return [
+        {
+            "expirationDate": key[0],
+            "strikePrice": key[1],
+            "position_change": change,
+            "strike_open_interest": open_interest[key],
+        }
+        for key, change in sorted(moved.items())
+        if change != 0 and key in open_interest
+    ]
+
+
+def position_check(
+    marks: Iterable[PositionMark], contracts: Iterable[OptionContract]
+) -> PositionCheck:
+    """Return the morning's check of `marks` against the open interest `contracts` now carry.
+
+    Schwab's openInterest moves once a day, to the last clearing's. A strike is checked when it
+    is still listed with its open interest known, and both its estimated change and its real
+    change (the open interest now less the mark's) are not 0; it matches when the two have one
+    sign. A necessary check, not a proof: it cannot tell a trade that opened from one that closed.
+    """
+    now = _strike_open_interest(contracts)
+    checked = matched = 0
+    for mark in marks:
+        key = (mark["expirationDate"], mark["strikePrice"])
+        if key not in now:
+            continue
+        real = now[key] - mark["strike_open_interest"]
+        if real == 0:
+            continue
+        checked += 1
+        matched += (real > 0) == (mark["position_change"] > 0)
+    return {"strikes_checked": checked, "strikes_matched": matched}
 
 
 @dataclass(frozen=True)
