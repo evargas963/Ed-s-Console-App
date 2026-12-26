@@ -660,7 +660,7 @@ def _moves(
         smile=(held, [0.005] * len(held)),
         smile_reason=None,
         session_prices=(),
-        horizon_minutes=None,
+        horizon_minutes=300.0,
     )
 
 
@@ -698,7 +698,7 @@ def test_the_markets_odds_of_a_touch_are_twice_the_odds_of_ending_past_it():
     assert read(EVEN, None, _moves(EVEN)) == Read(None, NO_PRICE, None, NO_PRICE)
     assert read(EVEN, 700.0, NO_MOVE) == Read(None, NO_IMPLIED_MOVE, None, NO_IMPLIED_MOVE)
     # one strike with a volatility is no smile
-    one = Moves(0.005, 0.0004, None, 0.125, None, ([700.0], [0.005]), NO_SMILE, (), None)
+    one = Moves(0.005, 0.0004, None, 0.125, None, ([700.0], [0.005]), NO_SMILE, (), 300.0)
     assert read(EVEN, 700.0, one) == Read(None, NO_SMILE, None, NO_SMILE)
 
 
@@ -715,14 +715,14 @@ def test_a_drift_toward_a_strike_raises_its_odds_of_a_touch_and_lowers_the_far_s
     assert _closed_touch(698.0, 700.0, sigma, drift) == pytest.approx(59.72478947350033, abs=1e-9)
     model = read(EVEN, 700.0, _moves(EVEN)).model_paths
     fell = read(EVEN, 700.0, _moves(EVEN, drift=-drift)).model_paths
-    assert model is not None and fell is not None and model.near is not None
+    assert model is not None and fell is not None and model.near_steps is not None
     for strike in (698.0, 702.0, 704.0):
         level = math.log(strike / 700.0)
         assert model.touch(level) == pytest.approx(
             _closed_touch(strike, 700.0, sigma, drift), abs=PATHS_WITHIN
         )
         # within the next 15 minutes: the same over that share of the move and of the drift
-        assert model.touch(level, model.near) == pytest.approx(
+        assert model.touch(level, model.near_steps) == pytest.approx(
             _closed_touch(strike, 700.0, sigma * math.sqrt(0.125), drift * 0.125),
             abs=PATHS_WITHIN,
         )
@@ -780,7 +780,7 @@ def test_the_sessions_own_minutes_move_the_models_odds_and_never_the_markets():
 
     def after(step: float) -> Moves:
         prices = [700.0 * math.exp(step * (i % 2)) for i in range(61)]
-        return replace(quiet, session_prices=prices, horizon_minutes=300.0)
+        return replace(quiet, session_prices=prices)
 
     level = math.log(704.0 / 700.0)
     odds = {}
@@ -793,11 +793,11 @@ def test_the_sessions_own_minutes_move_the_models_odds_and_never_the_markets():
         assert (
             seen.model_paths is not None
             and seen.priced_paths is not None
-            and seen.model_paths.near is not None
+            and seen.model_paths.near_steps is not None
         )
         odds[name] = (
             seen.model_paths.touch(level),
-            seen.model_paths.touch(math.log(701.0 / 700.0), seen.model_paths.near),
+            seen.model_paths.touch(math.log(701.0 / 700.0), seen.model_paths.near_steps),
             seen.priced_paths.touch(level),
         )
     assert odds["hot"][0] > odds["none"][0] + 5.0 > odds["calm"][0] + 5.0

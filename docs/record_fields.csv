@@ -482,6 +482,10 @@ calc.quote_flow.FlowInterval,net,derived:calc.quote_flow.interval_with,"The net 
 calc.quote_flow.QuoteStep,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS,Schwab's time of the quote change; in milliseconds since the epoch
 calc.quote_flow.QuoteStep,mid,derived:calc.quote_flow.quote_step,The middle of the best bid and ask after the change
 calc.quote_flow.QuoteStep,quote_imbalance,derived:calc.quote_flow.quote_step,"The change's order flow imbalance, in shares: what was added to the bid and taken from the ask less what was taken from the bid and added to the ask (Cont, Kukanov and Stoikov); positive, buyers press"
+calc.read_model.Paths,near_steps,derived:calc.read_model.simulate,The steps of the simulated paths that the next 15 minutes are; None outside a regular session
+calc.read_model.Paths,path_ends,derived:calc.read_model.simulate,"Each simulated path's log price at the horizon, from 0 at the price now (est.)"
+calc.read_model.Paths,path_highs,derived:calc.read_model.simulate,"Each simulated path's highest log price, from 0 at the price now, by the end of each step to the horizon, the high between two steps included (est.)"
+calc.read_model.Paths,path_lows,derived:calc.read_model.simulate,"Each simulated path's lowest log price, from 0 at the price now, by the end of each step to the horizon, the low between two steps included (est.)"
 calc.terrain_atr.Atr,atr_daily,derived:calc.terrain_atr.compute_atrs,The daily ATR(14) in price points; None with too few candles
 calc.terrain_atr.Atr,atr_monthly,derived:calc.terrain_atr.compute_atrs,The monthly ATR(14) in price points; None with too few candles
 calc.terrain_atr.Atr,atr_weekly,derived:calc.terrain_atr.compute_atrs,The weekly ATR(14) in price points; None with too few candles

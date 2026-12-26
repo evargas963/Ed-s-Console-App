@@ -913,8 +913,8 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
     AMPLIFIER_SAID_TO or more: a move stretched ten times or more reads every strike as
     certain.
     """
-    strikes, sigmas = moves.smile
-    if spot is None or len(strikes) < 2:
+    (strikes, sigmas), minutes = moves.smile, moves.horizon_minutes
+    if spot is None or minutes is None or len(strikes) < 2:
         why = NO_PRICE if spot is None else moves.smile_reason
         return Read(None, why, None, why)
     levels = [math.log(k / spot) for k in strikes]
@@ -932,13 +932,7 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
     if stretch is None or stretch >= AMPLIFIER_SAID_TO or not shaped:
         return Read(priced, None, None, AMPLIFIER_AT_PRICE)
     stretched = [sigma for _, _, sigma in shaped]
-    ratios = (
-        []
-        if moves.horizon_minutes is None
-        else variance_ratios(
-            moves.session_prices, [k for k, _, _ in shaped], stretched, moves.horizon_minutes
-        )
-    )
+    ratios = variance_ratios(moves.session_prices, [k for k, _, _ in shaped], stretched, minutes)
     model = simulate(
         [level for _, level, _ in shaped], stretched, heat(ratios), moves.drift, moves.near_share
     )
@@ -1036,13 +1030,15 @@ def touch_scores(
         why = seen.model_reason
         if priced is not None and level is not None:
             base = priced.touch(level)
-            near_base = None if priced.near is None else priced.touch(level, priced.near)
+            near_base = (
+                None if priced.near_steps is None else priced.touch(level, priced.near_steps)
+            )
         if model is not None and level is not None:
             close = model.touch(level)
-            if model.near is None:
+            if model.near_steps is None:
                 why = NEAR_CLOSED
             else:
-                near = model.touch(level, model.near)
+                near = model.touch(level, model.near_steps)
         if close and strike in runs_away:
             # the dealers add at least all the market absorbs: a move through it meets nothing
             hold = 0.0

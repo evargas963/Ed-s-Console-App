@@ -1306,3 +1306,7 @@ priced_paths,"The price simulated to the next regular close on the expiry's smil
 priced_reason,Why there are no priced_paths; None when there are,derived:calc.obligations.read
 model_paths,"The price simulated to the next regular close on the expiry's smile times each strike's amplifier, at the Bayes level of the session's minutes, with the net hedging flow's drift (est.): the matrix's odds are counts over these paths; None while an input is not known",derived:calc.read_model.simulate
 model_reason,Why there are no model_paths; None when there are,derived:calc.obligations.read
+path_highs,"Each simulated path's highest log price, from 0 at the price now, by the end of each step to the horizon, the high between two steps included (est.)",derived:calc.read_model.simulate
+path_lows,"Each simulated path's lowest log price, from 0 at the price now, by the end of each step to the horizon, the low between two steps included (est.)",derived:calc.read_model.simulate
+path_ends,"Each simulated path's log price at the horizon, from 0 at the price now (est.)",derived:calc.read_model.simulate
+near_steps,The steps of the simulated paths that the next 15 minutes are; None outside a regular session,derived:calc.read_model.simulate

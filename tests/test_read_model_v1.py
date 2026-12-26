@@ -160,7 +160,7 @@ def test_the_paths_of_one_volatility_touch_end_and_cross_as_the_published_formul
     """
     levels, sigma, drift = [-0.05, 0.05], 0.005, 0.0004
     plain = simulate(levels, [sigma, sigma], (1.0, 1.0), drift, 0.125)
-    assert plain.highs.shape == (STEPS, 2 * PAIRS) and plain.near == 12
+    assert plain.path_highs.shape == (STEPS, 2 * PAIRS) and plain.near_steps == 12
     for level in (-0.006, -0.003, -0.001, 0.001, 0.003, 0.006):
         assert plain.touch(level) == pytest.approx(_touch(level, sigma, drift), abs=PATHS_WITHIN)
         assert plain.touch(level, 12) == pytest.approx(
@@ -180,7 +180,9 @@ def test_the_paths_of_one_volatility_touch_end_and_cross_as_the_published_formul
     )
     # the same inputs are the same paths: a number moves only when an input moves
     again = simulate(levels, [sigma, sigma], (1.0, 1.0), drift, 0.125)
-    assert np.array_equal(again.highs, plain.highs) and np.array_equal(again.ends, plain.ends)
+    assert np.array_equal(again.path_highs, plain.path_highs) and np.array_equal(
+        again.path_ends, plain.path_ends
+    )
 
 
 def test_on_schwabs_captured_smile_the_puts_skew_raises_the_odds_of_the_far_strikes_below():

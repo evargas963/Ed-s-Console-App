@@ -116,26 +116,26 @@ def heat(squared: Sequence[float]) -> tuple[float, float]:
 class Paths:
     """Simulated paths of the log price from 0 (the price now) to the horizon.
 
-    `highs`, `lows`: each path's highest and lowest log price by the end of each step, the
-    bridge's between-step extremes included; `ends`: where each is at the horizon; `near`: the
-    steps of the near window, None with none.
+    `path_highs`, `path_lows`: each path's highest and lowest log price by the end of each step, the
+    bridge's between-step extremes included; `path_ends`: where each is at the horizon;
+    `near_steps`: the steps of the near window, None with none.
     """
 
-    highs: NDArray[np.float64]
-    lows: NDArray[np.float64]
-    ends: NDArray[np.float64]
-    near: int | None
+    path_highs: NDArray[np.float64]
+    path_lows: NDArray[np.float64]
+    path_ends: NDArray[np.float64]
+    near_steps: int | None
 
     def touch(self, level: float, by: int = STEPS) -> float:
         """Return the odds, in percent, that the log price touches `level` within `by` steps."""
         reached: NDArray[np.bool_] = (
-            self.highs[by - 1] >= level if level >= 0 else self.lows[by - 1] <= level
+            self.path_highs[by - 1] >= level if level >= 0 else self.path_lows[by - 1] <= level
         )
         return 100.0 * int(np.count_nonzero(reached)) / reached.size
 
     def above(self) -> float:
         """Return the odds, in percent, that the price at the horizon is above the price now."""
-        return 100.0 * float(np.mean(self.ends > 0))
+        return 100.0 * float(np.mean(self.path_ends > 0))
 
     def first(self, up: float, down: float) -> float | None:
         """Return the odds, in percent, that `up` is touched before `down`.
@@ -143,7 +143,7 @@ class Paths:
         Of the paths that touch either by the horizon; None when none does. Both in one step
         count half each.
         """
-        above, below = self.highs >= up, self.lows <= -down
+        above, below = self.path_highs >= up, self.path_lows <= -down
         # the step each is first touched at; STEPS when never
         rose = np.where(above.any(axis=0), above.argmax(axis=0), STEPS)
         fell = np.where(below.any(axis=0), below.argmax(axis=0), STEPS)
