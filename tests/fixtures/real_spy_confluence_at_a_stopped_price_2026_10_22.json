@@ -210,7 +210,15 @@
     "stalls_text": null,
     "story_text": null,
     "straddle_now": null,
-    "straddle_now_text": null
+    "straddle_now_text": null,
+    "target_odds": null,
+    "target_odds_text": null,
+    "target_reason": "the expiry's at-the-money volatility gives no move to the close",
+    "target_said": null,
+    "target_strike": null,
+    "target_strike_text": null,
+    "wrong_if_strike": null,
+    "wrong_if_strike_text": null
   },
   "peaks": {
     "active_pressure": 100.0,
