@@ -679,6 +679,13 @@ class Ahead(TypedDict):
     #: the heavier side of the lean: 1 up, -1 down, 0 even; and its words ("▲ Up 61%")
     lean_way: int | None
     lean_said: str | None
+    #: the same at the end of the next NEAR_MINUTES, not the close: the odds, in percent,
+    #: that the price is then above the price now, its heavier side and its words; None,
+    #: with why, with no model or outside a regular session's whole NEAR_MINUTES
+    lean_near_up: float | None
+    lean_near_way: int | None
+    lean_near_said: str | None
+    lean_near_reason: str | None
     #: the price less and plus the move left: the expected move's low and high bounds
     move_low: float | None
     move_low_text: str | None
@@ -729,11 +736,14 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
     """Return where the price is likely to be at the close (est.): its lean and its move left.
 
     The lean is the share of the model's paths (`seen`, read) that end above the price now,
-    and below it the rest. The drift and the move in dollars are each its share times `spot`.
-    None, with why, while there is no model.
+    and below it the rest; the lean at the next NEAR_MINUTES is the share of the same paths
+    that are above it at that window's end. The drift and the move in dollars are each its
+    share times `spot`. None, with why, while there is no model.
     """
     sigma, drift = moves.sigma_to_close, moves.drift
     up = None if seen.model_paths is None else seen.model_paths.above()
+    near_up = None if seen.model_paths is None else seen.model_paths.above_near()
+    near_way, near_said = _lean_said(near_up)
     down = None if up is None else lean_down(up)
     pushed = None if spot is None or drift is None else spot * drift
     left = spot * sigma if spot is not None and sigma else None
@@ -756,6 +766,10 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "move_left_text": fixed_text(left, 2),
         "lean_way": way,
         "lean_said": said,
+        "lean_near_up": near_up,
+        "lean_near_way": near_way,
+        "lean_near_said": near_said,
+        "lean_near_reason": seen.model_reason or moves.near_reason,
         "move_low": low,
         "move_low_text": price_text(low),
         "move_high": high,

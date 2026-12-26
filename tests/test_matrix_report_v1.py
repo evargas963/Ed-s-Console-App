@@ -34,6 +34,11 @@ from calc.expected_move import SESSION_SHUT
 from calc.matrix_report import (
     ACT_FROM_DAYS,
     BAR_LAG_SEC,
+    ENDED_DOWN,
+    ENDED_MISSING,
+    ENDED_TIED,
+    ENDED_UNDETERMINED,
+    ENDED_UP,
     HOLDS_FROM,
     NEAR_SEC,
     SIGN_TEST_LEVEL,
@@ -47,6 +52,7 @@ from calc.matrix_report import (
     calls_due,
     close_way,
     day_mark,
+    end_side,
     hourly,
     into_way,
     judged_close,
@@ -54,6 +60,9 @@ from calc.matrix_report import (
     lean_way,
     marked,
     mean_limits,
+    near_read,
+    near_way_day,
+    near_ways,
     score,
     session_hours,
     session_version,
@@ -967,6 +976,7 @@ def test_the_first_status_of_each_quarter_hour_is_recorded_as_said_once(recorded
             for r in said["rows"]
         ]
         assert sheet["lean_up"] == said["obligations"]["lean_up"]
+        assert sheet["lean_near_up"] == said["obligations"]["lean_near_up"]
         # the call is kept with its starting price's own time from Schwab, the seconds to
         # the session's close, the model's version, the program's commit, and each reading
         # it did not hold, as the matrix said it (docs/DATA_FLOW.md, The matrix's record)
@@ -1767,3 +1777,97 @@ def test_the_impact_constants_new_value_is_said_only_when_the_drift_went_the_flo
     line = next(t for t in card["tweak_lines"] if t["tweak_part"] == "Net hedging flow, size")
     assert (line["tweak_status"], line["tweak_tone"], line["todo_text"]) == (status, tone, todo)
     assert line["full_days_text"] == str(sessions)
+
+
+def test_where_the_price_was_at_an_instant_is_told_only_as_far_as_its_minutes_bar_tells():
+    """The capture's 09:30 ET bar of SPY: open 702.84, high 704.37, low 702.83, close 704.16.
+
+    Inside that minute a call's price under its low ended up, one over its high down, and one
+    its trades were on both sides of is undetermined: the bar cannot tell where the price was
+    at that instant. On the minute's edge the bar that ends there tells exactly: its close is
+    the last trade before it. A minute with no bar is missing, and (INDUCED: no bar of the
+    capture traded at one price alone) a bar whose every trade was at the call's price is a
+    tie.
+    """
+    bar = BARS[0]
+    assert (bar.bar_start_ts, bar.HIGH_PRICE, bar.LOW_PRICE, bar.CLOSE_PRICE) == (
+        OPENED,
+        704.37,
+        702.83,
+        704.16,
+    )
+    inside, edge = OPENED + 30.0, OPENED + 60.0
+    assert end_side(702.82, BARS, inside) == ENDED_UP
+    assert end_side(704.38, BARS, inside) == ENDED_DOWN
+    assert [end_side(spot, BARS, inside) for spot in (702.83, 703.5, 704.37)] == [
+        ENDED_UNDETERMINED
+    ] * 3
+    assert [end_side(spot, BARS, edge) for spot in (704.15, 704.16, 704.17)] == [
+        ENDED_UP,
+        ENDED_TIED,
+        ENDED_DOWN,
+    ]
+    assert end_side(703.5, BARS, OPENED - 86400.0 + 30.0) == ENDED_MISSING
+    assert end_side(703.5, [b for b in BARS if b is not bar], edge) == ENDED_MISSING
+    flat = [Candle(OPENED, 703.5, 703.5, 703.5, 703.5, 100.0)]
+    assert end_side(703.5, flat, inside) == ENDED_TIED
+
+
+def test_the_direction_at_15_minutes_is_graded_at_each_calls_own_end_and_said_on_the_card():
+    """INDUCED: the capture's calls with a lean at 15 minutes of 60 up (no capture holds one yet).
+
+    Counted by hand from the capture's bars. The calls were made on the minute, so each end
+    is a bar's close: 12 ended above the call's price and 14 below. The lean said up, so 12 of
+    26 are right, and the squared errors are 12 x 0.4^2 + 14 x 0.6^2 = 6.96, 0.268 a call
+    against a coin's 0.250. Made 30 seconds later, as the live program makes them, the end
+    falls inside a minute: 10 up, 11 down, 4 the bar cannot tell, and the last call has fewer
+    than 15 minutes left and is not read. A call that said no lean is no call of it. The
+    record keeps the day's sums, and the card says them on the direction tile's own line.
+    """
+    leaning: list[CallSheet] = [{**s, "lean_near_up": 60.0} for s in SHEETS]
+    on_the_minute = near_way_day(near_ways(leaning, BARS, OVER))
+    assert on_the_minute == {
+        "ways_marked": 26,
+        "ways_right": 12,
+        "ways_squared_error": pytest.approx(6.96, abs=1e-9),
+        "ways_tied": 0,
+        "ways_undetermined": 0,
+        "ways_missing": 0,
+    }
+    late: list[CallSheet] = [{**s, "call_ts": s["call_ts"] + 30.0} for s in leaning]
+    inside = near_ways(late, BARS, OVER)
+    assert [sum(w.ended == side for w in inside) for side in (ENDED_UP, ENDED_DOWN)] == [10, 11]
+    assert near_way_day(inside) == {
+        "ways_marked": 21,
+        "ways_right": 10,
+        "ways_squared_error": pytest.approx(10 * 0.16 + 11 * 0.36, abs=1e-9),
+        "ways_tied": 0,
+        "ways_undetermined": 4,
+        "ways_missing": 0,
+    }
+    # a lean of exactly 50 takes no side: scored, never right; a call with none said is none
+    even: list[CallSheet] = [{**s, "lean_near_up": 50.0} for s in SHEETS]
+    assert near_way_day(near_ways(even, BARS, OVER))["ways_right"] == 0
+    assert near_ways(SHEETS, BARS, OVER) == []
+    assert near_ways([{**s, "lean_near_up": None} for s in SHEETS], BARS, OVER) == []
+    # a window not yet over is not read
+    assert len(near_ways(leaning, BARS, EARLY)) == len(near_read(leaning, EARLY)) < 26
+    mark = day_mark(DATE, late, BARS, OVER)
+    assert mark is not None and mark.get("near_way_day") == near_way_day(inside)
+    _hold_the_day(BARS, late)
+    card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
+    lines = card["way_tile"]["way_lines"]
+    assert len(lines) == 4
+    assert lines[3] == {
+        "way_said_text": "Direction at 15 minutes, each call: 10 of 21 right · error 0.265, "
+        "a coin's 0.250 · 4 undetermined (the minute at the mark traded on both sides)",
+        "way_move_text": None,
+        "way_move_tone": None,
+        "way_right_text": None,
+        "way_right_tone": None,
+    }
+    # the tile's own count stays the calls by the close: the 15-minute line is no part of it
+    by_close = marked(late, BARS, OVER).ways_judged
+    assert card["way_tile"]["tile_value_text"] == (
+        f"{sum(w.right for w in by_close)} of {len(by_close)} right"
+    )

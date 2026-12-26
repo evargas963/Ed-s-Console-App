@@ -965,10 +965,24 @@ them".
   known, never even (`calc.order_flow.resting_dollars`); a net by the close that leaves a part out
   says "partial" beside its dollars (`calc.obligations.shares_due`); a realized volatility with no
   minute of the session yet says it is the prior; the squeeze counts the conditions in place of
-  those known; the direction is the lean at the close, and the page says a 15-minute direction is
-  not available. Enforced by: `tests/test_matrix_report_v1.py`,
-  `tests/test_matrix_obligations_v1.py`, `tests/test_read_model_v1.py`,
-  `tests/test_matrix_closed_market_v1.py`, `tests/test_liquidity_readout_v1.py`,
+  those known; the direction is the lean at the close. Enforced by:
+  `tests/test_matrix_report_v1.py`, `tests/test_matrix_obligations_v1.py`,
+  `tests/test_read_model_v1.py`, `tests/test_matrix_closed_market_v1.py`,
+  `tests/test_liquidity_readout_v1.py`, `tests/e2e/console-confluence.spec.js`.
+- **The direction at 15 minutes** (operator 2026-12-26). One forecast a ticker and instant, apart
+  from each strike's odds of a touch and from the lean at the close: the share of the model's own
+  paths that are above the price now at the end of the next 15 minutes
+  (`calc.read_model.Paths.above_near`, `calc.obligations.ahead`), counted from the one price the
+  model and the record both start at; none, with why, with no model or outside a regular session's
+  whole 15 minutes. It is recorded with the call when issued (`lean_near_up`,
+  `push.report_card.call_sheet`) and graded once its window has passed against where the price was
+  at that instant (`calc.matrix_report.end_side`): on a minute's edge, the close of the bar that
+  ends there; inside a minute, up or down only when every trade of that minute's bar is on one side
+  of the call's price. A price exactly at it is a tie, a minute that traded on both sides is
+  undetermined, a minute with no bar is missing: each counted on its own and never scored
+  (`calc.matrix_report.near_way_day`). The model's assumptions are the starting estimate, graded
+  forward, never fitted. Enforced by: `tests/test_read_model_v1.py`,
+  `tests/test_matrix_obligations_v1.py`, `tests/test_matrix_report_v1.py`,
   `tests/e2e/console-confluence.spec.js`.
 - **The matrix's required inputs** (operator 2026-12-26). The plain odds read the options' smile
   alone and stand whenever it is known. The model's odds, its lean, its first touch and its drift

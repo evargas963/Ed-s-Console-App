@@ -1340,3 +1340,17 @@ touch_near_reason,"Why the odds of a touch within 15 minutes are a dash, or that
 touch_near_aged,"Whether the odds of a touch within 15 minutes shown are a call made before now (the last session's): drawn in amber, never shaded",ours:calc.obligations.touch_scores
 quote_flow_aged,"Whether the order flow imbalance shown is the last call's value, not live: drawn in amber",ours:calc.quote_flow.quote_flow
 price_response_aged,"Whether the price response shown is the last call's value, not live: drawn in amber",ours:calc.quote_flow.quote_flow
+lean_near_up,"The odds, in percent, that the price 15 minutes from now is above the price now (est.): the share of touch_close's paths that are above it at the end of the next 15 minutes; None with no model or outside a regular session's whole 15 minutes",derived:calc.obligations.ahead
+lean_near_way,"The heavier side of the lean at 15 minutes: 1 up (lean_near_up over 50), -1 down, 0 even; None with no lean",derived:calc.obligations.ahead
+lean_near_said,"The lean at 15 minutes as the Direction card says it: up or down with its arrow, or even, and the percent, whole",ours:calc.obligations.ahead
+lean_near_reason,Why the lean at 15 minutes is a dash; None when known,ours:calc.obligations.ahead
+near_ends,"Each simulated path's log price at the end of the next 15 minutes, from 0 at the price now (est.); None outside a regular session",derived:calc.read_model.simulate
+near_ways,"Each call of the direction at 15 minutes whose window has passed, against where the price was then",derived:calc.matrix_report.near_ways
+near_way_day,"A session's calls of the direction at 15 minutes, summed: those judged, those right, their squared errors, and those tied, undetermined and with no bar",derived:calc.matrix_report.near_way_day
+ended,"Where the price was 15 minutes after a call against the price it was said at, as the minute bar at that instant tells: up, down, tied, undetermined (the bar traded on both sides) or missing (no bar)",derived:calc.matrix_report.near_ways
+ways_marked,How many of a session's calls of the direction at 15 minutes the bars tell up or down,derived:calc.matrix_report.near_way_day
+ways_right,"Of a session's judged calls of the direction at 15 minutes, those whose heavier side was the side the price ended",derived:calc.matrix_report.near_way_day
+ways_squared_error,"The squared errors of the odds said of up at 15 minutes against what happened (1 up, 0 down), summed over a session's judged calls: a coin gives 0.25 each",derived:calc.matrix_report.near_way_day
+ways_tied,How many of a session's calls of the direction at 15 minutes ended exactly at the call's price: counted; never scored,derived:calc.matrix_report.near_way_day
+ways_undetermined,"How many of a session's calls of the direction at 15 minutes the bars cannot tell: the minute at the end traded on both sides of the call's price; counted, never scored",derived:calc.matrix_report.near_way_day
+ways_missing,"How many of a session's calls of the direction at 15 minutes have no bar of the minute at the end: counted, never scored",derived:calc.matrix_report.near_way_day

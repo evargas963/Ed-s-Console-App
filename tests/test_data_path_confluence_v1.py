@@ -2318,6 +2318,12 @@ def test_the_models_odds_are_withheld_while_the_net_by_the_close_leaves_a_part_o
     if not left_out:
         assert all(row["touch_close"] is not None for row in rows)
         assert (owed["lean_up"] is None, owed["lean_reason"]) == (False, None)
+        # the lean at 15 minutes is its own forecast of the same run: said, with no reason
+        assert 0.0 < owed["lean_near_up"] < 100.0 and owed["lean_near_reason"] is None
+        assert owed["lean_near_said"] == (
+            f"{'▲ Up' if owed['lean_near_way'] > 0 else '▼ Down'} "
+            f"{max(owed['lean_near_up'], 100.0 - owed['lean_near_up']):.0f}%"
+        )
         return
     why = f"{push_confluence.PUSH_PARTIAL}, left out: {left_out}"
     assert left_out == "the leveraged funds (not known)"
@@ -2325,6 +2331,11 @@ def test_the_models_odds_are_withheld_while_the_net_by_the_close_leaves_a_part_o
         assert (row["touch_close"], row["touch_near"], row["touch_edge"]) == (None, None, None)
         assert (row["touch_reason"], row["hold_if_touched"]) == (why, None)
     assert (owed["lean_up"], owed["lean_said"], owed["lean_reason"]) == (None, None, why)
+    assert (owed["lean_near_up"], owed["lean_near_said"], owed["lean_near_reason"]) == (
+        None,
+        None,
+        why,
+    )
     assert (owed["drift_dollars"], owed["target_strike"]) == (None, None)
 
 

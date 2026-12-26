@@ -1697,6 +1697,14 @@
   text-transform: uppercase;
 }
 
+.cms .cms-k .cms-aside {
+  float: right;
+  margin-left: 6px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+}
+
 .cms .cms-v {
   margin: 1px 0 3px;
   font-weight: 650;
