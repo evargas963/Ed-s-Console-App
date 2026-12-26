@@ -297,6 +297,13 @@ def _premium(looks: list[tuple[OptionContract, LookBack]], side: str) -> float:
     )
 
 
+def _bought_less_sold(looks: list[tuple[OptionContract, LookBack]], side: str) -> float:
+    """Return the contracts bought less those sold in the window on one side of a strike."""
+    return sum(
+        look.window_totals[0] - look.window_totals[1] for c, look in looks if c.putCall == side
+    )
+
+
 def strike_look_back(
     contracts: list[OptionContract], held: Mapping[str, LookBack]
 ) -> StrikeLookBack:
@@ -354,4 +361,5 @@ def strike_look_back(
         lowered=0.0,
         est_bought=sums[EST_BOUGHT],
         est_sold=sums[EST_SOLD],
+        bought_sold_legs=(_bought_less_sold(looks, "CALL"), _bought_less_sold(looks, "PUT")),
     )

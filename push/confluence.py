@@ -402,7 +402,33 @@ def _option_quotes(
     return out
 
 
-class ScoredCells(ObligationCells, HoldScore, TouchScore, BookCells, QuoteCells):
+class WholeBookCells(TypedDict):
+    """A strike's net gamma exposure over every expiry of the chain (_whole_book)."""
+
+    #: the levels' own per-strike number (TerrainSnapshot.per_strike, on the open interest); in
+    #: dollars per 1% move; None when the levels hold no row for the strike or its value
+    net_gex_all: float | None
+    net_gex_all_text: str | None
+    net_gex_all_reason: str | None
+
+
+NO_WHOLE_BOOK_GAMMA = "the levels hold no net gamma over every expiry at this strike"
+
+
+def _whole_book(snap: TerrainSnapshot, strikes: list[float]) -> dict[float, WholeBookCells]:
+    """Return each of `strikes`' net gamma exposure over every expiry, as the levels computed it."""
+    held = {row.strikePrice: row.value for row in snap.per_strike["gex"]}
+    return {
+        k: {
+            "net_gex_all": held.get(k),
+            "net_gex_all_text": dollars_text(held.get(k)),
+            "net_gex_all_reason": NO_WHOLE_BOOK_GAMMA if held.get(k) is None else None,
+        }
+        for k in strikes
+    }
+
+
+class ScoredCells(ObligationCells, HoldScore, TouchScore, BookCells, QuoteCells, WholeBookCells):
     """A strike's obligation, option-book and option-quote cells with its Hold and touch scores."""
 
 
@@ -832,7 +858,9 @@ def _future_close(tk: str, now: datetime) -> tuple[str | None, float | None]:
 
 def _scored(
     cells: Mapping[float, ObligationCells],
-    books: tuple[Mapping[float, BookCells], Mapping[float, QuoteCells]],
+    books: tuple[
+        Mapping[float, BookCells], Mapping[float, QuoteCells], Mapping[float, WholeBookCells]
+    ],
     spot: float | None,
     push: tuple[float | None, str | None],
     moves: Moves,
@@ -850,8 +878,11 @@ def _scored(
     touches = touch_scores(
         {k: row["amplifier"] for k, row in cells.items()}, spot, moves, runs_away
     )
-    resting, quoted = books
-    return {k: {**cells[k], **scores[k], **touches[k], **resting[k], **quoted[k]} for k in cells}
+    resting, quoted, whole = books
+    return {
+        k: {**cells[k], **scores[k], **touches[k], **resting[k], **quoted[k], **whole[k]}
+        for k in cells
+    }
 
 
 #: the stock whose traded dollars stand for an index's (operator 2026-12-24: SPY's for $SPX,
@@ -1606,6 +1637,7 @@ def confluence_payload(
     books = (
         _option_books(published.priced_by_expiry[chosen], strikes, now.timestamp()),
         _option_quotes(published.priced_by_expiry[chosen], strikes, now.timestamp()),
+        _whole_book(published.snap, strikes),
     )
     traded = _traded_today(tk, now)
     funds = _funds_rebalance(

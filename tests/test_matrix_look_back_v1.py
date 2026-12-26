@@ -23,6 +23,7 @@ from calc.confluence_composite import (
     LOOK_REASON,
     NO_MULTIPLIER,
     NOT_HELD,
+    SKEW_CHANGE_MISSING,
     MatrixRow,
     StrikeLookBack,
     at_price,
@@ -435,6 +436,63 @@ def test_the_recorded_windows_pressure_is_its_volumes_rank_and_its_sided_trades_
         assert word == ("Buying" if want > 0 else "Selling" if want < 0 else "Balanced")
         assert round(abs(float(share.rstrip("%")))) == round(abs(100.0 * want))
         assert f"Bought less sold is {share} of the contracts traded with a known side" in hover
+
+
+def test_each_side_is_read_apart_and_the_skew_change_is_against_the_strike_at_the_money():
+    """The recorded window from START at strikes 721 and 722, the calls and the puts apart.
+
+    Each side's contracts bought less sold are its own contract's, worked out here from the raw
+    items; the two add up to the strike's. The skew change is the out-of-the-money side's
+    volatility change (the call's: the price is under both strikes) less the same at the strike
+    nearest the price, 721, where it is 0 by definition; with that strike's change not known
+    (INDUCED) it is "-" and says why.
+    """
+    looks = _replayed().look_back(FX["symbols"], DAY, START)
+    expected = _worked_out(START * 60.0)
+    chain = read_chain(FX["chain_rows"])
+    now = datetime(2026, 11, 23, 10, 12, tzinfo=ET)
+    spot = _underlying(None)
+    assert spot < 721.0, "the call is each strike's out-of-the-money side"
+    book, _diagnostics = compute_exposures_by_strike(chain, now=now, sessions=sessions())
+    by_strike = {
+        k: strike_look_back([c for c in chain if c.strikePrice == k], looks) for k in (721.0, 722.0)
+    }
+    matrix = build_matrix(book, {}, side_volatility(chain), spot, {}, None, {}, by_strike)
+    sides = {
+        k: [
+            next(symbol_of(c) for c in chain if c.strikePrice == k and c.putCall == side)
+            for side in ("CALL", "PUT")
+        ]
+        for k in by_strike
+    }
+    changed = {
+        k: expected[call]["now"][1] - expected[call]["start"][1]
+        for k, (call, _put) in sides.items()
+    }
+    assert matrix.at_the_money_change == pytest.approx(changed[721.0], rel=1e-12)
+    rows = {r["strikePrice"]: r for r in window_rows(matrix, [721.0, 722.0], None)}
+    for k, row in rows.items():
+        want = [expected[s]["totals"][0] - expected[s]["totals"][1] for s in sides[k]]
+        assert row["bought_sold_legs"] == pytest.approx(want, rel=1e-12, abs=1e-9)
+        assert sum(want) == pytest.approx(matrix.readings[k].bought_sold, rel=1e-12, abs=1e-9)
+        assert row["bought_sold_legs_text"] == [f"{v:+,.0f}" for v in want]
+        assert min(abs(v) for v in want) > 0, "each side has a sided trade: not vacuous"
+        skew = changed[k] - changed[721.0]
+        assert row["skew_change"] == pytest.approx(skew, rel=1e-9, abs=1e-12)
+        assert row["skew_change_text"] == ("0.00" if skew == 0 else f"{skew:+.2f}")
+        assert row["skew_change_reason"] is None
+    assert rows[722.0]["skew_change"] != 0, "the far strike moved against the money: not vacuous"
+    for row in window_rows(replace(matrix, at_the_money_change=None), [721.0, 722.0], None):
+        assert (row["skew_change"], row["skew_change_text"]) == (None, None)
+        assert row["skew_change_reason"] == SKEW_CHANGE_MISSING
+    for row in window_rows(
+        replace(
+            matrix, readings={k: replace(r, look=NOT_HELD) for k, r in matrix.readings.items()}
+        ),
+        [721.0],
+        None,
+    ):
+        assert row["bought_sold_legs"] is None and row["bought_sold_legs_text"] is None
 
 
 def test_the_days_option_flow_is_every_step_the_stream_held_of_each_contract():

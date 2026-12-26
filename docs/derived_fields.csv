@@ -1060,6 +1060,13 @@ obligations,"What must trade by the close over every strike of every open expiry
 option_book_ask,"The contracts resting to sell on Schwab's option books at a strike of the expiry: its call's and its put's resting ask, summed; None while a contract listed there has no book",derived:calc.option_book.strike_resting
 option_book_bid,"The contracts resting to buy on Schwab's option books at a strike of the expiry: its call's and its put's resting bid, summed; None while a contract listed there has no book",derived:calc.option_book.strike_resting
 quoted_net_legs,"The contracts quoted to buy less those quoted to sell at the best prices of the strike's call and put; (call, put): each contract's BID_SIZE less its ASK_SIZE as LEVELONE_OPTIONS last sent them; a side None while Schwab sent either no size",derived:calc.option_window.quoted_net
+bought_sold_legs,"Contracts bought less sold at the strike in the look-back; (calls, puts); an estimate; None when not known",derived:calc.option_window.strike_look_back
+net_gex_all,The strike's net gamma exposure over every expiry of the chain; the levels' own per-strike number on the open interest; in dollars per 1% move; None when the levels hold none for the strike,derived:calc.math_exposure_core.compute_exposures_by_strike
+net_gex_all_reason,Why the net gamma over every expiry is a dash; None when known,ours:push.confluence._whole_book
+skew_change,The change in the strike's skew over the look-back: its out-of-the-money side's volatility change less the at-the-money strike's; in vol points; positive the strike became richer against the money; None while either change is not known,derived:calc.confluence_composite.skew_change
+skew_change_reason,Why the skew change is a dash; None when known,ours:calc.confluence_composite._row
+vol_oi_legs,"The day's volume over the open interest on each side of the strike; (calls, puts); a side None with no open interest there or while either is not known",derived:calc.confluence_composite.readings
+at_the_money_change,The look-back change in volatility of the strike nearest the price the book was priced at; in vol points; None when not known,derived:calc.confluence_composite.build_matrix
 signed_size,The trade's size as bought (+) or sold (-) by where it landed against the quote in force; an estimate; None when its side is not known,derived:calc.l1_trade_observation.newest_signed
 quoted_net_legs_text,The quoted size net of the call and of the put as the screen shows them: whole and signed,text:quoted_net_legs
 quoted_net_reason,Why the quoted size net is a dash on both sides; None when one is known,ours:push.confluence._option_quotes

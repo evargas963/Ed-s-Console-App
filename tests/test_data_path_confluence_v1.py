@@ -1096,6 +1096,48 @@ def mrvl_answers() -> dict:
     )
 
 
+def test_each_row_has_its_gamma_over_every_expiry_and_each_sides_volume_over_open_interest():
+    """MRVL's full chain of 2026-10-07, its front expiry's rows.
+
+    A row's net gamma over every expiry is the levels' own per-strike number: the sum of the
+    strike's net gamma in each expiry's book, and at most strikes not the chosen expiry's alone.
+    Each side's volume over open interest is Schwab's totalVolume over its openInterest for that
+    contract; a side with no open interest is "-", never 0 or infinity.
+    """
+    try:
+        _publish_mrvl()
+        live = levels_of("MRVL")
+        body = _matrix_answer(push_confluence.confluence_payload("MRVL", _MRVL_FRONT, MRVL.now))
+    finally:
+        level_store._levels.pop("MRVL", None)
+    sent = {
+        (c["strikePrice"], c["putCall"]): (c["totalVolume"], c["openInterest"])
+        for c in MRVL.chain
+        if c["expirationDate"] == _MRVL_FRONT
+    }
+    apart = 0
+    for row in body["rows"]:
+        strike = row["strikePrice"]
+        parts = [
+            bucket_metric(book[strike], "net_gex_1pct")
+            for book, *_rest in live.snap.exposure_books.values()
+            if strike in book
+        ]
+        assert len(parts) > 1, "the strike is listed in more than one expiry: not vacuous"
+        whole = sum(p for p in parts if p is not None)
+        assert row["net_gex_all"] == pytest.approx(whole, rel=1e-9)
+        assert row["net_gex_all_reason"] is None
+        if abs(whole) >= 5_000:
+            assert row["net_gex_all_text"] == screen_text(whole, "dollars")
+        apart += row["net_gex_all"] != row["net_gex"]
+        for i, side in enumerate(("CALL", "PUT")):
+            volume, oi = sent[(strike, side)]
+            want = volume / oi if oi else None
+            assert row["vol_oi_legs"][i] == want
+            assert row["vol_oi_legs_text"][i] == (None if want is None else f"{want:,.2f}")
+    assert apart > 5
+
+
 def write_mrvl_e2e_fixture() -> None:
     """Regeneration utility (never called by a test).
 
