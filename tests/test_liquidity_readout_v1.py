@@ -1235,11 +1235,12 @@ def test_the_dollars_resting_on_a_book_are_each_levels_shares_at_its_price():
         None,
         sent["BOOK_TIME"],
         e.BOOK_VENUE_MISSING,
+        False,
     )
     # INDUCED: the same book held as both venues': each level counted once, the sides summed
     twice = e.resting_dollars(dict.fromkeys(e.BOOK_VENUES, nyse))
     assert twice[:3] == pytest.approx((bid, ask, sent["BOOK_TIME"]))
-    assert twice[3] is None
+    assert twice[3:] == (None, False), "every quote sent with its time: counted once"
     # INDUCED: a held book with no level on a side is not an even book: not known
     bare = ofls.read_book({**sent, "ASKS": []}, "NYSE_BOOK")
     assert e.resting_dollars(dict.fromkeys(e.BOOK_VENUES, bare)) == (
@@ -1247,6 +1248,7 @@ def test_the_dollars_resting_on_a_book_are_each_levels_shares_at_its_price():
         None,
         sent["BOOK_TIME"],
         e.BOOK_SIDE_EMPTY,
+        False,
     )
     # both books: a quote in both is counted once, so never more than the two summed; its time
     # is the older book's
@@ -1262,6 +1264,7 @@ def test_the_dollars_resting_on_a_book_are_each_levels_shares_at_its_price():
         None,
         None,
         e.NO_STOCK_BOOK,
+        False,
     )
 
 

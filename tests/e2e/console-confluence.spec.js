@@ -13,6 +13,7 @@ const { holdClock } = require("./fixtures/settled");
 const { decimals, dash } = require("./fixtures/numbers");
 const FX = require("../fixtures/real_mrvl_confluence_payloads_2026_10_07.json");
 const SPY_PANELS = require("./fixtures/panels_spy_two_day.json");
+const AMZN_PANELS = require("./fixtures/panels_amzn_two_day.json");
 const CLOSED = require("./fixtures/panels_spy_closed_market.json");
 
 // MRVL's first two expiries, Schwab's expirationDate as sent (the fixture's by_expiry keys)
@@ -112,18 +113,18 @@ test("every View draws the agreed page: Auto, Wider and All available", async ({
 
 // the agreed page of SPY's served panel on one 1920 by 1080 screen; `quote`: the header's own
 // price row, when the test sends one
-async function openAgreedPage(page, quote) {
+async function openAgreedPage(page, quote, panels = SPY_PANELS) {
   const errs = [];
   page.on("pageerror", (e) => errs.push(e.message));
   await page.setViewportSize({ width: 1920, height: 1080 });
   const sock = await mockPriceSocket(page, quote ? [quote] : [], undefined, {
-    confluence: SPY_PANELS.confluence,
+    confluence: panels.confluence,
   });
-  await page.addInitScript(() => {
-    localStorage.setItem("ed_ticker", "SPY");
+  await page.addInitScript((ticker) => {
+    localStorage.setItem("ed_ticker", ticker);
     localStorage.setItem("ed_ws", "trade-desk");
     localStorage.setItem("ed_sub", "confluence");
-  });
+  }, panels.confluence.ticker);
   await page.goto("/");
   await expect(page.locator("#cmFrame")).toBeVisible();
   return { sock, errs };
@@ -151,8 +152,6 @@ test("every heat cell is its served words, shaded by the one heat rule against i
   // shade is signed (green above 0, red under it) or a size (blue); whether it is an estimate
   const columns = [
     ["Touchmarket", (r) => [r.touch_baseline_text + "%", r.touch_baseline, peaks.touch_close]],
-    ["Touchmodel", (r) => [r.touch_close_text + "%", r.touch_close, peaks.touch_close], "est"],
-    ["Touch15 min", (r) => [r.touch_near_text + "%", r.touch_near, peaks.touch_close], "est"],
     ["Gammaeffect", (r) => [r.amplifier_text, r.amplifier_lean, peaks.amplifier_lean], "est", 1],
     ["Net gammathis expiry", (r) => [r.net_gex_text, r.net_gex, peaks.net_gex], "est", 1],
     [
@@ -188,23 +187,33 @@ test("every heat cell is its served words, shaded by the one heat rule against i
       else expect(red).toBeGreaterThan(Math.max(green, blue));
     }
   }
-  // the capture holds the rule end to end: a value of exactly 0 and a column's largest
-  expect([Math.min(...strengths), Math.max(...strengths)]).toEqual([0, 1]);
+  // the capture holds the rule to a column's largest value; a value of exactly 0 is AMZN's
+  // model odds (the test below), SPY's being withheld
+  expect(Math.max(...strengths)).toBe(1);
   // the gamma effect's shade is its side: under ×1 the dealers dampen a move (green), over it
   // they add to one (red)
   expect(body.rows[0].amplifier).toBeLessThan(1);
   expect(body.rows.at(-1).amplifier).toBeGreaterThan(1);
+  // SPY's capture holds no leveraged funds' trade, so the net by the close is a part sum: the
+  // model's odds are withheld at every strike, a dash that names what is left out, never
+  // shaded, beside the market's odds, which stand (operator 2026-12-26; drawn where every
+  // input is held in the AMZN test below)
+  const withheld =
+    "the net hedging flow to the close is a part sum: the model's odds are withheld, " +
+    "left out: the leveraged funds (not known)";
+  for (const [k, served] of body.rows.entries()) {
+    expect([served.touch_reason, served.touch_near_reason]).toEqual([withheld, withheld]);
+    for (const name of ["Touchmodel", "Touch15 min"]) {
+      const cell = page.locator(STRIKES).nth(k).locator("td").nth(col(name));
+      await expect(cell).toHaveText("-");
+      await expect(cell).toHaveAttribute("title", withheld);
+      expect(await cell.getAttribute("style")).toBeNull();
+      await expect(cell).not.toHaveClass(/cms-heat/);
+    }
+  }
   // the readings the picture folds into a cell are on its hover, in the served words
   const row = body.rows.find((r) => r.strikePrice === 758),
     cells = page.locator(STRIKES + '[data-p="758"] td');
-  await expect(cells.nth(col("Touchmodel"))).toHaveAttribute(
-    "title",
-    "Edge over the market " +
-      row.touch_edge_text +
-      " points. Hold if touched " +
-      row.hold_if_touched_text +
-      "%.",
-  );
   await expect(cells.nth(col("Gammaeffect"))).toHaveAttribute(
     "title",
     "Read: " +
@@ -221,6 +230,74 @@ test("every heat cell is its served words, shaded by the one heat rule against i
   expect(row.due_by_close_hover).toBe(
     "delta decay (charm) " + "-$574.22K" + " · expiry unwind " + "-$24.63M",
   );
+  expect(errs).toEqual([]);
+});
+
+test("where every input is held the model's odds draw: its shaded cells, the lean, the first touch and the lane's call (AMZN)", async ({
+  page,
+}) => {
+  const { errs } = await openAgreedPage(page, undefined, AMZN_PANELS);
+  const body = AMZN_PANELS.confluence,
+    o = body.obligations,
+    peaks = body.peaks;
+  const heat = await page.evaluate(() => window.EdShell.heatColors());
+  // AMZN's net by the close leaves nothing out: the model says its odds
+  expect(o.by_close_shares_text).not.toContain("left out");
+  const strengths = [];
+  for (const [k, row] of body.rows.entries()) {
+    const cells = page.locator(STRIKES).nth(k).locator("td");
+    for (const [name, text, by] of [
+      ["Touchmodel", row.touch_close_text, row.touch_close],
+      ["Touch15 min", row.touch_near_text, row.touch_near],
+    ]) {
+      const cell = cells.nth(col(name));
+      await expect(cell).toHaveText(text + "%");
+      expect(await rgb(cell)).toEqual(mixed(by, peaks.touch_close, heat.zero, heat.size));
+      await expect(cell).toHaveClass(/cms-est/);
+      strengths.push(strength(by, peaks.touch_close));
+    }
+    // the readings the picture folds into the model's cell are on its hover, in the served words
+    await expect(cells.nth(col("Touchmodel"))).toHaveAttribute(
+      "title",
+      "Edge over the market " +
+        row.touch_edge_text +
+        " points. Hold if touched " +
+        row.hold_if_touched_text +
+        "%.",
+    );
+  }
+  // the capture holds the heat rule at a value of exactly 0: odds of 0 are unshaded
+  expect(Math.min(...strengths)).toBe(0);
+  // Direction: the lean's heavier side, both sides' odds as one bar, the strike touched first
+  const direction = page.locator("#cmDirection");
+  expect([o.lean_said, o.target_strike, o.target_odds_text]).toEqual(["▲ Up 53%", 267.5, "62"]);
+  await expect(direction.locator(".cms-v")).toHaveText(o.lean_said + " to close");
+  await expect(direction.locator(".cms-v")).toHaveClass(/pos/);
+  expect(await along(direction.locator(".cms-split .pos"), "width")).toBeCloseTo(o.lean_up, 0);
+  expect(await along(direction.locator(".cms-split .neg"), "width")).toBeCloseTo(o.lean_down, 0);
+  await expect(direction.locator(".cms-n")).toHaveText(
+    o.target_strike_text + " before " + o.wrong_if_strike_text + " · " + o.target_odds_text + "%",
+  );
+  const told = await direction.getAttribute("title");
+  expect(told).toContain(o.target_said);
+  expect(told).toContain("Push: net hedging flow " + o.drift_dollars_text + " a share.");
+  // the lane: the strike the price is more likely to touch first, in the served words
+  const call = page.locator("#cmCall");
+  await expect(call).toHaveText(
+    "▼ " + o.target_strike_text + " first · " + o.target_odds_text + "%",
+  );
+  await expect(call).toHaveAttribute("title", o.target_said);
+  expect(await call.evaluate((el) => el.closest("tr").getAttribute("data-p"))).toBe("267.5");
+  // the book's age is said beside its reading; one venue's book alone points no way
+  const book = o.agree[3];
+  expect([book.agree_said, book.agree_amount_text]).toEqual([
+    "not known",
+    o.book_age_text + " old",
+  ]);
+  await expect(page.locator("#cmAgree .cms-pill").nth(3)).toHaveText(
+    "book · not known · " + o.book_age_text + " old",
+  );
+  expect(book.agree_hover).toContain(o.book_vote_reason);
   expect(errs).toEqual([]);
 });
 
@@ -316,28 +393,31 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
     ),
   );
   expect(o.agree.map((p) => p.agree_said)).toEqual(["to buy", "not known", "not known", "to sell"]);
+  // the book's age is said beside its dollars (operator 2026-12-26)
+  expect(o.agree[3].agree_amount_text).toBe("$72.65K · " + o.book_age_text + " old");
+  expect(o.book_vote_reason).toBeNull();
   for (const [k, p] of o.agree.entries()) {
     await expect(pills.nth(k)).toHaveAttribute("title", p.agree_hover);
     await expect(pills.nth(k)).toHaveClass(p.agree_tone ? new RegExp(p.agree_tone) : /^cms-pill$/);
   }
   // Direction: the lean's heavier side, both sides' odds as one bar, the strike touched first
+  // SPY's capture leaves the leveraged funds out of the net by the close: the model says no
+  // lean, no first touch and no push; a dash each, no bar, and why on the hover (operator
+  // 2026-12-26; drawn where every input is held in the AMZN test)
   const direction = page.locator("#cmDirection");
-  expect(o.lean_said).toBe("▲ Up 61%");
-  await expect(direction.locator(".cms-v")).toHaveText(o.lean_said + " to close");
-  await expect(direction.locator(".cms-v")).toHaveClass(/pos/);
-  expect(await along(direction.locator(".cms-split .pos"), "width")).toBeCloseTo(o.lean_up, 0);
-  expect(await along(direction.locator(".cms-split .neg"), "width")).toBeCloseTo(o.lean_down, 0);
-  await expect(direction.locator(".cms-n")).toHaveText(
-    o.target_strike_text + " before " + o.wrong_if_strike_text + " · " + o.target_odds_text + "%",
-  );
+  expect([o.lean_said, o.target_strike_text, o.drift_dollars_text]).toEqual([null, null, null]);
+  await expect(direction.locator(".cms-v")).toHaveText("-");
+  await expect(direction.locator(".cms-split")).toHaveCount(0);
+  await expect(direction.locator(".cms-n")).toHaveText("-");
   // the lean is of the close; the direction at the end of 15 minutes is no reading of the
   // matrix yet, and the page says so in words (operator 2026-12-26)
   await expect(page.locator("#cmLegend")).toContainText(
     "a direction for the next 15 minutes is not available",
   );
   const told = await direction.getAttribute("title");
-  expect(told).toContain(o.target_said);
-  expect(told).toContain("Push: net hedging flow " + o.drift_dollars_text + " a share.");
+  expect(o.lean_reason).toContain("left out: the leveraged funds (not known)");
+  expect(told).toContain(o.lean_reason);
+  expect(told).not.toContain("Push: net hedging flow");
   expect(told).toContain(o.story_text);
   // Order flow: not known in this capture: a dash, why on the hover, no bar
   expect(o.quote_flow).toBeNull();
@@ -449,11 +529,12 @@ test("the lines of the ladder: the expected move's bounds, the day's high and lo
   await expect(page.locator(STRIKES)).toHaveCount(body.rows.length);
   // the lane: the strike the price is more likely to touch first, and where a move stalls or
   // speeds up, in the served words
-  const call = page.locator("#cmCall");
-  expect([o.target_strike, o.target_odds_text]).toEqual([758, "54"]);
-  await expect(call).toHaveText("▲ 758 first · 54%");
-  await expect(call).toHaveAttribute("title", o.target_said);
-  expect(await call.evaluate((el) => el.closest("tr").getAttribute("data-p"))).toBe("758");
+  // with the model's odds withheld (the leveraged funds are left out of the net) no strike
+  // is called first: the lane's call is not drawn (the AMZN test draws one)
+  expect([o.target_strike, o.target_odds_text]).toEqual([null, null]);
+  expect([o.target_said, o.target_reason]).toEqual([null, o.lean_reason]);
+  await expect(page.locator("#cmCall")).toHaveCount(0);
+  await expect(page.locator("#cmRows .cms-call:not(.cms-path)")).toHaveCount(0);
   const marked = body.rows.filter((row) => row.path_said);
   expect(marked.map((row) => [row.strikePrice, row.path_said])).toEqual([
     [760, "stalls: long gamma"],
@@ -742,6 +823,7 @@ test("a value of the last session is amber where it is read, never shaded as liv
   const body = {
     ...CLOSED.confluence,
     last_values_text: said,
+    touch_near_head_text: "Last session",
     rows: CLOSED.confluence.rows.map((row) => ({
       ...row,
       touch_near: 40,
@@ -768,6 +850,11 @@ test("a value of the last session is amber where it is read, never shaded as liv
   await openMatrix(page);
   // the heading says what stands, in words, with no hover
   await expect(page.locator("#cmMeta")).toContainText(said);
+  // and the 15-minute column says whose odds it shows, over its name, in amber (operator
+  // 2026-12-26); in a session it says nothing over it
+  const nearHead = page.locator("#cmFrame thead tr").nth(1).locator("th").nth(col("Touch15 min"));
+  await expect(nearHead).toHaveText("Last sessionTouch15 min");
+  await expect(nearHead.locator("small.cms-aged")).toHaveText("Last session");
   const amber = await page
     .locator("#cmLegend .cms-aged")
     .evaluate((el) => getComputedStyle(el).color);

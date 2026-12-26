@@ -1955,6 +1955,7 @@
 /* a value that is not live (the last session's, or a newest trade older than the program's
    limit): amber, never shaded */
 .cms .cms-table td.cms-aged,
+.cms .cms-table th small.cms-aged,
 .cms .cms-card .cms-v.cms-aged,
 .cms .cms-legend .cms-aged {
   color: var(--ed-warn-ink);

@@ -1054,6 +1054,7 @@ book_ask_dollars,"The dollars resting to sell on Schwab's NYSE and Nasdaq books 
 book_bid_dollars,"The dollars resting to buy on Schwab's NYSE and Nasdaq books of the ticker: every level's shares at its price, a quote in both books counted once; None with no book",derived:calc.order_flow.resting_dollars
 book_reason,Why the book at the price is a dash; None when a book is held,ours:push.confluence._at_the_price
 book_text,Both sides' resting dollars in words with the book's time as Schwab sent it and its age; None with no book,ours:push.confluence._at_the_price
+book_vote_reason,"Why the stock book points no way among the Agreement readings: it is not whole, has no time, is not live or may count a quote twice; None when it does",ours:push.confluence._book_vote
 runs_text,The nearest strike that reads Runs above the price and below it; None with none or no live price,ours:calc.obligations.summary
 stalls_text,The nearest strike that reads Stalls above the price and below it; None with none or no live price,ours:calc.obligations.summary
 obligations,"What must trade by the close over every strike of every open expiry, the pressure score, and the book at the price; its Summary and its AtThePrice",derived:calc.obligations.summary
@@ -1285,6 +1286,7 @@ position_match_said,"What stands under the share matched: what chance gives, the
 next_expiry,"The strikes of the expiry after a call's own, said at the same instant and kept when the call's expiry settles that day: once the session is over the page reads this expiry, and its strikes' last values are these",ours:push.report_card.call_sheet
 last_row,"A strike's cells that stop with the session, as a call said them: they stand as last values while no regular session is open",ours:push.report_card.call_sheet
 last_values_text,"With no regular session open and a call held: that the cells which stop with a session show that call's values, its time and its age, not live; None otherwise",ours:push.confluence._last_call
+touch_near_head_text,"Said over the Touch 15 min column while no regular session is open and its cells are the last call's: Last session; None otherwise",ours:push.confluence._last_call
 sheet,"A ticker's newest call of the matrix, read while no regular session is open",ours:push.confluence._last_call
 top_before,"A contract's top of book, Schwab's, at its last version that brought a trade before a volume step",ours:app.options.order_flow.state._step_quotes
 top,"A contract's top of book, Schwab's, as it stood when a volume step's trade came",ours:app.options.order_flow.state._step_quotes

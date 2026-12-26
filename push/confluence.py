@@ -667,6 +667,10 @@ class AtThePrice(TypedDict):
     #: both sides in words with the book's time and age; None with no book, `book_reason` why
     book_text: str | None
     book_reason: str | None
+    #: the age of Schwab's older book, as the screen says it ("4s"); None with no time sent
+    book_age_text: str | None
+    #: why the book points no way among the readings (_book_vote); None when it does
+    book_vote_reason: str | None
 
 
 #: the seconds of Schwab's stock trades the price line's "hitting the book" is read over
@@ -693,13 +697,38 @@ def hitting(
     return dollars, f"{who} hitting the book at {dollars_text(abs(dollars))} a minute (est.)"
 
 
+#: why a held book points no way among the readings (_book_vote)
+BOOK_NO_TIME = "Schwab sent no time with a book: its age is not known"
+BOOK_NOT_LIVE = "the book is not live, its last one stands"
+BOOK_PARTIAL = "a quote may be counted in both books (sent without its time): a part sum"
+
+
+def _book_vote(
+    why: str | None, age: float | None, down: Sequence[str], partial: bool
+) -> str | None:
+    """Return why a ticker's stock book points no way among the readings; None when it does.
+
+    A book votes only when it is whole (`why`, resting_dollars), Schwab timed it (`age`),
+    each venue's is live by the one live rule (`down`: live_market_plane.outage's words for
+    each that is not; a book that stopped stands, and says nothing of now) and no quote may
+    be counted twice (`partial`): its freshness and its coverage both known (operator
+    2026-12-26).
+    """
+    checks = (
+        (why is not None, why),
+        (age is None, BOOK_NO_TIME),
+        (bool(down), f"{BOOK_NOT_LIVE}: {'; '.join(down)}"),
+        (partial, BOOK_PARTIAL),
+    )
+    return next((said for failed, said in checks if failed), None)
+
+
 def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
     """Return what rests on Schwab's NYSE and Nasdaq books of `tk`, and what is taken from them."""
-    bid, ask, ms, why = resting_dollars({v: newest_book(tk, v) for v in BOOK_VENUES})
+    bid, ask, ms, why, partial = resting_dollars({v: newest_book(tk, v) for v in BOOK_VENUES})
     held = bid is not None and ask is not None
-    when = (
-        None if ms is None else when_age(ct_label(ms / 1000.0), book_age_sec(ms, now.timestamp()))
-    )
+    age = None if ms is None else book_age_sec(ms, now.timestamp())
+    when = None if ms is None else when_age(ct_label(ms / 1000.0), age)
     hit, hit_text = hitting(prints(tk), spot, now.timestamp() * 1000.0)
     said = " · ".join(
         part
@@ -707,6 +736,7 @@ def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
             hit_text,
             f"{dollars_text(bid)} resting to buy · {dollars_text(ask)} resting to sell",
             None if when is None else f"Schwab's book {when}",
+            BOOK_PARTIAL if partial else None,
         )
         if part is not None
     )
@@ -717,6 +747,13 @@ def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
         "book_hit_text": hit_text,
         "book_text": said if held else None,
         "book_reason": why,
+        "book_age_text": None if age is None else age_text(age),
+        "book_vote_reason": _book_vote(
+            why,
+            age,
+            [s for v in BOOK_VENUES if (s := lmp.outage(tk, v, now.timestamp())) is not None],
+            partial,
+        ),
     }
 
 
@@ -1118,6 +1155,14 @@ def _moves(
     )
 
 
+#: why the model says no odds while the net by the close leaves a part out: the drift it
+#: reads is of the whole (operator 2026-12-26: withheld when a required input is missing; a
+#: part that owes nothing is a known 0 and is in the sum)
+PUSH_PARTIAL = "the net hedging flow to the close is a part sum: the model's odds are withheld"
+#: said over the Touch 15 min column while no session is open and its cells are the last call's
+LAST_SESSION = "Last session"
+
+
 @dataclass(frozen=True)
 class LastCall:
     """A ticker's newest call of the matrix while no regular session is open, and its time said."""
@@ -1355,29 +1400,31 @@ def _agreement(owed: Summary, book: AtThePrice, left_out: str) -> list[Agrees]:
     """Return which way each reading points: positioning, trades, options, book.
 
     `left_out`: what the net by the close leaves out (left_out_by_close): with any, the
-    positioning is said "partial" beside its dollars. A reading not known says why on hover.
+    positioning is said "partial" beside its dollars. The book's age is said beside its
+    reading, and it points no way while its freshness or its coverage is not known
+    (_book_vote). A reading not known says why on hover.
     """
-    bid, ask = book["book_bid_dollars"], book["book_ask_dollars"]
-    parts = (
+    bid, ask, no_vote = book["book_bid_dollars"], book["book_ask_dollars"], book["book_vote_reason"]
+    parts: tuple[tuple[str, float | None, str, list[str]], ...] = (
         (
             "positioning",
             owed["by_close"],
             "what must trade by the close" + left_out,
-            " · partial" if left_out else "",
+            ["partial"] if left_out else [],
         ),
-        ("trades", book["book_hit_dollars"], "Schwab's stock trades of the last minute", ""),
+        ("trades", book["book_hit_dollars"], "Schwab's stock trades of the last minute", []),
         (
             "option flow",
             owed["option_flow"],
             "the dealers' hedges of today's option trades",
-            "",
+            [],
         ),
         (
             "book",
-            None if bid is None or ask is None else bid - ask,
+            None if no_vote is not None or bid is None or ask is None else bid - ask,
             "the dollars resting to buy less those resting to sell on Schwab's stock books"
-            + (f" ({book['book_reason']})" if book["book_reason"] else ""),
-            "",
+            + (f" ({no_vote})" if no_vote else ""),
+            [f"{aged} old" for aged in (book["book_age_text"],) if aged is not None],
         ),
     )
     return [
@@ -1385,10 +1432,15 @@ def _agreement(owed: Summary, book: AtThePrice, left_out: str) -> list[Agrees]:
             "agree_part": name,
             "agree_tone": AGREE_SIDES[_side(value)][0],
             "agree_said": AGREE_SIDES[_side(value)][1],
-            "agree_amount_text": None if value is None else dollars_text(abs(value)) + part,
+            "agree_amount_text": " · ".join(
+                said
+                for said in (None if value is None else dollars_text(abs(value)), *after)
+                if said is not None
+            )
+            or None,
             "agree_hover": f"{what}: {AGREE_SIDES[_side(value)][1]}",
         }
-        for name, value, what, part in parts
+        for name, value, what, after in parts
     ]
 
 
@@ -1645,6 +1697,8 @@ class MatrixAnswer(Tags):
     #: with no regular session open and a call held: that the cells which stop with a session
     #: show the last call's values, its time and age (AGENTS rule 5); None otherwise
     last_values_text: str | None
+    #: said over the Touch 15 min column while its cells are that call's: LAST_SESSION
+    touch_near_head_text: str | None
     #: when the into-the-close line's stretch begins, INTO_CLOSE_SEC before the next regular
     #: close as Schwab's /markets sent it, in Central Time; None with no close ahead held
     into_from_text: str | None
@@ -1743,6 +1797,7 @@ def confluence_payload(
     owed = summary(cells, live_spot, close, closing, option_flow(chain, held), funds)
     resting = _at_the_price(tk, live_spot, now)
     push = net_push(close, funds)
+    unpriced = left_out_by_close(close, funds)
     usual = _usual_volume(candles, stood, live_spot, now)
     # an expiry that settles before that close prices no move to it
     open_then = span.horizon_close is not None and expiration_day(chosen) >= et_date(
@@ -1754,7 +1809,8 @@ def confluence_payload(
     moves = _moves(
         priced_move,
         live_spot,
-        push,
+        # a part sum is no drift of the model's: its odds are withheld, and why names the part
+        (None, f"{PUSH_PARTIAL}{unpriced}") if unpriced else push,
         usual,
         span,
         (published.priced_by_expiry[chosen], _session_open(own_bars, now)),
@@ -1787,7 +1843,7 @@ def confluence_payload(
                 last,
                 span.near_reason != NEAR_CLOSED,
             ),
-            **shares_due(push[0], live_spot, left_out_by_close(close, funds)),
+            **shares_due(push[0], live_spot, unpriced),
             **_standing_funds(
                 into_close(
                     short_gamma,
@@ -1812,7 +1868,7 @@ def confluence_payload(
                 flow["quote_flow"],
                 seen,
             ),
-            "agree": _agreement(owed, resting, left_out_by_close(close, funds)),
+            "agree": _agreement(owed, resting, unpriced),
             "story_text": story(cells, near, live_spot, owed["by_close"]),
         },
         "ruler": _ruler(live_spot, moves),
@@ -1847,4 +1903,5 @@ def confluence_payload(
         **tagged,
         "rows": _standing_rows(tagged["rows"], last),
         "last_values_text": None if last is None else last.said,
+        "touch_near_head_text": None if last is None else LAST_SESSION,
     }
