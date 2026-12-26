@@ -2267,13 +2267,14 @@ def _panel_and_levels(name: str, panel: str) -> tuple[dict, list]:
 
 @pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])
 @pytest.mark.parametrize("panel", ["confluence", "confluence_second_expiry"])
-def test_the_agreed_pages_ruler_is_served_whole(name, panel):
-    """SPY's and AMZN's two-day captures: Ahead's ruler on the agreed first view (message 307).
+def test_the_expected_moves_bar_is_served_at_its_place(name, panel):
+    """SPY's and AMZN's two-day captures: the Expected move card's bar on the agreed page.
 
-    The ruler (docs/derived_register.md "The price ruler"): one axis two expected moves to
-    today's close each side of the live price, worked out here from the served move left and
-    the price read back from the levels' own distances; the expected range one move each side;
-    the served drift in cents.
+    The bar (docs/derived_register.md "The expected move's bar"): one axis two expected moves
+    to today's close each side of the live price, worked out here from the served move left
+    and the price read back from the levels' own distances; the expected range one move each
+    side; the served drift in cents. The old ruler's axis names and key-level marks went with
+    the page that drew them (operator 2026-12-26, the agreed picture).
     """
     body, every = _panel_and_levels(name, panel)
     owed, ruler = body["obligations"], body["ruler"]
