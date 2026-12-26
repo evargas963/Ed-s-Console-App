@@ -71,6 +71,7 @@ from calc.obligations import (
     Read,
     absorption,
     ahead,
+    amplifier_reach,
     carry,
     closing_dollars,
     days_to_close,
@@ -462,8 +463,21 @@ def test_negative_gamma_trades_with_a_move_and_the_strike_runs():
     assert more["amplifier"] is None
     # no bound: said as ten times or more, with why (operator, message 187: no blank cell)
     assert (more["amplifier_text"], more["amplifier_reason"]) == ("×10+", RUNS_AWAY)
-    # ×2 and past it, or no bound, is the gauge's amplified end
+    # ×2 and past it, or no bound, is the gauge's amplified end, and the cell's strongest shade
     assert (some["amplifier_place"], more["amplifier_place"]) == (100.0, 100.0)
+    assert (some["amplifier_lean"], more["amplifier_lean"]) == (-1.0, -1.0)
+    # no bound is the strongest short gamma there is, never an amplifier not known: a move
+    # speeds up at that strike, and the squeeze counts the dealers short there
+    assert (amplifier_reach(some), amplifier_reach(more)) == (2.0, math.inf)
+    assert amplifier_reach(obligation_cells(701.0, 700.4, (None, None), ABSORBED, NOTHING)) is None
+    reach = {699.0: 1.1, 701.0: amplifier_reach(more), 702.0: 1.5}
+    assert [m["path_said"] for m in path_marks(reach, 700.4).values()] == [
+        None,
+        "speeds up: short gamma",
+        None,
+    ]
+    no_model = read({700.0: 1.0}, None, NO_MOVE)
+    assert squeeze((reach, {}), 700.4, None, no_model)["squeeze_up"] == 1
     unknown = obligation_cells(701.0, 700.4, (None, None), ABSORBED, NOTHING)
     assert (unknown["amplifier"], unknown["amplifier_place"]) == (None, None)
     assert more["hold_read_text"] == "Runs"

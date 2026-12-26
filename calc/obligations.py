@@ -1037,6 +1037,19 @@ class PathMark(TypedDict):
     path_hover: str | None
 
 
+def amplifier_reach(row: ObligationCells) -> float | None:
+    """Return a strike's amplifier, one with no bound as infinity; None when it is not known.
+
+    Where the dealers add at least all the market absorbs (the dollars to get through at 0 or
+    under it, _hold) the amplifier has no bound: the strongest short gamma there is, which
+    path_marks and squeeze read as that and never as a strike whose gamma is not known.
+    """
+    through = row["to_get_through"]
+    if through is not None and through <= 0:
+        return math.inf
+    return row["amplifier"]
+
+
 #: a strike where a move neither stalls nor speeds up
 NO_MARK: PathMark = {"path_said": None, "path_hover": None}
 
@@ -1069,7 +1082,7 @@ def path_marks(
 ) -> dict[float, PathMark]:
     """Return each strike's PathMark: where a move from the price `spot` stalls or speeds up.
 
-    On each side of the price, the first strike whose amplifier (obligation_cells) is under
+    On each side of the price, the first strike whose amplifier (amplifier_reach) is under
     1 is where a move stalls, and the first at SPEEDS_UP_AT or more where it speeds up; every
     other strike, and every strike with no price, has no mark.
     """
@@ -1133,7 +1146,8 @@ def squeeze(
     first strike that way (its amplifier over 1); the stock's order flow imbalance `flow`
     presses that way; the options there are getting richer today (the strike's skew change
     over 0); and today's realized variance is over the model's own (`seen`'s Bayes level
-    now over 1), the same on both sides. `readings`: each strike's amplifier and skew change.
+    now over 1), the same on both sides. `readings`: each strike's amplifier (amplifier_reach)
+    and skew change.
     A condition not known is not counted in place, and is said not known in the words.
     Conditions in place, never a certainty.
     """
@@ -1473,6 +1487,7 @@ def obligation_cells(
     unwind, unwind_why = _unwind(strike, close)
     due, due_said = _due((decay, decay_why), (unwind, unwind_why))
     amplifier_text, amplifier_why = _amplifier_said(through, amplifier)
+    place = _amplifier_place(traded, through)
     return {
         "to_get_through": through,
         "to_get_through_text": _through_said(through),
@@ -1497,7 +1512,7 @@ def obligation_cells(
         "amplifier": amplifier,
         "amplifier_text": amplifier_text,
         "amplifier_reason": amplifier_why if traded is not None else NOT_TRADED,
-        "amplifier_place": _amplifier_place(traded, through),
+        "amplifier_place": place,
         "amplifier_tone": None if read is None else _amplifier_tone(amplifier),
         "dealer_against": against,
         "dealer_against_text": signed_dollars_text(against),
@@ -1510,7 +1525,7 @@ def obligation_cells(
         "vanna_trade": vanna,
         "vanna_trade_text": side_text(vanna),
         "vanna_trade_reason": None if vanna is not None else VANNA_MISSING,
-        "amplifier_lean": None if amplifier is None else 1.0 - amplifier,
+        "amplifier_lean": None if place is None else (50.0 - place) / 50.0,
         "due_by_close": due,
         "due_by_close_text": signed_dollars_text(due),
         "due_by_close_hover": due_said,

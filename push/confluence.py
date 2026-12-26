@@ -93,6 +93,7 @@ from calc.obligations import (
     TouchScore,
     absorption,
     ahead,
+    amplifier_reach,
     closing_dollars,
     days_to_close,
     delta_decay,
@@ -907,7 +908,7 @@ def _scored(
         {k: row["amplifier"] for k, row in cells.items()}, spot, moves, seen, runs_away
     )
     resting, quoted, whole = books
-    marks = path_marks({k: row["amplifier"] for k, row in cells.items()}, spot)
+    marks = path_marks({k: amplifier_reach(row) for k, row in cells.items()}, spot)
     return {
         k: {
             **cells[k],
@@ -1815,7 +1816,7 @@ def confluence_payload(
             **_regime(short_gamma, None if here is None else cells[here], flow),
             **squeeze(
                 (
-                    {k: row["amplifier"] for k, row in cells.items()},
+                    {k: amplifier_reach(row) for k, row in cells.items()},
                     {row["strikePrice"]: row["skew_change"] for row in rows},
                 ),
                 live_spot,
