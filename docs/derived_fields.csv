@@ -1310,3 +1310,21 @@ path_highs,"Each simulated path's highest log price, from 0 at the price now, by
 path_lows,"Each simulated path's lowest log price, from 0 at the price now, by the end of each step to the horizon, the low between two steps included (est.)",derived:calc.read_model.simulate
 path_ends,"Each simulated path's log price at the horizon, from 0 at the price now (est.)",derived:calc.read_model.simulate
 near_steps,The steps of the simulated paths that the next 15 minutes are; None outside a regular session,derived:calc.read_model.simulate
+lean_way,"The heavier side of the lean at the close: 1 up (lean_up over 50), -1 down, 0 even; None with no lean",derived:calc.obligations.ahead
+move_high,The expected move's high bound: the live price plus the move left to the next regular close; None when either is not known,derived:calc.obligations.ahead
+move_low,The expected move's low bound: the live price less the move left to the next regular close; None when either is not known,derived:calc.obligations.ahead
+move_near,"The expected move over the next 15 minutes alone, one standard deviation, in dollars a share: the move left times the root of those minutes' share of the time left; None outside a regular session or with no move left",derived:calc.obligations.ahead
+realized_ratio,"Today's realized volatility over the model's own, now (est.): the root of the variance's Bayes level now (variance_levels); above 1 the stock moves more than was priced; None with no model",derived:calc.obligations.ahead
+realized_ratio_hover,The realized volatility over the model's own in words: now and over the day so far; None with no model,ours:calc.obligations.ahead
+realized_ratio_place,"The realized ratio's place on a gauge of 0 to 2 times, 0 to 100: the model's own at 50, 2 times and past it at 100; None with no model",derived:calc.obligations.ahead
+squeeze_down,"The gamma squeeze conditions in place below the price, of four (est.): the dealers short gamma at the first strike below (its amplifier over 1); the stock's order flow imbalance selling; the options there richer today (the strike's skew change over 0); today's realized variance over the model's own. One not known is not counted",derived:calc.obligations.squeeze
+squeeze_hover,"Each side's four squeeze conditions in words: in place, not in place, or not known",ours:calc.obligations.squeeze
+squeeze_marked,"Whether a side has three or more of its four squeeze conditions in place, which the page marks on the card",derived:calc.obligations.squeeze
+squeeze_said,"The squeeze conditions in place on each side as the header's card says them: down n of 4, up n of 4",ours:calc.obligations.squeeze
+squeeze_up,"The gamma squeeze conditions in place above the price, of four (est.): the dealers short gamma at the first strike above (its amplifier over 1); the stock's order flow imbalance buying; the options there richer today (the strike's skew change over 0); today's realized variance over the model's own. One not known is not counted",derived:calc.obligations.squeeze
+amplifier_lean,"1 less the strike's amplifier, what the gamma effect's cell is shaded by: above 0 the dealers dampen a move there, under 0 they add to one; None when the amplifier is not known",derived:calc.obligations.obligation_cells
+due_by_close,"The dollars the dealers must trade at the strike by the next regular close (est.): its delta decay and its expiry unwind, the known ones summed; positive they buy; None when neither is known",derived:calc.obligations.obligation_cells
+due_by_close_hover,"The strike's trade due by the close in its parts, in words: the delta decay and the expiry unwind, one not known said so with why",ours:calc.obligations.obligation_cells
+path_hover,"What the dealers' gamma does to a move from the strike on, in words; None at a strike with no mark",ours:calc.obligations.path_marks
+path_said,"Where a move from the price stalls or speeds up (est.): on each side, stalls: long gamma at the first strike whose amplifier is under 1, speeds up: short gamma at the first at 1.2 or more; None at every other strike",ours:calc.obligations.path_marks
+variance_levels,"The variance of the session's minutes against the model's own at its Bayes level (est.): (now, over the day so far); None with no model",derived:calc.obligations.read

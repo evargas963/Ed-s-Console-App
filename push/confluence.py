@@ -83,9 +83,11 @@ from calc.obligations import (
     IntoClose,
     Moves,
     ObligationCells,
+    PathMark,
     Read,
     RealizedMove,
     Shares,
+    Squeeze,
     Summary,
     Target,
     TouchScore,
@@ -101,6 +103,7 @@ from calc.obligations import (
     left_out_by_close,
     net_push,
     obligation_cells,
+    path_marks,
     read,
     realized_move,
     realized_volatility,
@@ -108,6 +111,7 @@ from calc.obligations import (
     session_days,
     session_prices,
     shares_due,
+    squeeze,
     story,
     summary,
     target,
@@ -438,7 +442,9 @@ def _whole_book(snap: TerrainSnapshot, strikes: list[float]) -> dict[float, Whol
     }
 
 
-class ScoredCells(ObligationCells, HoldScore, TouchScore, BookCells, QuoteCells, WholeBookCells):
+class ScoredCells(
+    ObligationCells, HoldScore, TouchScore, PathMark, BookCells, QuoteCells, WholeBookCells
+):
     """A strike's obligation, option-book and option-quote cells with its Hold and touch scores."""
 
 
@@ -741,6 +747,7 @@ class Obligations(
     IntoClose,
     QuoteFlow,
     Regime,
+    Squeeze,
 ):
     """The matrix's headline: the obligations, the book at the price, Now, Ahead and the close."""
 
@@ -900,10 +907,41 @@ def _scored(
         {k: row["amplifier"] for k, row in cells.items()}, spot, moves, seen, runs_away
     )
     resting, quoted, whole = books
+    marks = path_marks({k: row["amplifier"] for k, row in cells.items()}, spot)
     return {
-        k: {**cells[k], **scores[k], **touches[k], **resting[k], **quoted[k], **whole[k]}
+        k: {
+            **cells[k],
+            **scores[k],
+            **touches[k],
+            **marks[k],
+            **resting[k],
+            **quoted[k],
+            **whole[k],
+        }
         for k in cells
     }
+
+
+#: a row's pairs (call, put) and amounts the page shades against the largest among the rows shown
+LEG_PEAKS = ("oi_legs", "volume_legs", "vol_oi_legs", "quoted_net_legs", "bought_sold_legs")
+ROW_PEAKS = ("traded_now", "skew_change", "net_gex_all")
+
+
+def _shown_peaks(rows: list[TaggedRow]) -> dict[str, float | None]:
+    """Return the largest size among the rows shown of each pair and amount the page shades.
+
+    A pair's two sides share one scale, so a call's cell and a put's read against each other;
+    None where no row holds a value.
+    """
+    out: dict[str, float | None] = {}
+    for key in LEG_PEAKS:
+        pairs = [row[key] for row in rows]
+        sizes = [abs(v) for pair in pairs if pair is not None for v in pair if v is not None]
+        out[key] = max(sizes) if sizes else None
+    for key in ROW_PEAKS:
+        sizes = [abs(v) for row in rows if (v := row[key]) is not None]
+        out[key] = max(sizes) if sizes else None
+    return out
 
 
 #: the stock whose traded dollars stand for an index's (operator 2026-12-24: SPY's for $SPX,
@@ -1775,6 +1813,15 @@ def confluence_payload(
             # the regime reads the live flow alone; a last value is shown, never read
             **_standing_flow(flow, last),
             **_regime(short_gamma, None if here is None else cells[here], flow),
+            **squeeze(
+                (
+                    {k: row["amplifier"] for k, row in cells.items()},
+                    {row["strikePrice"]: row["skew_change"] for row in rows},
+                ),
+                live_spot,
+                flow["quote_flow"],
+                seen,
+            ),
             "agree": _agreement(owed, resting),
             "story_text": story(cells, near, live_spot, owed["by_close"]),
         },
@@ -1785,7 +1832,11 @@ def confluence_payload(
         if span.horizon_close is None
         else ct_dated(span.horizon_close.timestamp() - INTO_CLOSE_SEC, now.timestamp()),
         "notes": [note for note in (view["note"], *left_out) if note is not None],
-        "peaks": {**stored.peaks, **obligation_peaks(cells[k] for k in strikes[lo : hi + 1])},
+        "peaks": {
+            **stored.peaks,
+            **obligation_peaks(cells[k] for k in strikes[lo : hi + 1]),
+            **_shown_peaks(tagged["rows"]),
+        },
         # the strike the rows are centred on: the page asks with it again, so they hold
         "view": {"centre": view["centre"]},
         "ticker": tk,

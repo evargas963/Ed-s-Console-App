@@ -393,6 +393,7 @@ calc.obligations.Read,model_paths,derived:calc.read_model.simulate,"The price si
 calc.obligations.Read,model_reason,derived:calc.obligations.read,Why there are no model_paths; None when there are
 calc.obligations.Read,priced_paths,derived:calc.read_model.simulate,"The price simulated to the next regular close on the expiry's smile alone, with no drift and no dealers (est.): the market's own odds are counts over these paths; None while the price or the smile is not known"
 calc.obligations.Read,priced_reason,derived:calc.obligations.read,Why there are no priced_paths; None when there are
+calc.obligations.Read,variance_levels,derived:calc.obligations.read,"The variance of the session's minutes against the model's own at its Bayes level (est.): (now, over the day so far); None with no model"
 calc.option_book.BookRow,call,derived:calc.option_book.book_rows,The call listed at the strike: its Leg; None when none is listed
 calc.option_book.BookRow,put,derived:calc.option_book.book_rows,The put listed at the strike: its Leg; None when none is listed
 calc.option_book.BookRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.option_book.book_rows,The row's strike

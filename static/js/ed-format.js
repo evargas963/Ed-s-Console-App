@@ -38,5 +38,15 @@
     return n == null ? null : COUNT.format(n);
   }
 
-  window.EdFormat = { clock: clock, day: day, count: count };
+  var PRICE = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  // a price, or a volatility in percent, to the cent: "758.40"
+  function price(n) {
+    return n == null ? null : PRICE.format(n);
+  }
+
+  window.EdFormat = { clock: clock, day: day, count: count, price: price };
 })();

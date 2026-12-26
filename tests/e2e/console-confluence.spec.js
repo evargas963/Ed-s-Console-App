@@ -4,7 +4,8 @@
  * expiry choice (the shared expiry dropdown; none chosen: the program reads the front one).
  *
  * Real data: the confluence body as the real code served it on MRVL's full chain captured
- * 2026-10-07 10:31:20 ET (tests/fixtures/real_mrvl_confluence_payloads_2026_10_07.json).
+ * 2026-10-07 10:31:20 ET (tests/fixtures/real_mrvl_confluence_payloads_2026_10_07.json), and on
+ * SPY's of 2026-11-12 (tests/e2e/fixtures/panels_spy_two_day.json).
  */
 const { test, expect } = require("./fixtures/test");
 const { mockPriceSocket, priceRow } = require("./fixtures/price_socket");
@@ -17,29 +18,47 @@ const CLOSED = require("./fixtures/panels_spy_closed_market.json");
 // MRVL's first two expiries, Schwab's expirationDate as sent (the fixture's by_expiry keys)
 const FRONT = "2026-10-09T20:00:00.000+00:00";
 const NEXT = "2026-10-16T20:00:00.000+00:00";
-// the matrix is the page he agreed (message 282, the picture
-// matrix_scoring_graphic_2026_12_12.png): the strike, its score, why, and its key levels
-const FIRST_HEADS = [
+// the matrix is the page he agreed (operator 2026-12-26, the picture
+// matrix_redesign_mock_2026_12_24.html): a band of cards, then one heat table, a strike a row
+const HEADS = [
+  "",
   "Strike",
   "Δ pts",
-  "Probability of touch",
-  "Edge",
-  "Hold if touched",
-  "Read",
-  "To get through",
-  "Dealers must",
-  "Amplifier",
-  "Bought − sold",
+  "Touchmarket",
+  "Touchmodel",
+  "Touch15 min",
+  "Gammaeffect",
+  "Net gammaall expiries",
+  "Due by close",
+  "Hedged today",
+  "Traded nowsize · age",
+  "Quoted netputs",
+  "Quoted netcalls",
+  "Volumeputs",
+  "Volumecalls",
+  "OIputs",
+  "OIcalls",
+  "Vol ÷ OIputs",
+  "Vol ÷ OIcalls",
+  "Signed volputs",
+  "Signed volcalls",
+  "Implied volskew chg today",
   "Key levels",
   "Grade",
 ];
-const FIRST_GROUPS = [
-  "",
-  "The score: ahead, to the close",
-  "Why: the strike's feedback",
-  "Why: dealer position",
-  "Context and grade",
+const GROUPS = ["Lines", "Strike", "Ahead", "Dealer hedging", "Now", "Today so far", "Record"];
+const CARDS = [
+  "cmDirection",
+  "cmFlow",
+  "cmRegime",
+  "cmHedge",
+  "cmMove",
+  "cmRealized",
+  "cmDepth",
+  "cmSqueeze",
 ];
+const col = (name) => HEADS.indexOf(name);
+const STRIKES = "#cmRows tr.cms-strike";
 
 function served(expiry) {
   return FX.by_expiry[expiry] || FX.by_expiry[FRONT];
@@ -72,107 +91,355 @@ test("every View draws the agreed page: Auto, Wider and All available", async ({
   for (const scope of scopes) {
     await page.evaluate((s) => window.EdShell.setScope(s), scope);
     await expect(page.locator("#cmBody table")).toHaveCount(1);
-    await expect(page.locator("#cmFrame thead tr").first().locator("th")).toHaveText(FIRST_GROUPS);
-    const heads = page.locator("#cmFrame thead tr").nth(1).locator("th");
-    await expect(heads).toHaveCount(FIRST_HEADS.length);
-    for (let k = 0; k < FIRST_HEADS.length; k++) {
-      await expect(heads.nth(k)).toContainText(FIRST_HEADS[k]);
-    }
-    await expect(page.locator("#cmRows tr[data-i]")).toHaveCount(served(FRONT).rows.length);
+    const groups = page.locator("#cmFrame thead tr").first().locator("th");
+    await expect(groups).toHaveCount(GROUPS.length);
+    for (let k = 0; k < GROUPS.length; k++) await expect(groups.nth(k)).toContainText(GROUPS[k]);
+    await expect(page.locator("#cmFrame thead tr").nth(1).locator("th")).toHaveText(HEADS);
+    await expect(page.locator(STRIKES)).toHaveCount(served(FRONT).rows.length);
+    await expect(page.locator("#cmBand .cms-card")).toHaveCount(CARDS.length);
   }
 });
 
-// INDUCED: MRVL's capture holds no live price, so its rows' scores are served "-" with why; one
-// row is given the cells the program serves for a strike it can score
-// (calc.obligations.touch_scores; its numbers are proven by hand in
-// tests/test_matrix_obligations_v1.py), until a capture with a live price replaces it
-const SCORED = {
-  touch_close: 64.10350275359018,
-  touch_close_text: "64",
-  touch_near: 16.609435376260144,
-  touch_near_text: "17",
-  touch_reason: null,
-  touch_baseline: 56.826146431530475,
-  touch_baseline_text: "57",
-  touch_edge: 7.277356322059703,
-  touch_edge_text: "+7",
-  touch_edge_marked: true,
-  hold_if_touched: 33.77973786763799,
-  hold_if_touched_text: "34",
-  hold_if_touched_reason: null,
-  hold_beyond: 702.875,
-};
-
-test("a strike's score draws its served odds: the bar, the plain odds' tick, the next 15 minutes", async ({
-  page,
-}) => {
-  const front = served(FRONT);
-  const i = 2;
-  const body = { ...front, rows: front.rows.map((r, n) => (n === i ? { ...r, ...SCORED } : r)) };
-  expect(body.peaks.touch_close).toBe(100);
-  expect(body.peaks.hold_if_touched).toBe(100);
-  await mockPriceSocket(page, [], undefined, { confluence: body });
-  await openMatrix(page);
-  const cellOf = (page, n, head) =>
-    page.locator('#cmRows tr[data-i="' + n + '"] td').nth(FIRST_HEADS.indexOf(head));
-  const touch = cellOf(page, i, "Probability of touch");
-  // the agreed page says each of the odds as a percent (message 282, the picture)
-  await expect(touch).toHaveText("64%17%");
-  // each mark's place is its served number over the served peak, 100: along its own track
-  const share = (cell, part, side) =>
-    cell.locator(part).evaluate((el, edge) => {
-      const box = el.getBoundingClientRect(),
-        track = el.ownerSVGElement.querySelector(".cms-track").getBoundingClientRect();
-      const left = box.left + (edge === "middle" ? box.width / 2 : 0) - track.left;
-      return ((edge === "width" ? box.width : left) / track.width) * 100;
-    }, side);
-  expect(await share(touch, ".cms-touch", "width")).toBeCloseTo(SCORED.touch_close, 0);
-  expect(await share(touch, ".cms-near", "width")).toBeCloseTo(SCORED.touch_near, 0);
-  expect(await share(touch, ".cms-base", "middle")).toBeCloseTo(SCORED.touch_baseline, 0);
-  // an edge of 7 points or more is written bright, as the picture writes it
-  await expect(cellOf(page, i, "Edge")).toHaveText("+7");
-  await expect(cellOf(page, i, "Edge")).toHaveClass(/cms-strong/);
-  const hold = cellOf(page, i, "Hold if touched");
-  await expect(hold).toHaveText("34%");
-  expect(await share(hold, ".cms-hold", "width")).toBeCloseTo(SCORED.hold_if_touched, 0);
-  // a score not known says why on hover, never a number: this capture holds no live price
-  const blank = 0;
-  for (const [head, reason] of [
-    ["Probability of touch", "touch_reason"],
-    ["Edge", "touch_reason"],
-    ["Hold if touched", "hold_if_touched_reason"],
-  ]) {
-    expect(front.rows[blank][reason]).toBeTruthy();
-    await expect(cellOf(page, blank, head)).toHaveText("-");
-    await expect(cellOf(page, blank, head)).toHaveAttribute("title", front.rows[blank][reason]);
-  }
-  // Wider draws the same score (operator, 2026-12-14: any view is the new matrix)
-  await page.evaluate(() => window.EdShell.setScope("wider"));
-  await expect(page.locator("#cmFrame thead tr").nth(1).locator("th").first()).toContainText(
-    FIRST_HEADS[0],
-  );
-});
-
-test("Now and Ahead, to the close lead, the strikes under them, all on one screen (message 307)", async ({
-  page,
-}) => {
+// the agreed page of SPY's served panel on one 1920 by 1080 screen; `quote`: the header's own
+// price row, when the test sends one
+async function openAgreedPage(page, quote) {
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await mockPriceSocket(page, [], undefined, { confluence: SPY_PANELS.confluence });
-  await openMatrix(page);
-  const top = (id) => page.locator(id).evaluate((el) => el.getBoundingClientRect().top);
-  // the picture the operator agreed (message 282): the top first, the strikes under it
-  expect(await top("#cmAhead")).toBeLessThan(await top("#cmFrame"));
-  // every strike row is on a 1920 by 1080 screen, no scrolling
-  await expect(page.locator("#cmFrame thead tr").nth(1).locator("th")).toHaveCount(
-    FIRST_HEADS.length,
+  const sock = await mockPriceSocket(page, quote ? [quote] : [], undefined, {
+    confluence: SPY_PANELS.confluence,
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem("ed_ticker", "SPY");
+    localStorage.setItem("ed_ws", "trade-desk");
+    localStorage.setItem("ed_sub", "confluence");
+  });
+  await page.goto("/");
+  await expect(page.locator("#cmFrame")).toBeVisible();
+  return { sock, errs };
+}
+
+// the one heat rule (EdDraw.heatCell), written here from its definition: a value's size over its
+// column's largest among the rows shown, in five steps; exactly 0 is step 0
+const step = (value, peak) =>
+  value === 0 ? 0 : Math.min(5, Math.ceil(Math.min(1, Math.abs(value) / peak) * 5));
+// a drawn colour's [red, green, blue]
+const rgb = (cell) =>
+  cell.evaluate((el) => getComputedStyle(el).backgroundColor.match(/\d+/g).map(Number));
+
+test("every heat cell is its served words, shaded by the one heat rule against its column's served largest value", async ({
+  page,
+}) => {
+  const { errs } = await openAgreedPage(page);
+  const body = SPY_PANELS.confluence,
+    peaks = body.peaks;
+  const count = (n) => n.toLocaleString("en-US");
+  // each column: its words and the number it is shaded by, from the served row; whether the
+  // shade is signed (green above 0, red under it) or a size (blue); whether it is an estimate
+  const columns = [
+    ["Touchmarket", (r) => [r.touch_baseline_text + "%", r.touch_baseline, peaks.touch_close]],
+    ["Touchmodel", (r) => [r.touch_close_text + "%", r.touch_close, peaks.touch_close], "est"],
+    ["Touch15 min", (r) => [r.touch_near_text + "%", r.touch_near, peaks.touch_close], "est"],
+    ["Gammaeffect", (r) => [r.amplifier_text, r.amplifier_lean, peaks.amplifier_lean], "est", 1],
+    [
+      "Net gammaall expiries",
+      (r) => [r.net_gex_all_text, r.net_gex_all, peaks.net_gex_all],
+      "est",
+      1,
+    ],
+    ["Due by close", (r) => [r.due_by_close_text, r.due_by_close, peaks.due_by_close], "est", 1],
+    ["Volumeputs", (r) => [count(r.volume_legs[1]), r.volume_legs[1], peaks.volume_legs]],
+    ["Volumecalls", (r) => [count(r.volume_legs[0]), r.volume_legs[0], peaks.volume_legs]],
+    ["OIputs", (r) => [count(r.oi_legs[1]), r.oi_legs[1], peaks.oi_legs]],
+    ["OIcalls", (r) => [count(r.oi_legs[0]), r.oi_legs[0], peaks.oi_legs]],
+    ["Vol ÷ OIputs", (r) => [r.vol_oi_legs_text[1] + "×", r.vol_oi_legs[1], peaks.vol_oi_legs]],
+    ["Vol ÷ OIcalls", (r) => [r.vol_oi_legs_text[0] + "×", r.vol_oi_legs[0], peaks.vol_oi_legs]],
+  ];
+  const steps = new Set();
+  for (const [k, row] of body.rows.entries()) {
+    const cells = page.locator(STRIKES).nth(k).locator("td");
+    await expect(cells).toHaveCount(HEADS.length);
+    for (const [name, read, est, signed] of columns) {
+      const [text, by, peak] = read(row);
+      const cell = cells.nth(col(name));
+      await expect(cell).toHaveText(text);
+      await expect(cell).toHaveAttribute("data-step", String(step(by, peak)));
+      await expect(cell).toHaveClass(est ? /cms-est/ : /^cms-heat$/);
+      steps.add(step(by, peak));
+      if (step(by, peak) === 0) continue;
+      const [red, green, blue] = await rgb(cell);
+      if (!signed) expect(blue).toBeGreaterThan(Math.max(red, green));
+      else if (by > 0) expect(green).toBeGreaterThan(Math.max(red, blue));
+      else expect(red).toBeGreaterThan(Math.max(green, blue));
+    }
+  }
+  // the capture holds every step of the rule, the strongest too
+  expect([...steps].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+  // the gamma effect's shade is its side: under ×1 the dealers dampen a move (green), over it
+  // they add to one (red)
+  expect(body.rows[0].amplifier).toBeLessThan(1);
+  expect(body.rows.at(-1).amplifier).toBeGreaterThan(1);
+  // the readings the picture folds into a cell are on its hover, in the served words
+  const row = body.rows.find((r) => r.strikePrice === 758),
+    cells = page.locator(STRIKES + '[data-p="758"] td');
+  await expect(cells.nth(col("Touchmodel"))).toHaveAttribute(
+    "title",
+    "Edge over the market " +
+      row.touch_edge_text +
+      " points. Hold if touched " +
+      row.hold_if_touched_text +
+      "%.",
   );
-  await expect(page.locator("#cmRows tr[data-i]").last()).toBeInViewport({ ratio: 1 });
+  await expect(cells.nth(col("Gammaeffect"))).toHaveAttribute(
+    "title",
+    "Read: " +
+      row.hold_read_text +
+      ". To get through: " +
+      row.to_get_through_text +
+      " of stock. The dealers trade " +
+      row.dealer_against_text +
+      " against a move of 0.1%.",
+  );
+  await expect(cells.nth(col("Net gammaall expiries"))).toHaveAttribute(
+    "title",
+    "This expiry alone: " + row.net_gex_text + ".",
+  );
+  await expect(cells.nth(col("Due by close"))).toHaveAttribute("title", row.due_by_close_hover);
+  expect(row.due_by_close_hover).toBe(
+    "delta decay (charm) " + "-$574.22K" + " · expiry unwind " + "-$24.63M",
+  );
+  expect(errs).toEqual([]);
 });
 
-// AGENTS rule 5: the confluence panel as the real code serves it on SPY's 2026-10-22 close
-// publication, its 16:39 print the last price and the daemon's connection ended, read at 18:00
-// (tests/test_level_crosses_wire.py keeps this file equal to the program's answer); the price row
-// of that print as the daemon serves it then: OFFLINE, its trade time and age
+test("a value not known is a dash that says why on hover, never shaded", async ({ page }) => {
+  await openAgreedPage(page);
+  // the capture replays with no signed trade and no quoted size: those columns are not known
+  const row = SPY_PANELS.confluence.rows[0],
+    cells = page.locator(STRIKES).first().locator("td");
+  for (const [name, why] of [
+    ["Hedged today", row.flow_reason],
+    ["Traded nowsize · age", row.traded_now_reason],
+    ["Quoted netputs", row.quoted_net_reason],
+    ["Quoted netcalls", row.quoted_net_reason],
+    ["Signed volputs", row.bought_sold_reason],
+    ["Signed volcalls", row.bought_sold_reason],
+  ]) {
+    const cell = cells.nth(col(name));
+    expect(why).toBeTruthy();
+    await expect(cell).toHaveText("-");
+    await expect(cell).toHaveClass(/cms-missing/);
+    await expect(cell).toHaveAttribute("title", why);
+    expect(await cell.getAttribute("style")).toBeNull();
+    expect(await cell.getAttribute("data-step")).toBeNull();
+  }
+  // the volatility is Schwab's, written to the cent; its skew change is not known, said on hover
+  const vol = cells.nth(col("Implied volskew chg today"));
+  await expect(vol).toHaveText(decimals(row.iv, 2) + "%");
+  expect(await vol.getAttribute("title")).toContain(row.skew_change_reason);
+});
+
+// a part's width, or where it starts, along its track, in percent
+const along = (part, edge) =>
+  part.evaluate((el, side) => {
+    const box = el.getBoundingClientRect(),
+      track = el.parentElement.getBoundingClientRect();
+    return ((side === "width" ? box.width : box.left - track.left) / track.width) * 100;
+  }, edge);
+
+test("the band: eight cards of one short height over the strikes, on one screen, no line cut", async ({
+  page,
+}) => {
+  const { errs } = await openAgreedPage(page);
+  const body = SPY_PANELS.confluence;
+  await expect(page.locator("#cmBody h1")).toHaveText(body.ticker + " Confluence");
+  await expect(page.locator("#cmMeta")).toHaveText(
+    [body.status_text, body.expiry_said, body.to_close_text, ...body.notes].join(" · "),
+  );
+  const cards = page.locator("#cmBand .cms-card");
+  await expect(cards).toHaveCount(CARDS.length);
+  const boxes = [];
+  for (const [k, id] of CARDS.entries()) {
+    await expect(cards.nth(k)).toHaveAttribute("id", id);
+    expect(await cards.nth(k).getAttribute("title")).toBeTruthy();
+    boxes.push(await cards.nth(k).boundingBox());
+    // no line of a card is cut: what does not fit a line is on its hover
+    expect(
+      await cards
+        .nth(k)
+        .evaluate((el) => [...el.children].every((c) => c.scrollWidth <= c.clientWidth)),
+    ).toBe(true);
+  }
+  // one row of cards, one height, the short one he agreed (operator 2026-12-26)
+  expect(new Set(boxes.map((b) => Math.round(b.y))).size).toBe(1);
+  expect(new Set(boxes.map((b) => Math.round(b.height))).size).toBe(1);
+  expect(boxes[0].height).toBeLessThanOrEqual(80);
+  // the band leads, the strikes under it, the last strike on the screen
+  const frame = await page.locator("#cmFrame").boundingBox();
+  expect(boxes[0].y + boxes[0].height).toBeLessThanOrEqual(frame.y);
+  const last = await page.locator(STRIKES).last().boundingBox();
+  expect(last.y + last.height).toBeLessThanOrEqual(1080);
+  // no column is cut: the table is as wide as its box, nothing scrolls sideways
+  const scroll = await page
+    .locator(".cms-scroll")
+    .evaluate((el) => [el.scrollWidth, el.clientWidth]);
+  expect(scroll[0]).toBeLessThanOrEqual(scroll[1]);
+  expect(errs).toEqual([]);
+});
+
+test("the cards draw their served readings: direction, order flow, regime, hedging flow, expected move, realized volatility, depth, squeeze", async ({
+  page,
+}) => {
+  await openAgreedPage(page);
+  const body = SPY_PANELS.confluence,
+    o = body.obligations,
+    r = body.ruler;
+  // Direction: the lean's heavier side, both sides' odds as one bar, the strike touched first
+  const direction = page.locator("#cmDirection");
+  expect(o.lean_said).toBe("▲ Up 61%");
+  await expect(direction.locator(".cms-v")).toHaveText(o.lean_said + " to close");
+  await expect(direction.locator(".cms-v")).toHaveClass(/pos/);
+  expect(await along(direction.locator(".cms-split .pos"), "width")).toBeCloseTo(o.lean_up, 0);
+  expect(await along(direction.locator(".cms-split .neg"), "width")).toBeCloseTo(o.lean_down, 0);
+  await expect(direction.locator(".cms-n")).toHaveText(
+    o.target_strike_text + " before " + o.wrong_if_strike_text + " · " + o.target_odds_text + "%",
+  );
+  const told = await direction.getAttribute("title");
+  expect(told).toContain(o.target_said);
+  expect(told).toContain("Push: net hedging flow " + o.drift_dollars_text + " a share.");
+  expect(told).toContain(o.story_text);
+  // Order flow: not known in this capture: a dash, why on the hover, no bar
+  expect(o.quote_flow).toBeNull();
+  await expect(page.locator("#cmFlow .cms-v")).toHaveText("-");
+  await expect(page.locator("#cmFlow")).toHaveAttribute("title", o.quote_flow_reason);
+  await expect(page.locator("#cmFlow .cms-fill")).toHaveCount(0);
+  // Gamma regime: its served words in their tone
+  expect(o.gamma_regime_text).toBe("Short gamma, moves ×1.13");
+  await expect(page.locator("#cmRegime .cms-v")).toHaveText(o.gamma_regime_text);
+  await expect(page.locator("#cmRegime .cms-v")).toHaveClass(/neg/);
+  // Hedging flow: shares and dollars, its size against a normal close as the bar, and the
+  // into-the-close reading on the hover
+  const hedge = page.locator("#cmHedge");
+  expect(o.by_close_short_text).toBe("+2.65M sh · $2.01B");
+  await expect(hedge.locator(".cms-v")).toHaveText(o.by_close_short_text);
+  await expect(hedge.locator(".cms-v")).toHaveClass(/pos/);
+  expect(await along(hedge.locator(".cms-fill"), "width")).toBeCloseTo(o.by_close_share, 0);
+  expect(o.by_close_share_short_text).toBe("by close · 46% of last 30 min");
+  await expect(hedge.locator(".cms-ends")).toHaveText(o.by_close_share_short_text);
+  const owed = await hedge.getAttribute("title");
+  expect(owed).toContain(o.by_close_text);
+  expect(owed).toContain(o.by_close_share_text);
+  expect(owed).toContain(
+    "Into the close (from " +
+      body.into_from_text +
+      "): " +
+      o.into_regime_text +
+      " " +
+      o.REGULAR_MARKET_CHANGE_PERCENT_text +
+      " on the day, leveraged funds - (" +
+      o.into_funds_reason +
+      ") → " +
+      o.into_verdict_text,
+  );
+  // Expected move: the move left and the next 15 minutes', the bounds, the price between them
+  const move = page.locator("#cmMove");
+  await expect(move.locator(".cms-v")).toHaveText(
+    "± " + o.move_left_text + " · 15 min ± " + o.move_near_text,
+  );
+  expect([o.move_left_text, o.move_near_text]).toEqual(["4.24", "0.91"]);
+  expect(await along(move.locator(".cms-fill"), "left")).toBeCloseTo(r.expected_range.from_pct, 0);
+  expect(await along(move.locator(".cms-fill"), "width")).toBeCloseTo(
+    r.expected_range.width_pct,
+    0,
+  );
+  expect(await along(move.locator(".cms-mark"), "left")).toBeCloseTo(r.price_at_pct, 0);
+  await expect(move.locator(".cms-ends span")).toHaveText([o.move_low_text, o.move_high_text]);
+  expect([o.move_low_text, o.move_high_text]).toEqual(["752.84", "761.31"]);
+  // Realized volatility over what was priced: the Bayes level now, its bar against 2 times
+  const realized = page.locator("#cmRealized");
+  await expect(realized.locator(".cms-v")).toHaveText(o.realized_ratio_text);
+  expect(await along(realized.locator(".cms-fill"), "width")).toBeCloseTo(
+    o.realized_ratio_place,
+    0,
+  );
+  expect(await along(realized.locator(".cms-mark"), "left")).toBeCloseTo(50, 0);
+  await expect(realized).toHaveAttribute("title", o.realized_ratio_hover);
+  // Depth: the price's response, not known in this capture
+  await expect(page.locator("#cmDepth .cms-v")).toHaveText(dash(o.price_response_text));
+  await expect(page.locator("#cmDepth")).toHaveAttribute("title", o.price_response_reason);
+  // Squeeze: a dot a condition in place, each side; marked at three or more
+  const squeeze = page.locator("#cmSqueeze");
+  await expect(squeeze.locator(".cms-dots b")).toHaveCount(8);
+  await expect(squeeze.locator(".cms-dots b.neg")).toHaveCount(o.squeeze_down);
+  await expect(squeeze.locator(".cms-dots b.pos")).toHaveCount(o.squeeze_up);
+  await expect(squeeze.locator(".cms-n")).toHaveText(o.squeeze_said);
+  await expect(squeeze).toHaveAttribute("title", o.squeeze_hover);
+  expect(o.squeeze_marked).toBe(false);
+  await expect(squeeze).not.toHaveClass(/cms-near/);
+});
+
+test("the lines of the ladder: the expected move's bounds, the day's high and low and the price, each at its own height; the lane's calls", async ({
+  page,
+}) => {
+  // INDUCED: the capture's price row holds no day's high or low; one is given Schwab's fields
+  // HIGH_PRICE and LOW_PRICE, until a capture with them replaces it
+  const { sock, errs } = await openAgreedPage(page, priceRow("SPY", 757.075));
+  const body = SPY_PANELS.confluence,
+    o = body.obligations;
+  // the strikes a line sits between: the one over it and the one under it
+  const beside = (id) =>
+    page
+      .locator("#" + id)
+      .evaluate((tr) =>
+        [tr.previousElementSibling, tr.nextElementSibling].map((n) => n.getAttribute("data-p")),
+      );
+  await expect(page.locator("#cmMoveHigh")).toHaveText("Expected move high " + o.move_high_text);
+  await expect(page.locator("#cmMoveLow")).toHaveText("Expected move low " + o.move_low_text);
+  expect(await beside("cmMoveHigh")).toEqual(["762", "761"]);
+  expect(await beside("cmMoveLow")).toEqual(["753", "752"]);
+  await expect(page.locator("#cmSpot")).toBeVisible();
+  await expect(page.locator("#cmSpot .cms-tag")).toHaveText("757.08");
+  expect(await beside("cmSpot")).toEqual(["758", "757"]);
+  // no day's high or low sent: their lines are not drawn
+  await expect(page.locator("#cmDayHigh")).toBeHidden();
+  await expect(page.locator("#cmDayLow")).toBeHidden();
+  sock.quotes([priceRow("SPY", 757.075, { HIGH_PRICE: 758.4, LOW_PRICE: 755.6 })]);
+  await expect(page.locator("#cmDayHigh")).toHaveText("Day high 758.40");
+  await expect(page.locator("#cmDayLow")).toHaveText("Day low 755.60");
+  expect(await beside("cmDayHigh")).toEqual(["759", "758"]);
+  expect(await beside("cmDayLow")).toEqual(["756", "755"]);
+  // a high under the price's own gap's strike sits with the price, in price order
+  sock.quotes([priceRow("SPY", 757.075, { HIGH_PRICE: 757.5, LOW_PRICE: 755.6 })]);
+  await expect(page.locator("#cmDayHigh")).toHaveText("Day high 757.50");
+  expect(await beside("cmDayHigh")).toEqual(["758", "757.075"]);
+  // every strike's row holds: the lines are rows of their own
+  await expect(page.locator(STRIKES)).toHaveCount(body.rows.length);
+  // the lane: the strike the price is more likely to touch first, and where a move stalls or
+  // speeds up, in the served words
+  const call = page.locator("#cmCall");
+  expect([o.target_strike, o.target_odds_text]).toEqual([758, "54"]);
+  await expect(call).toHaveText("▲ 758 first · 54%");
+  await expect(call).toHaveAttribute("title", o.target_said);
+  expect(await call.evaluate((el) => el.closest("tr").getAttribute("data-p"))).toBe("758");
+  const marked = body.rows.filter((row) => row.path_said);
+  expect(marked.map((row) => [row.strikePrice, row.path_said])).toEqual([
+    [760, "stalls: long gamma"],
+    [754, "speeds up: short gamma"],
+  ]);
+  for (const row of marked) {
+    const path = page.locator(STRIKES + '[data-p="' + row.strikePrice + '"] .cms-path');
+    await expect(path).toHaveText(row.path_said);
+    await expect(path).toHaveAttribute("title", row.path_hover);
+  }
+  await expect(page.locator(".cms-path")).toHaveCount(marked.length);
+  // the key levels past the strikes shown, in the program's words
+  expect(body.levels_above.length).toBe(1);
+  await expect(page.locator("#cmRows tr.cms-edge")).toHaveText(
+    "▲ above the shown strikes: " + body.levels_above[0].text,
+  );
+  expect(errs).toEqual([]);
+});
+
+// INDUCED: MRVL's capture holds no live price, so its rows' scores are served "-" with why
 const STOPPED = require("../fixtures/real_spy_confluence_at_a_stopped_price_2026_10_22.json");
 const STOPPED_ROW = priceRow("SPY", 773.1269, {
   feed_live: false,
@@ -182,8 +449,7 @@ const STOPPED_ROW = priceRow("SPY", 773.1269, {
   trade_age_text: "1h 21m",
 });
 
-// SPY's matrix at its stopped price: the agreed page, whose price is a row of its table
-// (message 307)
+// SPY's matrix at its stopped price: the agreed page, whose price is a line of its table
 async function openSpyMatrix(page, rows) {
   const errs = [];
   page.on("pageerror", (e) => errs.push(e.message));
@@ -199,12 +465,12 @@ async function openSpyMatrix(page, rows) {
   return { sock, errs };
 }
 
-test("on the agreed page the price is a dashed row among the strikes, with its tag and message", async ({
+test("the price is a line among the strikes, the header's own price in its pill; while not live it says so", async ({
   page,
 }) => {
-  // message 307, the picture: the price is one thin dashed row of the table, between the two
-  // strikes that hold it, the header's own price in its tag (one producer) and one line of
-  // served words; while not live the tag says so with the row's word, time and age
+  // the price is one line of the table, between the two strikes that hold it, the header's own
+  // price in its pill (one producer); while not live the pill says so with the row's word, time
+  // and age
   await holdClock(page);
   const strikes = STOPPED.rows.map((r) => r.strikePrice);
   const { sock, errs } = await openSpyMatrix(page, [STOPPED_ROW]);
@@ -217,46 +483,52 @@ test("on the agreed page the price is a dashed row among the strikes, with its t
     "title",
     "OFFLINE: Schwab's stock quotes feed down during After-Hours · last trade Thu 10/22 03:39 PM CT · 1h 21m",
   );
-  expect(
-    await line.locator(".cms-pl").evaluate((el) => getComputedStyle(el, "::before").borderTopStyle),
-  ).toBe("dashed");
-  const owed = STOPPED.obligations;
-  // the session is over, so no ruler is served: its place holds a dash and the served reason
-  expect(STOPPED.ruler).toBeNull();
-  const noRuler = page.locator("#cmRuler");
-  await expect(noRuler).toHaveText("- " + owed.lean_reason);
-  await expect(noRuler).toHaveAttribute("title", owed.lean_reason);
-  await expect(noRuler.locator("svg")).toHaveCount(0);
-  await expect(page.locator("#cmAhead .cms-facts")).toBeVisible();
-  await expect(page.locator("#cmBook")).toHaveText(
-    "Price is here, order flow imbalance " +
-      dash(owed.quote_flow_text) +
-      " in the last minute, net hedging flow to the close worth " +
-      dash(owed.drift_dollars_text) +
-      " est.",
+  expect(await line.locator("td").evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe(
+    "solid",
   );
+  const owed = STOPPED.obligations;
+  // the session is over, so no ruler and no move are served: the expected move's card holds
+  // dashes, no bar, and the served reason; its lines are not drawn
+  expect(STOPPED.ruler).toBeNull();
+  const move = page.locator("#cmMove");
+  await expect(move.locator(".cms-v")).toHaveText("± - · 15 min ± -");
+  await expect(move.locator(".cms-fill")).toHaveCount(0);
+  await expect(move.locator(".cms-mark")).toHaveCount(0);
+  expect(await move.getAttribute("title")).toContain(owed.lean_reason);
+  await expect(page.locator("#cmMoveHigh")).toBeHidden();
+  await expect(page.locator("#cmMoveLow")).toBeHidden();
+  await expect(page.locator("#cmDirection .cms-v")).toHaveText("-");
+  expect(await page.locator("#cmDirection").getAttribute("title")).toContain(owed.lean_reason);
   // its place: under the last strike above the price, over the first strike under it
   const around = (price) => {
     const under = strikes.findIndex((s) => s < price);
-    return [String(under - 1), String(under)];
+    return [String(strikes[under - 1]), String(strikes[under])];
   };
   const beside = () =>
     line.evaluate((tr) => [
-      tr.previousElementSibling.getAttribute("data-i"),
-      tr.nextElementSibling.getAttribute("data-i"),
+      tr.previousElementSibling.getAttribute("data-p"),
+      tr.nextElementSibling.getAttribute("data-p"),
     ]);
   expect(await beside()).toEqual(around(773.1269));
-  // no strike's row is the price's: every strike is drawn, and the price's row is one more
-  await expect(page.locator("#cmRows tr[data-i]")).toHaveCount(STOPPED.rows.length);
-  await expect(page.locator("#cmRows tr")).toHaveCount(STOPPED.rows.length + 1);
-  // a new price moves only that row: the strikes' rows hold, and a price past them hides it
-  await page.locator('#cmRows tr[data-i="0"]').evaluate((tr) => (tr.dataset.kept = "yes"));
+  // no strike's row is the price's: every strike is drawn, and the price's line is one more
+  await expect(page.locator(STRIKES)).toHaveCount(STOPPED.rows.length);
+  await expect(page.locator("#cmRows tr:not([hidden])")).toHaveCount(
+    STOPPED.rows.length +
+      1 +
+      (STOPPED.levels_above.length ? 1 : 0) +
+      (STOPPED.levels_below.length ? 1 : 0),
+  );
+  // a new price moves only that line: the strikes' rows hold, and a price past them hides it
+  await page
+    .locator(STRIKES)
+    .first()
+    .evaluate((tr) => (tr.dataset.kept = "yes"));
   const moved = (strikes[1] + strikes[2]) / 2;
   sock.quotes([priceRow("SPY", moved)]);
   await expect(tag).toHaveText(decimals(moved, 2));
   await expect(tag).not.toHaveClass(/stale/);
   await expect.poll(beside).toEqual(around(moved));
-  await expect(page.locator('#cmRows tr[data-i="0"]')).toHaveAttribute("data-kept", "yes");
+  await expect(page.locator(STRIKES).first()).toHaveAttribute("data-kept", "yes");
   sock.quotes([priceRow("SPY", strikes[0] + 5)]);
   await expect(line).toBeHidden();
   expect(errs).toEqual([]);
@@ -295,21 +567,25 @@ test("the agreed page redraws its expiry and key levels as the chain updates, ke
     .toBe(JSON.stringify({ expirationDate: null, lookback: "open", centre: body.view.centre }));
   await expect(page.locator("#cmBody")).toContainText(rows[0].strikePrice_text);
   await expect(page.locator("#cmBody td", { hasText: /^-$/ }).first()).toBeVisible();
-  // the agreed page's one heading (message 307), and no other
+  // the agreed page's one heading, and no other
   await expect(page.locator("#cmBody h1")).toHaveText(body.ticker + " Confluence");
   // served: the expiry the program read, in its words
   await expect(page.locator("#cmMeta")).toContainText(body.expiry_said);
   expect(body.expiry_said).toBe("expiry 10/09/2026");
   await expect(page.locator("#cmBody select")).toHaveCount(0); // no dropdown of its own
-  // each row's key levels in the program's words, its served words on hover
-  const tagged = rows.map((r, i) => [r, i]).filter(([r]) => r.tags_said);
+  // each row's key levels in the program's words, a pill a level, its served words on hover
+  const tagged = rows.map((r, i) => [r, i]).filter(([r]) => r.tags.length);
   expect(tagged.length).toBeGreaterThan(0);
-  const levelsOf = (i) =>
-    page.locator('#cmRows tr[data-i="' + i + '"] td').nth(FIRST_HEADS.indexOf("Key levels"));
   for (const [r, i] of tagged) {
-    await expect(levelsOf(i)).toHaveText(r.tags_said);
-    await expect(levelsOf(i)).toHaveAttribute("title", r.tags_hover);
+    const pills = page.locator(STRIKES).nth(i).locator("td").nth(col("Key levels")).locator("span");
+    await expect(pills).toHaveText(r.tags.map((t) => t.text));
+    for (const [k, t] of r.tags.entries())
+      await expect(pills.nth(k)).toHaveAttribute("title", t.hover);
   }
+  // each row's grade, its served words and why on hover
+  const grade = page.locator(STRIKES).first().locator("td").nth(col("Grade"));
+  await expect(grade).toHaveText(rows[0].record_grade_text);
+  await expect(grade).toHaveAttribute("title", rows[0].record_grade_reason);
   const opened = expiries.length;
   expect(opened).toBeGreaterThan(0);
 
@@ -375,215 +651,7 @@ test("a chosen expiry that has passed is said, never another expiry's matrix", a
   await expect(page.locator("#cmRows tr")).toHaveCount(0);
 });
 
-// the agreed page of SPY's served panel on one 1920 by 1080 screen
-async function openAgreedPage(page) {
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await mockPriceSocket(page, [], undefined, { confluence: SPY_PANELS.confluence });
-  await openMatrix(page);
-}
-
-// a mark's width, or the place of its middle, along the drawing it is in, in percent
-const along = (mark, edge) =>
-  mark.evaluate((el, side) => {
-    const box = el.getBoundingClientRect(),
-      track = el.ownerSVGElement.getBoundingClientRect();
-    const middle = box.left + box.width / 2 - track.left;
-    return ((side === "width" ? box.width : middle) / track.width) * 100;
-  }, edge);
-
-test("the agreed page: its table, its heading, its top over the strikes, no column cut (message 307)", async ({
-  page,
-}) => {
-  const body = SPY_PANELS.confluence;
-  await openAgreedPage(page);
-  // the agreed page's table, each column whole
-  const heads = page.locator("#cmFrame thead tr").nth(1).locator("th");
-  await expect(heads).toHaveCount(FIRST_HEADS.length);
-  for (let k = 0; k < FIRST_HEADS.length; k++) {
-    await expect(heads.nth(k)).toContainText(FIRST_HEADS[k]);
-  }
-  await expect(page.locator("#cmFrame thead tr").first().locator("th")).toHaveText(FIRST_GROUPS);
-  // the dollars to get through a strike are a bar here, as long as they are of the served peak
-  const through = body.rows.find((r) => r.to_get_through != null && r.to_get_through > 0);
-  expect(
-    await along(
-      page
-        .locator('#cmRows tr[data-i="' + body.rows.indexOf(through) + '"] td')
-        .nth(FIRST_HEADS.indexOf("To get through"))
-        .locator(".cms-through"),
-      "width",
-    ),
-  ).toBeCloseTo((through.to_get_through / body.peaks.to_get_through) * 100, 0);
-  // the heading: the ticker the answer is for (the socket serves it under the one asked, MRVL),
-  // and what the matrix reads
-  await expect(page.locator("#cmBody h1")).toHaveText("MRVL Confluence");
-  await expect(page.locator("#cmMeta")).toHaveText(
-    [body.status_text, body.expiry_said, body.to_close_text].join(", "),
-  );
-  // Now beside Ahead, the into-the-close line under both, the table under it; no column cut
-  const boxes = await Promise.all(
-    ["#cmNow", "#cmAhead", "#cmInto", "#cmFrame"].map((id) =>
-      page.locator(id).evaluate((el) => el.getBoundingClientRect().toJSON()),
-    ),
-  );
-  expect(boxes[0].right).toBeLessThanOrEqual(boxes[1].left);
-  expect(boxes[2].top).toBeGreaterThanOrEqual(Math.max(boxes[0].bottom, boxes[1].bottom));
-  expect(boxes[3].top).toBeGreaterThanOrEqual(boxes[2].bottom);
-  const fit = await page.locator("#cmFrame").evaluate((frame) => ({
-    over: frame.scrollWidth - frame.clientWidth,
-    cut: Array.from(frame.querySelectorAll("th, td"))
-      .filter((c) => c.scrollWidth > c.clientWidth + 1)
-      .map((c) => c.innerText),
-  }));
-  expect(fit).toEqual({ over: 0, cut: [] });
-  // the legend names each mark of the table
-  await expect(page.locator("#cmBody .cms-key span").first()).toHaveText("probability of touch");
-  // every strike row of the agreed page is on one 1920 by 1080 screen, no scrolling
-  await expect(page.locator("#cmRows tr[data-i]").last()).toBeInViewport({ ratio: 1 });
-});
-
-test("Now on the agreed page: the gamma regime with the amplifier at the price, the order flow and the price response (message 307)", async ({
-  page,
-}) => {
-  const body = SPY_PANELS.confluence,
-    owed = body.obligations;
-  await openAgreedPage(page);
-  // Now beside Ahead, to the close, as the agreed picture draws them. Now: the gamma the price
-  // is in with the amplifier at the price in one served line; the order flow imbalance and the
-  // price response, which this capture holds no quote change for: "-", why on hover; every word
-  // served. The amplifier at the price is the one of the strike nearest it: one of the two
-  // rows the price line lies between
-  const line = body.rows.findIndex((r) => r.spot_line);
-  const here = body.rows.slice(line, line + 2).find((r) => r.amplifier === owed.amplifier);
-  expect(here).toBeTruthy();
-  expect(owed.gamma_regime_text).toBe("Short gamma, moves " + here.amplifier_text);
-  await expect(page.locator("#cmRegime")).toHaveText(owed.gamma_regime_text);
-  await expect(page.locator("#cmRegime")).toHaveClass(new RegExp(owed.gamma_regime_tone));
-  expect(owed.quote_flow_text).toBeNull();
-  await expect(page.locator("#cmFlow")).toHaveText("-");
-  await expect(page.locator("#cmFlowBar")).toHaveCount(0);
-  await expect(page.locator("#cmFlow").locator("xpath=..")).toHaveAttribute(
-    "title",
-    owed.quote_flow_reason,
-  );
-  await expect(page.locator("#cmResponse")).toHaveText("-");
-  await expect(page.locator("#cmResponse")).toHaveAttribute("title", owed.price_response_reason);
-  // the amplifier's dot stands at its served place along its gauge, in Now and in its row
-  expect(owed.gamma_regime_place).toBe(here.amplifier_place);
-  expect(await along(page.locator("#cmRegimeDot"), "middle")).toBeCloseTo(
-    owed.gamma_regime_place,
-    0,
-  );
-  const dot = page
-    .locator('#cmRows tr[data-i="' + body.rows.indexOf(here) + '"] td')
-    .nth(FIRST_HEADS.indexOf("Amplifier"))
-    .locator(".cms-amp-dot");
-  expect(await along(dot, "middle")).toBeCloseTo(here.amplifier_place, 0);
-  await expect(dot).toHaveClass(new RegExp(here.amplifier_tone));
-});
-
-test("Ahead on the agreed page: the price ruler, the lean, the net hedging flow, the move left and the into-the-close line (message 307)", async ({
-  page,
-}) => {
-  const body = SPY_PANELS.confluence,
-    owed = body.obligations;
-  await openAgreedPage(page);
-  // Ahead's one price ruler: the price's line at its served place, the expected range at its
-  // served place and width with its words, each strike named on the axis, each key level's
-  // mark at its served place under its served name, and the lean's arrow from the price's line
-  // on the side and in the words the program serves
-  const ruler = body.ruler;
-  const placed = (css, attr) =>
-    page
-      .locator("#cmRuler " + css)
-      .evaluateAll((els, name) => els.map((el) => parseFloat(el.getAttribute(name))), attr);
-  expect((await placed(".cms-last", "x1"))[0]).toBeCloseTo(ruler.price_at_pct, 3);
-  expect((await placed(".cms-range", "x"))[0]).toBeCloseTo(ruler.expected_range.from_pct, 3);
-  expect((await placed(".cms-range", "width"))[0]).toBeCloseTo(ruler.expected_range.width_pct, 3);
-  await expect(page.locator("#cmRange")).toHaveText(ruler.expected_range.span_said);
-  const ticks = await placed(".cms-tick", "x1");
-  expect(ticks.length).toBe(ruler.ticks.length);
-  for (const [k, tick] of ruler.ticks.entries()) expect(ticks[k]).toBeCloseTo(tick.at_pct, 3);
-  const marks = await placed(".cms-level", "x1");
-  expect(ruler.ruler_levels.length).toBeGreaterThan(5);
-  expect(marks.length).toBe(ruler.ruler_levels.length);
-  const names = page.locator("#cmRulerLevels .cms-level-name");
-  for (const [k, level] of ruler.ruler_levels.entries()) {
-    expect(marks[k]).toBeCloseTo(level.at_pct, 3);
-    await expect(names.nth(k)).toHaveText(level.mark_said + level.mark_hover);
-    await expect(names.nth(k).locator("title")).toHaveText(level.mark_hover);
-  }
-  // no name runs into another: one that would is on the next line down
-  const named = await names.evaluateAll((els) =>
-    els.map((el) => el.getBoundingClientRect().toJSON()),
-  );
-  for (const [i, a] of named.entries()) {
-    for (const b of named.slice(i + 1)) {
-      const apart =
-        a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
-      expect(apart, JSON.stringify([a, b])).toBe(true);
-    }
-  }
-  expect(ruler.lean_text).toBe("lean " + owed.drift_dollars_text);
-  await expect(page.locator("#cmLeanArrow text")).toHaveText(ruler.lean_text);
-  expect((await placed(".cms-lean", "x"))[0]).toBeCloseTo(ruler.price_at_pct, 3);
-  expect(owed.drift_dollars).toBeGreaterThan(0);
-  await expect(page.locator("#cmLeanArrow")).toHaveClass(/pos/);
-  // under it: the lean as the served odds with the heavier side marked, the net hedging flow
-  // in shares and what it is worth a share, and the move left
-  expect(owed.lean_up).not.toBeNull();
-  await expect(page.locator("#cmLean .cms-big")).toHaveText(
-    "up " + owed.lean_up_text + " / down " + owed.lean_down_text,
-  );
-  await expect(page.locator("#cmLean b")).toHaveText("up " + owed.lean_up_text);
-  await expect(page.locator("#cmLean b")).toHaveClass(/pos/);
-  await expect(page.locator("#cmHedge .cms-big")).toHaveText(owed.by_close_shares_text);
-  await expect(page.locator("#cmDrift")).toHaveText("worth " + owed.drift_dollars_text);
-  await expect(page.locator("#cmMoveLeft .cms-big")).toHaveText("± " + owed.move_left_text);
-  // the into-the-close line: the regime, Schwab's change on the day, and the leveraged funds,
-  // whose answer this capture does not hold: "-", why on hover, and the verdict says so
-  expect(owed.into_funds_said).toBeNull();
-  await expect(page.locator("#cmInto")).toHaveText(
-    "Into the close (from " +
-      body.into_from_text +
-      ")" +
-      owed.into_regime_text +
-      ", " +
-      owed.REGULAR_MARKET_CHANGE_PERCENT_text +
-      " on the day, leveraged funds - est. → " +
-      owed.into_verdict_text,
-  );
-  await expect(page.locator("#cmInto span[title]")).toHaveAttribute(
-    "title",
-    owed.into_funds_reason,
-  );
-});
-
-test("each row of the agreed page draws its served cells: the read, the dealers' trade, the key levels and the grade (message 307)", async ({
-  page,
-}) => {
-  const body = SPY_PANELS.confluence;
-  await openAgreedPage(page);
-  // each row's cells as served: the read's pill, what the dealers trade against a move, the
-  // key levels on one line with each named on hover, and a dash with why where not known
-  for (const [k, row] of body.rows.entries()) {
-    const cells = page.locator('#cmRows tr[data-i="' + k + '"] td');
-    const cellAt = (head) => cells.nth(FIRST_HEADS.indexOf(head));
-    await expect(cellAt("Strike")).toHaveText(row.strikePrice_text);
-    await expect(cellAt("Read")).toHaveText(dash(row.hold_read_text));
-    await expect(cellAt("Dealers must")).toHaveText(dash(row.dealer_against_text));
-    await expect(cellAt("Key levels")).toHaveText(row.tags_said);
-    if (row.tags_hover) await expect(cellAt("Key levels")).toHaveAttribute("title", row.tags_hover);
-    // no record of marked sessions yet: the grade is Proving from day one, and says what it
-    // rests on (docs/decisions.md, the matrix's grade)
-    expect(row.record_grade_text).toBe("Proving");
-    await expect(cellAt("Grade")).toHaveText("Proving");
-    await expect(cellAt("Grade")).toHaveAttribute("title", row.record_grade_reason);
-  }
-  expect(body.rows.filter((r) => r.tags.length > 1).length).toBeGreaterThan(0);
-});
-
-test("with the market closed the agreed page reads the next session: its close named, the ruler drawn, no next 15 minutes (operator 2026-12-13)", async ({
+test("with the market closed the agreed page reads the next session: its close named, the move and the lean drawn, no next 15 minutes (operator 2026-12-13)", async ({
   page,
 }) => {
   // SPY on a Sunday as the server answers it from Friday's close values
@@ -596,36 +664,40 @@ test("with the market closed the agreed page reads the next session: its close n
   await openMatrix(page);
   expect(body.to_close_text).toBe("24 h 50 m to the close, Mon 12/14 03:00 PM CT");
   await expect(page.locator("#cmMeta")).toHaveText(
-    [body.status_text, body.expiry_said, body.to_close_text].join(", "),
+    [body.status_text, body.expiry_said, body.to_close_text, ...body.notes].join(" · "),
   );
-  // the ruler is drawn, with its range, the lean and the move left: none a dash
-  await expect(page.locator("#cmRuler svg")).toHaveCount(1);
-  await expect(page.locator("#cmRange")).toHaveText(body.ruler.expected_range.span_said);
-  await expect(page.locator("#cmLeanArrow text")).toHaveText(body.ruler.lean_text);
-  await expect(page.locator("#cmLean .cms-big")).toHaveText(
-    "up " + owed.lean_up_text + " / down " + owed.lean_down_text,
+  // the move left and its bounds are drawn, the lean too: none a dash; the next 15 minutes'
+  // move is one, the regular session being closed
+  expect(owed.move_near).toBeNull();
+  await expect(page.locator("#cmMove .cms-v")).toHaveText(
+    "± " + owed.move_left_text + " · 15 min ± -",
   );
-  await expect(page.locator("#cmMoveLeft .cms-big")).toHaveText("± " + owed.move_left_text);
-  await expect(page.locator("#cmInto")).toContainText(
+  await expect(page.locator("#cmMove .cms-fill")).toHaveCount(1);
+  await expect(page.locator("#cmMove .cms-ends span")).toHaveText([
+    owed.move_low_text,
+    owed.move_high_text,
+  ]);
+  await expect(page.locator("#cmDirection .cms-v")).toHaveText(owed.lean_said + " to close");
+  expect(await page.locator("#cmHedge").getAttribute("title")).toContain(
     "Into the close (from " + body.into_from_text + ")",
   );
-  // each strike's odds of a touch by that close as its bar and number; the next 15 minutes a
-  // dash that says why on hover, with no bar: the regular session is closed
+  // each strike's odds of a touch by that close, the market's and the model's; the next 15
+  // minutes a dash that says why on hover, never shaded: the regular session is closed
   for (const [k, row] of body.rows.entries()) {
-    const touch = page
-      .locator('#cmRows tr[data-i="' + k + '"] td')
-      .nth(FIRST_HEADS.indexOf("Probability of touch"));
+    const cells = page.locator(STRIKES).nth(k).locator("td");
     expect(row.touch_near).toBeNull();
-    await expect(touch).toHaveText(row.touch_close_text + "%-");
-    await expect(touch.locator(".cms-touch")).toHaveCount(1);
-    await expect(touch.locator(".cms-near")).toHaveCount(0);
-    await expect(touch.locator(".cms-missing")).toHaveAttribute("title", row.touch_reason);
+    await expect(cells.nth(col("Touchmarket"))).toHaveText(row.touch_baseline_text + "%");
+    await expect(cells.nth(col("Touchmodel"))).toHaveText(row.touch_close_text + "%");
+    const near = cells.nth(col("Touch15 min"));
+    await expect(near).toHaveText("-");
+    await expect(near).toHaveClass(/cms-missing/);
+    await expect(near).toHaveAttribute("title", row.touch_reason);
   }
 });
 
 test("a ticker switch leaves nothing of the last ticker's matrix", async ({ page }) => {
   await openSpyMatrix(page, []);
-  await expect(page.locator("#cmRows tr[data-i]").first()).toBeVisible();
+  await expect(page.locator(STRIKES).first()).toBeVisible();
   await page.evaluate(() => window.EdShell.setTicker("QQQ"));
   await expect(page.locator("#cmBody .placeholder")).toHaveText("-");
 });
@@ -642,18 +714,18 @@ test("a failed answer says the program's own words, and no row of the last answe
     confluence: (key, params) => (failed ? { failed: words } : served(params.expirationDate)),
   });
   await openMatrix(page);
-  await expect(page.locator("#cmRows tr[data-i]")).toHaveCount(served(FRONT).rows.length);
+  await expect(page.locator(STRIKES)).toHaveCount(served(FRONT).rows.length);
   failed = true;
   sock.changed("confluence");
   await expect(page.locator("#cmBody .placeholder")).toHaveText(words);
-  await expect(page.locator("#cmRows tr[data-i]")).toHaveCount(0);
+  await expect(page.locator(STRIKES)).toHaveCount(0);
   expect(errs).toEqual([]);
 });
 
-test("the funds' trade is drawn with its share of the index future's normal close when served", async ({
+test("the funds' trade is said with its share of the index future's normal close when served", async ({
   page,
 }) => {
-  // the closed-market payload serves no funds' trade, so no share is drawn; INDUCED: the same
+  // the closed-market payload serves no funds' trade, so no share is said; INDUCED: the same
   // payload with a trade and its share served, in the words calc.obligations.funds_share writes
   const body = CLOSED.confluence,
     said =
@@ -663,7 +735,8 @@ test("the funds' trade is drawn with its share of the index future's normal clos
   let now = body;
   const sock = await mockPriceSocket(page, [], undefined, { confluence: () => now });
   await openMatrix(page);
-  await expect(page.locator("#cmFundsShare")).toHaveCount(0);
+  await expect(page.locator("#cmHedge")).toBeVisible();
+  expect(await page.locator("#cmHedge").getAttribute("title")).not.toContain("/NQ");
   now = {
     ...body,
     obligations: {
@@ -677,6 +750,7 @@ test("the funds' trade is drawn with its share of the index future's normal clos
     },
   };
   sock.changed("confluence");
-  await expect(page.locator("#cmFundsShare")).toHaveText("(" + said + ")");
-  await expect(page.locator("#cmInto")).toContainText("leveraged funds must buy $2.59B (" + said);
+  await expect
+    .poll(() => page.locator("#cmHedge").getAttribute("title"))
+    .toContain("leveraged funds must buy $2.59B (" + said + ")");
 });

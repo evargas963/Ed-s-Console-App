@@ -83,6 +83,7 @@ from calc.obligations import (
     left_out_by_close,
     next_close,
     obligation_cells,
+    path_marks,
     read,
     realized_move,
     realized_volatility,
@@ -90,6 +91,7 @@ from calc.obligations import (
     session_days,
     shares_due,
     side_text,
+    squeeze,
     story,
     summary,
     target,
@@ -434,7 +436,7 @@ def test_positive_gamma_trades_against_a_move_and_the_strike_stalls():
     assert below["dealer_hedge_text"] == "Buy $200.00M"
     assert above["to_get_through"] == 400e6
     assert above["amplifier"] == 0.5
-    assert above["amplifier_text"] == "×0.5"
+    assert above["amplifier_text"] == "×0.50"
     # on its gauge ×1 is the middle, 50: ×0.5 is a quarter of the way along
     assert above["amplifier_place"] == 25.0
     assert above["hold_read_text"] == "Stalls"
@@ -486,8 +488,12 @@ def test_the_net_hedging_flow_in_shares_is_its_dollars_over_the_price():
     assert shares_due(0.0, 700.0) == {
         "by_close_shares": 0.0,
         "by_close_shares_text": "0 shares even",
+        "by_close_short_text": "0 sh · $0",
     }
-    unknown = {"by_close_shares": None, "by_close_shares_text": None}
+    # the header's card says the shares and the dollars, short
+    assert buy["by_close_short_text"] == "+2.71M sh · $1.90B"
+    assert sell["by_close_short_text"] == "-714.29K sh · $500.00M"
+    unknown = {"by_close_shares": None, "by_close_shares_text": None, "by_close_short_text": None}
     assert shares_due(None, 700.0) == unknown
     assert shares_due(1e9, None) == unknown
 
@@ -1483,3 +1489,168 @@ def test_a_session_is_the_bars_of_one_et_date_across_the_change_of_clocks():
         for held in days.values()
     )
     assert absorption(bars, [600.0]).per_move == {600.0: pytest.approx(dollars / moves, rel=1e-12)}
+
+
+def test_the_expected_moves_bounds_its_next_15_minutes_and_the_leans_words():
+    """The move left on each side of the price, and its share for the next 15 minutes."""
+    # by hand: 0.5% of a 700.00 price is 3.50 a side: 696.50 and 703.50; the next 15 minutes
+    # are an eighth of the time left, and a move grows with the root of time: 3.50 x √0.125 =
+    # 1.2374
+    even = dict.fromkeys(EVEN, 1.0)
+    got = _ahead(even, 700.0, _moves(even))
+    assert (got["move_low"], got["move_high"]) == pytest.approx((696.5, 703.5), abs=1e-9)
+    assert (got["move_low_text"], got["move_high_text"]) == ("696.50", "703.50")
+    assert got["move_near"] == pytest.approx(3.5 * math.sqrt(0.125), abs=1e-12)
+    assert got["move_near_text"] == "1.24"
+    # the lean's heavier side leads the header's card, with its odds, whole
+    assert got["lean_up"] is not None and got["lean_up"] > 50.0
+    assert (got["lean_way"], got["lean_said"]) == (1, f"▲ Up {got['lean_up']:.0f}%")
+    down = _ahead(even, 700.0, _moves(even, drift=-0.0004))
+    assert (down["lean_way"], down["lean_said"]) == (-1, f"▼ Down {down['lean_down']:.0f}%")
+    flat = _ahead(even, 700.0, _moves(even, drift=0.0))
+    assert (flat["lean_way"], flat["lean_said"]) == (0, "Even 50%")
+    # outside a regular session there is no next 15 minutes; with no move, no bound: never 0
+    shut = _ahead(even, 700.0, _moves(even, near_share=None))
+    assert (shut["move_near"], shut["move_near_text"], shut["move_low_text"]) == (
+        None,
+        None,
+        "696.50",
+    )
+    still = _ahead(even, 700.0, NO_MOVE)
+    assert [still[k] for k in ("move_low", "move_high", "move_near", "lean_way", "lean_said")] == [
+        None
+    ] * 5
+
+
+def test_the_realized_volatility_over_the_models_is_the_root_of_the_bayes_level_now():
+    """A variance level of 1.44 now is a volatility 1.2 times the model's; none is not a number."""
+    even = dict.fromkeys(EVEN, 1.0)
+    moves = _moves(even)
+    seen = read(even, 700.0, moves)
+    # no minute of the session held: the Bayes level is its prior, 1, the model's own
+    assert seen.variance_levels == (1.0, 1.0)
+    prior = ahead(700.0, moves, seen)
+    assert (prior["realized_ratio"], prior["realized_ratio_text"]) == (1.0, "1.0× priced")
+    assert prior["realized_ratio_place"] == 50.0
+    # INDUCED: a session whose minutes moved more than the model had for them; by hand,
+    # √1.44 = 1.2 now and √1.21 = 1.1 over the day; 1.2 of a gauge to 2 times is 60
+    hot = ahead(700.0, moves, replace(seen, variance_levels=(1.44, 1.21)))
+    assert hot["realized_ratio"] == pytest.approx(1.2, abs=1e-12)
+    assert hot["realized_ratio_text"] == "1.2× priced"
+    assert hot["realized_ratio_place"] == pytest.approx(60.0, abs=1e-9)
+    assert hot["realized_ratio_hover"] is not None
+    assert "now ×1.20" in hot["realized_ratio_hover"]
+    assert "over the day so far ×1.10" in hot["realized_ratio_hover"]
+    # past 2 times the gauge is full
+    assert (
+        ahead(700.0, moves, replace(seen, variance_levels=(9.0, 4.0)))["realized_ratio_place"]
+        == 100.0
+    )
+    none = ahead(700.0, NO_MOVE, read(even, 700.0, NO_MOVE))
+    assert [none[k] for k in ("realized_ratio", "realized_ratio_text", "realized_ratio_place")] == [
+        None
+    ] * 3
+    assert none["realized_ratio_hover"] is None
+
+
+def test_what_is_due_at_a_strike_by_the_close_is_its_known_parts_summed_one_unknown_said():
+    """The delta decay and the expiry unwind of a strike, summed; never an unknown read as $0."""
+    # by hand: the dealers sell $175M against the decay and buy $50M as the expiry settles:
+    # $125M to sell
+    both = obligation_cells(
+        701.0, 700.4, (2e9, None), ABSORBED, ByTheClose({701.0: -175e6}, None, {701.0: 50e6}, None)
+    )
+    assert both["due_by_close"] == -125e6
+    assert both["due_by_close_text"] == "-$125.00M"
+    assert both["due_by_close_hover"] == ("delta decay (charm) -$175.00M · expiry unwind +$50.00M")
+    # one part not known: the other stands alone, and the words say which is missing and why
+    one = obligation_cells(
+        701.0, 700.4, (2e9, None), ABSORBED, ByTheClose({701.0: -175e6}, None, {}, NONE_SETTLES)
+    )
+    assert (one["due_by_close"], one["due_by_close_text"]) == (-175e6, "-$175.00M")
+    assert one["due_by_close_hover"] == (
+        f"delta decay (charm) -$175.00M · expiry unwind not known: {NONE_SETTLES}"
+    )
+    # neither known: not a number
+    none = obligation_cells(701.0, 700.4, (2e9, None), ABSORBED, NOTHING)
+    assert (none["due_by_close"], none["due_by_close_text"]) == (None, None)
+    assert none["due_by_close_hover"] == (
+        f"delta decay (charm) not known: {NO_CLOSE_AHEAD} · expiry unwind not known: {NONE_SETTLES}"
+    )
+    # the gamma effect's shade is 1 less the amplifier: above 0 the dealers dampen (x0.5: 0.5)
+    assert both["amplifier"] == 0.5
+    assert both["amplifier_lean"] == 0.5
+    assert obligation_cells(701.0, 700.4, (None, None), ABSORBED, NOTHING)["amplifier_lean"] is None
+
+
+def test_a_move_stalls_at_the_first_long_gamma_strike_and_speeds_up_at_the_first_short_one():
+    """Each side of the price: the first amplifier under 1, and the first at 1.2 or more."""
+    amplifiers = {
+        696.0: 1.4,
+        697.0: 1.25,
+        698.0: 1.19,
+        699.0: None,
+        701.0: 1.0,
+        702.0: 0.9,
+        703.0: 0.7,
+        704.0: 1.2,
+    }
+    marks = path_marks(amplifiers, 700.0)
+    said = {k: m["path_said"] for k, m in marks.items()}
+    # up: 701 is exactly x1 (no mark), 702 the first under 1; 704 the first at 1.2. Down: 699
+    # is not known and 698 is under 1.2, so 697 is the first that speeds a move up; none stalls
+    assert said == {
+        696.0: None,
+        697.0: "speeds up: short gamma",
+        698.0: None,
+        699.0: None,
+        701.0: None,
+        702.0: "stalls: long gamma",
+        703.0: None,
+        704.0: "speeds up: short gamma",
+    }
+    up, down = marks[702.0]["path_hover"], marks[697.0]["path_hover"]
+    assert up is not None and "from here up" in up
+    assert down is not None and "from here down" in down
+    assert marks[698.0]["path_hover"] is None
+    # with no price no strike is on either side: no mark, every strike still answered
+    assert path_marks(amplifiers, None) == {
+        k: {"path_said": None, "path_hover": None} for k in amplifiers
+    }
+
+
+def test_the_squeeze_counts_the_conditions_in_place_on_each_side_and_never_one_not_known():
+    """Four conditions a side; an unknown one is said not known and never counted."""
+    even = dict.fromkeys(EVEN, 1.0)
+    seen = read(even, 700.0, _moves(even))
+    hot = replace(seen, variance_levels=(1.44, 1.21))
+    amplifiers = {699.0: 1.3, 701.0: 0.8}
+    richer = {699.0: 0.4, 701.0: -0.2}
+    # selling presses the stock (an imbalance of -0.3) and the day is hot: below the price all
+    # four are in place; above it only the day's volatility is
+    got = squeeze((amplifiers, richer), 700.0, -0.3, hot)
+    assert (got["squeeze_down"], got["squeeze_up"]) == (4, 1)
+    assert got["squeeze_said"] == "down 4 of 4 · up 1 of 4"
+    assert got["squeeze_marked"] is True
+    assert got["squeeze_hover"] == (
+        "est. Four conditions a side, one from each source. "
+        "Down: dealers short gamma there yes, the stock's order flow that way yes, "
+        "options there richer today yes, realized volatility above priced yes. "
+        "Up: dealers short gamma there no, the stock's order flow that way no, "
+        "options there richer today no, realized volatility above priced yes. "
+        "Conditions in place, not a certainty."
+    )
+    # the order flow and the skew not known, the day as the model had it: one in place below,
+    # none above, nothing marked, each unknown said
+    cool = squeeze((amplifiers, {699.0: None, 701.0: None}), 700.0, None, seen)
+    assert (cool["squeeze_down"], cool["squeeze_up"], cool["squeeze_marked"]) == (1, 0, False)
+    assert "the stock's order flow that way not known" in cool["squeeze_hover"]
+    assert "options there richer today not known" in cool["squeeze_hover"]
+    # two of four is not marked; three is
+    two = squeeze((amplifiers, {699.0: None, 701.0: None}), 700.0, -0.3, seen)
+    assert (two["squeeze_down"], two["squeeze_marked"]) == (2, False)
+    three = squeeze((amplifiers, {699.0: None, 701.0: None}), 700.0, -0.3, hot)
+    assert (three["squeeze_down"], three["squeeze_marked"]) == (3, True)
+    # no price: no strike is beside it, and no model: nothing is in place on either side
+    blind = squeeze((amplifiers, richer), None, None, read(even, None, _moves(even)))
+    assert (blind["squeeze_down"], blind["squeeze_up"], blind["squeeze_marked"]) == (0, 0, False)

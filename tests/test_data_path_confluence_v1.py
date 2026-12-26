@@ -54,7 +54,7 @@ from push import confluence as push_confluence
 from push import strike_rows
 from push import verdict as push_verdict
 from push.asked import PanelAsk
-from push.confluence import RULER_TICKS, MatrixAnswer, MatrixUnavailable
+from push.confluence import LEG_PEAKS, ROW_PEAKS, RULER_TICKS, MatrixAnswer, MatrixUnavailable
 from state import capture_store, level_store
 from stream_spine import verbatim_msg
 from tests.capture_store import store_capture
@@ -1168,6 +1168,7 @@ def test_the_mrvl_answers_the_browser_draws_are_the_routes_own_with_every_peak()
         Shades.__required_keys__
         | set(SCORE_PEAKS)
         | {*obligations.SCALED, *obligations.FIXED_PEAKS}
+        | {*LEG_PEAKS, *ROW_PEAKS}
     )
     assert SCORE_PEAKS == {
         "standing_pressure": 100.0,
@@ -1175,6 +1176,15 @@ def test_the_mrvl_answers_the_browser_draws_are_the_routes_own_with_every_peak()
         "order_imbalance": 1.0,
     }
     assert any(r["net_gex"] is not None and r["net_gex"] < 0 for r in front["rows"])
+    # a column drawn a side: its peak is the largest of either side among the rows shown
+    rows = front["rows"]
+    for key in ("oi_legs", "volume_legs"):
+        assert front["peaks"][key] == max(n for r in rows for n in r[key] if n is not None)
+    assert front["peaks"]["net_gex_all"] == max(
+        abs(r["net_gex_all"]) for r in rows if r["net_gex_all"] is not None
+    )
+    # a column with no value at any strike shown has no peak: nothing is shaded against 0
+    assert all(r["traded_now"] is None for r in rows) and front["peaks"]["traded_now"] is None
 
 
 def test_a_passed_expiry_is_not_the_one_the_matrix_opens_on():

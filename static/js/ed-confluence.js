@@ -1,15 +1,19 @@
 /* Trade Desk / Confluence Matrix. Draws the `confluence` panel. Computes nothing: every number,
-   word, colour tone and level placement is served; the live price is the header's own row (one
-   producer), drawn as one line at its place between the strikes (the drawing module places it). */
+   word, tone and level placement is served; the live price is the header's own row (one
+   producer), drawn as one line at its place between the strikes (the drawing module places it).
+   The page is the picture the operator agreed (matrix_redesign_mock_2026_12_24.html, 2026-12-26):
+   a band of cards, then one heat table, a strike a row. Every heat cell is shaded by the one heat
+   rule (EdDraw.heatCell): against its column's served largest value, in five steps. */
 (function () {
   "use strict";
 
-  var lastRows = [];
   // the selected ticker's price row, the header's own; null before its first
   var quote = null;
   // the strike the rows were last served centred on: asked with again, so the rows hold while the
   // price moves among them (the program centres them on the price once it leaves them)
   var centre = null;
+  // the theme's heat colours, read once per drawing
+  var heat = null;
 
   function state() {
     return window.EdShell.getState();
@@ -25,7 +29,7 @@
 
   // The matrix is the `confluence` panel (server.confluence) on the page's socket while this view
   // is on, at the page's one expiry choice (null, All Expirations: the program reads the front
-  // expiry still open), at once and each time the chain or the levels change. Its Bought − sold
+  // expiry still open), at once and each time the chain or the levels change. Its signed volume
   // is the dealers' position, built from the open (the served choice "open"), in every scope.
   function load() {
     window.EdShell.showPanel(
@@ -57,46 +61,51 @@
     }
   });
 
-  // the price's row, moved to its place among the strikes' rows (highest first): above the first
-  // strike under the price, from the price row; hidden while the price lies outside the rows
-  // shown or none has come
-  function placeLine() {
-    var line = document.getElementById("cmSpot");
-    if (!line) return;
-    var drawn = line.parentNode.querySelectorAll("tr[data-i]");
-    var under =
-      quote && quote.LAST_PRICE != null
-        ? window.EdDraw.rowUnder(
-            quote.LAST_PRICE,
-            lastRows.map(function (r) {
-              return r.strikePrice;
-            }),
-          )
-        : null;
-    line.hidden = under == null;
-    // NodeList.item is null past the last row: the price row then goes after them all
-    if (under != null) line.parentNode.insertBefore(line, drawn.item(under));
+  // a line of the ladder (the price, a bound of the expected move, the day's high or low) moved
+  // to its place among the rows that carry a price, highest first: above the first one under
+  // its own price; hidden while that price lies outside the rows shown or is not known. A line
+  // placed carries its price too, so the next one finds its place against it
+  function placeLine(line, price) {
+    var body = line.parentNode;
+    line.hidden = true;
+    line.removeAttribute("data-p");
+    if (price == null) return;
+    var ladder = body.querySelectorAll("tr[data-p]:not([hidden])");
+    var prices = [];
+    ladder.forEach(function (tr) {
+      prices.push(Number(tr.getAttribute("data-p")));
+    });
+    var under = window.EdDraw.rowUnder(price, prices);
+    if (under == null) return;
+    line.hidden = false;
+    line.setAttribute("data-p", price);
+    // NodeList.item is null past the last row: the line then goes after them all
+    body.insertBefore(line, ladder.item(under));
   }
-  // every streamed price row: the selected ticker's moves the price's row at once
+
+  // the header's own price row on the ladder: the price's line, and the day's high and low as
+  // Schwab sends them (HIGH_PRICE, LOW_PRICE), each written by the page's one formatter
+  function placeQuote() {
+    var q = quote || {};
+    [
+      ["cmDayHigh", q.HIGH_PRICE],
+      ["cmDayLow", q.LOW_PRICE],
+      ["cmSpot", q.LAST_PRICE],
+    ].forEach(function (line) {
+      var tr = document.getElementById(line[0]);
+      if (!tr) return;
+      var said = tr.querySelector("[data-day]");
+      if (said) said.textContent = orDash(window.EdFormat.price(line[1]));
+      placeLine(tr, line[1]);
+    });
+  }
+  // every streamed price row: the selected ticker's moves its lines at once
   window.addEventListener("ed:quote_tick", function (e) {
     var q = e.detail;
     if (!q || q.ticker !== state().key) return;
     quote = q;
-    if (isMatrix()) placeLine();
+    if (isMatrix()) placeQuote();
   });
-
-  // the level names of the ruler, each under its own mark, in the price order the program
-  // serves: one that would run into a name before it drops to the next line down, and its box
-  // grows by the lines used, so every name is read whole (EdDraw.stackNames)
-  function placeLevels() {
-    var ruler = document.getElementById("cmRuler");
-    if (ruler) window.EdDraw.stackNames(ruler, ruler.querySelectorAll(".cms-level-name"));
-  }
-
-  // ---- The page the operator agreed (message 282), ported from its mock-up file
-  // (matrix_scoring_graphic_2026_12_12.html): its markup, its sizes and its SVG shapes as drawn
-  // there, each fed a served value. A place along a bar, a gauge or the ruler is a served
-  // percent, written as the SVG's own percent: nothing is computed here.
 
   // a served tone as one more class; none for a tone not known
   function toned(tone) {
@@ -106,7 +115,7 @@
   function hover(words) {
     return words ? ' title="' + esc(words) + '"' : "";
   }
-  // a served percent as an SVG length
+  // a served percent as a CSS length
   function at(value) {
     return Number(value) + "%";
   }
@@ -114,529 +123,736 @@
   function side(value) {
     return window.EdDraw.bySign(value, "pos", "neg", "");
   }
-
-  // the Now panel's first gauge: the order flow imbalance as a bar from the middle, toward the
-  // buyers' end or the sellers', at its served place and width
-  function flowGauge(o) {
-    return (
-      '<svg class="cms-svg" width="270" height="34" role="img" aria-label="Order flow ' +
-      "imbalance: " +
-      esc(orDash(o.quote_flow_text)) +
-      '"><rect class="cms-track" x="0" y="8" width="270" height="10" rx="2"/>' +
-      (o.quote_flow == null
-        ? ""
-        : '<rect class="cms-fill ' +
-          side(o.quote_flow) +
-          '" id="cmFlowBar" x="' +
-          at(o.quote_flow_from_pct) +
-          '" y="8" width="' +
-          at(o.quote_flow_width_pct) +
-          '" height="10" rx="2"/>') +
-      '<line class="cms-mid" x1="135" y1="3" x2="135" y2="23"/>' +
-      '<text x="0" y="33">sellers</text><text x="270" y="33" text-anchor="end">buyers</text></svg>'
-    );
+  // the served words that are known, joined; none of them known: null
+  function joined(words, by) {
+    var known = words.filter(Boolean);
+    return known.length ? known.join(by) : null;
   }
 
-  // the Now panel's second gauge: the dampened half and the amplified half, and a dot at the
-  // served place of the amplifier at the strike nearest the price
-  function regimeGauge(o) {
+  // where a value comes from, as its tag: Schwab's own, measured from Schwab's, or our estimate
+  var TAGS = {
+    schwab: '<span class="cms-tag-s">SCHWAB</span>',
+    measured: '<span class="cms-tag-m">MEASURED</span>',
+    est: '<span class="cms-tag-e">EST.</span>',
+  };
+
+  // one card of the band: its name and tag, its served value, a graphic, one small line; what it
+  // is and the rest of its readings on its hover
+  function card(id, name, tag, parts, words, cls) {
     return (
-      '<svg class="cms-svg" width="270" height="34" role="img" aria-label="Gamma regime: ' +
-      esc(orDash(o.gamma_regime_text)) +
-      '"><rect class="cms-damp" x="0" y="8" width="135" height="10" rx="2"/>' +
-      '<rect class="cms-amp" x="135" y="8" width="135" height="10" rx="2"/>' +
-      '<line class="cms-mid" x1="135" y1="3" x2="135" y2="23"/>' +
-      (o.gamma_regime_place == null
-        ? ""
-        : '<circle class="cms-dot' +
-          toned(o.gamma_regime_dot_tone) +
-          '" id="cmRegimeDot" cx="' +
-          at(o.gamma_regime_place) +
-          '" cy="13" r="7"/>') +
-      '<text x="0" y="33">long: dampened</text>' +
-      '<text x="270" y="33" text-anchor="end">short: amplified</text></svg>'
+      '<div class="cms-card' +
+      toned(cls) +
+      '" id="' +
+      id +
+      '"' +
+      hover(words) +
+      '><div class="cms-k">' +
+      name +
+      " " +
+      TAGS[tag] +
+      "</div>" +
+      parts.join("") +
+      "</div>"
     );
   }
-
-  // one label of the Now panel: its name, and under it what it is read over
-  function lab(name, under) {
-    return '<div class="cms-lab">' + name + "<small>" + under + "</small></div>";
+  function value(text, tone) {
+    return '<div class="cms-v' + toned(tone) + '">' + esc(orDash(text)) + "</div>";
   }
-
-  // Now, what has just happened: the order flow imbalance, the gamma regime and the price's
-  // response, each its served words; a value not known is "-", why on its hover
-  function nowPanel(o) {
-    return (
-      '<div class="cms-panel" id="cmNow"><h2>Now <span class="cms-sub">what has just happened</span></h2>' +
-      '<div class="cms-g">' +
-      lab("Order flow imbalance", "last minute, already traded") +
-      "<div" +
-      hover(o.quote_flow_reason) +
-      ">" +
-      flowGauge(o) +
-      '<div class="cms-val' +
-      toned(side(o.quote_flow)) +
-      '" id="cmFlow">' +
-      esc(orDash(o.quote_flow_text)) +
-      "</div></div>" +
-      lab("Gamma regime", "how the dealers treat a move") +
-      "<div" +
-      hover(o.gamma_regime_reason) +
-      ">" +
-      regimeGauge(o) +
-      '<div class="cms-val' +
-      toned(o.gamma_regime_tone) +
-      '" id="cmRegime">' +
-      esc(orDash(o.gamma_regime_text)) +
-      "</div></div>" +
-      lab("Price response", "cents per $1 M of flow, today") +
-      '<div class="cms-val" id="cmResponse"' +
-      hover(o.price_response_hover || o.price_response_reason) +
-      ">" +
-      esc(orDash(o.price_response_text)) +
-      (o.price_response_note
-        ? ' <span class="cms-dim cms-note">' + esc(o.price_response_note) + "</span>"
-        : "") +
-      "</div></div></div>"
-    );
+  function small(text) {
+    return '<div class="cms-n">' + esc(orDash(text)) + "</div>";
   }
-
-  // the lean's arrow at the price, as long as the picture draws it, pointing the served way: up
-  // to the right in green, down to the left in red; its served words past its head
-  function leanArrow(r, drift) {
-    if (r.lean_text == null) return "";
-    var arrow = window.EdDraw.bySign(
-      drift,
-      '<line x1="0" y1="63" x2="40" y2="63"/><path d="M40,56 l12,7 l-12,7 z"/>' +
-        '<text x="58" y="67">',
-      '<line x1="0" y1="63" x2="-40" y2="63"/><path d="M-40,56 l-12,7 l12,7 z"/>' +
-        '<text x="-58" y="67" text-anchor="end">',
-      '<text x="8" y="67">',
-    );
+  function ends(words) {
     return (
-      '<svg class="cms-lean' +
-      toned(side(drift)) +
-      '" id="cmLeanArrow" x="' +
-      at(r.price_at_pct) +
-      '" y="0" overflow="visible">' +
-      arrow +
-      esc(r.lean_text) +
-      "</text></svg>"
-    );
-  }
-
-  // the Ahead panel's one price ruler: the expected range to the close as a box with its words,
-  // the axis and its served prices, each key level as a dashed mark with its name under the
-  // axis, the live price's line with the header's own price, and the lean's arrow. With no live
-  // price or no move left to the next close the program serves none: its place holds a dash and
-  // `why`, the reason the close's lean has none either
-  function ruler(r, drift, why) {
-    if (!r)
-      return (
-        '<div class="cms-ruler cms-no-ruler" id="cmRuler"' +
-        hover(why) +
-        ">-" +
-        (why ? ' <span class="cms-dim">' + esc(why) + "</span>" : "") +
-        "</div>"
-      );
-    var range = r.expected_range;
-    return (
-      '<div class="cms-ruler"><svg class="cms-svg" id="cmRuler" width="100%" ' +
-      'overflow="visible" role="img" aria-label="' +
-      esc(range.span_said) +
-      '"><rect class="cms-range" x="' +
-      at(range.from_pct) +
-      '" y="46" width="' +
-      at(range.width_pct) +
-      '" height="34" rx="4"/><text id="cmRange" x="' +
-      at(r.price_at_pct) +
-      '" dx="8" y="40">' +
-      esc(range.span_said) +
-      '</text><line class="cms-axis" x1="0" y1="96" x2="100%" y2="96"/>' +
-      r.ticks
-        .map(function (t) {
-          return (
-            '<line class="cms-tick" x1="' +
-            at(t.at_pct) +
-            '" y1="92" x2="' +
-            at(t.at_pct) +
-            '" y2="100"/><text x="' +
-            at(t.at_pct) +
-            '" y="114" text-anchor="middle">' +
-            esc(t.mark_said) +
-            "</text>"
-          );
+      '<div class="cms-ends">' +
+      words
+        .map(function (w) {
+          return "<span>" + esc(orDash(w)) + "</span>";
         })
         .join("") +
-      '<g id="cmRulerLevels">' +
-      r.ruler_levels
-        .map(function (lv) {
-          return (
-            '<line class="cms-level" x1="' +
-            at(lv.at_pct) +
-            '" y1="46" x2="' +
-            at(lv.at_pct) +
-            '" y2="96"/><text class="cms-level-name" x="' +
-            at(lv.at_pct) +
-            '" y="132" text-anchor="middle">' +
-            esc(lv.mark_said) +
-            "<title>" +
-            esc(lv.mark_hover) +
-            "</title></text>"
-          );
-        })
-        .join("") +
-      '</g><line class="cms-last" x1="' +
-      at(r.price_at_pct) +
-      '" y1="14" x2="' +
-      at(r.price_at_pct) +
-      '" y2="96"/><text class="cms-last-said" x="' +
-      at(r.price_at_pct) +
-      '" dx="-6" y="16" text-anchor="end">Last <tspan data-live-price></tspan></text>' +
-      leanArrow(r, drift) +
-      "</svg></div>"
+      "</div>"
     );
   }
-
-  // under the ruler: the odds of a close above the price and below it, the heavier side in its
-  // colour; the net hedging flow in shares and what it is worth a share; the move left
-  function aheadFacts(o) {
-    var up = "up " + esc(orDash(o.lean_up_text)),
-      down = "down " + esc(orDash(o.lean_down_text));
+  // a track with a served fill (where it starts and how wide, in percent) and a mark; either
+  // not known is not drawn
+  function track(fill, mark) {
     return (
-      '<div class="cms-facts"><div id="cmLean"' +
-      hover(o.lean_reason) +
-      '><span class="cms-dim">Lean at the close</span> <span class="cms-big">' +
-      window.EdDraw.bySign(
-        o.drift_dollars,
-        '<b class="pos">' + up + "</b> / " + down,
-        up + ' / <b class="neg">' + down + "</b>",
-        up + " / " + down,
-      ) +
-      '</span></div><div id="cmHedge"' +
-      hover(o.by_close_reason) +
-      '><span class="cms-dim">Net hedging flow</span> <span class="cms-big' +
-      toned(side(o.by_close_shares)) +
-      '">' +
-      esc(orDash(o.by_close_shares_text)) +
-      '</span> <span class="cms-est">est.</span> <span class="cms-dim" id="cmDrift">worth ' +
-      esc(orDash(o.drift_dollars_text)) +
-      '</span></div><div id="cmMoveLeft"' +
-      hover(o.lean_reason) +
-      '><span class="cms-dim">Expected move left</span> <span class="cms-big">± ' +
-      esc(orDash(o.move_left_text)) +
-      "</span></div></div>"
-    );
-  }
-
-  // the into-the-close line: the regime, the day's move, the leveraged funds' trade, and what
-  // the three say together; every word and tone served
-  function intoLine(body) {
-    var o = body.obligations;
-    return (
-      '<div class="cms-line3" id="cmInto"><span class="cms-h">Into the close' +
-      (body.into_from_text ? " (from " + esc(body.into_from_text) + ")" : "") +
-      "</span>" +
-      esc(orDash(o.into_regime_text)) +
-      ', <span class="' +
-      esc(o.into_day_tone) +
-      '">' +
-      esc(orDash(o.REGULAR_MARKET_CHANGE_PERCENT_text)) +
-      "</span> on the day, <span" +
-      hover(o.into_funds_reason) +
-      ">leveraged funds " +
-      esc(orDash(o.into_funds_said)) +
-      (o.into_funds_text
-        ? ' <span class="' + esc(o.into_funds_tone) + '">' + esc(o.into_funds_text) + "</span>"
+      '<div class="cms-track">' +
+      (fill && fill.width != null
+        ? '<i class="cms-fill' +
+          toned(fill.tone) +
+          '" style="left:' +
+          at(fill.from) +
+          ";width:" +
+          at(fill.width) +
+          '"></i>'
         : "") +
-      (o.into_funds_share_text
-        ? ' <span class="cms-dim" id="cmFundsShare">(' + esc(o.into_funds_share_text) + ")</span>"
-        : "") +
-      '</span> <span class="cms-est">est.</span> → ' +
-      esc(o.into_verdict_text) +
-      (o.into_verdict_way
-        ? ' <b class="' + esc(o.into_verdict_tone) + '">' + esc(o.into_verdict_way) + "</b>"
-        : "") +
+      (mark == null ? "" : '<i class="cms-mark" style="left:' + at(mark) + '"></i>') +
       "</div>"
     );
   }
 
-  // the top of the page: its heading with the header's own price and what the matrix reads,
-  // Now beside Ahead, to the close, and under them the into-the-close line
-  function top(body) {
+  // Direction: the lean at the close as its heavier side and both sides' odds, and the strike
+  // the price is more likely to touch first; the push and the size on the hover
+  function directionCard(o) {
+    var call =
+      o.target_strike_text == null
+        ? null
+        : o.target_strike_text +
+          " before " +
+          o.wrong_if_strike_text +
+          " · " +
+          o.target_odds_text +
+          "%";
+    return card(
+      "cmDirection",
+      "Direction",
+      "est",
+      [
+        value(o.lean_said == null ? null : o.lean_said + " to close", side(o.lean_way)),
+        o.lean_up == null
+          ? track(null, null)
+          : '<div class="cms-split"><i class="pos" style="width:' +
+            at(o.lean_up) +
+            '"></i><i class="neg" style="width:' +
+            at(o.lean_down) +
+            '"></i></div>',
+        small(call),
+      ],
+      joined(
+        [
+          o.lean_reason,
+          o.target_said || o.target_reason,
+          o.drift_dollars_text && "Push: net hedging flow " + o.drift_dollars_text + " a share.",
+          o.story_text,
+        ],
+        " ",
+      ),
+    );
+  }
+
+  // the stock's order flow imbalance: its served words and its bar from the middle
+  function flowCard(o) {
+    return card(
+      "cmFlow",
+      "Order flow",
+      "measured",
+      [
+        value(o.quote_flow_text, side(o.quote_flow)),
+        track(
+          { from: o.quote_flow_from_pct, width: o.quote_flow_width_pct, tone: side(o.quote_flow) },
+          50,
+        ),
+        ends(["selling", "buying"]),
+      ],
+      o.quote_flow_reason ||
+        "The stock's order flow imbalance: buying less selling at its best bid and ask over the last minute, from Schwab's quote sizes. Right of the middle: buying.",
+    );
+  }
+
+  // the gamma regime: the dealers' side over every expiry and the amplifier at the price
+  function regimeCard(o) {
+    return card(
+      "cmRegime",
+      "Gamma regime",
+      "est",
+      [value(o.gamma_regime_text, o.gamma_regime_tone), small("net gamma, all expiries")],
+      o.gamma_regime_reason ||
+        "The dealers' net gamma over every open expiry, and the amplifier at the strike nearest the price. Short gamma: their hedging adds to a move (above ×1). Long gamma: it dampens one.",
+    );
+  }
+
+  // the net hedging flow to the close: its shares and dollars, its size against a normal close,
+  // and the into-the-close reading on the hover
+  function hedgeCard(body) {
     var o = body.obligations;
+    return card(
+      "cmHedge",
+      "Hedging flow",
+      "est",
+      [
+        value(o.by_close_short_text, side(o.by_close_shares)),
+        track({ from: 0, width: o.by_close_share, tone: side(o.by_close_shares) }, null),
+        ends([o.by_close_share_short_text]),
+      ],
+      joined(
+        [
+          o.by_close_text || o.by_close_reason,
+          o.by_close_share_text,
+          "Into the close" +
+            (body.into_from_text ? " (from " + body.into_from_text + ")" : "") +
+            ":",
+          o.into_regime_text,
+          o.REGULAR_MARKET_CHANGE_PERCENT_text &&
+            o.REGULAR_MARKET_CHANGE_PERCENT_text + " on the day,",
+          "leveraged funds " + orDash(joined([o.into_funds_said, o.into_funds_text], " ")),
+          o.into_funds_share_text && "(" + o.into_funds_share_text + ")",
+          o.into_funds_reason && "(" + o.into_funds_reason + ")",
+          "→ " + joined([o.into_verdict_text, o.into_verdict_way], " "),
+        ],
+        " ",
+      ),
+    );
+  }
+
+  // the expected move left and over the next 15 minutes, its bounds, and the price between them
+  function moveCard(body) {
+    var o = body.obligations;
+    var r = body.ruler;
+    return card(
+      "cmMove",
+      "Expected move",
+      "schwab",
+      [
+        '<div class="cms-v">± ' +
+          esc(orDash(o.move_left_text)) +
+          ' <span class="cms-dim">· 15 min ± ' +
+          esc(orDash(o.move_near_text)) +
+          "</span></div>",
+        track(
+          r
+            ? { from: r.expected_range.from_pct, width: r.expected_range.width_pct, tone: "size" }
+            : null,
+          r ? r.price_at_pct : null,
+        ),
+        ends([o.move_low_text, o.move_high_text]),
+      ],
+      joined(
+        [
+          "One standard deviation to the next regular close: the price × Schwab's at-the-money implied volatility × √(time left). The bar runs from the low bound to the high bound; the mark is the price.",
+          body.to_close_text,
+          o.lean_reason,
+        ],
+        " ",
+      ),
+    );
+  }
+
+  // today's realized volatility over what was priced, the Bayes level now
+  function realizedCard(o) {
+    return card(
+      "cmRealized",
+      "Realized vol",
+      "measured",
+      [
+        value(o.realized_ratio_text),
+        track({ from: 0, width: o.realized_ratio_place, tone: "size" }, 50),
+        ends(["0", "priced", "2×"]),
+      ],
+      o.realized_ratio_hover || o.lean_reason,
+    );
+  }
+
+  // the market's depth: the price's response to the stock's order flow today
+  function depthCard(o) {
+    return card(
+      "cmDepth",
+      "Depth",
+      "measured",
+      [value(o.price_response_text), small(o.price_response_note || "price impact today")],
+      o.price_response_hover || o.price_response_reason,
+    );
+  }
+
+  // the gamma squeeze conditions in place below and above the price, a dot each
+  function squeezeCard(o) {
+    var dots = function (n, cls) {
+      return [0, 1, 2, 3]
+        .map(function (i) {
+          return '<b class="' + (i < n ? cls : "") + '"></b>';
+        })
+        .join("");
+    };
+    return card(
+      "cmSqueeze",
+      "Squeeze",
+      "est",
+      [
+        '<div class="cms-v cms-dots">▼ ' +
+          dots(o.squeeze_down, "neg") +
+          ' <span class="cms-dim">▲</span> ' +
+          dots(o.squeeze_up, "pos") +
+          "</div>",
+        small(o.squeeze_said),
+      ],
+      o.squeeze_hover,
+      o.squeeze_marked ? "cms-near" : "",
+    );
+  }
+
+  // the band: one value a card, each with its graphic; every word and place served
+  function band(body) {
+    var o = body.obligations;
+    return (
+      '<div class="cms-band" id="cmBand">' +
+      [
+        directionCard(o),
+        flowCard(o),
+        regimeCard(o),
+        hedgeCard(body),
+        moveCard(body),
+        realizedCard(o),
+        depthCard(o),
+        squeezeCard(o),
+      ].join("") +
+      "</div>"
+    );
+  }
+
+  // the page's heading: the ticker with the header's own price, and what the matrix reads
+  function head(body) {
     var meta = [
       body.available ? body.status_text : body.reason,
       body.expiry_said,
       body.to_close_text,
       body.last_values_text,
-    ].filter(Boolean);
+    ]
+      .concat(body.notes || [])
+      .filter(Boolean);
     return (
       '<div class="cms-head"><h1>' +
       esc(body.ticker) +
       ' Confluence</h1><span class="cms-px" data-live-price></span><span class="cms-meta" ' +
       'id="cmMeta">' +
-      esc(meta.join(", ")) +
-      '</span></div><div class="cms-top">' +
-      nowPanel(o) +
-      '<div class="cms-panel" id="cmAhead"><h2>Ahead, to the close ' +
-      '<span class="cms-sub">where the price is likely to be, and which way it leans</span></h2>' +
-      ruler(body.ruler, o.drift_dollars, o.lean_reason) +
-      aheadFacts(o) +
-      "</div></div>" +
-      intoLine(body)
+      esc(meta.join(" · ")) +
+      "</span></div>"
     );
   }
 
-  // the first view's heads: the groups, then each column with what it is on hover
-  var SCORE_HEAD =
-    '<thead><tr><th colspan="2"></th>' +
-    '<th class="cms-grp" colspan="4">The score: ahead, to the close</th>' +
-    '<th class="cms-grp" colspan="3">Why: the strike\'s feedback</th>' +
-    '<th class="cms-grp">Why: dealer position</th>' +
-    '<th class="cms-grp" colspan="2">Context and grade</th></tr><tr>' +
-    '<th class="cms-l" title="Listed strike.">Strike</th>' +
-    '<th title="Strike minus the live price.">Δ pts</th>' +
-    '<th class="cms-l cms-s" title="The probability of a touch: that the price trades at this strike before the next regular close (the blue bar and the first number) and within the next 15 minutes (the yellow bar and the second number; a dash while the regular session is closed). The white tick is the baseline, the odds the market prices: the price simulated on the volatility the options price at every strike, with no dealers and no flow. The score runs the same simulation with the amplifier at each strike the price crosses, the size of the minutes traded today against what was priced, and the net hedging flow to the close. est.">Probability of touch<small>by the close, then next 15 min</small></th>' +
-    '<th title="The probability of touch less the baseline, in points: what the dealers and the flow add to or take from the odds the options alone imply.">Edge<small>over baseline</small></th>' +
-    '<th class="cms-l" title="The odds that the price, once it trades at this strike, does not go on a quarter of the move left past it by the close: of the simulated prices that reach this strike, the share that do not go on. est.">Hold if touched</th>' +
-    '<th class="cms-l" title="Stalls: the dealers trade against a move here at least as much as the market itself absorbs. Slows: they trade against it, by less. Runs: they trade with it. est., on the convention: dealers long calls, short puts.">Read</th>' +
-    '<th class="cms-l cms-s" title="The dollars it takes to move the price 0.1% through the strike: what the market trades for such a move (the dollars of its sessions over their ranges), plus what the dealers trade against it, less what they trade with it. est.">To get through<small>dollars of stock</small></th>' +
-    "<th title=\"The dollars the dealers trade against a move of 0.1% through the strike: above 0 they trade against it, under 0 with it. The expiry's gamma if the price were here, on the morning's open interest (dealers long calls, short puts) moved by today's option trades (dealers take the other side of each; the side of most is estimated).\">Dealers must<small>per 0.1%, est.</small></th>" +
-    '<th class="cms-l" title="The market\'s own share of the dollars to get through, against this expiry\'s dealers alone (the gamma regime reads every open expiry): left of the middle (×1) the dealers\' hedging dampens a move here, right of it it adds to one. ×10+ : ten times or more, or no bound at all.">Amplifier</th>' +
-    '<th class="cms-l cms-s" title="Contracts traded above the middle of the quote less below it, since the regular open: measured, the trades Schwab shows; est., the side of the volume it shows no trade for.">Bought − sold<small>measured / est.</small></th>' +
-    '<th class="cms-l cms-s" title="The key levels nearest this strike, each at its own price.">Key levels</th>' +
-    '<th class="cms-l" title="Proving, Working or Failing: how this row\'s calls have done against the baseline over the whole record of marked sessions.">Grade</th>' +
-    "</tr></thead>";
+  // what the shades and the marks say: the one heat rule, as the picture's legend
+  var LEGEND =
+    '<div class="cms-legend" id="cmLegend"><span>Size, no direction: ' +
+    '<i class="cms-sw size1"></i><i class="cms-sw size3"></i><i class="cms-sw size5"></i></span>' +
+    '<span>Negative / sold: <i class="cms-sw neg5"></i><i class="cms-sw neg3"></i>' +
+    '<i class="cms-sw neg1"></i> <i class="cms-sw pos1"></i><i class="cms-sw pos3"></i>' +
+    '<i class="cms-sw pos5"></i> Positive / bought</span>' +
+    "<span>Each column shaded against its own largest value among the strikes shown, in five " +
+    'steps · <span class="cms-est">dotted underline</span>: our estimate · "-": not known, ' +
+    "never shaded</span></div>";
 
-  // a first-view cell whose value is not known: "-", why on its hover
-  function none(cls, reason) {
+  // the table's heads: the groups with where their values come from, then each column with its
+  // fields and formula on hover
+  function tableHead(o) {
+    return (
+      '<thead><tr class="cms-g">' +
+      '<th class="cms-lane" title="The price, the expected move\'s bounds and the day\'s range, each a pill at its own height; and where a move stalls or speeds up.">Lines</th>' +
+      '<th colspan="2">Strike</th>' +
+      '<th colspan="4" title="Forecasts: where the price may go. One model: the odds the options price at every strike, a Bayes level from the minutes traded today, simulated paths. Graded by the report card.">Ahead</th>' +
+      '<th colspan="3"' +
+      hover(o && o.option_flow_reason) +
+      ">Dealer hedging " +
+      TAGS.est +
+      (o && o.option_flow_known_text
+        ? "<small>" + esc(o.option_flow_known_text) + "</small>"
+        : "") +
+      "</th>" +
+      '<th colspan="3">Now ' +
+      TAGS.schwab +
+      "</th>" +
+      '<th colspan="9">Today so far ' +
+      TAGS.schwab +
+      " " +
+      TAGS.measured +
+      "</th>" +
+      '<th colspan="2" title="Named levels at the strike and the report card\'s grade for it.">Record</th>' +
+      '</tr><tr class="cms-c">' +
+      '<th class="cms-lane"></th>' +
+      '<th title="Schwab: the listed strike.">Strike</th>' +
+      '<th title="The strike less the live price.">Δ pts</th>' +
+      '<th title="The odds the market prices of a touch of this strike before the next regular close: the price simulated on the volatility the options price at every strike, with no dealers and no flow. No view of ours.">Touch<small>market</small></th>' +
+      "<th title=\"The model's odds of a touch by the close, est.: the same simulation with the amplifier at each strike the price crosses, the size of the minutes traded today against what was priced, and the net hedging flow to the close. Its edge over the market, in points, is on each cell's hover.\">Touch<small>model</small></th>" +
+      '<th title="The model\'s odds of a touch within the next 15 minutes, est.; a dash while the regular session is closed.">Touch<small>15 min</small></th>' +
+      "<th title=\"The gamma effect at this strike, the amplifier, est.: the market's own share of the dollars it takes to move the price through the strike. Above ×1 the dealers' hedging adds to a move here (red); under ×1 it dampens one (green). The read, the dollars to get through and the dealers' trade are on each cell's hover.\">Gamma<small>effect</small></th>" +
+      '<th title="Net gamma exposure at this strike over every open expiry, est., in dollars per 1% move: (calls − puts) × GAMMA × 100 × price² × 1%, on the convention dealers long calls, short puts. The chosen expiry alone is on each cell\'s hover.">Net gamma<small>all expiries</small></th>' +
+      '<th title="What the dealers must trade at this strike by the close, est., in dollars of stock: its delta decay (charm) and its expiry unwind. Plus: they buy.">Due by close</th>' +
+      '<th title="The hedging flow of today\'s option trades at this strike, est., in dollars of stock: each trade signed by the quote rule, × DELTA × the multiplier. Plus: the dealers bought stock.">Hedged today</th>' +
+      '<th title="Schwab\'s newest trade at this strike: LAST_SIZE, + bought or − sold by where it landed against the quote, with its age.">Traded now<small>size · age</small></th>' +
+      '<th title="Quoted size, net, puts: BID_SIZE less ASK_SIZE.">Quoted net<small>puts</small></th>' +
+      '<th title="Quoted size, net, calls: BID_SIZE less ASK_SIZE.">Quoted net<small>calls</small></th>' +
+      '<th title="Schwab TOTAL_VOLUME, puts at the strike: the day\'s running total.">Volume<small>puts</small></th>' +
+      '<th title="Schwab TOTAL_VOLUME, calls at the strike: the day\'s running total.">Volume<small>calls</small></th>' +
+      '<th title="Schwab OPEN_INTEREST, puts at the strike: as of the prior clearing, fixed all session.">OI<small>puts</small></th>' +
+      '<th title="Schwab OPEN_INTEREST, calls at the strike: as of the prior clearing, fixed all session.">OI<small>calls</small></th>' +
+      '<th title="Volume today over open interest, puts.">Vol ÷ OI<small>puts</small></th>' +
+      '<th title="Volume today over open interest, calls.">Vol ÷ OI<small>calls</small></th>' +
+      '<th title="Signed volume today, puts: contracts bought less sold by the quote rule, the trades Schwab shows.">Signed vol<small>puts</small></th>' +
+      '<th title="Signed volume today, calls: contracts bought less sold by the quote rule, the trades Schwab shows.">Signed vol<small>calls</small></th>' +
+      '<th title="Schwab VOLATILITY at this strike, in percent. Second number and shade: the change since the open in its difference from the at-the-money strike, in vol points. Green: getting richer today. Red: getting cheaper.">Implied vol<small>skew chg today</small></th>' +
+      '<th class="cms-l" title="The key levels nearest this strike, one pill each, each at its own price.">Key levels</th>' +
+      "<th title=\"Proving, Working or Failing: how this row's calls have done against the market's odds over the whole record of marked sessions.\">Grade</th>" +
+      "</tr></thead>"
+    );
+  }
+  var COLS = 24,
+    EDGE_COLS = 23;
+
+  // a cell whose value is not known: "-", why on its hover, never shaded
+  function none(reason, cls) {
     return '<td class="cms-missing' + toned(cls) + '"' + hover(reason) + ">-</td>";
   }
 
-  // a strike's probability of touch as the picture draws it: the blue bar to the served odds by
-  // the close with the white tick at the served baseline, the yellow bar under it to the
-  // served odds within 15 minutes, and the two served numbers. Served no odds within 15 minutes
-  // (the regular session is closed), their bar is left empty and their number is a dash, why
-  // on its hover
-  function touchCell(row) {
-    if (row.touch_close == null) return none("cms-l cms-s", row.touch_reason);
-    var soon = row.touch_near != null;
+  // one heat cell: its served words, shaded by the one heat rule against its column's served
+  // largest value (`cell.peak`): toward green or red by its sign when `cell.signed`, toward blue
+  // for a size with no direction; "-" with why when the words are not known
+  function shaded(text, cell) {
+    if (text == null) return none(cell.why, cell.cls);
+    var tone = cell.signed
+      ? window.EdDraw.bySign(cell.by, heat.pos, heat.neg, heat.zero)
+      : heat.size;
+    var fill = window.EdDraw.heatCell(cell.by, cell.peak, heat.zero, tone);
     return (
-      '<td class="cms-l cms-s"><span class="cms-cell"><svg class="cms-svg" width="104" ' +
-      'height="22"><rect class="cms-track" x="0" y="2" width="104" height="8" rx="2"/>' +
-      '<rect class="cms-touch" x="0" y="2" width="' +
-      at(row.touch_close) +
-      '" height="8" rx="2"/><line class="cms-base" x1="' +
-      at(row.touch_baseline) +
-      '" y1="0" x2="' +
-      at(row.touch_baseline) +
-      '" y2="12"/><rect class="cms-track" x="0" y="15" width="104" height="5" rx="2"/>' +
-      (soon
-        ? '<rect class="cms-near" x="0" y="15" width="' +
-          at(row.touch_near) +
-          '" height="5" rx="2"/>'
+      '<td class="cms-heat' +
+      toned(cell.cls) +
+      '"' +
+      (fill
+        ? ' data-step="' + fill.step + '" style="background:' + fill.bg + ";color:" + fill.fg + '"'
         : "") +
-      '</svg><span class="cms-num">' +
-      esc(row.touch_close_text) +
-      "%</span>" +
-      (soon
-        ? '<span class="cms-num cms-est"' +
-          hover(row.touch_reason) +
+      hover(cell.why) +
+      ">" +
+      esc(text) +
+      "</td>"
+    );
+  }
+
+  // a pair's side (0 the call's, 1 the put's) of a served pair and of its words; null when the
+  // pair is not served
+  function leg(pair, i) {
+    return pair == null ? null : pair[i];
+  }
+
+  // one strike's ahead cells: the market's odds of a touch, the model's by the close and within
+  // 15 minutes, and the gamma effect; the readings the picture folds in are on the hovers
+  function aheadCells(row, peaks) {
+    var pct = function (text) {
+      return text == null ? null : text + "%";
+    };
+    return [
+      shaded(pct(row.touch_baseline_text), {
+        by: row.touch_baseline,
+        peak: peaks.touch_close,
+        why: row.touch_reason,
+      }),
+      shaded(pct(row.touch_close_text), {
+        by: row.touch_close,
+        peak: peaks.touch_close,
+        cls: "cms-est",
+        why:
+          row.touch_reason ||
+          joined(
+            [
+              row.touch_edge_text && "Edge over the market " + row.touch_edge_text + " points.",
+              row.hold_if_touched_text && "Hold if touched " + row.hold_if_touched_text + "%.",
+            ],
+            " ",
+          ),
+      }),
+      shaded(pct(row.touch_near_text), {
+        by: row.touch_near,
+        peak: peaks.touch_close,
+        cls: "cms-est",
+        why: row.touch_reason,
+      }),
+      shaded(row.amplifier_text, {
+        by: row.amplifier_lean,
+        peak: peaks.amplifier_lean,
+        signed: true,
+        cls: "cms-est",
+        why:
+          row.amplifier_reason ||
+          joined(
+            [
+              row.hold_read_text && "Read: " + row.hold_read_text + ".",
+              row.to_get_through_text &&
+                "To get through: " + row.to_get_through_text + " of stock.",
+              row.dealer_against_text &&
+                "The dealers trade " + row.dealer_against_text + " against a move of 0.1%.",
+            ],
+            " ",
+          ),
+      }),
+    ].join("");
+  }
+
+  // one strike's dealer-hedging and now cells
+  function hedgingCells(row, peaks) {
+    var trade =
+      row.traded_now_text == null
+        ? null
+        : joined([row.traded_now_text, row.traded_now_age_text], " · ");
+    return [
+      shaded(row.net_gex_all_text, {
+        by: row.net_gex_all,
+        peak: peaks.net_gex_all,
+        signed: true,
+        cls: "cms-est",
+        why:
+          row.net_gex_all_reason ||
+          (row.net_gex_text && "This expiry alone: " + row.net_gex_text + "."),
+      }),
+      shaded(row.due_by_close_text, {
+        by: row.due_by_close,
+        peak: peaks.due_by_close,
+        signed: true,
+        cls: "cms-est",
+        why: row.due_by_close_hover,
+      }),
+      shaded(row.flow_text, {
+        by: row.flow,
+        peak: peaks.flow,
+        signed: true,
+        cls: "cms-est",
+        why: row.flow_hover || row.flow_reason,
+      }),
+      shaded(trade, {
+        by: row.traded_now,
+        peak: peaks.traded_now,
+        signed: true,
+        why: row.traded_now_hover || row.traded_now_reason,
+      }),
+      shaded(leg(row.quoted_net_legs_text, 1), {
+        by: leg(row.quoted_net_legs, 1),
+        peak: peaks.quoted_net_legs,
+        signed: true,
+        why: row.quoted_net_reason,
+      }),
+      shaded(leg(row.quoted_net_legs_text, 0), {
+        by: leg(row.quoted_net_legs, 0),
+        peak: peaks.quoted_net_legs,
+        signed: true,
+        why: row.quoted_net_reason,
+      }),
+    ].join("");
+  }
+
+  // one strike's today cells: each side's volume, open interest, their ratio and signed volume,
+  // and the volatility with its skew change
+  function todayCells(row, peaks) {
+    var count = window.EdFormat.count;
+    var ratio = function (i) {
+      var text = leg(row.vol_oi_legs_text, i);
+      return text == null ? null : text + "×";
+    };
+    var vol = window.EdFormat.price(row.iv);
+    return [
+      shaded(count(leg(row.volume_legs, 1)), {
+        by: leg(row.volume_legs, 1),
+        peak: peaks.volume_legs,
+        why: row.volume_hover,
+      }),
+      shaded(count(leg(row.volume_legs, 0)), {
+        by: leg(row.volume_legs, 0),
+        peak: peaks.volume_legs,
+        why: row.volume_hover,
+      }),
+      shaded(count(leg(row.oi_legs, 1)), {
+        by: leg(row.oi_legs, 1),
+        peak: peaks.oi_legs,
+        why: row.oi_hover || row.oi_reason,
+      }),
+      shaded(count(leg(row.oi_legs, 0)), {
+        by: leg(row.oi_legs, 0),
+        peak: peaks.oi_legs,
+        why: row.oi_hover || row.oi_reason,
+      }),
+      shaded(ratio(1), {
+        by: leg(row.vol_oi_legs, 1),
+        peak: peaks.vol_oi_legs,
+        why: row.vol_oi_reason,
+      }),
+      shaded(ratio(0), {
+        by: leg(row.vol_oi_legs, 0),
+        peak: peaks.vol_oi_legs,
+        why: row.vol_oi_reason,
+      }),
+      shaded(leg(row.bought_sold_legs_text, 1), {
+        by: leg(row.bought_sold_legs, 1),
+        peak: peaks.bought_sold_legs,
+        signed: true,
+        why: row.bought_sold_hover || row.bought_sold_reason,
+      }),
+      shaded(leg(row.bought_sold_legs_text, 0), {
+        by: leg(row.bought_sold_legs, 0),
+        peak: peaks.bought_sold_legs,
+        signed: true,
+        why: row.bought_sold_hover || row.bought_sold_reason,
+      }),
+      shaded(vol == null ? null : joined([vol + "%", row.skew_change_text], " "), {
+        by: row.skew_change,
+        peak: peaks.skew_change,
+        signed: true,
+        why: joined([row.iv_hover || row.iv_reason, row.skew_change_reason], " "),
+      }),
+    ].join("");
+  }
+
+  // a strike's lane: the call at the strike the price is more likely to touch first, and where
+  // a move stalls or speeds up; every word served
+  function lane(row, o) {
+    var first =
+      o.target_strike != null && row.strikePrice === o.target_strike
+        ? '<span class="cms-call ' +
+          side(row.price_side) +
+          '" id="cmCall"' +
+          hover(o.target_said) +
           ">" +
-          esc(row.touch_near_text) +
+          window.EdDraw.bySign(row.price_side, "▲", "▼", "") +
+          " " +
+          esc(o.target_strike_text) +
+          " first · " +
+          esc(o.target_odds_text) +
           "%</span>"
-        : '<span class="cms-num cms-missing"' + hover(row.touch_reason) + ">-</span>") +
-      "</span></td>"
-    );
+        : "";
+    var path = row.path_said
+      ? '<span class="cms-call cms-path"' +
+        hover(row.path_hover) +
+        ">" +
+        esc(row.path_said) +
+        "</span>"
+      : "";
+    return '<td class="cms-lane cms-l">' + first + path + "</td>";
   }
 
-  // the odds a touched strike holds, as a grey bar to its served percent, and the number
-  function holdCell(row) {
-    if (row.hold_if_touched == null) return none("cms-l", row.hold_if_touched_reason);
+  // one strike's row, every cell served
+  function strikeRow(row, body) {
+    var pills = (row.tags || [])
+      .map(function (t) {
+        return '<span class="cms-pill"' + hover(t.hover) + ">" + esc(t.text) + "</span>";
+      })
+      .join("");
     return (
-      '<td class="cms-l"><span class="cms-cell"><svg class="cms-svg" width="70" height="16">' +
-      '<rect class="cms-track" x="0" y="4" width="70" height="8" rx="2"/>' +
-      '<rect class="cms-hold" x="0" y="4" width="' +
-      at(row.hold_if_touched) +
-      '" height="8" rx="2"/></svg><span class="cms-num">' +
-      esc(row.hold_if_touched_text) +
-      "%</span></span></td>"
-    );
-  }
-
-  // the dollars to get through a strike, as a bar against the largest shown, and the dollars
-  function throughCell(row, peaks) {
-    if (row.to_get_through == null) return none("cms-l cms-s", row.to_get_through_reason);
-    return (
-      '<td class="cms-l cms-s"><span class="cms-cell"><svg class="cms-svg" width="56" ' +
-      'height="16"><rect class="cms-through" x="0" y="4" width="' +
-      window.EdDraw.pct(window.EdDraw.barWidth(row.to_get_through, peaks.to_get_through)) +
-      '" height="8" rx="2"/></svg>' +
-      esc(row.to_get_through_text) +
-      "</span></td>"
-    );
-  }
-
-  // a strike's amplifier as a dot at its served place: left of the middle (×1) the dealers
-  // dampen a move there, in green; right of it they add to one, in red
-  function amplifierCell(row) {
-    if (row.amplifier_text == null) return none("cms-l", row.amplifier_reason);
-    return (
-      '<td class="cms-l"' +
-      hover(row.amplifier_reason) +
-      '><span class="cms-cell"><svg class="cms-svg" width="70" height="16">' +
-      '<line class="cms-axis" x1="0" y1="8" x2="70" y2="8"/>' +
-      '<line class="cms-one" x1="35" y1="1" x2="35" y2="15"/><circle class="cms-amp-dot' +
-      toned(row.amplifier_tone) +
-      '" cx="' +
-      at(row.amplifier_place) +
-      '" cy="8" r="5.5"/></svg>' +
-      esc(row.amplifier_text) +
-      "</span></td>"
-    );
-  }
-
-  // the contracts bought less sold as a bar from the cell's middle, the measured ones solid at
-  // their served place and width inside the estimate's outline, and both numbers: measured,
-  // then the estimate
-  function positionCell(row) {
-    return (
-      '<td class="cms-l cms-s"><span class="cms-cell"><svg class="cms-svg" width="84" ' +
-      'height="16"><line class="cms-one" x1="42" y1="0" x2="42" y2="16"/>' +
-      (row.bought_sold_est_from_pct == null
-        ? ""
-        : '<rect class="cms-outline ' +
-          side(row.bought_sold_est) +
-          '" x="' +
-          at(row.bought_sold_est_from_pct) +
-          '" y="2.5" width="' +
-          at(row.bought_sold_est_width_pct) +
-          '" height="11"/>') +
-      (row.bought_sold_from_pct == null
-        ? ""
-        : '<rect class="cms-fill ' +
-          side(row.bought_sold) +
-          '" x="' +
-          at(row.bought_sold_from_pct) +
-          '" y="3" width="' +
-          at(row.bought_sold_width_pct) +
-          '" height="10"/>') +
-      "</svg><span><span" +
-      hover(row.bought_sold_hover || row.bought_sold_reason) +
-      ">" +
-      esc(orDash(row.bought_sold_text)) +
-      '</span> / <span class="cms-est"' +
-      hover(row.bought_sold_hover || row.bought_sold_est_reason) +
-      ">" +
-      esc(orDash(row.bought_sold_est_text)) +
-      "</span></span></span></td>"
-    );
-  }
-
-  // a served word in its pill: the read's (Runs red, Stalls green, Slows yellow), or a grade's
-  function chip(text, cls) {
-    return '<span class="cms-chip' + toned(cls) + '">' + esc(text) + "</span>";
-  }
-
-  // one strike's row of the first view, every cell served
-  function scoreRow(row, i, peaks) {
-    return (
-      '<tr data-i="' +
-      i +
-      '"><td class="cms-l">' +
+      '<tr class="cms-strike" data-p="' +
+      Number(row.strikePrice) +
+      '">' +
+      lane(row, body.obligations) +
+      '<td class="cms-k-strike"><b>' +
       esc(row.strikePrice_text) +
-      "</td><td>" +
+      "</b></td><td>" +
       esc(orDash(row.distance_text)) +
       "</td>" +
-      touchCell(row) +
-      (row.touch_edge_text == null
-        ? none("", row.touch_reason)
-        : '<td class="' +
-          (row.touch_edge_marked ? "cms-strong" : "cms-dim") +
-          '">' +
-          esc(row.touch_edge_text) +
-          "</td>") +
-      holdCell(row) +
-      (row.hold_read_text == null
-        ? none("cms-l", row.to_get_through_reason)
-        : '<td class="cms-l">' +
-          chip(row.hold_read_text, window.EdDraw.bySign(row.hold_read, "stalls", "runs", "slows")) +
-          "</td>") +
-      throughCell(row, peaks) +
-      (row.dealer_against_text == null
-        ? none("", row.dealer_hedge_reason)
-        : "<td>" + esc(row.dealer_against_text) + "</td>") +
-      amplifierCell(row) +
-      positionCell(row) +
-      '<td class="cms-l cms-s"' +
-      hover(row.tags_hover) +
-      ">" +
-      esc(row.tags_said) +
-      "</td>" +
-      '<td class="cms-l"' +
+      aheadCells(row, body.peaks) +
+      hedgingCells(row, body.peaks) +
+      todayCells(row, body.peaks) +
+      '<td class="cms-l cms-levels">' +
+      (pills || "-") +
+      '</td><td class="cms-dim"' +
       hover(row.record_grade_reason) +
       ">" +
-      chip(row.record_grade_text, row.record_grade_tone) +
+      esc(orDash(row.record_grade_text)) +
       "</td></tr>"
     );
   }
 
-  // the price's own row, a thin dashed line across the table: the header's own price in its
-  // tag, and the one-line message, its two readings served
-  function priceRow(o) {
+  // a line of the ladder: a pill at its own height among the strikes (placeLine). The price's is
+  // the header's own; a bound of the expected move carries its served price and words
+  function lineRow(id, cls, pill, price) {
     return (
-      '<tr class="cms-last" id="cmSpot" hidden><td colspan="12"><div class="cms-pl">' +
-      '<span class="cms-tag" data-live-price></span><span class="cms-msg" id="cmBook">' +
-      "Price is here, order flow imbalance " +
-      esc(orDash(o.quote_flow_text)) +
-      " in the last minute, net hedging flow to the close worth " +
-      esc(orDash(o.drift_dollars_text)) +
-      ' <span class="cms-est">est.</span></span></div></td></tr>'
+      '<tr class="cms-line' +
+      toned(cls) +
+      '" id="' +
+      id +
+      '"' +
+      (price == null ? "" : ' data-at="' + Number(price) + '"') +
+      ' hidden><td colspan="' +
+      COLS +
+      '"><div class="cms-pl">' +
+      pill +
+      "</div></td></tr>"
+    );
+  }
+  function lines(o) {
+    var bound = function (id, name, price, text) {
+      return lineRow(
+        id,
+        "cms-bound",
+        '<span class="cms-pill" title="One standard deviation to the next regular close: the price ± the price × Schwab\'s at-the-money implied volatility × √(time left).">Expected move ' +
+          name +
+          " " +
+          esc(orDash(text)) +
+          "</span>",
+        price,
+      );
+    };
+    var day = function (id, name) {
+      return lineRow(
+        id,
+        "cms-bound",
+        '<span class="cms-pill" title="Schwab\'s ' +
+          name.toUpperCase() +
+          "_PRICE of today: every strike between the day's high and low has been touched today.\">Day " +
+          name +
+          " <span data-day></span></span>",
+        null,
+      );
+    };
+    return [
+      bound("cmMoveHigh", "high", o.move_high, o.move_high_text),
+      bound("cmMoveLow", "low", o.move_low, o.move_low_text),
+      day("cmDayHigh", "high"),
+      day("cmDayLow", "low"),
+      lineRow(
+        "cmSpot",
+        "cms-last",
+        '<span class="cms-pill cms-price" title="Schwab\'s last price, live: the line sits at the price\'s own height between the strikes.">Price <span class="cms-tag" data-live-price></span></span>',
+        null,
+      ),
+    ].join("");
+  }
+
+  // the key levels past the strikes shown, each side as one row of words
+  function edge(levels, said) {
+    if (!levels || !levels.length) return "";
+    return (
+      '<tr class="cms-edge"><td class="cms-lane"></td><td colspan="' +
+      EDGE_COLS +
+      '">' +
+      said +
+      " " +
+      levels
+        .map(function (lv) {
+          return "<span" + hover(lv.hover) + ">" + esc(lv.text) + "</span>";
+        })
+        .join(" · ") +
+      "</td></tr>"
     );
   }
 
-  // what each mark of the first view says, as the picture's legend
-  var LEGEND =
-    '<div class="cms-key"><span><i class="cms-k-touch"></i>probability of touch</span>' +
-    '<span><i class="cms-k-near"></i>probability of touch, next 15 minutes</span>' +
-    '<span><i class="cms-k-base"></i>baseline: the plain odds, no flow, no dealers</span>' +
-    '<span><i class="cms-k-hold"></i>hold if touched</span>' +
-    '<span><i class="cms-k-dot pos"></i>dealers dampen ' +
-    '<i class="cms-k-dot neg"></i>dealers amplify</span>' +
-    '<span class="cms-est">est. rests on an estimate</span></div>';
-
-  // the first view's table: the strikes highest first with the price's row among them (placed
-  // by placeLine), then the legend; with no row, why
-  function scoreTable(body, rows) {
+  // the table: the strikes highest first, the lines among them (placed by placeLine), the key
+  // levels past them at its two ends; with no row, why
+  function table(body, rows) {
     if (!rows.length) return '<div class="cms-none">' + esc(orDash(body.reason)) + "</div>";
     return (
-      '<table class="cms-table" id="cmFrame">' +
-      SCORE_HEAD +
+      LEGEND +
+      '<div class="cms-scroll"><table class="cms-table" id="cmFrame">' +
+      tableHead(body.obligations) +
       '<tbody class="cms-rows" id="cmRows">' +
+      edge(body.levels_above, "▲ above the shown strikes:") +
       rows
-        .map(function (row, i) {
-          return scoreRow(row, i, body.peaks);
+        .map(function (row) {
+          return strikeRow(row, body);
         })
         .join("") +
-      priceRow(body.obligations) +
-      "</tbody></table>" +
-      LEGEND
+      edge(body.levels_below, "▼ below the shown strikes:") +
+      (body.obligations ? lines(body.obligations) : "") +
+      "</tbody></table></div>"
     );
   }
 
-  // the matrix as served: the agreed page, its top and its table of strike, score, why, key
-  // levels and grade, in every scope: Auto, Wider and All available draw the one agreed page
+  // the matrix as served: the agreed page, its band of cards and its heat table, in every scope
   function draw(body) {
     var box = document.getElementById("cmBody");
     if (!box) return;
     var rows = Array.isArray(body.rows) ? body.rows : [];
-    lastRows = rows;
+    heat = window.EdShell.heatColors();
     box.innerHTML =
-      '<div class="cms">' + (body.obligations ? top(body) : "") + scoreTable(body, rows) + "</div>";
+      '<div class="cms">' +
+      head(body) +
+      (body.obligations ? band(body) : "") +
+      table(body, rows) +
+      "</div>";
     window.EdShell.paintLivePrice(box);
-    placeLevels();
-    placeLine();
+    box.querySelectorAll("tr[data-at]").forEach(function (tr) {
+      placeLine(tr, Number(tr.getAttribute("data-at")));
+    });
+    placeQuote();
   }
 
   // the view opened again keeps its rows where they were (the program centres them on the price
