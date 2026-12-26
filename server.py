@@ -1929,8 +1929,8 @@ def _keep_matrix_record(tk: str, now: datetime) -> None:
 
     The session held is marked before a call of a newer one takes its place. In the regular
     session Schwab answered for `now`'s ET date, the first status of each quarter hour from the
-    open is a call: what the matrix says then (push.report_card.call_sheet), handed to the
-    Recorder and then held (_matrix_recorder). With nothing said then (no matrix or no live
+    open is a call: what the matrix says then (push.report_card.call_sheet), held once the
+    Recorder has committed it (_committed). With nothing said then (no matrix or no live
     price) the next status of the quarter hour makes the call.
     """
     _hold_call(tk, lambda: None)  # a call the Recorder had not answered stored
@@ -2004,8 +2004,14 @@ def _committed[T](
     unrecorded), nothing new is handed: the next status makes it again.
     """
     waiting = handed.get(tk)
-    asked = waiting is None or waiting[1].outcome() == CAPTURE_REFUSED
-    if waiting is None or asked:
+    # lost or not recorded by the Recorder; one kept as sent is recorded, never handed again
+    lost = (
+        waiting is not None
+        and waiting[1].outcome() == CAPTURE_REFUSED
+        and not kept_as_sent(waiting[1])
+    )
+    asked = waiting is None or lost
+    if waiting is None or lost:
         made = make() if waiting is None else waiting[0]
         writer = None if made is None else _matrix_recorder(said, made)
         if made is None or writer is None:

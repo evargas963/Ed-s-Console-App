@@ -1146,34 +1146,44 @@ def _forget_spy() -> None:
     """Drop SPY's published levels, live price and any call still with the Recorder."""
     ofs.bind_daemon(None)
     server._calls_handed.clear()
+    server._days_handed.clear()
     with level_store._lock:
         level_store._levels.pop("SPY", None)
     lmp._by_ticker.pop("SPY", None)
 
 
-def test_a_call_the_database_does_not_take_yet_is_held_once_committed_as_it_was_issued(tmp_path):
+@pytest.mark.parametrize("refused", [False, True], ids=["then committed", "then refused"])
+def test_a_call_the_database_does_not_take_yet_is_held_once_it_answers_as_it_was_issued(
+    refused, tmp_path
+):
     """INDUCED: another connection holds the database's write lock while the call is handed.
 
     The Recorder's thread runs and holds the call (the database refuses writes): the card
     holds none, and a status later in the quarter hour makes no second call. Once the lock
     is released the Recorder commits it; the next status holds it: one row, the call as it
-    was issued, at its own time (operator 2026-12-26: held only once committed).
+    was issued, at its own time (operator 2026-12-26: held only once committed). INDUCED
+    then (`refused`): a trigger refuses the row once the lock is released: the Recorder
+    keeps the call as sent, once, and the next statuses hold it and hand it no second time.
     """
     path, at = tmp_path / "ed.db", SPY_0DTE.now
     daemon = capture.Daemon(MessageBus(), HealthRegistry(), [])
     daemon.writer = CaptureWriter(path, timeout_sec=0.05, retry_sec=0.05)
     ofs.bind_daemon(daemon)
+    if refused:
+        refuse_rows(path, "matrix_calls", "NEW.ticker = 'SPY'")
 
     def console(writer: CaptureWriter) -> tuple[tuple, float]:
-        release, holder = _hold_write_lock(path)
+        # held past the console's whole wait for the commit (server.CROSS_WAIT_SEC)
+        release, holder = _hold_write_lock(path, 6 * server.CROSS_WAIT_SEC)
         _status_with_spy(at)  # the wait ends: the Recorder holds it
         _status_with_spy(at + timedelta(minutes=1))
         while_held = matrix_record_store.calls("SPY")
         handed = server._calls_handed["SPY"][0][1]["call_ts"]
         release.set()
         holder.join(10)
-        _until_counted(writer, "rows_written")
-        _status_with_spy(at + timedelta(minutes=2))
+        _until_counted(writer, "failures" if refused else "rows_written")
+        for minutes in (2, 3):
+            _status_with_spy(at + timedelta(minutes=minutes))
         return while_held, handed
 
     try:
@@ -1182,7 +1192,11 @@ def test_a_call_the_database_does_not_take_yet_is_held_once_committed_as_it_was_
     finally:
         _forget_spy()
     assert (while_held, handed) == ((None, []), at.timestamp())
-    assert [row[0] for row in _calls_stored(path)] == [at.timestamp()]
+    kept = stored_rows(
+        path, "stream_write_failures", "SELECT refused_topic FROM stream_write_failures"
+    )
+    stored = [row[0] for row in _calls_stored(path)]
+    assert (stored, kept) == (([], [("matrixcall.SPY",)]) if refused else ([at.timestamp()], []))
     assert (held[0], [sheet["call_ts"] for sheet in held[1]]) == ("2026-10-07", [at.timestamp()])
 
 
