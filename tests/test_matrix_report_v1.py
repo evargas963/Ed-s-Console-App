@@ -1186,6 +1186,7 @@ def test_a_record_that_cannot_be_kept_is_logged_and_the_next_tickers_is_kept(rec
         "matrix record of ZZZZ not kept: 'call_ts'"
     ]
     assert (held_date, [sheet["call_ts"] for sheet in sheets]) == ("2026-10-07", [at.timestamp()])
+    assert [(row[0], row[2]) for row in _calls_stored(recorded)] == [(at.timestamp(), "SPY")]
 
 
 def test_nothing_of_the_matrix_record_runs_where_the_levels_are_priced():
