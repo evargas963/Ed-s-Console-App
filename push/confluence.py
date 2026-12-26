@@ -388,8 +388,15 @@ def _option_quotes(
             else age_text(now - trade.TRADE_TIME_MILLIS / 1000.0),
             "traded_now_hover": None
             if trade is None
-            else f"{(trade.putCall or 'contract').lower()} · Schwab's trade {when} · "
-            f"{TRADE_SIDE_SAID[side]}",
+            else " · ".join(
+                said
+                for said in (
+                    None if trade.putCall is None else trade.putCall.lower(),
+                    f"Schwab's trade {when}",
+                    TRADE_SIDE_SAID[side],
+                )
+                if said is not None
+            ),
             "traded_now_reason": NO_TRADE_HELD if trade is None else None,
         }
     return out

@@ -87,7 +87,8 @@ def test_the_newest_trade_is_signed_as_the_one_walk_signs_it():
 @pytest.mark.usefixtures("streamed")
 def test_a_strikes_newest_trade_is_the_one_schwab_timed_newest():
     """Of the call's and the put's: the call's, 773 ms after the put's."""
-    trade = newest_trade((c, prints(c.symbol or "")) for c in CHAIN)
+    tapes = list(zip(CHAIN, (prints(CALL), prints(PUT)), strict=True))
+    trade = newest_trade(tapes)
     assert trade is not None
     assert (trade.putCall, trade.LAST_SIZE, trade.TRADE_TIME_MILLIS, trade.signed_size) == (
         "CALL",
@@ -95,7 +96,7 @@ def test_a_strikes_newest_trade_is_the_one_schwab_timed_newest():
         1798124443869,
         -2.0,
     )
-    only_put = newest_trade((c, prints(c.symbol or "")) for c in CHAIN if c.putCall == "PUT")
+    only_put = newest_trade(tapes[1:])
     assert only_put is not None and (only_put.putCall, only_put.signed_size) == ("PUT", 1.0)
     assert newest_trade((c, []) for c in CHAIN) is None
 
