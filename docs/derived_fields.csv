@@ -1059,6 +1059,16 @@ stalls_text,The nearest strike that reads Stalls above the price and below it; N
 obligations,"What must trade by the close over every strike of every open expiry, the pressure score, and the book at the price; its Summary and its AtThePrice",derived:calc.obligations.summary
 option_book_ask,"The contracts resting to sell on Schwab's option books at a strike of the expiry: its call's and its put's resting ask, summed; None while a contract listed there has no book",derived:calc.option_book.strike_resting
 option_book_bid,"The contracts resting to buy on Schwab's option books at a strike of the expiry: its call's and its put's resting bid, summed; None while a contract listed there has no book",derived:calc.option_book.strike_resting
+quoted_net_legs,"The contracts quoted to buy less those quoted to sell at the best prices of the strike's call and put; (call, put): each contract's BID_SIZE less its ASK_SIZE as LEVELONE_OPTIONS last sent them; a side None while Schwab sent either no size",derived:calc.option_window.quoted_net
+signed_size,The trade's size as bought (+) or sold (-) by where it landed against the quote in force; an estimate; None when its side is not known,derived:calc.l1_trade_observation.newest_signed
+quoted_net_legs_text,The quoted size net of the call and of the put as the screen shows them: whole and signed,text:quoted_net_legs
+quoted_net_reason,Why the quoted size net is a dash on both sides; None when one is known,ours:push.confluence._option_quotes
+traded_now,The size of the trade Schwab timed newest among the strike's contracts as bought (+) or sold (-) by where it landed against the quote in force; an estimate; None with no trade held or when its side is not known,derived:calc.l1_trade_observation.newest_signed
+traded_now_age_text,How long ago Schwab timed the strike's newest trade; as the screen shows an age; None with no trade held,ours:push.confluence._option_quotes
+traded_now_hover,The strike's newest trade in words: its contract's side; Schwab's time of it in Central Time; and how it was signed,ours:push.confluence._option_quotes
+traded_now_reason,Why the strike's newest trade is a dash; None when a trade is held,ours:push.confluence._option_quotes
+traded_now_size,The contracts of the trade Schwab timed newest among the strike's contracts: that trade's LAST_SIZE as sent; None with no trade held,derived:calc.option_window.newest_trade
+traded_now_text,The strike's newest trade as the cell writes it: its signed size; or its size alone when its side is not known; None with no trade held,ours:push.confluence._option_quotes
 option_book_hover,What the strike's resting contracts sum and the oldest of its books' times as Schwab sent it with its age; shown on hover; None when not known,ours:push.confluence._option_books
 option_book_reason,Why the strike's resting contracts are a dash; None when known,ours:push.confluence._option_books
 agree,"Which way each independent reading points: positioning, trades, option flow, book; each its Agrees",ours:push.confluence._agreement

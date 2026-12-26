@@ -665,10 +665,14 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   morning's open interest moved by the day's option trades, est. (`calc.dealer_position`), so the
   regime can differ from the levels screens', which read the open interest alone; the whole matrix
   is sent again with each of the ticker's price rows (`server.PRICED_PANELS`; operator 2026-12-24)
-  and with each quote, trade and book of its option contracts (`server.OPTION_PANELS`). Enforced by:
-  `tests/test_data_path_confluence_v1.py`, `tests/test_dealer_position_v1.py`,
-  `tests/test_matrix_look_back_v1.py`, `tests/test_matrix_obligations_v1.py`,
-  `tests/test_matrix_closed_market_v1.py`, `tests/e2e/console-confluence.spec.js`.
+  and with each quote, trade and book of its option contracts (`server.OPTION_PANELS`). Each strike
+  also carries what the option stream last sent of its contracts: the quoted size, net
+  (`calc.option_window.quoted_net`, BID_SIZE less ASK_SIZE, the call's and the put's), and the trade
+  Schwab timed newest (`calc.option_window.newest_trade`), signed by the one walk, est. Enforced by:
+  `tests/test_matrix_now_cells_v1.py`, `tests/test_data_path_confluence_v1.py`,
+  `tests/test_dealer_position_v1.py`, `tests/test_matrix_look_back_v1.py`,
+  `tests/test_matrix_obligations_v1.py`, `tests/test_matrix_closed_market_v1.py`,
+  `tests/e2e/console-confluence.spec.js`.
 - **The option look-back record.** LEVELONE_OPTIONS → the bus → the console's intake →
   `OrderFlowState._take_record`: for each contract, at the first message of each minute by Schwab's
   time (the minute Schwab sent it, never the one it reached us; operator, message 584), its volume,

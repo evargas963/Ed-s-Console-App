@@ -19,6 +19,7 @@ from app.options.order_flow.state import (
     funds_held,
     look_back,
     newest_book,
+    option_top,
     prints,
     quote_steps,
     streamed_values,
@@ -27,6 +28,7 @@ from app.options.order_flow.state import (
 from calc.confluence_composite import (
     LOOK_REASON,
     SIDE_ESTIMATE,
+    SIDES,
     Distance,
     MapScale,
     Matrix,
@@ -106,7 +108,7 @@ from calc.obligations import (
 )
 from calc.obligations import peaks as obligation_peaks
 from calc.option_book import leg, strike_resting
-from calc.option_window import option_flow, strike_look_back
+from calc.option_window import newest_trade, option_flow, quoted_net, strike_look_back
 from calc.order_flow import BOOK_VENUES, Book, book_age_sec, resting_dollars
 from calc.quote_flow import QuoteFlow, from_middle, quote_flow, response_note
 from calc.terrain_engine import (
@@ -125,6 +127,7 @@ from calc.terrain_read import REGIME_NEGATIVE_GAMMA, regime_from_signed_gamma
 from instrument_identity import INDEX_FUTURE_OF
 from live_price_rows import price_row
 from numeric_contract import (
+    count_text,
     dollars_text,
     price_text,
     signed_count_text,
@@ -316,8 +319,91 @@ def _option_books(
     return out
 
 
-class ScoredCells(ObligationCells, HoldScore, TouchScore, BookCells):
-    """A strike's obligation and option-book cells with its Hold score and its touch score."""
+class QuoteCells(TypedDict):
+    """What LEVELONE_OPTIONS last sent of one strike of the expiry (_option_quotes)."""
+
+    #: the contracts quoted to buy less those quoted to sell at the best prices, (call, put):
+    #: each contract's BID_SIZE less its ASK_SIZE; a side None while Schwab sent either no size
+    quoted_net_legs: list[float | None]
+    quoted_net_legs_text: list[str | None]
+    #: why both sides are "-"; None when one is known
+    quoted_net_reason: str | None
+    #: the trade Schwab timed newest among the strike's contracts: its size, the size as bought
+    #: (+) or sold (-), est. (None: the side is not known), and both as the cell writes them
+    traded_now_size: float | None
+    traded_now: float | None
+    traded_now_text: str | None
+    #: Schwab's time of that trade as the cell writes its age, and the hover: the contract's
+    #: side, the time, and how the trade was signed
+    traded_now_age_text: str | None
+    traded_now_hover: str | None
+    #: why the cell is "-"; None when a trade is held
+    traded_now_reason: str | None
+
+
+NO_QUOTED_SIZE = "Schwab has sent no bid size or no ask size for a contract listed at this strike"
+NO_TRADE_HELD = "the stream holds no trade of a contract listed at this strike"
+#: how a trade's side is said in its hover, by the sign of its signed size
+TRADE_SIDE_SAID = {
+    1: "bought: above the middle of the quote in force (est.)",
+    -1: "sold: below the middle of the quote in force (est.)",
+    None: "side not known: on the middle of the quote, or no quote in force",
+}
+
+
+def _option_quotes(
+    contracts: list[OptionContract], strikes: list[float], now: float
+) -> dict[float, QuoteCells]:
+    """Return what the option stream last sent at each of `strikes`, from the expiry's `contracts`.
+
+    Each side's quoted size, net (calc.option_window.quoted_net, from the contract's top of
+    book as the console holds it), and the trade Schwab timed newest among the strike's
+    contracts, signed by the one walk (calc.option_window.newest_trade).
+    """
+    held: dict[float, list[OptionContract]] = {k: [] for k in strikes}
+    for c in contracts:
+        if c.symbol and c.strikePrice in held:
+            held[c.strikePrice].append(c)
+    out: dict[float, QuoteCells] = {}
+    for k, listed in held.items():
+        net = {c.putCall: quoted_net(option_top(c.symbol)) for c in listed if c.symbol}
+        legs = [net.get(side) for side in SIDES]
+        trade = newest_trade((c, prints(c.symbol)) for c in listed if c.symbol)
+        signed = None if trade is None else trade.signed_size
+        side = None if not signed else (1 if signed > 0 else -1)
+        when = None if trade is None else ct_label(trade.TRADE_TIME_MILLIS / 1000.0)
+        out[k] = {
+            "quoted_net_legs": legs,
+            "quoted_net_legs_text": [signed_count_text(v) for v in legs],
+            "quoted_net_reason": NO_QUOTED_SIZE if all(v is None for v in legs) else None,
+            "traded_now_size": None if trade is None else trade.LAST_SIZE,
+            "traded_now": signed,
+            "traded_now_text": None
+            if trade is None
+            else count_text(trade.LAST_SIZE)
+            if signed is None
+            else signed_count_text(signed),
+            "traded_now_age_text": None
+            if trade is None
+            else age_text(now - trade.TRADE_TIME_MILLIS / 1000.0),
+            "traded_now_hover": None
+            if trade is None
+            else " · ".join(
+                said
+                for said in (
+                    None if trade.putCall is None else trade.putCall.lower(),
+                    f"Schwab's trade {when}",
+                    TRADE_SIDE_SAID[side],
+                )
+                if said is not None
+            ),
+            "traded_now_reason": NO_TRADE_HELD if trade is None else None,
+        }
+    return out
+
+
+class ScoredCells(ObligationCells, HoldScore, TouchScore, BookCells, QuoteCells):
+    """A strike's obligation, option-book and option-quote cells with its Hold and touch scores."""
 
 
 class PositionCells(TypedDict):
@@ -746,12 +832,12 @@ def _future_close(tk: str, now: datetime) -> tuple[str | None, float | None]:
 
 def _scored(
     cells: Mapping[float, ObligationCells],
-    books: Mapping[float, BookCells],
+    books: tuple[Mapping[float, BookCells], Mapping[float, QuoteCells]],
     spot: float | None,
     push: tuple[float | None, str | None],
     moves: Moves,
 ) -> dict[float, ScoredCells]:
-    """Return each strike's cells with its scores and what rests on its option books.
+    """Return each strike's cells with its scores and its option `books`: resting and quoted.
 
     The Hold score is in dollars of stock (calc.obligations.hold_scores): the dollars to carry
     the live price `spot` through the strike against `push`, what must trade by the close.
@@ -764,7 +850,8 @@ def _scored(
     touches = touch_scores(
         {k: row["amplifier"] for k, row in cells.items()}, spot, moves, runs_away
     )
-    return {k: {**cells[k], **scores[k], **touches[k], **books[k]} for k in cells}
+    resting, quoted = books
+    return {k: {**cells[k], **scores[k], **touches[k], **resting[k], **quoted[k]} for k in cells}
 
 
 #: the stock whose traded dollars stand for an index's (operator 2026-12-24: SPY's for $SPX,
@@ -1516,7 +1603,10 @@ def confluence_payload(
     vanna = vanna_change(published.priced_by_expiry[chosen], changes, at)
     cells = _obligations(stored, strikes, live_spot, candles, close, now, vanna)
     closing = closing_dollars(candles, sessions(), now)
-    books = _option_books(published.priced_by_expiry[chosen], strikes, now.timestamp())
+    books = (
+        _option_books(published.priced_by_expiry[chosen], strikes, now.timestamp()),
+        _option_quotes(published.priced_by_expiry[chosen], strikes, now.timestamp()),
+    )
     traded = _traded_today(tk, now)
     funds = _funds_rebalance(
         tk, price_row(tk, now.timestamp())["REGULAR_MARKET_CHANGE_PERCENT"], traded, now
