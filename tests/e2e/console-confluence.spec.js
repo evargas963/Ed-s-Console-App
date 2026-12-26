@@ -531,8 +531,10 @@ test("the lines of the ladder: the expected move's bounds, the day's high and lo
   // speeds up, in the served words
   // with the model's odds withheld (the leveraged funds are left out of the net) no strike
   // is called first: the lane's call is not drawn (the AMZN test draws one)
-  expect([o.target_strike, o.target_reason]).toEqual([null, o.lean_reason]);
+  expect([o.target_strike, o.target_odds_text]).toEqual([null, null]);
+  expect([o.target_said, o.target_reason]).toEqual([null, o.lean_reason]);
   await expect(page.locator("#cmCall")).toHaveCount(0);
+  await expect(page.locator("#cmRows .cms-call:not(.cms-path)")).toHaveCount(0);
   const marked = body.rows.filter((row) => row.path_said);
   expect(marked.map((row) => [row.strikePrice, row.path_said])).toEqual([
     [760, "stalls: long gamma"],
