@@ -42,6 +42,8 @@ from time_et import Session, et_date
 MOVE_PCT = 0.1
 #: the sessions whose regular-hours bars say what the market traded at a price
 ABSORB_SESSIONS = 20
+#: the seconds of an hour
+HOUR_SEC = 3600.0
 #: the minutes before a regular close whose dollars the net by the close is said against
 CLOSING_MINUTES = 30
 #: at or under this amplifier the dealers trade against a move at least as much as the market
@@ -133,10 +135,16 @@ def absorption(bars: Iterable[Candle], strikes: Iterable[float]) -> Absorption:
     not trade, and how much its market absorbs is then not known, never $0.
     """
     days: dict[date, list[Candle]] = {}
+    # an ET date begins on an hour of the clock, so every bar of one hour is of one date: the
+    # date is read once an hour of bars, not once a bar (7,800 a build of the matrix before)
+    hours: dict[float, date] = {}
     dollars = moves = 0.0
     for bar in bars:
         if bar.VOLUME is not None and bar.CLOSE_PRICE > 0:
-            days.setdefault(et_date(bar.bar_start_ts), []).append(bar)
+            hour = bar.bar_start_ts // HOUR_SEC
+            if hour not in hours:
+                hours[hour] = et_date(bar.bar_start_ts)
+            days.setdefault(hours[hour], []).append(bar)
             dollars += bar.VOLUME * bar.CLOSE_PRICE
     for held in days.values():
         high, low = max(b.HIGH_PRICE for b in held), min(b.LOW_PRICE for b in held)
