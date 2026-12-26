@@ -37,20 +37,6 @@
       return Math.round(a[i] + (b[i] - a[i]) * t);
     });
   }
-  // the one heat rule of every heatmap: a value's strength against its served scale in five
-  // steps (0, exactly 0: no shade), each a share of the way from the theme's zero colour `zero`
-  // to `tone` ([r, g, b]); the cell's colour, the ink that reads on it (heatInk) and its step;
-  // null when the value is unknown or the scale has no size
-  var HEAT_STEPS = [0, 0.14, 0.28, 0.44, 0.62, 0.82];
-  function heatCell(value, scale, zero, tone) {
-    var s = strength(value, scale);
-    if (s == null) return null;
-    var step = s === 0 ? 0 : Math.min(5, Math.ceil(s * 5));
-    var mixed = [0, 1, 2].map(function (i) {
-      return Math.round(zero[i] + (tone[i] - zero[i]) * HEAT_STEPS[step]);
-    });
-    return { bg: "rgb(" + mixed.join(",") + ")", fg: heatInk(mixed), step: step };
-  }
   // where a served percentage (-100 to 100) sits on a strip whose centre is 0 and whose ends hold
   // 5% of margin: a percent of the strip's width from its left
   function centredLeft(pct) {
@@ -289,7 +275,6 @@
     pct: pct,
     bySign: bySign,
     heatFill: heatFill,
-    heatCell: heatCell,
     heatInk: heatInk,
     centredLeft: centredLeft,
     centredPath: centredPath,

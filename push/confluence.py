@@ -359,6 +359,9 @@ class QuoteCells(TypedDict):
     #: side, the time, and how the trade was signed
     traded_now_age_text: str | None
     traded_now_hover: str | None
+    #: whether that trade is older than TRADE_AGED_SEC: the page draws it amber and unshaded;
+    #: None with no trade
+    traded_now_aged: bool | None
     #: why the cell is "-"; None when a trade is held
     traded_now_reason: str | None
 
@@ -372,6 +375,9 @@ QUOTED_NET_SAID = {
     False: "one exchange's size a side (Schwab's quote): no option book in force",
 }
 NO_TRADE_HELD = "the stream holds no trade of a contract listed at this strike"
+#: how old the strike's newest trade may be, by Schwab's time of it, and still read as now
+#: (the operator's limit, 2026-12-26: "Yes, 30 seconds")
+TRADE_AGED_SEC = 30.0
 #: how a trade's side is said in its hover, by the sign of its signed size
 TRADE_SIDE_SAID = {
     1: "a customer bought: the trade's size and price against the quote in force (est.)",
@@ -438,6 +444,9 @@ def _option_quotes(
                 )
                 if said is not None
             ),
+            "traded_now_aged": None
+            if trade is None
+            else now - trade.TRADE_TIME_MILLIS / 1000.0 > TRADE_AGED_SEC,
             "traded_now_reason": NO_TRADE_HELD if trade is None else None,
         }
     return out
@@ -940,7 +949,7 @@ def _scored(
 
 #: a row's pairs (call, put) and amounts the page shades against the largest among the rows shown
 LEG_PEAKS = ("oi_legs", "volume_legs", "vol_oi_legs", "quoted_net_legs", "bought_sold_legs")
-ROW_PEAKS = ("traded_now", "skew_change", "net_gex_all", "flow")
+ROW_PEAKS = ("traded_now", "skew_change", "net_gex", "net_gex_all", "flow")
 
 
 def _shown_peaks(rows: list[TaggedRow]) -> dict[str, float | None]:

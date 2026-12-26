@@ -3,7 +3,7 @@
    producer), drawn as one line at its place between the strikes (the drawing module places it).
    The page is the picture the operator agreed (matrix_redesign_mock_2026_12_24.html, 2026-12-26):
    a band of cards, then one heat table, a strike a row. Every heat cell is shaded by the one heat
-   rule (EdDraw.heatCell): against its column's served largest value, in five steps. */
+   rule (EdDraw.heatFill, docs/STYLE.md): against its column's served largest value. */
 (function () {
   "use strict";
 
@@ -134,6 +134,7 @@
   var TAGS = {
     schwab: '<span class="cms-tag-s">SCHWAB</span>',
     measured: '<span class="cms-tag-m">MEASURED</span>',
+    derived: '<span class="cms-tag-d">DERIVED</span>',
     est: '<span class="cms-tag-e">EST.</span>',
   };
 
@@ -312,7 +313,7 @@
     return card(
       "cmMove",
       "Expected move",
-      "measured",
+      "derived",
       [
         '<div class="cms-v">± ' +
           esc(orDash(o.move_left_text)) +
@@ -436,8 +437,8 @@
     '<span>Negative / sold: <i class="cms-sw neg5"></i><i class="cms-sw neg3"></i>' +
     '<i class="cms-sw neg1"></i> <i class="cms-sw pos1"></i><i class="cms-sw pos3"></i>' +
     '<i class="cms-sw pos5"></i> Positive / bought</span>' +
-    "<span>Odds shaded on 0 to 100%, every other column against its own largest value among the strikes shown, in five " +
-    'steps · <span class="cms-est">dotted underline</span>: our estimate · "-": not known, ' +
+    "<span>Odds shaded on 0 to 100%, every other column against its own largest value among the strikes shown " +
+    '· <span class="cms-est">dotted underline</span>: our estimate · "-": not known, ' +
     "never shaded</span></div>";
 
   // the table's heads: the groups with where their values come from, then each column with its
@@ -448,7 +449,7 @@
       '<th class="cms-lane" title="The price, the expected move\'s bounds and the day\'s range, each a pill at its own height; and where a move stalls or speeds up.">Lines</th>' +
       '<th colspan="2">Strike</th>' +
       '<th colspan="4" title="Forecasts: where the price may go. One model: the odds the options price at every strike, a Bayes level from the minutes traded today, simulated paths. Graded by the report card.">Ahead</th>' +
-      '<th colspan="3"' +
+      '<th colspan="4"' +
       hover(o && o.option_flow_reason) +
       ">Dealer hedging " +
       TAGS.est +
@@ -473,10 +474,11 @@
       "<th title=\"The model's odds of a touch by the close, est.: the same simulation with the amplifier at each strike the price crosses, the size of the minutes traded today against what was priced, and the net hedging flow to the close. Its edge over the market, in points, is on each cell's hover.\">Touch<small>model</small></th>" +
       '<th title="The model\'s odds of a touch within the next 15 minutes, est.; a dash while the regular session is closed.">Touch<small>15 min</small></th>' +
       "<th title=\"The gamma effect at this strike, the amplifier, est.: the market's own share of the dollars it takes to move the price through the strike. Above ×1 the dealers' hedging adds to a move here (red); under ×1 it dampens one (green). The read, the dollars to get through and the dealers' trade are on each cell's hover.\">Gamma<small>effect</small></th>" +
-      '<th title="Net gamma exposure at this strike over every open expiry, est., in dollars per 1% move: (calls − puts) × GAMMA × 100 × price² × 1%, on the convention dealers long calls, short puts. The chosen expiry alone is on each cell\'s hover.">Net gamma<small>all expiries</small></th>' +
+      '<th title="Net gamma exposure at this strike in the expiry shown, est., in dollars per 1% move: (calls − puts) × GAMMA × 100 × price² × 1%, on the convention dealers long calls, short puts.">Net gamma<small>this expiry</small></th>' +
+      '<th title="Net gamma exposure at this strike over every open expiry, est., in dollars per 1% move: the same sum over every expiry of the chain.">Net gamma<small>all expiries</small></th>' +
       '<th title="What the dealers must trade at this strike by the close, est., in dollars of stock: its delta decay (charm) and its expiry unwind. Plus: they buy.">Due by close</th>' +
       "<th title=\"The hedging flow of today's option trades at this strike, est., in dollars of stock: each trade read as the customer's side (est.), × DELTA × the multiplier. Plus: the dealers bought stock.\">Hedged today</th>" +
-      "<th title=\"Schwab's newest trade at this strike: LAST_SIZE, + a customer bought or − sold, by the trade's size and price against the quote in force (est.), with its age.\">Traded now<small>size · age</small></th>" +
+      "<th title=\"Schwab's newest trade at this strike: LAST_SIZE, + a customer bought or − sold, by the trade's size and price against the quote in force (est.), with its age; amber and unshaded once older than 30 seconds.\">Traded now<small>size · age</small></th>" +
       "<th title=\"Quoted size, net, puts: the contracts quoted to buy less those quoted to sell at the best prices, every exchange's from Schwab's option book; each cell's hover says what it counts.\">Quoted net<small>puts</small></th>" +
       "<th title=\"Quoted size, net, calls: the contracts quoted to buy less those quoted to sell at the best prices, every exchange's from Schwab's option book; each cell's hover says what it counts.\">Quoted net<small>calls</small></th>" +
       '<th title="Schwab TOTAL_VOLUME, puts at the strike: the day\'s running total.">Volume<small>puts</small></th>' +
@@ -493,8 +495,8 @@
       "</tr></thead>"
     );
   }
-  var COLS = 24,
-    EDGE_COLS = 23;
+  var COLS = 25,
+    EDGE_COLS = 24;
 
   // a cell whose value is not known: "-", why on its hover, never shaded
   function none(reason, cls) {
@@ -506,16 +508,18 @@
   // for a size with no direction; "-" with why when the words are not known
   function shaded(text, cell) {
     if (text == null) return none(cell.why, cell.cls);
-    var tone = cell.signed
-      ? window.EdDraw.bySign(cell.by, heat.pos, heat.neg, heat.zero)
-      : heat.size;
-    var fill = window.EdDraw.heatCell(cell.by, cell.peak, heat.zero, tone);
+    var colors = cell.signed ? heat : { zero: heat.zero, pos: heat.size, neg: heat.size };
+    var fill = cell.aged ? null : window.EdDraw.heatFill(cell.by, cell.peak, colors);
     return (
       '<td class="cms-heat' +
       toned(cell.cls) +
       '"' +
       (fill
-        ? ' data-step="' + fill.step + '" style="background:' + fill.bg + ";color:" + fill.fg + '"'
+        ? ' style="background:rgb(' +
+          fill.join(",") +
+          ");color:" +
+          window.EdDraw.heatInk(fill) +
+          '"'
         : "") +
       hover(cell.why) +
       ">" +
@@ -590,14 +594,19 @@
         ? null
         : joined([row.traded_now_text, row.traded_now_age_text], " · ");
     return [
+      shaded(row.net_gex_text, {
+        by: row.net_gex,
+        peak: peaks.net_gex,
+        signed: true,
+        cls: "cms-est",
+        why: row.net_reason,
+      }),
       shaded(row.net_gex_all_text, {
         by: row.net_gex_all,
         peak: peaks.net_gex_all,
         signed: true,
         cls: "cms-est",
-        why:
-          row.net_gex_all_reason ||
-          (row.net_gex_text && "This expiry alone: " + row.net_gex_text + "."),
+        why: row.net_gex_all_reason,
       }),
       shaded(row.due_by_close_text, {
         by: row.due_by_close,
@@ -617,6 +626,8 @@
         by: row.traded_now,
         peak: peaks.traded_now,
         signed: true,
+        aged: row.traded_now_aged,
+        cls: row.traded_now_aged ? "cms-aged" : undefined,
         why: row.traded_now_hover || row.traded_now_reason,
       }),
       shaded(leg(row.quoted_net_legs_text, 1), {

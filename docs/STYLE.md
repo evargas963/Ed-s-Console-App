@@ -60,8 +60,9 @@ in `static/js/ed-draw.js`):
 
 ## Marks
 
-- A value's source is tagged where it is not Schwab's field as sent: `MEASURED` (counted from
-  Schwab's messages), `EST.` (our estimate, with a dotted underline on its numbers).
+- A value's source is tagged, one of four: `SCHWAB` (Schwab's field as sent), `MEASURED` (counted
+  from Schwab's messages), `DERIVED` (computed from Schwab's fields by a stated formula, no model of
+  ours), `EST.` (our estimate, with a dotted underline on its numbers).
 - A value that stopped updating stays on screen, marked not live with its time and age (AGENTS.md
   rule 5).
 - Every heading and every estimate says what it is and how it is computed in its hover.
@@ -69,7 +70,3 @@ in `static/js/ed-draw.js`):
 ## Not yet on this standard
 
 Named so the list only shrinks; each is moved here in its own change:
-
-- The Confluence Matrix's redesigned page (pull request 1809) shades in five fixed steps, not the
-  heatmap's fill.
-- The Confluence Matrix's cell type is smaller and lighter than the heatmap's.

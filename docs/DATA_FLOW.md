@@ -668,7 +668,7 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (`calc.obligations.obligation_cells`); the page is the picture the operator agreed 2026-12-26: a
   band of eight short cards over one heat table, a strike a row, every cell shaded by one rule
   against its column's largest value among the strikes shown (the peaks served with the rows,
-  `push.confluence._shown_peaks`; the shade drawn by `EdDraw.heatCell`), with where a move stalls or
+  `push.confluence._shown_peaks`; the shade drawn by `EdDraw.heatFill`), with where a move stalls or
   speeds up (`calc.obligations.path_marks`) and the gamma squeeze conditions in place on each side
   (`calc.obligations.squeeze`); at the price line the dollars resting on Schwab's stock books
   (`calc.order_flow.resting_dollars`). Every View draws this one page (operator 2026-12-14). The

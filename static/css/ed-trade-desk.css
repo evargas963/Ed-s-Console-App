@@ -1604,7 +1604,7 @@
 /* ---- The Confluence matrix: the page the operator agreed (2026-12-26), in every scope, its
    stylesheet ported from the mock-up file (matrix_redesign_mock_2026_12_24.html): a band of
    cards, then one heat table. Its colours are the theme's own tokens; a heat cell's shade and
-   ink are drawn by the one heat rule (EdDraw.heatCell), never here. */
+   ink are drawn by the one heat rule (EdDraw.heatFill, EdDraw.heatInk), never here. */
 .cms {
   --cms-tag-bg: #3a1d08;
   --cms-tag-ink: #ffb35c;
@@ -1613,7 +1613,7 @@
   padding: 12px;
   color: var(--ed-ink);
 
-  /* the app's faces, then Arial's widths ahead of a machine's own system face: 24 columns fit a
+  /* the app's faces, then Arial's widths ahead of a machine's own system face: 25 columns fit a
      1920 px screen in each of them (measured: 1,520 px, Segoe UI 1,556, Arial 1,611 of 1,644) */
   font:
     13px / 1.35 var(--ed-faces),
@@ -1717,6 +1717,7 @@
 
 .cms .cms-tag-s,
 .cms .cms-tag-m,
+.cms .cms-tag-d,
 .cms .cms-tag-e {
   display: inline-block;
   margin-left: 3px;
@@ -1733,6 +1734,11 @@
 
 .cms .cms-tag-m {
   color: var(--ed-accent-2);
+  background: var(--ed-derived-bg);
+}
+
+.cms .cms-tag-d {
+  color: var(--ed-derived);
   background: var(--ed-derived-bg);
 }
 
@@ -1914,6 +1920,16 @@
 .cms .cms-table .cms-lane {
   width: 1px;
   background: var(--ed-bg);
+}
+
+/* a heat cell's number, the heatmap's weight (docs/STYLE.md) */
+.cms .cms-table td.cms-heat {
+  font-weight: 500;
+}
+
+/* a newest trade older than the program's limit: amber, never shaded */
+.cms .cms-table td.cms-aged {
+  color: var(--ed-warn-ink);
 }
 
 .cms .cms-table td.cms-est {

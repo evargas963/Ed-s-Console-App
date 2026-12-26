@@ -28,6 +28,7 @@ const HEADS = [
   "Touchmodel",
   "Touch15 min",
   "Gammaeffect",
+  "Net gammathis expiry",
   "Net gammaall expiries",
   "Due by close",
   "Hedged today",
@@ -57,9 +58,10 @@ const CARDS = [
   "cmDepth",
   "cmSqueeze",
 ];
-// where each card's reading comes from, as its tag says: measured from Schwab's values, or our
-// estimate (a model of ours stands between Schwab's values and the number)
-const CARD_TAGS = ["EST.", "MEASURED", "EST.", "EST.", "MEASURED", "EST.", "MEASURED", "EST."];
+// where each card's reading comes from, as its tag says (docs/STYLE.md, Marks): measured from
+// Schwab's values, derived from them by a stated formula, or our estimate (a model of ours
+// stands between Schwab's values and the number)
+const CARD_TAGS = ["EST.", "MEASURED", "EST.", "EST.", "DERIVED", "EST.", "MEASURED", "EST."];
 const col = (name) => HEADS.indexOf(name);
 const STRIKES = "#cmRows tr.cms-strike";
 
@@ -98,6 +100,11 @@ test("every View draws the agreed page: Auto, Wider and All available", async ({
     await expect(groups).toHaveCount(GROUPS.length);
     for (let k = 0; k < GROUPS.length; k++) await expect(groups.nth(k)).toContainText(GROUPS[k]);
     await expect(page.locator("#cmFrame thead tr").nth(1).locator("th")).toHaveText(HEADS);
+    // with no expiry chosen the matrix reads one expiry, and the drop-down says so (operator
+    // 2026-12-26): the program's word for it, never "All Expirations"
+    await expect(page.locator("#expSel option").first()).toHaveText(
+      await page.evaluate(() => window.EdShell.pageWords.default_expiry),
+    );
     await expect(page.locator(STRIKES)).toHaveCount(served(FRONT).rows.length);
     await expect(page.locator("#cmBand .cms-card")).toHaveCount(CARDS.length);
   }
@@ -122,10 +129,12 @@ async function openAgreedPage(page, quote) {
   return { sock, errs };
 }
 
-// the one heat rule (EdDraw.heatCell), written here from its definition: a value's size over its
-// column's largest among the rows shown, in five steps; exactly 0 is step 0
-const step = (value, peak) =>
-  value === 0 ? 0 : Math.min(5, Math.ceil(Math.min(1, Math.abs(value) / peak) * 5));
+// the one heat rule (EdDraw.heatFill, docs/STYLE.md), written here from its definition: a value's
+// size over its column's largest among the rows shown, the straight proportion; and the colour
+// it draws, that far from the theme's zero colour toward the tone's
+const strength = (value, peak) => Math.min(1, Math.abs(value) / peak);
+const mixed = (value, peak, zero, tone) =>
+  zero.map((z, i) => Math.round(z + (tone[i] - z) * strength(value, peak)));
 // a drawn colour's [red, green, blue]
 const rgb = (cell) =>
   cell.evaluate((el) => getComputedStyle(el).backgroundColor.match(/\d+/g).map(Number));
@@ -137,6 +146,7 @@ test("every heat cell is its served words, shaded by the one heat rule against i
   const body = SPY_PANELS.confluence,
     peaks = body.peaks;
   const count = (n) => n.toLocaleString("en-US");
+  const heat = await page.evaluate(() => window.EdShell.heatColors());
   // each column: its words and the number it is shaded by, from the served row; whether the
   // shade is signed (green above 0, red under it) or a size (blue); whether it is an estimate
   const columns = [
@@ -144,6 +154,7 @@ test("every heat cell is its served words, shaded by the one heat rule against i
     ["Touchmodel", (r) => [r.touch_close_text + "%", r.touch_close, peaks.touch_close], "est"],
     ["Touch15 min", (r) => [r.touch_near_text + "%", r.touch_near, peaks.touch_close], "est"],
     ["Gammaeffect", (r) => [r.amplifier_text, r.amplifier_lean, peaks.amplifier_lean], "est", 1],
+    ["Net gammathis expiry", (r) => [r.net_gex_text, r.net_gex, peaks.net_gex], "est", 1],
     [
       "Net gammaall expiries",
       (r) => [r.net_gex_all_text, r.net_gex_all, peaks.net_gex_all],
@@ -158,7 +169,7 @@ test("every heat cell is its served words, shaded by the one heat rule against i
     ["Vol ÷ OIputs", (r) => [r.vol_oi_legs_text[1] + "×", r.vol_oi_legs[1], peaks.vol_oi_legs]],
     ["Vol ÷ OIcalls", (r) => [r.vol_oi_legs_text[0] + "×", r.vol_oi_legs[0], peaks.vol_oi_legs]],
   ];
-  const steps = new Set();
+  const strengths = [];
   for (const [k, row] of body.rows.entries()) {
     const cells = page.locator(STRIKES).nth(k).locator("td");
     await expect(cells).toHaveCount(HEADS.length);
@@ -166,18 +177,19 @@ test("every heat cell is its served words, shaded by the one heat rule against i
       const [text, by, peak] = read(row);
       const cell = cells.nth(col(name));
       await expect(cell).toHaveText(text);
-      await expect(cell).toHaveAttribute("data-step", String(step(by, peak)));
+      const tone = !signed ? heat.size : by < 0 ? heat.neg : heat.pos;
+      expect(await rgb(cell)).toEqual(mixed(by, peak, heat.zero, tone));
       await expect(cell).toHaveClass(est ? /cms-est/ : /^cms-heat$/);
-      steps.add(step(by, peak));
-      if (step(by, peak) === 0) continue;
+      strengths.push(strength(by, peak));
+      if (strength(by, peak) < 0.2) continue;
       const [red, green, blue] = await rgb(cell);
       if (!signed) expect(blue).toBeGreaterThan(Math.max(red, green));
       else if (by > 0) expect(green).toBeGreaterThan(Math.max(red, blue));
       else expect(red).toBeGreaterThan(Math.max(green, blue));
     }
   }
-  // the capture holds every step of the rule, the strongest too
-  expect([...steps].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+  // the capture holds the rule end to end: a value of exactly 0 and a column's largest
+  expect([Math.min(...strengths), Math.max(...strengths)]).toEqual([0, 1]);
   // the gamma effect's shade is its side: under ×1 the dealers dampen a move (green), over it
   // they add to one (red)
   expect(body.rows[0].amplifier).toBeLessThan(1);
@@ -203,10 +215,8 @@ test("every heat cell is its served words, shaded by the one heat rule against i
       row.dealer_against_text +
       " against a move of 0.1%.",
   );
-  await expect(cells.nth(col("Net gammaall expiries"))).toHaveAttribute(
-    "title",
-    "This expiry alone: " + row.net_gex_text + ".",
-  );
+  // the expiry shown and every expiry, each its own column (operator 2026-12-26)
+  await expect(cells.nth(col("Net gammathis expiry"))).toHaveText(row.net_gex_text);
   await expect(cells.nth(col("Due by close"))).toHaveAttribute("title", row.due_by_close_hover);
   expect(row.due_by_close_hover).toBe(
     "delta decay (charm) " + "-$574.22K" + " · expiry unwind " + "-$24.63M",
@@ -233,7 +243,7 @@ test("a value not known is a dash that says why on hover, never shaded", async (
     await expect(cell).toHaveClass(/cms-missing/);
     await expect(cell).toHaveAttribute("title", why);
     expect(await cell.getAttribute("style")).toBeNull();
-    expect(await cell.getAttribute("data-step")).toBeNull();
+    await expect(cell).not.toHaveClass(/cms-heat/);
   }
   // the volatility is Schwab's, written to the cent; its skew change is not known, said on hover
   const vol = cells.nth(col("Implied volskew chg today"));

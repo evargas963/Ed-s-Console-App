@@ -1752,7 +1752,8 @@ def _flow_said(flow: OptionFlow) -> tuple[str | None, str | None, str | None]:
     known = (
         None
         if flow.traded <= 0
-        else f"side known for {fixed_text(100.0 * flow.sided / flow.traded, 0)}% of today's "
+        else f"side measured for {fixed_text(100.0 * flow.sided / flow.traded, 0)}%, estimated "
+        f"for {fixed_text(100.0 * flow.est_sided / flow.traded, 0)}% of today's "
         f"{count_text(flow.traded)} contracts"
     )
     if flow.hedge is None:

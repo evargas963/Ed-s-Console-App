@@ -610,6 +610,11 @@ def test_the_days_option_flow_is_every_step_the_stream_held_of_each_contract():
     assert got.hedge is not None
     assert got.gross >= abs(got.hedge) > 0
     assert got.sided == sum(e["totals"][0] + e["totals"][1] for e in expected.values()) > 0
+    # the contracts whose side is estimated from the quote over their step, apart from those a
+    # trade showed: each held contract's own estimated totals (TOTALS 7 and 8), summed
+    assert got.est_sided == sum(
+        look.window_totals[7] + look.window_totals[8] for look in held.values()
+    )
     # the stream's newest volume, past the chain's older one
     assert got.traded == sum(e["now"][0] for e in expected.values()) >= got.sided
     # one contract off the stream: the chain's volume counts in the day's, with no side

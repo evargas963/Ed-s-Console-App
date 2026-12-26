@@ -422,7 +422,7 @@ def test_an_indexs_traded_dollars_are_its_tracking_stocks_and_a_stocks_are_its_o
 #: the market trades $200M for a 0.1% move at 700 and at 701
 ABSORBED = Absorption({700.0: 200e6, 701.0: 200e6})
 #: no option trade of the day is held
-NO_FLOW = OptionFlow(0.0, 0.0, 0.0, 0.0)
+NO_FLOW = OptionFlow(0.0, 0.0, 0.0, 0.0, 0.0)
 #: the leveraged funds while Schwab has not sent them: no dollars, and why
 NOT_SENT = (None, FUNDS_NOT_SENT)
 
@@ -531,7 +531,9 @@ def test_what_the_net_by_the_close_leaves_out_is_said_beside_it_never_read_as_ze
     assert both == ", left out: 2 strike trades (not priced) and the leveraged funds (not known)"
     assert shares_due(1.9e9, 702.4, both)["by_close_shares_text"] == f"+2.71M shares to buy{both}"
     # the dollars headline says the same after its own words (summary)
-    headline = summary({}, 702.4, holes, 4e9, OptionFlow(None, 0.0, 0.0, 0.0), (None, NO_CHANGE))
+    headline = summary(
+        {}, 702.4, holes, 4e9, OptionFlow(None, 0.0, 0.0, 0.0, 0.0), (None, NO_CHANGE)
+    )
     assert headline["by_close_text"] == f"Must buy $1.00M net by the close{both}"
 
 
@@ -1241,20 +1243,26 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     )
     # the dealers sold $300M of stock against the day's option trades, of $400M each way: the
     # flow's part is -75, and the score the two parts' mean (operator, message 191)
-    flow = OptionFlow(-300e6, 400e6, 9_000.0, 10_000.0)
+    flow = OptionFlow(-300e6, 400e6, 2_000.0, 7_000.0, 10_000.0)
     both = summary(cells, spot, close, 4e9, flow, NOT_SENT)
     assert both["option_flow"] == -300e6
     assert both["option_flow_text"] == (
         "Dealers sold $300.00M of stock against today's option trades (est.)"
     )
-    assert both["option_flow_known_text"] == "side known for 90% of today's 10,000 contracts"
+    # both shares are said: the side a trade showed, and the side estimated from the quote
+    # (operator 2026-12-26)
+    assert both["option_flow_known_text"] == (
+        "side measured for 20%, estimated for 70% of today's 10,000 contracts"
+    )
     assert both["pressure_score"] == pytest.approx((100 * net / gross - 75.0) / 2)
     assert both["pressure_parts_text"] == (
         f"by the close {100 * net / gross:+.0f} · option flow today -75 · "
         "2 of 2 parts known, equal weight"
     )
     # INDUCED: a contract that traded has no multiplier: the flow is not known, and says why
-    blind = summary(cells, spot, close, 4e9, OptionFlow(None, 0.0, 9_000.0, 10_000.0), NOT_SENT)
+    blind = summary(
+        cells, spot, close, 4e9, OptionFlow(None, 0.0, 9_000.0, 0.0, 10_000.0), NOT_SENT
+    )
     assert (blind["option_flow"], blind["option_flow_reason"]) == (None, NO_MULTIPLIER)
     assert blind["pressure_score"] == got["pressure_score"]
     assert got["by_close"] == pytest.approx(net)

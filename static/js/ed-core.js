@@ -1046,8 +1046,9 @@
     if (sel) sel.value = v;
     emit("ed:expiry", { expiry: nv });
   }
-  // B: the chain panel is a COMPLETE SINGLE-EXPIRY surface, so the null option must NOT read
-  // "All Expirations" while Chain is active — the server returns ONE (default) expiry. In every
+  // B: the chain panel and the Confluence matrix are each ONE expiry's surface, so the null
+  // option must NOT read "All Expirations" while either is active — the server returns ONE
+  // (default) expiry, which the matrix names on its status line (operator 2026-12-26). In every
   // other subview null legitimately means all expirations. One expiry authority; label only.
   function relabelExpiryDefault() {
     var sel = document.getElementById("expSel");
@@ -1055,7 +1056,8 @@
     var first = sel.options[0];
     if (first && first.value === "")
       first.textContent =
-        state.workspace === "options" && state.subview === "chain"
+        (state.workspace === "options" && state.subview === "chain") ||
+        (state.workspace === "trade-desk" && state.subview === "confluence")
           ? PAGE_WORDS.default_expiry
           : PAGE_WORDS.all_expiries;
   }

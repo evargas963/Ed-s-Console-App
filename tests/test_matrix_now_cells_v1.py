@@ -142,6 +142,7 @@ def test_the_matrix_serves_both_at_each_strike_and_says_why_when_it_holds_none()
             "call · Schwab's trade Thu 12/24 09:00 AM CT · "
             "a customer sold: the trade's size and price against the quote in force (est.)"
         ),
+        "traded_now_aged": False,
         "traded_now_reason": None,
     }
     assert cells[740.0] == {
@@ -154,5 +155,12 @@ def test_the_matrix_serves_both_at_each_strike_and_says_why_when_it_holds_none()
         "traded_now_text": None,
         "traded_now_age_text": None,
         "traded_now_hover": None,
+        "traded_now_aged": None,
         "traded_now_reason": confluence.NO_TRADE_HELD,
     }
+    # past the operator's 30 seconds (2026-12-26) by Schwab's time of it, the trade is aged: the
+    # page draws it amber and unshaded; half a second inside the limit it is not
+    limit = 1798124443.869 + confluence.TRADE_AGED_SEC
+    inside = confluence._option_quotes(CHAIN, [739.0], limit - 0.5)[739.0]
+    past = confluence._option_quotes(CHAIN, [739.0], limit + 0.5)[739.0]
+    assert (inside["traded_now_aged"], past["traded_now_aged"]) == (False, True)

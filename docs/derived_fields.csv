@@ -1027,6 +1027,7 @@ option_flow_reason,Why the day's option flow is a dash; None when known,ours:cal
 pressure_parts_text,"Each part of the pressure score with its own score, in words",ours:calc.obligations.summary
 hedge,"The stock the dealers on the other side of the day's option trades would have traded, in dollars, positive bought; None when a contract that traded has no multiplier",derived:calc.option_window.option_flow
 gross,The sum of each contract's size of the day's hedging flow: the scale the flow is read on,derived:calc.option_window.option_flow
+est_sided,"The day's contracts whose side no trade showed and is estimated from the quote over their step: the steps read as estimated bought or sold",derived:calc.option_window.option_flow
 sided,The day's contracts whose side is known: the steps read as bought or sold,derived:calc.option_window.option_flow
 traded,"The day's contracts: each contract's newest TOTAL_VOLUME, the stream's where it has a record, else the chain's",derived:calc.option_window.option_flow
 traded_per_move,"The market's dollars for each 0.1% the price moves: the regular sessions' dollar volume over the last 20 sessions, over the 0.1% moves of each session's own range (high less low); the same at every strike; est.; None when no session held traded",derived:calc.obligations.absorption
@@ -1071,6 +1072,7 @@ signed_size,The trade's size as a customer bought (+) or sold (-) it, read again
 quoted_net_legs_text,The quoted size net of the call and of the put as the screen shows them: whole and signed,text:quoted_net_legs
 quoted_net_reason,Why the quoted size net is a dash on both sides; None when one is known,ours:push.confluence._option_quotes
 traded_now,The size of the trade Schwab timed newest among the strike's contracts as a customer bought (+) or sold (-) it, read against the quote in force; an estimate; None with no trade held or when its side is not known,derived:calc.option_window.customer_side
+traded_now_aged,"Whether the strike's newest trade is older than 30 seconds by Schwab's time of it (TRADE_AGED_SEC, the operator's limit): the page draws it amber and unshaded; None with no trade held",ours:push.confluence._option_quotes
 traded_now_age_text,How long ago Schwab timed the strike's newest trade; as the screen shows an age; None with no trade held,ours:push.confluence._option_quotes
 traded_now_hover,The strike's newest trade in words: its contract's side; Schwab's time of it in Central Time; and how it was signed,ours:push.confluence._option_quotes
 traded_now_reason,Why the strike's newest trade is a dash; None when a trade is held,ours:push.confluence._option_quotes
