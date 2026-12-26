@@ -1260,7 +1260,7 @@ position_check,"The morning's check of the session before against this session's
 mornings_checked,How many mornings of the record checked at least one strike of the dealers' position,derived:calc.matrix_report.position_match
 matched_pct,"The share of the strikes the mornings checked whose estimated and real changes had one sign, in percent; a coin gives 50; None with none checked",derived:calc.matrix_report.position_match
 match_limits,"The 95% confidence limits of the mornings' mean share matched, in percent; None under 20 mornings",derived:calc.matrix_report.position_match
-position_match_text,The dealer position's morning checks as the report card shows them: the share of strikes matched; None with no morning checked,text:matched_pct
+position_match_text,The dealer position's morning checks as the report card shows them: the share of strikes matched; None with no morning checked,ours:push.report_card._position_said
 position_match_said,"What stands under the share matched: what chance gives, the range once 20 mornings are held and the mornings counted; or why no morning is checked yet",ours:push.report_card._position_said
 next_expiry,"The strikes of the expiry after a call's own, said at the same instant and kept when the call's expiry settles that day: once the session is over the page reads this expiry, and its strikes' last values are these",ours:push.report_card.call_sheet
 last_row,"A strike's cells that stop with the session, as a call said them: they stand as last values while no regular session is open",ours:push.report_card.call_sheet

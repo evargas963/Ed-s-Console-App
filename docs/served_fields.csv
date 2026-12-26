@@ -944,7 +944,7 @@ push.report_card.ReportCard,close_tile,ours:push.report_card.report_card,The sco
 push.report_card.ReportCard,hold_tile,ours:push.report_card.report_card,The score of the calls of a hold at each touch
 push.report_card.ReportCard,near_tile,ours:push.report_card.report_card,The score of the calls of a touch within 15 minutes
 push.report_card.ReportCard,position_match_said,ours:push.report_card._position_said,"What stands under the share matched: what chance gives, the range once 20 mornings are held and the mornings counted; or why no morning is checked yet"
-push.report_card.ReportCard,position_match_text,text:matched_pct,The dealer position's morning checks as the report card shows them: the share of strikes matched; None with no morning checked
+push.report_card.ReportCard,position_match_text,ours:push.report_card._position_said,The dealer position's morning checks as the report card shows them: the share of strikes matched; None with no morning checked
 push.report_card.ReportCard,record_days,ours:push.report_card.report_card,"The record's strip: its newest 20 days, the days not marked yet empty"
 push.report_card.ReportCard,session_text,ours:push.report_card.report_card,The session the card is of and how far it is judged; or why there is none
 push.report_card.ReportCard,strike_lines,ours:push.report_card.report_card,"The call two hours before the close strike by strike, highest first"
