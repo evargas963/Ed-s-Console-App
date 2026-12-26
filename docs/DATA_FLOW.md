@@ -966,6 +966,20 @@ them".
   Enforced by: `tests/test_matrix_report_v1.py`, `tests/test_matrix_obligations_v1.py`,
   `tests/test_read_model_v1.py`, `tests/test_matrix_closed_market_v1.py`,
   `tests/test_liquidity_readout_v1.py`, `tests/e2e/console-confluence.spec.js`.
+- **The matrix's required inputs** (operator 2026-12-26). The plain odds read the options' smile
+  alone and stand whenever it is known. The model's odds, its lean, its first touch and its drift
+  are withheld, each a dash, while an input the model requires is missing, and the reason names it:
+  the net by the close when it leaves a part out (a strike's trade not priced, the leveraged funds'
+  not known: `calc.obligations.left_out_by_close`, `push.confluence.PUSH_PARTIAL`), the drift, or
+  the amplifier at the price (`calc.obligations.read`); a part that owes nothing is a known 0 and is
+  in the sum. The realized level reads no drift and stands. Among the Agreement readings the stock
+  book's age is said beside it, and it points no way while it is not whole, Schwab sent it no time,
+  a venue's book is not live by the one live rule (`live_market_plane.outage`: no age cutoff of
+  ours), or a quote may be counted in both books (`push.confluence._book_vote`). With no regular
+  session open the Touch 15 min column says "Last session" over its name
+  (`push.confluence.LAST_SESSION`). Enforced by: `tests/test_data_path_confluence_v1.py`,
+  `tests/test_liquidity_readout_v1.py`, `tests/test_matrix_report_v1.py`,
+  `tests/e2e/console-confluence.spec.js`.
 - **11. One header, the same on every page, in two rows.** The page has one header, drawn by the
   shell alone (`static/js/ed-core.js`); no style or script changes it by workspace or view, and each
   value in it is drawn from its one served producer. Row 1, the instrument and the system: the
