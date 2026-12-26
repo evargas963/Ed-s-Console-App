@@ -15,11 +15,14 @@ import json
 import math
 import statistics
 import threading
+from collections.abc import Iterable, Mapping
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from statistics import NormalDist
 from typing import Any
 
+import numpy as np
 import pytest
 
 from app.market_data.schwab.streaming.live_push import is_forwarded
@@ -54,6 +57,7 @@ from calc.obligations import (
     NO_MULTIPLIER,
     NO_PRICE,
     NO_SIDED_TRADE,
+    NO_SMILE,
     NO_STRIKE_BESIDE,
     NO_TOUCH,
     NONE_SETTLES,
@@ -64,6 +68,7 @@ from calc.obligations import (
     ByTheClose,
     Horizon,
     Moves,
+    Read,
     absorption,
     ahead,
     carry,
@@ -72,13 +77,13 @@ from calc.obligations import (
     delta_decay,
     drift_to_close,
     expiry_unwind,
-    first_touch,
     hold_scores,
     horizon,
     into_close,
     left_out_by_close,
     next_close,
     obligation_cells,
+    read,
     realized_move,
     realized_volatility,
     session_bars,
@@ -88,7 +93,6 @@ from calc.obligations import (
     story,
     summary,
     target,
-    touch_odds,
     touch_scores,
     unwind_settling,
     usual_day_volume,
@@ -470,6 +474,7 @@ def test_negative_gamma_trades_with_a_move_and_the_strike_runs():
 
 
 def test_the_net_hedging_flow_in_shares_is_its_dollars_over_the_price():
+    """The dollars due over the price, in shares, each value by hand."""
     # by hand: $1.9B at 702.40 a share is 2,705,011.39 shares; -$500M at 700.00 is -714,285.71
     buy = shares_due(1.9e9, 702.4)
     assert buy["by_close_shares"] == pytest.approx(1.9e9 / 702.4, abs=1e-6)
@@ -581,7 +586,9 @@ def test_the_hold_score_is_the_share_of_the_standing_dollars_the_push_does_not_c
     sell pushes at nothing above the price (100). With no push known, or no dollars on the
     way, there is no score, and why.
     """
-    got = hold_scores(THROUGH, 700.0, (200e6, None), 0.01)
+    priced = read({}, 700.0, _moves((698.0, 700.0, 702.0))).priced_paths
+    assert priced is not None
+    got = hold_scores(THROUGH, 700.0, (200e6, None), priced)
     assert got[701.0]["hold_score"] == 0.0
     assert got[702.0]["hold_score"] == pytest.approx(100.0 * (1.0 - 200.0 / (400.0 * STRETCH)))
     assert got[702.0]["hold_score_text"] == "65"
@@ -609,38 +616,206 @@ def test_the_hold_score_is_the_share_of_the_standing_dollars_the_push_does_not_c
         "the dealers add $71.43M more than the market absorbs on the way · $100.00M must "
         "trade toward it by the close · est., in dollars of stock, no weights"
     )
-    closed = hold_scores(THROUGH, 700.0, (None, NO_CLOSE_AHEAD), 0.01)
+    closed = hold_scores(THROUGH, 700.0, (None, NO_CLOSE_AHEAD), priced)
     assert closed[701.0]["hold_score"] is None
     assert closed[701.0]["hold_score_reason"] == NO_CLOSE_AHEAD
-    assert hold_scores(THROUGH, None, (200e6, None), 0.01)[701.0]["hold_score_reason"] == NO_PRICE
+    assert hold_scores(THROUGH, None, (200e6, None), priced)[701.0]["hold_score_reason"] == NO_PRICE
 
 
-def test_the_odds_of_touching_a_strike_are_twice_the_odds_of_ending_past_it():
-    """The reflection principle, against the standard library's normal distribution."""
-    sigma = 0.01
-    for strike in (695.0, 700.0, 702.0, 710.0):
-        z = abs(math.log(strike / 700.0)) / sigma
-        want = 200.0 * (1.0 - NormalDist().cdf(z))
-        assert touch_odds(strike, 700.0, sigma, 0.0) == pytest.approx(want, abs=1e-9)
-    assert touch_odds(700.0, 700.0, sigma, 0.0) == 100.0
-    assert touch_odds(702.0, None, sigma, 0.0) is None
-    assert touch_odds(702.0, 700.0, None, 0.0) is None
+def _closed_touch(strike: float, spot: float, sigma: float, drift: float) -> float:
+    """Return the published odds, in percent, of a touch: the first passage with drift.
+
+    A level a = |ln(strike / spot)| away, with m the drift toward it, is touched with odds
+    Φ((m - a) / s) + e^(2ma / s²) Φ((-a - m) / s) (docs/SOURCES.md first-passage-with-drift);
+    with no drift, twice the odds of ending beyond it (reflection-principle). Written here from
+    the source, apart from the program: what the simulated paths are checked against.
+    """
+    away = abs(math.log(strike / spot))
+    pushed = drift if strike >= spot else -drift
+    cdf = NormalDist().cdf
+    return 100.0 * (
+        cdf((pushed - away) / sigma)
+        + math.exp(2.0 * pushed * away / sigma**2) * cdf((-away - pushed) / sigma)
+    )
+
+
+def _moves(
+    strikes: Iterable[float],
+    drift: float | None = 0.0004,
+    near_share: float | None = 0.125,
+    drift_reason: str | None = None,
+) -> Moves:
+    """Return Moves of 0.5% to the close on a flat smile over `strikes` (INDUCED): no skew.
+
+    With one volatility at every strike the local volatility is that volatility, so the paths
+    of a flat smile are the Wiener process the published formulas are written for.
+    """
+    held = sorted(strikes)
+    return Moves(
+        sigma_to_close=0.005,
+        drift=drift,
+        drift_reason=drift_reason,
+        near_share=near_share,
+        sigma_reason=None,
+        smile=(held, [0.005] * len(held)),
+        smile_reason=None,
+        session_prices=(),
+        horizon_minutes=300.0,
+    )
+
+
+#: the odds are counts over 4,000 paths (calc.read_model.PAIRS): their standard error is at
+#: most 0.8 points, so a published value is met within 2
+PATHS_WITHIN = 2.0
+AMPLIFIERS = {697.0: 1.3, 698.0: 1.0, 700.0: 1.15, 702.0: 0.8, 703.0: 1.0, 704.0: None}
+MOVES = _moves(AMPLIFIERS)
+#: INDUCED: the session has time left and the expiry's at-the-money volatility is not known
+NO_MOVE = Moves(
+    None, None, NO_CLOSE_AHEAD, 0.125, NO_IMPLIED_MOVE, ([], []), NO_IMPLIED_MOVE, (), None
+)
+#: one amplifier at every strike: the move is the same everywhere, as the formulas assume
+EVEN = dict.fromkeys((690.0, 695.0, 698.0, 700.0, 702.0, 704.0, 705.0, 710.0), 1.15)
+
+
+def test_the_markets_odds_of_a_touch_are_twice_the_odds_of_ending_past_it():
+    """The reflection principle, against the standard library's normal distribution.
+
+    On a flat smile with no drift and no dealers (Read.priced_paths) the share of the paths that
+    touch a strike is the published 2 x (1 - Φ(distance / move)), within the paths' error.
+    """
+    seen = read(EVEN, 700.0, _moves(EVEN))
+    assert seen.priced_paths is not None and seen.priced_reason is None
+    for strike in (695.0, 698.0, 702.0, 705.0, 710.0):
+        want = _closed_touch(strike, 700.0, 0.005, 0.0)
+        assert want == pytest.approx(
+            200.0 * (1.0 - NormalDist().cdf(abs(math.log(strike / 700.0)) / 0.005)), abs=1e-9
+        )
+        assert seen.priced_paths.touch(math.log(strike / 700.0)) == pytest.approx(
+            want, abs=PATHS_WITHIN
+        )
+    # the price's own level is touched by every path
+    assert seen.priced_paths.touch(0.0) == 100.0
+    assert read(EVEN, None, _moves(EVEN)) == Read(None, NO_PRICE, None, NO_PRICE)
+    assert read(EVEN, 700.0, NO_MOVE) == Read(None, NO_IMPLIED_MOVE, None, NO_IMPLIED_MOVE)
+    # one strike with a volatility is no smile
+    one = Moves(0.005, 0.0004, None, 0.125, None, ([700.0], [0.005]), NO_SMILE, (), 300.0)
+    assert read(EVEN, 700.0, one) == Read(None, NO_SMILE, None, NO_SMILE)
 
 
 def test_a_drift_toward_a_strike_raises_its_odds_of_a_touch_and_lowers_the_far_side():
-    """First passage with drift, each value worked by hand from the formula's two terms."""
+    """First passage with drift: the model's paths against the published formula.
+
+    One amplifier (x1.15) at every strike stretches the move to 0.575% everywhere; with the
+    drift 0.04% the formula's two terms give 64.10 at 702, 34.42 at 704 and 59.72 at 698
+    (worked by hand from it, as before the paths), and the paths meet each within their error.
+    """
     sigma, drift = 0.005 * 1.15, 0.0004
-    assert touch_odds(702.0, 700.0, sigma, drift) == pytest.approx(64.10350275359018, abs=1e-9)
-    assert touch_odds(704.0, 700.0, sigma, drift) == pytest.approx(34.422932348425114, abs=1e-9)
-    assert touch_odds(698.0, 700.0, sigma, drift) == pytest.approx(59.72478947350033, abs=1e-9)
+    assert _closed_touch(702.0, 700.0, sigma, drift) == pytest.approx(64.10350275359018, abs=1e-9)
+    assert _closed_touch(704.0, 700.0, sigma, drift) == pytest.approx(34.422932348425114, abs=1e-9)
+    assert _closed_touch(698.0, 700.0, sigma, drift) == pytest.approx(59.72478947350033, abs=1e-9)
+    model = read(EVEN, 700.0, _moves(EVEN)).model_paths
+    fell = read(EVEN, 700.0, _moves(EVEN, drift=-drift)).model_paths
+    assert model is not None and fell is not None and model.near_steps is not None
+    for strike in (698.0, 702.0, 704.0):
+        level = math.log(strike / 700.0)
+        assert model.touch(level) == pytest.approx(
+            _closed_touch(strike, 700.0, sigma, drift), abs=PATHS_WITHIN
+        )
+        # within the next 15 minutes: the same over that share of the move and of the drift
+        assert model.touch(level, model.near_steps) == pytest.approx(
+            _closed_touch(strike, 700.0, sigma * math.sqrt(0.125), drift * 0.125),
+            abs=PATHS_WITHIN,
+        )
     # the same push down is the mirror: the strike below gains what the one above had
-    down = touch_odds(698.0, 700.0, sigma, -drift)
-    assert down == pytest.approx(touch_odds(702.0, 700.0, sigma, drift), abs=0.3)
-    assert down is not None and down > 59.72478947350033
-    # INDUCED: a move so small against the drift that the second term's two factors leave a
-    # float's range; the odds are still a share of 100
-    assert touch_odds(735.0, 700.0, 1e-4, 0.01) == pytest.approx(0.0, abs=1e-9)
-    assert touch_odds(700.5, 700.0, 1e-5, 0.01) == pytest.approx(100.0, abs=1e-9)
+    assert fell.touch(math.log(698.0 / 700.0)) > model.touch(math.log(698.0 / 700.0))
+    assert fell.touch(math.log(698.0 / 700.0)) == pytest.approx(
+        model.touch(math.log(702.0 / 700.0)), abs=PATHS_WITHIN
+    )
+
+
+def test_the_dealers_gamma_on_the_way_shapes_the_odds_of_a_strike_past_it():
+    """INDUCED: the same strikes, the strike between the price and 704 damping or amplifying.
+
+    The model's paths step by each strike's own amplifier where they are (calc.read_model):
+    where the dealers damp the move at 702 (x0.5) the price reaches 704 less often than over an
+    even x1, and where they amplify it there (x2) more often; the strikes on the other side
+    of the price, whose way is unchanged, keep their odds within the paths' error. Under the
+    formula this replaced every strike read the one amplifier at the price.
+    """
+    strikes = (696.0, 698.0, 700.0, 702.0, 704.0, 706.0)
+    even = dict.fromkeys(strikes, 1.0)
+    moves = _moves(strikes, drift=0.0)
+    odds = {}
+    for name, at_702 in (("damps", 0.5), ("even", 1.0), ("amplifies", 2.0)):
+        model = read({**even, 702.0: at_702}, 700.0, moves).model_paths
+        assert model is not None
+        odds[name] = {k: model.touch(math.log(k / 700.0)) for k in (696.0, 704.0)}
+    assert odds["even"][704.0] == pytest.approx(
+        _closed_touch(704.0, 700.0, 0.005, 0.0), abs=PATHS_WITHIN
+    )
+    assert odds["damps"][704.0] < odds["even"][704.0] - 5.0
+    assert odds["amplifies"][704.0] > odds["even"][704.0] + 5.0
+    # the paths that go down first meet the same move: the strike below moves far less
+    for name in ("damps", "amplifies"):
+        assert abs(odds[name][696.0] - odds["even"][696.0]) < abs(
+            odds[name][704.0] - odds["even"][704.0]
+        )
+
+
+def test_the_sessions_own_minutes_move_the_models_odds_and_never_the_markets():
+    """INDUCED: sixty minutes that each moved twice, or half, what the model has for a minute.
+
+    The Bayes level (calc.read_model.heat, by hand in tests/test_read_model_v1.py): the model's
+    move of 0.5% over 300 minutes is a minute's standard deviation of 0.005 / sqrt(300). Sixty
+    minutes of twice that (four times the variance) put the level now at 1 + 3 x (1 - 0.97^60)
+    = 3.52 and the day's at (390 + 240) / 450 = 1.40; sixty of half that, 0.37 and 0.90. So a
+    strike is touched more often after the first and less after the second, by the close and
+    more so within the next 15 minutes, where the level now is read; the published formula on
+    the day's level gives the odds by the close of a strike beyond the near window's reach.
+    The market's odds, the smile alone, do not move. With no minute the level is the prior, 1.
+    """
+    even = dict.fromkeys(EVEN, 1.0)
+    quiet = _moves(even, drift=0.0)
+    minute = 0.005 / math.sqrt(300.0)
+
+    def after(step: float) -> Moves:
+        prices = [700.0 * math.exp(step * (i % 2)) for i in range(61)]
+        return replace(quiet, session_prices=prices)
+
+    level = math.log(704.0 / 700.0)
+    odds = {}
+    for name, moves in (
+        ("hot", after(2.0 * minute)),
+        ("none", quiet),
+        ("calm", after(0.5 * minute)),
+    ):
+        seen = read(even, 700.0, moves)
+        assert (
+            seen.model_paths is not None
+            and seen.priced_paths is not None
+            and seen.model_paths.near_steps is not None
+        )
+        odds[name] = (
+            seen.model_paths.touch(level),
+            seen.model_paths.touch(math.log(701.0 / 700.0), seen.model_paths.near_steps),
+            seen.priced_paths.touch(level),
+        )
+    assert odds["hot"][0] > odds["none"][0] + 5.0 > odds["calm"][0] + 5.0
+    assert odds["hot"][1] > odds["none"][1] + 10.0 > odds["calm"][1] + 10.0
+    assert odds["hot"][2] == odds["none"][2] == odds["calm"][2]
+    assert odds["none"][0] == pytest.approx(
+        _closed_touch(704.0, 700.0, 0.005, 0.0), abs=PATHS_WITHIN
+    )
+    # by the close: the near window (an eighth of the time) at the level now, the rest at the
+    # day's: the variance to the close is 0.005^2 x (0.125 x now + 0.875 x day)
+    for name, now, day in (
+        ("hot", 1.0 + 3.0 * (1.0 - 0.97**60), 630.0 / 450.0),
+        ("calm", 0.25 + 0.75 * 0.97**60, 405.0 / 450.0),
+    ):
+        whole = 0.005 * math.sqrt(0.125 * now + 0.875 * day)
+        assert odds[name][0] == pytest.approx(
+            _closed_touch(704.0, 700.0, whole, 0.0), abs=2 * PATHS_WITHIN
+        )
 
 
 def test_the_net_hedging_flow_moves_the_price_by_the_square_root_of_its_share_of_the_day():
@@ -659,53 +834,81 @@ def test_the_net_hedging_flow_moves_the_price_by_the_square_root_of_its_share_of
     assert drift_to_close(70e6, 700.0, 0.01, None) is None
 
 
-AMPLIFIERS = {697.0: 1.3, 698.0: 1.0, 700.0: 1.15, 702.0: 0.8, 703.0: 1.0, 704.0: None}
-MOVES = Moves(
-    sigma_to_close=0.005, drift=0.0004, drift_reason=None, near_share=0.125, sigma_reason=None
-)
-#: INDUCED: the session has time left and the expiry's at-the-money volatility is not known
-NO_MOVE = Moves(None, None, NO_CLOSE_AHEAD, 0.125, NO_IMPLIED_MOVE)
+def _scores(amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves, *away):
+    """Return touch_scores of `amplifiers` over `moves`, on their own Read."""
+    return touch_scores(amplifiers, spot, moves, read(amplifiers, spot, moves), *away)
 
 
 def test_a_strike_scores_its_odds_of_a_touch_against_the_plain_odds_and_its_odds_of_a_hold():
-    """The move is stretched by the amplifier at the strike nearest the price (700: x1.15)."""
-    got = touch_scores(AMPLIFIERS, 700.0, MOVES)
+    """One amplifier at every strike (x1.15): each score against the published formula.
+
+    The score is the model's paths' share, the baseline the market's (no drift, no dealers);
+    the hold is 1 less the odds of going on a quarter of the move left past the strike over
+    those of reaching it. By hand from the formula: 64.10 against 56.83 at 702, 16.61 within
+    the next 15 minutes, and a hold of 1 - (the odds of 702.875) / (the odds of 702).
+    """
+    got = _scores(EVEN, 700.0, _moves(EVEN))
     row = got[702.0]
-    assert row["touch_close"] == pytest.approx(64.10350275359018, abs=1e-9)
-    assert row["touch_baseline"] == pytest.approx(56.826146431530475, abs=1e-9)
-    assert row["touch_edge"] == pytest.approx(64.10350275359018 - 56.826146431530475, abs=1e-9)
-    assert row["touch_near"] == pytest.approx(16.609435376260144, abs=1e-9)
+    sigma, drift = 0.005 * 1.15, 0.0004
+    assert row["touch_close"] == pytest.approx(64.10350275359018, abs=PATHS_WITHIN)
+    assert row["touch_baseline"] == pytest.approx(56.826146431530475, abs=PATHS_WITHIN)
+    score, plain, edge = row["touch_close"], row["touch_baseline"], row["touch_edge"]
+    assert score is not None and plain is not None and edge is not None
+    assert edge == pytest.approx(score - plain, abs=1e-9)
+    assert row["touch_near"] == pytest.approx(16.609435376260144, abs=PATHS_WITHIN)
+    assert row["touch_near_baseline"] == pytest.approx(
+        _closed_touch(702.0, 700.0, 0.005 * math.sqrt(0.125), 0.0), abs=PATHS_WITHIN
+    )
     # holds: the price does not go on a quarter of the move left ($3.50 at 0.5%) past it, to
-    # 702.875: 1 less the odds of 702.875 over those of 702, both under 702's own move (x0.8)
+    # 702.875: 1 less the odds of 702.875 over those of 702
     assert row["hold_beyond"] == pytest.approx(702.0 + 0.25 * 700.0 * 0.005, abs=1e-12)
-    assert row["hold_if_touched"] == pytest.approx(33.77973786763799, abs=1e-9)
-    assert (row["touch_close_text"], row["touch_baseline_text"]) == ("64", "57")
-    assert (row["touch_edge_text"], row["touch_near_text"]) == ("+7", "17")
-    assert (row["hold_if_touched_text"], row["touch_reason"]) == ("34", None)
+    want_hold = 100.0 * (
+        1.0
+        - _closed_touch(702.875, 700.0, sigma, drift) / _closed_touch(702.0, 700.0, sigma, drift)
+    )
+    assert row["hold_if_touched"] == pytest.approx(want_hold, abs=2 * PATHS_WITHIN)
+    assert row["touch_close_text"] == f"{row['touch_close']:.0f}"
+    assert row["touch_baseline_text"] == f"{row['touch_baseline']:.0f}"
+    assert row["touch_edge_text"] == f"{row['touch_edge']:+.0f}"
+    assert row["touch_near_text"] == f"{row['touch_near']:.0f}"
+    assert (row["hold_if_touched_text"], row["touch_reason"]) == (
+        f"{row['hold_if_touched']:.0f}",
+        None,
+    )
     # an edge of 7 points or more is marked for the page to write bright; a smaller one is not
+    small = got[698.0]["touch_edge"]
+    assert small is not None and edge >= 7.0 > small
     assert (row["touch_edge_marked"], got[698.0]["touch_edge_marked"]) == (True, False)
-    assert got[698.0]["touch_edge"] == pytest.approx(3.009287610915436, abs=1e-9)
-    # below the price the distance is under the strike, and the outermost strike has one too: no
-    # strike past it is needed; its own amplifier (x1.3) widens the move and so breaks it more
+    assert got[698.0]["touch_edge"] == pytest.approx(3.009287610915436, abs=2 * PATHS_WITHIN)
+    # below the price the distance is under the strike, and the outermost strike has one too:
+    # no strike past it is needed
     assert got[698.0]["hold_if_touched"] is not None
-    assert got[697.0]["hold_if_touched"] == pytest.approx(23.660183720307483, abs=1e-9)
-    assert got[704.0]["touch_close"] == pytest.approx(34.422932348425114, abs=1e-9)
-    assert got[704.0]["hold_if_touched"] is None
-    assert got[704.0]["hold_if_touched_reason"] == AMPLIFIER_HERE
+    assert got[690.0]["hold_if_touched"] is not None
+    assert got[704.0]["touch_close"] == pytest.approx(34.422932348425114, abs=PATHS_WITHIN)
+    # a strike whose own amplifier is not known is touched over its neighbours' and has no hold
+    part = _scores(AMPLIFIERS, 700.0, MOVES)[704.0]
+    assert part["touch_close"] is not None and part["hold_if_touched"] is None
+    assert part["hold_if_touched_reason"] == AMPLIFIER_HERE
 
 
 def test_a_strikes_odds_of_a_hold_do_not_depend_on_the_strikes_listed_around_it():
     """INDUCED: 702 (x0.8) among strikes $1 apart, and among strikes $5 apart (Ed, 2026-12-14).
 
     A hold is said against one distance past the strike, a quarter of the move left, never the
-    next listed strike: the same strike with the same amplifier holds at the same odds however
-    far apart the chain lists its strikes. On the next strike out it read 46.8 and 84.9.
+    next listed strike: the same strike under the same dealers' gamma holds at the same odds
+    however far apart the chain lists its strikes. The $1 chain's strikes between the $5
+    chain's carry the amplifier on the line between their neighbours, so both chains say the
+    same gamma at every price. On the next strike out it read 46.8 and 84.9.
     """
-    dollar = {float(k): 1.0 for k in range(690, 711)} | {702.0: 0.8}
     five = {690.0: 1.0, 695.0: 1.0, 700.0: 1.0, 702.0: 0.8, 705.0: 1.0, 710.0: 1.0}
-    one, other = touch_scores(dollar, 700.0, MOVES)[702.0], touch_scores(five, 700.0, MOVES)[702.0]
+    knots = sorted(five)
+    dollar = {
+        float(k): float(np.interp(k, knots, [five[x] for x in knots])) for k in range(690, 711)
+    }
+    one = _scores(dollar, 700.0, _moves(dollar))[702.0]
+    other = _scores(five, 700.0, _moves(five))[702.0]
     assert one["hold_if_touched"] is not None
-    assert one["hold_if_touched"] == other["hold_if_touched"]
+    assert one["hold_if_touched"] == pytest.approx(other["hold_if_touched"], abs=1e-9)
     assert one["hold_beyond"] == other["hold_beyond"] == pytest.approx(702.875, abs=1e-12)
 
 
@@ -715,108 +918,132 @@ def test_a_strike_that_cannot_be_touched_has_no_hold_whatever_its_amplifier():
     Its odds of a touch are 0: there is no touch for it to hold, so its hold is "-" with why,
     never the 100 an amplifier of 0 would say of a strike that can be touched.
     """
-    row = touch_scores({700.0: 1.0, 2000.0: 0.0}, 700.0, MOVES)[2000.0]
+    far = {700.0: 1.0, 2000.0: 0.0}
+    row = _scores(far, 700.0, _moves(far))[2000.0]
     assert row["touch_close"] == 0.0
     assert (row["hold_if_touched"], row["hold_if_touched_reason"]) == (None, NO_TOUCH)
 
 
 def test_a_touch_score_with_an_unknown_input_is_a_dash_with_why_and_keeps_its_baseline():
-    no_drift = Moves(0.005, None, NO_CLOSE_AHEAD, 0.125, None)
-    row = touch_scores(AMPLIFIERS, 700.0, no_drift)[702.0]
+    """Each input not known: no score, the reason its own, and the market's odds still stand."""
+    no_drift = _moves(AMPLIFIERS, drift=None, drift_reason=NO_CLOSE_AHEAD)
+    row = _scores(AMPLIFIERS, 700.0, no_drift)[702.0]
     assert (row["touch_close"], row["touch_near"], row["hold_if_touched"]) == (None, None, None)
     assert row["touch_reason"] == NO_CLOSE_AHEAD
-    assert row["touch_baseline"] == pytest.approx(56.826146431530475, abs=1e-9)
+    assert row["touch_baseline"] == pytest.approx(56.826146431530475, abs=PATHS_WITHIN)
     assert row["touch_edge"] is None
-    assert touch_scores(AMPLIFIERS, None, MOVES)[702.0]["touch_reason"] == NO_PRICE
+    assert _scores(AMPLIFIERS, None, MOVES)[702.0]["touch_reason"] == NO_PRICE
     # no move to the close: no score and no baseline, and the reason is the move's own
-    still = touch_scores(AMPLIFIERS, 700.0, NO_MOVE)[702.0]
+    still = _scores(AMPLIFIERS, 700.0, NO_MOVE)[702.0]
     assert (still["touch_close"], still["touch_baseline"]) == (None, None)
     assert (still["touch_reason"], still["hold_if_touched_reason"]) == (NO_IMPLIED_MOVE,) * 2
     # the amplifier at the price is not known: the strike nearest 703.6 is 704
-    assert touch_scores(AMPLIFIERS, 703.6, MOVES)[702.0]["touch_reason"] == AMPLIFIER_AT_PRICE
+    assert _scores(AMPLIFIERS, 703.6, MOVES)[702.0]["touch_reason"] == AMPLIFIER_AT_PRICE
     # an amplifier of 10 or more at the price has no bound: SPY's capture of 2026-11-12 holds 46.7
     # at the price, which would read every strike as certain
-    wild = touch_scores({**AMPLIFIERS, 700.0: 46.693951500677834}, 700.0, MOVES)[702.0]
+    wild = _scores({**AMPLIFIERS, 700.0: 46.693951500677834}, 700.0, MOVES)[702.0]
     assert (wild["touch_close"], wild["touch_reason"]) == (None, AMPLIFIER_AT_PRICE)
-    assert wild["touch_baseline"] == pytest.approx(56.826146431530475, abs=1e-9)
+    assert wild["touch_baseline"] == pytest.approx(56.826146431530475, abs=PATHS_WITHIN)
     # a strike whose own amplifier is not known has no odds of a hold, and says why
-    unknown = touch_scores({**AMPLIFIERS, 702.0: None}, 700.0, MOVES)[702.0]
+    unknown = _scores({**AMPLIFIERS, 702.0: None}, 700.0, MOVES)[702.0]
     assert (unknown["hold_if_touched"], unknown["hold_if_touched_reason"]) == (None, AMPLIFIER_HERE)
     # INDUCED: the dealers add at least all the market absorbs there (no bound on the amplifier):
     # a move through it meets nothing, so it holds at odds of 0
-    runs = touch_scores({**AMPLIFIERS, 702.0: None}, 700.0, MOVES, {702.0})[702.0]
+    runs = _scores({**AMPLIFIERS, 702.0: None}, 700.0, MOVES, {702.0})[702.0]
     assert (runs["hold_if_touched"], runs["hold_if_touched_reason"]) == (0.0, None)
     # INDUCED: an amplifier of 0, the dealers meeting the whole move: nothing goes past the strike
-    met = touch_scores({**AMPLIFIERS, 702.0: 0.0}, 700.0, MOVES)[702.0]
+    met = _scores({**AMPLIFIERS, 702.0: 0.0}, 700.0, MOVES)[702.0]
     assert (met["hold_if_touched"], met["hold_if_touched_reason"]) == (100.0, None)
     # INDUCED: a strike 200 standard deviations off is touched with odds 0, so none of a hold
-    far = touch_scores({700.0: 1.0, 1900.0: 1.0, 1901.0: 1.0}, 700.0, MOVES)[1900.0]
+    wide = {700.0: 1.0, 1900.0: 1.0, 1901.0: 1.0}
+    far = _scores(wide, 700.0, _moves(wide))[1900.0]
     assert (far["touch_close"], far["hold_if_touched"]) == (0.0, None)
     assert far["hold_if_touched_reason"] == NO_TOUCH
 
 
+def _two_levels(up: float, down: float, sigma: float, drift: float) -> float:
+    """Return the published odds, in percent, that a level `up` above is touched first.
+
+    Before one `down` below: (1 - e^(kb)) / (e^(-ka) - e^(kb)), k = 2 x the drift over the
+    variance, and b / (a + b) with no drift (docs/SOURCES.md two-level-first-touch), as the
+    source writes it.
+    """
+    k = 2.0 * drift / sigma**2
+    if not k:
+        return 100.0 * down / (up + down)
+    return 100.0 * (1.0 - math.exp(k * down)) / (math.exp(-k * up) - math.exp(k * down))
+
+
 def test_the_level_touched_first_is_the_published_two_level_result():
-    """Which of two levels a price touches first, against the source's own words and numbers.
+    """Which of two levels the paths touch first, against the source's own words and numbers.
 
     docs/SOURCES.md two-level-first-touch: with no drift, b / (a + b) (its example: level 10
-    before level -2 is 1/6); with a drift, (1 - e^(kb)) / (e^(-ka) - e^(kb)), k = 2 x the drift
-    over the variance, written here as the source writes it. The picture's case: 758 before 756
-    from 757.075 with no drift is 53.75%. A drift toward a level raises its odds, the mirror
-    image adds up to 100, and a drift of any size stays a number.
+    before level -2 is 1/6; the picture's case, 758 before 756 from 757.075, 53.75%); with a
+    drift the formula above. The paths run to the close, the formula for ever: levels the
+    paths nearly always reach by the close (each well inside the move) are met within the
+    paths' error, of the paths that touch either. A drift toward a level raises its odds, and
+    levels no path reaches give no odds.
     """
-    assert first_touch(10.0, 2.0, 1.0, 0.0) == pytest.approx(100.0 / 6.0, rel=1e-12)
-    assert first_touch(0.925, 1.075, 4.24, 0.0) == pytest.approx(53.75, rel=1e-12)
-    for a, b, sigma, drift in (
-        (0.925, 1.075, 1.0, 0.3),
-        (2.0, 1.0, 1.5, -0.2),
-        (0.004, 0.006, 0.0056, 0.0005),
-    ):
-        k = 2.0 * drift / sigma**2
-        written = (1.0 - math.exp(k * b)) / (math.exp(-k * a) - math.exp(k * b))
-        assert first_touch(a, b, sigma, drift) == pytest.approx(100.0 * written, rel=1e-9)
-        assert first_touch(a, b, sigma, drift) + first_touch(b, a, sigma, -drift) == (
-            pytest.approx(100.0, rel=1e-12)
-        )
+    assert _two_levels(10.0, 2.0, 1.0, 0.0) == pytest.approx(100.0 / 6.0, rel=1e-12)
+    assert _two_levels(0.925, 1.075, 4.24, 0.0) == pytest.approx(53.75, rel=1e-12)
     # the measurement of 2026-12-25 on 40,000 simulated paths: 0.6807 and 0.2762
-    assert first_touch(0.925, 1.075, 1.0, 0.3) == pytest.approx(68.07, abs=0.2)
-    assert first_touch(2.0, 1.0, 1.5, -0.2) == pytest.approx(27.62, abs=0.2)
-    assert first_touch(1.0, 1.0, 1.0, 0.0) < first_touch(1.0, 1.0, 1.0, 0.2)
-    assert first_touch(1.0, 1.0, 0.01, 5.0) == pytest.approx(100.0)
-    assert first_touch(1.0, 1.0, 0.01, -5.0) == pytest.approx(0.0, abs=1e-9)
+    assert _two_levels(0.925, 1.075, 1.0, 0.3) == pytest.approx(68.07, abs=0.2)
+    assert _two_levels(2.0, 1.0, 1.5, -0.2) == pytest.approx(27.62, abs=0.2)
+    even = dict.fromkeys(EVEN, 1.0)
+    for drift in (0.0, 0.001, -0.002):
+        model = read(even, 700.0, _moves(even, drift=drift)).model_paths
+        assert model is not None
+        for up, down in ((0.001, 0.001), (0.0008, 0.0012), (0.0015, 0.0005)):
+            assert model.first(up, down) == pytest.approx(
+                _two_levels(up, down, 0.005, drift), abs=PATHS_WITHIN
+            )
+    still = read(even, 700.0, _moves(even, drift=0.0)).model_paths
+    pushed = read(even, 700.0, _moves(even, drift=0.002)).model_paths
+    assert still is not None and pushed is not None
+    assert still.first(0.002, 0.002) == 50.0
+    assert pushed.first(0.002, 0.002) == pytest.approx(
+        _two_levels(0.002, 0.002, 0.005, 0.002), abs=PATHS_WITHIN
+    )
+    assert _two_levels(0.002, 0.002, 0.005, 0.002) > 55.0
+    assert still.first(1.0, 1.0) is None
 
 
 def test_the_target_is_the_neighbour_strike_touched_first_and_the_other_proves_it_wrong():
-    """The target on AMPLIFIERS' strikes at 700: its own strike's neighbours are 698 and 702.
+    """The target on EVEN's strikes at 700: its own strike's neighbours are 698 and 702.
 
     Equally far, so with no drift each comes first half the time and the call is the upper one
-    at 50; MOVES' drift, up, leans it up, by first_touch on the move stretched by the
-    amplifier at the price (1.15). A drift down turns the call to 698 with 702 proving it wrong.
-    With an input not known there is no call, and the reason is the touch scores' own; at the
-    expiry's last strike there is no strike beside it.
+    at 50; the drift, up, leans it up, by the published two-level result on the move stretched
+    by the amplifier (1.15) within the paths' error. A drift down turns the call to 698 with
+    702 proving it wrong. With an input not known there is no call, and the reason is the
+    Read's own; at the expiry's last strike there is no strike beside it.
     """
-    sigma = MOVES.sigma_to_close
-    assert sigma is not None and MOVES.drift is not None
     up, down = math.log(702.0 / 700.0), math.log(700.0 / 698.0)
-    want = first_touch(up, down, sigma * 1.15, MOVES.drift)
-    got = target(AMPLIFIERS, 700.0, MOVES)
+    want = _two_levels(up, down, 0.005 * 1.15, 0.0004)
+    moves = _moves(EVEN)
+    got = target(EVEN, 700.0, read(EVEN, 700.0, moves))
     assert want > 50.0, "the drift is up: not vacuous"
     assert (got["target_strike"], got["wrong_if_strike"]) == (702.0, 698.0)
-    assert got["target_odds"] == pytest.approx(want, rel=1e-12)
+    assert got["target_odds"] == pytest.approx(want, abs=PATHS_WITHIN)
+    assert got["target_odds"] is not None and got["target_odds"] > 50.0
     assert (got["target_strike_text"], got["wrong_if_strike_text"]) == ("702", "698")
-    assert got["target_odds_text"] == f"{want:.0f}" and got["target_reason"] is None
+    assert got["target_odds_text"] == f"{got['target_odds']:.0f}" and got["target_reason"] is None
     said = got["target_said"]
-    assert said is not None and f"touch 702 before 698, {want:.0f}%" in said
+    assert said is not None and f"touch 702 before 698, {got['target_odds']:.0f}%" in said
     assert "Wrong if 698 is touched first" in said
-    fell = target(AMPLIFIERS, 700.0, Moves(sigma, -MOVES.drift, None, 0.125, None))
+    down_moves = _moves(EVEN, drift=-0.0004)
+    fell = target(EVEN, 700.0, read(EVEN, 700.0, down_moves))
     assert (fell["target_strike"], fell["wrong_if_strike"]) == (698.0, 702.0)
     assert fell["target_odds"] == pytest.approx(
-        100.0 - first_touch(up, down, sigma * 1.15, -MOVES.drift), rel=1e-12
+        100.0 - _two_levels(up, down, 0.005 * 1.15, -0.0004), abs=PATHS_WITHIN
     )
+    still = target(EVEN, 700.0, read(EVEN, 700.0, _moves(EVEN, drift=0.0)))
+    assert (still["target_strike"], still["target_odds"]) == (702.0, 50.0)
+    pair = {699.0: 1.0, 700.0: 1.0}
     for unknown, why in (
-        (target(AMPLIFIERS, None, MOVES), NO_PRICE),
-        (target(AMPLIFIERS, 700.0, NO_MOVE), NO_IMPLIED_MOVE),
-        (target(AMPLIFIERS, 703.6, MOVES), AMPLIFIER_AT_PRICE),
-        (target({699.0: 1.0, 700.0: 1.0}, 700.0, MOVES), NO_STRIKE_BESIDE),
+        (target(AMPLIFIERS, None, read(AMPLIFIERS, None, MOVES)), NO_PRICE),
+        (target(AMPLIFIERS, 700.0, read(AMPLIFIERS, 700.0, NO_MOVE)), NO_IMPLIED_MOVE),
+        (target(AMPLIFIERS, 703.6, read(AMPLIFIERS, 703.6, MOVES)), AMPLIFIER_AT_PRICE),
+        (target(pair, 700.0, read(pair, 700.0, _moves(pair))), NO_STRIKE_BESIDE),
     ):
         assert unknown["target_reason"] == why
         assert unknown["target_strike"] is None and unknown["target_said"] is None
@@ -825,12 +1052,9 @@ def test_the_target_is_the_neighbour_strike_touched_first_and_the_other_proves_i
 
 def test_levels_that_stand_score_the_close_and_have_no_next_fifteen_minutes():
     """A closed market's levels: the odds by the close stand; there is no next 15 minutes."""
-    standing = Moves(
-        sigma_to_close=0.005, drift=0.0004, drift_reason=None, near_share=None, sigma_reason=None
-    )
-    row = touch_scores(AMPLIFIERS, 700.0, standing)[702.0]
-    live = touch_scores(AMPLIFIERS, 700.0, MOVES)[702.0]
-    assert row["touch_close"] == pytest.approx(64.10350275359018, abs=1e-9)
+    row = _scores(EVEN, 700.0, _moves(EVEN, near_share=None))[702.0]
+    live = _scores(EVEN, 700.0, _moves(EVEN))[702.0]
+    assert row["touch_close"] == pytest.approx(64.10350275359018, abs=PATHS_WITHIN)
     assert (row["touch_close"], row["touch_baseline"]) == (
         live["touch_close"],
         live["touch_baseline"],
@@ -843,30 +1067,46 @@ def test_levels_that_stand_score_the_close_and_have_no_next_fifteen_minutes():
     assert (row["touch_reason"], row["hold_if_touched_reason"]) == (NEAR_CLOSED, None)
 
 
+def _ahead(amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves):
+    """Return ahead of `spot` over `moves`, on their own Read."""
+    return ahead(spot, moves, read(amplifiers, spot, moves))
+
+
 def test_the_close_leans_with_the_drift_and_says_its_move_left_in_dollars():
-    # by hand: the drift 0.0004 over the move left 0.005 is 0.08 standard deviations, and the
-    # standard normal is under 0.08 with odds 0.5319; in dollars of a 700.00 price the drift is
-    # 0.28 and the move left 3.50
-    got = ahead(700.0, MOVES)
-    assert got["lean_up"] == pytest.approx(100.0 * NormalDist().cdf(0.08), abs=1e-9)
-    assert got["lean_up"] == pytest.approx(53.188, abs=1e-3)
-    assert got["lean_down"] == pytest.approx(100.0 - 100.0 * NormalDist().cdf(0.08), abs=1e-9)
-    assert (got["lean_up_text"], got["lean_down_text"], got["lean_reason"]) == ("53", "47", None)
+    """The share of the model's paths that end above the price, against Φ(drift / move)."""
+    # by hand: with the dealers neither damping nor amplifying (x1 at every strike) the drift
+    # 0.0004 over the move left 0.005 is 0.08 standard deviations, and the standard normal is
+    # under 0.08 with odds 0.5319, which the paths' share that end above the price meets within
+    # their error; in dollars of a 700.00 price the drift is 0.28 and the move left 3.50
+    even = dict.fromkeys(EVEN, 1.0)
+    got = _ahead(even, 700.0, _moves(even))
+    assert pytest.approx(53.188, abs=1e-3) == 100.0 * NormalDist().cdf(0.08)
+    assert got["lean_up"] == pytest.approx(100.0 * NormalDist().cdf(0.08), abs=PATHS_WITHIN)
+    assert got["lean_up"] is not None and got["lean_up"] > 50.0
+    assert got["lean_down"] == pytest.approx(100.0 - got["lean_up"], abs=1e-9)
+    assert (got["lean_up_text"], got["lean_down_text"], got["lean_reason"]) == (
+        f"{got['lean_up']:.0f}",
+        f"{got['lean_down']:.0f}",
+        None,
+    )
     assert got["drift_dollars"] == pytest.approx(0.28, abs=1e-12)
     # the drift is said in whole cents, as the agreed page says it (operator, message 282)
     assert (got["drift_dollars_text"], got["move_left_text"]) == ("+28¢", "3.50")
     assert got["move_left"] == pytest.approx(3.5, abs=1e-12)
     # no drift: the price leans neither way
-    assert ahead(700.0, Moves(0.005, 0.0, None, 0.125, None))["lean_up"] == 50.0
+    assert _ahead(even, 700.0, _moves(even, drift=0.0))["lean_up"] == 50.0
     # not known says why and is never a number; the move left stands without the drift
-    no_drift = ahead(700.0, Moves(0.005, None, NO_CLOSE_AHEAD, 0.125, None))
+    no_drift = _ahead(even, 700.0, _moves(even, drift=None, drift_reason=NO_CLOSE_AHEAD))
     assert (no_drift["lean_up"], no_drift["lean_down"], no_drift["drift_dollars"]) == (None,) * 3
     assert (no_drift["lean_reason"], no_drift["move_left_text"]) == (NO_CLOSE_AHEAD, "3.50")
-    assert ahead(None, MOVES)["lean_reason"] == NO_PRICE
-    shut = ahead(700.0, Moves(None, None, NO_CLOSE_AHEAD, None, NO_CLOSE_AHEAD))
+    assert _ahead(even, None, _moves(even))["lean_reason"] == NO_PRICE
+    closed = Moves(
+        None, None, NO_CLOSE_AHEAD, None, NO_CLOSE_AHEAD, ([], []), NO_CLOSE_AHEAD, (), None
+    )
+    shut = _ahead(even, 700.0, closed)
     assert (shut["lean_up"], shut["move_left"], shut["lean_reason"]) == (None, None, NO_CLOSE_AHEAD)
     # the session has time left and the volatility gives no move: the reason is the move's own
-    still = ahead(700.0, NO_MOVE)
+    still = _ahead(even, 700.0, NO_MOVE)
     assert (still["lean_up"], still["move_left"], still["lean_reason"]) == (
         None,
         None,
@@ -875,6 +1115,7 @@ def test_the_close_leans_with_the_drift_and_says_its_move_left_in_dollars():
 
 
 def test_a_small_positive_gamma_slows_and_a_missing_one_is_a_dash_with_why():
+    """A gamma that damps a little reads Slows; one not known is "-" with why."""
     slows = obligation_cells(701.0, 700.4, (5e8, None), ABSORBED, NOTHING)
     assert slows["amplifier"] == 0.8
     assert slows["hold_read_text"] == "Slows"

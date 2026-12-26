@@ -8,6 +8,7 @@ live price.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -40,6 +41,7 @@ from calc.confluence_composite import (
     implied_move,
     map_scale,
     near_price,
+    out_of_the_money,
     pressure,
     side_volatility,
     window_rows,
@@ -56,6 +58,7 @@ from calc.expected_move import SESSION_SHUT, DayMove, Straddle, day_move, stradd
 from calc.l1_trade_observation import KeptPrint, net_signed_size
 from calc.leveraged_funds import FUNDS, NO_FUNDS, rebalance
 from calc.liquidity_value_engine import regular_open, visits
+from calc.math_exposure_core import schwab_iv_to_sigma
 from calc.math_levels import expiry_gamma, unpriced_note
 from calc.matrix_report import (
     CallSheet,
@@ -72,6 +75,7 @@ from calc.obligations import (
     NO_CLOSE_AHEAD,
     NO_IMPLIED_MOVE,
     NO_PRICE,
+    NO_SMILE,
     Ahead,
     ByTheClose,
     HoldScore,
@@ -79,6 +83,7 @@ from calc.obligations import (
     IntoClose,
     Moves,
     ObligationCells,
+    Read,
     RealizedMove,
     Shares,
     Summary,
@@ -96,10 +101,12 @@ from calc.obligations import (
     left_out_by_close,
     net_push,
     obligation_cells,
+    read,
     realized_move,
     realized_volatility,
     session_bars,
     session_days,
+    session_prices,
     shares_due,
     story,
     summary,
@@ -113,6 +120,7 @@ from calc.option_book import leg, strike_resting
 from calc.option_window import newest_trade, option_flow, quoted_net, strike_look_back
 from calc.order_flow import BOOK_VENUES, Book, book_age_sec, resting_dollars
 from calc.quote_flow import QuoteFlow, from_middle, quote_flow, response_note
+from calc.read_model import local_volatility
 from calc.terrain_engine import (
     OPTION_LEVELS,
     SAME_DAY_LEVELS,
@@ -874,20 +882,22 @@ def _scored(
     ],
     spot: float | None,
     push: tuple[float | None, str | None],
-    moves: Moves,
+    ahead_of: tuple[Moves, Read],
 ) -> dict[float, ScoredCells]:
     """Return each strike's cells with its scores and its option `books`: resting and quoted.
 
     The Hold score is in dollars of stock (calc.obligations.hold_scores): the dollars to carry
     the live price `spot` through the strike against `push`, what must trade by the close.
-    The touch score is the odds of the price touching the strike over `moves`, and of the
-    strike holding once touched (calc.obligations.touch_scores).
+    The touch score is the odds of the price touching the strike over `ahead_of`'s Moves, read
+    from its Read's paths, and of the strike holding once touched
+    (calc.obligations.touch_scores).
     """
+    moves, seen = ahead_of
     through = {k: row["to_get_through"] for k, row in cells.items()}
-    scores = hold_scores(through, spot, push, moves.sigma_to_close)
+    scores = hold_scores(through, spot, push, seen.priced_paths)
     runs_away = {k for k, v in through.items() if v is not None and v <= 0}
     touches = touch_scores(
-        {k: row["amplifier"] for k, row in cells.items()}, spot, moves, runs_away
+        {k: row["amplifier"] for k, row in cells.items()}, spot, moves, seen, runs_away
     )
     resting, quoted, whole = books
     return {
@@ -964,20 +974,64 @@ def _day_move(
     )
 
 
+#: the minutes of a calendar day: a Horizon's days are calendar days
+MINUTES_A_DAY = 24.0 * 60.0
+
+
+def _smile(
+    contracts: list[OptionContract], spot: float | None, years: float | None
+) -> tuple[list[float], list[float]]:
+    """Return the expiry's smile over `years`: its strikes, and the move priced at each.
+
+    The strikes with a local volatility, and at each the standard deviation the log price
+    would have over `years` there, a share of the price.
+
+    A strike's implied volatility is its out-of-the-money side's, read as every volatility of
+    the matrix is: Schwab's VOLATILITY of a contract with a bid (side_volatility), the put's
+    under `spot`, the call's over it, both averaged at it (out_of_the_money; docs/SOURCES.md
+    figlewski-implied-density, cboe-vix-methodology), a percent made a sigma
+    (schwab_iv_to_sigma: 0 or less gives none). A strike with none is no strike of the smile.
+    The local volatility is calc.read_model.local_volatility's. Empty with no price or no time.
+    """
+    if spot is None or not years:
+        return [], []
+    sides = side_volatility(contracts)
+    sigmas = {k: schwab_iv_to_sigma(out_of_the_money(legs, k, spot)) for k, legs in sides.items()}
+    implied = {k: sigma for k, sigma in sigmas.items() if sigma is not None}
+    strikes = sorted(implied)
+    kept, local = local_volatility(strikes, [implied[k] for k in strikes], spot)
+    return kept, [v * math.sqrt(years) for v in local]
+
+
+def _session_open(bars: list[Candle], now: datetime) -> list[float]:
+    """Return the price at each minute's end of the regular session open at `now`.
+
+    calc.obligations.session_prices of the ticker's own `bars`; empty with no bar of it, or
+    once it has closed: a finished session says nothing of the next one's variance.
+    """
+    held = session_prices(bars, sessions(), now)
+    return [] if held is None or now >= held[1] else held[0]
+
+
 def _moves(
     atm_iv_pct: float | None,
     spot: float | None,
     push: tuple[float | None, str | None],
     day_volume: float | None,
     span: Horizon,
+    shape: tuple[list[OptionContract], list[float]],
 ) -> Moves:
     """Return what the price can do over the levels' Horizon `span` (calc.obligations.Moves).
 
     The move the at-the-money volatility `atm_iv_pct` implies over its days and over its close's
     whole session, each a share of the price; the drift of `push`, what must trade by the
-    close, against the stock's usual day volume `day_volume`. With no move to the close, why:
-    no close is ahead, or one is and the volatility gives none.
+    close, against the stock's usual day volume `day_volume`; the smile of `shape`'s contracts
+    (the expiry's, _smile) over the same days and the open session's prices by the minute
+    (_session_open), which the model's Bayes level is read from. With no move to
+    the close, why: no close is ahead, or one is and the volatility gives none; the smile then
+    has none either.
     """
+    contracts, session = shape
     shut, left = span.horizon_close, span.horizon_days
     whole = None if shut is None else session_days(sessions(), shut)
     drift = drift_to_close(
@@ -987,12 +1041,18 @@ def _moves(
         day_volume,
     )
     sigma = implied_move(atm_iv_pct, None if left is None else left / 365.0)
+    why = None if sigma else NO_CLOSE_AHEAD if left is None else NO_IMPLIED_MOVE
+    smile = _smile(contracts, spot, left / 365.0 if sigma and left is not None else None)
     return Moves(
         sigma_to_close=sigma,
         drift=drift,
         drift_reason=push[1] if push[0] is None else None if drift is not None else DRIFT_UNKNOWN,
         near_share=span.near_share,
-        sigma_reason=None if sigma else NO_CLOSE_AHEAD if left is None else NO_IMPLIED_MOVE,
+        sigma_reason=why,
+        smile=smile,
+        smile_reason=why if why is not None or len(smile[0]) >= 2 else NO_SMILE,
+        session_prices=session,
+        horizon_minutes=None if left is None else left * MINUTES_A_DAY,
     )
 
 
@@ -1663,13 +1723,20 @@ def confluence_payload(
         span.horizon_close
     )
     priced_move = live.atm_iv_pct_by_expiry[chosen] if open_then else None
-    moves = _moves(priced_move, live_spot, push, usual, span)
-    leans = ahead(live_spot, moves)
     # the ticker's own bars: an index's carry its prices, though no volume
-    moved = realized_move(
+    own_bars = bar_store.bars_1m(tk, bar_store.BARS_KEPT) if stood else candles
+    moves = _moves(
+        priced_move,
         live_spot,
-        *_realized(bar_store.bars_1m(tk, bar_store.BARS_KEPT) if stood else candles, now),
+        push,
+        usual,
+        span,
+        (published.priced_by_expiry[chosen], _session_open(own_bars, now)),
     )
+    # the one run every odds of the matrix is read from (calc.obligations.read)
+    seen = read({k: row["amplifier"] for k, row in cells.items()}, live_spot, moves)
+    leans = ahead(live_spot, moves, seen)
+    moved = realized_move(live_spot, *_realized(own_bars, now))
     last = _last_call(tk, span, now, (chosen, lookback))
     flow = quote_flow(*quote_steps(tk), live_spot, now.timestamp() * 1000.0)
     short_gamma = _dealers_short_gamma(published, chain, changes)
@@ -1677,7 +1744,7 @@ def confluence_payload(
     tagged = _tags(
         levels,
         rows,
-        _scored(cells, books, live_spot, push, moves),
+        _scored(cells, books, live_spot, push, (moves, seen)),
         strike_grades(matrix_record_store.days(tk), (row["strikePrice"] for row in rows)),
     )
     return {
@@ -1685,7 +1752,7 @@ def confluence_payload(
             **owed,
             **resting,
             **leans,
-            **target({k: row["amplifier"] for k, row in cells.items()}, live_spot, moves),
+            **target(strikes, live_spot, seen),
             **moved,
             **_standing_day(
                 _day_move(tk, published, moved["realized_move"], live_spot, now),
