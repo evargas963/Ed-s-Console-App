@@ -86,7 +86,8 @@
   // the header's own price row on the ladder: the price's line, and the day's high and low as
   // Schwab sends them (HIGH_PRICE, LOW_PRICE), each written by the page's one formatter
   function placeQuote() {
-    var q = quote || {};
+    if (!quote) return;
+    var q = quote;
     [
       ["cmDayHigh", q.HIGH_PRICE],
       ["cmDayLow", q.LOW_PRICE],
@@ -244,8 +245,13 @@
         ),
         ends(["selling", "buying"]),
       ],
-      o.quote_flow_reason ||
-        "The stock's order flow imbalance: buying less selling at its best bid and ask over the last minute, from Schwab's quote sizes. Right of the middle: buying.",
+      joined(
+        [
+          o.quote_flow_reason,
+          "The stock's order flow imbalance: buying less selling at its best bid and ask over the last minute, from Schwab's quote sizes. Right of the middle: buying.",
+        ],
+        " ",
+      ),
     );
   }
 
@@ -256,8 +262,13 @@
       "Gamma regime",
       "est",
       [value(o.gamma_regime_text, o.gamma_regime_tone), small("net gamma, all expiries")],
-      o.gamma_regime_reason ||
-        "The dealers' net gamma over every open expiry, and the amplifier at the strike nearest the price. Short gamma: their hedging adds to a move (above ×1). Long gamma: it dampens one.",
+      joined(
+        [
+          o.gamma_regime_reason,
+          "The dealers' net gamma over every open expiry, and the amplifier at the strike nearest the price. Short gamma: their hedging adds to a move (above ×1). Long gamma: it dampens one.",
+        ],
+        " ",
+      ),
     );
   }
 
@@ -348,8 +359,8 @@
       "cmDepth",
       "Depth",
       "measured",
-      [value(o.price_response_text), small(o.price_response_note || "price impact today")],
-      o.price_response_hover || o.price_response_reason,
+      [value(o.price_response_text), small("price impact today")],
+      joined([o.price_response_reason, o.price_response_hover, o.price_response_note], " "),
     );
   }
 
@@ -406,7 +417,7 @@
       body.to_close_text,
       body.last_values_text,
     ]
-      .concat(body.notes || [])
+      .concat(body.notes)
       .filter(Boolean);
     return (
       '<div class="cms-head"><h1>' +
@@ -713,7 +724,7 @@
 
   // one strike's row, every cell served
   function strikeRow(row, body) {
-    var pills = (row.tags || [])
+    var pills = row.tags
       .map(function (t) {
         return '<span class="cms-pill"' + hover(t.hover) + ">" + esc(t.text) + "</span>";
       })
@@ -732,7 +743,7 @@
       hedgingCells(row, body.peaks) +
       todayCells(row, body.peaks) +
       '<td class="cms-l cms-levels">' +
-      (pills || "-") +
+      pills +
       '</td><td class="cms-dim"' +
       hover(row.record_grade_reason) +
       ">" +

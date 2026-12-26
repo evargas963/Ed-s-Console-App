@@ -1037,28 +1037,31 @@ class PathMark(TypedDict):
     path_hover: str | None
 
 
+#: a strike where a move neither stalls nor speeds up
+NO_MARK: PathMark = {"path_said": None, "path_hover": None}
+
+
 def _mark(
     side: list[float], amplifiers: Mapping[float, float | None], way: str
 ) -> dict[float, PathMark]:
     """Return the two marks of one side of the price: `side` its strikes, nearest first."""
     known = [(k, a) for k in side if (a := amplifiers[k]) is not None]
-    stalls = next((k for k, a in known if a < 1.0), None)
-    speeds = next((k for k, a in known if a >= SPEEDS_UP_AT), None)
-    marks: dict[float, PathMark] = {}
-    if stalls is not None:
-        marks[stalls] = {
-            "path_said": "stalls: long gamma",
-            "path_hover": f"est.: the dealers are long gamma from here {way} (gamma effect "
-            "under ×1): their hedging trades against a move, so one tends to stall.",
-        }
-    if speeds is not None:
-        marks[speeds] = {
-            "path_said": "speeds up: short gamma",
-            "path_hover": f"est.: the dealers are short gamma from here {way} (gamma effect "
-            f"×{fixed_text(SPEEDS_UP_AT, 1)} or more): their hedging adds to a move, so one "
-            "tends to speed up.",
-        }
-    return marks
+    stalls: PathMark = {
+        "path_said": "stalls: long gamma",
+        "path_hover": f"est.: the dealers are long gamma from here {way} (gamma effect "
+        "under ×1): their hedging trades against a move, so one tends to stall.",
+    }
+    speeds: PathMark = {
+        "path_said": "speeds up: short gamma",
+        "path_hover": f"est.: the dealers are short gamma from here {way} (gamma effect "
+        f"×{fixed_text(SPEEDS_UP_AT, 1)} or more): their hedging adds to a move, so one "
+        "tends to speed up.",
+    }
+    # the first strike of each kind, if the side has one
+    return {
+        **{k: stalls for k in [k for k, a in known if a < 1.0][:1]},
+        **{k: speeds for k in [k for k, a in known if a >= SPEEDS_UP_AT][:1]},
+    }
 
 
 def path_marks(
@@ -1071,11 +1074,11 @@ def path_marks(
     other strike, and every strike with no price, has no mark.
     """
     held = sorted(amplifiers)
-    marks: dict[float, PathMark] = {}
+    marks: dict[float, PathMark] = dict.fromkeys(held, NO_MARK)
     if spot is not None:
         marks.update(_mark([k for k in held if k > spot], amplifiers, "up"))
         marks.update(_mark([k for k in reversed(held) if k < spot], amplifiers, "down"))
-    return {k: marks.get(k, {"path_said": None, "path_hover": None}) for k in held}
+    return marks
 
 
 #: the conditions of a side at or over which the header's card is marked

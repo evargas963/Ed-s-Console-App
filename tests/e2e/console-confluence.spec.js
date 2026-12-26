@@ -310,7 +310,7 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   // Order flow: not known in this capture: a dash, why on the hover, no bar
   expect(o.quote_flow).toBeNull();
   await expect(page.locator("#cmFlow .cms-v")).toHaveText("-");
-  await expect(page.locator("#cmFlow")).toHaveAttribute("title", o.quote_flow_reason);
+  expect(await page.locator("#cmFlow").getAttribute("title")).toContain(o.quote_flow_reason);
   await expect(page.locator("#cmFlow .cms-fill")).toHaveCount(0);
   // Gamma regime: its served words in their tone
   expect(o.gamma_regime_text).toBe("Short gamma, moves ×1.13");
