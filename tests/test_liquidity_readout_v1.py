@@ -1222,12 +1222,32 @@ _E2E_FILES = {
 def test_the_dollars_resting_on_a_book_are_each_levels_shares_at_its_price():
     """SPY's NYSE book as sent: every level's TOTAL_VOLUME at its price, each side summed."""
     sent = _PAIR["NYSE_BOOK"]["content"]
-    held = {"NYSE_BOOK": ofls.read_book(sent, "NYSE_BOOK"), "NASDAQ_BOOK": None}
+    nyse = ofls.read_book(sent, "NYSE_BOOK")
+    held = {"NYSE_BOOK": nyse, "NASDAQ_BOOK": None}
     bid = sum(lv["BID_PRICE"] * lv["TOTAL_VOLUME"] for lv in sent["BIDS"])
     ask = sum(lv["ASK_PRICE"] * lv["TOTAL_VOLUME"] for lv in sent["ASKS"])
     assert bid > 0
     assert ask > 0
-    assert e.resting_dollars(held) == pytest.approx((bid, ask, sent["BOOK_TIME"]))
+    # one venue's book alone is not the whole: no number on either side, and why (operator
+    # 2026-12-26, docs/DATA_FLOW.md The matrix's record: a book not whole is not known)
+    assert e.resting_dollars(held) == (
+        None,
+        None,
+        sent["BOOK_TIME"],
+        e.BOOK_VENUE_MISSING,
+    )
+    # INDUCED: the same book held as both venues': each level counted once, the sides summed
+    twice = e.resting_dollars(dict.fromkeys(e.BOOK_VENUES, nyse))
+    assert twice[:3] == pytest.approx((bid, ask, sent["BOOK_TIME"]))
+    assert twice[3] is None
+    # INDUCED: a held book with no level on a side is not an even book: not known
+    bare = ofls.read_book({**sent, "ASKS": []}, "NYSE_BOOK")
+    assert e.resting_dollars(dict.fromkeys(e.BOOK_VENUES, bare)) == (
+        None,
+        None,
+        sent["BOOK_TIME"],
+        e.BOOK_SIDE_EMPTY,
+    )
     # both books: a quote in both is counted once, so never more than the two summed; its time
     # is the older book's
     both = {v: ofls.read_book(_PAIR[v]["content"], v) for v in e.BOOK_VENUES}
@@ -1237,7 +1257,12 @@ def test_the_dollars_resting_on_a_book_are_each_levels_shares_at_its_price():
     assert bid <= got[0] <= bid + sum(lv["BID_PRICE"] * lv["TOTAL_VOLUME"] for lv in nq["BIDS"])
     assert got[2] == min(sent["BOOK_TIME"], nq["BOOK_TIME"])
     # no book: no number on either side, never a 0
-    assert e.resting_dollars(dict.fromkeys(e.BOOK_VENUES)) == (None, None, None)
+    assert e.resting_dollars(dict.fromkeys(e.BOOK_VENUES)) == (
+        None,
+        None,
+        None,
+        e.NO_STOCK_BOOK,
+    )
 
 
 def write_readout_e2e_fixtures() -> None:

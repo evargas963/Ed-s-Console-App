@@ -2,10 +2,11 @@
 
 Pure: each function takes the calls as the matrix made them (CallSheet, one a quarter hour, as
 the Recorder keeps them), the ticker's 1-minute bars of the session and the session's hours. A
-call is judged only once its window has passed. The matrix is judged against the plain odds by
-the Brier score (docs/SOURCES.md brier-1950): the mean squared distance between the odds said
-and what happened, 0 perfect, lower better. It grades forward only: nothing here reads a day
-before its calls were made (operator, message 282).
+call is judged only once its window has passed, on the bars wholly inside it, and one the
+bars cannot tell is undetermined: counted, never scored (window_touch). The matrix is judged
+against the plain odds by the Brier score (docs/SOURCES.md brier-1950): the mean squared
+distance between the odds said and what happened, 0 perfect, lower better. It grades forward
+only: nothing here reads a day before its calls were made (operator, message 282).
 """
 
 from __future__ import annotations
@@ -29,6 +30,8 @@ from calc.obligations import (
 )
 from numeric_contract import count_noun_text
 
+#: seconds a 1-minute bar covers
+MINUTE_SEC = 60.0
 #: seconds a call for the next NEAR_MINUTES runs
 NEAR_SEC = NEAR_MINUTES * 60.0
 #: the session's last minutes the net by the close is said against, in seconds
@@ -162,6 +165,16 @@ class CallSheet(TypedDict):
     by_close: NotRequired[float | None]
     by_close_share: NotRequired[float | None]
     strike_calls: list[StrikeCall]
+    #: what issued the call, kept from 2026-12-26 (an earlier call holds none): Schwab's time
+    #: of the trade LAST_PRICE is, in milliseconds (None when Schwab sent none); the seconds
+    #: from the call to the regular close; the model's version (calc.read_model
+    #: MODEL_VERSION: the plain odds are the same run on the smile alone); the commit of the
+    #: program; and why each input the model reads was missing or partial, none when whole
+    TRADE_TIME_MILLIS: NotRequired[float | None]
+    horizon_sec: NotRequired[float]
+    model_version: NotRequired[str]
+    program_commit: NotRequired[str | None]
+    inputs_missing: NotRequired[list[str]]
     #: the Now panel's cells that stop with the session; an earlier call has none
     last_now: NotRequired[LastNow]
     #: the next expiry's strikes, kept when the call's own expiry settles that day
@@ -244,38 +257,84 @@ NEAR_ODDS: Odds = ("touch_near", "touch_near_baseline")
 CLOSE_ODDS: Odds = ("touch_close", "touch_baseline")
 
 
-def _judged(sheet: CallSheet, odds: Odds, bars: Sequence[Candle], end: float) -> list[Judged]:
-    """Return `sheet`'s calls of a touch before `end` against `bars`, each strike that said both.
+def _edge_clear(strike: float, spot: float, bars: Sequence[Candle], minute: float) -> bool:
+    """Return whether the bar that begins at `minute` is held and did not trade at `strike`."""
+    i = bisect_left(bars, minute, key=lambda b: b.bar_start_ts)
+    held = i < len(bars) and bars[i].bar_start_ts == minute
+    return held and first_touch(strike, spot, bars[i : i + 1]) is None
 
-    `odds`: the StrikeCall fields of the matrix's odds and of the plain odds for that window.
+
+def window_touch(
+    strike: float, spot: float, bars: Sequence[Candle], window: tuple[float, float]
+) -> tuple[bool, float | None]:
+    """Return (whether the bars tell what happened, the first touch) of `strike` in `window`.
+
+    `window`: its start and end, epoch seconds; a touch counts only inside it (operator
+    2026-12-26). A bar wholly inside that traded at the strike is a touch, at its start. No
+    touch is told only when every minute wholly inside has its bar and neither bar that
+    straddles an end traded at the strike: one that did holds a touch that may lie on either
+    side of the end, and a minute not held may hold one; both are undetermined, (False, None).
     """
-    window = _between(bars, sheet["call_ts"], end)
+    start, end = window
+    first = math.ceil(start / MINUTE_SEC) * MINUTE_SEC
+    last = math.floor(end / MINUTE_SEC) * MINUTE_SEC
+    inside = _between(bars, first, last)
+    at = first_touch(strike, spot, inside)
+    if at is not None:
+        return True, at
+    edges = [m for m, cut in ((first - MINUTE_SEC, start < first), (last, last < end)) if cut]
+    whole = len(inside) == round((last - first) / MINUTE_SEC)
+    return whole and all(_edge_clear(strike, spot, bars, m) for m in edges), None
+
+
+def _judged(
+    sheet: CallSheet, odds: Odds, bars: Sequence[Candle], end: float
+) -> tuple[list[Judged], int]:
+    """Return (`sheet`'s calls of a touch before `end` judged on `bars`, those undetermined).
+
+    Each strike that said both odds. `odds`: the StrikeCall fields of the matrix's odds and of
+    the plain odds for that window. A call the bars cannot tell (window_touch) is counted,
+    never judged.
+    """
     calls: list[StrikeCall] = sheet["strike_calls"]
-    return [
-        Judged(
-            sheet["call_ts"],
-            call["strikePrice"],
-            said,
-            plain,
-            first_touch(call["strikePrice"], sheet["LAST_PRICE"], window),
+    judged: list[Judged] = []
+    unknown = 0
+    for call in calls:
+        said, plain = call[odds[0]], call[odds[1]]
+        if said is None or plain is None:
+            continue
+        told, at = window_touch(
+            call["strikePrice"], sheet["LAST_PRICE"], bars, (sheet["call_ts"], end)
         )
-        for call in calls
-        if (said := call[odds[0]]) is not None and (plain := call[odds[1]]) is not None
-    ]
+        if told:
+            judged.append(Judged(sheet["call_ts"], call["strikePrice"], said, plain, at))
+        else:
+            unknown += 1
+    return judged, unknown
 
 
 def near_read(sheets: Iterable[CallSheet], hours: Hours) -> list[CallSheet]:
-    """Return the sheets whose window of NEAR_SEC has passed, oldest first: those read for it."""
-    return [sheet for sheet in sheets if hours.over(sheet["call_ts"] + NEAR_SEC)]
+    """Return the sheets whose window of NEAR_SEC has passed, oldest first: those read for it.
 
-
-def judged_near(sheets: Iterable[CallSheet], bars: Sequence[Candle], hours: Hours) -> list[Judged]:
-    """Return each call of a touch within NEAR_SEC whose window has passed, oldest first."""
+    A sheet with fewer than NEAR_SEC to the close made no call for them (a call recorded
+    before 2026-12-26 said odds for the minutes left: never judged as NEAR_SEC).
+    """
     return [
-        judged
-        for sheet in near_read(sheets, hours)
-        for judged in _judged(sheet, NEAR_ODDS, bars, sheet["call_ts"] + NEAR_SEC)
+        sheet
+        for sheet in sheets
+        if sheet["call_ts"] + NEAR_SEC <= hours.closed and hours.over(sheet["call_ts"] + NEAR_SEC)
     ]
+
+
+def judged_near(
+    sheets: Iterable[CallSheet], bars: Sequence[Candle], hours: Hours
+) -> tuple[list[Judged], int]:
+    """Return (each call of a touch within NEAR_SEC whose window has passed, the undetermined)."""
+    read = [
+        _judged(sheet, NEAR_ODDS, bars, sheet["call_ts"] + NEAR_SEC)
+        for sheet in near_read(sheets, hours)
+    ]
+    return [j for judged, _ in read for j in judged], sum(unknown for _, unknown in read)
 
 
 def hourly(sheets: Sequence[CallSheet], hours: Hours) -> list[CallSheet]:
@@ -300,11 +359,14 @@ def sheet_at(sheets: Sequence[CallSheet], at: float) -> CallSheet | None:
     return sheets[i] if i < len(sheets) and sheets[i]["call_ts"] < at + NEAR_SEC else None
 
 
-def judged_close(sheets: Iterable[CallSheet], bars: Sequence[Candle], hours: Hours) -> list[Judged]:
-    """Return each of `sheets`' calls of a touch by the close, once the session is over."""
+def judged_close(
+    sheets: Iterable[CallSheet], bars: Sequence[Candle], hours: Hours
+) -> tuple[list[Judged], int]:
+    """Return (the calls of a touch by the close, judged after it; those undetermined)."""
     if not hours.day_over:
-        return []
-    return [judged for sheet in sheets for judged in _judged(sheet, CLOSE_ODDS, bars, hours.closed)]
+        return [], 0
+    read = [_judged(sheet, CLOSE_ODDS, bars, hours.closed) for sheet in sheets]
+    return [j for judged, _ in read for j in judged], sum(unknown for _, unknown in read)
 
 
 @dataclass(frozen=True)
@@ -610,7 +672,7 @@ def tweaks(
     `held`: the day's touches (touches). Every value but the first hour's needs the close.
     """
     early = hours.opened + FIRST_HOUR_SEC
-    first = [j for j in judged_near(sheets, bars, hours) if j.call_ts < early]
+    first = [j for j in judged_near(sheets, bars, hours)[0] if j.call_ts < early]
     won = sum(j.error(j.said_odds) < j.error(j.plain_odds) for j in first)
     last = _last_price(bars, hours)
     read: list[CallSheet] = hourly(sheets, hours)
@@ -659,11 +721,27 @@ class DayMark(TypedDict):
     scores_beat: int
     tweaks: Tweaks
     strike_days: list[StrikeDay]
+    #: the calls of a touch the bars could not tell (window_touch), and the one version of
+    #: the model that made every call of the session (session_version), None when they were
+    #: not all of one; a session marked before 2026-12-26 holds neither: its calls were made
+    #: by the formulas before calc.read_model
+    calls_undetermined: NotRequired[int]
+    model_version: NotRequired[str | None]
     #: the strikes the day's trades moved, kept for the next morning's check, and the check
     #: of the session before against this session's open interest; a session marked before
     #: 2026-12-26, or on a later date than its own, holds neither
     position_marks: NotRequired[list[PositionMark]]
     position_check: NotRequired[PositionCheck]
+
+
+def session_version(sheets: Sequence[CallSheet]) -> str | None:
+    """Return the one version of the model that made every call of `sheets`; None with two.
+
+    A session a deploy changed the model inside, or one with a call made before versions
+    were kept, is of no one version: it is counted in no grade or average of any.
+    """
+    versions = {sheet.get("model_version") for sheet in sheets}
+    return versions.pop() if len(versions) == 1 else None
 
 
 def _most(rights: Sequence[bool]) -> bool | None:
@@ -677,6 +755,7 @@ class Marked:
 
     `near_sheets`, `close_sheets`: the sheets read for each touch score, those that said no odds
     (a score the matrix showed as "-") among them, so a score says how many of them it judges.
+    `near_undetermined`, `close_undetermined`: the calls of each the bars could not tell.
     """
 
     near_judged: list[Judged]
@@ -685,6 +764,8 @@ class Marked:
     ways_judged: list[Way]
     near_sheets: int
     close_sheets: int
+    near_undetermined: int = 0
+    close_undetermined: int = 0
 
     @property
     def beats(self) -> list[bool]:
@@ -726,13 +807,17 @@ def marked(sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours | N
         close_way(sheets, bars, hours),
     ]
     each_hour = hourly(sheets, hours) if hours.day_over else []
+    near, near_unknown = judged_near(sheets, bars, hours)
+    close, close_unknown = judged_close(each_hour, bars, hours)
     return Marked(
-        near_judged=judged_near(sheets, bars, hours),
-        close_judged=judged_close(each_hour, bars, hours),
+        near_judged=near,
+        close_judged=close,
         touches_judged=touches(sheets, bars, hours),
         ways_judged=[way for way in ways if way is not None],
         near_sheets=len(near_read(sheets, hours)),
         close_sheets=len(each_hour),
+        near_undetermined=near_unknown,
+        close_undetermined=close_unknown,
     )
 
 
@@ -773,14 +858,17 @@ def day_mark(
         "scores_beat": sum(done.beats),
         "tweaks": tweaks(sheets, bars, hours, done.touches_judged),
         "strike_days": _strike_days(done.near_judged + done.close_judged),
+        "calls_undetermined": done.near_undetermined + done.close_undetermined,
+        "model_version": session_version(sheets),
     }
 
 
 @dataclass(frozen=True)
 class PositionMatch:
-    """The dealer position's morning checks over the record: the mornings that checked a strike,
-    the share of their strikes that matched in percent, and the 95% limits of the mornings'
-    mean share (None under ACT_FROM_DAYS mornings).
+    """The dealer position's morning checks over the record.
+
+    The mornings that checked a strike, the share of their strikes that matched in percent,
+    and the 95% limits of the mornings' mean share (None under ACT_FROM_DAYS mornings).
     """
 
     mornings_checked: int
@@ -842,22 +930,31 @@ class Grade:
     record_grade_reason: str
 
 
-def strike_grades(days: Iterable[DayMark], strikes: Iterable[float]) -> dict[float, Grade]:
-    """Return the grade of each of `strikes` from the whole record of marked sessions.
+def strike_grades(
+    days: Iterable[DayMark], strikes: Iterable[float], version: str
+) -> dict[float, Grade]:
+    """Return the grade of each of `strikes` from the record of sessions marked under `version`.
 
+    A session whose calls were not all made by this version of the model
+    (DayMark.model_version, session_version) grades the formulas that made them, not this
+    model: it is counted apart and said, never in the wins or the losses (operator
+    2026-12-26).
     A living grade (operator 2026-12-13): a session is a win for a strike when the matrix's
     squared error over its marked calls is under the plain odds', a loss when over, and a tie
     counts as neither. Working when the wins are too many to be chance by the exact sign test,
     one-sided at SIGN_TEST_LEVEL (5 of 5, 7 of 8, 8 of 9, 9 of 10, 15 of 20), Failing when the
     losses are, Proving until then: a strike with no marked session too, from the first day.
     """
-    tally: dict[float, list[int]] = {strike: [0, 0, 0] for strike in strikes}
+    tally: dict[float, list[int]] = {strike: [0, 0, 0, 0] for strike in strikes}
     for day in days:
         marks: list[StrikeDay] = day["strike_days"]
         for mark in marks:
             if not mark["calls_marked"] or mark["strikePrice"] not in tally:
                 continue
             held = tally[mark["strikePrice"]]
+            if day.get("model_version") != version:
+                held[3] += 1
+                continue
             held[0] += 1
             held[1] += mark["squared_error"] < mark["squared_error_baseline"]
             held[2] += mark["squared_error"] > mark["squared_error_baseline"]
@@ -869,18 +966,27 @@ def sign_test_tail(successes: int, trials: int) -> float:
     return sum(math.comb(trials, k) for k in range(successes, trials + 1)) / 2**trials
 
 
-def _graded(sessions: int, wins: int, losses: int) -> Grade:
-    """Return a strike's grade from its marked sessions, its wins and its losses."""
+def _graded(sessions: int, wins: int, losses: int, earlier: int = 0) -> Grade:
+    """Return a strike's grade from its marked sessions, its wins and its losses.
+
+    `earlier`: its sessions not wholly of this version of the model, said and not counted.
+    """
     rests_on = (
         f"{count_noun_text(sessions, 'session', 'sessions')} marked: the matrix beat the plain "
         f"odds on {wins}, lost on {losses}."
     )
+    apart = (
+        f" Not counted: {count_noun_text(earlier, 'session', 'sessions')} not wholly of the "
+        "formulas in force."
+        if earlier
+        else ""
+    )
     decided = wins + losses
     if decided and sign_test_tail(wins, decided) <= SIGN_TEST_LEVEL:
-        return Grade("Working", "pos", rests_on)
+        return Grade("Working", "pos", rests_on + apart)
     if decided and sign_test_tail(losses, decided) <= SIGN_TEST_LEVEL:
-        return Grade("Failing", "neg", rests_on)
-    return Grade("Proving", "", rests_on + " Not yet enough to tell from chance.")
+        return Grade("Failing", "neg", rests_on + apart)
+    return Grade("Proving", "", rests_on + " Not yet enough to tell from chance." + apart)
 
 
 def mean(values: Iterable[float | None]) -> float | None:

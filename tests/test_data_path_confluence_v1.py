@@ -2316,10 +2316,15 @@ def test_the_agreement_says_each_readings_side_and_dollars(name, panel):
             assert (part["agree_said"], part["agree_amount_text"]) == ("not known", None)
         else:
             side = "to buy" if value > 0 else "to sell" if value < 0 else "even"
+            # a net that leaves a part out says so beside its dollars
+            short = part is agree[0] and "left out" in owed["by_close_shares_text"]
             assert (part["agree_said"], part["agree_amount_text"]) == (
                 side,
-                dollars_text(abs(value)),
+                dollars_text(abs(value)) + (" · partial" if short else ""),
             )
+    assert owed["by_close_short_text"].endswith(" · partial") is (
+        "left out" in owed["by_close_shares_text"]
+    )
 
 
 @pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])

@@ -121,6 +121,9 @@ class QuoteFlow(TypedDict):
     #: both in cents per RESPONSE_PER_DOLLARS, in words
     price_response_hover: str | None
     price_response_reason: str | None
+    #: whether the flow, and the response, shown is a call's made before now: not live
+    quote_flow_aged: bool
+    price_response_aged: bool
 
 
 def _response(intervals: Iterable[FlowInterval]) -> float | None:
@@ -190,6 +193,8 @@ def quote_flow(
         "price_response_text": None,
         "price_response_hover": None,
         "price_response_reason": None,
+        "quote_flow_aged": False,
+        "price_response_aged": False,
     }
     if spot is None or not steps:
         why = NO_PRICE if spot is None else NO_QUOTES

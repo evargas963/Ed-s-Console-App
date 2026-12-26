@@ -1942,7 +1942,7 @@ def _keep_matrix_record(tk: str, now: datetime) -> None:
     held_date, sheets = matrix_record_store.calls(tk)
     if held_date == today and sheets[-1]["call_ts"] >= quarter:
         return
-    sheet = push_report_card.call_sheet(tk, now)
+    sheet = push_report_card.call_sheet(tk, now, RUNNING_COMMIT)
     if sheet is None:
         return
     matrix_record_store.add_call(tk, today, sheet)

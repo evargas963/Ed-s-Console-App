@@ -20,6 +20,7 @@ import math
 import threading
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -52,6 +53,7 @@ from calc.matrix_report import (
     mean_limits,
     score,
     session_hours,
+    session_version,
     sign_test_tail,
     standing,
     strike_grades,
@@ -59,6 +61,7 @@ from calc.matrix_report import (
 )
 from calc.micro_structure import Candle
 from calc.obligations import IMPACT_CONSTANT, INTO_DOWN, INTO_UP
+from calc.read_model import MODEL_VERSION
 from db import stored_rows
 from json_blob_codec import decode_json_blob
 from push import confluence as push_confluence
@@ -72,12 +75,17 @@ from time_et import ET
 
 DAY = fixture_json("real_spy_matrix_calls_2026_12_11.json")
 TK, DATE = DAY["ticker"], DAY["call_et_date"]
-SHEETS: list[CallSheet] = DAY["sheets"]
+#: INDUCED: the day's calls as the model in force would stamp them (the capture's own were
+#: made by earlier formulas and carry no version: RECORDED, graded apart)
+RECORDED: list[CallSheet] = DAY["sheets"]
+SHEETS: list[CallSheet] = [
+    cast("CallSheet", {**s, "model_version": MODEL_VERSION}) for s in RECORDED
+]
 RAW_BARS = DAY["bars"]
 BARS = [Candle(*bar) for bar in RAW_BARS]
 #: the sheets the matrix said odds on: none while the amplifier at the price had no bound
 SAID: list[CallSheet] = [
-    s for s in DAY["sheets"] if any(c["touch_near"] is not None for c in s["strike_calls"])
+    s for s in SHEETS if any(c["touch_near"] is not None for c in s["strike_calls"])
 ]
 MARKETS = fixture_json("real_schwab_markets_2026_12_11.json")["body"]
 #: Schwab's regular session of the day, 09:30 to 16:00 ET, as epoch seconds
@@ -123,6 +131,29 @@ def _traded(strike: float, spot: float, start: float, end: float) -> float | Non
     return None
 
 
+def _window(strike: float, spot: float, start: float, end: float) -> tuple[bool, float | None]:
+    """Return (whether the raw bars tell it, the first touch) of `strike` in [start, end].
+
+    The window's rule, by hand (docs/DATA_FLOW.md, The matrix's record): a touch is a bar
+    wholly inside the window that traded at the strike (a strike at or above `spot` by its
+    high, one below by its low). No touch is told only when every minute wholly inside has
+    its bar and no bar that straddles an end traded there: else it is undetermined.
+    """
+    reached = {
+        ts: (high >= strike if strike >= spot else low <= strike)
+        for ts, _open, high, low, _close, _volume in RAW_BARS
+    }
+    minutes = [ts for ts in sorted(reached) if start <= ts and ts + 60.0 <= end]
+    for ts in minutes:
+        if reached[ts]:
+            return True, ts
+    edges = [ts for ts in reached if ts < start < ts + 60.0 or ts < end < ts + 60.0]
+    due = int(end // 60.0) - int(-(-start // 60.0))
+    cut = (start % 60.0 != 0.0) + (end % 60.0 != 0.0)
+    told = len(minutes) == due and len(edges) == cut and not any(reached[ts] for ts in edges)
+    return told, None
+
+
 def _brier(pairs: list[tuple[float, bool]]) -> float:
     """Return the Brier score of (odds said in percent, whether it happened) pairs."""
     return sum((said / 100.0 - (1.0 if happened else 0.0)) ** 2 for said, happened in pairs) / len(
@@ -130,15 +161,18 @@ def _brier(pairs: list[tuple[float, bool]]) -> float:
     )
 
 
-def _near_calls() -> list[tuple]:
-    """Return every call of a touch within 15 minutes the sheets hold, with what happened."""
+def _near_all() -> list[tuple]:
+    """Return every call of a touch within a whole 15 minutes, with (told, first touch).
+
+    A sheet with fewer than 15 minutes to the close made no such call: left out.
+    """
     return [
         (
             sheet["call_ts"],
             call["strikePrice"],
             call["touch_near"],
             call["touch_near_baseline"],
-            _traded(
+            _window(
                 call["strikePrice"],
                 sheet["LAST_PRICE"],
                 sheet["call_ts"],
@@ -146,9 +180,15 @@ def _near_calls() -> list[tuple]:
             ),
         )
         for sheet in SHEETS
+        if sheet["call_ts"] + NEAR_SEC <= CLOSED
         for call in sheet["strike_calls"]
         if call["touch_near"] is not None and call["touch_near_baseline"] is not None
     ]
+
+
+def _near_calls() -> list[tuple]:
+    """Return the calls of a touch within 15 minutes the bars tell, with the first touch."""
+    return [(*call, at) for *call, (told, at) in _near_all() if told]
 
 
 def test_the_days_calls_are_one_a_quarter_hour_of_schwabs_regular_session():
@@ -171,19 +211,83 @@ def test_the_days_calls_are_one_a_quarter_hour_of_schwabs_regular_session():
 
 
 def test_a_call_of_a_touch_within_15_minutes_is_judged_against_its_windows_bars():
-    """Each strike's call against the first bar of its 15 minutes that traded at the strike."""
-    judged = judged_near(SHEETS, BARS, OVER)
+    """Each strike's call against the bars wholly inside its 15 minutes, and only those.
+
+    A call the bars cannot tell is undetermined: counted, never judged. The last sheet has
+    fewer than 15 minutes to the close: it made no such call and is not read.
+    """
+    judged, undetermined = judged_near(SHEETS, BARS, OVER)
     assert [
         (j.call_ts, j.strikePrice, j.said_odds, j.plain_odds, j.touch_ts) for j in judged
     ] == _near_calls()
-    assert len(judged) == sum(len(s["strike_calls"]) for s in SAID) > 0
+    # the capture's calls were made on the minute: every window is whole bars, all told
+    assert undetermined == len(_near_all()) - len(judged) == 0
     assert 0 < sum(j.happened for j in judged) < len(judged)  # some touched, some not
+    # a touch is never read from a bar outside the window: every one lies wholly inside
+    assert all(
+        j.call_ts <= j.touch_ts and j.touch_ts + 60.0 <= j.call_ts + NEAR_SEC
+        for j in judged
+        if j.touch_ts is not None
+    )
+
+
+def test_a_call_the_bars_cannot_tell_is_undetermined_and_one_short_of_15_minutes_is_not_read():
+    """INDUCED: the capture's calls 30 seconds later, as the live program makes them.
+
+    The bar a window begins or ends inside holds trades of both sides of that instant: when
+    it traded at the strike and no bar wholly inside did, the call is undetermined, counted
+    and never judged a touch or a miss. A minute Schwab sent no bar of is the same. The
+    last call, 14 minutes 30 seconds before the close, made no 15-minute call.
+    """
+    late: list[CallSheet] = [{**s, "call_ts": s["call_ts"] + 30.0} for s in SHEETS]
+    judged, undetermined = judged_near(late, BARS, OVER)
+    assert undetermined > 0 and judged
+    assert late[-1]["call_ts"] + NEAR_SEC > CLOSED
+    assert late[-1]["call_ts"] not in {j.call_ts for j in judged}
+    told = {(j.call_ts, j.strikePrice): j.touch_ts for j in judged}
+    seen = 0
+    for sheet in late[:-1]:
+        for call in sheet["strike_calls"]:
+            if call["touch_near"] is None or call["touch_near_baseline"] is None:
+                continue
+            start, spot = sheet["call_ts"], sheet["LAST_PRICE"]
+            known, at = _window(call["strikePrice"], spot, start, start + NEAR_SEC)
+            assert ((start, call["strikePrice"]) in told) is known
+            if known:
+                assert told[start, call["strikePrice"]] == at
+            seen += not known
+    assert seen == undetermined
+    # a touch is a bar wholly inside: never the bar the call was made in, nor the one the
+    # window ends in
+    assert all(
+        j.call_ts <= j.touch_ts and j.touch_ts + 60.0 <= j.call_ts + NEAR_SEC
+        for j in judged
+        if j.touch_ts is not None
+    )
+    # a minute with no bar: the windows over it that no held bar touched are undetermined
+    gap = SAID[0]["call_ts"] + 300.0
+    cut = [bar for bar in BARS if bar.bar_start_ts != gap]
+    whole, _none = judged_near(SAID[:1], BARS, OVER)
+    holed, unknown = judged_near(SAID[:1], cut, OVER)
+    assert unknown == sum(j.touch_ts is None or j.touch_ts >= gap for j in whole) > 0
+    assert all(j.touch_ts is not None and j.touch_ts < gap for j in holed)
+    # by the close, INDUCED: a bar that begins at the close and trades through every strike
+    # (Schwab's 16:00 bar of SPY on 2026-12-15 did) is no touch of the session's
+    spike = [
+        Candle(b.bar_start_ts, b.OPEN_PRICE, 9e9, 0.0, b.CLOSE_PRICE, b.VOLUME)
+        if b.bar_start_ts >= CLOSED
+        else b
+        for b in BARS
+    ]
+    read = hourly(SHEETS, OVER)
+    assert judged_close(read, spike, OVER) == judged_close(read, BARS, OVER)
+    assert judged_near(SHEETS, spike, OVER) == judged_near(SHEETS, BARS, OVER)
 
 
 def test_the_score_is_the_brier_score_of_the_matrix_and_of_the_plain_odds():
     """The mean squared distance of the odds said from what happened, lower the better."""
     calls = _near_calls()
-    scored = score(judged_near(SHEETS, BARS, OVER))
+    scored = score(judged_near(SHEETS, BARS, OVER)[0])
     ours = _brier([(said, at is not None) for _ts, _k, said, _plain, at in calls])
     plain = _brier([(base, at is not None) for _ts, _k, _said, base, at in calls])
     assert scored.calls_judged == len(calls)
@@ -207,10 +311,10 @@ def test_a_call_is_judged_only_once_its_window_has_passed():
     third = SAID[2]["call_ts"]
     just_before = Hours(OPENED, CLOSED, third + NEAR_SEC + BAR_LAG_SEC - 1.0)
     just_after = Hours(OPENED, CLOSED, third + NEAR_SEC + BAR_LAG_SEC)
-    assert {j.call_ts for j in judged_near(SHEETS, BARS, just_before)} == {
+    assert {j.call_ts for j in judged_near(SHEETS, BARS, just_before)[0]} == {
         s["call_ts"] for s in SAID[:2]
     }
-    assert {j.call_ts for j in judged_near(SHEETS, BARS, just_after)} == {
+    assert {j.call_ts for j in judged_near(SHEETS, BARS, just_after)[0]} == {
         s["call_ts"] for s in SAID[:3]
     }
     # before the close nothing that needs the close is judged
@@ -226,25 +330,28 @@ def test_the_calls_by_the_close_are_the_hourly_sheets_judged_to_the_close():
     read = hourly(SHEETS, OVER)
     # 10:00 to 15:00 ET, one an hour
     assert [int((s["call_ts"] - OPENED) // NEAR_SEC) for s in read] == [2, 6, 10, 14, 18, 22]
-    judged = judged_close(read, BARS, OVER)
-    want = [
+    judged, undetermined = judged_close(read, BARS, OVER)
+    every = [
         (
             sheet["call_ts"],
             call["strikePrice"],
-            _traded(call["strikePrice"], sheet["LAST_PRICE"], sheet["call_ts"], CLOSED),
+            _window(call["strikePrice"], sheet["LAST_PRICE"], sheet["call_ts"], CLOSED),
         )
         for sheet in read
         for call in sheet["strike_calls"]
         if call["touch_close"] is not None and call["touch_baseline"] is not None
     ]
+    want = [(ts, strike, at) for ts, strike, (told, at) in every if told]
     assert [(j.call_ts, j.strikePrice, j.touch_ts) for j in judged] == want
-    assert want
+    assert want and undetermined == len(every) - len(want)
+    # the window ends at the close: a bar that begins at or after it is never a touch
+    assert all(j.touch_ts < CLOSED for j in judged if j.touch_ts is not None)
 
 
 def test_the_dots_of_said_against_happened_hold_every_call_once():
     """Each ten points of odds said is one dot: at its middle, the percent of its calls that hit."""
     calls = _near_calls()
-    dots = calibration(judged_near(SHEETS, BARS, OVER))
+    dots = calibration(judged_near(SHEETS, BARS, OVER)[0])
     assert sum(dot.dot_calls for dot in dots) == len(calls)
     for dot in dots:
         low = dot.said_pct - 5.0
@@ -479,6 +586,22 @@ def test_a_day_with_a_call_missing_is_partial_and_left_out_of_the_averages():
     assert line["todo_text"] == "1 of 20 full days: too few to ask for a change."
     assert "Day 1 of the record: " in card["verdict_rest_text"]
     assert card["verdict_rest_text"].endswith(" Left out: 2 partial days.")
+    # a day whose calls earlier formulas made (the capture's own, no version on it) is left
+    # out too, said apart from the partial ones: it grades the formulas that made its calls
+    earlier = day_mark(DATE, RECORDED, BARS, OVER)
+    assert earlier is not None
+    _hold_marked(earlier, "2026-12-08")
+    again = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
+    assert again["verdict_rest_text"].endswith(
+        " Left out: 2 partial days. Left out: 1 day not wholly of the formulas in force."
+    )
+    old = again["record_days"][3]
+    assert old["day_tone"] == "part"
+    assert old["day_hover"].endswith(
+        "; not every call of it was made by the formulas in force, left out of the averages"
+    )
+    line = next(t for t in again["tweak_lines"] if t["tweak_part"] == "Hold if touched")
+    assert (line["record_text"], line["full_days_text"]) == ("80%", "1")
     whole, short, unknown = card["record_days"][:3]
     assert whole["day_tone"] != "part"
     assert "partial" not in whole["day_hover"]
@@ -498,7 +621,7 @@ def test_a_strikes_grade_is_a_sign_test_over_the_whole_record_and_proving_from_d
     assert day is not None
     first = day["strike_days"][0]
     strike = first["strikePrice"]
-    grades = strike_grades([day, day], [strike, 1.0])
+    grades = strike_grades([day, day], [strike, 1.0], MODEL_VERSION)
     # a strike with no marked call yet is Proving, and says so
     assert (grades[1.0].record_grade_text, grades[1.0].record_grade_tone) == ("Proving", "")
     assert grades[1.0].record_grade_reason.startswith("0 sessions marked: ")
@@ -511,8 +634,32 @@ def test_a_strikes_grade_is_a_sign_test_over_the_whole_record_and_proving_from_d
         "Not yet enough to tell from chance."
     )
     # one session is said as one
-    (alone,) = strike_grades([day], [strike]).values()
+    (alone,) = strike_grades([day], [strike], MODEL_VERSION).values()
     assert alone.record_grade_reason.startswith("1 session marked: ")
+    # a session whose calls earlier formulas made grades those formulas: counted apart,
+    # never in the grade of the model in force (the capture's own day carries no version)
+    earlier = day_mark(DATE, RECORDED, BARS, OVER)
+    assert earlier is not None and earlier.get("model_version") is None
+    assert day.get("model_version") == MODEL_VERSION
+    (apart,) = strike_grades([day, earlier, earlier], [strike], MODEL_VERSION).values()
+    assert apart.record_grade_reason == (
+        f"1 session marked: the matrix beat the plain odds on {1 * won}, lost on {1 * lost}. "
+        "Not yet enough to tell from chance. "
+        "Not counted: 2 sessions not wholly of the formulas in force."
+    )
+    # INDUCED: a session a deploy changed the model inside (its first call made before the
+    # version in force): of no one version, so in no grade of either
+    mixed = day_mark(DATE, [RECORDED[0], *SHEETS[1:]], BARS, OVER)
+    assert mixed is not None and mixed.get("model_version") is None
+    assert session_version(SHEETS) == MODEL_VERSION
+    assert session_version(RECORDED) is None
+    other = cast("CallSheet", {**SHEETS[0], "model_version": "2027-01-01"})
+    assert session_version([other, *SHEETS[1:]]) is None
+    (left,) = strike_grades([day, mixed], [strike], MODEL_VERSION).values()
+    assert left.record_grade_reason.startswith("1 session marked: ")
+    assert left.record_grade_reason.endswith(
+        "Not counted: 1 session not wholly of the formulas in force."
+    )
     # the sign test's line, as the operator set it: 5 of 5, 7 of 8, 8 of 9, 9 of 10, 15 of 20
     passing = ((5, 5), (7, 8), (8, 9), (9, 10), (15, 20))
     assert all(sign_test_tail(wins, of) <= SIGN_TEST_LEVEL for wins, of in passing)
@@ -525,17 +672,17 @@ def test_a_strikes_grade_is_a_sign_test_over_the_whole_record_and_proving_from_d
         **day,
         "strike_days": [{**first, "squared_error": first["squared_error_baseline"] + 1.0}],
     }
-    (working,) = strike_grades([a_win] * 5, [strike]).values()
+    (working,) = strike_grades([a_win] * 5, [strike], MODEL_VERSION).values()
     assert (working.record_grade_text, working.record_grade_tone) == ("Working", "pos")
     assert working.record_grade_reason == (
         "5 sessions marked: the matrix beat the plain odds on 5, lost on 0."
     )
-    (failing,) = strike_grades([a_loss] * 5, [strike]).values()
+    (failing,) = strike_grades([a_loss] * 5, [strike], MODEL_VERSION).values()
     assert (failing.record_grade_text, failing.record_grade_tone) == ("Failing", "neg")
-    (proving,) = strike_grades([a_win] * 4, [strike]).values()
+    (proving,) = strike_grades([a_win] * 4, [strike], MODEL_VERSION).values()
     assert (proving.record_grade_text, proving.record_grade_tone) == ("Proving", "")
     # a win and a loss in turn decide nothing
-    (mixed,) = strike_grades([a_win, a_loss] * 5, [strike]).values()
+    (mixed,) = strike_grades([a_win, a_loss] * 5, [strike], MODEL_VERSION).values()
     assert mixed.record_grade_text == "Proving"
 
 
@@ -690,7 +837,11 @@ def _the_last_call_stands_after_the_close(
         assert stood["available"] is True
         for row in stood["rows"]:
             assert {k: row[k] for k in row_said} == row_said
-            assert row["touch_reason"] == row["bought_sold_reason"] == said
+            assert row["bought_sold_reason"] == said
+            # the 15-minute cell is that call's and says so; the odds by the close are
+            # computed now and carry no last-value words
+            assert (row["touch_near_reason"], row["touch_near_aged"]) == (said, True)
+            assert row["touch_reason"] != said
             assert row["bought_sold_est_reason"] == said and row["bought_sold_hover"] is None
         shown = stood["obligations"]
         assert {k: shown[k] for k in now_said} == now_said
@@ -742,6 +893,17 @@ def test_the_first_status_of_each_quarter_hour_is_recorded_as_said_once(recorded
             for r in said["rows"]
         ]
         assert sheet["lean_up"] == said["obligations"]["lean_up"]
+        # the call is kept with its starting price's own time from Schwab, the seconds to
+        # the session's close, the model's version, the program's commit, and each reading
+        # it did not hold, as the matrix said it (docs/DATA_FLOW.md, The matrix's record)
+        assert sheet["TRADE_TIME_MILLIS"] == SPY_QUOTE["content"]["TRADE_TIME_MILLIS"]
+        closes = at.replace(hour=16, minute=0, second=0, microsecond=0)
+        assert sheet["horizon_sec"] == (closes - at).total_seconds()
+        assert sheet["model_version"] == MODEL_VERSION
+        assert sheet["program_commit"] == server.RUNNING_COMMIT
+        owed = said["obligations"]
+        missing = [f"{k}: {owed[k]}" for k in push_report_card.INPUT_REASONS if owed[k]]
+        assert missing and sheet["inputs_missing"][: len(missing)] == missing
         # 12:37 ET is the same quarter hour: nothing more; 12:45 ET is the next: one more
         _status_with_spy(at + timedelta(minutes=5))
         assert len(_calls_stored(recorded)) == 1
@@ -1244,7 +1406,7 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
     assert (done["verdict_lead_text"], done["verdict_tone"], done["verdict_rest_text"]) == (
         push_report_card.verdict(sum(beats), len(beats), [day], True)
     )
-    scored = score(judged_near(SHEETS, BARS, OVER))
+    scored = score(judged_near(SHEETS, BARS, OVER)[0])
     assert done["near_tile"]["brier_text"] == f"{scored.brier:.3f}"
     assert done["near_tile"]["brier_baseline_text"] == f"{scored.brier_baseline:.3f}"
     # each touch score counts the sheets it read, those that said no odds among them
@@ -1253,7 +1415,7 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
         f"{scored.calls_judged} calls: {len(SAID)} of {len(SHEETS)} windows × 11 strikes"
     )
     each_hour = hourly(SHEETS, OVER)
-    by_close = judged_close(each_hour, BARS, OVER)
+    by_close = judged_close(each_hour, BARS, OVER)[0]
     assert done["close_tile"]["tile_calls_text"] == (
         f"{len(by_close)} calls: 11 strikes, "
         f"{len({j.call_ts for j in by_close})} of {len(each_hour)} hours"

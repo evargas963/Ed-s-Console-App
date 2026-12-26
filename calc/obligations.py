@@ -294,29 +294,35 @@ class Horizon:
     its last values seconds older than the close they stand from). `horizon_close`: the first
     regular close after now (next_close), and `horizon_days` the calendar days to it from that
     instant; both None while Schwab's hours to it are not held (NO_CLOSE_AHEAD). `near_share`:
-    the share of those days that NEAR_MINUTES are, 1 at most; None outside a regular session
-    (NEAR_CLOSED), and with no close.
+    the share of those days that NEAR_MINUTES are; None, with `near_reason`, outside a
+    regular session and with no close (NEAR_CLOSED), and in one with fewer than
+    NEAR_MINUTES left (NEAR_SHORT): a call for the next NEAR_MINUTES is made only while
+    the whole of them remains (operator 2026-12-26).
     """
 
     horizon_close: datetime | None
     horizon_days: float | None
     near_share: float | None
+    near_reason: str | None = None
 
 
 def horizon(sessions: Mapping[str, Session], valued_at: datetime, now: datetime) -> Horizon:
     """Return the Horizon of levels valued at `valued_at`, read at `now`."""
     today = sessions.get(et_date(now).isoformat())
     if today is None:  # Schwab's hours for today are not held: no close ahead is known
-        return Horizon(None, None, None)
+        return Horizon(None, None, None, NEAR_CLOSED)
     hours = today.regular_hours
     trading = bool(hours) and hours[0][0] <= now < hours[-1][1]
     start = now if trading else valued_at
     while (shut := next_close(sessions, start)) is not None and shut <= now:
         start = shut  # valued before a close since passed: the levels stand from that close
     if shut is None:
-        return Horizon(None, None, None)
+        return Horizon(None, None, None, NEAR_CLOSED)
     days = (shut - start).total_seconds() / 86_400.0
-    return Horizon(shut, days, min(1.0, NEAR_MINUTES / 1440.0 / days) if trading else None)
+    if not trading:
+        return Horizon(shut, days, None, NEAR_CLOSED)
+    near = NEAR_MINUTES / 1440.0 / days
+    return Horizon(shut, days, near, None) if near <= 1.0 else Horizon(shut, days, None, NEAR_SHORT)
 
 
 def delta_decay(
@@ -491,6 +497,7 @@ DRIFT_UNKNOWN = "the stock's usual day volume or its expected move for the day i
 AMPLIFIER_AT_PRICE = "the amplifier at the price is not known, or is ×10 or more: no bound"
 AMPLIFIER_HERE = "the amplifier at this strike is not known"
 NEAR_CLOSED = f"the regular session is closed: there is no next {NEAR_MINUTES} minutes"
+NEAR_SHORT = f"fewer than {NEAR_MINUTES} minutes are left to the close: no call is made"
 NO_TOUCH = "the odds of the price touching this strike are 0"
 
 
@@ -649,6 +656,8 @@ class Moves:
     smile_reason: str | None
     session_prices: Sequence[float]
     horizon_minutes: float | None
+    #: why there is no near window (Horizon.near_reason); None with one
+    near_reason: str | None
 
 
 class Ahead(TypedDict):
@@ -733,6 +742,8 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
     high = None if spot is None or left is None else spot + left
     near = None if left is None or moves.near_share is None else left * math.sqrt(moves.near_share)
     ratio, ratio_said = _realized_ratio(seen)
+    # with no minute traded yet the level is the prior alone: said, never read as measured
+    prior = len(moves.session_prices) < 2
     return {
         "lean_up": up,
         "lean_up_text": fixed_text(up, 0),
@@ -752,7 +763,11 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "move_near": near,
         "move_near_text": fixed_text(near, 2),
         "realized_ratio": ratio,
-        "realized_ratio_text": None if ratio is None else f"{fixed_text(ratio, 1)}× priced",
+        "realized_ratio_text": None
+        if ratio is None
+        else "prior · no minute yet"
+        if prior
+        else f"{fixed_text(ratio, 1)}× priced",
         "realized_ratio_place": None if ratio is None else min(100.0, 50.0 * ratio),
         "realized_ratio_hover": ratio_said,
     }
@@ -786,7 +801,8 @@ def left_out_by_close(close: ByTheClose, funds: tuple[float | None, str | None])
 def shares_due(push: float | None, spot: float | None, left_out: str = "") -> Shares:
     """Return the dollars that must trade by the close (`push`) as shares at the price `spot`.
 
-    `left_out`: the words for what the dollars leave out (left_out_by_close), said after them.
+    `left_out`: the words for what the dollars leave out (left_out_by_close), said after them;
+    the short words end "· partial" with any left out, so a part sum is read as one.
     """
     if push is None or not spot:
         return {"by_close_shares": None, "by_close_shares_text": None, "by_close_short_text": None}
@@ -796,7 +812,8 @@ def shares_due(push: float | None, spot: float | None, left_out: str = "") -> Sh
     return {
         "by_close_shares": shares,
         "by_close_shares_text": f"{signed} shares {side}{left_out}",
-        "by_close_short_text": f"{signed} sh · {dollars_text(abs(push))}",
+        "by_close_short_text": f"{signed} sh · {dollars_text(abs(push))}"
+        + (" · partial" if left_out else ""),
     }
 
 
@@ -912,6 +929,11 @@ class TouchScore(TypedDict):
     touch_near: float | None
     touch_near_text: str | None
     touch_reason: str | None
+    #: why there are no odds within NEAR_MINUTES (the model's reason, NEAR_CLOSED or
+    #: NEAR_SHORT); with a session closed, that the odds shown are the last call's
+    touch_near_reason: str | None
+    #: whether the odds within NEAR_MINUTES shown are a call made before now, not live
+    touch_near_aged: bool
     touch_baseline: float | None
     touch_baseline_text: str | None
     #: the plain odds of a touch within NEAR_MINUTES: what the report judges touch_near against
@@ -1146,7 +1168,8 @@ def squeeze(
     over 0); and today's realized variance is over the model's own (`seen`'s Bayes level
     now over 1), the same on both sides. `readings`: each strike's amplifier (amplifier_reach)
     and skew change.
-    A condition not known is not counted in place, and is said not known in the words.
+    A condition not known is not counted in place: the words count those in place of those
+    known ("down 1 of 2 known"), and the hover says each.
     Conditions in place, never a certainty.
     """
     held = sorted(readings[0])
@@ -1161,7 +1184,10 @@ def squeeze(
     return {
         "squeeze_down": counts["down"],
         "squeeze_up": counts["up"],
-        "squeeze_said": " · ".join(f"{way} {n} of 4" for way, n in counts.items()),
+        "squeeze_said": " · ".join(
+            f"{way} {n} of {sum(met is not None for _, met in sides[way])} known"
+            for way, n in counts.items()
+        ),
         "squeeze_hover": "est. Four conditions a side, one from each source. "
         + " ".join(
             f"{way.capitalize()}: "
@@ -1252,8 +1278,8 @@ def touch_scores(
     odds, the baseline: the share of the market's paths (the options' smile at every strike,
     no drift, no dealers) that touch the strike. The score: the share of the model's (the
     smile, each strike's amplifier on the way, the variance's Bayes level, the net hedging
-    flow's drift); by the close, and within NEAR_MINUTES (none, with NEAR_CLOSED, while the
-    Horizon has no such window). The edge is the score less the baseline, in points. The odds
+    flow's drift); by the close, and within NEAR_MINUTES (none, with the Horizon's reason,
+    while it has no such whole window). The edge is the score less the baseline, in points. The odds
     that a touched strike holds are _hold_if_touched's. None, with why, while there is no
     model (read).
     """
@@ -1262,7 +1288,7 @@ def touch_scores(
     for strike in sorted(amplifiers):
         level = None if spot is None else math.log(strike / spot)
         base = near_base = close = near = hold = hold_why = None
-        why = seen.model_reason
+        why = near_why = seen.model_reason
         if priced is not None and level is not None:
             base = priced.touch(level)
             near_base = (
@@ -1271,7 +1297,7 @@ def touch_scores(
         if model is not None and level is not None:
             close = model.touch(level)
             if model.near_steps is None:
-                why = NEAR_CLOSED
+                near_why = moves.near_reason
             else:
                 near = model.touch(level, model.near_steps)
         if close and strike in runs_away:
@@ -1288,6 +1314,8 @@ def touch_scores(
             "touch_near": near,
             "touch_near_text": fixed_text(near, 0),
             "touch_reason": why,
+            "touch_near_reason": near_why,
+            "touch_near_aged": False,
             "touch_baseline": base,
             "touch_baseline_text": fixed_text(base, 0),
             "touch_near_baseline": near_base,

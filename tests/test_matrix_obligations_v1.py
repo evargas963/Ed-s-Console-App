@@ -51,6 +51,7 @@ from calc.obligations import (
     IMPACT_CONSTANT,
     MOVE_PCT,
     NEAR_CLOSED,
+    NEAR_SHORT,
     NO_BARS_TODAY,
     NO_CLOSE_AHEAD,
     NO_IMPLIED_MOVE,
@@ -169,7 +170,7 @@ def test_the_scores_run_from_now_in_a_session_and_from_the_levels_own_instant_ou
     evening = horizon(held, valued, valued + timedelta(minutes=5))
     assert evening.horizon_close == monday
     assert evening.horizon_days == pytest.approx(days, abs=1e-12)
-    assert evening.near_share is None
+    assert (evening.near_share, evening.near_reason) == (None, NEAR_CLOSED)
     for closed in (datetime(2026, 10, 11, 14, 10, tzinfo=ET), monday.replace(hour=9, minute=29)):
         assert horizon(held, valued, closed) == evening
     # valued 2 seconds before Friday's 16:00 close and read that evening or on Sunday: three
@@ -177,7 +178,7 @@ def test_the_scores_run_from_now_in_a_session_and_from_the_levels_own_instant_ou
     friday_close = datetime(2026, 10, 9, 16, 0, tzinfo=ET)
     before = friday_close - timedelta(seconds=2)
     for closed in (friday_close, friday_close + timedelta(hours=2), monday.replace(hour=9)):
-        assert horizon(held, before, closed) == Horizon(monday, 3.0, None)
+        assert horizon(held, before, closed) == Horizon(monday, 3.0, None, NEAR_CLOSED)
     # Monday's session open: the clock is now, the levels' instant no longer read
     opened = monday.replace(hour=9, minute=30)
     assert horizon(held, valued, opened) == horizon(held, opened, opened)
@@ -187,9 +188,15 @@ def test_the_scores_run_from_now_in_a_session_and_from_the_levels_own_instant_ou
     assert live.horizon_close == datetime(2026, 10, 6, 16, 0, tzinfo=ET)
     assert live.horizon_days == 0.125
     assert live.near_share == pytest.approx(15 / 180, abs=1e-15)
-    # in a session's last minutes the next 15 are all of what is left
+    assert live.near_reason is None
+    # with exactly 15 minutes left the next 15 are all of what is left; with fewer, no call
+    # for them is made (operator 2026-12-26: only while the whole window remains)
+    last = datetime(2026, 10, 6, 15, 45, tzinfo=ET)
+    assert horizon(held, last, last).near_share == pytest.approx(1.0, abs=1e-12)
     late = datetime(2026, 10, 6, 15, 50, tzinfo=ET)
-    assert horizon(held, late, late).near_share == 1.0
+    short = horizon(held, late, late)
+    assert (short.near_share, short.near_reason) == (None, NEAR_SHORT)
+    assert short.horizon_days == pytest.approx(10 / 1440, abs=1e-12)
     # after the regular close the levels' own instant is read: the next session's close
     after = datetime(2026, 10, 6, 16, 5, tzinfo=ET)
     tomorrow = horizon(held, after, after)
@@ -197,11 +204,13 @@ def test_the_scores_run_from_now_in_a_session_and_from_the_levels_own_instant_ou
     assert (tomorrow.horizon_days, tomorrow.near_share) == ((23 + 55 / 60) / 24, None)
     # INDUCED: no levels through the whole of Monday's session (the last are Friday's): read
     # that evening they stand from Monday's close, a day to Tuesday's
-    assert horizon(held, valued, monday) == Horizon(monday + timedelta(days=1), 1.0, None)
+    assert horizon(held, valued, monday) == Horizon(
+        monday + timedelta(days=1), 1.0, None, NEAR_CLOSED
+    )
     # INDUCED: Saturday's answer taken away: no close is named
     cut = {day: s for day, s in held.items() if day != "2026-10-10"}
-    assert horizon(cut, valued, valued) == Horizon(None, None, None)
-    assert horizon(cut, before, friday_close) == Horizon(None, None, None)
+    assert horizon(cut, valued, valued) == Horizon(None, None, None, NEAR_CLOSED)
+    assert horizon(cut, before, friday_close) == Horizon(None, None, None, NEAR_CLOSED)
 
 
 def _sent() -> list[dict]:
@@ -506,6 +515,9 @@ def test_the_net_hedging_flow_in_shares_is_its_dollars_over_the_price():
     # the header's card says the shares and the dollars, short
     assert buy["by_close_short_text"] == "+2.71M sh · $1.90B"
     assert sell["by_close_short_text"] == "-714.29K sh · $500.00M"
+    # a net that leaves a part out is said partial where it is read
+    part = shares_due(1.9e9, 700.0, ", left out: the leveraged funds (not known)")
+    assert part["by_close_short_text"] == "+2.71M sh · $1.90B · partial"
     unknown = {"by_close_shares": None, "by_close_shares_text": None, "by_close_short_text": None}
     assert shares_due(None, 700.0) == unknown
     assert shares_due(1e9, None) == unknown
@@ -682,6 +694,7 @@ def _moves(
         smile_reason=None,
         session_prices=(),
         horizon_minutes=300.0,
+        near_reason=None if near_share is not None else NEAR_CLOSED,
     )
 
 
@@ -692,7 +705,7 @@ AMPLIFIERS = {697.0: 1.3, 698.0: 1.0, 700.0: 1.15, 702.0: 0.8, 703.0: 1.0, 704.0
 MOVES = _moves(AMPLIFIERS)
 #: INDUCED: the session has time left and the expiry's at-the-money volatility is not known
 NO_MOVE = Moves(
-    None, None, NO_CLOSE_AHEAD, 0.125, NO_IMPLIED_MOVE, ([], []), NO_IMPLIED_MOVE, (), None
+    None, None, NO_CLOSE_AHEAD, 0.125, NO_IMPLIED_MOVE, ([], []), NO_IMPLIED_MOVE, (), None, None
 )
 #: one amplifier at every strike: the move is the same everywhere, as the formulas assume
 EVEN = dict.fromkeys((690.0, 695.0, 698.0, 700.0, 702.0, 704.0, 705.0, 710.0), 1.15)
@@ -719,7 +732,7 @@ def test_the_markets_odds_of_a_touch_are_twice_the_odds_of_ending_past_it():
     assert read(EVEN, None, _moves(EVEN)) == Read(None, NO_PRICE, None, NO_PRICE)
     assert read(EVEN, 700.0, NO_MOVE) == Read(None, NO_IMPLIED_MOVE, None, NO_IMPLIED_MOVE)
     # one strike with a volatility is no smile
-    one = Moves(0.005, 0.0004, None, 0.125, None, ([700.0], [0.005]), NO_SMILE, (), 300.0)
+    one = Moves(0.005, 0.0004, None, 0.125, None, ([700.0], [0.005]), NO_SMILE, (), 300.0, None)
     assert read(EVEN, 700.0, one) == Read(None, NO_SMILE, None, NO_SMILE)
 
 
@@ -1085,7 +1098,9 @@ def test_levels_that_stand_score_the_close_and_have_no_next_fifteen_minutes():
         live["hold_if_touched"],
     )
     assert (row["touch_near"], row["touch_near_text"], row["touch_near_baseline"]) == (None,) * 3
-    assert (row["touch_reason"], row["hold_if_touched_reason"]) == (NEAR_CLOSED, None)
+    # the 15-minute cell says why it has none; the by-close cells have a value and no reason
+    assert (row["touch_near_reason"], row["touch_near_aged"]) == (NEAR_CLOSED, False)
+    assert (row["touch_reason"], row["hold_if_touched_reason"]) == (None, None)
 
 
 def _ahead(amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves):
@@ -1122,7 +1137,16 @@ def test_the_close_leans_with_the_drift_and_says_its_move_left_in_dollars():
     assert (no_drift["lean_reason"], no_drift["move_left_text"]) == (NO_CLOSE_AHEAD, "3.50")
     assert _ahead(even, None, _moves(even))["lean_reason"] == NO_PRICE
     closed = Moves(
-        None, None, NO_CLOSE_AHEAD, None, NO_CLOSE_AHEAD, ([], []), NO_CLOSE_AHEAD, (), None
+        None,
+        None,
+        NO_CLOSE_AHEAD,
+        None,
+        NO_CLOSE_AHEAD,
+        ([], []),
+        NO_CLOSE_AHEAD,
+        (),
+        None,
+        NEAR_CLOSED,
     )
     shut = _ahead(even, 700.0, closed)
     assert (shut["lean_up"], shut["move_left"], shut["lean_reason"]) == (None, None, NO_CLOSE_AHEAD)
@@ -1551,11 +1575,16 @@ def test_the_realized_volatility_over_the_models_is_the_root_of_the_bayes_level_
     # no minute of the session held: the Bayes level is its prior, 1, the model's own
     assert seen.variance_levels == (1.0, 1.0)
     prior = ahead(700.0, moves, seen)
-    assert (prior["realized_ratio"], prior["realized_ratio_text"]) == (1.0, "1.0× priced")
+    # the level is the prior alone: said so where the number is read, never as measured
+    assert (prior["realized_ratio"], prior["realized_ratio_text"]) == (
+        1.0,
+        "prior · no minute yet",
+    )
     assert prior["realized_ratio_place"] == 50.0
     # INDUCED: a session whose minutes moved more than the model had for them; by hand,
     # √1.44 = 1.2 now and √1.21 = 1.1 over the day; 1.2 of a gauge to 2 times is 60
-    hot = ahead(700.0, moves, replace(seen, variance_levels=(1.44, 1.21)))
+    traded = replace(moves, session_prices=(700.0, 700.5))
+    hot = ahead(700.0, traded, replace(seen, variance_levels=(1.44, 1.21)))
     assert hot["realized_ratio"] == pytest.approx(1.2, abs=1e-12)
     assert hot["realized_ratio_text"] == "1.2× priced"
     assert hot["realized_ratio_place"] == pytest.approx(60.0, abs=1e-9)
@@ -1651,7 +1680,7 @@ def test_the_squeeze_counts_the_conditions_in_place_on_each_side_and_never_one_n
     # four are in place; above it only the day's volatility is
     got = squeeze((amplifiers, richer), 700.0, -0.3, hot)
     assert (got["squeeze_down"], got["squeeze_up"]) == (4, 1)
-    assert got["squeeze_said"] == "down 4 of 4 · up 1 of 4"
+    assert got["squeeze_said"] == "down 4 of 4 known · up 1 of 4 known"
     assert got["squeeze_marked"] is True
     assert got["squeeze_hover"] == (
         "est. Four conditions a side, one from each source. "
@@ -1665,6 +1694,7 @@ def test_the_squeeze_counts_the_conditions_in_place_on_each_side_and_never_one_n
     # none above, nothing marked, each unknown said
     cool = squeeze((amplifiers, {699.0: None, 701.0: None}), 700.0, None, seen)
     assert (cool["squeeze_down"], cool["squeeze_up"], cool["squeeze_marked"]) == (1, 0, False)
+    assert cool["squeeze_said"] == "down 1 of 2 known · up 0 of 2 known"
     assert "the stock's order flow that way not known" in cool["squeeze_hover"]
     assert "options there richer today not known" in cool["squeeze_hover"]
     # two of four is not marked; three is

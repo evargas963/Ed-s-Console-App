@@ -166,7 +166,9 @@ def test_with_the_market_closed_the_matrix_reads_the_next_session(tmp_path):
     assert all(0.0 < row["touch_close"] <= 100.0 for row in rows)
     nearest = min(rows, key=lambda row: abs(row["strikePrice"] - 708.17))
     assert max(rows, key=lambda row: row["touch_close"]) is nearest
-    assert {(row["touch_near"], row["touch_reason"]) for row in rows} == {(None, NEAR_CLOSED)}
+    assert {(row["touch_near"], row["touch_near_reason"]) for row in rows} == {(None, NEAR_CLOSED)}
+    # the odds by the close are computed now: a value, and no reason on them
+    assert {(row["touch_reason"], row["touch_near_aged"]) for row in rows} == {(None, False)}
     assert {row["hold_if_touched_reason"] for row in rows} == {None}
     # the dealers' trade by that close: Monday's expiry unwinds, the later ones decay; the set
     # holds no leveraged fund's answer, so the net is the dealers' alone
@@ -178,7 +180,7 @@ def test_with_the_market_closed_the_matrix_reads_the_next_session(tmp_path):
     # is Sunday's, the time to the close alone counted down
     assert _move_left(pre_market) == _move_left(sunday)
     assert pre_market["confluence"]["to_close_text"] == "6 h 31 m to the close"
-    assert pre_market["confluence"]["rows"][0]["touch_reason"] == NEAR_CLOSED
+    assert pre_market["confluence"]["rows"][0]["touch_near_reason"] == NEAR_CLOSED
     # the move runs over the days from the levels' valuation to the close; at the open the clock
     # is now, the session's own length, and the next 15 minutes are scored
     assert math.isclose(
@@ -256,7 +258,9 @@ def test_after_a_same_day_expiry_settles_the_next_expirys_strikes_stand_as_last_
             last["touch_near"],
             last["touch_near_text"],
         )
-        assert row["touch_reason"] == said
+        # the last session's call stands in the 15-minute cell alone, marked not live
+        assert (row["touch_near_reason"], row["touch_near_aged"]) == (said, True)
+        assert row["touch_reason"] != said
     # the two expiries' odds differ at a strike: the settled one's are not what stands
     assert any(
         own_rows[k]["touch_near"] != last_rows[k]["touch_near"] for k in last_rows if k in own_rows

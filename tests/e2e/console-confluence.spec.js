@@ -330,6 +330,11 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   await expect(direction.locator(".cms-n")).toHaveText(
     o.target_strike_text + " before " + o.wrong_if_strike_text + " · " + o.target_odds_text + "%",
   );
+  // the lean is of the close; the direction at the end of 15 minutes is no reading of the
+  // matrix yet, and the page says so in words (operator 2026-12-26)
+  await expect(page.locator("#cmLegend")).toContainText(
+    "a direction for the next 15 minutes is not available",
+  );
   const told = await direction.getAttribute("title");
   expect(told).toContain(o.target_said);
   expect(told).toContain("Push: net hedging flow " + o.drift_dollars_text + " a share.");
@@ -346,7 +351,9 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   // Hedging flow: shares and dollars, its size against a normal close as the bar, and the
   // into-the-close reading on the hover
   const hedge = page.locator("#cmHedge");
-  expect(o.by_close_short_text).toBe("+2.65M sh · $2.01B");
+  // the capture holds no leveraged fund's answer: the net is the dealers' alone, and says
+  // partial where it is read
+  expect(o.by_close_short_text).toBe("+2.65M sh · $2.01B · partial");
   await expect(hedge.locator(".cms-v")).toHaveText(o.by_close_short_text);
   await expect(hedge.locator(".cms-v")).toHaveClass(/pos/);
   expect(await along(hedge.locator(".cms-fill"), "width")).toBeCloseTo(o.by_close_share, 0);
@@ -718,8 +725,69 @@ test("with the market closed the agreed page reads the next session: its close n
     const near = cells.nth(col("Touch15 min"));
     await expect(near).toHaveText("-");
     await expect(near).toHaveClass(/cms-missing/);
-    await expect(near).toHaveAttribute("title", row.touch_reason);
+    await expect(near).toHaveAttribute("title", row.touch_near_reason);
+    // the odds by the close are computed now: live cells, no last-value words on them
+    expect(row.touch_reason).toBeNull();
+    await expect(cells.nth(col("Touchmodel"))).not.toHaveClass(/cms-aged/);
   }
+});
+
+test("a value of the last session is amber where it is read, never shaded as live (operator 2026-12-26)", async ({
+  page,
+}) => {
+  // INDUCED on the closed market's answer: the last session's call standing in the 15-minute
+  // cell, the order flow card and the depth card, as the program serves them after a close
+  // (tests/test_matrix_closed_market_v1.py, tests/test_matrix_report_v1.py)
+  const said = "last value, Fri 12/11 02:45 PM CT · 2d old: not live";
+  const body = {
+    ...CLOSED.confluence,
+    last_values_text: said,
+    rows: CLOSED.confluence.rows.map((row) => ({
+      ...row,
+      touch_near: 40,
+      touch_near_text: "40",
+      touch_near_reason: said,
+      touch_near_aged: true,
+    })),
+    obligations: {
+      ...CLOSED.confluence.obligations,
+      quote_flow: 3220000,
+      quote_flow_text: "+$3.22M bought",
+      quote_flow_from_pct: 50,
+      quote_flow_width_pct: 10,
+      quote_flow_reason: said,
+      quote_flow_aged: true,
+      price_response: -0.1,
+      price_response_text: "-0.1× its usual",
+      price_response_reason: said,
+      price_response_aged: true,
+    },
+  };
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await mockPriceSocket(page, [], undefined, { confluence: body });
+  await openMatrix(page);
+  // the heading says what stands, in words, with no hover
+  await expect(page.locator("#cmMeta")).toContainText(said);
+  const amber = await page
+    .locator("#cmLegend .cms-aged")
+    .evaluate((el) => getComputedStyle(el).color);
+  for (const k of body.rows.keys()) {
+    const cells = page.locator(STRIKES).nth(k).locator("td");
+    const near = cells.nth(col("Touch15 min"));
+    await expect(near).toHaveText("40%");
+    await expect(near).toHaveClass(/cms-aged/);
+    await expect(near).toHaveAttribute("title", said);
+    expect(await near.evaluate((el) => getComputedStyle(el).color)).toBe(amber);
+    expect(await near.getAttribute("style")).toBeNull();
+  }
+  for (const id of ["#cmFlow", "#cmDepth"]) {
+    const value = page.locator(id + " .cms-v");
+    await expect(value).toHaveClass(/cms-aged/);
+    expect(await value.evaluate((el) => getComputedStyle(el).color)).toBe(amber);
+    expect(await page.locator(id).getAttribute("title")).toContain(said);
+  }
+  // the legend says what amber is
+  await expect(page.locator("#cmLegend")).toContainText("amber: not live");
 });
 
 test("a ticker switch leaves nothing of the last ticker's matrix", async ({ page }) => {
