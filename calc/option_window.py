@@ -17,6 +17,7 @@ from statistics import NormalDist
 
 from calc.confluence_composite import NOT_HELD, SIDES, StrikeLookBack, has_bid
 from calc.l1_trade_observation import KeptPrint, trade_sign
+from calc.order_flow import Book
 from option_contract import OptionContract, StreamedTop
 
 #: the running totals each step adds to, in this order: contracts the customer bought (the last
@@ -226,12 +227,42 @@ def step_totals(
     return tuple(adds)
 
 
-def quoted_net(top: StreamedTop) -> float | None:
+#: how much older than a contract's quote its option book may be timed and still be the book
+#: in force, in milliseconds: on 2026-12-24 the newest book before a trade was under 2 seconds
+#: old 174,355 times, 2 to 10 seconds 656 times, and older 116,992 times, each of those a
+#: contract whose book Schwab was no longer sending
+BOOK_IN_FORCE_MS = 10_000.0
+
+
+def book_in_force(top: StreamedTop, book: Book | None) -> Book | None:
+    """Return a contract's option book when it stands beside its quote; None when it does not.
+
+    Schwab sends the books of the contracts asked for and goes on sending every contract's
+    quote, so a book held can be of minutes ago: it is in force while Schwab timed it
+    (BOOK_TIME) no more than BOOK_IN_FORCE_MS before the quote (QUOTE_TIME_MILLIS), by Schwab's
+    two times alone. A book or a quote with no time is compared with nothing: the book stands.
+    """
+    if book is None or book.BOOK_TIME is None or top.QUOTE_TIME_MILLIS is None:
+        return book
+    return book if top.QUOTE_TIME_MILLIS - book.BOOK_TIME <= BOOK_IN_FORCE_MS else None
+
+
+def quoted_net(top: StreamedTop, book: Book | None) -> float | None:
     """Return the contracts quoted to buy less those quoted to sell at a contract's best prices.
 
-    Schwab's BID_SIZE less its ASK_SIZE, each as LEVELONE_OPTIONS last sent it; None while
+    With the option book in force (`book`: book_in_force): every exchange's size at the best
+    bid less every exchange's at the best ask, the TOTAL_VOLUME of the book's first level a
+    side (a side with no level quotes 0). Schwab's one quote carries one exchange's size a
+    side: measured on 2026-12-24, BID_SIZE equalled one exchange's own size in the book 83% of
+    161,188 times and their sum 2.4%, the whole market was 5.7 times the quote's size (median),
+    and the two nets pointed opposite ways for 17,541 of 119,250 quotes. With no book in force:
+    that quote's BID_SIZE less its ASK_SIZE, each as LEVELONE_OPTIONS last sent it; None while
     either was not sent.
     """
+    if book is not None:
+        return math.fsum(level[1] for level in book.BIDS[:1]) - math.fsum(
+            level[1] for level in book.ASKS[:1]
+        )
     if top.BID_SIZE is None or top.ASK_SIZE is None:
         return None
     return top.BID_SIZE - top.ASK_SIZE
