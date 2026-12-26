@@ -10,7 +10,6 @@ from __future__ import annotations
 import pytest
 
 from app.options.order_flow.state import option_top, prints
-from calc.l1_trade_observation import newest_signed, signed_walk
 from calc.option_window import newest_trade, quoted_net
 from option_contract import NO_TOP, StreamedTop, read_chain
 from push import confluence
@@ -70,21 +69,6 @@ def test_the_quoted_size_net_is_schwabs_bid_size_less_its_ask_size():
 
 
 @pytest.mark.usefixtures("streamed")
-def test_the_newest_trade_is_signed_as_the_one_walk_signs_it():
-    """At every length of each tape, the tape's end gives what the whole walk gives last."""
-    for symbol in (CALL, PUT):
-        tape = prints(symbol)
-        assert len(tape) > 30
-        for n in range(len(tape) + 1):
-            walked = list(signed_walk(tape[:n], None))
-            assert newest_signed(tape[:n]) == (walked[-1] if walked else None)
-    # the call's last trade, 2 contracts at 0.66 on a quote of 0.66 x 0.67: sold; the put's, 1
-    # at 0.90 on 0.89 x 0.90: bought
-    assert newest_signed(prints(CALL)) == (1798124443869, 2.0, -2.0)
-    assert newest_signed(prints(PUT)) == (1798124443096, 1.0, 1.0)
-
-
-@pytest.mark.usefixtures("streamed")
 def test_a_strikes_newest_trade_is_the_one_schwab_timed_newest():
     """Of the call's and the put's: the call's, 773 ms after the put's."""
     tapes = list(zip(CHAIN, (prints(CALL), prints(PUT)), strict=True))
@@ -115,7 +99,7 @@ def test_the_matrix_serves_both_at_each_strike_and_says_why_when_it_holds_none()
         "traded_now_age_text": "3s",
         "traded_now_hover": (
             "call · Schwab's trade Thu 12/24 09:00 AM CT · "
-            "sold: below the middle of the quote in force (est.)"
+            "a customer sold: the trade's size and price against the quote in force (est.)"
         ),
         "traded_now_reason": None,
     }

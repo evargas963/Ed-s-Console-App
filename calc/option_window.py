@@ -15,11 +15,11 @@ from dataclasses import dataclass
 from statistics import NormalDist
 
 from calc.confluence_composite import NOT_HELD, SIDES, StrikeLookBack, has_bid
-from calc.l1_trade_observation import KeptPrint, newest_signed, trade_sign
+from calc.l1_trade_observation import KeptPrint, trade_sign
 from option_contract import OptionContract, StreamedTop
 
-#: the running totals each step adds to, in this order: contracts bought (the last trade above the
-#: middle of the quote in force), sold (below it), unknown (on it, or no quote in force), the
+#: the running totals each step adds to, in this order: contracts the customer bought (the last
+#: trade's side: customer_side), sold, unknown (no side, or no quote in force), the
 #: hedging flow in dollars of stock per share the contract is on (strike_look_back multiplies it
 #: by the chain's multiplier), and the contracts whose flow is not known (no delta or no price of
 #: the stock on the message, or no side), the premium traded per share the contract is on (the
@@ -43,7 +43,7 @@ TOTALS = (
     "moves_sum",
     "moves_squared",
 )
-#: the total a step's side adds it to: above the middle bought, below sold, no side unknown
+#: the total a step's side adds it to: the customer bought, sold, no side unknown
 SIDE_TOTAL = {1: 0, -1: 1, None: 2}
 FLOW, UNPRICED, PREMIUM, NO_TRADE, EST_BOUGHT, EST_SOLD, MOVES = range(3, 10)
 MOVES_SUM, MOVES_SQUARED = 10, 11
@@ -123,12 +123,63 @@ def _estimated(
     return bought, sold, 1.0, move, move * move
 
 
+def _whole_quote(price: float | None, size: float | None, quote: StreamedTop) -> int | None:
+    """Return the trade size rule's side of a trade: +1 a customer's buy, -1 a sell, else None.
+
+    A trade whose size is the whole size quoted at the bid is a customer's resting order to buy,
+    filled by a market maker; the whole size at the ask, a customer's order to sell (Grauer,
+    Schuster and Uhrig-Homburg 2026, section 4.1; docs/SOURCES.md grauer-2026). Read only for a
+    trade priced at or inside the quote and when the two sizes differ, as the paper refines it;
+    None when it does not apply or a value was not sent.
+    """
+    bid, ask, bid_size, ask_size = quote.BID_PRICE, quote.ASK_PRICE, quote.BID_SIZE, quote.ASK_SIZE
+    if price is None or bid is None or ask is None or not bid <= price <= ask:
+        return None
+    if size is None or bid_size is None or ask_size is None or bid_size == ask_size:
+        return None
+    return {bid_size: 1, ask_size: -1}.get(size)
+
+
+def _deeper(quote: StreamedTop) -> int | None:
+    """Return the depth rule's side of a trade on the middle: +1 a customer's buy, -1 a sell.
+
+    A buy when more is quoted at the ask than at the bid, a sell when more at the bid (the
+    same paper, section 4.4); None when the sizes are equal or one was not sent.
+    """
+    if quote.BID_SIZE is None or quote.ASK_SIZE is None or quote.BID_SIZE == quote.ASK_SIZE:
+        return None
+    return 1 if quote.ASK_SIZE > quote.BID_SIZE else -1
+
+
+def customer_side(price: float | None, size: float | None, quote: StreamedTop) -> int | None:
+    """Return the customer's side of an option trade: +1 bought, -1 sold, None not known. est.
+
+    The one producer of this side, for the look-back's bought and sold and for the newest
+    trade (the tape's cumulative delta reads the other side, the aggressor's:
+    calc.l1_trade_observation.signed_walk).
+    Whose position the trade was for, not who crossed the spread: in options a customer often
+    rests an order at the bid or the ask and a market maker fills it, and a rule that reads the
+    price alone then gives the market maker's side. `quote` is the quote in force when the trade
+    was made (calc.l1_trade_observation.quote_in_force). In the paper's order (grauer-2026): the
+    trade size rule (_whole_quote); else the quote rule, above the middle of the quote bought,
+    below it sold (trade_sign, never the tick test: decision 64, O-4); and on the middle, the
+    depth rule (_deeper). The paper scores this order 72.30% right on trades whose customer
+    side is known (its Table 9), about 15 points above the quote rule alone (its Table 5).
+    """
+    whole = _whole_quote(price, size, quote)
+    if whole is not None:
+        return whole
+    bid, ask = quote.BID_PRICE, quote.ASK_PRICE
+    if price is not None and bid is not None and ask is not None and price == (bid + ask) / 2.0:
+        return _deeper(quote)
+    return trade_sign(price, bid, ask, None)
+
+
 def step_totals(
     step: float,
     price: float | None,
     size: float | None,
-    bid: float | None,
-    ask: float | None,
+    quote: StreamedTop,
     delta: float | None,
     underlying: float | None,
     quotes: StepQuotes | None,
@@ -140,9 +191,9 @@ def step_totals(
     89% of 7,638,629 contracts came in such steps, and the next trade of a contract was on the
     same side 52.5% of the time, so one trade's side says nothing of the others (operator,
     message 204). The side is read for the contracts of that last trade alone (`size`, at most
-    the step): `price` against the middle of the quote in force when it traded (`bid`, `ask`:
-    calc.l1_trade_observation.quote_in_force): above, bought; below, sold; on it or with no
-    quote, unknown, never the tick test (decision 64, O-4). The step's other contracts, and all
+    the step): the customer's side of it against the quote in force when it traded (`quote`:
+    calc.l1_trade_observation.quote_in_force; customer_side); with no side or no quote,
+    unknown. The step's other contracts, and all
     of it when the trade's size was not sent, are unknown. Its hedging flow per share the
     contract is on is those sided contracts x Schwab's streamed `delta` x the stock price the
     message carried (`underlying`): the stock the dealers on the other side would trade, on the
@@ -153,7 +204,7 @@ def step_totals(
     unknown contracts' side is then estimated from the quote over the step (`quotes`, None when
     no version was taken before it: _estimated), est., counted apart from the measured.
     """
-    side = trade_sign(price, bid, ask, None)
+    side = customer_side(price, size, quote)
     adds = [0.0] * len(TOTALS)
     seen = 0.0
     if side is not None and size is not None:
@@ -190,9 +241,10 @@ class NewestTrade:
     """The trade Schwab timed newest among a strike's contracts (newest_trade).
 
     `putCall`: its contract's side as Schwab sent it; `LAST_SIZE`, `TRADE_TIME_MILLIS`: the
-    trade's, Schwab's; `signed_size`: the size as bought (+) or sold (-) by where the trade
-    landed against the quote in force (calc.l1_trade_observation.signed_walk), est.; None when
-    it landed on the middle with no change of price before it, or no quote was in force.
+    trade's, Schwab's; `signed_size`: the size as the customer bought (+) or sold (-) it,
+    read against
+    the quote in force (customer_side), est.; None when the rules give no side or no quote
+    was in force.
     """
 
     putCall: str | None
@@ -201,13 +253,26 @@ class NewestTrade:
     signed_size: float | None
 
 
+def _timed(p: KeptPrint) -> bool:
+    """Return whether a print has both a trade time and a size, as Schwab sent them."""
+    return p.TRADE_TIME_MILLIS is not None and p.LAST_SIZE is not None
+
+
+def _signed(p: KeptPrint) -> float | None:
+    """Return a print's size as the customer bought (+) or sold (-) it; None with no side."""
+    quote = StreamedTop(p.BID_PRICE, p.ASK_PRICE, p.BID_SIZE, p.ASK_SIZE)
+    side = customer_side(p.LAST_PRICE, p.LAST_SIZE, quote)
+    return None if side is None or p.LAST_SIZE is None else side * p.LAST_SIZE
+
+
 def newest_trade(tapes: Iterable[tuple[OptionContract, list[KeptPrint]]]) -> NewestTrade | None:
     """Return the trade Schwab timed newest among the contracts' tapes; None when none traded."""
     trades = [
-        NewestTrade(c.putCall, size, traded, signed)
+        NewestTrade(c.putCall, p.LAST_SIZE, p.TRADE_TIME_MILLIS, _signed(p))
         for c, prints in tapes
-        for traded, size, signed in [newest_signed(prints) or (None, None, None)]
-        if traded is not None and size is not None
+        # a tape is in receive order: its newest print with a size and a time, read from its end
+        for p in [next((p for p in reversed(prints) if _timed(p)), None)]
+        if p is not None and p.TRADE_TIME_MILLIS is not None and p.LAST_SIZE is not None
     ]
     return max(trades, key=lambda t: t.TRADE_TIME_MILLIS, default=None)
 
