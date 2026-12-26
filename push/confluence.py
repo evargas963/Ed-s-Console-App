@@ -71,6 +71,7 @@ from calc.micro_structure import Candle
 from calc.obligations import (
     DRIFT_UNKNOWN,
     GAMMA_SIDES,
+    NEAR_CLOSED,
     NO_CLOSE_AHEAD,
     NO_IMPLIED_MOVE,
     NO_PRICE,
@@ -130,7 +131,7 @@ from calc.option_window import (
 )
 from calc.order_flow import BOOK_VENUES, Book, book_age_sec, resting_dollars
 from calc.quote_flow import QuoteFlow, from_middle, quote_flow, response_note
-from calc.read_model import local_volatility
+from calc.read_model import MODEL_VERSION, local_volatility
 from calc.terrain_engine import (
     OPTION_LEVELS,
     SAME_DAY_LEVELS,
@@ -668,9 +669,6 @@ class AtThePrice(TypedDict):
     book_reason: str | None
 
 
-NO_STOCK_BOOK = "Schwab has sent no stock book of this ticker since the console started"
-
-
 #: the seconds of Schwab's stock trades the price line's "hitting the book" is read over
 HIT_WINDOW_SEC = 60.0
 
@@ -697,7 +695,7 @@ def hitting(
 
 def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
     """Return what rests on Schwab's NYSE and Nasdaq books of `tk`, and what is taken from them."""
-    bid, ask, ms = resting_dollars({v: newest_book(tk, v) for v in BOOK_VENUES})
+    bid, ask, ms, why = resting_dollars({v: newest_book(tk, v) for v in BOOK_VENUES})
     held = bid is not None and ask is not None
     when = (
         None if ms is None else when_age(ct_label(ms / 1000.0), book_age_sec(ms, now.timestamp()))
@@ -718,7 +716,7 @@ def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
         "book_hit_dollars": hit,
         "book_hit_text": hit_text,
         "book_text": said if held else None,
-        "book_reason": None if held else NO_STOCK_BOOK,
+        "book_reason": why,
     }
 
 
@@ -1116,6 +1114,7 @@ def _moves(
         smile_reason=why if why is not None or len(smile[0]) >= 2 else NO_SMILE,
         session_prices=session,
         horizon_minutes=None if left is None else left * MINUTES_A_DAY,
+        near_reason=span.near_reason,
     )
 
 
@@ -1167,7 +1166,7 @@ def _last_call(tk: str, span: Horizon, now: datetime, shown: tuple[str, str]) ->
     (_shown_strike_calls).
     """
     _day, sheets = matrix_record_store.calls(tk)
-    if span.near_share is not None or not sheets:
+    if span.near_reason != NEAR_CLOSED or not sheets:
         return None
     sheet: CallSheet = sheets[-1]
     at = sheet["call_ts"]
@@ -1191,6 +1190,7 @@ def _standing_flow(flow: QuoteFlow, last: LastCall | None) -> QuoteFlow:
             "quote_flow_from_pct": kept["quote_flow_from_pct"],
             "quote_flow_width_pct": kept["quote_flow_width_pct"],
             "quote_flow_reason": last.said,
+            "quote_flow_aged": True,
         }
     if flow["price_response"] is None and kept["price_response"] is not None:
         flow = {
@@ -1199,6 +1199,7 @@ def _standing_flow(flow: QuoteFlow, last: LastCall | None) -> QuoteFlow:
             "price_response_text": kept["price_response_text"],
             "price_response_hover": None,
             "price_response_reason": last.said,
+            "price_response_aged": True,
         }
     return flow
 
@@ -1271,7 +1272,8 @@ def _standing_row(row: TaggedRow, kept: LastRow, said: str) -> TaggedRow:
             **row,
             "touch_near": kept["touch_near"],
             "touch_near_text": kept["touch_near_text"],
-            "touch_reason": said,
+            "touch_near_reason": said,
+            "touch_near_aged": True,
         }
     if row["bought_sold"] is None and kept["bought_sold"] is not None:
         row = {
@@ -1349,17 +1351,33 @@ def _side(value: float | None) -> int | None:
     return (value > 0) - (value < 0)
 
 
-def _agreement(owed: Summary, book: AtThePrice) -> list[Agrees]:
-    """Return which way each independent reading points: positioning, trades, options, book."""
+def _agreement(owed: Summary, book: AtThePrice, left_out: str) -> list[Agrees]:
+    """Return which way each reading points: positioning, trades, options, book.
+
+    `left_out`: what the net by the close leaves out (left_out_by_close): with any, the
+    positioning is said "partial" beside its dollars. A reading not known says why on hover.
+    """
     bid, ask = book["book_bid_dollars"], book["book_ask_dollars"]
     parts = (
-        ("positioning", owed["by_close"], "what must trade by the close"),
-        ("trades", book["book_hit_dollars"], "Schwab's stock trades of the last minute"),
-        ("option flow", owed["option_flow"], "the dealers' hedges of today's option trades"),
+        (
+            "positioning",
+            owed["by_close"],
+            "what must trade by the close" + left_out,
+            " · partial" if left_out else "",
+        ),
+        ("trades", book["book_hit_dollars"], "Schwab's stock trades of the last minute", ""),
+        (
+            "option flow",
+            owed["option_flow"],
+            "the dealers' hedges of today's option trades",
+            "",
+        ),
         (
             "book",
             None if bid is None or ask is None else bid - ask,
-            "the dollars resting to buy less those resting to sell on Schwab's stock books",
+            "the dollars resting to buy less those resting to sell on Schwab's stock books"
+            + (f" ({book['book_reason']})" if book["book_reason"] else ""),
+            "",
         ),
     )
     return [
@@ -1367,10 +1385,10 @@ def _agreement(owed: Summary, book: AtThePrice) -> list[Agrees]:
             "agree_part": name,
             "agree_tone": AGREE_SIDES[_side(value)][0],
             "agree_said": AGREE_SIDES[_side(value)][1],
-            "agree_amount_text": None if value is None else dollars_text(abs(value)),
+            "agree_amount_text": None if value is None else dollars_text(abs(value)) + part,
             "agree_hover": f"{what}: {AGREE_SIDES[_side(value)][1]}",
         }
-        for name, value, what in parts
+        for name, value, what, part in parts
     ]
 
 
@@ -1638,6 +1656,7 @@ def confluence_payload(
     now: datetime,
     lookback: str = DEFAULT_LOOKBACK,
     centre: float | None = None,
+    priced: tuple[float | None, str, float | None] | None = None,
 ) -> MatrixAnswer | MatrixUnavailable:
     """Return the matrix of the priced chain, for the expiry and look-back the operator picks.
 
@@ -1646,7 +1665,9 @@ def confluence_payload(
     matrix. `lookback`: one of LOOKBACKS. `centre`: the strike the rows were last centred on; they
     stay there while the live price lies within them, as a trading ladder holds its rows and
     moves only its price, and are centred on the price again once it leaves them (`view`, sent
-    back by the page).
+    back by the page). `priced`: the price the matrix is said at with its source and Schwab's
+    time of it (push.spot.resolve_spot), read by the caller that keeps it with the answer
+    (the record's call); None reads it here.
     """
     published = published_levels(tk)
     priced_at = None if published is None else published.snap.computed_spot
@@ -1690,7 +1711,7 @@ def confluence_payload(
     at = Valuation(priced_at, valued_at, sessions(), option_close_product(tk))
     stored, left_out = _matrix(tk, published, (changes, at), chosen, now, begun)
     fetched = published.computed_ts_utc
-    live_spot, _src, _ts = resolve_spot(tk, now=now.timestamp())
+    live_spot, _src, _ts = priced or resolve_spot(tk, now=now.timestamp())
     sigma_root_t = _sigma_root_t(published, tk, chosen, now)
     same_day = expiration_day(chosen) == today
     markers = _confluence_markers(live, tk, now, same_day)
@@ -1750,7 +1771,9 @@ def confluence_payload(
         levels,
         rows,
         _scored(cells, books, live_spot, push, (moves, seen)),
-        strike_grades(matrix_record_store.days(tk), (row["strikePrice"] for row in rows)),
+        strike_grades(
+            matrix_record_store.days(tk), (row["strikePrice"] for row in rows), MODEL_VERSION
+        ),
     )
     return {
         "obligations": {
@@ -1762,7 +1785,7 @@ def confluence_payload(
             **_standing_day(
                 _day_move(tk, published, moved["realized_move"], live_spot, now),
                 last,
-                span.near_share is not None,
+                span.near_reason != NEAR_CLOSED,
             ),
             **shares_due(push[0], live_spot, left_out_by_close(close, funds)),
             **_standing_funds(
@@ -1789,7 +1812,7 @@ def confluence_payload(
                 flow["quote_flow"],
                 seen,
             ),
-            "agree": _agreement(owed, resting),
+            "agree": _agreement(owed, resting, left_out_by_close(close, funds)),
             "story_text": story(cells, near, live_spot, owed["by_close"]),
         },
         "ruler": _ruler(live_spot, moves),

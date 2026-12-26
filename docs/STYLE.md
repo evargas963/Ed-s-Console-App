@@ -64,7 +64,9 @@ in `static/js/ed-draw.js`):
   from Schwab's messages), `DERIVED` (computed from Schwab's fields by a stated formula, no model of
   ours), `EST.` (our estimate, with a dotted underline on its numbers).
 - A value that stopped updating stays on screen, marked not live with its time and age (AGENTS.md
-  rule 5).
+  rule 5). Where the number itself is read it is amber (`--ed-warn-ink`) and never shaded as heat,
+  so it is told from a live one without a hover (operator 2026-12-26); a value that is partial or a
+  prior says so in its own text.
 - Every heading and every estimate says what it is and how it is computed in its hover.
 
 ## Not yet on this standard

@@ -935,6 +935,31 @@ them".
   its zone by more than chance (the mean's 95% limits, `docs/SOURCES.md`
   nist-mean-confidence-limits); it proposes, and a constant changes only on the operator's yes.
   Enforced by: `tests/test_matrix_report_v1.py`, `tests/e2e/console-report-card.spec.js`.
+- **The matrix's record** (operator 2026-12-26). A call is recorded once, as issued: the price is
+  read once (`push.spot.resolve_spot`) and the matrix said at that same read, kept with Schwab's
+  time of that trade (`TRADE_TIME_MILLIS`), the instant of the call, the seconds to the session's
+  close, the model's version (`calc.read_model.MODEL_VERSION`), the program's commit and each
+  reading the matrix did not hold, in its own words (`push.report_card.call_sheet`). The odds of a
+  touch within 15 minutes are said only while the whole 15 minutes remain before the close
+  (`calc.obligations.horizon`, `NEAR_SHORT`), over a window of the model that lasts exactly that
+  long (`calc.read_model.simulate`); with fewer left the cell is a dash that says why. A call is
+  graded only on what happened inside its window (`calc.matrix_report.window_touch`): a touch is a
+  1-minute bar wholly inside it that traded at the strike; no touch is told only when every minute
+  wholly inside has its bar and neither bar the window begins or ends inside traded there; anything
+  else is undetermined, counted and never scored as a touch or a miss. The window by the close ends
+  at Schwab's regular close: a bar that begins at or after it is never read. A session's mark and a
+  strike's grade carry the version that made their calls; one made by earlier formulas stays in the
+  record, marked, and is counted in no average or grade of the model in force. On the screen a value
+  that is not live is amber where it is read (`docs/STYLE.md`): the last session's 15-minute odds,
+  order flow and price response; the odds by the close, computed now, carry no last-value words. A
+  stock book that is not whole (no book, one venue's alone, a side with no level) is not known,
+  never even (`calc.order_flow.resting_dollars`); a net by the close that leaves a part out says
+  "partial" beside its dollars (`calc.obligations.shares_due`); a realized volatility with no minute
+  of the session yet says it is the prior; the squeeze counts the conditions in place of those
+  known; the direction is the lean at the close, and the page says a 15-minute direction is not
+  available. Enforced by: `tests/test_matrix_report_v1.py`, `tests/test_matrix_obligations_v1.py`,
+  `tests/test_read_model_v1.py`, `tests/test_matrix_closed_market_v1.py`,
+  `tests/test_liquidity_readout_v1.py`, `tests/e2e/console-confluence.spec.js`.
 - **11. One header, the same on every page, in two rows.** The page has one header, drawn by the
   shell alone (`static/js/ed-core.js`); no style or script changes it by workspace or view, and each
   value in it is drawn from its one served producer. Row 1, the instrument and the system: the

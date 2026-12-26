@@ -1326,3 +1326,15 @@ due_by_close_hover,"The strike's trade due by the close in its parts, in words: 
 path_hover,"What the dealers' gamma does to a move from the strike on, in words; None at a strike with no mark",ours:calc.obligations.path_marks
 path_said,"Where a move from the price stalls or speeds up (est.): on each side, stalls: long gamma at the first strike whose amplifier is under 1, speeds up: short gamma at the first at 1.2 or more; None at every other strike",ours:calc.obligations.path_marks
 variance_levels,"The variance of the session's minutes against the model's own at its Bayes level (est.): (now, over the day so far); None with no model",derived:calc.obligations.read
+horizon_sec,"The seconds from a call to its session's regular close, as Schwab's /markets sent it: the window its odds by the close run over",ours:push.report_card.call_sheet
+inputs_missing,"Each reading the matrix did not hold when a call was made, as its field and its own reason; empty when it held every one",ours:push.report_card.call_sheet
+model_version,The version of the model's formulas that made a call (calc.read_model.MODEL_VERSION): a grade counts only the calls of the version in force; absent from a call made before 2026-12-26,ours:push.report_card.call_sheet
+program_commit,The commit of the program that made a call; None when the program could not read it,ours:push.report_card.call_sheet
+calls_undetermined,"How many of the day's calls of a touch its bars could not tell: counted, never scored",derived:calc.matrix_report.day_mark
+near_undetermined,"How many calls of a touch within 15 minutes the bars could not tell: a bar the window begins or ends inside traded at the strike, or a minute inside has no bar",derived:calc.matrix_report.marked
+close_undetermined,"How many hourly calls of a touch by the close the bars could not tell: the bar the call was made inside traded at the strike, or a minute to the close has no bar",derived:calc.matrix_report.marked
+near_reason,"Why there is no next 15 minutes to score: no regular session is open, or fewer than 15 minutes are left to its close (a call is made only while the whole window remains); None when there is one",derived:calc.obligations.horizon
+touch_near_reason,"Why the odds of a touch within 15 minutes are a dash, or that they are the last session's call and not live; None when live",ours:calc.obligations.touch_scores
+touch_near_aged,"Whether the odds of a touch within 15 minutes shown are a call made before now (the last session's): drawn in amber, never shaded",ours:calc.obligations.touch_scores
+quote_flow_aged,"Whether the order flow imbalance shown is the last call's value, not live: drawn in amber",ours:calc.quote_flow.quote_flow
+price_response_aged,"Whether the price response shown is the last call's value, not live: drawn in amber",ours:calc.quote_flow.quote_flow

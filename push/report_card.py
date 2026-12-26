@@ -50,6 +50,7 @@ from calc.matrix_report import (
 )
 from calc.micro_structure import Candle
 from calc.obligations import IMPACT_CONSTANT, lean_down
+from calc.read_model import MODEL_VERSION
 from live_market_plane import LIVE
 from numeric_contract import (
     count_noun_text,
@@ -103,8 +104,28 @@ COIN_BRIER = 0.25
 RECORD_SQUARES = 20
 
 
-def call_sheet(tk: str, now: datetime) -> CallSheet | None:
+#: the Obligations fields that say why an input the matrix reads is missing; each one said is
+#: kept with the call (CallSheet.inputs_missing)
+INPUT_REASONS = (
+    "lean_reason",
+    "target_reason",
+    "by_close_reason",
+    "into_funds_reason",
+    "option_flow_reason",
+    "gamma_regime_reason",
+    "realized_reason",
+    "quote_flow_reason",
+    "price_response_reason",
+    "book_reason",
+)
+
+
+def call_sheet(tk: str, now: datetime, commit: str | None = None) -> CallSheet | None:
     """Return what the matrix says of `tk` at `now`, as the record keeps it; None with none.
+
+    The price is read once, with Schwab's time of it, and the matrix is said at that same
+    read: the record's starting price is the model's (operator 2026-12-26). `commit`: the
+    commit the program runs, kept with the call.
 
     The front expiry's matrix as the page's first view is served it (confluence_payload with
     no expiry picked, its rows around the price, its Bought − sold from the open), at the
@@ -113,17 +134,26 @@ def call_sheet(tk: str, now: datetime) -> CallSheet | None:
     """
     if price_state(tk, now.timestamp())[0] != LIVE:
         return None
-    answer = confluence_payload(tk, None, now, FIRST_VIEW_LOOKBACK)
-    spot, _source, _ts = resolve_spot(tk, now=now.timestamp())
-    if answer["available"] is False or spot is None:
+    read = resolve_spot(tk, now=now.timestamp())
+    answer = confluence_payload(tk, None, now, FIRST_VIEW_LOOKBACK, priced=read)
+    spot, _source, traded = read
+    held = session(et_date(now).isoformat())
+    if answer["available"] is False or spot is None or held is None or not held.regular_hours:
         return None
-    sheet: CallSheet = _sheet(answer, spot, now.timestamp())
+    sheet: CallSheet = {
+        **_sheet(answer, spot, now.timestamp()),
+        "TRADE_TIME_MILLIS": None if traded is None else traded * 1000.0,
+        "horizon_sec": (held.regular_hours[-1][1] - now).total_seconds(),
+        "model_version": MODEL_VERSION,
+        "program_commit": commit,
+        "inputs_missing": _inputs_missing(answer),
+    }
     # an expiry that settles today is not the one the page reads once the session is over: the
     # next one's strikes are kept beside it, so their last values stand then
     later = expiry_after(tk, sheet["expirationDate"])
     if later is None or expiration_day(sheet["expirationDate"]) != et_date(now):
         return sheet
-    after = confluence_payload(tk, later, now, FIRST_VIEW_LOOKBACK)
+    after = confluence_payload(tk, later, now, FIRST_VIEW_LOOKBACK, priced=read)
     if after["available"] is False:
         return sheet
     return {
@@ -133,6 +163,16 @@ def call_sheet(tk: str, now: datetime) -> CallSheet | None:
             "strike_calls": [_strike_call(row) for row in after["rows"]],
         },
     }
+
+
+def _inputs_missing(matrix: MatrixAnswer) -> list[str]:
+    """Return why each input `matrix` reads is missing or partial, as it said it; none: whole."""
+    owed = matrix["obligations"]
+    said = [f"{key}: {owed[key]}" for key in INPUT_REASONS if owed[key]]
+    shares = owed["by_close_shares_text"]
+    if shares and "left out" in shares:
+        said.append(f"by_close_shares_text: {shares}")
+    return said
 
 
 def _sheet(matrix: MatrixAnswer, spot: float, said_at: float) -> CallSheet:
@@ -376,15 +416,18 @@ def _right_said(right: bool | None) -> str | None:
 
 
 def _score_tile(
-    title: str, judged: Sequence[Judged], read: int, hourly: bool, why: str
+    title: str, judged: Sequence[Judged], sheets: tuple[int, int], hourly: bool, why: str
 ) -> ScoreTile:
     """Return a touch score's tile: how much better or worse than the plain odds, both errors.
 
     Its calls are counted as the agreed report counts them: "286 calls: 26 windows × 11 strikes",
     or for the sheets read each hour (`hourly`) "66 calls: 11 strikes, read each hour"; the
-    strikes are named only when every sheet called as many. `read`: the sheets read for it; when
-    some of them said no odds, how many did is said: "15 of 26 windows", "3 of 6 hours".
+    strikes are named only when every sheet called as many. `sheets`: the sheets read for it; when
+    some of them said no odds, how many did is said: "15 of 26 windows", "3 of 6 hours"; and
+    the calls the bars could not tell, said after the count and never scored:
+    "· 4 undetermined".
     """
+    read, unknown = sheets
     scored = score(judged)
     a_sheet = Counter(j.call_ts for j in judged)
     said_odds, sizes = len(a_sheet), set(a_sheet.values())
@@ -399,6 +442,8 @@ def _score_tile(
     calls = count_noun_text(scored.calls_judged, "call", "calls")
     if read:
         calls += ": " + made_up
+    if unknown:
+        calls += f" · {unknown} undetermined"
     better = scored.better_pct
     said = None
     if better is not None:
@@ -637,13 +682,15 @@ def _full_days(tk: str, days: Sequence[DayMark], now: float) -> list[DayMark]:
 
     A quarter hour the program did not run for, or whose price was not live, has no call. A day
     Schwab's hours are not held for is not known to be full. The others are the partial days.
+    A day whose calls another version of the model made is left out as they are: it grades
+    the formulas that made its calls (operator 2026-12-26).
     """
     full: list[DayMark] = []
     for day in days:
         held = session(day["call_et_date"])
         hours = held and session_hours(held.regular_hours, now)
         made = matrix_record_store.calls_made(tk, day["call_et_date"])
-        if hours and made >= calls_due(hours):
+        if hours and made >= calls_due(hours) and day.get("model_version") == MODEL_VERSION:
             full.append(day)
     return full
 
@@ -663,7 +710,12 @@ def _record_days(tk: str, days: Sequence[DayMark], full: Sequence[DayMark]) -> l
             "day_hover": f"{day_text(date.fromisoformat(day['call_et_date']))}: beat the plain "
             f"odds on {won} of {count_noun_text(judged, 'score', 'scores')}",
         }
-        if day not in full:
+        if day.get("model_version") != MODEL_VERSION:
+            square["day_tone"] = "part"
+            square["day_hover"] += (
+                "; its calls were made by earlier formulas, left out of the averages"
+            )
+        elif day not in full:
             made = matrix_record_store.calls_made(tk, day["call_et_date"])
             square["day_tone"] = "part"
             square["day_hover"] += (
@@ -840,15 +892,16 @@ def _tweak_lines(today: DayMark | None, days: Sequence[DayMark]) -> list[TweakLi
 
 
 def verdict(
-    won: int, judged: int, days: Sequence[DayMark], over: bool, partial: int = 0
+    won: int, judged: int, days: Sequence[DayMark], over: bool, left: tuple[int, int] = (0, 0)
 ) -> tuple[str, str | None, str]:
     """Return the report's one line: (its lead, the lead's tone, the rest of it).
 
     `won` of the session's `judged` scores beat the plain odds; the lead has no tone when the
     session is even or not judged. The rest counts the scores of the side the lead names: those
     beaten when the session is ahead, those lost when it is behind, as many each way when it is
-    even; then the record's full `days`, each by the same standing, and how many days are
-    `partial` (_full_days), which are not counted in it.
+    even; then the record's full `days`, each by the same standing, and the days `left` out
+    of it (_full_days): how many are partial, a call missing, and how many had their calls
+    made by earlier formulas.
     """
     side = standing(won, judged)
     of, so_far = count_noun_text(judged, "score", "scores"), "" if over else " so far"
@@ -859,7 +912,8 @@ def verdict(
     else:
         scores = f"on {max(won, judged - won)} of {of}{so_far}"
     record = "No session of the record is marked yet."
-    if partial:
+    partial, earlier = left
+    if partial or earlier:
         record = "No full day is in the record yet."
     if days:
         sides = [standing(day["scores_beat"], day["scores_judged"]) for day in days]
@@ -868,6 +922,11 @@ def verdict(
         record = f"Day {len(days)} of the record: {ahead} ahead, {sides.count(-1)} behind{even}."
     if partial:
         record += f" Left out: {count_noun_text(partial, 'partial day', 'partial days')}."
+    if earlier:
+        record += (
+            f" Left out: {count_noun_text(earlier, 'day', 'days')} whose calls earlier "
+            "formulas made."
+        )
     return f"{LEADS[side]} today", _tone(None if not side else side > 0), f"{scores}. {record}"
 
 
@@ -899,7 +958,7 @@ def _by_strike(
     made = hours.closed - BY_STRIKE_SEC
     shown = sheet_at(sheets, made)
     if shown is not None:
-        grades = strike_grades(days, strikes_of(shown))
+        grades = strike_grades(days, strikes_of(shown), MODEL_VERSION)
         return (
             f"what was called at {_clock(made)}, and what happened",
             _strike_lines(shown, bars, read, grades),
@@ -952,6 +1011,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
     hours = None if held is None else session_hours(held.regular_hours, now.timestamp())
     days = matrix_record_store.days(tk)
     full = _full_days(tk, days, now.timestamp())
+    current = [day for day in days if day.get("model_version") == MODEL_VERSION]
     session_text, why = _session_said(call_et_date, hours)
     by_strike: tuple[str, list[StrikeLine]]
     if hours is None:
@@ -971,7 +1031,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         len(done.beats),
         full,
         read is not None and read.day_over,
-        len(days) - len(full),
+        (len(current) - len(full), len(days) - len(current)),
     )
     return {
         "ticker": tk,
@@ -980,10 +1040,18 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         "verdict_tone": tone,
         "verdict_rest_text": rest,
         "near_tile": _score_tile(
-            "Touch, next 15 minutes", done.near_judged, done.near_sheets, False, why
+            "Touch, next 15 minutes",
+            done.near_judged,
+            (done.near_sheets, done.near_undetermined),
+            False,
+            why,
         ),
         "close_tile": _score_tile(
-            "Touch by the close", done.close_judged, done.close_sheets, True, why
+            "Touch by the close",
+            done.close_judged,
+            (done.close_sheets, done.close_undetermined),
+            True,
+            why,
         ),
         "hold_tile": _hold_tile(done.touches_judged, why),
         "way_tile": _way_tile(done.ways_judged, sheets, read, why),

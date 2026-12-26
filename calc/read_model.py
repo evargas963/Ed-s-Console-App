@@ -29,6 +29,10 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
+#: the version of this model, kept with every call it makes (calc.matrix_report.CallSheet):
+#: the date its math last changed, so the record's grades stay with the model that made the
+#: calls. The plain odds are this same run on the smile alone, of the same version
+MODEL_VERSION = "2026-12-26"
 #: the pairs of paths: each path and its mirror image (antithetic), 4,000 paths in all, a
 #: standard error of at most 0.8 points on odds of 50% (monte-carlo-standard-error)
 PAIRS = 2000
@@ -171,18 +175,26 @@ def simulate(
     the last (malz-2014: flat beyond the quoted strikes). `heats`: the variance's Bayes level
     (heat) now and over the day: the steps of the near window read the first, the rest the
     second, and with no near window all read the second. `drift`: the push over the horizon, a
-    share of the price, spread evenly. Each step's size is frozen at the level the step
-    begins at; the high and the low inside it are the Brownian bridge's given its two ends.
+    share of the price, spread evenly over the time. Each step's size is frozen at the level
+    the step begins at; the high and the low inside it are the Brownian bridge's given its
+    two ends. `near_share`: the near window's share of the horizon; its steps together last
+    exactly that share and the rest share what is left, so the window ends on a step.
     """
-    near = None if near_share is None else max(1, min(STEPS, round(near_share * STEPS)))
+    near = None
+    spans = np.full(STEPS, 1.0 / STEPS)
+    if near_share is not None and near_share >= 1.0:
+        near = STEPS
+    elif near_share is not None:
+        near = max(1, min(STEPS - 1, round(near_share * STEPS)))
+        spans[:near], spans[near:] = near_share / near, (1.0 - near_share) / (STEPS - near)
     now, day = heats
     x = np.zeros(2 * PAIRS)
     high, low = np.zeros_like(x), np.zeros_like(x)
     highs, lows = np.empty((STEPS, 2 * PAIRS)), np.empty((STEPS, 2 * PAIRS))
     for step in range(STEPS):
         scale = now if near is not None and step < near else day
-        variance = np.interp(x, levels, sigmas) ** 2 * (scale / STEPS)
-        after = x + drift / STEPS + np.sqrt(variance) * _DRAWS[step]
+        variance = np.interp(x, levels, sigmas) ** 2 * (scale * spans[step])
+        after = x + drift * spans[step] + np.sqrt(variance) * _DRAWS[step]
         gap = (x - after) ** 2
         high = np.maximum(high, 0.5 * (x + after + np.sqrt(gap - 2.0 * variance * _LOG_UP[step])))
         low = np.minimum(low, 0.5 * (x + after - np.sqrt(gap - 2.0 * variance * _LOG_DOWN[step])))

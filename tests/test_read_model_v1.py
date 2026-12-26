@@ -149,6 +149,30 @@ def _touch(level: float, sigma: float, drift: float) -> float:
     )
 
 
+@pytest.mark.parametrize(
+    ("share", "steps"), [(1.0 / 200.0, 1), (0.04, 4), (15.0 / 389.0, 4), (1.0, STEPS)]
+)
+def test_the_near_window_lasts_exactly_its_share_of_the_horizon(share: float, steps: int):
+    """The near window's steps together last `share` of the horizon, whatever their count.
+
+    The odds of a touch inside it meet the published formula over exactly that share
+    (first-passage-with-drift), not over the whole steps nearest it: 15 minutes of a
+    389-minute horizon are 15 minutes, not 4 steps of 96 (16 minutes 12 seconds), and one
+    two-hundredth is not one step of 96, twice as long. The rest of the horizon shares
+    what is left, so the odds by the horizon are the formula's as before.
+    """
+    levels, sigma, drift = [-0.05, 0.05], 0.005, 0.0004
+    paths = simulate(levels, [sigma, sigma], (1.0, 1.0), drift, share)
+    assert paths.near_steps == steps
+    near_sigma = sigma * math.sqrt(share)
+    for level in (-near_sigma, 0.5 * near_sigma, near_sigma):
+        assert paths.touch(level, steps) == pytest.approx(
+            _touch(level, near_sigma, drift * share), abs=PATHS_WITHIN
+        )
+    for level in (-0.003, 0.003):
+        assert paths.touch(level) == pytest.approx(_touch(level, sigma, drift), abs=PATHS_WITHIN)
+
+
 def test_the_paths_of_one_volatility_touch_end_and_cross_as_the_published_formulas_say():
     """With one volatility at every level the paths are the process the formulas are for.
 

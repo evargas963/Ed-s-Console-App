@@ -261,7 +261,7 @@
       "Order flow",
       "measured",
       [
-        value(o.quote_flow_text, side(o.quote_flow)),
+        value(o.quote_flow_text, o.quote_flow_aged ? "cms-aged" : side(o.quote_flow)),
         track(
           { from: o.quote_flow_from_pct, width: o.quote_flow_width_pct, tone: side(o.quote_flow) },
           50,
@@ -382,7 +382,10 @@
       "cmDepth",
       "Depth",
       "measured",
-      [value(o.price_response_text), small("price impact today")],
+      [
+        value(o.price_response_text, o.price_response_aged ? "cms-aged" : ""),
+        small("price impact today"),
+      ],
       joined([o.price_response_reason, o.price_response_hover, o.price_response_note], " "),
     );
   }
@@ -462,8 +465,10 @@
     '<i class="cms-sw pos5"></i> Positive / bought</span>' +
     "<span>Odds shaded on 0 to 100%, every other column against its own largest value among the strikes shown " +
     '· <span class="cms-est">dotted underline</span>: our estimate · "-": not known, ' +
-    'never shaded · <span class="cms-aged">amber</span>: a newest trade older than 30 seconds, ' +
-    "never shaded</span></div>";
+    'never shaded · <span class="cms-aged">amber</span>: not live, a value of the last ' +
+    "session or a newest trade older than 30 seconds, never shaded</span>" +
+    "<span>Direction is the lean at the close; a direction for the next 15 minutes is " +
+    "not available</span></div>";
 
   // the table's heads: the groups with where their values come from, then each column with its
   // fields and formula on hover
@@ -496,7 +501,7 @@
       '<th title="The strike less the live price.">Δ pts</th>' +
       '<th title="The odds the market prices of a touch of this strike before the next regular close: the price simulated on the volatility the options price at every strike, with no dealers and no flow. No view of ours.">Touch<small>market</small></th>' +
       "<th title=\"The model's odds of a touch by the close, est.: the same simulation with the amplifier at each strike the price crosses, the size of the minutes traded today against what was priced, and the net hedging flow to the close. Its edge over the market, in points, is on each cell's hover.\">Touch<small>model</small></th>" +
-      '<th title="The model\'s odds of a touch within the next 15 minutes, est.; a dash while the regular session is closed.">Touch<small>15 min</small></th>' +
+      "<th title=\"The model's odds of a touch within the next full 15 minutes, est.; a dash with fewer than 15 minutes left to the close; in amber while the session is closed: the last session's call, not live.\">Touch<small>15 min</small></th>" +
       "<th title=\"The gamma effect at this strike, the amplifier, est.: the market's own share of the dollars it takes to move the price through the strike. Above ×1 the dealers' hedging adds to a move here (red); under ×1 it dampens one (green). The read, the dollars to get through and the dealers' trade are on each cell's hover.\">Gamma<small>effect</small></th>" +
       '<th title="Net gamma exposure at this strike in the expiry shown, est., in dollars per 1% move: (calls − puts) × GAMMA × 100 × price² × 1%, on the convention dealers long calls, short puts.">Net gamma<small>this expiry</small></th>' +
       '<th title="Net gamma exposure at this strike over every open expiry, est., in dollars per 1% move: the same sum over every expiry of the chain.">Net gamma<small>all expiries</small></th>' +
@@ -587,8 +592,9 @@
       shaded(pct(row.touch_near_text), {
         by: row.touch_near,
         peak: peaks.touch_close,
-        cls: "cms-est",
-        why: row.touch_reason,
+        aged: row.touch_near_aged,
+        cls: row.touch_near_aged ? "cms-est cms-aged" : "cms-est",
+        why: row.touch_near_reason,
       }),
       shaded(row.amplifier_text, {
         by: row.amplifier_lean,
