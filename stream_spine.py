@@ -1257,8 +1257,8 @@ class LookBackCheckpoint(TypedDict):
 
 
 #: the topic kinds of a call of the Confluence matrix (MatrixCallMessage) and of a session of them
-#: marked (MatrixDayMessage), the console's own (CaptureWriter.matrix_call, matrix_day), one row
-#: of matrix_calls or matrix_days each
+#: marked (MatrixDayMessage), the console's own (CaptureWriter.store_matrix_call,
+#: store_matrix_day), one row of matrix_calls or matrix_days each
 MATRIX_CALL, MATRIX_DAY = "matrixcall", "matrixday"
 
 
