@@ -721,9 +721,10 @@ class DayMark(TypedDict):
     scores_beat: int
     tweaks: Tweaks
     strike_days: list[StrikeDay]
-    #: the calls of a touch the bars could not tell (window_touch), and the version of the
-    #: model that made the session's calls; a session marked before 2026-12-26 holds neither:
-    #: its calls were made by the formulas before calc.read_model
+    #: the calls of a touch the bars could not tell (window_touch), and the one version of
+    #: the model that made every call of the session (session_version), None when they were
+    #: not all of one; a session marked before 2026-12-26 holds neither: its calls were made
+    #: by the formulas before calc.read_model
     calls_undetermined: NotRequired[int]
     model_version: NotRequired[str | None]
     #: the strikes the day's trades moved, kept for the next morning's check, and the check
@@ -731,6 +732,16 @@ class DayMark(TypedDict):
     #: 2026-12-26, or on a later date than its own, holds neither
     position_marks: NotRequired[list[PositionMark]]
     position_check: NotRequired[PositionCheck]
+
+
+def session_version(sheets: Sequence[CallSheet]) -> str | None:
+    """Return the one version of the model that made every call of `sheets`; None with two.
+
+    A session a deploy changed the model inside, or one with a call made before versions
+    were kept, is of no one version: it is counted in no grade or average of any.
+    """
+    versions = {sheet.get("model_version") for sheet in sheets}
+    return versions.pop() if len(versions) == 1 else None
 
 
 def _most(rights: Sequence[bool]) -> bool | None:
@@ -848,7 +859,7 @@ def day_mark(
         "tweaks": tweaks(sheets, bars, hours, done.touches_judged),
         "strike_days": _strike_days(done.near_judged + done.close_judged),
         "calls_undetermined": done.near_undetermined + done.close_undetermined,
-        "model_version": sheets[-1].get("model_version"),
+        "model_version": session_version(sheets),
     }
 
 
@@ -924,9 +935,10 @@ def strike_grades(
 ) -> dict[float, Grade]:
     """Return the grade of each of `strikes` from the record of sessions marked under `version`.
 
-    A session whose calls another version of the model made (DayMark.model_version) grades
-    the formulas that made them, not this model: it is counted apart and said, never in the
-    wins or the losses (operator 2026-12-26).
+    A session whose calls were not all made by this version of the model
+    (DayMark.model_version, session_version) grades the formulas that made them, not this
+    model: it is counted apart and said, never in the wins or the losses (operator
+    2026-12-26).
     A living grade (operator 2026-12-13): a session is a win for a strike when the matrix's
     squared error over its marked calls is under the plain odds', a loss when over, and a tie
     counts as neither. Working when the wins are too many to be chance by the exact sign test,
@@ -957,15 +969,15 @@ def sign_test_tail(successes: int, trials: int) -> float:
 def _graded(sessions: int, wins: int, losses: int, earlier: int = 0) -> Grade:
     """Return a strike's grade from its marked sessions, its wins and its losses.
 
-    `earlier`: its sessions marked under another version of the model, said and not counted.
+    `earlier`: its sessions not wholly of this version of the model, said and not counted.
     """
     rests_on = (
         f"{count_noun_text(sessions, 'session', 'sessions')} marked: the matrix beat the plain "
         f"odds on {wins}, lost on {losses}."
     )
     apart = (
-        f" Not counted: {count_noun_text(earlier, 'session', 'sessions')} marked under "
-        "earlier formulas."
+        f" Not counted: {count_noun_text(earlier, 'session', 'sessions')} not wholly of the "
+        "formulas in force."
         if earlier
         else ""
     )

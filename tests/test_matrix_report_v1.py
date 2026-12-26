@@ -53,6 +53,7 @@ from calc.matrix_report import (
     mean_limits,
     score,
     session_hours,
+    session_version,
     sign_test_tail,
     standing,
     strike_grades,
@@ -592,12 +593,12 @@ def test_a_day_with_a_call_missing_is_partial_and_left_out_of_the_averages():
     _hold_marked(earlier, "2026-12-08")
     again = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
     assert again["verdict_rest_text"].endswith(
-        " Left out: 2 partial days. Left out: 1 day whose calls earlier formulas made."
+        " Left out: 2 partial days. Left out: 1 day not wholly of the formulas in force."
     )
     old = again["record_days"][3]
     assert old["day_tone"] == "part"
     assert old["day_hover"].endswith(
-        "; its calls were made by earlier formulas, left out of the averages"
+        "; not every call of it was made by the formulas in force, left out of the averages"
     )
     line = next(t for t in again["tweak_lines"] if t["tweak_part"] == "Hold if touched")
     assert (line["record_text"], line["full_days_text"]) == ("80%", "1")
@@ -644,7 +645,20 @@ def test_a_strikes_grade_is_a_sign_test_over_the_whole_record_and_proving_from_d
     assert apart.record_grade_reason == (
         f"1 session marked: the matrix beat the plain odds on {1 * won}, lost on {1 * lost}. "
         "Not yet enough to tell from chance. "
-        "Not counted: 2 sessions marked under earlier formulas."
+        "Not counted: 2 sessions not wholly of the formulas in force."
+    )
+    # INDUCED: a session a deploy changed the model inside (its first call made before the
+    # version in force): of no one version, so in no grade of either
+    mixed = day_mark(DATE, [RECORDED[0], *SHEETS[1:]], BARS, OVER)
+    assert mixed is not None and mixed.get("model_version") is None
+    assert session_version(SHEETS) == MODEL_VERSION
+    assert session_version(RECORDED) is None
+    other = cast("CallSheet", {**SHEETS[0], "model_version": "2027-01-01"})
+    assert session_version([other, *SHEETS[1:]]) is None
+    (left,) = strike_grades([day, mixed], [strike], MODEL_VERSION).values()
+    assert left.record_grade_reason.startswith("1 session marked: ")
+    assert left.record_grade_reason.endswith(
+        "Not counted: 1 session not wholly of the formulas in force."
     )
     # the sign test's line, as the operator set it: 5 of 5, 7 of 8, 8 of 9, 9 of 10, 15 of 20
     passing = ((5, 5), (7, 8), (8, 9), (9, 10), (15, 20))

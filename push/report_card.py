@@ -713,7 +713,7 @@ def _record_days(tk: str, days: Sequence[DayMark], full: Sequence[DayMark]) -> l
         if day.get("model_version") != MODEL_VERSION:
             square["day_tone"] = "part"
             square["day_hover"] += (
-                "; its calls were made by earlier formulas, left out of the averages"
+                "; not every call of it was made by the formulas in force, left out of the averages"
             )
         elif day not in full:
             made = matrix_record_store.calls_made(tk, day["call_et_date"])
@@ -901,7 +901,7 @@ def verdict(
     beaten when the session is ahead, those lost when it is behind, as many each way when it is
     even; then the record's full `days`, each by the same standing, and the days `left` out
     of it (_full_days): how many are partial, a call missing, and how many had their calls
-    made by earlier formulas.
+    not all made by the formulas in force.
     """
     side = standing(won, judged)
     of, so_far = count_noun_text(judged, "score", "scores"), "" if over else " so far"
@@ -924,8 +924,8 @@ def verdict(
         record += f" Left out: {count_noun_text(partial, 'partial day', 'partial days')}."
     if earlier:
         record += (
-            f" Left out: {count_noun_text(earlier, 'day', 'days')} whose calls earlier "
-            "formulas made."
+            f" Left out: {count_noun_text(earlier, 'day', 'days')} not wholly of the formulas "
+            "in force."
         )
     return f"{LEADS[side]} today", _tone(None if not side else side > 0), f"{scores}. {record}"
 
