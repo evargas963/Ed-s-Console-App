@@ -505,9 +505,19 @@ def test_the_push_reads_nothing_at_or_after_its_instant():
 def test_the_pressure_now_is_said_as_observed_never_as_a_refilled_offer():
     recent, _ = _two_intervals()
     assert mid_move(recent, 20_000.0) == pytest.approx(0.0001, abs=1e-12)
-    # the quote has stood through the minute: 0, known; no step held: not known
-    assert mid_move(recent, 200_000.0) == 0.0
+    # no step inside the minute (the audit's case: only a quote older than the whole
+    # window): no quote change was seen, so neither flat nor a move is said; nor with none held
+    assert mid_move(recent, 200_000.0) is None
     assert mid_move([], 20_000.0) is None
+    # a step Schwab timed after the instant is never read (the audit's second case): at
+    # 00:00:10 only the first step is known, and it alone tells no change
+    assert mid_move(recent, 10_000.0) == 0.0
+    # the middle standing as the minute began is the one before it: 10.00 at -00:01:10, then
+    # 10.02 inside, is up 2 cents; a quote that changed size inside it and not price is flat
+    stood = [QuoteStep(-70_000.0, 5.0, 10.0), QuoteStep(5_000.0, 5.0, 10.02)]
+    assert mid_move(stood, 20_000.0) == pytest.approx(0.02, abs=1e-12)
+    same = [QuoteStep(-70_000.0, 5.0, 10.0), QuoteStep(5_000.0, 5.0, 10.0)]
+    assert mid_move(same, 20_000.0) == 0.0
     assert pressure_said(4_850_000.0, 0.0) == "buyers lifting the ask; price flat"
     assert pressure_said(4_850_000.0, 0.24) == (
         "buyers lifting the ask; price up 24.0¢ in the last minute"
@@ -515,5 +525,5 @@ def test_the_pressure_now_is_said_as_observed_never_as_a_refilled_offer():
     assert (
         pressure_said(-1.0, -0.05) == "sellers hitting the bid; price down 5.0¢ in the last minute"
     )
-    assert pressure_said(0.0, None) == "trades even; price change not known"
+    assert pressure_said(0.0, None) == "trades even; no quote change seen in the last minute"
     assert pressure_said(None, 0.0) == "trade side not known; price flat"

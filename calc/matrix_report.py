@@ -593,6 +593,17 @@ def quarter_of(call_ts: float) -> float:
     return call_ts // NEAR_SEC
 
 
+def kept_slot(sheet: CallSheet) -> tuple[bool, float]:
+    """Return the slot of the clock whose first call the scores read, for `sheet`.
+
+    A call of the time left to the close (closing_call) is read one a minute (minutely):
+    its minute. Any other is read one a quarter hour (quarterly): its quarter hour. What
+    holds a session's calls keeps each slot's first (state.matrix_record_store.add_call).
+    """
+    closing = closing_call(sheet)
+    return closing, sheet["call_ts"] // (MINUTE_SEC if closing else NEAR_SEC)
+
+
 def sheet_at(sheets: Sequence[CallSheet], at: float) -> CallSheet | None:
     """Return the first of `sheets` (oldest first) said within NEAR_SEC from `at`; else None."""
     i = bisect_left(sheets, at, key=lambda s: s["call_ts"])

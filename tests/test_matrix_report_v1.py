@@ -2646,6 +2646,41 @@ def test_the_card_grades_the_pushed_forecast_on_lines_of_its_own_beside_the_mode
     ofls.clear_all_live_state()
 
 
+def test_every_minute_of_the_last_15_keeps_its_first_call_for_the_grade():
+    """INDUCED (the audit's case): calls each 20 s from 15:46:00 to 15:59:40 ET, as a page sends.
+
+    What holds the session's calls keeps each closing minute's first, so the grade reads one
+    call a minute of the 14 minutes left: 14 said, none lost to the quarter hour's first.
+    Before, the 15:45 quarter hour kept its first call and the newest alone.
+    """
+    made = 0
+    for second in range(15 * 3600 + 46 * 60, 16 * 3600, 20):
+        called = _ms(second // 3600, second % 3600 // 60, second % 60) / 1000.0
+        sheet = cast(
+            "CallSheet",
+            {
+                **SHEETS[0],
+                "call_ts": called,
+                "LAST_PRICE": 700.0,
+                "lean_near_up": 60.0,
+                "near_seconds": CLOSED - called,
+                "near_end_ts": CLOSED,
+            },
+        )
+        matrix_record_store.add_call(TK, DATE, sheet)
+        made += 1
+    assert made == 42
+    _day, held = matrix_record_store.calls(TK)
+    minutes = [s["call_ts"] for s in held if s["call_ts"] % 60.0 == 0.0]
+    assert len(minutes) == 14
+    assert len(held) == 15  # and the newest, 15:59:40
+    trades = DayTrades((_ms(15, 59, 58),), (700.10,))
+    done = marked(held, BARS, OVER, trades)
+    assert done.closing_near["near_way_day"]["ways_said"] == 14
+    assert done.closing_near["near_way_day"]["ways_marked"] == 14
+    assert done.closing_near["near_way_day"]["ways_right"] == 14
+
+
 def test_a_call_inside_the_final_15_minutes_is_graded_to_the_close_and_apart():
     """INDUCED: a call at 15:55:22 ET from 700.00, 4m 38s to the close (guidelines v1.1).
 

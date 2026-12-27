@@ -236,7 +236,7 @@
     "option_flow_reason": "the stream holds no option trade of today with a side",
     "option_flow_text": null,
     "pressure_parts_text": "0 of 2 parts known, equal weight",
-    "pressure_said": "trade side not known; price change not known",
+    "pressure_said": "trade side not known; no quote change seen in the last minute",
     "pressure_score": null,
     "pressure_score_text": null,
     "price_response": null,

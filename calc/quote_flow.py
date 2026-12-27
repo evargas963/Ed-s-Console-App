@@ -421,17 +421,25 @@ def flow_push(
 def mid_move(recent: Sequence[QuoteStep], now_ms: float) -> float | None:
     """Return the change of the quote's middle over the last NOW_WINDOW_SEC, in dollars.
 
-    The newest step's middle less the first one's inside the window; 0 when the quote has
-    stood through it; None with no step held: whether it moved is not known.
+    Read from the steps Schwab timed at or before `now_ms` alone, never a later one. The
+    newest middle inside the window less the middle standing as it began: the last step at
+    or before its start, or with none held the first inside. None with no step inside the
+    window: no quote change was seen in it, so neither a move nor a flat price is said (a
+    quote that stood and a stream that sent nothing look the same here).
     """
-    if not recent:
+    began = now_ms - NOW_WINDOW_SEC * 1000.0
+    upto = [s for s in recent if now_ms >= s.QUOTE_TIME_MILLIS]
+    inside = [s for s in upto if began < s.QUOTE_TIME_MILLIS]
+    if not inside:
         return None
-    inside = [s for s in recent if now_ms - NOW_WINDOW_SEC * 1000.0 < s.QUOTE_TIME_MILLIS]
-    return inside[-1].mid - inside[0].mid if inside else 0.0
+    before = upto[: len(upto) - len(inside)]
+    return inside[-1].mid - (before[-1] if before else inside[0]).mid
 
 
-#: said of the last minute's trades when none of them has a side
+#: said of the last minute's trades when none of them has a side, and of its quote when
+#: Schwab timed no change of it inside the minute
 SIDE_UNKNOWN = "trade side not known"
+NO_QUOTE_CHANGE = "no quote change seen in the last minute"
 
 
 def pressure_said(hit_dollars: float | None, moved: float | None) -> str:
@@ -451,7 +459,7 @@ def pressure_said(hit_dollars: float | None, moved: float | None) -> str:
         else "trades even"
     )
     if moved is None:
-        return f"{who}; price change not known"
+        return f"{who}; {NO_QUOTE_CHANGE}"
     if not moved:
         return f"{who}; price flat"
     way = "up" if moved > 0 else "down"
