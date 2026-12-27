@@ -153,6 +153,7 @@ from numeric_contract import (
     dollars_text,
     price_text,
     signed_count_text,
+    signed_text,
 )
 from option_contract import OptionContract, StreamedTop
 from push.answers import NotAvailable, not_available
@@ -686,7 +687,10 @@ def hitting(
     at (calc.l1_trade_observation.net_signed_size), at the live price `spot` (est.): positive,
     buyers are taking the offers.
     """
-    net = net_signed_size(tape, HIT_WINDOW_SEC, now_ms)
+    # A snapshot may be assembled while the intake continues. Later prints
+    # cannot establish either the sign or the amount at this issue time.
+    eligible = [p for p in tape if p.TRADE_TIME_MILLIS is not None and p.TRADE_TIME_MILLIS <= now_ms]
+    net = net_signed_size(eligible, HIT_WINDOW_SEC, now_ms)
     if net is None or spot is None:
         return None, None
     dollars = net * spot * 60.0 / HIT_WINDOW_SEC
@@ -811,6 +815,7 @@ class Obligations(
     """The matrix's headline: the obligations, the book at the price, Now, Ahead and the close."""
 
     agree: list[Agrees]
+    pressure_read_text: str
     #: the road in one line: how far the price runs each way before a strike stands in it, and
     #: which way the close pushes (calc.obligations.story); None with no live price or no read
     story_text: str | None
@@ -1398,6 +1403,27 @@ def _side(value: float | None) -> int | None:
     return (value > 0) - (value < 0)
 
 
+def _pressure_read(flow: QuoteFlow, book: AtThePrice, open_now: bool) -> str:
+    """Describe active pressure, classified executions and displayed liquidity on their own terms."""
+    if not open_now:
+        return "Regular session closed"
+    quote, tape = _side(flow["quote_flow"]), _side(book["book_hit_dollars"])
+    sides = {1: "buying", -1: "selling", 0: "balanced", None: "unknown"}
+    if quote == tape and quote in (-1, 1):
+        active = f"Quotes and classified trades both show {sides[quote]} pressure"
+    elif quote in (-1, 1) and tape in (-1, 1):
+        active = f"Pressure split: quotes show {sides[quote]}, classified trades show {sides[tape]}"
+    else:
+        active = f"Quote pressure {sides[quote]}, classified trade pressure {sides[tape]}"
+    bid, ask = book["book_bid_dollars"], book["book_ask_dollars"]
+    resting = "unknown"
+    if book["book_vote_reason"] is None and bid is not None and ask is not None:
+        resting = "larger bids" if bid > ask else "larger offers" if ask > bid else "balanced"
+    move = flow["pressure_move"]
+    impact = flow["pressure_reason"] if move is None else f"{signed_text(100 * move, 2)}¢ est."
+    return f"{active} · displayed book: {resting} · extra 15-min price impact: {impact}"
+
+
 def _agreement(owed: Summary, book: AtThePrice, left_out: str) -> list[Agrees]:
     """Return which way each reading points: positioning, trades, options, book.
 
@@ -1818,11 +1844,14 @@ def confluence_payload(
         (published.priced_by_expiry[chosen], _session_open(own_bars, now)),
     )
     # the one run every odds of the matrix is read from (calc.obligations.read)
-    seen = read({k: row["amplifier"] for k, row in cells.items()}, live_spot, moves)
+    flow = quote_flow(*quote_steps(tk), live_spot, now.timestamp() * 1000.0)
+    seen = read(
+        {k: row["amplifier"] for k, row in cells.items()}, live_spot, moves,
+        (flow["pressure_move"], flow["pressure_reason"]),
+    )
     leans = ahead(live_spot, moves, seen)
     moved = realized_move(live_spot, *_realized(own_bars, now))
     last = _last_call(tk, span, now, (chosen, lookback))
-    flow = quote_flow(*quote_steps(tk), live_spot, now.timestamp() * 1000.0)
     short_gamma = _dealers_short_gamma(published, chain, changes)
     here = nearest_strike(strikes, live_spot)
     tagged = _tags(
@@ -1877,6 +1906,7 @@ def confluence_payload(
                 flow["quote_flow"],
                 seen,
             ),
+            "pressure_read_text": _pressure_read(flow, resting, span.near_reason != NEAR_CLOSED),
             "agree": _agreement(owed, resting, unpriced),
             "story_text": story(cells, near, live_spot, owed["by_close"]),
         },
