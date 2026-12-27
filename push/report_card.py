@@ -687,26 +687,27 @@ WAY_PENDING = (
 )
 
 
-def _way_line(said: str, way: tuple[Way, float] | None) -> WayLine:
-    """Return one direction call in words: `said`, and where an issued one (`way`) stands.
+def _way_line(said: str) -> WayLine:
+    """Return a line of the direction tile that is `said` alone: no move and no standing."""
+    return {
+        "way_said_text": said,
+        "way_move_text": None,
+        "way_move_tone": None,
+        "way_right_text": None,
+        "way_right_tone": None,
+        "way_hover": None,
+    }
 
-    `way`: the issued call and the instant the card is read. Its move to the session's last
-    bar is shown as a candidate; it is pending the verified official close, undetermined past
-    the deadline (calc.matrix_report.close_lapsed), and never right or wrong by that bar.
-    With no `way`, `said` is the whole line: no move and no standing follow.
+
+def _pending_line(said: str, way: Way, now: float) -> WayLine:
+    """Return an issued call of a direction to the close in words: `said`, and where it stands.
+
+    Its move to the session's last bar is shown as a candidate; it is pending the verified
+    official close, undetermined past the deadline at `now`
+    (calc.matrix_report.close_lapsed), and never right or wrong by that bar.
     """
-    if way is None:
-        return {
-            "way_said_text": said,
-            "way_move_text": None,
-            "way_move_tone": None,
-            "way_right_text": None,
-            "way_right_tone": None,
-            "way_hover": None,
-        }
-    call, now = way
-    moved = call.move_after
-    lapsed = close_lapsed(call.call_ts, now)
+    moved = way.move_after
+    lapsed = close_lapsed(way.call_ts, now)
     return {
         "way_said_text": said,
         "way_move_text": None if moved is None else _moved_text(moved),
@@ -758,7 +759,7 @@ def _way_lines(
 ) -> list[WayLine]:
     """Return the direction tile's lines once the session is over: the lean, then the other.
 
-    Each says its issued call (`ways`) pending the official close (_way_line), or that the call
+    Each says its issued call (`ways`) pending the official close (_pending_line), or that the call
     took no side (a lean not known or even, an into-the-close line that named none, a net not
     known or 0), or that none was recorded then. The lean says the odds of the side it took
     ("up 52", "down 62"), the net its dollars and their share of a normal close.
@@ -769,16 +770,16 @@ def _way_lines(
         sheet = sheet_at(sheets, closed - before)
         if sheet is None:
             said = f"{name}: no call was recorded at {_clock(closed - before)}"
-            lines.append(_way_line(said, None))
+            lines.append(_way_line(said))
             continue
         said = f"{name} at {_clock(sheet['call_ts'])}: "
         if sheet["call_ts"] not in judged:
-            lines.append(_way_line(said + "took no side", None))
+            lines.append(_way_line(said + "took no side"))
             continue
         way = judged[sheet["call_ts"]]
         words = ["up" if way.said_up else "down", more(sheet, way.said_up)]
         said += " ".join(word for word in words if word is not None)
-        lines.append(_way_line(f"{said} → {then}", (way, now)))
+        lines.append(_pending_line(f"{said} → {then}", way, now))
     return lines
 
 
@@ -938,12 +939,11 @@ def _group_lines(
     return [
         {
             **_way_line(
-                f"{name}, this session: " + _ways_words(summed, unread, lapsed_ways(ways, now)),
-                None,
+                f"{name}, this session: " + _ways_words(summed, unread, lapsed_ways(ways, now))
             ),
             "way_hover": "\n".join(_near_way_said(way, now) for way in ways) if ways else None,
         },
-        _way_line(f"{name}, this model's record ({sessions}): {record}", None),
+        _way_line(f"{name}, this model's record ({sessions}): {record}"),
     ]
 
 

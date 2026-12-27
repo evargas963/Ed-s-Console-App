@@ -1025,7 +1025,7 @@ them".
   or none. The three calls by the close wait the same way (the lean, the into-the-close line and the
   net by the close: `calc.matrix_report.lean_way`, `into_way`, `close_way`): each issued one is
   shown with its move to the session's last bar as a candidate, is right or wrong by nothing, and is
-  in no score (`push.report_card._way_line`); one that took no side says so. Each graded call is
+  in no score (`push.report_card._pending_line`); one that took no side says so. Each graded call is
   kept with the session's mark, with the trade's price, Schwab's time of it and its age at the
   instant; the report card says the session and the record under the model's version now: the calls
   said, those graded and their share, those right, and their Brier score beside the 0.250 that 50%
