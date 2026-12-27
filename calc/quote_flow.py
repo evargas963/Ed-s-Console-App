@@ -11,6 +11,7 @@ Pure: each function takes its inputs and `now_ms`; none reads a clock.
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from math import isfinite
 from typing import NamedTuple, TypedDict
 
 from numeric_contract import fixed_text, signed_dollars_text
@@ -113,6 +114,10 @@ def interval_with(last: FlowInterval | None, step: QuoteStep) -> FlowInterval:
 class QuoteFlow(TypedDict):
     """A stock's order flow imbalance now and the price's response to it (quote_flow)."""
 
+    # Provisional extra move, in dollars per share, conditional on one more interval
+    # of persistent quote pressure. The price already paid is excluded.
+    pressure_move: float | None
+    pressure_reason: str | None
     #: the dollars a minute of net imbalance at the best quotes: positive, buyers press
     quote_flow: float | None
     quote_flow_text: str | None
@@ -203,6 +208,8 @@ def quote_flow(
     """
     sizes = imbalance_now(recent, now_ms)
     none: QuoteFlow = {
+        "pressure_move": None,
+        "pressure_reason": NO_QUOTES,
         "quote_flow": None,
         "quote_flow_text": None,
         "quote_flow_from_pct": None,
@@ -230,6 +237,20 @@ def quote_flow(
     }
     this = interval_at(now_ms)
     first = this - int(RESPONSE_WINDOW_SEC / INTERVAL_SEC)
+    completed = [i for i in intervals if first < i.flow_interval < this]
+    beta = _response(completed)
+    # Estimate one additional interval at the rate common to the last two
+    # completed intervals. Opposed flows have no common directional component.
+    if len(completed) >= 2 and [i.flow_interval for i in completed[-2:]] == [this - 2, this - 1]:
+        a, b = (i.net for i in completed[-2:])
+        carry = min(a, b) if a > 0 and b > 0 else max(a, b) if a < 0 and b < 0 else 0.0
+        if beta is not None and isfinite(beta) and isfinite(carry * beta):
+            flow["pressure_move"] = carry * beta
+            flow["pressure_reason"] = None
+        else:
+            flow["pressure_reason"] = "no measured price response to completed quote intervals"
+    else:
+        flow["pressure_reason"] = "the two preceding quote intervals are not both held"
     now = _response(i for i in intervals if first < i.flow_interval <= this)
     usual = _response(i for i in intervals if i.flow_interval < this)
     if now is None or not usual:
