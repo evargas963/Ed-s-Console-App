@@ -1059,10 +1059,11 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
     is at the Bayes level of the session's minutes (calc.read_model.heat): each minute of
     `moves.session_prices` against the variance this same model has for a minute at the price it
     began at (variance_ratios), so what the dealers did to the move is counted once, in the
-    amplifier, and the level says only what the smile and the dealers did not. No model, with
-    why, while the drift or the amplifier at the price is not known, or that amplifier is
-    AMPLIFIER_SAID_TO or more: a move stretched ten times or more reads every strike as
-    certain.
+    amplifier, and the level says only what the smile and the dealers did not; the steps of
+    the next NEAR_MINUTES read the level now, which is every step once the close is inside
+    them. No model, with why, while the drift or the amplifier at the price is not known, or
+    that amplifier is AMPLIFIER_SAID_TO or more: a move stretched ten times or more reads
+    every strike as certain.
     """
     (strikes, sigmas), minutes = moves.smile, moves.horizon_minutes
     if spot is None or minutes is None or len(strikes) < 2:
@@ -1087,8 +1088,10 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
     if moves.drift is None:
         # the variance's level reads the smile, the dealers and the minutes, never the drift
         return Read(priced, None, None, moves.drift_reason, heats)
+    # with the close inside the next NEAR_MINUTES every step is of them: the level now
+    levels_of = (heats[0], heats[0]) if moves.near_reason == NEAR_SHORT else heats
     model = simulate(
-        [level for _, level, _ in shaped], stretched, heats, moves.drift, moves.near_share
+        [level for _, level, _ in shaped], stretched, levels_of, moves.drift, moves.near_share
     )
     return Read(priced, None, model, None, heats)
 

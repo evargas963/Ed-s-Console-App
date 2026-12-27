@@ -854,6 +854,38 @@ def test_the_sessions_own_minutes_move_the_models_odds_and_never_the_markets():
         )
 
 
+def test_the_odds_by_the_close_do_not_jump_as_the_close_enters_the_next_15_minutes():
+    """INDUCED: sixty hot minutes, then one second more than, exactly, and less than 15 minutes.
+
+    The steps of the next 15 minutes read the variance's level now (3.52 after sixty minutes
+    of twice the model's move); with the close inside them every step is one of them. So the
+    odds by the close of a strike half a move away are the published formula's at the level now
+    on all three, within the paths' error of each other; read at the day's level (1.40) the
+    last would fall by 13 points (76.1% to 63.0%).
+    """
+    even = dict.fromkeys(EVEN, 1.0)
+    minute = 0.005 / math.sqrt(300.0)
+    prices = [700.0 * math.exp(2.0 * minute * (i % 2)) for i in range(61)]
+    whole = replace(_moves(even, drift=0.0, near_share=1.0), session_prices=prices)
+    level = math.log(702.0 / 700.0)
+    odds = []
+    for moves in (
+        replace(whole, near_share=900.0 / 901.0),
+        whole,
+        replace(whole, near_share=None, near_reason=NEAR_SHORT),
+    ):
+        paths = read(even, 700.0, moves).model_paths
+        assert paths is not None
+        odds.append(paths.touch(level))
+    now = 1.0 + 3.0 * (1.0 - 0.97**60)
+    said = _closed_touch(702.0, 700.0, 0.005 * math.sqrt(now), 0.0)
+    at_the_days = _closed_touch(702.0, 700.0, 0.005 * math.sqrt(630.0 / 450.0), 0.0)
+    assert said - at_the_days == pytest.approx(13.13, abs=0.01)
+    for seen in odds:
+        assert seen == pytest.approx(said, abs=PATHS_WITHIN)
+    assert max(odds) - min(odds) < PATHS_WITHIN
+
+
 def test_the_net_hedging_flow_moves_the_price_by_the_square_root_of_its_share_of_the_day():
     """The constant x the day's move x sqrt(shares / day's volume): $70M at $700 is 100,000 shares.
 
