@@ -208,7 +208,9 @@ def trade_sign(price: float | None, bid: float | None, ask: float | None, tick: 
 type _Walked = tuple[float, float, float | None]
 
 
-def signed_walk(prints: list[KeptPrint], cutoff_ms: float | None) -> Iterator[_Walked]:
+def signed_walk(
+    prints: list[KeptPrint], cutoff_ms: float | None, end_ms: float | None = None
+) -> Iterator[_Walked]:
     """Walk the prints by Lee and Ready (trade_sign): the one walk of the aggressor's side.
 
     Its sign is the side that crossed the spread, the one a tape's cumulative delta and
@@ -218,10 +220,11 @@ def signed_walk(prints: list[KeptPrint], cutoff_ms: float | None) -> Iterator[_W
     one producer (calc.option_window.customer_side; docs/SOURCES.md grauer-2026, which
     names the two apart as trade classification and demand classification).
 
-    Each print with a size and a trade time, traded at or after `cutoff_ms` (every one when
-    None), as (trade time in ms, size, signed size or None). A print with no trade time is in no
-    walk: it cannot be placed in a window, and the cumulative delta sums the prints its window
-    names. A print outside the walk still sets the price and the last
+    Each print with a size and a trade time, traded at or after `cutoff_ms` and at or before
+    `end_ms` (every one when None), as (trade time in ms, size, signed size or None): a window
+    that ends at an instant holds no trade Schwab timed after it. A print with no trade time
+    is in no walk: it cannot be placed in a window, and the cumulative delta sums the prints
+    its window names. A print outside the walk still sets the price and the last
     change the tick test of the next one reads.
     """
     prev_price: float | None = None
@@ -230,19 +233,23 @@ def signed_walk(prints: list[KeptPrint], cutoff_ms: float | None) -> Iterator[_W
         t, size = p.TRADE_TIME_MILLIS, p.LAST_SIZE
         tick = tick_rule_sign(prev_price, p.LAST_PRICE, last)
         sign = trade_sign(p.LAST_PRICE, p.BID_PRICE, p.ASK_PRICE, tick)
-        if t is not None and size is not None and (cutoff_ms is None or t >= cutoff_ms):
+        after = cutoff_ms is None or (t is not None and t >= cutoff_ms)
+        before = end_ms is None or (t is not None and t <= end_ms)
+        if t is not None and size is not None and after and before:
             yield t, size, None if sign is None else sign * float(size)
         if tick is not None:
             last = tick
         prev_price = p.LAST_PRICE
 
 
-def unsigned_share(prints: list[KeptPrint], cutoff_ms: float | None = None) -> float | None:
-    """Return the share of the size traded at or after `cutoff_ms` that signed_walk left unsigned.
+def unsigned_share(
+    prints: list[KeptPrint], cutoff_ms: float | None = None, end_ms: float | None = None
+) -> float | None:
+    """Return the share of the size traded from `cutoff_ms` to `end_ms` left unsigned.
 
-    0 to 1; None when no size traded in it.
+    By signed_walk, whose window it is: 0 to 1; None when no size traded in it.
     """
-    walk = list(signed_walk(prints, cutoff_ms))
+    walk = list(signed_walk(prints, cutoff_ms, end_ms))
     total = sum(size for _x, size, _signed in walk)
     if total <= 0:
         return None
@@ -306,7 +313,7 @@ def net_signed_size(prints: list[KeptPrint], window_sec: float, now_ms: float) -
     """
     signed = [
         s
-        for _x, _size, s in signed_walk(prints, window_start_ms(now_ms, window_sec))
+        for _x, _size, s in signed_walk(prints, window_start_ms(now_ms, window_sec), now_ms)
         if s is not None
     ]
     return sum(signed) if signed else None
@@ -322,7 +329,7 @@ def compute_tape_pressure(
     """
     walk = [
         (size, signed)
-        for _x, size, signed in signed_walk(prints, window_start_ms(now_ms, window_sec))
+        for _x, size, signed in signed_walk(prints, window_start_ms(now_ms, window_sec), now_ms)
         if signed is not None
     ]
     total_sz = sum(size for size, _signed in walk)
