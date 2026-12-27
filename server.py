@@ -1956,27 +1956,12 @@ def _keep_matrix_record(tk: str, clock: Callable[[], float]) -> None:
     _hold_call(tk, lambda: _call_due(tk, datetime.fromtimestamp(clock(), ET)))
 
 
-def _regular_open(now: datetime) -> tuple[str, datetime] | None:
-    """Return (the ET date, the open) of the regular session `now` is in; None outside one.
-
-    The session is the one Schwab answered for the day (time_et.session).
-    """
-    today = et_date(now).isoformat()
-    held = time_et.session(today)
-    if held is None or not held.regular_hours:
-        return None
-    opened, closed = held.regular_hours[0][0], held.regular_hours[-1][1]
-    if not opened <= now < closed:
-        return None
-    return today, opened
-
-
 def _call_due(tk: str, now: datetime) -> tuple[str, CallSheet] | None:
     """Return (the ET date, the call) of `tk` when `now`'s quarter hour has none yet; else None."""
-    session = _regular_open(now)
+    session = push_report_card.regular_session(now)
     if session is None:
         return None
-    today, opened = session
+    today, opened, _closed = session
     begun = opened.timestamp()
     quarter = begun + NEAR_SEC * ((now.timestamp() - begun) // NEAR_SEC)
     held_date, sheets = matrix_record_store.calls(tk)
@@ -2049,26 +2034,39 @@ def _record_published(
 ) -> None:
     """Record the call `answer` was when a page was sent it at `now`, store first (_hold_call).
 
-    In the regular session Schwab answered for the day, as the quarter hour's call
-    (_call_due). A call the Recorder has not committed is asked for again each second until
-    it is, so the calls are held in the order they were said; a stop leaves it with the
-    Recorder, which writes what it holds.
+    The calls are held in the order they were said: while an earlier call of the ticker is
+    with the Recorder it is held first, at once. One the Recorder does not take (none runs,
+    or the database refuses writes) is asked for again after RECORD_WAITS_SEC's waits, the
+    last of them from then on, so an outage is one line of the log each 30 s, never one a
+    second; the forecasts sent meanwhile wait their turn (push.report_card.SENT_HELD) and
+    one past that is logged as not recorded. A stop leaves the call with the Recorder,
+    which writes what it holds.
     """
-    session = _regular_open(now)
     sheet = push_report_card.call_of(tk, now, answer, read, RUNNING_COMMIT)
-    if session is None or sheet is None:
-        push_report_card.not_recorded(tk, "no regular session is open, or its price is not live")
+    if sheet is None:
+        push_report_card.not_recorded(tk, "its price is not live any more")
         return
-    call = (session[0], sheet)
-    while _hold_call(tk, lambda: call) is not call and not stop.wait(1.0):
-        pass
+    call = (et_date(now).isoformat(), sheet)
+    tried = 0
+    while (held := _hold_call(tk, lambda: call)) is not call:
+        if held is not None:
+            continue
+        if stop.wait(RECORD_WAITS_SEC[min(tried, len(RECORD_WAITS_SEC) - 1)]):
+            return
+        tried += 1
+
+
+#: the waits before a call the Recorder did not take is asked for again (_record_published):
+#: 1 s, doubled to 30 s, as a request Schwab did not answer waits (AGENTS.md rule 19)
+RECORD_WAITS_SEC = (1.0, 2.0, 4.0, 8.0, 16.0, 30.0)
 
 
 #: one call of a ticker is handed and held at a time (_hold_call)
 _calls_lock = threading.Lock()
 #: each ticker's call (its ET date, the call) and marked session (when marked, the mark) the
 #: Recorder has not answered stored, each with that answer (told once it commits it), kept
-#: until it is (_committed); the levels loop's thread alone
+#: until it is (_committed). The calls: the levels loop's thread and the record's
+#: (_keep_published), one at a time (_calls_lock); the sessions: the levels loop's alone
 _calls_handed: dict[str, tuple[tuple[str, CallSheet], StoredFirst]] = {}
 _days_handed: dict[str, tuple[tuple[float, DayMark], StoredFirst]] = {}
 

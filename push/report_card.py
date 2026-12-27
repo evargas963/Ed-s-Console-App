@@ -179,11 +179,17 @@ def sent_matrix(tk: str, now: datetime, params: PanelAsk) -> MatrixAnswer | Matr
     ticker's last (forecast_said) waits for the record's thread (next_sent), which records
     that same answer: what the page showed is what the record holds, never a second run of
     it. One that says the same is a refresh and writes nothing (guideline v1.1, operator
-    2026-12-26). The page is never held for the Recorder.
+    2026-12-26). Outside the regular session, or while the price is not live, an answer is
+    no call (call_session), as the quarter hour's is none. The page is never held for the
+    Recorder.
     """
     read = resolve_spot(tk, now=now.timestamp())
     answer = confluence(tk, now, params, read)
-    if answer["available"] is not True or not first_view(tk, now, params):
+    if (
+        answer["available"] is not True
+        or not first_view(tk, now, params)
+        or call_session(tk, now) is None
+    ):
         return answer
     said = forecast_said(answer)
     with _said_lock:
@@ -242,6 +248,33 @@ def forecast_said(answer: MatrixAnswer) -> tuple[object, ...]:
     )
 
 
+def call_session(tk: str, now: datetime) -> tuple[str, datetime, datetime] | None:
+    """Return (the ET date, the open, the close) of the session a call of `tk` at `now` is of.
+
+    The one rule of when the matrix's answer is a call, for a page's and the quarter hour's:
+    inside the regular session Schwab answered for the day (time_et.session), while the price
+    is live (price_state, the one live rule). None otherwise: nothing is said as a call.
+    """
+    if price_state(tk, now.timestamp())[0] != LIVE:
+        return None
+    return regular_session(now)
+
+
+def regular_session(now: datetime) -> tuple[str, datetime, datetime] | None:
+    """Return (the ET date, the open, the close) of the regular session `now` is in; else None.
+
+    The session is the one Schwab answered for the day (time_et.session).
+    """
+    today = et_date(now).isoformat()
+    held = session(today)
+    if held is None or not held.regular_hours:
+        return None
+    opened, closed = held.regular_hours[0][0], held.regular_hours[-1][1]
+    if not opened <= now < closed:
+        return None
+    return today, opened, closed
+
+
 def call_of(
     tk: str,
     now: datetime,
@@ -253,18 +286,16 @@ def call_of(
 
     The one producer of a call's record, for the answer a page was sent and for the quarter
     hour's (call_sheet): the record holds the answer itself, never a second run of it. None
-    while the price is not live, the answer is none, or Schwab's hours for the day are not held.
+    while `now` is no time of a call (call_session) or the answer is none.
     """
-    if price_state(tk, now.timestamp())[0] != LIVE:
-        return None
+    of = call_session(tk, now)
     spot, _source, traded = read
-    held = session(et_date(now).isoformat())
-    if answer["available"] is False or spot is None or held is None or not held.regular_hours:
+    if of is None or answer["available"] is False or spot is None:
         return None
     sheet: CallSheet = {
         **_sheet(answer, spot, now.timestamp()),
         "TRADE_TIME_MILLIS": None if traded is None else traded * 1000.0,
-        "horizon_sec": (held.regular_hours[-1][1] - now).total_seconds(),
+        "horizon_sec": (of[2] - now).total_seconds(),
         "model_version": MODEL_VERSION,
         "program_commit": commit,
         "inputs_missing": _inputs_missing(answer),
@@ -940,8 +971,20 @@ def _strike_lines(
     return lines
 
 
+def _quarters(tk: str, day: DayMark, now: float) -> tuple[int, int | None]:
+    """Return (the quarter hours of `day` that hold a call of `tk`, how many it had).
+
+    How many it had is calls_due of Schwab's regular session of the day; None while Schwab's
+    hours for it are not held.
+    """
+    held = session(day["call_et_date"])
+    hours = held and session_hours(held.regular_hours, now)
+    called = matrix_record_store.quarters_called(tk, day["call_et_date"])
+    return called, calls_due(hours) if hours else None
+
+
 def _full_days(tk: str, days: Sequence[DayMark], now: float) -> list[DayMark]:
-    """Return the days of `days` known to be full: a call in each quarter hour (calls_due).
+    """Return the days of `days` known to be full: a call in each quarter hour (_quarters).
 
     A quarter hour the program did not run for, or whose price was not live, has no call. A day
     Schwab's hours are not held for is not known to be full. The others are the partial days.
@@ -950,18 +993,19 @@ def _full_days(tk: str, days: Sequence[DayMark], now: float) -> list[DayMark]:
     """
     full: list[DayMark] = []
     for day in days:
-        held = session(day["call_et_date"])
-        hours = held and session_hours(held.regular_hours, now)
-        made = matrix_record_store.quarters_called(tk, day["call_et_date"])
-        if hours and made >= calls_due(hours) and day.get("model_version") == MODEL_VERSION:
+        called, due = _quarters(tk, day, now)
+        if due is not None and called >= due and day.get("model_version") == MODEL_VERSION:
             full.append(day)
     return full
 
 
-def _record_days(tk: str, days: Sequence[DayMark], full: Sequence[DayMark]) -> list[DaySquare]:
+def _record_days(
+    tk: str, days: Sequence[DayMark], full: Sequence[DayMark], now: float
+) -> list[DaySquare]:
     """Return the record's strip: its newest RECORD_SQUARES days, then empty squares to that.
 
-    A day not among the `full` ones (_full_days) is a partial day: its square says how many
+    A day not among the `full` ones (_full_days) is a partial day: its square says how many of
+    its quarter hours hold a call where Schwab's hours for it are held (_quarters), how many
     calls it made, and that the averages leave it out.
     """
     squares: list[DaySquare] = []
@@ -980,7 +1024,10 @@ def _record_days(tk: str, days: Sequence[DayMark], full: Sequence[DayMark]) -> l
             )
         elif day not in full:
             made = matrix_record_store.calls_made(tk, day["call_et_date"])
+            called, due = _quarters(tk, day, now)
             square["day_tone"] = "part"
+            if due is not None:
+                square["day_hover"] += f"; a call in {called} of {due} quarter hours"
             square["day_hover"] += (
                 f"; a partial day, {count_noun_text(made, 'call', 'calls')} made, left out of the "
                 "averages"
@@ -1322,7 +1369,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         + _dots(done.close_judged, "close", "by the close"),
         "strikes_said_text": by_strike[0],
         "strike_lines": by_strike[1],
-        "record_days": _record_days(tk, days, full),
+        "record_days": _record_days(tk, days, full, now.timestamp()),
         "tweak_rule_text": TWEAK_RULE,
         "tweak_lines": _tweak_lines(
             next((day for day in days if day["call_et_date"] == call_et_date), None), full

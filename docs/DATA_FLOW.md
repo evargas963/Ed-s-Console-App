@@ -930,20 +930,21 @@ them".
   answer by the record's own thread (`server._keep_published`), never a second run of it and never
   holding the page; an answer that says the same is a refresh and writes nothing (guideline v1.1,
   operator 2026-12-26). Another expiry's or look-back's answer is not the first view and is not
-  recorded. Each call is judged only once its window has passed, against the ticker's 1-minute bars,
-  forward only (`calc/matrix_report.py`): the odds of a touch against the plain odds by the Brier
-  score (`docs/SOURCES.md` brier-1950), each touched strike's hold, and the three calls of a
-  direction. Once a session is over it is marked once, by the same step (`server._mark_matrix_day`,
-  `matrix_days`); never while its bars are not held. The page (Trade Desk, Matrix Report Card:
-  `static/js/ed-report-card.js`) draws the `report_card` panel (`push/report_card.py`) and computes
-  nothing; a score not judged yet is "-" with why. A strike's grade on the matrix is from the whole
-  record. A day is full when each quarter hour of Schwab's regular session has its call
-  (`push.report_card._full_days`, the quarter hours with a call counted in `matrix_calls`,
-  `state.matrix_record_store.quarters_called`); a partial one stays in the record, marked, and is
-  left out of the averages and of the days ahead and behind. The tweak list asks for action only
-  when the mean of at least 20 full days is outside its zone by more than chance (the mean's 95%
-  limits, `docs/SOURCES.md` nist-mean-confidence-limits); it proposes, and a constant changes only
-  on the operator's yes. Enforced by: `tests/test_matrix_report_v1.py`,
+  recorded, and neither maker's answer is a call outside the regular session or while the price is
+  not live (`push.report_card.call_session`, the one rule). Each call is judged only once its window
+  has passed, against the ticker's 1-minute bars, forward only (`calc/matrix_report.py`): the odds
+  of a touch against the plain odds by the Brier score (`docs/SOURCES.md` brier-1950), each touched
+  strike's hold, and the three calls of a direction. Once a session is over it is marked once, by
+  the same step (`server._mark_matrix_day`, `matrix_days`); never while its bars are not held. The
+  page (Trade Desk, Matrix Report Card: `static/js/ed-report-card.js`) draws the `report_card` panel
+  (`push/report_card.py`) and computes nothing; a score not judged yet is "-" with why. A strike's
+  grade on the matrix is from the whole record. A day is full when each quarter hour of Schwab's
+  regular session has its call (`push.report_card._full_days`, the quarter hours with a call counted
+  in `matrix_calls`, `state.matrix_record_store.quarters_called`); a partial one stays in the
+  record, marked, and is left out of the averages and of the days ahead and behind. The tweak list
+  asks for action only when the mean of at least 20 full days is outside its zone by more than
+  chance (the mean's 95% limits, `docs/SOURCES.md` nist-mean-confidence-limits); it proposes, and a
+  constant changes only on the operator's yes. Enforced by: `tests/test_matrix_report_v1.py`,
   `tests/e2e/console-report-card.spec.js`.
 - **The matrix's record** (operator 2026-12-26). A call is recorded once, as issued: the price is
   read once (`push.spot.resolve_spot`) and the matrix said at that same read, kept with Schwab's

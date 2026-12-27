@@ -723,6 +723,10 @@ def test_a_day_with_a_call_missing_is_partial_and_left_out_of_the_averages():
     assert (short["day_tone"], unknown["day_tone"]) == ("part", "part")
     assert short["day_hover"].endswith("; a partial day, 25 calls made, left out of the averages")
     assert unknown["day_hover"].endswith("; a partial day, 0 calls made, left out of the averages")
+    # the measure of a whole day is its quarter hours with a call: said where Schwab's hours
+    # for the day are held, a page records many calls a quarter hour
+    assert "; a call in 25 of 26 quarter hours; a partial day, 25 calls made" in short["day_hover"]
+    assert "quarter hours" not in unknown["day_hover"]
 
 
 def test_a_strikes_grade_is_a_sign_test_over_the_whole_record_and_proving_from_day_one():
@@ -1095,6 +1099,13 @@ def test_each_forecast_a_page_is_sent_is_the_call_recorded_and_a_refresh_is_none
         # this capture's at-the-money volatility gives no move over 168 s: said, and kept as said
         why = closing["obligations"]["lean_reason"]
         assert why is not None and f"lean_reason: {why}" in last["inputs_missing"]
+        # after Schwab's regular session an answer is no call: none waits for the record, and
+        # what the ticker last said stands (no line of the log each refresh)
+        after = at.replace(hour=16, minute=5)
+        _publish_spy(after)
+        said = dict(push_report_card._said)
+        _sent_to_a_page(after)
+        assert len(_calls_stored(recorded)) == 3 and push_report_card._said == said
         # a start holds them again, each quarter hour counted once
         with matrix_record_store._lock:
             matrix_record_store._calls.clear()
