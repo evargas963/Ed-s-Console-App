@@ -1004,8 +1004,8 @@ def _way_tile(
 ) -> WayTile:
     """Return the direction tile: the lean, the into-the-close line and the net by the close.
 
-    `read`: the session's hours as far as its bars are read, and why nothing is judged when
-    they are not. Once it is over each call has its line. The direction at 15 minutes has its
+    `read`: the session's hours by its own clock, bars held or not, and why nothing is judged
+    when they are not. Once it is over each call has its line. The direction at 15 minutes has its
     own lines as its calls' windows pass (_near_way_lines, from `record`). The tile counts
     none right: an issued call by the close is pending the official close (WAY_PENDING).
     """
@@ -1497,7 +1497,8 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         # bars that begin after the open are read to nowhere: no window of the session is over
         read = hours if seen else replace(hours, judged_to=hours.opened)
         why = why if seen else NO_BARS
-        done = marked(sheets, bars, read, day_trades(tk, call_et_date))
+        # the session's own clock: an issued call to the close needs no bar to be pending
+        done = marked(sheets, bars, hours, day_trades(tk, call_et_date))
         by_strike = _by_strike(sheets, bars, hours, read, days)
     position_text, position_said = _position_said(days)
     lead, tone, rest = verdict(
@@ -1528,7 +1529,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
             why,
         ),
         "hold_tile": _hold_tile(done.touches_judged, why),
-        "way_tile": _way_tile(done, sheets, (read, why), (current, call_et_date, now.timestamp())),
+        "way_tile": _way_tile(done, sheets, (hours, why), (current, call_et_date, now.timestamp())),
         "chart_dots": _dots(done.near_judged, "near", "next 15 minutes")
         + _dots(done.close_judged, "close", "by the close"),
         "strikes_said_text": by_strike[0],

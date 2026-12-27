@@ -15,7 +15,7 @@ import math
 import statistics
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Literal, NotRequired, TypedDict
 
@@ -1153,16 +1153,19 @@ def marked(
     direction, each of the first sheet at its own time (lean_way, into_way,
     close_way). The direction at the end of NEAR_SEC is read from `trades`, the day's own
     (near_ways).
-    With no hours for the session (`hours` None), or bars that do not hold it from its open
-    (from_the_open), nothing can be judged.
+    With no hours for the session (`hours` None) nothing can be judged. With bars that do not
+    hold it from its open (from_the_open) no grade that reads a bar can be: the issued calls of
+    a direction to the close are held all the same, pending the official close.
     """
-    if hours is None or not from_the_open(bars, hours):
+    if hours is None:
         return NOTHING_MARKED
     ways = [
         lean_way(sheets, bars, hours),
         into_way(sheets, bars, hours),
         close_way(sheets, bars, hours),
     ]
+    if not from_the_open(bars, hours):
+        return replace(NOTHING_MARKED, ways_pending=[way for way in ways if way is not None])
     each_hour = hourly(sheets, hours) if hours.day_over else []
     closing = minutely(sheet for sheet in sheets if closing_call(sheet))
     sheets = quarterly(sheets)

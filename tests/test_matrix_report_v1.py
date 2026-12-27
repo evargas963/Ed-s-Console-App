@@ -2138,6 +2138,28 @@ def test_the_net_by_the_close_is_judged_against_the_last_half_hour():
         assert close_way(none, BARS, OVER) is None
 
 
+def test_an_issued_call_to_the_close_stays_pending_on_the_card_with_no_bar_held():
+    """SPY's calls of 2026-12-11 after the close, with an empty bar store (INDUCED: no bars).
+
+    The issued lean is on the card, pending, with no move to show; the two lines that took no
+    side say so; nothing that reads a bar is judged, and no pending call is in a score.
+    """
+    _hold_the_day([])
+    card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
+    said_lean, said_into, said_net = card["way_tile"]["way_lines"]
+    assert said_lean["way_said_text"].startswith("Lean at 01:00 PM CT: ")
+    assert (said_lean["way_move_text"], said_lean["way_right_text"]) == (None, "pending")
+    assert said_into["way_said_text"] == "Into the close at 02:00 PM CT: took no side"
+    assert said_net["way_said_text"] == "Net by the close at 02:30 PM CT: took no side"
+    tile = card["way_tile"]
+    assert (tile["tile_value_text"], tile["tile_reason"]) == (None, push_report_card.WAY_PENDING)
+    assert card["near_tile"]["tile_reason"] == push_report_card.NO_BARS
+    done = marked(SHEETS, [], OVER, NO_TRADES)
+    assert [way.move_after for way in done.ways_pending] == [None]
+    assert (done.beats, done.near_judged, done.close_judged) == ([], [], [])
+    assert day_mark(DATE, SHEETS, [], OVER, NO_TRADES) is None
+
+
 def test_a_direction_call_never_recorded_says_so_once_the_session_is_over():
     """INDUCED: no call in the quarter hour from 15:00 ET, as when the program was not running."""
     due = CLOSED - 3600.0
