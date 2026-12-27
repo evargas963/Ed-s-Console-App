@@ -67718,6 +67718,9 @@
         "span_said": "expected range 266.75 to 272.13"
       }
     },
+    "level_reads": [],
+    "level_reads_reason": "no READ yet: no trade of this ticker has come today",
+    "level_reads_rule_text": "READ, provisional and graded forward: read from the stock's own trades and best quote. T is its usual 10-second move over the last 30 minutes, never under its spread. Away: the quote's middle more than 2 \u00d7 T beyond the strike. Contested: 2 or more crossings in 5 minutes. A trade exactly at the strike keeps the side it came from. A candidate is evidence, never an entry.",
     "expiry_said": "expiry 11/13/2026",
     "to_close_text": "5 h 20 m to the close",
     "into_from_text": "02:00 PM CT",
@@ -69926,6 +69929,9 @@
         "span_said": "expected range 267.45 to 271.42"
       }
     },
+    "level_reads": [],
+    "level_reads_reason": "no READ yet: no trade of this ticker has come today",
+    "level_reads_rule_text": "READ, provisional and graded forward: read from the stock's own trades and best quote. T is its usual 10-second move over the last 30 minutes, never under its spread. Away: the quote's middle more than 2 \u00d7 T beyond the strike. Contested: 2 or more crossings in 5 minutes. A trade exactly at the strike keeps the side it came from. A candidate is evidence, never an entry.",
     "expiry_said": "expiry 11/16/2026",
     "to_close_text": "5 h 20 m to the close",
     "into_from_text": "02:00 PM CT",

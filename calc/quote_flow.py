@@ -53,6 +53,11 @@ class FlowInterval(NamedTuple):
     last_mid: float
 
 
+def middle(bid: float, ask: float) -> float:
+    """Return the middle of a best bid and ask: the one reading of it."""
+    return (bid + ask) / 2.0
+
+
 def quote_step(before: StreamedTop, top: StreamedTop) -> QuoteStep | None:
     """Return the step from the best quote `before` to `top`; None when either is not whole.
 
@@ -83,7 +88,7 @@ def quote_step(before: StreamedTop, top: StreamedTop) -> QuoteStep | None:
         - (ask <= was_ask) * ask_size
         + (ask >= was_ask) * was_ask_size
     )
-    return QuoteStep(top.QUOTE_TIME_MILLIS, float(imbalance), (bid + ask) / 2.0)
+    return QuoteStep(top.QUOTE_TIME_MILLIS, float(imbalance), middle(bid, ask))
 
 
 def interval_at(ms: float) -> int:
@@ -148,7 +153,22 @@ def _cents(dollars_per_share: float, spot: float) -> str:
     return f"{fixed_text(cents, 1)}¢ per $1M"
 
 
-def _flow_said(dollars: float) -> str:
+def imbalance_now(recent: Iterable[QuoteStep], now_ms: float) -> tuple[float, float] | None:
+    """Return the (net, gross) imbalance of the NOW_WINDOW_SEC before `now_ms`, in shares.
+
+    Of the quote steps Schwab timed in it; None with none.
+    """
+    start = now_ms - NOW_WINDOW_SEC * 1000.0
+    sizes = [s.quote_imbalance for s in recent if start < s.QUOTE_TIME_MILLIS <= now_ms]
+    return (sum(sizes), sum(abs(size) for size in sizes)) if sizes else None
+
+
+def flow_dollars(net: float, spot: float) -> float:
+    """Return a net imbalance of NOW_WINDOW_SEC, in shares, as dollars a minute at `spot`."""
+    return net * spot * 60.0 / NOW_WINDOW_SEC
+
+
+def flow_said(dollars: float) -> str:
     """Return an imbalance in words: its dollars a minute with their sign, and who pressed."""
     if dollars == 0:
         return f"{signed_dollars_text(dollars)} even"
@@ -181,8 +201,7 @@ def quote_flow(
     `now_ms` is in among them as it stands, over the same over today's whole ones: 1, the price
     answers the flow as it has all day. Each None with why.
     """
-    start = now_ms - NOW_WINDOW_SEC * 1000.0
-    steps = [s for s in recent if start < s.QUOTE_TIME_MILLIS <= now_ms]
+    sizes = imbalance_now(recent, now_ms)
     none: QuoteFlow = {
         "quote_flow": None,
         "quote_flow_text": None,
@@ -196,17 +215,16 @@ def quote_flow(
         "quote_flow_aged": False,
         "price_response_aged": False,
     }
-    if spot is None or not steps:
+    if spot is None or sizes is None:
         why = NO_PRICE if spot is None else NO_QUOTES
         return {**none, "quote_flow_reason": why, "price_response_reason": why}
-    net = sum(s.quote_imbalance for s in steps)
-    gross = sum(abs(s.quote_imbalance) for s in steps)
-    dollars = net * spot * 60.0 / NOW_WINDOW_SEC
+    net, gross = sizes
+    dollars = flow_dollars(net, spot)
     start_pct, width_pct = from_middle(net, gross)
     flow: QuoteFlow = {
         **none,
         "quote_flow": dollars,
-        "quote_flow_text": _flow_said(dollars),
+        "quote_flow_text": flow_said(dollars),
         "quote_flow_from_pct": start_pct,
         "quote_flow_width_pct": width_pct,
     }

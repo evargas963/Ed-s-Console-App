@@ -28,6 +28,24 @@ from calc.l1_trade_observation import (
     is_adjacent_restatement,
     quote_in_force,
 )
+from calc.level_read import (
+    AWAY_TOLERANCES,
+    CONTESTED,
+    LEVEL_GRID,
+    STEP_SEC,
+    USUAL_SEC,
+    LevelNow,
+    LevelRead,
+    ReadChange,
+    Seen,
+    fresh,
+    levels_within,
+    on_grid,
+    seen_at,
+    settled,
+    step,
+    tolerance,
+)
 from calc.leveraged_funds import Fund
 from calc.option_window import (
     MOVES,
@@ -43,8 +61,11 @@ from calc.quote_flow import (
     NOW_WINDOW_SEC,
     FlowInterval,
     QuoteStep,
+    flow_dollars,
+    imbalance_now,
     interval_at,
     interval_with,
+    middle,
     quote_step,
 )
 from instrument_identity import ticker_storage_key
@@ -256,6 +277,96 @@ class _QuoteFlow:
             self.intervals.append(interval)
 
 
+class _LevelReads:
+    """A stock's price levels of one ET day: each one's READ as its messages made it.
+
+    The levels of calc.level_read's grid a message came within reach of, each stepped by every
+    message since (calc.level_read.step); a level never in reach is on its side of the price,
+    not tested, and is not kept. `changes`: each change of a READ, in the order found.
+    """
+
+    def __init__(self, day: str) -> None:
+        self.day = day
+        #: (step start, the last price in it): the STEP_SEC steps of the USUAL_SEC before now
+        self.steps: deque[tuple[float, float]] = deque()
+        self.price: float | None = None
+        self.mid: float | None = None
+        self.tolerance = 0.0
+        #: whether a message has come with a quote and a tolerance: the middle was away from
+        #: every level out of reach then
+        self.quoted = False
+        self.levels: dict[int, LevelRead] = {}
+        self.contested: set[int] = set()
+        self.changes: list[ReadChange] = []
+
+    def _state(self, count: int, price: float | None) -> LevelRead:
+        """Return the state of grid level `count`: held, or fresh on its side of `price`."""
+        held = self.levels.get(count)
+        return fresh(count * LEVEL_GRID, price, self.quoted) if held is None else held
+
+    def _keep(self, count: int, state: LevelRead, changes: Iterable[ReadChange]) -> None:
+        """Hold a level's state and its changes; a contested one is watched for its window."""
+        self.levels[count] = state
+        self.changes.extend(changes)
+        if state.read_last_said is not None and state.read_last_said[0] == CONTESTED:
+            self.contested.add(count)
+        else:
+            self.contested.discard(count)
+
+    def take(
+        self, ts: float, traded: float | None, top: StreamedTop, flow: _QuoteFlow | None
+    ) -> None:
+        """Take one message: Schwab's time `ts` of it, its trade, the quote held, the flow.
+
+        `traded`: Schwab's LAST_PRICE when the message brought a field of the last trade.
+        `flow`: the stock's quote flow, this message's step in it; None before one. Nothing
+        is read before the day's first trade. The levels within reach of where the price and
+        the middle were and are, by AWAY_TOLERANCES of the wider tolerance, are stepped: no
+        other level's state can change by this message; a contested level out of reach is
+        looked at for its window alone.
+        """
+        was_price, was_mid, was_tolerance = self.price, self.mid, self.tolerance
+        price = was_price if traded is None else traded
+        if price is None:
+            return
+        bid, ask = top.BID_PRICE, top.ASK_PRICE
+        mid = None if bid is None or ask is None else middle(bid, ask)
+        start = ts - ts % STEP_SEC
+        if self.steps and self.steps[-1][0] == start:
+            self.steps[-1] = (start, price)
+        else:
+            self.steps.append((start, price))
+        while self.steps[0][0] < start - USUAL_SEC:
+            self.steps.popleft()
+        spread = None if bid is None or ask is None else ask - bid
+        now_tolerance = tolerance([p for _start, p in self.steps], spread)
+        around = [x for x in (was_price, price, was_mid, mid) if x is not None]
+        reach = AWAY_TOLERANCES * max(was_tolerance, now_tolerance)
+        near = levels_within(min(around), max(around), reach)
+        for count in [c for c in self.contested if c not in near]:
+            self._keep(count, *settled(count * LEVEL_GRID, self.levels[count], ts))
+        if near:
+            sizes = None if flow is None else imbalance_now(flow.recent, ts * 1000.0)
+            dollars = None if sizes is None else flow_dollars(sizes[0], price)
+            seen = Seen(ts, traded, mid, now_tolerance, dollars)
+            for count in near:
+                self._keep(count, *step(count * LEVEL_GRID, self._state(count, was_price), seen))
+        self.price, self.mid, self.tolerance = price, mid, now_tolerance
+        self.quoted = self.quoted or (mid is not None and now_tolerance > 0)
+
+    def now(self, level: float, now: float) -> LevelNow | None:
+        """Return `level`'s READ at `now` with its changes of the day; None off the grid.
+
+        A contest whose window has passed by `now` is ended here as the next message will end
+        it, at the same instant: the READ said never waits for a message.
+        """
+        if not on_grid(level):
+            return None
+        state, ended = settled(level, self._state(round(level / LEVEL_GRID), self.price), now)
+        changes = (*(c for c in self.changes if c.read_level == level), *ended)
+        return LevelNow(level, state, changes, self.tolerance, self.mid)
+
+
 class OrderFlowState:
     """The one state-transition owner for live and isolated historical replay."""
 
@@ -270,6 +381,8 @@ class OrderFlowState:
         #: version, and its quote steps of the ET day (_take_quote)
         self._tops: dict[str, tuple[LevelOneVersion, StreamedTop]] = {}
         self._quote_flow: dict[str, _QuoteFlow] = {}
+        #: each stock's price levels of the ET day and their READs (_take_read)
+        self._reads: dict[str, _LevelReads] = {}
         #: each option contract's look-back record of the market day (_Record), from its first
         #: LEVELONE_OPTIONS message of the day, through the program's restarts (restore)
         self._records: dict[str, _Record] = {}
@@ -338,7 +451,7 @@ class OrderFlowState:
             elif service == "LEVELONE_OPTIONS":
                 self._take_record(sym, record, trade)
             else:
-                self._take_quote(sym, record)
+                self._take_stock(sym, record)
         if trade is None:
             return
         sent = streamed_record(record)
@@ -393,6 +506,61 @@ class OrderFlowState:
                 if flow is None or flow.day != day:
                     flow = self._quote_flow[sym] = _QuoteFlow(day)
             flow.take(step)
+
+    def _take_stock(self, sym: str, record: LevelOneRecord) -> None:
+        """Take a version of a stock's LEVELONE_EQUITIES record: its quote steps, then its READs.
+
+        Live, held through a start, and replayed at one (take_recorded_quote) alike, so a
+        level's READ after a restart is the one the day's messages make.
+        """
+        self._take_quote(sym, record)
+        self._take_read(sym, record)
+
+    def _take_read(self, sym: str, record: LevelOneRecord) -> None:
+        """Take a version of a stock's record into its price levels' READs (_LevelReads.take).
+
+        At Schwab's time of the record as the version left it (calc.level_read.seen_at), in
+        the ET day of that time (read only on a new step of the price: one step is one day); a
+        new day begins anew. A version Schwab timed neither the trade nor the quote of cannot
+        be placed and is not taken. The trade is the version's when its message brought a
+        field of the last trade.
+        """
+        rec = record[1]
+        last = extract_vendor_print(rec["content"])
+        top = streamed_record(record).top_of_book
+        ts = seen_at(None if last is None else last.TRADE_TIME_MILLIS, top.QUOTE_TIME_MILLIS)
+        if ts is None:
+            return
+        trade = last if rec["brought_trade"] else None
+        with self._lock:
+            reads = self._reads.get(sym)
+            if reads is None or not reads.steps or reads.steps[-1][0] != ts - ts % STEP_SEC:
+                day = et_date(ts).isoformat()
+                if reads is None or reads.day != day:
+                    reads = self._reads[sym] = _LevelReads(day)
+            reads.take(
+                ts,
+                None if trade is None else trade.LAST_PRICE,
+                top,
+                self._quote_flow.get(sym),
+            )
+
+    def level_reads(self, symbol: str, levels: Iterable[float], now: float) -> list[LevelNow]:
+        """Return each of a stock's `levels` that has a READ at `now`, with it.
+
+        Those on calc.level_read's grid, once the stock has traded in the ET day of `now`: a
+        READ is of today's trades, never an earlier day's.
+        """
+        with self._lock:
+            reads = self._reads.get(ticker_storage_key(symbol))
+            if reads is None or reads.day != et_date(now).isoformat():
+                return []
+            said = [reads.now(level, now) for level in levels]
+        return [
+            level
+            for level in said
+            if level is not None and level.read_now.read_last_said is not None
+        ]
 
     def quote_steps(self, symbol: str) -> tuple[list[QuoteStep], list[FlowInterval]]:
         """Return a stock's quote steps of about the last minute, and its day's intervals."""
@@ -490,7 +658,7 @@ class OrderFlowState:
         messages recorded before it (capture.restore_look_back), so the day's minutes a price's
         response is read against (calc.quote_flow.quote_flow) are the day's, not this run's.
         """
-        self._take_quote(ticker_storage_key(topic_key(record[0])), record)
+        self._take_stock(ticker_storage_key(topic_key(record[0])), record)
 
     def checkpoint(self) -> LookBackCheckpoint | None:
         """Return what changed of the look-back records since the last checkpoint, once a minute.
@@ -636,6 +804,7 @@ class OrderFlowState:
             if not restored and service == "LEVELONE_EQUITIES":
                 self._tops.clear()
                 self._quote_flow.clear()
+                self._reads.clear()
         while True:
             with self._lock:
                 held = self._held[service]
@@ -647,7 +816,7 @@ class OrderFlowState:
                 if service == "LEVELONE_OPTIONS":
                     self._take_record(sym, record, trade)
                 else:
-                    self._take_quote(sym, record)
+                    self._take_stock(sym, record)
 
     def look_back(self, symbols: Iterable[str], day: str, start: int) -> dict[str, LookBack]:
         """Return each of `symbols`' look-back from minute `start` of ET day `day` to now.
@@ -708,6 +877,7 @@ class OrderFlowState:
             values.clear()
         self._tops.clear()
         self._quote_flow.clear()
+        self._reads.clear()
         self._records.clear()
         self._versions.clear()
         self._changed.clear()
@@ -856,6 +1026,11 @@ def prints(symbol: str) -> list[KeptPrint]:
 def quote_steps(symbol: str) -> tuple[list[QuoteStep], list[FlowInterval]]:
     """Return the live singleton's quote steps of `symbol`: the last minute's, and its day's."""
     return _LIVE_STATE.quote_steps(symbol)
+
+
+def level_reads(symbol: str, levels: Iterable[float], now: float) -> list[LevelNow]:
+    """Return the live singleton's READ at `now` of each of `symbol`'s `levels` it reads."""
+    return _LIVE_STATE.level_reads(symbol, levels, now)
 
 
 def newest_book(symbol: str, venue: str) -> Book | None:

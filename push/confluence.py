@@ -157,6 +157,7 @@ from option_contract import OptionContract, StreamedTop
 from push.answers import NotAvailable, not_available
 from push.asked import PanelAsk
 from push.bars import traded_since
+from push.level_read import Reads, read_lines
 from push.liquidity import held_counts, level_hold_text
 from push.option_book import OPTIONS_BOOK
 from push.spot import resolve_spot
@@ -1672,7 +1673,7 @@ class Centre(TypedDict):
     centre: float | None
 
 
-class MatrixAnswer(Tags):
+class MatrixAnswer(Tags, Reads):
     """The `confluence` panel: one expiry's matrix rows, key levels, headline and cards."""
 
     notes: list[str]
@@ -1872,6 +1873,8 @@ def confluence_payload(
             "story_text": story(cells, near, live_spot, owed["by_close"]),
         },
         "ruler": _ruler(live_spot, moves),
+        # the READ at the strikes beside the price, from the stock's own trades and quote
+        **read_lines(tk, strikes, (live_spot, flow["quote_flow"]), now.timestamp()),
         "expiry_said": "same-day expiry" if same_day else f"expiry {expiration_text(chosen)}",
         "to_close_text": _to_close_text(span.horizon_close, now),
         "into_from_text": None

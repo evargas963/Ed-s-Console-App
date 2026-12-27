@@ -1842,6 +1842,44 @@
   border-color: var(--ed-neg-ink);
 }
 
+/* the READ: one column a strike beside the price, three short lines each */
+.cms .cms-read {
+  display: grid;
+  grid-template-columns: max-content repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+  align-items: start;
+  margin-bottom: 8px;
+  padding: 3px 8px 4px;
+  font-size: 12px;
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-edge-strong);
+  border-radius: 6px;
+  cursor: help;
+}
+
+.cms .cms-read-k {
+  color: var(--ed-ink-3);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.cms .cms-read-line {
+  min-width: 0;
+}
+
+.cms .cms-read-line > div {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cms .cms-read-line b {
+  margin-right: 8px;
+  color: var(--ed-ink);
+  font-weight: 650;
+  font-size: 13.5px;
+}
+
 /* the legend: the one heat rule's shades as swatches */
 .cms .cms-legend {
   display: flex;
@@ -2024,6 +2062,16 @@
   font-weight: 700;
   background: var(--cms-tag-bg);
   border-color: var(--ed-stale);
+}
+
+.cms .cms-read-line .cms-pill {
+  display: inline-block;
+  margin: 0 8px 0 0;
+}
+
+.cms .cms-read-line .cms-pill.cms-near {
+  color: var(--ed-warn-ink);
+  border-color: var(--ed-warn);
 }
 
 .cms .cms-call {

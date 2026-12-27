@@ -15,6 +15,7 @@ const FX = require("../fixtures/real_mrvl_confluence_payloads_2026_10_07.json");
 const SPY_PANELS = require("./fixtures/panels_spy_two_day.json");
 const AMZN_PANELS = require("./fixtures/panels_amzn_two_day.json");
 const CLOSED = require("./fixtures/panels_spy_closed_market.json");
+const READS = require("./fixtures/level_reads_spy_2026_12_24.json");
 
 // MRVL's first two expiries, Schwab's expirationDate as sent (the fixture's by_expiry keys)
 const FRONT = "2026-10-09T20:00:00.000+00:00";
@@ -923,6 +924,67 @@ test("a failed answer says the program's own words, and no row of the last answe
   sock.changed("confluence");
   await expect(page.locator("#cmBody .placeholder")).toHaveText(words);
   await expect(page.locator(STRIKES)).toHaveCount(0);
+  expect(errs).toEqual([]);
+});
+
+test("the READ leads the page: each strike beside the price, what it did, where the price is, what changed it and what it said before (operator 2026-12-26)", async ({
+  page,
+}) => {
+  // SPY's panel of 2026-11-12 holds no stock message, so its READ is the reason alone
+  const body = SPY_PANELS.confluence;
+  let now = body;
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const sock = await mockPriceSocket(page, [], undefined, { confluence: () => now });
+  await openMatrix(page);
+  const strip = page.locator("#cmRead");
+  await expect(strip).toHaveAttribute("title", body.level_reads_rule_text);
+  await expect(strip.locator(".cms-read-k")).toHaveText("Read EST.");
+  await expect(strip.locator(".cms-read-line")).toHaveCount(0);
+  await expect(strip).toContainText(body.level_reads_reason);
+  // the READ lines the real code served on SPY's messages of 2026-12-24 at 12:34:00 ET
+  // (tests/e2e/fixtures/level_reads_spy_2026_12_24.json), drawn as sent: 740 contested first,
+  // the nearer strike, then 739; each its label, its words and since when; then the price
+  // against the strike and the pressure now; then what changed it; then what it said before
+  now = { ...body, ...READS.contested };
+  sock.changed("confluence");
+  const lines = strip.locator(".cms-read-line");
+  await expect(lines).toHaveCount(2);
+  for (const [k, r] of READS.contested.level_reads.entries()) {
+    const rows = lines.nth(k).locator("> div");
+    await expect(rows.nth(0).locator(".cms-pill")).toHaveText(r.read_label);
+    await expect(rows.nth(0).locator("b")).toHaveText(r.read_said);
+    await expect(rows.nth(0).locator(".cms-dim")).toHaveText(r.read_since_text);
+    const now = [r.read_where_text, r.read_pressure_text].join(" · ");
+    await expect(rows.nth(1)).toHaveText(now);
+    await expect(rows.nth(1)).toHaveAttribute("title", now);
+    await expect(rows.nth(2)).toHaveText(r.read_trigger_text);
+    await expect(rows.nth(3)).toHaveText(r.read_past_text);
+    // the line he acts on is never cut: the label, the READ and since when
+    expect(await rows.nth(0).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await expect(lines.nth(0).locator("b")).toHaveText("740 contested");
+  await expect(lines.nth(0).locator(".cms-pill")).toHaveText("wait");
+  await expect(lines.nth(0).locator(".cms-pill")).not.toHaveClass(/cms-near/);
+  // a candidate is marked one, never an entry; the price exactly at the strike is one line
+  await expect(lines.nth(1).locator(".cms-pill")).toHaveClass(/cms-near/);
+  // the strip is short and over the band; the last strike is still on the one screen
+  const box = await strip.boundingBox();
+  const band = await page.locator("#cmBand").boundingBox();
+  expect(box.height).toBeLessThanOrEqual(80);
+  expect(box.y + box.height).toBeLessThanOrEqual(band.y);
+  const last = await page.locator(STRIKES).last().boundingBox();
+  expect(last.y + last.height).toBeLessThanOrEqual(1080);
+  // 12:24:30 ET, ten seconds into the candidate: the READ changed, and says so
+  now = { ...body, ...READS.candidate };
+  sock.changed("confluence");
+  await expect(lines).toHaveCount(1);
+  await expect(lines.nth(0).locator(".cms-pill")).toHaveText("candidate");
+  await expect(lines.nth(0).locator("b")).toHaveText(
+    "740 regained; the push back below failed (selling pressure on the retest)",
+  );
+  await expect(lines.nth(0).locator("> div").nth(1)).toContainText("price 740.00 is at 740");
   expect(errs).toEqual([]);
 });
 

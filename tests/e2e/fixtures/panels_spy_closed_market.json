@@ -180,6 +180,9 @@
         "span_said": "expected range 698.10 to 718.38"
       }
     },
+    "level_reads": [],
+    "level_reads_reason": "no READ yet: no trade of this ticker has come today",
+    "level_reads_rule_text": "READ, provisional and graded forward: read from the stock's own trades and best quote. T is its usual 10-second move over the last 30 minutes, never under its spread. Away: the quote's middle more than 2 \u00d7 T beyond the strike. Contested: 2 or more crossings in 5 minutes. A trade exactly at the strike keeps the side it came from. A candidate is evidence, never an entry.",
     "expiry_said": "expiry 12/14/2026",
     "to_close_text": "24 h 50 m to the close, Mon 12/14 03:00 PM CT",
     "into_from_text": "Mon 12/14 02:00 PM CT",

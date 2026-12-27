@@ -124,6 +124,33 @@ calc.l1_trade_observation.SentPrint,TRADE_TIME_MILLIS,schwab:streaming.LevelOneE
 calc.l1_trade_observation.TradePrint,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE|schwab:streaming.LevelOneOption.LAST_PRICE,The last trade's price the message carries; as sent
 calc.l1_trade_observation.TradePrint,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE|schwab:streaming.LevelOneOption.LAST_SIZE,The last trade's size; as sent; None when not sent or sent as no number
 calc.l1_trade_observation.TradePrint,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,The last trade's time in milliseconds since the epoch; None when not sent
+calc.level_read.LevelNow,read_changes,derived:calc.level_read.step,"Each change of a level's READ in the ET day, oldest first; each its ReadChange"
+calc.level_read.LevelNow,read_level,ours:calc.level_read.levels_within,The price level a READ is of: a multiple of $0.50; on the matrix a listed strike
+calc.level_read.LevelNow,read_mid,derived:calc.quote_flow.middle,The middle of the stock's best bid and ask as its last message left it; None with no whole quote held
+calc.level_read.LevelNow,read_now,derived:calc.level_read.settled,"A level's READ state now, settled to the instant asked: its LevelRead"
+calc.level_read.LevelNow,read_tolerance,derived:calc.level_read.tolerance,"T: the stock's median 10-second move of its last price over the 30 minutes before, never less than its spread; None when time alone changed the READ"
+calc.level_read.LevelRead,read_crossed,derived:calc.level_read.step,"The times a stock's trades crossed a level, by Schwab's time of each: those inside five minutes of the newest, and always the last two"
+calc.level_read.LevelRead,read_last_said,derived:calc.level_read.step,"The READ last said of a level: its state, its side (none of a contested one) and whether order flow pressed against the side on the retest; what a change is told against"
+calc.level_read.LevelRead,read_opposed,derived:calc.level_read.step,Of a held or failed READ: whether order flow pointed against the side the price was on while its quote was back at the level
+calc.level_read.LevelRead,read_opposed_now,derived:calc.level_read.step,Whether order flow has pointed against the side the price is on during the return to the level now under way
+calc.level_read.LevelRead,read_phase,derived:calc.level_read.step,"Where the quote's middle has been against a level since its last crossing: untested, away (over 2 T beyond it), returned (within T of it) or held away (away again after a return)"
+calc.level_read.LevelRead,read_strict,derived:calc.level_read.side_of,"The side of a level the stock's last trade off it was on, below or above: a trade exactly at the level keeps it; None before a trade off the level"
+calc.level_read.LevelRead,read_verdict,derived:calc.level_read.step,"Held or failed, once formed since the level's last crossing; None otherwise"
+calc.level_read.ReadChange,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,Schwab's last price of the stock when the message brought a field of the last trade; None otherwise
+calc.level_read.ReadChange,read_level,ours:calc.level_read.levels_within,The price level a READ is of: a multiple of $0.50; on the matrix a listed strike
+calc.level_read.ReadChange,read_mid,derived:calc.quote_flow.middle,"The middle of the stock's best bid and ask as the READ took it; None with no whole quote, or when time alone changed the READ"
+calc.level_read.ReadChange,read_opposed,derived:calc.level_read.step,Of a held or failed READ: whether order flow pointed against the side the price was on while its quote was back at the level
+calc.level_read.ReadChange,read_quote_flow,derived:calc.quote_flow.flow_dollars,"The order flow imbalance at the stock's best bid and ask over the minute before a message, in dollars a minute, as the READ took it; None with no quote change in that minute, or when time alone changed the READ"
+calc.level_read.ReadChange,read_side,derived:calc.level_read.side_of,The side of a level the stock's last trade off it was on when its READ changed: below or above
+calc.level_read.ReadChange,read_state,derived:calc.level_read.step,"A level's READ: not tested, contested (2 or more crossings in five minutes), held (a retest left again with no trade across) or failed (the same after a crossing that undid one inside five minutes)"
+calc.level_read.ReadChange,read_tolerance,derived:calc.level_read.tolerance,"T: the stock's median 10-second move of its last price over the 30 minutes before, never less than its spread; None when time alone changed the READ"
+calc.level_read.ReadChange,read_trigger,derived:calc.level_read.step,"What changed a READ: a trade crossed the level, the quote's middle moved away after a retest, or a contest's five minutes passed"
+calc.level_read.ReadChange,read_ts,derived:calc.level_read.step,"When a READ changed, by Schwab's time: that of the message that changed it, or the instant a contest's five minutes passed"
+calc.level_read.Seen,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,Schwab's last price of the stock when the message brought a field of the last trade; None otherwise
+calc.level_read.Seen,read_mid,derived:calc.quote_flow.middle,"The middle of the stock's best bid and ask as the READ took it; None with no whole quote, or when time alone changed the READ"
+calc.level_read.Seen,read_quote_flow,derived:calc.quote_flow.flow_dollars,"The order flow imbalance at the stock's best bid and ask over the minute before a message, in dollars a minute, as the READ took it; None with no quote change in that minute, or when time alone changed the READ"
+calc.level_read.Seen,read_seen_ts,derived:calc.level_read.seen_at,"Schwab's time of a stock's record as a message left it, epoch seconds: the newer of its TRADE_TIME_MILLIS and its QUOTE_TIME_MILLIS"
+calc.level_read.Seen,read_tolerance,derived:calc.level_read.tolerance,"T: the stock's median 10-second move of its last price over the 30 minutes before, never less than its spread; None when time alone changed the READ"
 calc.leveraged_funds.Fund,closePrice,schwab:quotes.quote.closePrice,The fund's prior close; as Schwab sent it
 calc.leveraged_funds.Fund,fundLeverageFactor,schwab:quotes.fundamental.fundLeverageFactor,The fund's multiple of its index's daily return in percent; as Schwab sent it
 calc.leveraged_funds.Fund,sharesOutstanding,schwab:quotes.fundamental.sharesOutstanding,The fund's shares outstanding; as Schwab sent it
