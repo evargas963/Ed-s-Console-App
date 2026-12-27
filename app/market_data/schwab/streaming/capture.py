@@ -1305,6 +1305,7 @@ async def serve_console(
             ("LEVELONE_OPTIONS", partial(restore_look_back, writer.db_path, started, daemon.clock)),
         ),
         on_checkpoint=writer.checkpoint,
+        on_read_change=writer.level_read,
         on_restored=set_thread_switch,
     )
     server.start_services()  # the recorded sessions, the levels loop and the bar writer

@@ -319,6 +319,30 @@ CREATE TABLE IF NOT EXISTS matrix_days (
     day_mark BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_md_ticker ON matrix_days(ticker, call_et_date);
+-- Each change of a price level's READ, one row (calc.level_read.ReadChange), written as the
+-- console's intake finds it (CaptureWriter.level_read): what the matrix said of the level from
+-- then on, by Schwab's time, with the price, the quote's middle, the tolerance and the order
+-- flow that changed it, and the version of the rule that read it (`read_version`). A start's
+-- replay of the day finds the day's changes again: each is one row, however often it is found
+-- (the unique index). The program's own record of what the screen said, kept whole, never
+-- pruned, read by no live screen.
+CREATE TABLE IF NOT EXISTS level_read_changes (
+    read_ts         REAL NOT NULL,
+    ticker          TEXT NOT NULL,
+    read_version    TEXT NOT NULL,
+    read_level      REAL NOT NULL,
+    read_state      TEXT NOT NULL,
+    read_side       TEXT NOT NULL,
+    read_opposed    INTEGER NOT NULL,
+    read_trigger    TEXT NOT NULL,
+    LAST_PRICE      REAL,
+    read_mid        REAL,
+    read_tolerance  REAL,
+    read_quote_flow REAL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_lrc_change ON level_read_changes(
+    ticker, read_ts, read_level, read_version, read_trigger, read_state
+);
 -- How far each spill file's write-back got, written in the same transaction as each part it
 -- wrote: how many of its records are in the database.
 CREATE TABLE IF NOT EXISTS stream_spill_progress (
@@ -1341,6 +1365,65 @@ def _total_gamma_row(
     )
 
 
+#: the topic kind of a change of a price level's READ (LevelReadChangeMessage), the console's
+#: own (CaptureWriter.level_read), one row of level_read_changes each
+READ_CHANGE = "levelread"
+
+
+class LevelReadChangeMessage(TypedDict):
+    """One change of the READ of `ticker`'s price level, a row of level_read_changes.
+
+    `read_version`: calc.level_read.READ_VERSION when it was read; every other field is named
+    as calc.level_read.ReadChange names it, `LAST_PRICE` Schwab's.
+    """
+
+    ticker: str
+    read_version: str
+    read_ts: float
+    read_level: float
+    read_state: str
+    read_side: str
+    read_opposed: bool
+    read_trigger: str
+    LAST_PRICE: float | None
+    read_mid: float | None
+    read_tolerance: float | None
+    read_quote_flow: float | None
+
+
+def _read_change_row(
+    m: LevelReadChangeMessage,
+) -> tuple[
+    float,
+    str,
+    str,
+    float,
+    str,
+    str,
+    bool,
+    str,
+    float | None,
+    float | None,
+    float | None,
+    float | None,
+]:
+    """Return one change of a READ as its level_read_changes row, each field under its name."""
+    return (
+        m["read_ts"],
+        m["ticker"],
+        m["read_version"],
+        m["read_level"],
+        m["read_state"],
+        m["read_side"],
+        m["read_opposed"],
+        m["read_trigger"],
+        m["LAST_PRICE"],
+        m["read_mid"],
+        m["read_tolerance"],
+        m["read_quote_flow"],
+    )
+
+
 class PriceHistory(TypedDict):
     """A ticker's /pricehistory answer for one series, as the bar writer takes it.
 
@@ -1591,6 +1674,14 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
         "INSERT INTO total_gamma_moves(levels_ts_utc,ticker,book,absolute_gamma_strike_before,"
         "absolute_gamma_strike_after,LAST_PRICE) VALUES(?,?,?,?,?,?)",
         _total_gamma_row,
+    ),
+    # one row a change of a READ (CaptureWriter.level_read); one found again, by a start's
+    # replay of the day, is the row it already is
+    READ_CHANGE: (
+        "INSERT OR IGNORE INTO level_read_changes(read_ts,ticker,read_version,read_level,"
+        "read_state,read_side,read_opposed,read_trigger,LAST_PRICE,read_mid,read_tolerance,"
+        "read_quote_flow) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+        _read_change_row,
     ),
     # one row a call (CaptureWriter.store_matrix_call), one a marked session
     MATRIX_CALL: (
@@ -2661,6 +2752,15 @@ class CaptureWriter:
         waits for no commit (_take).
         """
         self._take((f"{TOTAL_GAMMA}.{msg['ticker']}", dict(msg)))
+
+    def level_read(self, msg: LevelReadChangeMessage) -> None:
+        """Write one change of a price level's READ (READ_CHANGE), one row.
+
+        Another thread: the console's reader of the bus (app.options.order_flow.streaming), which
+        waits for no commit: the READ on the screen is the intake's own, and a change not
+        written is found again by the next start's replay of the day (_take).
+        """
+        self._take((f"{READ_CHANGE}.{msg['ticker']}", dict(msg)))
 
     def store_matrix_call(self, msg: MatrixCallMessage) -> StoredFirst:
         """Write one call of the Confluence matrix, one row; told once it is committed.
