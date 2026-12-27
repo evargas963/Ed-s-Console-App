@@ -676,9 +676,12 @@ class Ahead(TypedDict):
     #: the expected move left to the close, one standard deviation, in dollars a share
     move_left: float | None
     move_left_text: str | None
-    #: the heavier side of the lean: 1 up, -1 down, 0 even; and its words ("▲ Up 61%")
+    #: the lean's side as shown: 1 up, -1 down, 0 when its whole percent is 50; and its
+    #: words ("▲ Up 61%", "~50% · balanced")
     lean_way: int | None
     lean_said: str | None
+    #: the odds of up at the close and at NEAR_MINUTES to two decimals, in words
+    lean_finer_said: str | None
     #: the same at the end of the next NEAR_MINUTES, not the close: the odds, in percent,
     #: that the price is then above the price now, its heavier side and its words; None,
     #: with why, with no model or outside a regular session's whole NEAR_MINUTES
@@ -704,15 +707,38 @@ class Ahead(TypedDict):
 
 
 #: the lean's heavier side in words
-LEAN_SIDES = {1: "▲ Up", -1: "▼ Down", 0: "Even"}
+LEAN_SIDES = {1: "▲ Up", -1: "▼ Down"}
+#: what a lean says when its percent, whole, is 50: no side is shown heavier
+LEAN_BALANCED = "~50% · balanced"
 
 
 def _lean_said(up: float | None) -> tuple[int | None, str | None]:
-    """Return the lean's heavier side (1 up, -1 down, 0 even) and its words; None with no lean."""
+    """Return the lean's side as the screen says it (1 up, -1 down, 0 balanced) and its words.
+
+    The side is of the percent as shown, whole: odds that round to 50 name no side and say
+    LEAN_BALANCED, never an arrow beside "50%". The odds themselves stay as computed, in the
+    record and on the card's hover (_lean_finer). None with no lean.
+    """
     if up is None:
         return None, None
-    way = (up > 50.0) - (up < 50.0)
-    return way, f"{LEAN_SIDES[way]} {fixed_text(max(up, lean_down(up)), 0)}%"
+    shown = fixed_text(max(up, lean_down(up)), 0)
+    if shown == "50":
+        return 0, LEAN_BALANCED
+    way = 1 if up > 50.0 else -1
+    return way, f"{LEAN_SIDES[way]} {shown}%"
+
+
+def _lean_finer(up: float | None, near_up: float | None) -> str | None:
+    """Return the odds of up at the close and at 15 minutes to two decimals, in words.
+
+    What the card's whole percents round away; None with neither known.
+    """
+    known = [
+        f"{name} {fixed_text(odds, 2)}%"
+        for name, odds in (("to close", up), ("15 minutes", near_up))
+        if odds is not None
+    ]
+    return f"Odds of up, to two decimals: {' · '.join(known)}." if known else None
 
 
 def _realized_ratio(seen: Read) -> tuple[float | None, str | None]:
@@ -766,6 +792,7 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "move_left_text": fixed_text(left, 2),
         "lean_way": way,
         "lean_said": said,
+        "lean_finer_said": _lean_finer(up, near_up),
         "lean_near_up": near_up,
         "lean_near_way": near_way,
         "lean_near_said": near_said,

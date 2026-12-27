@@ -29,6 +29,7 @@ from app.market_data.schwab.streaming.live_push import is_forwarded
 from app.options.order_flow import state as ofls
 from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import funds_held
+from calc import obligations
 from calc.leveraged_funds import (
     FUNDS,
     FUNDS_NOT_SENT,
@@ -49,6 +50,7 @@ from calc.obligations import (
     DELTA_MISSING,
     GAMMA_MISSING,
     IMPACT_CONSTANT,
+    LEAN_BALANCED,
     MOVE_PCT,
     NEAR_CLOSED,
     NEAR_SHORT,
@@ -1553,7 +1555,23 @@ def test_the_expected_moves_bounds_its_next_15_minutes_and_the_leans_words():
     down = _ahead(even, 700.0, _moves(even, drift=-0.0004))
     assert (down["lean_way"], down["lean_said"]) == (-1, f"▼ Down {down['lean_down']:.0f}%")
     flat = _ahead(even, 700.0, _moves(even, drift=0.0))
-    assert (flat["lean_way"], flat["lean_said"]) == (0, "Even 50%")
+    assert (flat["lean_way"], flat["lean_said"]) == (0, LEAN_BALANCED)
+    # the side is of the percent as shown: odds that round to 50 name none, whichever side of
+    # 50 they are (operator 2026-12-26: never "▲ Up 50%"), and the first that shows 51 does
+    assert LEAN_BALANCED == "~50% · balanced"
+    assert [obligations._lean_said(up) for up in (50.4, 49.6, 50.0)] == [(0, LEAN_BALANCED)] * 3
+    assert obligations._lean_said(50.6) == (1, "▲ Up 51%")
+    assert obligations._lean_said(49.4) == (-1, "▼ Down 51%")
+    assert obligations._lean_said(None) == (None, None)
+    # the odds as computed stay on the card's hover, to two decimals
+    assert obligations._lean_finer(50.426, 49.974) == (
+        "Odds of up, to two decimals: to close 50.43% · 15 minutes 49.97%."
+    )
+    assert obligations._lean_finer(50.426, None) == "Odds of up, to two decimals: to close 50.43%."
+    assert obligations._lean_finer(None, None) is None
+    assert flat["lean_finer_said"] == (
+        "Odds of up, to two decimals: to close 50.00% · 15 minutes 50.00%."
+    )
     # outside a regular session there is no next 15 minutes; with no move, no bound: never 0
     shut = _ahead(even, 700.0, _moves(even, near_share=None))
     assert (shut["move_near"], shut["move_near_text"], shut["move_low_text"]) == (
@@ -1735,7 +1753,7 @@ def test_the_lean_at_15_minutes_reads_the_paths_at_that_windows_end_with_its_own
     assert (flat["lean_near_up"], flat["lean_near_way"], flat["lean_near_said"]) == (
         50.0,
         0,
-        "Even 50%",
+        LEAN_BALANCED,
     )
     shut = _ahead(even, 700.0, _moves(even, near_share=None))
     assert shut["lean_up"] is not None

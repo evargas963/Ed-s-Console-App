@@ -5,7 +5,9 @@
  * The cards are the panel's own (fixtures/report_card_spy_2026_12_11.json, held to the producer
  * by tests/test_matrix_report_v1.py): that session of SPY with no call recorded (none), read at
  * 13:15 ET (so_far) and marked after the close (after_close); and, INDUCED, that marked day held
- * as twenty full days and a partial one (record_of_twenty), as no such record is captured yet.
+ * as twenty full days and a partial one (record_of_twenty), as no such record is captured yet;
+ * and, INDUCED, that session's calls with a direction at 15 minutes said, graded by SPY's own
+ * trades of the day (direction), as no call with one is captured yet.
  */
 const { test, expect } = require("./fixtures/test");
 const { mockPriceSocket } = require("./fixtures/price_socket");
@@ -209,6 +211,36 @@ test("a line outside its zone over twenty full days reads Act, in the served wor
   const partial = page.locator("#rcDays i.part");
   await expect(partial).toHaveCount(1);
   await expect(partial).toHaveAttribute("title", /a partial day, 18 calls made/);
+  expect(errs).toEqual([]);
+});
+
+test("the direction at 15 minutes is drawn as served, each call's trade on its hover", async ({
+  page,
+}) => {
+  const { errs } = await openCard(page, { card: "direction" });
+  const lines = CARDS.direction.way_tile.way_lines;
+  const ways = page.locator(".rc-tiles .rc-panel").nth(3).locator(".rc-ways .rc-sub");
+  await expect(ways).toHaveCount(5);
+  expect(lines.length).toBe(5);
+  // the session, then the record under the model's version: said, graded, right, the error
+  // beside 50%'s on the same calls, and what was not read
+  expect(lines[3].way_said_text).toBe(
+    "Direction at 15 minutes, this session: 26 calls said · 25 graded (96% of them) · 11 right " +
+      "· error 0.272 against 0.250 for 50% said of the same calls · 1 not read (its 15 minutes " +
+      "are not over, or run past the close)",
+  );
+  await expect(ways.nth(3)).toHaveText(lines[3].way_said_text);
+  await expect(ways.nth(4)).toHaveText(lines[4].way_said_text);
+  // each graded call with the trade that graded it, Schwab's time of it and its age
+  expect(lines[3].way_hover.split("\n").length).toBe(25);
+  expect(lines[3].way_hover.split("\n")[0]).toBe(
+    "08:30:30 CT: said up 60.0% from 702.84 → 702.65 traded 08:45:29 CT, 0.3 s before the " +
+      "end: down",
+  );
+  await expect(ways.nth(3)).toHaveAttribute("title", lines[3].way_hover);
+  // a line with no hover served has none
+  expect(lines[4].way_hover).toBeNull();
+  await expect(ways.nth(4)).not.toHaveAttribute("title");
   expect(errs).toEqual([]);
 });
 

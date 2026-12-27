@@ -1310,7 +1310,7 @@ path_highs,"Each simulated path's highest log price, from 0 at the price now, by
 path_lows,"Each simulated path's lowest log price, from 0 at the price now, by the end of each step to the horizon, the low between two steps included (est.)",derived:calc.read_model.simulate
 path_ends,"Each simulated path's log price at the horizon, from 0 at the price now (est.)",derived:calc.read_model.simulate
 near_steps,The steps of the simulated paths that the next 15 minutes are; None outside a regular session,derived:calc.read_model.simulate
-lean_way,"The heavier side of the lean at the close: 1 up (lean_up over 50), -1 down, 0 even; None with no lean",derived:calc.obligations.ahead
+lean_way,"The side of the lean at the close as the screen says it: 1 up, -1 down, 0 when its percent, whole, is 50; None with no lean",derived:calc.obligations.ahead
 move_high,The expected move's high bound: the live price plus the move left to the next regular close; None when either is not known,derived:calc.obligations.ahead
 move_low,The expected move's low bound: the live price less the move left to the next regular close; None when either is not known,derived:calc.obligations.ahead
 move_near,"The expected move over the next 15 minutes alone, one standard deviation, in dollars a share: the move left times the root of those minutes' share of the time left; None outside a regular session or with no move left",derived:calc.obligations.ahead
@@ -1341,19 +1341,28 @@ touch_near_aged,"Whether the odds of a touch within 15 minutes shown are a call 
 quote_flow_aged,"Whether the order flow imbalance shown is the last call's value, not live: drawn in amber",ours:calc.quote_flow.quote_flow
 price_response_aged,"Whether the price response shown is the last call's value, not live: drawn in amber",ours:calc.quote_flow.quote_flow
 lean_near_up,"The odds, in percent, that the price 15 minutes from now is above the price now (est.): the share of touch_close's paths that are above it at the end of the next 15 minutes; None with no model or outside a regular session's whole 15 minutes",derived:calc.obligations.ahead
-lean_near_way,"The heavier side of the lean at 15 minutes: 1 up (lean_near_up over 50), -1 down, 0 even; None with no lean",derived:calc.obligations.ahead
-lean_near_said,"The lean at 15 minutes as the Direction card says it: up or down with its arrow, or even, and the percent, whole",ours:calc.obligations.ahead
+lean_near_way,"The side of the lean at 15 minutes as the screen says it: 1 up, -1 down, 0 when its percent, whole, is 50; None with no lean",derived:calc.obligations.ahead
+lean_near_said,"The lean at 15 minutes as the Direction card says it: up or down with its arrow and the percent, whole; balanced, with no arrow, when that percent is 50",ours:calc.obligations.ahead
+lean_finer_said,"The odds of up at the close and at 15 minutes to two decimals, in words: what the card's whole percents round away; None with neither known",ours:calc.obligations.ahead
 lean_near_reason,Why the lean at 15 minutes is a dash; None when known,ours:calc.obligations.ahead
 near_ends,"Each simulated path's log price at the end of the next 15 minutes, from 0 at the price now (est.); None outside a regular session",derived:calc.read_model.simulate
 near_ways,"Each call of the direction at 15 minutes whose window has passed, against where the price was then",derived:calc.matrix_report.near_ways
-near_way_day,"A session's calls of the direction at 15 minutes, summed: those judged, those right, their squared errors, and those tied, undetermined and with no bar",derived:calc.matrix_report.near_way_day
-ended,"Where the price was 15 minutes after a call against the price it was said at, as the minute bar at that instant tells: up, down, tied, undetermined (the bar traded on both sides) or missing (no bar)",derived:calc.matrix_report.near_ways
-ways_marked,How many of a session's calls of the direction at 15 minutes the bars tell up or down,derived:calc.matrix_report.near_way_day
+near_way_day,"A session's calls of the direction at 15 minutes, summed: those said, those a trade tells up or down, those right, their squared errors, and those tied, stale and with no trade held",derived:calc.matrix_report.near_way_day
+ended,"Where the price was 15 minutes after a call against the price it was said at, by the latest trade Schwab timed at or before that instant: up, down, tied, stale (that trade is no newer than the call) or missing (no trade of the day is held at or before it)",derived:calc.matrix_report.near_ways
+ways_marked,How many of a session's calls of the direction at 15 minutes a trade tells up or down,derived:calc.matrix_report.near_way_day
 ways_right,"Of a session's judged calls of the direction at 15 minutes, those whose heavier side was the side the price ended",derived:calc.matrix_report.near_way_day
 ways_squared_error,"The squared errors of the odds said of up at 15 minutes against what happened (1 up, 0 down), summed over a session's judged calls: a coin gives 0.25 each",derived:calc.matrix_report.near_way_day
 ways_tied,How many of a session's calls of the direction at 15 minutes ended exactly at the call's price: counted; never scored,derived:calc.matrix_report.near_way_day
-ways_undetermined,"How many of a session's calls of the direction at 15 minutes the bars cannot tell: the minute at the end traded on both sides of the call's price; counted, never scored",derived:calc.matrix_report.near_way_day
-ways_missing,"How many of a session's calls of the direction at 15 minutes have no bar of the minute at the end: counted, never scored",derived:calc.matrix_report.near_way_day
+ways_missing,"How many of a session's calls of the direction at 15 minutes have no trade of the day held at or before their end: counted, never scored",derived:calc.matrix_report.near_way_day
+ways_said,"How many calls of the direction at 15 minutes a session made, a window not read among them",derived:calc.matrix_report.near_way_day
+ways_stale,"How many of a session's calls of the direction at 15 minutes had no trade inside their 15 minutes: the latest is no newer than the call; counted, never scored",derived:calc.matrix_report.near_way_day
+ended_price,"The price of the latest trade Schwab timed at or before the end of a call's 15 minutes, as sent; None with none held",derived:calc.matrix_report.near_ways
+ended_trade_ms,"Schwab's time of that trade, in milliseconds since the epoch; None with none held",derived:calc.matrix_report.near_ways
+ended_age_sec,"How old that trade was at the end of the call's 15 minutes, in seconds; None with none held",derived:calc.matrix_report.near_ways
+near_ways_said,"How many calls of the direction at 15 minutes the session's sheets said, a window not read among them",derived:calc.matrix_report.marked
+trade_times_ms,"Schwab's time of each of a ticker's trades of one ET day, in milliseconds since the epoch, oldest first",ours:app.options.order_flow.state.day_trades
+trade_prices,"Schwab's price of each of those trades, as sent, in the same order",ours:app.options.order_flow.state.day_trades
+way_hover,"Of the direction at 15 minutes: each call with the trade that graded it, Schwab's time of it and its age at the end, a line each; None for any other line",ours:push.report_card._near_way_lines
 level_reads,"The READ at each listed strike the live price lies between, the nearer first, one when the price is at a strike; each its ReadLine",derived:calc.level_read.step
 level_reads_reason,"Why a strike beside the price has no READ line, in words: no live price is held, no trade of the ticker has come today, or the strike is at no half dollar of price; None when each has its line",ours:push.level_read.read_lines
 level_reads_rule_text,"The READ's rule in words: what the tolerance T is and its size now, what away and contested mean, that a trade at the level keeps the side it came from, and that a candidate is evidence, never an entry",ours:push.level_read.read_lines

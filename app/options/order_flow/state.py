@@ -13,7 +13,7 @@ import logging
 import math
 import threading
 from array import array
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections import defaultdict, deque
 from collections.abc import Iterable
 from datetime import date
@@ -47,6 +47,7 @@ from calc.level_read import (
     tolerance,
 )
 from calc.leveraged_funds import Fund
+from calc.matrix_report import NO_TRADES, DayTrades
 from calc.option_window import (
     MOVES,
     MOVES_SQUARED,
@@ -367,6 +368,27 @@ class _LevelReads:
         return LevelNow(level, state, changes, self.tolerance, self.mid)
 
 
+class _DayTrades:
+    """A stock's trades of one ET day, each Schwab's time and price of it, in that time's order.
+
+    What a call of the direction is graded by (calc.matrix_report.near_ways): the latest trade
+    at or before an instant is found by Schwab's time of it, whenever its message came.
+    """
+
+    def __init__(self, day: str) -> None:
+        self.day = day
+        self.times_ms = array("d")
+        self.prices = array("d")
+
+    def take(self, trade: TradePrint, at_ms: float) -> None:
+        """Keep `trade`, timed `at_ms`, in its place; a trade held already is not kept again."""
+        i = bisect_right(self.times_ms, at_ms)
+        if i and self.times_ms[i - 1] == at_ms and self.prices[i - 1] == trade.LAST_PRICE:
+            return
+        self.times_ms.insert(i, at_ms)
+        self.prices.insert(i, trade.LAST_PRICE)
+
+
 class OrderFlowState:
     """The one state-transition owner for live and isolated historical replay."""
 
@@ -383,6 +405,7 @@ class OrderFlowState:
         self._quote_flow: dict[str, _QuoteFlow] = {}
         #: each stock's price levels of the ET day and their READs (_take_read)
         self._reads: dict[str, _LevelReads] = {}
+        self._day_trades: dict[str, _DayTrades] = {}
         #: each option contract's look-back record of the market day (_Record), from its first
         #: LEVELONE_OPTIONS message of the day, through the program's restarts (restore)
         self._records: dict[str, _Record] = {}
@@ -523,7 +546,7 @@ class OrderFlowState:
         the ET day of that time (read only on a new step of the price: one step is one day); a
         new day begins anew. A version Schwab timed neither the trade nor the quote of cannot
         be placed and is not taken. The trade is the version's when its message brought a
-        field of the last trade.
+        field of the last trade, and is kept with the day's trades (_take_trade).
         """
         rec = record[1]
         last = extract_vendor_print(rec["content"])
@@ -533,6 +556,7 @@ class OrderFlowState:
             return
         trade = last if rec["brought_trade"] else None
         with self._lock:
+            self._take_trade(sym, trade)
             reads = self._reads.get(sym)
             if reads is None or not reads.steps or reads.steps[-1][0] != ts - ts % STEP_SEC:
                 day = et_date(ts).isoformat()
@@ -544,6 +568,32 @@ class OrderFlowState:
                 top,
                 self._quote_flow.get(sym),
             )
+
+    def _take_trade(self, sym: str, trade: TradePrint | None) -> None:
+        """Keep a stock's trade with its ET day's (_DayTrades), by Schwab's time of it.
+
+        The day is the trade's own, by that time: a newer day's first trade begins the day's
+        anew, and one of an earlier day (the last trade of the session before, sent again
+        with a subscription's whole record) is none of this day's. One Schwab did not time
+        cannot be placed and is not kept. Called with the lock held.
+        """
+        if trade is None or trade.TRADE_TIME_MILLIS is None:
+            return
+        at_ms = float(trade.TRADE_TIME_MILLIS)
+        day = et_date(at_ms / 1000.0).isoformat()
+        held = self._day_trades.get(sym)
+        if held is None or held.day < day:
+            held = self._day_trades[sym] = _DayTrades(day)
+        if held.day == day:
+            held.take(trade, at_ms)
+
+    def day_trades(self, symbol: str, day: str) -> DayTrades:
+        """Return `symbol`'s trades of the ET date `day`; NO_TRADES when that day's are not held."""
+        with self._lock:
+            held = self._day_trades.get(ticker_storage_key(symbol))
+            if held is None or held.day != day:
+                return NO_TRADES
+            return DayTrades(tuple(held.times_ms), tuple(held.prices))
 
     def level_reads(self, symbol: str, levels: Iterable[float], now: float) -> list[LevelNow]:
         """Return each of a stock's `levels` that has a READ at `now`, with it.
@@ -805,6 +855,7 @@ class OrderFlowState:
                 self._tops.clear()
                 self._quote_flow.clear()
                 self._reads.clear()
+                self._day_trades.clear()
         while True:
             with self._lock:
                 held = self._held[service]
@@ -878,6 +929,7 @@ class OrderFlowState:
         self._tops.clear()
         self._quote_flow.clear()
         self._reads.clear()
+        self._day_trades.clear()
         self._records.clear()
         self._versions.clear()
         self._changed.clear()
@@ -1026,6 +1078,11 @@ def prints(symbol: str) -> list[KeptPrint]:
 def quote_steps(symbol: str) -> tuple[list[QuoteStep], list[FlowInterval]]:
     """Return the live singleton's quote steps of `symbol`: the last minute's, and its day's."""
     return _LIVE_STATE.quote_steps(symbol)
+
+
+def day_trades(symbol: str, day: str) -> DayTrades:
+    """Return the live singleton's trades of `symbol` on the ET date `day`."""
+    return _LIVE_STATE.day_trades(symbol, day)
 
 
 def level_reads(symbol: str, levels: Iterable[float], now: float) -> list[LevelNow]:

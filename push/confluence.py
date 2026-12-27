@@ -1160,6 +1160,9 @@ def _moves(
 #: reads is of the whole (operator 2026-12-26: withheld when a required input is missing; a
 #: part that owes nothing is a known 0 and is in the sum)
 PUSH_PARTIAL = "the net hedging flow to the close is a part sum: the model's odds are withheld"
+#: why a strike has no Hold score then: the score is the share of the standing dollars the
+#: whole push does not cover, and a part of the push is not the push
+HOLD_PARTIAL = "the net hedging flow to the close is a part sum: no Hold score is said against it"
 #: said over the Touch 15 min column while no session is open and its cells are the last call's
 LAST_SESSION = "Last session"
 
@@ -1827,7 +1830,14 @@ def confluence_payload(
     tagged = _tags(
         levels,
         rows,
-        _scored(cells, books, live_spot, push, (moves, seen)),
+        # nor is it a push a strike holds against: no Hold score, and why names the part
+        _scored(
+            cells,
+            books,
+            live_spot,
+            (None, f"{HOLD_PARTIAL}{unpriced}") if unpriced else push,
+            (moves, seen),
+        ),
         strike_grades(
             matrix_record_store.days(tk), (row["strikePrice"] for row in rows), MODEL_VERSION
         ),

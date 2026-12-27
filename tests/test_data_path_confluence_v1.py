@@ -2320,10 +2320,24 @@ def test_the_models_odds_are_withheld_while_the_net_by_the_close_leaves_a_part_o
         assert (owed["lean_up"] is None, owed["lean_reason"]) == (False, None)
         # the lean at 15 minutes is its own forecast of the same run: said, with no reason
         assert 0.0 < owed["lean_near_up"] < 100.0 and owed["lean_near_reason"] is None
+        # a whole percent of 50 names no side (operator 2026-12-26: "~50% · balanced"); the
+        # odds as computed stay on the card's hover, to two decimals
+        heavier = f"{max(owed['lean_near_up'], 100.0 - owed['lean_near_up']):.0f}"
+        assert (owed["lean_near_way"] == 0) is (heavier == "50")
         assert owed["lean_near_said"] == (
-            f"{'▲ Up' if owed['lean_near_way'] > 0 else '▼ Down'} "
-            f"{max(owed['lean_near_up'], 100.0 - owed['lean_near_up']):.0f}%"
+            obligations.LEAN_BALANCED
+            if heavier == "50"
+            else f"{'▲ Up' if owed['lean_near_way'] > 0 else '▼ Down'} {heavier}%"
         )
+        assert owed["lean_finer_said"] == (
+            f"Odds of up, to two decimals: to close {owed['lean_up']:.2f}% · 15 minutes "
+            f"{owed['lean_near_up']:.2f}%."
+        )
+        # every input held: each strike with dollars standing has its Hold score
+        assert all(
+            (row["hold_score"] is None) is (row["hold_score_reason"] is not None) for row in rows
+        )
+        assert any(row["hold_score"] is not None for row in rows)
         return
     why = f"{push_confluence.PUSH_PARTIAL}, left out: {left_out}"
     assert left_out == "the leveraged funds (not known)"
@@ -2337,6 +2351,18 @@ def test_the_models_odds_are_withheld_while_the_net_by_the_close_leaves_a_part_o
         why,
     )
     assert (owed["drift_dollars"], owed["target_strike"]) == (None, None)
+    assert owed["lean_finer_said"] is None
+    # nor is a part of the push a push a strike holds against: no Hold score, and why names
+    # the part; what reads no push stands (the dollars to get through, the plain odds above)
+    held_why = f"{push_confluence.HOLD_PARTIAL}, left out: {left_out}"
+    for row in rows:
+        assert (row["hold_score"], row["hold_score_text"], row["hold_score_hover"]) == (
+            None,
+            None,
+            None,
+        )
+        assert row["hold_score_reason"] == held_why
+    assert all(row["to_get_through"] is not None for row in rows)
 
 
 def test_a_book_points_a_way_only_when_whole_timed_live_and_counted_once():
