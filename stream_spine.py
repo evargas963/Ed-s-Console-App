@@ -301,12 +301,18 @@ CREATE INDEX IF NOT EXISTS idx_lbc_ts ON lookback_checkpoints(cut_ts);
 -- ET date, `call_sheet` what the matrix said then (calc.matrix_report.CallSheet), compressed JSON
 -- (json_blob_codec). The end-of-day report marks them against what the price did; it grades
 -- forward only (operator, message 282). The program's own record of what the screen said, kept
--- whole, never pruned; a start reads its day's back, as it reads its bars.
+-- whole, never pruned; a start reads its day's back, as it reads its bars. `matrix_answer`: the
+-- answer the page was sent (push.confluence.MatrixAnswer), whole and as sent, compressed JSON:
+-- every reading, driver and word the forecast was shown with, which `call_sheet` (the part the
+-- report card marks, made from that answer, its `next_expiry` built by the record after it)
+-- only selects from. NULL for a quarter hour's call, which no page was sent, and in a row
+-- written before SCHEMA_CHANGES 10. Read by no live screen.
 CREATE TABLE IF NOT EXISTS matrix_calls (
     call_ts REAL NOT NULL,
     call_et_date TEXT NOT NULL,
     ticker TEXT NOT NULL,
-    call_sheet BLOB NOT NULL
+    call_sheet BLOB NOT NULL,
+    matrix_answer BLOB
 );
 CREATE INDEX IF NOT EXISTS idx_mc_day ON matrix_calls(call_et_date, ticker, call_ts);
 -- Each forecast a page was sent of an expiry it picked that is not the front one, one row
@@ -317,7 +323,8 @@ CREATE TABLE IF NOT EXISTS matrix_view_calls (
     call_ts REAL NOT NULL,
     call_et_date TEXT NOT NULL,
     ticker TEXT NOT NULL,
-    call_sheet BLOB NOT NULL
+    call_sheet BLOB NOT NULL,
+    matrix_answer BLOB
 );
 CREATE INDEX IF NOT EXISTS idx_mvc_day ON matrix_view_calls(call_et_date, ticker, call_ts);
 -- Each ticker's session of calls marked once it is over, one row (server._mark_matrix_day):
@@ -526,6 +533,15 @@ SCHEMA_CHANGES: tuple[tuple[str, ...], ...] = (
     ("ALTER TABLE level_crosses RENAME COLUMN spot_at_cross TO LAST_PRICE",),
     ("ALTER TABLE level_crosses ALTER COLUMN ts_et DROP NOT NULL",),
     ("ALTER TABLE lookback_checkpoints ADD COLUMN look_back_seeds BLOB",),
+    (
+        # a database made before either table has none to alter: each is made as it was first
+        "CREATE TABLE IF NOT EXISTS matrix_calls (call_ts REAL NOT NULL, "
+        "call_et_date TEXT NOT NULL, ticker TEXT NOT NULL, call_sheet BLOB NOT NULL)",
+        "CREATE TABLE IF NOT EXISTS matrix_view_calls (call_ts REAL NOT NULL, "
+        "call_et_date TEXT NOT NULL, ticker TEXT NOT NULL, call_sheet BLOB NOT NULL)",
+        "ALTER TABLE matrix_calls ADD COLUMN matrix_answer BLOB",
+        "ALTER TABLE matrix_view_calls ADD COLUMN matrix_answer BLOB",
+    ),
 )
 
 WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024
@@ -1304,13 +1320,15 @@ MATRIX_VIEW_CALL = "matrixviewcall"
 class MatrixCallMessage(TypedDict):
     """What the matrix said of `ticker` at `call_ts`, a row of matrix_calls.
 
-    `call_et_date`: the call's ET date; `call_sheet`: calc.matrix_report.CallSheet.
+    `call_et_date`: the call's ET date; `call_sheet`: calc.matrix_report.CallSheet;
+    `matrix_answer`: the answer a page was sent (push.confluence.MatrixAnswer), None when none was.
     """
 
     call_ts: float
     call_et_date: str
     ticker: str
     call_sheet: Mapping[str, Any]
+    matrix_answer: Mapping[str, Any] | None
 
 
 class MatrixDayMessage(TypedDict):
@@ -1325,13 +1343,15 @@ class MatrixDayMessage(TypedDict):
     day_mark: Mapping[str, Any]
 
 
-def _matrix_call_row(m: MatrixCallMessage) -> tuple[float, str, str, bytes]:
+def _matrix_call_row(m: MatrixCallMessage) -> tuple[float, str, str, bytes, bytes | None]:
     """Return a call of the matrix as its matrix_calls row."""
+    answer = m["matrix_answer"]
     return (
         m["call_ts"],
         m["call_et_date"],
         m["ticker"],
         encode_json_blob(m["call_sheet"], default=None),
+        None if answer is None else encode_json_blob(answer, default=None),
     )
 
 
@@ -1700,11 +1720,13 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
     ),
     # one row a call (CaptureWriter.store_matrix_call), one a marked session
     MATRIX_CALL: (
-        "INSERT INTO matrix_calls(call_ts,call_et_date,ticker,call_sheet) VALUES(?,?,?,?)",
+        "INSERT INTO matrix_calls(call_ts,call_et_date,ticker,call_sheet,matrix_answer) "
+        "VALUES(?,?,?,?,?)",
         _matrix_call_row,
     ),
     MATRIX_VIEW_CALL: (
-        "INSERT INTO matrix_view_calls(call_ts,call_et_date,ticker,call_sheet) VALUES(?,?,?,?)",
+        "INSERT INTO matrix_view_calls(call_ts,call_et_date,ticker,call_sheet,matrix_answer) "
+        "VALUES(?,?,?,?,?)",
         _matrix_call_row,
     ),
     MATRIX_DAY: (

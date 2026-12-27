@@ -123,6 +123,7 @@ from push import surface as push_surface
 from push import tape as push_tape
 from push import terrain as push_terrain
 from push.asked import tf_asked
+from push.confluence import MatrixAnswer
 from push.spot import SPOT_SOURCE_NONE, SPOT_SOURCE_PLANE, resolve_spot
 from push.verdict import (
     terrain_cache_get,
@@ -397,6 +398,8 @@ class Services:
 
     bar_writer: threading.Thread | None = None
     levels_stop: threading.Event | None = None
+    #: the thread that records each forecast a page was sent (_keep_published); None with none
+    calls_recorder: threading.Thread | None = None
     read_back: threading.Event = field(default_factory=_none_to_read_back)
 
 
@@ -1998,7 +2001,7 @@ def _hold_call(
             tk,
             make,
             lambda _said: f"call of {tk}",
-            lambda writer, said: _store_call(writer, tk, said, first_view=True),
+            lambda writer, said: _store_call(writer, tk, said, first_view=True, matrix_answer=None),
         )
         if said is not None:
             matrix_record_store.add_call(tk, *said)
@@ -2007,18 +2010,26 @@ def _hold_call(
 
 
 def _store_call(
-    writer: CaptureWriter, tk: str, said: tuple[str, CallSheet], *, first_view: bool
+    writer: CaptureWriter,
+    tk: str,
+    said: tuple[str, CallSheet],
+    *,
+    first_view: bool,
+    matrix_answer: MatrixAnswer | None,
 ) -> StoredFirst:
     """Hand `tk`'s call (its ET date, the call) to the Recorder; its answer, told at its commit.
 
     The first view's is a row of matrix_calls, the report card's; a picked expiry's a row of
-    matrix_view_calls, beside it: a session's scores are of one expiry.
+    matrix_view_calls, beside it: a session's scores are of one expiry. `matrix_answer`: the
+    answer a page was sent, kept whole with the call; None for the quarter hour's, which no
+    page was sent.
     """
     message: MatrixCallMessage = {
         "call_ts": said[1]["call_ts"],
         "call_et_date": said[0],
         "ticker": tk,
         "call_sheet": said[1],
+        "matrix_answer": matrix_answer,
     }
     if first_view:
         return writer.store_matrix_call(message)
@@ -2026,8 +2037,9 @@ def _store_call(
 
 
 #: a call a page was sent, on its way to the record: (the ticker, (its ET date, the call),
-#: whether it is of the first view, the Recorder's answer for it: None until one takes it)
-type _Published = tuple[str, tuple[str, CallSheet], bool, StoredFirst | None]
+#: the answer sent, whether it is of the first view, the Recorder's answer for it: None until
+#: one takes it)
+type _Published = tuple[str, tuple[str, CallSheet], MatrixAnswer, bool, StoredFirst | None]
 
 
 def _keep_published(stop: threading.Event) -> None:
@@ -2039,17 +2051,23 @@ def _keep_published(stop: threading.Event) -> None:
     behind (measured 2026-12-27). Those the Recorder has not committed stay waiting
     (_published_waiting), in order, and are asked for again: at once while it commits, then
     after RECORD_WAITS_SEC's waits, the last of them from then on, so an outage is one line
-    of the log each 30 s. The forecasts sent meanwhile wait their turn
-    (push.report_card.SENT_HELD); one past that is logged as not recorded. A stop leaves the
-    calls with the Recorder, which writes what it holds.
+    of the log each 30 s. The forecasts sent meanwhile join them at each pass, none dropped:
+    they wait as the Recorder's own messages wait for a database that refuses writes. At the
+    stop every forecast not yet handed is handed to the Recorder, which writes what it holds
+    before it ends (CaptureWriter._thread): the pages have stopped, so none is sent after
+    (stop_terrain_loop waits for this thread).
     """
     tried = 0
     while not stop.is_set():
-        waiting = _published_waiting[:] or _published(push_report_card.every_sent(1.0))
+        held = _published_waiting[:]
+        waiting = held + _published(push_report_card.every_sent(0.0 if held else 1.0))
         _published_waiting[:] = _hold_published(_handed(waiting))
         tried = tried + 1 if len(_published_waiting) == len(waiting) and waiting else 0
         if tried and stop.wait(RECORD_WAITS_SEC[min(tried, len(RECORD_WAITS_SEC)) - 1]):
-            return
+            break
+    _published_waiting[:] = _handed(
+        _published_waiting[:] + _published(push_report_card.every_sent(0.0))
+    )
 
 
 def _published(sent: list[push_report_card.Sent]) -> list[_Published]:
@@ -2068,7 +2086,7 @@ def _published(sent: list[push_report_card.Sent]) -> list[_Published]:
         if sheet is None:
             push_report_card.not_recorded(tk, "it said nothing")
             continue
-        calls.append((tk, (et_date(now).isoformat(), sheet), first_view, None))
+        calls.append((tk, (et_date(now).isoformat(), sheet), answer, first_view, None))
     return calls
 
 
@@ -2085,13 +2103,13 @@ def _handed(waiting: list[_Published]) -> list[_Published]:
     if writer is None:
         return waiting
     out: list[_Published] = []
-    for tk, said, first_view, stored in waiting:
+    for tk, said, answer, first_view, stored in waiting:
         lost = (
             stored is not None and stored.outcome() == CAPTURE_REFUSED and not kept_as_sent(stored)
         )
         if stored is None or lost:
-            stored = _store_call(writer, tk, said, first_view=first_view)
-        out.append((tk, said, first_view, stored))
+            stored = _store_call(writer, tk, said, first_view=first_view, matrix_answer=answer)
+        out.append((tk, said, answer, first_view, stored))
     return out
 
 
@@ -2104,7 +2122,7 @@ def _hold_published(waiting: list[_Published]) -> list[_Published]:
     a row the database refused, kept as sent in stream_write_failures, is recorded and said.
     """
     with _calls_lock:
-        for at, (tk, said, first_view, stored) in enumerate(waiting):
+        for at, (tk, said, _answer, first_view, stored) in enumerate(waiting):
             outcome = (
                 CAPTURE_HELD if stored is None else stored.outcome(0.0 if at else CROSS_WAIT_SEC)
             )
@@ -2282,7 +2300,7 @@ def _day_due(tk: str, now: datetime) -> tuple[float, DayMark] | None:
     held = None if call_et_date is None else time_et.session(call_et_date)
     hours = None if held is None else session_hours(held.regular_hours, now.timestamp())
     with_recorder = tk in _calls_handed or any(
-        waits[0] == tk and waits[2] for waits in _published_waiting[:]
+        waits[0] == tk and waits[3] for waits in _published_waiting[:]
     )
     if call_et_date is None or hours is None or with_recorder:
         return None
@@ -2317,7 +2335,10 @@ def start_terrain_loop() -> None:
         return
     SERVICES.levels_stop = stop = threading.Event()
     threading.Thread(target=_terrain_loop, args=(stop,), name="terrain-loop", daemon=True).start()
-    threading.Thread(target=_keep_published, args=(stop,), name="matrix-calls", daemon=True).start()
+    SERVICES.calls_recorder = threading.Thread(
+        target=_keep_published, args=(stop,), name="matrix-calls", daemon=True
+    )
+    SERVICES.calls_recorder.start()
 
 
 def stop_terrain_loop() -> None:
@@ -2331,6 +2352,9 @@ def stop_terrain_loop() -> None:
     stop, SERVICES.levels_stop = SERVICES.levels_stop, None
     if stop is not None:  # None: no loop was started
         stop.set()
+    recording, SERVICES.calls_recorder = SERVICES.calls_recorder, None
+    if recording is not None:  # it hands the Recorder every forecast a page was sent, then ends
+        recording.join(timeout=CROSS_WAIT_SEC + RECORD_WAITS_SEC[0])
     with _reprice_lock:  # a timer that fires after this queues nothing (_reprice_due)
         for timer in _reprice_timers.values():
             timer.cancel()

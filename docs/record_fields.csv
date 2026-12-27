@@ -889,6 +889,7 @@ push.confluence.Marker,title,ours:push.confluence._confluence_markers,The level'
 push.strike_rows.ExpiryChoice,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,"The expirationDate the page chose, sent back as it was served, or None for no one expiry"
 server.FlowContract,contract,asked:contract,The contract the page selected; None for none
 server.Services,bar_writer,ours:server.start_bar_writer,The bar writer's thread
+server.Services,calls_recorder,ours:server.start_terrain_loop,The thread that records each forecast a page was sent
 server.Services,levels_stop,ours:server.start_terrain_loop,The levels loop's stop
 server.Services,read_back,ours:server.start_bar_writer,Set once the record read back is written
 server._Crosses,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,The price that crossed: Schwab's last price as sent
