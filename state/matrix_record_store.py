@@ -11,7 +11,7 @@ from __future__ import annotations
 import threading
 from collections import Counter
 
-from calc.matrix_report import NEAR_SEC, CallSheet, DayMark
+from calc.matrix_report import CallSheet, DayMark, quarterly
 
 _calls: dict[str, tuple[str, list[CallSheet]]] = {}
 _days: dict[str, list[DayMark]] = {}
@@ -33,19 +33,10 @@ def add_call(tk: str, call_et_date: str, sheet: CallSheet) -> None:
         if held is None or held[0] != call_et_date:
             if held is not None:
                 _made[tk, held[0]] = len(held[1])
-                _quarters[tk, held[0]] = _quarters_of(held[1])
+                _quarters[tk, held[0]] = len(quarterly(held[1]))
             _calls[tk] = (call_et_date, [sheet])
         else:
             held[1].append(sheet)
-
-
-def _quarters_of(sheets: list[CallSheet]) -> int:
-    """Return how many quarter hours hold a call of `sheets`.
-
-    A quarter hour of the clock: Schwab's regular sessions open and close on one, so they
-    are the session's own from its open (calc.matrix_report.calls_due).
-    """
-    return len({sheet["call_ts"] // NEAR_SEC for sheet in sheets})
 
 
 def hold_calls_made(tk: str, call_et_date: str, count: int) -> None:
@@ -82,7 +73,7 @@ def quarters_called(tk: str, call_et_date: str) -> int:
     with _lock:
         held = _calls.get(tk)
         if held is not None and held[0] == call_et_date:
-            return _quarters_of(held[1])
+            return len(quarterly(held[1]))
         return _quarters[tk, call_et_date]
 
 

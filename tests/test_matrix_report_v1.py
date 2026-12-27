@@ -68,6 +68,7 @@ from calc.matrix_report import (
     near_read,
     near_way_day,
     near_ways,
+    quarterly,
     score,
     session_hours,
     session_version,
@@ -1118,6 +1119,34 @@ def test_each_forecast_a_page_is_sent_is_the_call_recorded_and_a_refresh_is_none
         with level_store._lock:
             level_store._levels.pop("SPY", None)
         lmp._by_ticker.pop("SPY", None)
+
+
+def test_the_scores_read_one_call_a_quarter_hour_however_many_a_page_recorded():
+    """A page records every forecast it is sent; the scores read each quarter hour's first.
+
+    INDUCED: after each recorded sheet, two more of the same quarter hour 40 s and 80 s later,
+    as a page's forecasts are, each saying other odds (the first strike's by the close 1 point
+    higher). The session's scores, its mark and its tweak list are those of the recorded sheets
+    alone.
+    """
+    busy: list[CallSheet] = []
+    for sheet in SHEETS:
+        busy.append(sheet)
+        for later in (40.0, 80.0):
+            first, *rest = sheet["strike_calls"]
+            higher = min(100.0, (first["touch_close"] or 0.0) + 1.0)
+            other: StrikeCall = {**first, "touch_close": higher}
+            extra: CallSheet = {
+                **sheet,
+                "call_ts": sheet["call_ts"] + later,
+                "strike_calls": [other, *rest],
+            }
+            busy.append(extra)
+    assert len(busy) == 3 * len(SHEETS) and quarterly(busy) == SHEETS
+    assert marked(busy, BARS, OVER, NO_TRADES) == marked(SHEETS, BARS, OVER, NO_TRADES)
+    assert day_mark(DATE, busy, BARS, OVER, NO_TRADES) == day_mark(
+        DATE, SHEETS, BARS, OVER, NO_TRADES
+    )
 
 
 def test_the_first_status_of_each_quarter_hour_is_recorded_as_said_once(recorded):

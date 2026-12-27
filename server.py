@@ -59,7 +59,14 @@ from calc.math_exposure_core import (
     strike_total_volume,
     strike_volume_legs,
 )
-from calc.matrix_report import NEAR_SEC, CallSheet, DayMark, day_mark, session_hours
+from calc.matrix_report import (
+    NEAR_SEC,
+    CallSheet,
+    DayMark,
+    day_mark,
+    quarter_of,
+    session_hours,
+)
 from calc.micro_structure import Candle
 from calc.terrain_engine import (
     OPTION_LEVELS,
@@ -1901,7 +1908,7 @@ def _load_stored_matrix_record(path: Path) -> None:
         path, "matrix_calls", "SELECT ticker, call_et_date, call_ts FROM matrix_calls"
     ):
         made[tk, call_et_date] += 1
-        quarters[tk, call_et_date].add(call_ts // NEAR_SEC)
+        quarters[tk, call_et_date].add(quarter_of(call_ts))
     for (tk, call_et_date), count in made.items():
         matrix_record_store.hold_calls_made(tk, call_et_date, count)
         matrix_record_store.hold_quarters_called(tk, call_et_date, len(quarters[tk, call_et_date]))
