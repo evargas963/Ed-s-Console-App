@@ -181,8 +181,8 @@ def test_the_read_of_740_changes_when_the_price_does_what_the_rule_names_and_onl
     the strike, came back within T of it with no trade across, and at 12:24:20.166 was
     740.065, more than $0.06 above again: the push back below failed, and order flow had been
     sold on the return. A candidate, never an entry: 15.7 s later a trade at 739.99 crossed
-    below, and the READ was contested again. Both stay in the record. The order flow's sign
-    changed 120 times in the stretch; none of them is a change here.
+    below, and the READ was contested again. Both stay in the record. A change of the order
+    flow's sign alone is no change here.
     """
     state = _replayed()
     (now,) = state.level_reads("SPY", [LEVEL], END)
