@@ -141,6 +141,7 @@ from calc.quote_flow import (
     pressure_said,
     quote_flow,
     response_note,
+    usual_move,
 )
 from calc.read_model import MODEL_VERSION, local_volatility
 from calc.terrain_engine import (
@@ -168,7 +169,7 @@ from option_contract import OptionContract, StreamedTop
 from push.answers import NotAvailable, not_available
 from push.asked import PanelAsk
 from push.bars import traded_since
-from push.level_read import Reads, read_lines
+from push.level_read import Beside, Reads, read_lines
 from push.liquidity import held_counts, level_hold_text
 from push.option_book import OPTIONS_BOOK
 from push.spot import resolve_spot
@@ -2002,7 +2003,18 @@ def confluence_payload(
         },
         "ruler": _ruler(live_spot, moves),
         # the READ at the strikes beside the price, from the stock's own trades and quote
-        **read_lines(tk, strikes, (live_spot, flow["quote_flow"]), now.timestamp()),
+        **read_lines(
+            tk,
+            strikes,
+            Beside(
+                live_spot,
+                flow["quote_flow"],
+                mid_moved,
+                usual_move(*steps, now.timestamp() * 1000.0),
+                published.priced_by_expiry[chosen],
+            ),
+            now.timestamp(),
+        ),
         "expiry_said": "same-day expiry" if same_day else f"expiry {expiration_text(chosen)}",
         "to_close_text": _to_close_text(span.horizon_close, now),
         "into_from_text": None

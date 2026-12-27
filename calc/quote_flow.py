@@ -437,6 +437,25 @@ def mid_move(recent: Sequence[QuoteStep], now_ms: float) -> float | None:
     return inside[-1].mid - (before[-1] if before else inside[0]).mid
 
 
+def usual_move(
+    recent: Sequence[QuoteStep], intervals: Sequence[FlowInterval], now_ms: float
+) -> float | None:
+    """Return the move today's own response gives the quote flow of the last minute (est.).
+
+    Dollars a share, signed: the net imbalance of the NOW_WINDOW_SEC before `now_ms`
+    (imbalance_now) times the dollars of mid a share of imbalance has moved over today's
+    whole intervals before the one `now_ms` is in (_response). What the price did beside
+    it is mid_move: a move well under this one is a price that did not answer the flow.
+    The response is a line through zero, so a minute's net is read on the same line as an
+    interval's. None while no quote step is in the window, or today has no interval with a
+    net flow yet.
+    """
+    sizes = imbalance_now(recent, now_ms)
+    this = interval_at(now_ms)
+    usual = _response(i for i in intervals if i.flow_interval < this)
+    return None if sizes is None or usual is None else usual * sizes[0]
+
+
 #: said of the last minute's trades when none of them has a side, and of its quote when
 #: Schwab timed no two prices of it to compare over the minute (mid_move)
 SIDE_UNKNOWN = "trade side not known"

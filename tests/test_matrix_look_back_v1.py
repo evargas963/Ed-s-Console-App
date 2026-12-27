@@ -51,6 +51,7 @@ from calc.option_window import (
     customer_net,
     customer_side,
     customer_unsigned,
+    leg_totals,
     option_flow,
     step_totals,
     strike_look_back,
@@ -59,6 +60,8 @@ from calc.option_window import (
 from numeric_contract import dollars_text
 from option_contract import NO_GREEKS, Received, StreamedTop, read_chain
 from push import confluence as push_confluence
+from push import level_read
+from push.level_read import beside
 from state import level_store
 from stream_spine import LATEST, MessageBus
 from tests.feed_live_helper import (
@@ -853,3 +856,64 @@ def _underlying(before_ts: float | None) -> float:
         if "UNDERLYING_PRICE" in m["content"] and (before_ts is None or m["ts_recv"] < before_ts)
     ]
     return held[-1]
+
+
+def test_a_strikes_calls_and_puts_over_the_window_are_each_its_own_steps():
+    """Each side of a strike over the window: bought, sold and of no side, apart.
+
+    The 721 and 722 strikes over the recorded window, against each contract's steps worked
+    out from the raw items (_worked_out): the call's totals and the put's, never summed. A
+    side whose contract is not held over the window is not known and the other stands; a
+    side with no contract at the strike is not known; one whose volume Schwab lowered in the
+    window (INDUCED as in the test above: the start 2 higher) is not known, never a part.
+    """
+    looks = _replayed().look_back(FX["symbols"], DAY, START)
+    expected = _worked_out(START * 60.0)
+    chain = read_chain(FX["chain_rows"])
+    traded = 0.0
+    for strike in (721.0, 722.0):
+        legs = [c for c in chain if c.strikePrice == strike]
+        call = next(symbol_of(c) for c in legs if c.putCall == "CALL")
+        put = next(symbol_of(c) for c in legs if c.putCall == "PUT")
+        want = tuple(expected[symbol]["totals"][:3] for symbol in (call, put))
+        assert leg_totals(legs, looks) == want, strike
+        traded += sum(sum(leg) for leg in want)
+        assert leg_totals(legs, {put: looks[put]}) == (None, want[1])
+        assert leg_totals([c for c in legs if c.putCall == "PUT"], looks) == (None, want[1])
+        start, newest = looks[call].volume_ends
+        assert start is not None
+        fell = {**looks, call: replace(looks[call], volume_ends=(start + 2.0, newest))}
+        assert leg_totals(legs, fell) == (None, want[1])
+    assert traded > 0, "not vacuous: contracts traded in the window"
+
+
+def test_the_read_is_handed_the_calls_and_puts_of_the_strikes_beside_the_price():
+    """10:10 ET through the live look-back: each strike beside the price, its last five minutes.
+
+    The recorded option stream applied as in production, then the matrix's own reader
+    (push.level_read._legs) at the stock price the stream last carried, 720.19: the
+    strikes it lies between. 721 has its call's and its put's contracts bought, sold and of
+    no side from 10:05 ET on, as worked out from the raw items (_worked_out); 720, whose
+    contracts the capture does not hold, has neither side, never a 0.
+    """
+    now = datetime(2026, 11, 23, 10, 10, tzinfo=ET)
+    spot = _underlying(None)
+    assert 720.0 < spot < 721.0
+    chain = read_chain(FX["chain_rows"])
+    live_state.clear_all_live_state()
+    bus = MessageBus()
+    live_state.bind_bus(bus.current)
+    try:
+        for m in FX["messages"]:
+            record = on_the_bus(bus, "LEVELONE_OPTIONS", m["content"], m["ts_recv"], m["timestamp"])
+            apply_record(live_state._LIVE_STATE, "LEVELONE_OPTIONS", record)
+        got = level_read._legs(chain, beside([720.0, 721.0, 722.0, 723.0], spot), now.timestamp())
+    finally:
+        live_state.clear_all_live_state()
+    expected = _worked_out((now.timestamp() // 60 - 5) * 60.0)
+    legs = [c for c in chain if c.strikePrice == 721.0]
+    call = next(symbol_of(c) for c in legs if c.putCall == "CALL")
+    put = next(symbol_of(c) for c in legs if c.putCall == "PUT")
+    held = tuple(expected[symbol]["totals"][:3] for symbol in (call, put))
+    assert got == {720.0: (None, None), 721.0: held}
+    assert sum(sum(leg) for leg in held) > 0, "not vacuous"

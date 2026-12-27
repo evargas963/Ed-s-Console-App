@@ -1404,3 +1404,46 @@ def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
                 if symbols:
                     drawn[cell["strikePrice"], day, side] = sorted(symbols)
     assert drawn == {key: sorted(symbols) for key, symbols in listed.items()}
+
+
+#: the records the matrix page is served: its answer and every record nested in it
+MATRIX_RECORDS = {
+    "calc.obligations.LedgerLine",
+    "push.confluence.Agrees",
+    "push.confluence.Centre",
+    "push.confluence.Level",
+    "push.confluence.MapSpan",
+    "push.confluence.MatrixAnswer",
+    "push.confluence.Obligations",
+    "push.confluence.Ruler",
+    "push.confluence.TaggedRow",
+    "push.level_read.ReadLine",
+    "push.level_read.ReadPast",
+}
+TRACED, NOT_TRACED = "traced", "not traced yet"
+
+
+def test_every_field_the_matrix_is_served_has_its_row_of_what_it_does():
+    """docs/matrix_fields.csv holds each field the matrix page is served, once, with its owner.
+
+    The operator's order (2026-12-27): one row for each served field of the matrix, kept
+    with the code, saying what the field changes, its formula, its units, its window, the
+    assumption it rests on, how its reliability is set, the code that owns it and a worked
+    example. The rows are the matrix's records' rows of docs/served_fields.csv, no more and
+    no fewer, each owner that row's source. A row is traced, every column filled, or says
+    it is not traced yet with the columns empty: never a part.
+    """
+    served = {
+        (row["record"], row["field"]): row["source"]
+        for row in _rows()
+        if row["record"] in MATRIX_RECORDS
+    }
+    rows = dictionary_rows("matrix_fields.csv")
+    assert {(row["record"], row["field"]): row["owner"] for row in rows} == served
+    assert len(rows) == len(served), "a field has two rows"
+    said = ("role", "changes", "formula", "units", "window", "assumption", "reliability", "example")
+    for row in rows:
+        filled = [name for name in said if row[name]]
+        want = list(said) if row["status"] == TRACED else []
+        assert row["status"] in (TRACED, NOT_TRACED) and filled == want, row
+    assert any(row["status"] == TRACED for row in rows)

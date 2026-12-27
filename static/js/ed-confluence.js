@@ -458,9 +458,10 @@
   }
 
   // the READ: what the stock has done at the strikes beside its price, the nearer first, a
-  // column each: its label, its words and since when; on one line who traded and what the
-  // price did at the strike over the last minute, then where the price is and the quote
-  // pressure now; what changed it; what it said before. Every word is served, the rule on the strip's
+  // column each: its label, its words and since when; on one line which way each reading
+  // leans and whether they agree, then the price's answer to the flow, the strike's calls
+  // and puts, who traded at the strike over the last minute, where the price is and the
+  // quote pressure now; what changed it; what it said before. Every word is served, the rule on the strip's
   // hover, and a line too long for its column whole on its own hover
   function readStrip(body) {
     var lines = body.level_reads.map(function (r) {
@@ -476,11 +477,16 @@
         esc(orDash(r.read_since_text)) +
         "</span></div>" +
         "<div" +
-        hover(joined([r.read_response_text, now], " · ")) +
+        hover(
+          joined(
+            [r.read_leans_text, r.read_answer_text, r.read_options_text, r.read_response_text, now],
+            " ",
+          ),
+        ) +
         ">" +
-        esc(r.read_response_text) +
-        '<span class="cms-dim"> · ' +
-        esc(now) +
+        esc(r.read_leans_text) +
+        '<span class="cms-dim"> ' +
+        esc(joined([r.read_answer_text, r.read_options_text, r.read_response_text, now], " ")) +
         "</span></div>" +
         [r.read_trigger_text, r.read_past_text]
           .map(function (words) {

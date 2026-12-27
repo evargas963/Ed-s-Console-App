@@ -460,6 +460,49 @@ def _bought_less_sold(looks: list[tuple[OptionContract, LookBack]], side: str) -
     )
 
 
+#: the minutes of option trades a READ at a strike is said over (est., ours: a design
+#: assumption, a strike's contracts trade too seldom for the stock's one minute)
+RECENT_MINUTES = 5
+#: one side's contracts over a window: those the customers bought, sold, and traded with no
+#: side (TOTALS' first three)
+type LegTotals = tuple[float, float, float]
+
+
+def _leg(looks: list[LookBack]) -> LegTotals | None:
+    """Return one side's LegTotals over its contracts' look-backs; None when not known.
+
+    Not known when a contract's volume at either end is not held, or Schwab lowered its
+    TOTAL_VOLUME within the window (its steps then exceed its volume's change, and which
+    trades were taken back is not known: strike_look_back).
+    """
+    for look in looks:
+        start, now = look.volume_ends
+        if start is None or now is None or sum(look.window_totals[:3]) != now - start:
+            return None
+    bought, sold, unknown = (sum(look.window_totals[k] for look in looks) for k in range(3))
+    return bought, sold, unknown
+
+
+def leg_totals(
+    contracts: Iterable[OptionContract], held: Mapping[str, LookBack]
+) -> tuple[LegTotals | None, ...]:
+    """Return a strike's calls and its puts apart over the window of `held`, by SIDES (est.).
+
+    Each side's contracts the customers bought, those they sold, and those that traded with
+    no side (customer_side gave none), never one summed into another. None for a side with
+    no contract at the strike, or with one not held over the whole window (a part is never
+    said), or whose totals are not known (_leg).
+    """
+    listed = [(c.putCall, c.symbol) for c in contracts if c.symbol is not None]
+    legs: list[LegTotals | None] = []
+    for side in SIDES:
+        symbols = [symbol for put_call, symbol in listed if put_call == side]
+        looks = [held[symbol] for symbol in symbols if symbol in held]
+        whole = bool(symbols) and len(looks) == len(symbols)
+        legs.append(_leg(looks) if whole else None)
+    return tuple(legs)
+
+
 def strike_look_back(
     contracts: list[OptionContract], held: Mapping[str, LookBack]
 ) -> StrikeLookBack:
