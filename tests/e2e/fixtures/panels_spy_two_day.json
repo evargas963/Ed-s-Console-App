@@ -14451,6 +14451,17 @@
       "lean_near_way": null,
       "lean_near_said": null,
       "lean_near_reason": "the net hedging flow to the close is a part sum: the model's odds are withheld, left out: the leveraged funds (not known)",
+      "lean_parts": {
+        "dealer_points": null,
+        "realized_points": null,
+        "funds_points": null
+      },
+      "lean_near_parts": {
+        "dealer_points": null,
+        "realized_points": null,
+        "funds_points": null
+      },
+      "lean_parts_said": null,
       "lean_near_pressed_up": null,
       "lean_near_pressed_points": null,
       "lean_near_pressed_points_text": null,
@@ -14770,6 +14781,17 @@
         "touch_baseline": 22.275,
         "touch_baseline_text": "22",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -14946,6 +14968,17 @@
         "touch_baseline": 35.575,
         "touch_baseline_text": "36",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -15135,6 +15168,17 @@
         "touch_baseline": 50.8,
         "touch_baseline_text": "51",
         "touch_near_baseline": 0.175,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -15360,6 +15404,17 @@
         "touch_baseline": 68.375,
         "touch_baseline_text": "68",
         "touch_near_baseline": 3.425,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -15549,6 +15604,17 @@
         "touch_baseline": 86.2,
         "touch_baseline_text": "86",
         "touch_near_baseline": 30.425,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -15725,6 +15791,17 @@
         "touch_baseline": 98.525,
         "touch_baseline_text": "99",
         "touch_near_baseline": 93.725,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -15914,6 +15991,17 @@
         "touch_baseline": 79.775,
         "touch_baseline_text": "80",
         "touch_near_baseline": 23.65,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -16127,6 +16215,17 @@
         "touch_baseline": 61.9,
         "touch_baseline_text": "62",
         "touch_near_baseline": 3.05,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -16303,6 +16402,17 @@
         "touch_baseline": 47.8,
         "touch_baseline_text": "48",
         "touch_near_baseline": 0.25,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -16479,6 +16589,17 @@
         "touch_baseline": 35.8,
         "touch_baseline_text": "36",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -16655,6 +16776,17 @@
         "touch_baseline": 26.125,
         "touch_baseline_text": "26",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -16792,6 +16924,17 @@
       "lean_near_way": null,
       "lean_near_said": null,
       "lean_near_reason": "the net hedging flow to the close is a part sum: the model's odds are withheld, left out: the leveraged funds (not known)",
+      "lean_parts": {
+        "dealer_points": null,
+        "realized_points": null,
+        "funds_points": null
+      },
+      "lean_near_parts": {
+        "dealer_points": null,
+        "realized_points": null,
+        "funds_points": null
+      },
+      "lean_parts_said": null,
       "lean_near_pressed_up": null,
       "lean_near_pressed_points": null,
       "lean_near_pressed_points_text": null,
@@ -17111,6 +17254,17 @@
         "touch_baseline": 11.425,
         "touch_baseline_text": "11",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -17287,6 +17441,17 @@
         "touch_baseline": 21.75,
         "touch_baseline_text": "22",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -17476,6 +17641,17 @@
         "touch_baseline": 38.15,
         "touch_baseline_text": "38",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -17689,6 +17865,17 @@
         "touch_baseline": 57.975,
         "touch_baseline_text": "58",
         "touch_near_baseline": 0.675,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -17865,6 +18052,17 @@
         "touch_baseline": 80.575,
         "touch_baseline_text": "81",
         "touch_near_baseline": 18.875,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -18041,6 +18239,17 @@
         "touch_baseline": 98.2,
         "touch_baseline_text": "98",
         "touch_near_baseline": 92.025,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -18230,6 +18439,17 @@
         "touch_baseline": 74.925,
         "touch_baseline_text": "75",
         "touch_near_baseline": 13.575,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -18419,6 +18639,17 @@
         "touch_baseline": 53.35,
         "touch_baseline_text": "53",
         "touch_near_baseline": 0.55,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -18595,6 +18826,17 @@
         "touch_baseline": 36.875,
         "touch_baseline_text": "37",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -18771,6 +19013,17 @@
         "touch_baseline": 23.4,
         "touch_baseline_text": "23",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -18947,6 +19200,17 @@
         "touch_baseline": 14.55,
         "touch_baseline_text": "15",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_near_parts": {
+          "dealer_points": null,
+          "realized_points": null,
+          "funds_points": null
+        },
+        "touch_parts_said": null,
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,

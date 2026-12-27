@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 from bisect import bisect_left
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from functools import partial
 from statistics import median
@@ -663,6 +663,12 @@ class Moves:
     #: (calc.quote_flow.flow_push); None while none is known. Never the model's: read() runs
     #: the model without it and, with one, the same run again with it (Read.pressed_paths)
     near_drift: float | None = None
+    #: the drift again of each part of what must trade by the close alone (push_parts): the
+    #: dealers' hedging, and the leveraged funds' trade, 0 where a part owes nothing; None
+    #: while that drift is not known. What the model is run again with, a family removed
+    #: (Read.without_paths)
+    drift_hedging: float | None = None
+    drift_funds: float | None = None
 
 
 class Ahead(TypedDict):
@@ -694,6 +700,12 @@ class Ahead(TypedDict):
     lean_near_way: int | None
     lean_near_said: str | None
     lean_near_reason: str | None
+    #: each family's points on the odds of up at the close and at the near window's end:
+    #: the model's less the same run without that family (Read.without_paths), each its
+    #: FamilyPoints; and both in words, a family with no run in neither
+    lean_parts: FamilyPoints
+    lean_near_parts: FamilyPoints
+    lean_parts_said: str | None
     #: experimental, beside the model: the same odds on the run with the order flow's push
     #: (Read.pressed_paths), at the near window's end and at the close, and each less the
     #: model's, in points, with its sign ("+3.1"); None while no push is known
@@ -791,6 +803,9 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
     pressed_near = None if pressed is None else pressed.above_near()
     pressed_up = None if pressed is None else pressed.above()
     near_points = None if pressed_near is None or near_up is None else pressed_near - near_up
+    runs = seen.without_paths
+    parts = family_points(up, {f: paths.above() for f, paths in runs.items()})
+    near_parts = family_points(near_up, {f: paths.above_near() for f, paths in runs.items()})
     points = None if pressed_up is None or up is None else pressed_up - up
     near_way, near_said = _lean_said(near_up)
     down = None if up is None else lean_down(up)
@@ -820,6 +835,9 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "lean_near_way": near_way,
         "lean_near_said": near_said,
         "lean_near_reason": seen.model_reason or moves.near_reason,
+        "lean_parts": parts,
+        "lean_near_parts": near_parts,
+        "lean_parts_said": parts_said(parts, near_parts),
         "lean_near_pressed_up": pressed_near,
         "lean_near_pressed_points": near_points,
         "lean_near_pressed_points_text": signed_text(near_points, 1),
@@ -1008,6 +1026,12 @@ class TouchScore(TypedDict):
     touch_baseline_text: str | None
     #: the plain odds of a touch within NEAR_MINUTES: what the report judges touch_near against
     touch_near_baseline: float | None
+    #: each family's points on the odds of a touch by the close and within the near window:
+    #: the model's less the same run without that family (Read.without_paths), each its
+    #: FamilyPoints; and both in words, a family with no run in neither
+    touch_close_parts: FamilyPoints
+    touch_near_parts: FamilyPoints
+    touch_parts_said: str | None
     #: experimental, beside the model: the odds of a touch within the near window on the run
     #: with the order flow's push (Read.pressed_paths), and that less touch_near, in points,
     #: with its sign; None while no push is known
@@ -1061,6 +1085,75 @@ def _hold_if_touched(
     return 100.0 * (1.0 - model.touch(math.log(beyond / spot)) / scored), None
 
 
+#: the families the model is run again without, one at a time (Read.without_paths): the
+#: dealers' positions (their gamma at each strike and what their hedging must trade by the
+#: close), today's realized variance (the variance's Bayes level), and the leveraged funds'
+#: trade by the close; and each as the screen names it
+DEALERS, REALIZED, LEVERAGED_FUNDS = "dealers", "realized", "funds"
+FAMILIES = (DEALERS, REALIZED, LEVERAGED_FUNDS)
+FAMILY_SAID = {
+    DEALERS: "dealer positions",
+    REALIZED: "today's realized variance",
+    LEVERAGED_FUNDS: "leveraged funds",
+}
+
+
+class FamilyPoints(TypedDict):
+    """Each family's points on an odds: the model's less the same run's without it (est.).
+
+    None for a family with no run (Read.without_paths), or with no model.
+    """
+
+    dealer_points: float | None
+    realized_points: float | None
+    funds_points: float | None
+
+
+def family_points(model: float | None, without: Mapping[str, float | None]) -> FamilyPoints:
+    """Return each family's points on an odds `model`: it less the same odds `without` it."""
+
+    def less(family: str) -> float | None:
+        run = without.get(family)
+        return None if model is None or run is None else model - run
+
+    return {
+        "dealer_points": less(DEALERS),
+        "realized_points": less(REALIZED),
+        "funds_points": less(LEVERAGED_FUNDS),
+    }
+
+
+def _points_said(points: FamilyPoints) -> str:
+    """Return the points of the families that have a run, each named, joined; "" with none."""
+    named = (
+        (DEALERS, points["dealer_points"]),
+        (REALIZED, points["realized_points"]),
+        (LEVERAGED_FUNDS, points["funds_points"]),
+    )
+    return " · ".join(
+        f"{FAMILY_SAID[family]} {signed_text(value, 1)}"
+        for family, value in named
+        if value is not None
+    )
+
+
+def parts_said(close: FamilyPoints, near: FamilyPoints) -> str | None:
+    """Return each family's points on an odds, in words, by the close then in the near window.
+
+    `close`, `near`: by family, the model's odds less the same run's without it, in points.
+    Each family is removed alone, so the points need not add up to the model's distance from
+    the market's odds: said with them. None with no family run.
+    """
+    ends = ((_points_said(close), "by the close"), (_points_said(near), "within the near window"))
+    said = [f"{points} {end}" for points, end in ends if points]
+    if not said:
+        return None
+    return (
+        "Points from each family, the model less the same draws without it (est.; one removed "
+        f"at a time, so they need not add up): {'; '.join(said)}."
+    )
+
+
 @dataclass(frozen=True)
 class Read:
     """The price simulated over a Horizon (calc.read_model), est.: the market's odds and ours.
@@ -1082,6 +1175,42 @@ class Read:
     #: the model's paths again with the order flow's push over the near window
     #: (Moves.near_drift), experimental; None while no push is known
     pressed_paths: Paths | None = None
+    #: the model's paths again without one family at a time, by family (FAMILIES): the same
+    #: price, levels and draws, so each differs from the model by that family and what
+    #: follows from it alone (_without); a family whose run is not known is not in it
+    without_paths: Mapping[str, Paths] = field(default_factory=dict[str, Paths])
+
+
+def _without(
+    shaped: Sequence[tuple[float, float, float, float]],
+    moves: Moves,
+    model: tuple[float, tuple[float, float]],
+) -> dict[str, Paths]:
+    """Return the model's paths again without each family, one at a time, on the same draws.
+
+    `shaped`: the model's knots, each (strike, level, the smile's deviation times the
+    amplifier, the smile's alone); `model`: the model's drift and its variance levels.
+    Without today's realized variance the levels are the prior's 1. Without the funds the
+    drift is the
+    dealers' hedging alone. Without the dealers the knots are the smile's alone, the drift
+    the funds' alone, and the variance's level read again against that smile: what the
+    dealers did to the move is then in the level, so the source and what follows from it go
+    together. A family whose drift is not known has no run.
+    """
+    levels = [level for _, level, _, _ in shaped]
+    stretched = [sigma for _, _, sigma, _ in shaped]
+    drift, heats = model
+    out = {REALIZED: simulate(levels, stretched, (1.0, 1.0), drift, moves.near_share)}
+    if moves.drift_hedging is not None:
+        out[LEVERAGED_FUNDS] = simulate(
+            levels, stretched, heats, moves.drift_hedging, moves.near_share
+        )
+    if moves.drift_funds is not None and moves.horizon_minutes is not None:
+        smile = [sigma for _, _, _, sigma in shaped]
+        knots = [k for k, _, _, _ in shaped]
+        level = heat(variance_ratios(moves.session_prices, knots, smile, moves.horizon_minutes))
+        out[DEALERS] = simulate(levels, smile, level, moves.drift_funds, moves.near_share)
+    return out
 
 
 def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves) -> Read:
@@ -1110,22 +1239,23 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
     stretch = None if at_price is None else amplifiers[at_price]
     bounded = {k: a for k, a in amplifiers.items() if a is not None and a < AMPLIFIER_SAID_TO}
     shaped = [
-        (k, level, sigma * bounded[k])
+        (k, level, sigma * bounded[k], sigma)
         for level, sigma, k in zip(levels, sigmas, strikes, strict=True)
         if k in bounded
     ]
     if stretch is None or stretch >= AMPLIFIER_SAID_TO or not shaped:
         why = moves.drift_reason if moves.drift is None else AMPLIFIER_AT_PRICE
         return Read(priced, None, None, why)
-    stretched = [sigma for _, _, sigma in shaped]
-    ratios = variance_ratios(moves.session_prices, [k for k, _, _ in shaped], stretched, minutes)
+    stretched = [sigma for _, _, sigma, _ in shaped]
+    knots = [k for k, _, _, _ in shaped]
+    ratios = variance_ratios(moves.session_prices, knots, stretched, minutes)
     heats = heat(ratios)
     if moves.drift is None:
         # the variance's level reads the smile, the dealers and the minutes, never the drift
         return Read(priced, None, None, moves.drift_reason, heats)
     run = partial(
         simulate,
-        [level for _, level, _ in shaped],
+        [level for _, level, _, _ in shaped],
         stretched,
         heats,
         moves.drift,
@@ -1134,7 +1264,9 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
     # the model, and beside it the same run with the order flow's push when one is known:
     # the same price, levels and draws, so the two differ by the push alone
     pressed = None if moves.near_drift is None else run(moves.near_drift)
-    return Read(priced, None, run(), None, heats, pressed)
+    return Read(
+        priced, None, run(), None, heats, pressed, _without(shaped, moves, (moves.drift, heats))
+    )
 
 
 #: the amplifier from which a move is said to speed up, est., ours (the agreed picture)
@@ -1405,6 +1537,21 @@ def touch_scores(
         if pressed is not None and level is not None and pressed.near_steps is not None:
             pushed = pressed.touch(level, pressed.near_steps)
         points = None if pushed is None or near is None else pushed - near
+        runs = [
+            (f, paths, at)
+            for f, paths in seen.without_paths.items()
+            for at in (level,)
+            if at is not None
+        ]
+        parts = family_points(close, {f: paths.touch(at) for f, paths, at in runs})
+        near_parts = family_points(
+            near,
+            {
+                f: paths.touch(at, paths.near_steps)
+                for f, paths, at in runs
+                if paths.near_steps is not None
+            },
+        )
         if close and strike in runs_away:
             # the dealers add at least all the market absorbs: a move through it meets nothing
             hold = 0.0
@@ -1424,6 +1571,9 @@ def touch_scores(
             "touch_baseline": base,
             "touch_baseline_text": fixed_text(base, 0),
             "touch_near_baseline": near_base,
+            "touch_close_parts": parts,
+            "touch_near_parts": near_parts,
+            "touch_parts_said": parts_said(parts, near_parts),
             "touch_near_pressed": pushed,
             "touch_near_pressed_said": _pressed_said(pushed, points),
             "touch_near_pressed_points": points,
@@ -1714,9 +1864,23 @@ class Summary(TypedDict):
     reach_reason: str | None
 
 
+def _hedging_due(close: ByTheClose) -> list[float]:
+    """Return each strike's amount the dealers' hedging must trade by the close, those known."""
+    return [v for v in (*close.decay.values(), *close.unwind.values()) if v is not None]
+
+
 def due_by_close(close: ByTheClose, funds: tuple[float | None, str | None]) -> list[float]:
     """Return every amount that must trade by the close: each strike's, and the funds'."""
-    return [v for v in (*close.decay.values(), *close.unwind.values(), funds[0]) if v is not None]
+    return [*_hedging_due(close), *(v for v in funds[:1] if v is not None)]
+
+
+def push_parts(close: ByTheClose, funds: tuple[float | None, str | None]) -> tuple[float, float]:
+    """Return the net by the close in its two parts: the dealers' hedging, and the funds' trade.
+
+    Each the sum of its amounts that are known (due_by_close's own): 0 where nothing is due,
+    as of funds that owe nothing.
+    """
+    return sum(_hedging_due(close)), sum(v for v in funds[:1] if v is not None)
 
 
 def net_push(

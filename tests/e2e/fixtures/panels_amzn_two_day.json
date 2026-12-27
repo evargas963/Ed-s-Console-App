@@ -67613,6 +67613,17 @@
       "lean_near_way": 0,
       "lean_near_said": "~50% \u00b7 balanced",
       "lean_near_reason": null,
+      "lean_parts": {
+        "dealer_points": 1.0500000000000043,
+        "realized_points": 0.5,
+        "funds_points": 0.0
+      },
+      "lean_near_parts": {
+        "dealer_points": 0.22500000000000853,
+        "realized_points": 0.19999999999999574,
+        "funds_points": 0.0
+      },
+      "lean_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions +1.1 \u00b7 today's realized variance +0.5 \u00b7 leveraged funds 0.0 by the close; dealer positions +0.2 \u00b7 today's realized variance +0.2 \u00b7 leveraged funds 0.0 within the near window.",
       "lean_near_pressed_up": null,
       "lean_near_pressed_points": null,
       "lean_near_pressed_points_text": null,
@@ -67932,6 +67943,17 @@
         "touch_baseline": 0.0,
         "touch_baseline_text": "0",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": -0.09999999999999998,
+          "realized_points": 0.375,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions -0.1 \u00b7 today's realized variance +0.4 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance 0.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -68108,6 +68130,17 @@
         "touch_baseline": 0.0,
         "touch_baseline_text": "0",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": -0.4500000000000002,
+          "realized_points": 1.275,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions -0.5 \u00b7 today's realized variance +1.3 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance 0.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -68284,6 +68317,17 @@
         "touch_baseline": 0.3,
         "touch_baseline_text": "0",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": -0.8500000000000005,
+          "realized_points": 5.1,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions -0.9 \u00b7 today's realized variance +5.1 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance 0.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -68460,6 +68504,17 @@
         "touch_baseline": 3.1,
         "touch_baseline_text": "3",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": -1.3500000000000014,
+          "realized_points": 16.4,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions -1.4 \u00b7 today's realized variance +16.4 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance 0.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -68636,6 +68691,17 @@
         "touch_baseline": 24.025,
         "touch_baseline_text": "24",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": -0.4750000000000014,
+          "realized_points": 28.625,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 4.9,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions -0.5 \u00b7 today's realized variance +28.6 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance +4.9 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -68812,6 +68878,17 @@
         "touch_baseline": 84.85,
         "touch_baseline_text": "85",
         "touch_near_baseline": 31.35,
+        "touch_close_parts": {
+          "dealer_points": 0.125,
+          "realized_points": 7.775000000000006,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.32500000000000284,
+          "realized_points": 44.675000000000004,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions +0.1 \u00b7 today's realized variance +7.8 \u00b7 leveraged funds 0.0 by the close; dealer positions +0.3 \u00b7 today's realized variance +44.7 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -69037,6 +69114,17 @@
         "touch_baseline": 47.425,
         "touch_baseline_text": "47",
         "touch_near_baseline": 0.175,
+        "touch_close_parts": {
+          "dealer_points": -1.2749999999999915,
+          "realized_points": 22.625,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.3500000000000014,
+          "realized_points": 21.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions -1.3 \u00b7 today's realized variance +22.6 \u00b7 leveraged funds 0.0 by the close; dealer positions +0.4 \u00b7 today's realized variance +21.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -69213,6 +69301,17 @@
         "touch_baseline": 9.925,
         "touch_baseline_text": "10",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": -1.2250000000000014,
+          "realized_points": 23.525,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.050000000000000044,
+          "realized_points": 0.625,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions -1.2 \u00b7 today's realized variance +23.5 \u00b7 leveraged funds 0.0 by the close; dealer positions +0.1 \u00b7 today's realized variance +0.6 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -69402,6 +69501,17 @@
         "touch_baseline": 1.2,
         "touch_baseline_text": "1",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": -0.375,
+          "realized_points": 10.8,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions -0.4 \u00b7 today's realized variance +10.8 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance 0.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -69578,6 +69688,17 @@
         "touch_baseline": 0.125,
         "touch_baseline_text": "0",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 4.15,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions 0.0 \u00b7 today's realized variance +4.2 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance 0.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -69754,6 +69875,17 @@
         "touch_baseline": 0.0,
         "touch_baseline_text": "0",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": 0.19999999999999996,
+          "realized_points": 1.625,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions +0.2 \u00b7 today's realized variance +1.6 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance 0.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -69891,6 +70023,17 @@
       "lean_near_way": 0,
       "lean_near_said": "~50% \u00b7 balanced",
       "lean_near_reason": null,
+      "lean_parts": {
+        "dealer_points": 0.42499999999999716,
+        "realized_points": -0.15000000000000568,
+        "funds_points": 0.0
+      },
+      "lean_near_parts": {
+        "dealer_points": 0.04999999999999005,
+        "realized_points": 0.07499999999998863,
+        "funds_points": 0.0
+      },
+      "lean_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions +0.4 \u00b7 today's realized variance -0.2 \u00b7 leveraged funds 0.0 by the close; dealer positions +0.0 \u00b7 today's realized variance +0.1 \u00b7 leveraged funds 0.0 within the near window.",
       "lean_near_pressed_up": null,
       "lean_near_pressed_points": null,
       "lean_near_pressed_points_text": null,
@@ -70210,6 +70353,17 @@
         "touch_baseline": 0.0,
         "touch_baseline_text": "0",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.125,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions 0.0 \u00b7 today's realized variance +0.1 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance 0.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -70386,6 +70540,17 @@
         "touch_baseline": 0.0,
         "touch_baseline_text": "0",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.85,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions 0.0 \u00b7 today's realized variance +0.9 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance 0.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -70562,6 +70727,17 @@
         "touch_baseline": 0.0,
         "touch_baseline_text": "0",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": 0.025000000000000355,
+          "realized_points": 4.15,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions +0.0 \u00b7 today's realized variance +4.2 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance 0.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -70738,6 +70914,17 @@
         "touch_baseline": 0.425,
         "touch_baseline_text": "0",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": 0.07499999999999929,
+          "realized_points": 15.975,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions +0.1 \u00b7 today's realized variance +16.0 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance 0.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -70914,6 +71101,17 @@
         "touch_baseline": 11.05,
         "touch_baseline_text": "11",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": 0.45000000000000284,
+          "realized_points": 35.2,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.024999999999999467,
+          "realized_points": 4.725,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions +0.5 \u00b7 today's realized variance +35.2 \u00b7 leveraged funds 0.0 by the close; dealer positions +0.0 \u00b7 today's realized variance +4.7 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -71090,6 +71288,17 @@
         "touch_baseline": 78.025,
         "touch_baseline_text": "78",
         "touch_near_baseline": 17.1,
+        "touch_close_parts": {
+          "dealer_points": 0.15000000000000568,
+          "realized_points": 11.650000000000006,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.05000000000001137,
+          "realized_points": 54.7,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions +0.2 \u00b7 today's realized variance +11.7 \u00b7 leveraged funds 0.0 by the close; dealer positions +0.1 \u00b7 today's realized variance +54.7 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -71315,6 +71524,17 @@
         "touch_baseline": 33.075,
         "touch_baseline_text": "33",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": -0.6499999999999986,
+          "realized_points": 31.150000000000002,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.02499999999999858,
+          "realized_points": 20.45,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions -0.6 \u00b7 today's realized variance +31.2 \u00b7 leveraged funds 0.0 by the close; dealer positions +0.0 \u00b7 today's realized variance +20.5 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -71491,6 +71711,17 @@
         "touch_baseline": 2.65,
         "touch_baseline_text": "3",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": -0.42499999999999716,
+          "realized_points": 25.125,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.025000000000000022,
+          "realized_points": 0.55,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions -0.4 \u00b7 today's realized variance +25.1 \u00b7 leveraged funds 0.0 by the close; dealer positions +0.0 \u00b7 today's realized variance +0.6 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -71680,6 +71911,17 @@
         "touch_baseline": 0.075,
         "touch_baseline_text": "0",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": -0.1999999999999993,
+          "realized_points": 9.125,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions -0.2 \u00b7 today's realized variance +9.1 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance 0.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -71856,6 +72098,17 @@
         "touch_baseline": 0.0,
         "touch_baseline_text": "0",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": -0.050000000000000266,
+          "realized_points": 2.525,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions -0.1 \u00b7 today's realized variance +2.5 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance 0.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -72032,6 +72285,17 @@
         "touch_baseline": 0.0,
         "touch_baseline_text": "0",
         "touch_near_baseline": 0.0,
+        "touch_close_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.6,
+          "funds_points": 0.0
+        },
+        "touch_near_parts": {
+          "dealer_points": 0.0,
+          "realized_points": 0.0,
+          "funds_points": 0.0
+        },
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; one removed at a time, so they need not add up): dealer positions 0.0 \u00b7 today's realized variance +0.6 \u00b7 leveraged funds 0.0 by the close; dealer positions 0.0 \u00b7 today's realized variance 0.0 \u00b7 leveraged funds 0.0 within the near window.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,

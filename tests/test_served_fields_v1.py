@@ -1408,6 +1408,7 @@ def test_the_heatmaps_strikes_columns_and_contracts_are_schwabs_chain() -> None:
 
 #: the records the matrix page is served: its answer and every record nested in it
 MATRIX_RECORDS = {
+    "calc.obligations.FamilyPoints",
     "calc.obligations.LedgerLine",
     "push.confluence.Agrees",
     "push.confluence.Centre",
