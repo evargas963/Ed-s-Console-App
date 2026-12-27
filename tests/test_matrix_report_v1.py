@@ -1125,21 +1125,17 @@ def test_the_scores_read_one_call_a_quarter_hour_however_many_a_page_recorded():
     """A page records every forecast it is sent; the scores read each quarter hour's first.
 
     INDUCED: after each recorded sheet, two more of the same quarter hour 40 s and 80 s later,
-    as a page's forecasts are, each saying other odds (the first strike's by the close 1 point
-    higher). The session's scores, its mark and its tweak list are those of the recorded sheets
-    alone.
+    as a page's forecasts are, each at another price (a cent higher). The session's scores,
+    its mark and its tweak list are those of the recorded sheets alone.
     """
     busy: list[CallSheet] = []
     for sheet in SHEETS:
         busy.append(sheet)
         for later in (40.0, 80.0):
-            first, *rest = sheet["strike_calls"]
-            higher = min(100.0, (first["touch_close"] or 0.0) + 1.0)
-            other: StrikeCall = {**first, "touch_close": higher}
             extra: CallSheet = {
                 **sheet,
                 "call_ts": sheet["call_ts"] + later,
-                "strike_calls": [other, *rest],
+                "LAST_PRICE": sheet["LAST_PRICE"] + 0.01,
             }
             busy.append(extra)
     assert len(busy) == 3 * len(SHEETS) and quarterly(busy) == SHEETS
