@@ -295,8 +295,9 @@ CREATE TABLE IF NOT EXISTS lookback_checkpoints (
 );
 CREATE INDEX IF NOT EXISTS idx_lbc_day ON lookback_checkpoints(cut_et_date, cut_ts);
 CREATE INDEX IF NOT EXISTS idx_lbc_ts ON lookback_checkpoints(cut_ts);
--- Each call the Confluence matrix made, one row per ticker a quarter hour of the regular session
--- (server._keep_matrix_record), written when it is made: `call_ts` the instant, `call_et_date` its
+-- Each call the Confluence matrix made in the regular session, written when it is made: one row
+-- per forecast a page was sent (server._keep_published), and one per ticker a quarter hour that
+-- holds none (server._keep_matrix_record): `call_ts` the instant, `call_et_date` its
 -- ET date, `call_sheet` what the matrix said then (calc.matrix_report.CallSheet), compressed JSON
 -- (json_blob_codec). The end-of-day report marks them against what the price did; it grades
 -- forward only (operator, message 282). The program's own record of what the screen said, kept

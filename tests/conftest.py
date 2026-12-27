@@ -170,7 +170,12 @@ def _live_feed_starts_down(_markets_answers_held):
         (overlay_store._lock, (overlay_store._MADE,)),
         (
             matrix_record_store._lock,
-            (matrix_record_store._calls, matrix_record_store._days, matrix_record_store._made),
+            (
+                matrix_record_store._calls,
+                matrix_record_store._days,
+                matrix_record_store._made,
+                matrix_record_store._quarters,
+            ),
         ),
     ):
         with lock:

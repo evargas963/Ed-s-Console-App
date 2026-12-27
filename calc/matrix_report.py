@@ -501,6 +501,26 @@ def hourly(sheets: Sequence[CallSheet], hours: Hours) -> list[CallSheet]:
     return out[::-1]
 
 
+def quarterly(sheets: Iterable[CallSheet]) -> list[CallSheet]:
+    """Return the first of `sheets` (oldest first) said in each quarter hour, oldest first.
+
+    The calls a session's scores read. A page that shows the matrix records every forecast
+    it is sent, many a quarter hour, and a ticker no page shows records one: the scores read
+    one call a quarter hour of either, so a session counts the same shown or not, and a busy
+    minute never outweighs a quiet one. A quarter hour of the clock: Schwab's regular
+    sessions open and close on one, so they are the session's own from its open (calls_due).
+    """
+    first: dict[float, CallSheet] = {}
+    for sheet in sheets:
+        first.setdefault(quarter_of(sheet["call_ts"]), sheet)
+    return list(first.values())
+
+
+def quarter_of(call_ts: float) -> float:
+    """Return the quarter hour of the clock the instant `call_ts` is in, counted from the epoch."""
+    return call_ts // NEAR_SEC
+
+
 def sheet_at(sheets: Sequence[CallSheet], at: float) -> CallSheet | None:
     """Return the first of `sheets` (oldest first) said within NEAR_SEC from `at`; else None."""
     i = bisect_left(sheets, at, key=lambda s: s["call_ts"])
@@ -960,8 +980,9 @@ def marked(
 ) -> Marked:
     """Return the session's calls against what happened in `bars`, each once its window is over.
 
-    The calls of a touch within NEAR_SEC of every sheet; those by the close of the hourly
-    sheets; each strike's first touch; and the calls of a direction (lean_way, into_way,
+    The calls of a touch within NEAR_SEC of each quarter hour's first sheet (quarterly);
+    those by the close of the hourly sheets; each strike's first touch; and the calls of a
+    direction, each of the first sheet at its own time (lean_way, into_way,
     close_way). The direction at the end of NEAR_SEC is read from `trades`, the day's own
     (near_ways).
     With no hours for the session (`hours` None), or bars that do not hold it from its open
@@ -975,6 +996,7 @@ def marked(
         close_way(sheets, bars, hours),
     ]
     each_hour = hourly(sheets, hours) if hours.day_over else []
+    sheets = quarterly(sheets)
     near, near_unknown = judged_near(sheets, bars, hours)
     close, close_unknown = judged_close(each_hour, bars, hours)
     return Marked(
@@ -1030,7 +1052,7 @@ def day_mark(
         "call_et_date": call_et_date,
         "scores_judged": len(done.beats),
         "scores_beat": sum(done.beats),
-        "tweaks": tweaks(sheets, bars, hours, done.touches_judged),
+        "tweaks": tweaks(quarterly(sheets), bars, hours, done.touches_judged),
         "strike_days": _strike_days(done.near_judged + done.close_judged),
         "calls_undetermined": done.near_undetermined + done.close_undetermined,
         "model_version": session_version(sheets),

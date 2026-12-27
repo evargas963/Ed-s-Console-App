@@ -1168,9 +1168,9 @@ last_mid,The middle of the best bid and ask after 10 seconds' newest quote chang
 flow_interval,"Ten seconds by Schwab's quote time: whole tens of seconds since the epoch",derived:calc.quote_flow.interval_with
 net,"The net order flow imbalance at the best bid and ask in 10 seconds, in shares; positive, buyers press",derived:calc.quote_flow.interval_with
 touch_near_baseline,"The plain odds, in percent, that the price touches the strike within the next 15 minutes: the share of touch_baseline's paths that reach it within that share of the time left; None when not known",derived:calc.obligations.touch_scores
-call_ts,The instant a call of the Confluence matrix was made; in seconds since the epoch,ours:push.report_card.call_sheet
+call_ts,"The instant a call of the Confluence matrix was made: when a page was sent the forecast, or the levels loop's status in a quarter hour that held none; in seconds since the epoch",ours:push.report_card.call_sheet
 strike_calls,Each shown strike's odds as the matrix said them at a call,ours:push.report_card.call_sheet
-call_sheet,"What the matrix said of a ticker at one instant, a quarter hour of the regular session: its price, lean, drift, move left, amplifier at the price and each strike's odds; compressed JSON in the database",ours:push.report_card.call_sheet
+call_sheet,"What the matrix said of a ticker at one instant of the regular session, each forecast a page was sent and a quarter hour's where none was: its price, lean, drift, move left, amplifier at the price and each strike's odds; compressed JSON in the database",ours:push.report_card.call_sheet
 call_et_date,"The Eastern Time date of a call of the matrix, and of the session its calls are marked as",ours:server._keep_matrix_record
 marked_ts,Our clock when a session of the matrix's calls was marked; in seconds since the epoch,ours:server._mark_matrix_day
 day_mark,"One ticker's session of calls marked once it is over: its scores against the plain odds, the tweak list's numbers and each strike's errors; compressed JSON in the database",derived:calc.matrix_report.day_mark
