@@ -852,13 +852,15 @@ def trust_said(seen: Read, no_funds: str | None) -> str | None:
         f"{fixed_text(100.0 * now, 0)}% of the level now and {fixed_text(100.0 * day, 0)}% of "
         "the day's, the rest the prior that the options priced the move right; dealer "
         "positions, not measured: that dealers hold the other side of each contract is an "
-        "assumption taken whole; leveraged funds, "
-        + (
-            "not measured: their trade worked out from Schwab's fields as sent, taken whole."
-            if no_funds is None
-            else f"not in this forecast: {no_funds}."
-        )
+        f"assumption taken whole; leveraged funds, {_funds_trust(no_funds)}"
     )
+
+
+def _funds_trust(no_funds: str | None) -> str:
+    """Return how the leveraged funds stand in the run, in words: taken whole, or why out."""
+    if no_funds is not None:
+        return f"not in this forecast: {no_funds}."
+    return "not measured: their trade worked out from Schwab's fields as sent, taken whole."
 
 
 def lean_down(lean_up: float) -> float:

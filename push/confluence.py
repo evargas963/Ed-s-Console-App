@@ -55,7 +55,7 @@ from calc.dealer_position import (
 )
 from calc.expected_move import SESSION_SHUT, DayMove, Straddle, day_move, straddle
 from calc.l1_trade_observation import KeptPrint, net_signed_size
-from calc.leveraged_funds import FUNDS, NO_FUND_FOLLOWS, Fund, rebalance
+from calc.leveraged_funds import FUNDS, NO_FUND_FOLLOWS, rebalance
 from calc.liquidity_value_engine import regular_open, visits
 from calc.math_exposure_core import schwab_iv_to_sigma
 from calc.math_levels import expiry_gamma, unpriced_note
@@ -1013,9 +1013,11 @@ def _funds_rebalance(
     none_follows = NO_FUND_FOLLOWS.get(tk)
     if none_follows is not None:
         return None, none_follows
+    left = days_to_close(sessions(), now)
     listed = FUNDS.get(tk)
-    held: list[Fund] = [] if listed is None else funds_held(listed, et_date(now))
-    return rebalance(listed, held, change, traded, days_to_close(sessions(), now))
+    if listed is None:  # no fund was asked of Schwab for it: none is held
+        return rebalance(None, (), change, traded, left)
+    return rebalance(listed, funds_held(listed, et_date(now)), change, traded, left)
 
 
 def _future_close(tk: str, now: datetime) -> tuple[str | None, float | None]:
