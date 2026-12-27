@@ -1666,16 +1666,16 @@ def _front(published: PublishedLevels, tk: str, now: datetime) -> str | None:
 
 
 def first_view(tk: str, now: datetime, params: PanelAsk) -> bool:
-    """Return whether `params` ask for the matrix's first view, the one the record keeps.
+    """Return whether `params` ask for the matrix's first view, the one the report card reads.
 
-    The front expiry (All Expirations, or that expiry picked) over FIRST_VIEW_LOOKBACK.
+    The front expiry: All Expirations, or that expiry picked. The look-back is no part of
+    it: no forecast reads it (measured 2026-12-27: each of LOOKBACKS issues the same).
     """
     published = published_levels(tk)
     expiry = expiry_chosen(params)
     if published is None or isinstance(expiry, str):
         return False
-    front = expiry.expirationDate in (None, _front(published, tk, now))
-    return front and params.get("lookback") == FIRST_VIEW_LOOKBACK
+    return expiry.expirationDate in (None, _front(published, tk, now))
 
 
 def _held_window(

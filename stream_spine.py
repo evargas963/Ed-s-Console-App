@@ -309,6 +309,17 @@ CREATE TABLE IF NOT EXISTS matrix_calls (
     call_sheet BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_mc_day ON matrix_calls(call_et_date, ticker, call_ts);
+-- Each forecast a page was sent of an expiry it picked that is not the front one, one row
+-- (CaptureWriter.store_matrix_view_call): the same record as a row of matrix_calls, its
+-- `call_sheet` naming the expiry. Kept beside matrix_calls, which the report card reads, so a
+-- session's scores are of one expiry. Kept whole, never pruned, read by no live screen.
+CREATE TABLE IF NOT EXISTS matrix_view_calls (
+    call_ts REAL NOT NULL,
+    call_et_date TEXT NOT NULL,
+    ticker TEXT NOT NULL,
+    call_sheet BLOB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_mvc_day ON matrix_view_calls(call_et_date, ticker, call_ts);
 -- Each ticker's session of calls marked once it is over, one row (server._mark_matrix_day):
 -- `day_mark` its scores against the plain odds, the tweak list's numbers and each strike's
 -- errors (calc.matrix_report.DayMark), compressed JSON. The record the report and each row's
@@ -1285,6 +1296,9 @@ class LookBackCheckpoint(TypedDict):
 #: marked (MatrixDayMessage), the console's own (CaptureWriter.store_matrix_call,
 #: store_matrix_day), one row of matrix_calls or matrix_days each
 MATRIX_CALL, MATRIX_DAY = "matrixcall", "matrixday"
+#: the topic kind of a call of a picked expiry (store_matrix_view_call), a MatrixCallMessage
+#: too, one row of matrix_view_calls
+MATRIX_VIEW_CALL = "matrixviewcall"
 
 
 class MatrixCallMessage(TypedDict):
@@ -1689,6 +1703,10 @@ _INSERTS: dict[str, tuple[str, Callable[[Any], tuple[Any, ...]]]] = {
         "INSERT INTO matrix_calls(call_ts,call_et_date,ticker,call_sheet) VALUES(?,?,?,?)",
         _matrix_call_row,
     ),
+    MATRIX_VIEW_CALL: (
+        "INSERT INTO matrix_view_calls(call_ts,call_et_date,ticker,call_sheet) VALUES(?,?,?,?)",
+        _matrix_call_row,
+    ),
     MATRIX_DAY: (
         "INSERT INTO matrix_days(call_et_date,ticker,marked_ts,day_mark) VALUES(?,?,?,?)",
         _matrix_day_row,
@@ -1896,7 +1914,13 @@ _STORED_FIRST = {CAPTURE: _capture_written, CROSS: _crosses_written}
 #: that tells one of a ticker's from the next: those above, and the matrix's call and marked
 #: session, one row each (its RowWritten's third value, the ticker or the mark's time, is never
 #: empty: StoredFirst.outcome reads it stored)
-_STORED_AT = {CAPTURE: "ts_utc", CROSS: "ts_utc", MATRIX_CALL: "call_ts", MATRIX_DAY: "marked_ts"}
+_STORED_AT = {
+    CAPTURE: "ts_utc",
+    CROSS: "ts_utc",
+    MATRIX_CALL: "call_ts",
+    MATRIX_VIEW_CALL: "call_ts",
+    MATRIX_DAY: "marked_ts",
+}
 
 
 def kept_as_sent(stored: StoredFirst) -> bool:
@@ -2771,6 +2795,14 @@ class CaptureWriter:
         answered stored until it is (server._committed).
         """
         return self._stored_first(MATRIX_CALL, dict(msg))
+
+    def store_matrix_view_call(self, msg: MatrixCallMessage) -> StoredFirst:
+        """Write one call of a picked expiry of the matrix, one row; told once committed.
+
+        Another thread: the console's record of what a page was sent (server._keep_published),
+        which keeps one not answered stored until it is (server._committed).
+        """
+        return self._stored_first(MATRIX_VIEW_CALL, dict(msg))
 
     def store_matrix_day(self, msg: MatrixDayMessage) -> StoredFirst:
         """Write one ticker's marked session, one row; told once it is committed.
