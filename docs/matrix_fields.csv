@@ -1,4 +1,7 @@
 record,field,status,role,changes,formula,units,window,assumption,reliability,owner,example
+calc.obligations.FamilyPoints,dealer_points,traced,how much dealer positions mattered,shown beside the odds it measures; no effect on the odds,"(the model's odds) - (the same odds with no amplifier at any strike, the funds' drift alone, and the variance level read again against the smile), same draws",percentage points,the odds' own: to the close or the near window,"removed alone: source and downstream (hedging drift, the level) go together","the Monte Carlo's own error: 4,000 paths, at most 0.8 points",derived:calc.obligations.family_points,"AMZN recorded panel (tests/e2e/fixtures/panels_amzn_two_day.json), odds of up at the close: +1.1"
+calc.obligations.FamilyPoints,funds_points,traced,how much the leveraged funds' trade mattered,shown beside the odds it measures; no effect on the odds,"(the model's odds) - (the same odds with the dealers' hedging drift alone), same draws",percentage points,the odds' own: to the close or the near window,removed alone,"the Monte Carlo's own error: 4,000 paths, at most 0.8 points",derived:calc.obligations.family_points,"AMZN recorded panel (tests/e2e/fixtures/panels_amzn_two_day.json), odds of up at the close: 0.0 (the funds owed nothing)"
+calc.obligations.FamilyPoints,realized_points,traced,how much today's realized variance mattered,shown beside the odds it measures; no effect on the odds,"(the model's odds) - (the same odds at the prior's variance level 1), same draws",percentage points,the odds' own: to the close or the near window,removed alone,"the Monte Carlo's own error: 4,000 paths, at most 0.8 points",derived:calc.obligations.family_points,"AMZN recorded panel (tests/e2e/fixtures/panels_amzn_two_day.json), odds of up at the close: +0.5"
 calc.obligations.LedgerLine,owed,not traced yet,,,,,,,,derived:calc.obligations.summary,
 calc.obligations.LedgerLine,owed_by,not traced yet,,,,,,,,ours:calc.obligations.summary,
 calc.obligations.LedgerLine,owed_reason,not traced yet,,,,,,,,ours:calc.obligations.summary,
@@ -99,6 +102,7 @@ push.confluence.Obligations,into_verdict_way,not traced yet,,,,,,,,ours:calc.obl
 push.confluence.Obligations,lean_down,not traced yet,,,,,,,,derived:calc.obligations.ahead,
 push.confluence.Obligations,lean_down_text,not traced yet,,,,,,,,text:lean_down,
 push.confluence.Obligations,lean_finer_said,not traced yet,,,,,,,,ours:calc.obligations.ahead,
+push.confluence.Obligations,lean_near_parts,traced,how much each family mattered,shown beside the direction odds; no effect on the odds (it measures them),"as lean_parts, on the paths' places at the near window's end","percentage points, each family its own (FamilyPoints)",the near window,one family removed at a time: the points need not add up,"the Monte Carlo's own error: 4,000 paths, at most 0.8 points",derived:calc.obligations.ahead,"AMZN recorded panel (tests/e2e/fixtures/panels_amzn_two_day.json): dealer positions +0.2, today's realized variance +0.2"
 push.confluence.Obligations,lean_near_pressed_points,not traced yet,,,,,,,,derived:calc.obligations.ahead,
 push.confluence.Obligations,lean_near_pressed_points_text,not traced yet,,,,,,,,text:lean_near_pressed_points,
 push.confluence.Obligations,lean_near_pressed_up,not traced yet,,,,,,,,derived:calc.obligations.ahead,
@@ -106,6 +110,8 @@ push.confluence.Obligations,lean_near_reason,not traced yet,,,,,,,,ours:calc.obl
 push.confluence.Obligations,lean_near_said,not traced yet,,,,,,,,ours:calc.obligations.ahead,
 push.confluence.Obligations,lean_near_up,not traced yet,,,,,,,,derived:calc.obligations.ahead,
 push.confluence.Obligations,lean_near_way,not traced yet,,,,,,,,derived:calc.obligations.ahead,
+push.confluence.Obligations,lean_parts,traced,how much each family mattered,shown beside the direction odds; no effect on the odds (it measures them),"for each family: (share of the model's paths ending above the price) - (the same share on the model run again without that family, same draws). Without dealers: no amplifier, the funds' drift alone, the variance level read again against the smile. Without realized variance: level 1. Without funds: the dealers' drift alone","percentage points, each family its own (FamilyPoints)",to the close,one family removed at a time: the points need not add up,"the Monte Carlo's own error: 4,000 paths, at most 0.8 points",derived:calc.obligations.ahead,"AMZN recorded panel (tests/e2e/fixtures/panels_amzn_two_day.json): dealer positions +1.1, today's realized variance +0.5, leveraged funds 0.0"
+push.confluence.Obligations,lean_parts_said,traced,display copy,no effect on the odds,"lean_parts then lean_near_parts in words, one decimal with its sign",text,to the close and the near window,none,as lean_parts,ours:calc.obligations.parts_said,AMZN recorded panel (tests/e2e/fixtures/panels_amzn_two_day.json): dealer positions +1.1 · today's realized variance +0.5 · leveraged funds 0.0 by the close
 push.confluence.Obligations,lean_pressed_points,not traced yet,,,,,,,,derived:calc.obligations.ahead,
 push.confluence.Obligations,lean_pressed_points_text,not traced yet,,,,,,,,text:lean_pressed_points,
 push.confluence.Obligations,lean_pressed_up,not traced yet,,,,,,,,derived:calc.obligations.ahead,
@@ -310,6 +316,7 @@ push.confluence.TaggedRow,to_get_through_text,not traced yet,,,,,,,,text:to_get_
 push.confluence.TaggedRow,touch_baseline,not traced yet,,,,,,,,derived:calc.obligations.touch_scores,
 push.confluence.TaggedRow,touch_baseline_text,not traced yet,,,,,,,,text:touch_baseline,
 push.confluence.TaggedRow,touch_close,not traced yet,,,,,,,,derived:calc.obligations.touch_scores,
+push.confluence.TaggedRow,touch_close_parts,traced,how much each family mattered,shown beside the strike's touch odds; no effect on the odds (it measures them),"for each family: (share of the model's paths that reach the strike by the close) - (the same share on the model run again without that family, same draws)","percentage points, each family its own (FamilyPoints)",to the close,one family removed at a time: the points need not add up to the edge over the market,"the Monte Carlo's own error: 4,000 paths, at most 0.8 points",derived:calc.obligations.touch_scores,"AMZN recorded panel (tests/e2e/fixtures/panels_amzn_two_day.json), one strike: dealer positions -1.4, today's realized variance +16.4, leveraged funds 0.0"
 push.confluence.TaggedRow,touch_close_text,not traced yet,,,,,,,,text:touch_close,
 push.confluence.TaggedRow,touch_edge,not traced yet,,,,,,,,derived:calc.obligations.touch_scores,
 push.confluence.TaggedRow,touch_edge_marked,not traced yet,,,,,,,,derived:calc.obligations.touch_scores,
@@ -317,12 +324,14 @@ push.confluence.TaggedRow,touch_edge_text,not traced yet,,,,,,,,text:touch_edge,
 push.confluence.TaggedRow,touch_near,not traced yet,,,,,,,,derived:calc.obligations.touch_scores,
 push.confluence.TaggedRow,touch_near_aged,not traced yet,,,,,,,,ours:calc.obligations.touch_scores,
 push.confluence.TaggedRow,touch_near_baseline,not traced yet,,,,,,,,derived:calc.obligations.touch_scores,
+push.confluence.TaggedRow,touch_near_parts,traced,how much each family mattered,shown beside the strike's touch odds; no effect on the odds (it measures them),"as touch_close_parts, over the near window's steps","percentage points, each family its own (FamilyPoints)",the near window,one family removed at a time: the points need not add up,"the Monte Carlo's own error: 4,000 paths, at most 0.8 points",derived:calc.obligations.touch_scores,"AMZN recorded panel (tests/e2e/fixtures/panels_amzn_two_day.json), the same strike: 0.0 for each"
 push.confluence.TaggedRow,touch_near_pressed,not traced yet,,,,,,,,derived:calc.obligations.touch_scores,
 push.confluence.TaggedRow,touch_near_pressed_points,not traced yet,,,,,,,,derived:calc.obligations.touch_scores,
 push.confluence.TaggedRow,touch_near_pressed_points_text,not traced yet,,,,,,,,text:touch_near_pressed_points,
 push.confluence.TaggedRow,touch_near_pressed_said,not traced yet,,,,,,,,ours:calc.obligations.touch_scores,
 push.confluence.TaggedRow,touch_near_reason,not traced yet,,,,,,,,ours:calc.obligations.touch_scores,
 push.confluence.TaggedRow,touch_near_text,not traced yet,,,,,,,,text:touch_near,
+push.confluence.TaggedRow,touch_parts_said,traced,display copy,no effect on the odds,"touch_close_parts then touch_near_parts in words, one decimal with its sign",text,to the close and the near window,none,as touch_close_parts,ours:calc.obligations.parts_said,AMZN recorded panel (tests/e2e/fixtures/panels_amzn_two_day.json): dealer positions -1.4 · today's realized variance +16.4 · leveraged funds 0.0 by the close
 push.confluence.TaggedRow,touch_reason,not traced yet,,,,,,,,ours:calc.obligations.touch_scores,
 push.confluence.TaggedRow,traded_now,not traced yet,,,,,,,,derived:calc.option_window.customer_side,
 push.confluence.TaggedRow,traded_now_age_text,not traced yet,,,,,,,,ours:push.confluence._option_quotes,

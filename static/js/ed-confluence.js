@@ -236,6 +236,7 @@
           o.lean_reason,
           o.lean_near_said == null ? o.lean_near_reason : null,
           o.lean_finer_said,
+          o.lean_parts_said,
           o.target_said || o.target_reason,
           o.drift_dollars_text && "Push: net hedging flow " + o.drift_dollars_text + " a share.",
           o.story_text,
@@ -664,6 +665,7 @@
             [
               row.touch_edge_text && "Edge over the market " + row.touch_edge_text + " points.",
               row.hold_if_touched_text && "Hold if touched " + row.hold_if_touched_text + "%.",
+              row.touch_parts_said,
             ],
             " ",
           ),

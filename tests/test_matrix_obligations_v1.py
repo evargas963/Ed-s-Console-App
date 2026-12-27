@@ -47,10 +47,13 @@ from calc.obligations import (
     AMPLIFIER_AT_PRICE,
     AMPLIFIER_HERE,
     CARRY_UNKNOWN,
+    DEALERS,
     DELTA_MISSING,
+    DRIFT_UNKNOWN,
     GAMMA_MISSING,
     IMPACT_CONSTANT,
     LEAN_BALANCED,
+    LEVERAGED_FUNDS,
     MOVE_PCT,
     NEAR_CLOSED,
     NO_BARS_TODAY,
@@ -65,6 +68,7 @@ from calc.obligations import (
     NONE_SETTLES,
     NOT_TRADED,
     NOTHING_BY_CLOSE,
+    REALIZED,
     RUNS_AWAY,
     Absorption,
     ByTheClose,
@@ -84,9 +88,11 @@ from calc.obligations import (
     horizon,
     into_close,
     left_out_by_close,
+    net_push,
     next_close,
     obligation_cells,
     path_marks,
+    push_parts,
     read,
     realized_move,
     realized_volatility,
@@ -104,7 +110,7 @@ from calc.obligations import (
 )
 from calc.option_window import OptionFlow
 from feed.chain_sweep import ChainSweep, funds_sent
-from numeric_contract import dollars_text
+from numeric_contract import dollars_text, signed_text
 from push import confluence as push_confluence
 from state import bar_store
 from stream_spine import CaptureWriter
@@ -1860,3 +1866,98 @@ def test_the_order_flows_push_is_run_beside_the_model_never_in_it():
         None,
         None,
     )
+
+
+def test_each_family_is_the_model_less_the_same_draws_without_it():
+    """INDUCED: a flat smile, the dealers stretching every move 1.15 times, a drift up.
+
+    The model is run again without each family on the same draws (Read.without_paths), and a
+    family's points on an odds are the model's less that run's. The drift here is the
+    funds' whole (the dealers' hedging owes 0): without the funds every path ends lower by
+    that drift exactly, so the odds of up fall, and the funds' points are positive. Without
+    today's realized variance the paths are the model's own to the last digit, for no minute
+    has traded and the level is the prior's: its points are 0, a measured 0. Without the
+    dealers the move is the smile's, 1.15 times smaller: a strike two dollars away is
+    touched less, so the dealers' points on its odds are positive, and they are the model's
+    odds less the odds of the paths read with no amplifier, counted here apart.
+    """
+    drift = 0.0008
+    moves = replace(_moves(EVEN, drift=drift), drift_hedging=0.0, drift_funds=drift)
+    seen = read(EVEN, 700.0, moves)
+    model = seen.model_paths
+    assert model is not None and set(seen.without_paths) == {DEALERS, REALIZED, LEVERAGED_FUNDS}
+    assert np.array_equal(seen.without_paths[REALIZED].path_ends, model.path_ends)
+    assert model.path_ends - seen.without_paths[LEVERAGED_FUNDS].path_ends == pytest.approx(
+        drift, abs=1e-12
+    )
+    plain = read(dict.fromkeys(EVEN, 1.0), 700.0, moves).model_paths
+    assert plain is not None
+    assert np.array_equal(seen.without_paths[DEALERS].path_ends, plain.path_ends)
+    leans = ahead(700.0, moves, seen)
+    assert leans["lean_parts"]["realized_points"] == 0.0
+    assert (
+        leans["lean_parts"]["funds_points"]
+        == model.above() - seen.without_paths[LEVERAGED_FUNDS].above()
+        > 0
+    )
+    assert None not in leans["lean_near_parts"].values()
+    scores = touch_scores(EVEN, 700.0, moves, seen)
+    level = math.log(702.0 / 700.0)
+    parts = scores[702.0]["touch_close_parts"]
+    assert parts["dealer_points"] == model.touch(level) - plain.touch(level) > 0
+    assert parts["realized_points"] == 0.0
+    near = model.near_steps
+    assert near is not None
+    assert scores[702.0]["touch_near_parts"]["dealer_points"] == model.touch(
+        level, near
+    ) - plain.touch(level, near)
+    said = scores[702.0]["touch_parts_said"]
+    assert said is not None
+    assert said.startswith("Points from each family, the model less the same draws without it")
+    assert f"dealer positions {signed_text(parts['dealer_points'], 1)}" in said
+    assert "today's realized variance 0.0" in said and said.endswith("within the near window.")
+    assert "they need not add up" in said
+
+
+#: no family has its points: there is no model, or no run without it
+NO_POINTS = {"dealer_points": None, "realized_points": None, "funds_points": None}
+
+
+def test_a_family_whose_drift_is_not_known_has_no_points_and_no_model_has_none():
+    """INDUCED: the parts of the drift not handed over; then no drift at all.
+
+    With neither part's drift known the funds and the dealers have no run: they are in no
+    points and in no words, never a 0; today's realized variance, which reads no drift, has
+    its run. With no model (the drift not known) there is no run and nothing is said.
+    """
+    moves = _moves(EVEN)
+    seen = read(EVEN, 700.0, moves)
+    assert set(seen.without_paths) == {REALIZED}
+    leans = ahead(700.0, moves, seen)
+    assert leans["lean_parts"] == {
+        "dealer_points": None,
+        "realized_points": 0.0,
+        "funds_points": None,
+    }
+    said = leans["lean_parts_said"]
+    assert said is not None and "leveraged funds" not in said and "dealer" not in said
+    unknown = _moves(EVEN, drift=None, drift_reason=DRIFT_UNKNOWN)
+    blind = read(EVEN, 700.0, unknown)
+    assert blind.model_paths is None and blind.without_paths == {}
+    none = ahead(700.0, unknown, blind)
+    assert (none["lean_parts"], none["lean_near_parts"]) == (NO_POINTS, NO_POINTS)
+    assert none["lean_parts_said"] is None
+    score = touch_scores(EVEN, 700.0, unknown, blind)[702.0]
+    assert (score["touch_close_parts"], score["touch_parts_said"]) == (NO_POINTS, None)
+
+
+def test_the_net_by_the_close_is_its_two_parts():
+    """The dealers' hedging and the funds' trade apart add up to the net (INDUCED amounts).
+
+    The known amounts of each, as the net sums them (due_by_close); funds that owe nothing
+    are a part of 0, and a strike not priced is in neither.
+    """
+    close = ByTheClose({700.0: 3.0e6, 702.0: None}, None, {700.0: -1.0e6}, None)
+    assert push_parts(close, (2.0e6, None)) == (2.0e6, 2.0e6)
+    assert sum(push_parts(close, (2.0e6, None))) == net_push(close, (2.0e6, None))[0]
+    assert push_parts(close, (None, "no leveraged fund")) == (2.0e6, 0)

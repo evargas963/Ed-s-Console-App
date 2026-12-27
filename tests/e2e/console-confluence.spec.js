@@ -264,7 +264,12 @@ test("where every input is held the model's odds draw: its shaded cells, the lea
         row.touch_edge_text +
         " points. Hold if touched " +
         row.hold_if_touched_text +
-        "%.",
+        "%. " +
+        row.touch_parts_said,
+    );
+    // each family's points on this strike's odds, the model less the same draws without it
+    expect(row.touch_parts_said).toMatch(
+      /^Points from each family, .*dealer positions [+-]?\d+\.\d · today's realized variance /,
     );
   }
   // the capture holds the heat rule at a value of exactly 0: odds of 0 are unshaded
@@ -314,6 +319,9 @@ test("where every input is held the model's odds draw: its shaded cells, the lea
   await expect(page.locator("#cmAgree #cmPressure")).toHaveAttribute("title", o.flow_push_reason);
   const told = await direction.getAttribute("title");
   expect(told).toContain(o.lean_finer_said);
+  // and each family's points on the odds of up, in the served words
+  expect(o.lean_parts_said).toContain("dealer positions");
+  expect(told).toContain(o.lean_parts_said);
   expect(told).toContain(o.target_said);
   expect(told).toContain("Push: net hedging flow " + o.drift_dollars_text + " a share.");
   // the lane: the strike the price is more likely to touch first, in the served words

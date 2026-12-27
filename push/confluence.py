@@ -107,6 +107,7 @@ from calc.obligations import (
     net_push,
     obligation_cells,
     path_marks,
+    push_parts,
     read,
     realized_move,
     realized_volatility,
@@ -1192,6 +1193,24 @@ def _session_open(bars: list[Candle], now: datetime) -> list[float]:
     return [] if held is None or now >= held[1] else held[0]
 
 
+def _day_drift(
+    push: float | None,
+    priced: tuple[float | None, float | None],
+    day_volume: float | None,
+    span: Horizon,
+) -> float | None:
+    """Return the drift of `push`, dollars that must trade by `span`'s close (drift_to_close).
+
+    `priced`: the at-the-money volatility and the price; the move is that volatility's over
+    the close's whole session, against the stock's usual day volume `day_volume`.
+    """
+    atm_iv_pct, spot = priced
+    shut = span.horizon_close
+    whole = None if shut is None else session_days(sessions(), shut)
+    day_move = implied_move(atm_iv_pct, None if whole is None else whole / 365.0)
+    return drift_to_close(push, spot, day_move, day_volume)
+
+
 def _moves(
     atm_iv_pct: float | None,
     spot: float | None,
@@ -1211,14 +1230,8 @@ def _moves(
     has none either.
     """
     contracts, session = shape
-    shut, left = span.horizon_close, span.horizon_days
-    whole = None if shut is None else session_days(sessions(), shut)
-    drift = drift_to_close(
-        push[0],
-        spot,
-        implied_move(atm_iv_pct, None if whole is None else whole / 365.0),
-        day_volume,
-    )
+    left = span.horizon_days
+    drift = _day_drift(push[0], (atm_iv_pct, spot), day_volume, span)
     sigma = implied_move(atm_iv_pct, None if left is None else left / 365.0)
     why = None if sigma else NO_CLOSE_AHEAD if left is None else NO_IMPLIED_MOVE
     smile = _smile(contracts, spot, left / 365.0 if sigma and left is not None else None)
@@ -1926,9 +1939,13 @@ def confluence_payload(
     push_now = pressed["flow_push"]
     near_end, near_name = _near_window(span, now)
     mid_moved = mid_move(steps[0], now.timestamp() * 1000.0)
+    # each part of the net alone, for the model run again without a family
+    hedging, funds_due = push_parts(close, funds)
     moves = replace(
         moves,
         near_drift=None if push_now is None or live_spot is None else push_now / live_spot,
+        drift_hedging=_day_drift(hedging, (priced_move, live_spot), usual, span),
+        drift_funds=_day_drift(funds_due, (priced_move, live_spot), usual, span),
     )
     # the one run every odds of the matrix is read from (calc.obligations.read)
     seen = read({k: row["amplifier"] for k, row in cells.items()}, live_spot, moves)
