@@ -442,6 +442,44 @@
     );
   }
 
+  // the READ: what the stock has done at the strikes beside its price, the nearer first, a
+  // column each: its label, its words and since when; where the price is and the pressure
+  // now; what changed it; what it said before. Every word is served, the rule on the strip's
+  // hover, and a line too long for its column whole on its own hover
+  function readStrip(body) {
+    var lines = body.level_reads.map(function (r) {
+      var now = joined([r.read_where_text, r.read_pressure_text], " · ");
+      return (
+        '<div class="cms-read-line"><div><span class="cms-pill' +
+        toned(r.read_candidate ? "cms-near" : "") +
+        '">' +
+        esc(r.read_label) +
+        "</span><b>" +
+        esc(r.read_said) +
+        '</b><span class="cms-dim">' +
+        esc(orDash(r.read_since_text)) +
+        "</span></div>" +
+        [now, r.read_trigger_text, r.read_past_text]
+          .map(function (words) {
+            return '<div class="cms-dim"' + hover(words) + ">" + esc(orDash(words)) + "</div>";
+          })
+          .join("") +
+        "</div>"
+      );
+    });
+    return (
+      '<div class="cms-read" id="cmRead"' +
+      hover(body.level_reads_rule_text) +
+      '><span class="cms-read-k">Read ' +
+      TAGS.est +
+      "</span>" +
+      (body.level_reads_reason
+        ? '<span class="cms-dim">' + esc(body.level_reads_reason) + "</span>"
+        : lines.join("")) +
+      "</div>"
+    );
+  }
+
   // the page's heading: the ticker with the header's own price, and what the matrix reads
   function head(body) {
     var meta = [
@@ -906,7 +944,7 @@
     box.innerHTML =
       '<div class="cms">' +
       head(body) +
-      (body.obligations ? band(body) : "") +
+      (body.obligations ? readStrip(body) + band(body) : "") +
       table(body, rows) +
       "</div>";
     window.EdShell.paintLivePrice(box);

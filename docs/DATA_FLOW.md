@@ -985,6 +985,23 @@ them".
   forward, never fitted. Enforced by: `tests/test_read_model_v1.py`,
   `tests/test_matrix_obligations_v1.py`, `tests/test_matrix_report_v1.py`,
   `tests/e2e/console-confluence.spec.js`.
+- **The READ at a strike** (operator 2026-12-26). What the stock's own trades and best quote have
+  done at the strikes beside the price, live: every LEVELONE_EQUITIES message, as the intake takes
+  it and before any page asks, steps the half-dollar levels within reach of the price
+  (`app.options.order_flow.state._LevelReads`, `calc.level_read.step`). A trade is below, at or
+  above a level, and one exactly at it keeps the side it came from. Two or more crossings in five
+  minutes are a contest, which ends by the clock (`calc.level_read.settled`). T is the stock's
+  median 10-second move over the last 30 minutes, never under its spread
+  (`calc.level_read.tolerance`); the quote's middle is away beyond 2 x T and back within T; a retest
+  that leaves again with no trade across is held, or failed when the crossing before it undid one
+  made inside those five minutes: a candidate, never an entry. A change of the order flow's sign
+  alone changes nothing; the flow is said beside the READ. The five minutes and the 2 x T are
+  provisional starting settings, frozen for this first version and graded forward. The matrix says
+  the READ of the strikes the price lies between, the nearer first, with where the price is, what
+  changed it and what it said before (`push.level_read.read_lines`); every change of the day is held
+  and a start's replay of the day's recorded messages makes them again (rule 6). A ticker with no
+  best quote (an index) is read by its crossings alone, and says so. Enforced by:
+  `tests/test_level_read_v1.py`, `tests/e2e/console-confluence.spec.js`.
 - **The matrix's required inputs** (operator 2026-12-26). The plain odds read the options' smile
   alone and stand whenever it is known. The model's odds, its lean, its first touch and its drift
   are withheld, each a dash, while an input the model requires is missing, and the reason names it:

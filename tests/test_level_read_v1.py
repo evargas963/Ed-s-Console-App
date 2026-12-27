@@ -1,0 +1,530 @@
+"""The READ at a price level: what a stock's trades and best quote have done at a strike.
+
+Operator 2026-12-26: the matrix says, live, what happened at the strike beside the price: a
+trade is below, at or above it, and a trade exactly at it keeps the side it came from; two or
+more crossings in five minutes are a contest; a retest that leaves the strike again without a
+trade across it is held, or failed when the crossing before it undid one made inside those five
+minutes; a change of the order flow's sign alone changes nothing. The rule is provisional
+(calc/level_read.py): its five minutes and its 2 x tolerance are starting settings, frozen for
+this first version and graded forward.
+
+Real data, each message as Schwab sent it: SPY's 4,362 LEVELONE_EQUITIES messages received
+from 2026-12-24 11:29:00 ET up to 12:46:00 ET
+(tests/fixtures/real_spy_levelone_quotes_2026_12_24.json), put on a bus as the daemon puts
+them and taken as the console takes them. SPY traded on both sides of 740 from 12:02 to 12:31
+that day. The crossings are counted here from the messages by the definition above; the one
+held-or-failed READ of the stretch is worked out by hand. A condition Schwab has not sent is
+INDUCED, and says so.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+
+from app.options.order_flow import state as live
+from app.options.order_flow.state import OrderFlowState
+from calc.level_read import (
+    ABOVE,
+    AWAY,
+    BELOW,
+    CONTEST_SEC,
+    CONTESTED,
+    CROSSED,
+    FAILED,
+    HELD,
+    MOVED_AWAY,
+    NOT_TESTED,
+    UNSEEN,
+    WINDOW_PASSED,
+    LevelRead,
+    Seen,
+    fresh,
+    levels_within,
+    read_of,
+    settled,
+    step,
+    tolerance,
+)
+from calc.quote_flow import quote_flow
+from push.level_read import NO_PRICE, NO_QUOTE, NO_READ, beside, read_lines
+from stream_spine import MessageBus
+from tests.feed_live_helper import apply_record, on_the_bus
+from tests.shared_helpers import fixture_json
+from time_et import ET
+
+MESSAGES = fixture_json("real_spy_levelone_quotes_2026_12_24.json")["messages"]
+_E2E = Path(__file__).parent / "e2e" / "fixtures" / "level_reads_spy_2026_12_24.json"
+STRIKES = [738.0, 739.0, 740.0, 741.0]
+LEVEL = 740.0
+
+
+def _at(hour: int, minute: int, second: float = 0.0) -> float:
+    """Return an ET clock time of 2026-12-24 as epoch seconds."""
+    whole = int(second)
+    micro = round((second - whole) * 1e6)
+    return datetime(2026, 12, 24, hour, minute, whole, micro, tzinfo=ET).timestamp()
+
+
+def _clock(ts: float) -> str:
+    """Return `ts` as an ET clock time to the millisecond."""
+    return datetime.fromtimestamp(ts, ET).strftime("%H:%M:%S.%f")[:-3]
+
+
+SHOWN = _at(12, 0)
+END = _at(12, 46)
+
+
+def _replayed(recorded: bool = False) -> OrderFlowState:
+    """Return an order-flow state of the test's own after the messages, in order.
+
+    `recorded`: taken as a start's replay of the day takes them (take_recorded_quote), not as
+    the live reader does.
+    """
+    bus = MessageBus()
+    state = OrderFlowState()
+    state.current = bus.current
+    for m in MESSAGES:
+        record = on_the_bus(bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"], m["timestamp"])
+        if recorded:
+            state.take_recorded_quote(record)
+        else:
+            apply_record(state, "LEVELONE_EQUITIES", record)
+    return state
+
+
+def _crossings() -> tuple[list[tuple[float, str, float]], int, dict[str, int]]:
+    """Return SPY's crossings of 740 by the definition, straight from the messages.
+
+    Each (receive time, the side crossed to, the price), a touch and retreat counted apart, and
+    the trades by state from 12:00 ET. The last price held is each message's newest; a message
+    that carries the last price or a trade time is one observation of a trade.
+    """
+    price = strict = last = None
+    crossed: list[tuple[float, str, float]] = []
+    retreats = 0
+    states = {BELOW: 0, "at": 0, ABOVE: 0}
+    for m in MESSAGES:
+        content = m["content"]
+        price = content.get("LAST_PRICE", price)
+        if price is None or not ("LAST_PRICE" in content or "TRADE_TIME_MILLIS" in content):
+            continue
+        side = ABOVE if price > LEVEL else BELOW if price < LEVEL else "at"
+        shown = m["ts_recv"] >= SHOWN
+        states[side] += shown
+        if side != "at":
+            if strict is not None and side != strict:
+                crossed.append((m["ts_recv"], side, price))
+            elif last == "at" and shown:
+                retreats += 1
+            strict = side
+        last = side
+    return crossed, retreats, states
+
+
+def _by_the_definition(
+    by_hand: tuple[float, str, str | None, str],
+) -> list[tuple[str, str, str | None, str]]:
+    """Return 740's READ changes from 12:00 ET, from the crossings and the one READ `by_hand`.
+
+    At each crossing the READ is contested when it is the second or later inside CONTEST_SEC,
+    else not tested on the side crossed to; a contest ends, with no message, CONTEST_SEC after
+    its second-newest crossing when none came before then. A READ that repeats is no change.
+    `by_hand`: the stretch's one held-or-failed READ, which no crossing makes, in its place.
+    """
+    crossed, _retreats, _states = _crossings()
+    events: list[tuple[float, str, str | None, str]] = []
+    for i, (ts, side, _price) in enumerate(crossed):
+        inside = [c for c, _s, _p in crossed[: i + 1] if ts - c <= CONTEST_SEC]
+        events.append(
+            (ts, CONTESTED, None, CROSSED) if len(inside) >= 2 else (ts, NOT_TESTED, side, CROSSED)
+        )
+        after = crossed[i + 1][0] if i + 1 < len(crossed) else END
+        ends = crossed[i - 1][0] + CONTEST_SEC if len(inside) >= 2 else None
+        if ends is not None and ends < after:
+            events.append((ends, NOT_TESTED, side, WINDOW_PASSED))
+    out: list[tuple[str, str, str | None, str]] = []
+    said = None
+    for ts, read, side, why in sorted([*events, by_hand]):
+        if (read, side) != said and ts >= SHOWN:
+            out.append((_clock(ts), read, side, why))
+        said = (read, side)
+    return out
+
+
+def test_spy_crossed_740_24_times_and_touched_it_14_more_three_states_kept_apart():
+    """Counted from the messages: 1,221 trades below 740 from 12:00 ET, 30 at it, 1,035 above.
+
+    A trade exactly at 740 keeps the side it came from: 24 crossings of the strict side (the
+    first to above at 12:02:43.289 at 740.03, the last to below at 12:31:22.195), and 14 times
+    the price touched 740 and went back the way it came, none of them a crossing.
+    """
+    crossed, retreats, states = _crossings()
+    shown = [c for c in crossed if c[0] >= SHOWN]
+    assert states == {BELOW: 1221, "at": 30, ABOVE: 1035}
+    assert (len(shown), retreats) == (24, 14)
+    assert (_clock(shown[0][0]), shown[0][1], shown[0][2]) == ("12:02:43.289", ABOVE, 740.03)
+    assert (_clock(shown[-1][0]), shown[-1][1]) == ("12:31:22.195", BELOW)
+
+
+def test_the_read_of_740_changes_when_the_price_does_what_the_rule_names_and_only_then():
+    """The live intake's READ of 740 from 12:00 ET, each change with what made it.
+
+    Its contested and not-tested changes are the definition's, from the crossings counted
+    here (_by_the_definition): ten of them. The one other is by hand, and is put among them
+    where it came. SPY crossed below at
+    12:19:56.066 and back above at 12:19:56.936, inside five minutes: the cross back undid
+    the one before it. Above 740 its quote's middle then went more than 2 x T (T $0.03) from
+    the strike, came back within T of it with no trade across, and at 12:24:20.166 was
+    740.065, more than $0.06 above again: the push back below failed, and order flow had been
+    sold on the return. A candidate, never an entry: 15.7 s later a trade at 739.99 crossed
+    below, and the READ was contested again. Both stay in the record. The order flow's sign
+    changed 120 times in the stretch; none of them is a change here.
+    """
+    state = _replayed()
+    (now,) = state.level_reads("SPY", [LEVEL], END)
+    changes = [c for c in now.read_changes if c.read_ts >= SHOWN]
+    got = [
+        (
+            _clock(c.read_ts),
+            c.read_state,
+            None if c.read_state == CONTESTED else c.read_side,
+            c.read_trigger,
+        )
+        for c in changes
+    ]
+    candidate = ("12:24:20.166", FAILED, ABOVE, MOVED_AWAY)
+    assert got == _by_the_definition((_at(12, 24, 20.166), FAILED, ABOVE, MOVED_AWAY))
+    assert got == [
+        ("12:02:43.289", NOT_TESTED, ABOVE, CROSSED),
+        ("12:07:35.292", CONTESTED, None, CROSSED),
+        ("12:16:43.660", NOT_TESTED, BELOW, WINDOW_PASSED),
+        ("12:17:45.074", NOT_TESTED, ABOVE, CROSSED),
+        ("12:17:53.113", CONTESTED, None, CROSSED),
+        candidate,
+        ("12:24:35.870", CONTESTED, None, CROSSED),
+        ("12:29:35.870", NOT_TESTED, ABOVE, WINDOW_PASSED),
+        ("12:31:17.385", NOT_TESTED, BELOW, CROSSED),
+        ("12:31:20.242", CONTESTED, None, CROSSED),
+        ("12:36:20.242", NOT_TESTED, BELOW, WINDOW_PASSED),
+    ]
+    failed = changes[5]
+    # the message that made it brought a trade at 740.065 and a quote of 740.06 by 740.07
+    assert (failed.read_opposed, failed.LAST_PRICE, failed.read_mid) == (True, 740.065, 740.065)
+    # T then, by hand from the messages: the last price at each 10 s of the 30 minutes
+    # before has a median move of $0.03
+    assert failed.read_tolerance == pytest.approx(0.03, abs=1e-9)
+    assert 740.065 - LEVEL > 2 * 0.03
+    assert failed.read_quote_flow is not None and failed.read_quote_flow < 0
+    # what each crossing was made at, and the order flow then; a change by time has neither
+    assert [c.LAST_PRICE for c in changes if c.read_trigger == CROSSED] == [
+        740.03,
+        739.98,
+        740.01,
+        739.97,
+        739.99,
+        739.98,
+        740.029,
+    ]
+    assert all(
+        (c.LAST_PRICE, c.read_mid, c.read_tolerance, c.read_quote_flow) == (None, None, None, None)
+        for c in changes
+        if c.read_trigger == WINDOW_PASSED
+    )
+    # the READ now, 12:46 ET: below 740 and not tested since the contest's window passed
+    assert (read_of(now.read_now, END), now.read_now.read_strict) == (NOT_TESTED, BELOW)
+
+
+def test_a_start_that_replays_the_days_messages_holds_the_same_reads():
+    """A restart loses no READ: the day's recorded messages make each level's again, the same."""
+    took, replayed = _replayed(), _replayed(recorded=True)
+    levels = [739.0, 739.5, 740.0, 740.5]
+    assert replayed.level_reads("SPY", levels, END) == took.level_reads("SPY", levels, END)
+    assert len(took.level_reads("SPY", levels, END)) == 4
+
+
+def test_a_read_is_of_todays_trades_and_of_a_level_on_the_grid():
+    """No READ of an earlier day's trades, of a level off the half-dollar grid, or untraded."""
+    state = _replayed()
+    assert state.level_reads("SPY", [LEVEL], END + 86400.0) == []
+    assert state.level_reads("SPY", [740.25], END) == []
+    assert state.level_reads("QQQ", [LEVEL], END) == []
+    # a level the price never came near is on its side of it, not tested, with no change
+    (far,) = state.level_reads("SPY", [700.0], END)
+    assert (read_of(far.read_now, END), far.read_now.read_strict, far.read_now.read_phase) == (
+        NOT_TESTED,
+        ABOVE,
+        AWAY,
+    )
+    assert far.read_changes == ()
+
+
+def _seen(ts: float, traded: float | None, mid: float, flow: float | None = None) -> Seen:
+    """Return an INDUCED message: a trade (or none), the quote's middle, T $0.03, the flow."""
+    return Seen(ts, traded, mid, 0.03, flow)
+
+
+def _run(state: LevelRead, messages: list[Seen]) -> tuple[LevelRead, list[tuple[str, str]]]:
+    """Step 740 through `messages`; return its state and each change as (READ, trigger)."""
+    said: list[tuple[str, str]] = []
+    for seen in messages:
+        state, changes = step(LEVEL, state, seen)
+        said += [(c.read_state, c.read_trigger) for c in changes]
+    return state, said
+
+
+def test_a_trade_at_the_level_keeps_the_side_it_came_from():
+    """INDUCED, by the rule: below, at, below is a touch and a retreat; below, at, above crosses."""
+    began, _none = _run(UNSEEN, [_seen(0.0, 739.90, 739.90)])
+    assert (began.read_strict, began.read_last_said) == (BELOW, (NOT_TESTED, BELOW, False))
+    retreat, said = _run(began, [_seen(1.0, 740.00, 739.99), _seen(2.0, 739.95, 739.95)])
+    assert (retreat.read_strict, retreat.read_crossed, said) == (BELOW, (), [])
+    through, said = _run(began, [_seen(1.0, 740.00, 739.99), _seen(2.0, 740.05, 740.05)])
+    assert (through.read_strict, through.read_crossed, said) == (
+        ABOVE,
+        (2.0,),
+        [(NOT_TESTED, CROSSED)],
+    )
+
+
+def test_a_retest_that_leaves_again_is_held_and_one_after_a_cross_back_is_failed():
+    """INDUCED, by the rule, T $0.03: away is over $0.06 beyond 740, at it within $0.03.
+
+    Above 740: away (740.10), back at it (740.02) with no trade across, away again: held. Order
+    flow sold while it was back is pressure against the side, said with the READ; a change of
+    the flow's sign with the middle away changes nothing. The same after a cross below and
+    back inside five minutes is failed: the push below was undone.
+    """
+    above, _none = _run(UNSEEN, [_seen(0.0, 740.10, 740.10)])
+    retest = [_seen(10.0, None, 740.02, -1e6), _seen(20.0, None, 740.10, 1e6)]
+    held, said = _run(above, retest)
+    assert said == [(HELD, MOVED_AWAY)]
+    assert (held.read_verdict, held.read_opposed, held.read_last_said) == (
+        HELD,
+        True,
+        (HELD, ABOVE, True),
+    )
+    calm, said = _run(above, [_seen(10.0, None, 740.02, 1e6), _seen(20.0, None, 740.10, 1e6)])
+    assert (said, calm.read_opposed) == ([(HELD, MOVED_AWAY)], False)
+    # the flow's sign alone, at any distance: no change
+    assert _run(held, [_seen(30.0, None, 740.10, -1e6), _seen(31.0, None, 740.10, 1e6)])[1] == []
+    # not far enough to be away, or never back at the level: no verdict
+    assert _run(above, [_seen(10.0, None, 740.02), _seen(20.0, None, 740.06)])[1] == []
+    assert _run(above, [_seen(10.0, None, 740.04), _seen(20.0, None, 740.10)])[1] == []
+    crossed = [_seen(30.0, 739.95, 739.95), _seen(40.0, 740.10, 740.10)]
+    back, said = _run(above, crossed)
+    assert said == [(NOT_TESTED, CROSSED), (CONTESTED, CROSSED)]
+    failed, said = _run(back, retest)
+    assert said == [(FAILED, MOVED_AWAY)] and failed.read_last_said == (FAILED, ABOVE, True)
+    # a crossing ends it: contested again, the third crossing inside the five minutes
+    assert _run(failed, [_seen(50.0, 739.95, 739.95)])[1] == [(CONTESTED, CROSSED)]
+
+
+def test_a_contest_ends_by_the_clock_at_the_instant_its_window_passes():
+    """INDUCED: crossings at 30 s and 40 s; the contest ends at 30 + 300 s, message or none."""
+    above, _none = _run(UNSEEN, [_seen(0.0, 740.10, 740.10)])
+    contested, _said = _run(above, [_seen(30.0, 739.95, 739.95), _seen(40.0, 740.10, 740.10)])
+    assert settled(LEVEL, contested, 330.0) == (contested, None)
+    for looked in (330.001, 5000.0):
+        after, change = settled(LEVEL, contested, looked)
+        assert change is not None and after.read_last_said == (NOT_TESTED, ABOVE, False)
+        assert (change.read_ts, change.read_state, change.read_trigger) == (
+            30.0 + CONTEST_SEC,
+            NOT_TESTED,
+            WINDOW_PASSED,
+        )
+        assert settled(LEVEL, after, looked + 1.0) == (after, None)
+    # a message after it says the end first, at that instant, then its own change
+    _state, said = _run(contested, [_seen(400.0, 739.95, 739.95)])
+    assert said == [(NOT_TESTED, WINDOW_PASSED), (NOT_TESTED, CROSSED)]
+
+
+def test_the_tolerance_is_the_usual_ten_second_move_never_under_the_spread():
+    """By hand: moves of 0.02, 0.06 and 0.04 have a median of 0.04; a spread of 0.05 is wider."""
+    prices = [100.00, 100.02, 100.08, 100.04]
+    assert tolerance(prices, 0.01) == pytest.approx(0.04)
+    assert tolerance(prices, 0.05) == 0.05
+    assert tolerance(prices[:1], 0.01) == 0.01
+    assert tolerance([], None) == 0.0
+    # the levels within reach of a move from 739.80 to 740.10 with $0.06 either side
+    assert [c * 0.5 for c in levels_within(739.80, 740.10, 0.06)] == [740.0]
+    assert [c * 0.5 for c in levels_within(739.46, 739.56, 0.06)] == [739.5]
+    assert list(levels_within(739.60, 739.80, 0.06)) == []
+    assert fresh(741.0, 740.10, True)._replace(read_last_said=None) == UNSEEN._replace(
+        read_strict=BELOW, read_phase=AWAY
+    )
+    assert fresh(741.0, None, True) == UNSEEN
+
+
+def _live_lines(at: float, strikes: list[float]) -> dict:
+    """Feed the live state the messages received up to `at`; return the READ lines then."""
+    bus = MessageBus()
+    price = None
+    for m in MESSAGES:
+        if m["ts_recv"] > at:
+            break
+        price = m["content"].get("LAST_PRICE", price)
+        record = on_the_bus(bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"], m["timestamp"])
+        live.push_level_one("LEVELONE_EQUITIES", record)
+    flow = quote_flow(*live.quote_steps("SPY"), price, at * 1000.0)["quote_flow"]
+    return dict(read_lines("SPY", strikes, (price, flow), at))
+
+
+def drawn() -> dict:
+    """Return the READ lines the browser test draws: SPY's at 12:34:00 and 12:24:30 ET."""
+    live.clear_all_live_state()
+    contested = _live_lines(_at(12, 34), STRIKES)
+    live.clear_all_live_state()
+    candidate = _live_lines(_at(12, 24, 30), STRIKES)
+    live.clear_all_live_state()
+    return {
+        "source": "push.level_read.read_lines on SPY's LEVELONE_EQUITIES messages of "
+        "2026-12-24 (tests/fixtures/real_spy_levelone_quotes_2026_12_24.json) through the "
+        "live intake, at 12:34:00 ET and at 12:24:30 ET; written by "
+        "tests/test_level_read_v1.py write_read_e2e_fixture",
+        "contested": contested,
+        "candidate": candidate,
+    }
+
+
+def write_read_e2e_fixture() -> None:
+    """Regeneration utility (never called by a test), then Prettier, which sets a JSON's layout.
+
+    python -c "import tests.conftest, tests.test_level_read_v1 as t
+    t.write_read_e2e_fixture()"
+    """
+    _E2E.write_text(json.dumps(drawn(), indent=1) + "\n", encoding="utf-8", newline="\n")
+
+
+@pytest.mark.usefixtures("feed")
+def test_the_read_lines_the_browser_draws_are_the_programs_own():
+    """The browser test's READ lines are the program's own on the day's messages."""
+    assert json.loads(_E2E.read_text(encoding="utf-8")) == drawn(), (
+        "drifted from the program; regenerate with write_read_e2e_fixture()"
+    )
+
+
+@pytest.mark.usefixtures("feed")
+def test_the_matrix_says_the_read_of_the_strikes_beside_the_price_in_words():
+    """12:34:00 ET: SPY 739.93, below 740 and above 739; the nearer strike first.
+
+    740 is contested since 12:31:20 ET (11:31:20 CT): the crossing above at 740.03 was the
+    second inside five minutes. Order flow is bought, $6.13M a minute, yet the price is below
+    740: pressure toward the strike that has not crossed it is said so, and is no change of
+    the READ. Before it the line said, newest first, below and not tested (11:31:17 CT), above
+    and not tested (11:29:35), contested (11:24:35): what the screen said then is kept.
+    """
+    said = _live_lines(_at(12, 34), STRIKES)
+    assert said["level_reads_reason"] is None
+    near, far = said["level_reads"]
+    assert (near["read_level"], far["read_level"]) == (740.0, 739.0)
+    assert near == {
+        "read_level": 740.0,
+        "read_level_text": "740",
+        "read_label": "wait",
+        "read_candidate": False,
+        "read_said": "740 contested",
+        "read_where_text": "price 739.93 is below 740",
+        "read_pressure_text": "buying-side quote pressure (+$6.13M bought), but price has yet "
+        "to reclaim the strike",
+        "read_since_text": "since 11:31:20 CT",
+        "read_trigger_text": "crossed above at 740.03 · order flow +$4.03M bought a minute",
+        "read_past": [
+            {"read_said": "below 740, not tested", "read_since_text": "11:31:17 CT"},
+            {"read_said": "above 740, not tested", "read_since_text": "11:29:35 CT"},
+            {"read_said": "740 contested", "read_since_text": "11:24:35 CT"},
+        ],
+        "read_past_text": "earlier: 11:31:17 CT below 740, not tested · 11:29:35 CT above 740, "
+        "not tested · 11:24:35 CT 740 contested",
+    }
+    assert "T is its usual 10-second move over the last 30 minutes" in said["level_reads_rule_text"]
+    assert "(now 0.03)" in said["level_reads_rule_text"]
+    assert said["level_reads_rule_text"].endswith("A candidate is evidence, never an entry.")
+
+
+@pytest.mark.usefixtures("feed")
+def test_a_candidate_is_labelled_one_and_what_made_it_is_said():
+    """12:24:30 ET, ten seconds into the stretch's one candidate: SPY at 740.00, exactly.
+
+    The READ leads with what the strike did: regained, the push back below failed, with the
+    selling pressure seen on the retest. What made it: the quote's middle at 740.07 (740.065),
+    over 2 x T ($0.06) from the strike, and the order flow then. The price is at the strike:
+    one line, no second strike beside it.
+    """
+    said = _live_lines(_at(12, 24, 30), STRIKES)
+    (line,) = said["level_reads"]
+    assert (line["read_label"], line["read_candidate"]) == ("candidate", True)
+    assert line["read_said"] == (
+        "740 regained; the push back below failed (selling pressure on the retest)"
+    )
+    assert line["read_where_text"] == "price 740.00 is at 740"
+    assert line["read_since_text"] == "since 11:24:20 CT"
+    assert line["read_trigger_text"] == (
+        "left the strike after a retest: the quote's middle 740.07, over 2 × T (0.06) from "
+        "it · order flow -$2.04M sold a minute"
+    )
+    assert [p["read_said"] for p in line["read_past"]] == [
+        "740 contested",
+        "above 740, not tested",
+        "below 740, not tested",
+    ]
+
+
+@pytest.mark.usefixtures("feed")
+def test_a_ticker_with_no_best_quote_is_read_by_its_crossings_alone_and_says_so():
+    """INDUCED: SPY's messages with the bid and ask taken out, as an index's carry none.
+
+    With no quote there is no middle to be away from a level or back at it: no retest is
+    judged, so no READ is held or failed. The crossings are the trades' own: every other
+    change of 740 from 12:00 ET stands at its instant, and the rule says why with the lines.
+    """
+    bus = MessageBus()
+    for m in MESSAGES:
+        content = {k: v for k, v in m["content"].items() if k not in ("BID_PRICE", "ASK_PRICE")}
+        record = on_the_bus(bus, "LEVELONE_EQUITIES", content, m["ts_recv"], m["timestamp"])
+        live.push_level_one("LEVELONE_EQUITIES", record)
+    (now,) = live.level_reads("SPY", [LEVEL], END)
+    assert now.read_mid is None
+    got = [
+        (_clock(c.read_ts), c.read_state, c.read_trigger)
+        for c in now.read_changes
+        if c.read_ts >= SHOWN
+    ]
+    assert got == [
+        ("12:02:43.289", NOT_TESTED, CROSSED),
+        ("12:07:35.292", CONTESTED, CROSSED),
+        ("12:16:43.660", NOT_TESTED, WINDOW_PASSED),
+        ("12:17:45.074", NOT_TESTED, CROSSED),
+        ("12:17:53.113", CONTESTED, CROSSED),
+        ("12:29:35.870", NOT_TESTED, WINDOW_PASSED),
+        ("12:31:17.385", NOT_TESTED, CROSSED),
+        ("12:31:20.242", CONTESTED, CROSSED),
+        ("12:36:20.242", NOT_TESTED, WINDOW_PASSED),
+    ]
+    # at the capture's end, 12:46 ET: 740's contest ended at 12:36:20; 739 was crossed at
+    # 12:42:50.615 and 12:42:59.842, a contest until 12:47:50
+    said = read_lines("SPY", STRIKES, (739.93, None), END)
+    assert said["level_reads_rule_text"].endswith(NO_QUOTE)
+    assert [line["read_said"] for line in said["level_reads"]] == [
+        "below 740, not tested",
+        "739 contested",
+    ]
+
+
+@pytest.mark.usefixtures("feed")
+def test_with_no_price_or_no_trade_today_the_matrix_says_why_there_is_no_read():
+    """No live price, or no trade of the ticker today: no line, and the reason in words."""
+    assert read_lines("SPY", [739.0, 740.0], (None, None), END)["level_reads_reason"] == NO_PRICE
+    none = read_lines("SPY", [739.0, 740.0], (739.5, None), END)
+    assert (none["level_reads"], none["level_reads_reason"]) == ([], NO_READ)
+    # the strikes the price lies between, the nearer first; one when it is at a strike
+    strikes = [738.0, 739.0, 740.0, 741.0]
+    assert beside(strikes, 739.93) == [740.0, 739.0]
+    assert beside(strikes, 739.2) == [739.0, 740.0]
+    assert beside(strikes, 739.5) == [739.0, 740.0]
+    assert beside(strikes, 740.0) == [740.0]
+    assert beside(strikes, 737.0) == [738.0]
+    assert beside(strikes, 742.0) == [741.0]
