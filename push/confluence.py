@@ -125,7 +125,10 @@ from calc.obligations import (
 from calc.obligations import peaks as obligation_peaks
 from calc.option_book import leg, strike_resting
 from calc.option_window import (
+    RECENT_MINUTES,
+    LegTotals,
     book_in_force,
+    leg_totals,
     newest_trade,
     option_flow,
     quoted_net,
@@ -141,6 +144,7 @@ from calc.quote_flow import (
     pressure_said,
     quote_flow,
     response_note,
+    usual_move,
 )
 from calc.read_model import MODEL_VERSION, local_volatility
 from calc.terrain_engine import (
@@ -168,7 +172,7 @@ from option_contract import OptionContract, StreamedTop
 from push.answers import NotAvailable, not_available
 from push.asked import PanelAsk
 from push.bars import traded_since
-from push.level_read import Reads, read_lines
+from push.level_read import Beside, Reads, beside, read_lines
 from push.liquidity import held_counts, level_hold_text
 from push.option_book import OPTIONS_BOOK
 from push.spot import resolve_spot
@@ -395,6 +399,23 @@ TRADE_SIDE_SAID = {
     -1: "a customer sold: the trade's size and price against the quote in force (est.)",
     None: "side not known: on the middle of a quote with equal sizes, or no quote in force",
 }
+
+
+def _legs_beside(
+    contracts: list[OptionContract], strikes: list[float], spot: float | None, now: datetime
+) -> dict[float, tuple[LegTotals | None, ...]]:
+    """Return, at each strike beside the price, its calls and puts over RECENT_MINUTES (est.).
+
+    The contracts bought, sold and of no side, from the live look-back over the whole
+    minutes before `now` (calc.option_window.leg_totals); none with no live price.
+    """
+    if spot is None:
+        return {}
+    near = beside(strikes, spot)
+    listed = [c for c in contracts if c.symbol and c.strikePrice in near]
+    start = int(now.timestamp() // 60) - RECENT_MINUTES
+    held = look_back([c.symbol for c in listed if c.symbol], et_date(now).isoformat(), start)
+    return {k: leg_totals([c for c in listed if c.strikePrice == k], held) for k in near}
 
 
 def _option_quotes(
@@ -2002,7 +2023,18 @@ def confluence_payload(
         },
         "ruler": _ruler(live_spot, moves),
         # the READ at the strikes beside the price, from the stock's own trades and quote
-        **read_lines(tk, strikes, (live_spot, flow["quote_flow"]), now.timestamp()),
+        **read_lines(
+            tk,
+            strikes,
+            Beside(
+                live_spot,
+                flow["quote_flow"],
+                mid_moved,
+                usual_move(*steps, now.timestamp() * 1000.0),
+                _legs_beside(published.priced_by_expiry[chosen], strikes, live_spot, now),
+            ),
+            now.timestamp(),
+        ),
         "expiry_said": "same-day expiry" if same_day else f"expiry {expiration_text(chosen)}",
         "to_close_text": _to_close_text(span.horizon_close, now),
         "into_from_text": None

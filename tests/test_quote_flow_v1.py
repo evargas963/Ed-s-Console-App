@@ -45,6 +45,7 @@ from calc.quote_flow import (
     quote_flow,
     quote_step,
     response_note,
+    usual_move,
 )
 from option_contract import QUOTE_FIELDS, StreamedTop, streamed_top
 from stream_spine import LOG, CaptureWriter, MessageBus, held_key
@@ -530,3 +531,20 @@ def test_the_pressure_now_is_said_as_observed_never_as_a_refilled_offer():
     )
     assert pressure_said(0.0, None) == "trades even; price change unknown"
     assert pressure_said(None, 0.0) == "trade side not known; price flat"
+
+
+def test_the_usual_move_is_todays_response_times_the_last_minutes_net():
+    """What today's response gives the last minute's flow, by hand from the paper's steps.
+
+    The line through zero over today's whole intervals before this one (_line_through_zero)
+    times the net imbalance of the minute before now: dollars a share, with the flow's sign.
+    Not known with no quote step in the minute, or with no interval yet today.
+    """
+    recent, intervals = _replayed().quote_steps("SPY")
+    paper = _by_the_paper()
+    net = sum(s[1] for s in paper if NOW_MS - 60_000.0 < s[0] <= NOW_MS)
+    usual = _line_through_zero(paper, 0, int(NOW_MS // 10_000))
+    assert net != 0 and usual > 0
+    assert usual_move(recent, intervals, NOW_MS) == pytest.approx(usual * net, rel=1e-12)
+    assert usual_move([], intervals, NOW_MS) is None
+    assert usual_move(recent, [], NOW_MS) is None
