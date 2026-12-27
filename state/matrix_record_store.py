@@ -11,12 +11,14 @@ from __future__ import annotations
 import threading
 from collections import Counter
 
-from calc.matrix_report import CallSheet, DayMark
+from calc.matrix_report import NEAR_SEC, CallSheet, DayMark
 
 _calls: dict[str, tuple[str, list[CallSheet]]] = {}
 _days: dict[str, list[DayMark]] = {}
-#: how many calls each session before a ticker's newest made, by (ticker, ET date)
+#: how many calls each session before a ticker's newest made, and in how many of its quarter
+#: hours, by (ticker, ET date)
 _made: Counter[tuple[str, str]] = Counter()
+_quarters: Counter[tuple[str, str]] = Counter()
 _lock = threading.Lock()
 
 
@@ -31,15 +33,34 @@ def add_call(tk: str, call_et_date: str, sheet: CallSheet) -> None:
         if held is None or held[0] != call_et_date:
             if held is not None:
                 _made[tk, held[0]] = len(held[1])
+                _quarters[tk, held[0]] = _quarters_of(held[1])
             _calls[tk] = (call_et_date, [sheet])
         else:
             held[1].append(sheet)
+
+
+def _quarters_of(sheets: list[CallSheet]) -> int:
+    """Return how many quarter hours hold a call of `sheets`.
+
+    A quarter hour of the clock: Schwab's regular sessions open and close on one, so they
+    are the session's own from its open (calc.matrix_report.calls_due).
+    """
+    return len({sheet["call_ts"] // NEAR_SEC for sheet in sheets})
 
 
 def hold_calls_made(tk: str, call_et_date: str, count: int) -> None:
     """Hold how many calls `tk`'s matrix made on `call_et_date`, as the Recorder kept them."""
     with _lock:
         _made[tk, call_et_date] = count
+
+
+def hold_quarters_called(tk: str, call_et_date: str, quarters: int) -> None:
+    """Hold in how many quarter hours of `call_et_date` `tk`'s matrix made a call.
+
+    As the Recorder kept them.
+    """
+    with _lock:
+        _quarters[tk, call_et_date] = quarters
 
 
 def calls_made(tk: str, call_et_date: str) -> int:
@@ -49,6 +70,20 @@ def calls_made(tk: str, call_et_date: str) -> int:
         if held is not None and held[0] == call_et_date:
             return len(held[1])
         return _made[tk, call_et_date]
+
+
+def quarters_called(tk: str, call_et_date: str) -> int:
+    """Return how many quarter hours of `call_et_date` hold a call of `tk`'s matrix.
+
+    A session is whole when each of its quarter hours holds one (push.report_card): a page
+    that shows the matrix records every forecast it is sent, many a quarter hour, and they
+    are not a whole session's while a quarter hour has none.
+    """
+    with _lock:
+        held = _calls.get(tk)
+        if held is not None and held[0] == call_et_date:
+            return _quarters_of(held[1])
+        return _quarters[tk, call_et_date]
 
 
 def calls(tk: str) -> tuple[str | None, list[CallSheet]]:

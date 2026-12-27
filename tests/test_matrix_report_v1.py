@@ -167,6 +167,8 @@ def _hold_marked(day: DayMark, call_et_date: str, made: int = len(SHEETS)) -> No
         {**MARKETS, "equity": {product: {**equity, "date": call_et_date}}},
     )
     matrix_record_store.hold_calls_made(TK, call_et_date, made)
+    # INDUCED: each of those calls in a quarter hour of its own, as the levels loop makes them
+    matrix_record_store.hold_quarters_called(TK, call_et_date, made)
     assert matrix_record_store.add_day(TK, {**day, "call_et_date": call_et_date}) is True
 
 
@@ -996,6 +998,114 @@ def test_a_call_is_timed_when_its_own_price_is_read_not_when_the_status_began(re
         assert next(readings, None) is None, "two readings a ticker: the mark's, the call's"
     finally:
         _forget_spy()
+
+
+def _sent_to_a_page(at: datetime, lookback: str = "open") -> push_confluence.MatrixAnswer:
+    """Return SPY's matrix as a page is sent it at `at`, the record's thread's work done after.
+
+    The panel's own producer (push.report_card.sent_matrix), then each answer it left for the
+    record recorded as the thread does it (server._record_published), here and now.
+    """
+    asked = {"expirationDate": None, "lookback": lookback, "centre": None}
+    answer = push_report_card.sent_matrix("SPY", at, asked)
+    while (sent := push_report_card.next_sent(0.0)) is not None:
+        server._record_published(*sent, threading.Event())
+    assert answer["available"] is True
+    return cast("push_confluence.MatrixAnswer", answer)
+
+
+def _as_recorded(sheet: CallSheet) -> list[tuple]:
+    """Return the odds a recorded call holds, strike by strike."""
+    return [
+        (c["strikePrice"], c["touch_close"], c["touch_near"], c["touch_baseline"])
+        for c in sheet["strike_calls"]
+    ]
+
+
+def _as_sent(answer: push_confluence.MatrixAnswer) -> list[tuple]:
+    """Return the odds a page was sent, strike by strike."""
+    return [
+        (r["strikePrice"], r["touch_close"], r["touch_near"], r["touch_baseline"])
+        for r in answer["rows"]
+    ]
+
+
+def test_each_forecast_a_page_is_sent_is_the_call_recorded_and_a_refresh_is_none(recorded):
+    """SPY's 0DTE chain of 2026-10-07 at 12:32:07 ET, its matrix sent to a page (guideline v1.1).
+
+    The row the Recorder commits is the answer the page was sent, not a second run of it: the
+    same strikes and odds, at the price and Schwab's time of it that answer was said at. The
+    same answer a second later says the same forecast (every odds prints the same): a refresh,
+    no row. INDUCED: Schwab's last price a dollar higher; the page is sent another forecast,
+    and that is a second call in the same quarter hour, which still counts as one quarter
+    hour called. Another look-back's answer is not the first view: no row. INDUCED: the chain
+    and quote held to 15:57:12 ET; the answer sent with 168 s left is recorded with that
+    horizon, as sent: no odds for 15 minutes, and why it said none by the close. The levels
+    loop's status in a quarter hour that holds a call adds none, and a start holds them all
+    again.
+    """
+    at = SPY_0DTE.now
+    push_report_card._said.clear()
+    try:
+        _publish_spy(at)
+        first = _sent_to_a_page(at)
+        ((call_ts, call_et_date, ticker, blob),) = _calls_stored(recorded)
+        sheet = decode_json_blob(blob)
+        assert (call_ts, call_et_date, ticker) == (at.timestamp(), "2026-10-07", "SPY")
+        assert _as_recorded(sheet) == _as_sent(first)
+        assert sheet["lean_up"] == first["obligations"]["lean_up"]
+        assert sheet["LAST_PRICE"] == SPY_QUOTE["content"]["LAST_PRICE"]
+        assert sheet["TRADE_TIME_MILLIS"] == SPY_QUOTE["content"]["TRADE_TIME_MILLIS"]
+        assert sheet["program_commit"] == server.RUNNING_COMMIT
+        # a refresh: the same forecast a second later
+        again = _sent_to_a_page(at + timedelta(seconds=1))
+        assert push_report_card.forecast_said(again) == push_report_card.forecast_said(first)
+        assert len(_calls_stored(recorded)) == 1
+        # another look-back is not the view the record keeps
+        _sent_to_a_page(at + timedelta(seconds=1), "5")
+        assert len(_calls_stored(recorded)) == 1
+        # a change: the price a dollar higher two seconds after the first call
+        moved = at + timedelta(seconds=2)
+        higher = {**SPY_QUOTE["content"], "LAST_PRICE": SPY_QUOTE["content"]["LAST_PRICE"] + 1.0}
+        lmp.record_from_level_one_equity("SPY", higher, received_ts=moved.timestamp())
+        second = _sent_to_a_page(moved)
+        assert push_report_card.forecast_said(second) != push_report_card.forecast_said(first)
+        rows = _calls_stored(recorded)
+        assert [row[0] for row in rows] == [at.timestamp(), moved.timestamp()]
+        changed = decode_json_blob(rows[1][3])
+        assert _as_recorded(changed) == _as_sent(second) != _as_sent(first)
+        assert changed["LAST_PRICE"] == higher["LAST_PRICE"]
+        held = matrix_record_store.calls("SPY")
+        assert held == ("2026-10-07", [sheet, changed])
+        assert matrix_record_store.calls_made("SPY", "2026-10-07") == 2
+        assert matrix_record_store.quarters_called("SPY", "2026-10-07") == 1
+        # the levels loop's status in that quarter hour adds no call
+        server._keep_matrix_records((at + timedelta(minutes=5)).timestamp)
+        assert len(_calls_stored(recorded)) == 2
+        # inside the final 15 minutes: recorded with the seconds left, no 15-minute odds
+        late = at.replace(hour=15, minute=57, second=12, microsecond=0)
+        _publish_spy(late)
+        closing = _sent_to_a_page(late)
+        last = decode_json_blob(_calls_stored(recorded)[-1][3])
+        assert len(_calls_stored(recorded)) == 3
+        assert (last["call_ts"], last["horizon_sec"]) == (late.timestamp(), 168.0)
+        assert _as_recorded(last) == _as_sent(closing)
+        assert all(c["touch_near"] is None for c in last["strike_calls"])
+        # this capture's at-the-money volatility gives no move over 168 s: said, and kept as said
+        why = closing["obligations"]["lean_reason"]
+        assert why is not None and f"lean_reason: {why}" in last["inputs_missing"]
+        # a start holds them again, each quarter hour counted once
+        with matrix_record_store._lock:
+            matrix_record_store._calls.clear()
+        server._load_stored_matrix_record(recorded)
+        assert matrix_record_store.calls("SPY") == ("2026-10-07", [sheet, changed, last])
+        assert matrix_record_store._made == {("SPY", "2026-10-07"): 3}
+        assert matrix_record_store.quarters_called("SPY", "2026-10-07") == 2
+    finally:
+        push_report_card._said.clear()
+        with level_store._lock:
+            level_store._levels.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
 
 
 def test_the_first_status_of_each_quarter_hour_is_recorded_as_said_once(recorded):

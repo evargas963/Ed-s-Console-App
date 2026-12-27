@@ -1,13 +1,17 @@
 """The `report_card` panel: how the Confluence matrix's calls did, marked against the price.
 
-The calls are the matrix's own (push.confluence.confluence), one sheet a quarter hour
-(call_sheet), held and recorded as they are made (state.matrix_record_store); what happened is
+The calls are the matrix's own (push.confluence.confluence): each forecast a page is sent
+(sent_matrix), and one sheet a quarter hour where no page was sent one (call_sheet), held and
+recorded as they are made (state.matrix_record_store); what happened is
 the ticker's 1-minute bars (state.bar_store); the scoring is calc.matrix_report's. Every word,
 number and place the page draws is made here; a score that cannot be judged yet is "-" with why.
 """
 
 from __future__ import annotations
 
+import logging
+import queue
+import threading
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
@@ -69,12 +73,16 @@ from numeric_contract import (
     price_text,
     strike_text,
 )
+from push.asked import PanelAsk
 from push.confluence import (
     FIRST_VIEW_LOOKBACK,
     MatrixAnswer,
+    MatrixUnavailable,
     TaggedRow,
+    confluence,
     confluence_payload,
     expiry_after,
+    first_view,
 )
 from push.spot import resolve_spot
 from state import bar_store, matrix_record_store
@@ -143,10 +151,109 @@ def call_sheet(tk: str, now: datetime, commit: str | None = None) -> CallSheet |
     price it reads (resolve_spot). None while no matrix or no live price is held (price_state,
     the one live rule: the last price stands through an outage): nothing was said.
     """
-    if price_state(tk, now.timestamp())[0] != LIVE:
-        return None
     read = resolve_spot(tk, now=now.timestamp())
     answer = confluence_payload(tk, None, now, FIRST_VIEW_LOOKBACK, priced=read)
+    return call_of(tk, now, answer, read, commit)
+
+
+log = logging.getLogger(__name__)
+
+#: how many answers sent to a page may wait for the Recorder (_sent): ten minutes of one a
+#: second; one past it is not recorded, logged, and the next that says it is a new call
+SENT_HELD = 600
+#: (the ticker, the instant, the answer, the price it was said at) of a call a page was sent
+Sent = tuple[str, datetime, MatrixAnswer, tuple[float | None, str, float | None]]
+#: each answer of the matrix's first view a page was sent that said a new forecast, in the
+#: order sent, until the record's thread takes it (next_sent)
+_sent: queue.Queue[Sent] = queue.Queue(maxsize=SENT_HELD)
+#: what each ticker's last answer sent to a page said (forecast_said)
+_said: dict[str, tuple[object, ...]] = {}
+_said_lock = threading.Lock()
+
+
+def sent_matrix(tk: str, now: datetime, params: PanelAsk) -> MatrixAnswer | MatrixUnavailable:
+    """Return the `confluence` panel a page asks for; a new forecast of it is a call to record.
+
+    The price is read once and the matrix said at it (push.confluence.confluence). An answer
+    of the first view (push.confluence.first_view) that says another forecast than the
+    ticker's last (forecast_said) waits for the record's thread (next_sent), which records
+    that same answer: what the page showed is what the record holds, never a second run of
+    it. One that says the same is a refresh and writes nothing (guideline v1.1, operator
+    2026-12-26). The page is never held for the Recorder.
+    """
+    read = resolve_spot(tk, now=now.timestamp())
+    answer = confluence(tk, now, params, read)
+    if answer["available"] is not True or not first_view(tk, now, params):
+        return answer
+    said = forecast_said(answer)
+    with _said_lock:
+        if _said.get(tk) == said:
+            return answer
+        _said[tk] = said
+    try:
+        _sent.put_nowait((tk, now, answer, read))
+    except queue.Full:
+        not_recorded(tk, f"{SENT_HELD} wait for the Recorder")
+    return answer
+
+
+def next_sent(wait_sec: float) -> Sent | None:
+    """Return the oldest call a page was sent that is not recorded yet; None after `wait_sec`."""
+    try:
+        return _sent.get(timeout=wait_sec)
+    except queue.Empty:
+        return None
+
+
+def not_recorded(tk: str, why: str) -> None:
+    """Log that a forecast `tk`'s page was sent is not in the record; the next one is new."""
+    log.warning("matrix call of %s sent to a page is not recorded: %s", tk, why)
+    with _said_lock:
+        _said.pop(tk, None)
+
+
+def forecast_said(answer: MatrixAnswer) -> tuple[object, ...]:
+    """Return the forecast `answer` says as the page prints it: what tells two calls apart.
+
+    The expiry, the direction by the close and at 15 minutes, the target, and each shown
+    strike's odds of a touch (the model's by the close and within 15 minutes, the plain by
+    the close) and of a hold, each as its served text. Two answers that say the same are one
+    forecast: the second is a refresh of the first, never a second call (guideline v1.1).
+    """
+    owed = answer["obligations"]
+    return (
+        answer["expirationDate"],
+        owed["lean_said"],
+        owed["lean_near_said"],
+        owed["target_said"],
+        *(
+            (
+                row["strikePrice"],
+                row["touch_close_text"],
+                row["touch_near_text"],
+                row["touch_baseline_text"],
+                row["hold_if_touched_text"],
+            )
+            for row in answer["rows"]
+        ),
+    )
+
+
+def call_of(
+    tk: str,
+    now: datetime,
+    answer: MatrixAnswer | MatrixUnavailable,
+    read: tuple[float | None, str, float | None],
+    commit: str | None,
+) -> CallSheet | None:
+    """Return the call `answer` is: the first view's matrix said at `now` at the price `read`.
+
+    The one producer of a call's record, for the answer a page was sent and for the quarter
+    hour's (call_sheet): the record holds the answer itself, never a second run of it. None
+    while the price is not live, the answer is none, or Schwab's hours for the day are not held.
+    """
+    if price_state(tk, now.timestamp())[0] != LIVE:
+        return None
     spot, _source, traded = read
     held = session(et_date(now).isoformat())
     if answer["available"] is False or spot is None or held is None or not held.regular_hours:
@@ -842,7 +949,7 @@ def _full_days(tk: str, days: Sequence[DayMark], now: float) -> list[DayMark]:
     for day in days:
         held = session(day["call_et_date"])
         hours = held and session_hours(held.regular_hours, now)
-        made = matrix_record_store.calls_made(tk, day["call_et_date"])
+        made = matrix_record_store.quarters_called(tk, day["call_et_date"])
         if hours and made >= calls_due(hours) and day.get("model_version") == MODEL_VERSION:
             full.append(day)
     return full

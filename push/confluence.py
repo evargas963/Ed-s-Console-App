@@ -1634,12 +1634,18 @@ def _ruler(spot: float | None, moves: Moves) -> Ruler | None:
     }
 
 
-def confluence(tk: str, now: datetime, params: PanelAsk) -> MatrixAnswer | MatrixUnavailable:
+def confluence(
+    tk: str,
+    now: datetime,
+    params: PanelAsk,
+    priced: tuple[float | None, str, float | None] | None = None,
+) -> MatrixAnswer | MatrixUnavailable:
     """Return the `confluence` panel at the page's one expiry choice (`params["expirationDate"]`).
 
     Over the look-back the page chose (`params["lookback"]`, one of LOOKBACKS; none or another:
     DEFAULT_LOOKBACK), its rows held at the centre the page was last served (`params["centre"]`,
     a strike, or None: around the price; read as every panel reads one, centre_asked).
+    `priced`: confluence_payload's, the price the caller read for it.
     """
     expiry = expiry_chosen(params)
     if isinstance(expiry, str):
@@ -1649,7 +1655,27 @@ def confluence(tk: str, now: datetime, params: PanelAsk) -> MatrixAnswer | Matri
         return _unavailable(tk, centre)
     chosen = params.get("lookback")
     lookback = chosen if isinstance(chosen, str) and chosen in LOOKBACKS else DEFAULT_LOOKBACK
-    return confluence_payload(tk, expiry.expirationDate, now, lookback, centre)
+    return confluence_payload(tk, expiry.expirationDate, now, lookback, centre, priced)
+
+
+def _front(published: PublishedLevels, tk: str, now: datetime) -> str | None:
+    """Return the front expiry still open at `now` on `tk`'s priced chain; None with none."""
+    return front_expiry(
+        published.sent_chain, now, sessions=sessions(), product=option_close_product(tk)
+    )
+
+
+def first_view(tk: str, now: datetime, params: PanelAsk) -> bool:
+    """Return whether `params` ask for the matrix's first view, the one the record keeps.
+
+    The front expiry (All Expirations, or that expiry picked) over FIRST_VIEW_LOOKBACK.
+    """
+    published = published_levels(tk)
+    expiry = expiry_chosen(params)
+    if published is None or isinstance(expiry, str):
+        return False
+    front = expiry.expirationDate in (None, _front(published, tk, now))
+    return front and params.get("lookback") == FIRST_VIEW_LOOKBACK
 
 
 def _held_window(
@@ -1744,13 +1770,7 @@ def confluence_payload(
         return _unavailable(tk, "no expiry on this chain is still open")
     # All Expirations: the matrix reads one expiry, the front one at `now`, a settled one passed
     # over as on every panel (front_expiry); the operator's own pick is read as he picks it
-    chosen = (
-        front_expiry(
-            published.sent_chain, now, sessions=sessions(), product=option_close_product(tk)
-        )
-        if expiry is None
-        else expiry
-    )
+    chosen = _front(published, tk, now) if expiry is None else expiry
     if chosen is None:
         return _unavailable(tk, "no expiry on this chain is still open")
     # the matrix reads no day count: an expiry Schwab sent none for is read like any other
