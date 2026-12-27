@@ -304,3 +304,18 @@ def test_a_window_keeps_only_the_prints_traded_at_or_after_its_start():
     slope = ofe.compute_cum_delta_slope(prints)
     assert slope is not None
     assert math.isclose(slope, -1.0, rel_tol=0.0, abs_tol=1e-9)
+
+
+def test_a_window_holds_no_print_timed_after_its_end():
+    """INDUCED: a window that ends at 3 s holds the sale at 2 s and not the buy at 4 s.
+
+    A reading made for an instant is of what had traded by it: one share sold on a downtick in
+    the 1.5 s before 3 s is -1, whatever trades after. The buy of five timed at 4 s is in the
+    window that ends at 4 s, never in the one that ended a second before it.
+    """
+    prints = _tape("L1E", (P, 10, 1000), (P - 0.1, 1, 2000), (P + 0.1, 5, 4000))
+    assert l1.net_signed_size(prints, 1.5, 3000.0) == -1.0
+    assert l1.compute_tape_pressure(prints, 1.5, 3000.0) == -1.0
+    assert l1.unsigned_share(prints, 1500.0, 3000.0) == 0.0
+    assert [size for _t, size, _s in l1.signed_walk(prints, 1500.0, 3000.0)] == [1]
+    assert l1.net_signed_size(prints, 2.5, 4000.0) == 4.0
