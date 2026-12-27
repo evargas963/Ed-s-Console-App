@@ -1359,7 +1359,7 @@ level_reads_reason,"Why a strike beside the price has no READ line, in words: no
 level_reads_rule_text,"The READ's rule in words: what the tolerance T is and its size now, what away and contested mean, that a trade at the level keeps the side it came from, and that a candidate is evidence, never an entry",ours:push.level_read.read_lines
 read_candidate,Whether a READ line is a candidate: its READ is held or failed,ours:push.level_read.read_lines
 read_changes,"Each change of a level's READ in the ET day, oldest first; each its ReadChange",derived:calc.level_read.step
-read_crossed,"The times a stock's trades crossed a level, by our clock: those inside five minutes of the newest, and always the last two",derived:calc.level_read.step
+read_crossed,"The times a stock's trades crossed a level, by Schwab's time of each: those inside five minutes of the newest, and always the last two",derived:calc.level_read.step
 read_label,"A READ line's label: candidate for a held or failed READ, wait for any other",ours:push.level_read.read_lines
 read_last_said,"The READ last said of a level: its state, its side (none of a contested one) and whether order flow pressed against the side on the retest; what a change is told against",derived:calc.level_read.step
 read_level,The price level a READ is of: a multiple of $0.50; on the matrix a listed strike,ours:calc.level_read.levels_within

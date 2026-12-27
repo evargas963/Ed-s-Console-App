@@ -129,7 +129,7 @@ calc.level_read.LevelNow,read_level,ours:calc.level_read.levels_within,The price
 calc.level_read.LevelNow,read_mid,derived:calc.quote_flow.middle,The middle of the stock's best bid and ask as its last message left it; None with no whole quote held
 calc.level_read.LevelNow,read_now,derived:calc.level_read.settled,"A level's READ state now, settled to the instant asked: its LevelRead"
 calc.level_read.LevelNow,read_tolerance,derived:calc.level_read.tolerance,"T: the stock's median 10-second move of its last price over the 30 minutes before, never less than its spread; None when time alone changed the READ"
-calc.level_read.LevelRead,read_crossed,derived:calc.level_read.step,"The times a stock's trades crossed a level, by our clock: those inside five minutes of the newest, and always the last two"
+calc.level_read.LevelRead,read_crossed,derived:calc.level_read.step,"The times a stock's trades crossed a level, by Schwab's time of each: those inside five minutes of the newest, and always the last two"
 calc.level_read.LevelRead,read_last_said,derived:calc.level_read.step,"The READ last said of a level: its state, its side (none of a contested one) and whether order flow pressed against the side on the retest; what a change is told against"
 calc.level_read.LevelRead,read_opposed,derived:calc.level_read.step,Of a held or failed READ: whether order flow pointed against the side the price was on while its quote was back at the level
 calc.level_read.LevelRead,read_opposed_now,derived:calc.level_read.step,Whether order flow has pointed against the side the price is on during the return to the level now under way
