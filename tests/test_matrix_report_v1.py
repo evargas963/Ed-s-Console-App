@@ -94,6 +94,7 @@ from push.asked import PanelAsk
 from push.spot import resolve_spot
 from state import bar_store, level_store, matrix_record_store
 from stream_spine import (
+    CAPTURE_STORED,
     WRITER_DEAD,
     CaptureWriter,
     HealthRegistry,
@@ -1072,8 +1073,7 @@ def test_each_forecast_a_page_is_sent_is_the_call_recorded_and_a_refresh_is_none
         assert sheet["program_commit"] == server.RUNNING_COMMIT
         # a refresh: the same forecast a second later
         again = _sent_to_a_page(at + timedelta(seconds=1))
-        price = sheet["LAST_PRICE"]
-        assert push_report_card.issued(again, price) == push_report_card.issued(first, price)
+        assert push_report_card.issued(again) == push_report_card.issued(first)
         assert len(_calls_stored(recorded)) == 1
         # another look-back issues the same forecast: no forecast reads the look-back
         _sent_to_a_page(at + timedelta(seconds=1), "5")
@@ -1083,7 +1083,7 @@ def test_each_forecast_a_page_is_sent_is_the_call_recorded_and_a_refresh_is_none
         higher = {**SPY_QUOTE["content"], "LAST_PRICE": SPY_QUOTE["content"]["LAST_PRICE"] + 1.0}
         lmp.record_from_level_one_equity("SPY", higher, received_ts=moved.timestamp())
         second = _sent_to_a_page(moved)
-        assert push_report_card.issued(second, price + 1.0) != push_report_card.issued(first, price)
+        assert push_report_card.issued(second) != push_report_card.issued(first)
         rows = _calls_stored(recorded)
         assert [row[0] for row in rows] == [at.timestamp(), moved.timestamp()]
         changed = decode_json_blob(rows[1][3])
@@ -1159,12 +1159,12 @@ def test_a_forecast_issued_is_recorded_whatever_arrives_before_the_record_takes_
         assert first["available"] is True and second["available"] is True
         assert _calls_stored(recorded) == []
         waiting = server._published(push_report_card.every_sent(0.0))
-        assert [(tk, said[1]["call_ts"]) for tk, said, _first, _stored in waiting] == [
+        assert [(tk, said[1]["call_ts"]) for tk, said, _sent, _first, _stored in waiting] == [
             ("SPY", at.timestamp()),
             ("SPY", moved.timestamp()),
         ]
         handed = server._handed(waiting)
-        assert all(stored is not None for _tk, _said, _first, stored in handed)
+        assert all(stored is not None for _tk, _said, _sent, _first, stored in handed)
         assert server._hold_published(handed) == []
         sheets = [decode_json_blob(row[3]) for row in _calls_stored(recorded)]
         assert [sheet["call_ts"] for sheet in sheets] == [at.timestamp(), moved.timestamp()]
@@ -1195,6 +1195,20 @@ def _view_calls_stored(path: Path) -> list[tuple]:
         "matrix_view_calls",
         "SELECT call_ts, call_et_date, ticker, call_sheet FROM matrix_view_calls",
     )
+
+
+def _published_stored(path: Path, table: str) -> list[dict]:
+    """Every answer a page was sent that `table` at `path` holds, oldest first."""
+    read = {
+        "matrix_calls": "SELECT matrix_answer FROM matrix_calls ORDER BY call_ts",
+        "matrix_view_calls": "SELECT matrix_answer FROM matrix_view_calls ORDER BY call_ts",
+    }
+    return [decode_json_blob(answer) for (answer,) in stored_rows(path, table, read[table])]
+
+
+def _as_json(answer: push_confluence.MatrixAnswer) -> dict:
+    """Return `answer` as JSON holds it, which is how the record and the page hold it."""
+    return json.loads(json.dumps(answer))
 
 
 def test_a_forecast_changed_below_the_printed_digit_and_a_picked_expiry_are_each_recorded(
@@ -1289,6 +1303,32 @@ def test_a_forecast_changed_below_the_printed_digit_and_a_picked_expiry_are_each
         rows = _calls_stored(recorded)
         assert [row[0] - at.timestamp() for row in rows] == [0.0, 1.0, 4.0]
         assert _as_recorded(decode_json_blob(rows[2][3])) == _as_sent(again)
+        # each row holds the answer the page was sent, whole: the target's odds, the book
+        assert _published_stored(recorded, "matrix_calls") == [
+            _as_json(first),
+            _as_json(driver),
+            _as_json(again),
+        ]
+        owed = first["obligations"]
+        assert owed["target_odds"] is not None
+        # INDUCED: one value of the answer another, as the outside audit of 2026-12-27 changed
+        # them (the target's odds to 55%, the stock trades' dollars, the levels' reads): each
+        # is another forecast; the age of the chain alone is the same one
+        for part, key, value in (
+            ("obligations", "target_odds", 55.0),
+            ("obligations", "book_hit_dollars", 1.0),
+            (None, "level_reads_reason", "INDUCED"),
+        ):
+            other = (
+                {**first, key: value}
+                if part is None
+                else {**first, part: {**first[part], key: value}}
+            )
+            assert push_report_card.issued(cast("push_confluence.MatrixAnswer", other)) != (
+                push_report_card.issued(first)
+            ), key
+        aged = cast("push_confluence.MatrixAnswer", {**first, "status_text": "INDUCED"})
+        assert push_report_card.issued(aged) == push_report_card.issued(first)
         # the next expiry, picked: its own record, beside the report card's
         later = push_report_card.expiry_after(tk, first["expirationDate"])
         assert later is not None
@@ -1301,12 +1341,60 @@ def test_a_forecast_changed_below_the_printed_digit_and_a_picked_expiry_are_each
         kept = decode_json_blob(blob)
         assert kept["expirationDate"] == later
         assert _as_recorded(kept) == _as_sent(picked)
+        assert _published_stored(recorded, "matrix_view_calls") == [_as_json(picked)]
         _day, sheets = matrix_record_store.calls(tk)
         assert {sheet["expirationDate"] for sheet in sheets} == {first["expirationDate"]}
     finally:
         time_et.HELD.sessions = held
         push_report_card._said.clear()
         e2e_clear(tk)
+
+
+def test_a_forecast_no_one_took_before_the_stop_is_handed_to_the_recorder_once(recorded):
+    """SPY's 0DTE chain of 2026-10-07 at 12:32:07 ET: two forecasts sent, then the stop.
+
+    INDUCED: the record's thread is run with its stop already set, as a stop that comes
+    before it takes what a page was sent. It hands the Recorder both before it ends, the
+    Recorder writes what it holds, and each is one row, as issued, with the answer sent; run
+    again, as a second stop would, it hands nothing twice (the outside audit of 2026-12-27:
+    "an issued forecast still in that queue at shutdown can also be lost").
+    """
+    at = SPY_0DTE.now
+    moved = at + timedelta(seconds=2)
+    asked: PanelAsk = {"expirationDate": None, "lookback": "open", "centre": None}
+    stop = threading.Event()
+    stop.set()
+    push_report_card._said.clear()
+    try:
+        _publish_spy(at)
+        first = push_report_card.sent_matrix("SPY", at, asked)
+        higher = {
+            **SPY_QUOTE["content"],
+            "LAST_PRICE": SPY_QUOTE["content"]["LAST_PRICE"] + 1.0,
+            "TRADE_TIME_MILLIS": moved.timestamp() * 1000.0,
+        }
+        lmp.record_from_level_one_equity("SPY", higher, received_ts=moved.timestamp())
+        second = push_report_card.sent_matrix("SPY", moved, asked)
+        assert first["available"] is True and second["available"] is True
+        assert _calls_stored(recorded) == []
+        server._keep_published(stop)
+        handed = server._published_waiting[:]
+        assert [stored is not None and stored.outcome(10.0) for *_call, stored in handed] == [
+            CAPTURE_STORED,
+            CAPTURE_STORED,
+        ]
+        server._keep_published(stop)
+        assert [row[0] for row in _calls_stored(recorded)] == [at.timestamp(), moved.timestamp()]
+        assert _published_stored(recorded, "matrix_calls") == [
+            _as_json(cast("push_confluence.MatrixAnswer", first)),
+            _as_json(cast("push_confluence.MatrixAnswer", second)),
+        ]
+    finally:
+        server._published_waiting.clear()
+        push_report_card._said.clear()
+        with level_store._lock:
+            level_store._levels.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
 
 
 def test_the_scores_read_one_call_a_quarter_hour_however_many_a_page_recorded():

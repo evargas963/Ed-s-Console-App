@@ -927,12 +927,14 @@ them".
   every ticker with levels the same, none while its price is not live (`streaming.price_state`), and
   none in a quarter hour that already holds a call. A page that shows the matrix is the other maker
   of calls: each answer it is sent that issues another forecast than the last one sent of its view
-  (`push.report_card.sent_matrix`, `issued`: every number at the precision it was computed, each
-  driver, each reading not held and the time left as stated, so a change the page prints the same is
-  still another forecast) is recorded as that same answer by the record's own thread
-  (`server._keep_published`), never a second run of it and never holding the page; the same answer
-  sent to two pages, or sent again, writes nothing (guideline v1.1, operator 2026-12-26). The front
-  expiry's is a row of `matrix_calls`, the report card's; a picked expiry's a row of
+  (`push.report_card.sent_matrix`, `issued`: the whole answer, every number at the precision it was
+  computed, each driver, reading, level and word, less only the line that says the chain's age, so a
+  change the page prints the same is still another forecast) is recorded by the record's own thread
+  (`server._keep_published`), never a second run of it and never holding the page: the call the
+  report card marks, and beside it the answer itself, whole (`matrix_answer`). None is dropped while
+  the Recorder cannot take it, and a stop hands the Recorder each one not yet handed; the same
+  answer sent to two pages, or sent again, writes nothing (guideline v1.1, operator 2026-12-26). The
+  front expiry's is a row of `matrix_calls`, the report card's; a picked expiry's a row of
   `matrix_view_calls`, beside it; no forecast reads the look-back. Neither maker's answer is a call
   outside the regular session or while the price is not live (`push.report_card.call_session`, the
   one rule). The scores read the first call of each quarter hour (`calc.matrix_report.quarterly`),

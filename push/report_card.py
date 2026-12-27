@@ -160,9 +160,6 @@ def call_sheet(tk: str, now: datetime, commit: str | None = None) -> CallSheet |
 
 log = logging.getLogger(__name__)
 
-#: how many answers sent to a page may wait for the Recorder (_sent): ten minutes of one a
-#: second; one past it is not recorded, logged, and the next that says it is a new call
-SENT_HELD = 600
 #: (the ticker, the instant, the answer, the price it was said at, whether it is of the first
 #: view: push.confluence.first_view, its session's close) of a call a page was sent, each as
 #: it was when the answer was sent
@@ -180,32 +177,30 @@ def sent_matrix(tk: str, now: datetime, params: PanelAsk) -> MatrixAnswer | Matr
     """Return the `confluence` panel a page asks for; a forecast it issues is a call to record.
 
     The price is read once and the matrix said at it (push.confluence.confluence). An answer
-    that issues another forecast than the last one sent of its view (issued, _view) waits for
-    the record's thread (every_sent), which records that same answer: what the page showed is
-    what the record holds, never a second run of it. Every view is recorded, the first
+    that issues another forecast than the last one sent of its view (issued, _view) waits
+    for the record's thread (every_sent),
+    which records that same answer whole: what the page showed is what the record holds,
+    never a second run of it. Every view is recorded, the first
     (push.confluence.first_view: the front expiry) for the report card and a picked expiry
     beside it. One answer sent to two pages, or sent again, issues nothing new and writes
     nothing (guideline v1.1, operator 2026-12-26). Outside the regular session, or while the
     price is not live, an answer is no call (call_session), as the quarter hour's is none.
-    The page is never held for the Recorder.
+    The page is never held for the Recorder, and no answer is dropped for it: each waits
+    until the record's thread takes it, as the Recorder holds a message it cannot write yet.
     """
     read = resolve_spot(tk, now=now.timestamp())
     answer = confluence(tk, now, params, read)
-    spot, of = read[0], call_session(tk, now)
-    if answer["available"] is not True or spot is None or of is None:
+    of = call_session(tk, now)
+    if answer["available"] is not True or read[0] is None or of is None:
         return answer
-    view, said = _view(tk, answer), issued(answer, spot)
+    view, said = _view(tk, answer), issued(answer)
     with _said_lock:
         if _said.get(view) == said:
             return answer
         _said[view] = said
     with _arrived:
-        room = len(_sent) < SENT_HELD
-        if room:
-            _sent.append((tk, now, answer, read, first_view(tk, now, params), of[2]))
-            _arrived.notify()
-    if not room:
-        not_recorded(tk, f"{SENT_HELD} wait for the Recorder")
+        _sent.append((tk, now, answer, read, first_view(tk, now, params), of[2]))
+        _arrived.notify()
     return answer
 
 
@@ -234,21 +229,18 @@ def _view(tk: str, answer: MatrixAnswer) -> tuple[str, str, tuple[str, ...]]:
     return tk, answer["expirationDate"], tuple(row["strikePrice_text"] for row in answer["rows"])
 
 
-def issued(answer: MatrixAnswer, spot: float) -> Mapping[str, object]:
-    """Return the forecast `answer` issues at the price `spot`: what tells two calls apart.
+def issued(answer: MatrixAnswer) -> Mapping[str, object]:
+    """Return the forecast `answer` issues: what tells two answers of a view apart.
 
-    The call's own record less its time (_sheet, _inputs_missing): every number at the
-    precision it was computed, each driver and each reading it did not hold; and the time
-    left as the answer states it, the window its odds run over. Two answers that issue the
-    same are one forecast, whoever was sent them; a change of any of it, the odds printed
-    the same or not, is another (guideline v1.1; measured 2026-12-27: the odds of a touch
-    move with the time left alone, 200 of 200 builds a second apart).
+    The answer itself, every number at the precision it was computed, each driver, reading,
+    level and word the page shows, none chosen (the record once compared a selection of it,
+    and a target's odds changed from 61.678% to 55% alone wrote no row: measured 2026-12-27),
+    less `status_text`, which says the age of the chain and so changes each second with
+    nothing received (SPY's capture of 2026-10-07: the one value of an answer and its refresh
+    a second later that differs). Two answers that issue the same are one forecast, whoever
+    was sent them; a change of anything else in it is another (guideline v1.1).
     """
-    return {
-        **_sheet(answer, spot, 0.0),
-        "inputs_missing": _inputs_missing(answer),
-        "to_close_text": answer["to_close_text"],
-    }
+    return {key: value for key, value in answer.items() if key != "status_text"}
 
 
 def call_session(tk: str, now: datetime) -> tuple[str, datetime, datetime] | None:
