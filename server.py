@@ -6,6 +6,7 @@ import json
 import logging
 import platform
 import threading
+from collections import Counter, defaultdict
 from collections.abc import AsyncGenerator, Callable, Collection, Iterable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import asynccontextmanager
@@ -1881,7 +1882,8 @@ def _load_stored_matrix_record(path: Path) -> None:
     """Hold the Confluence matrix's record as the Recorder kept it in the database at `path`.
 
     Each ticker's marked sessions, oldest first (matrix_days, in the order of its index by ticker
-    and session), how many calls each session made (matrix_calls, counted in its index alone), and
+    and session), how many calls each session made and in how many quarter hours (matrix_calls,
+    each call's time read in its index alone), and
     the calls of the newest ET date that holds one (in the order of that index by date, ticker and
     time): the session the report card shows and, while it is not over, goes on with. No database
     or table yet is none held.
@@ -1893,15 +1895,16 @@ def _load_stored_matrix_record(path: Path) -> None:
     )
     for tk, day in marked:
         matrix_record_store.add_day(tk, decode_json_blob(day))
-    for tk, call_et_date, count, quarters in stored_rows(
-        path,
-        "matrix_calls",
-        "SELECT ticker, call_et_date, count(*), "
-        f"count(DISTINCT CAST(call_ts / {NEAR_SEC} AS INTEGER)) "
-        "FROM matrix_calls GROUP BY call_et_date, ticker",
+    made: Counter[tuple[str, str]] = Counter()
+    quarters: dict[tuple[str, str], set[float]] = defaultdict(set)
+    for tk, call_et_date, call_ts in stored_rows(
+        path, "matrix_calls", "SELECT ticker, call_et_date, call_ts FROM matrix_calls"
     ):
+        made[tk, call_et_date] += 1
+        quarters[tk, call_et_date].add(call_ts // NEAR_SEC)
+    for (tk, call_et_date), count in made.items():
         matrix_record_store.hold_calls_made(tk, call_et_date, count)
-        matrix_record_store.hold_quarters_called(tk, call_et_date, quarters)
+        matrix_record_store.hold_quarters_called(tk, call_et_date, len(quarters[tk, call_et_date]))
     newest = stored_rows(path, "matrix_calls", "SELECT max(call_et_date) FROM matrix_calls")
     said = stored_rows(
         path,

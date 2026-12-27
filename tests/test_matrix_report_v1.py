@@ -89,6 +89,7 @@ from db import stored_rows
 from json_blob_codec import decode_json_blob
 from push import confluence as push_confluence
 from push import report_card as push_report_card
+from push.asked import PanelAsk
 from push.spot import resolve_spot
 from state import bar_store, level_store, matrix_record_store
 from stream_spine import (
@@ -1006,7 +1007,7 @@ def _sent_to_a_page(at: datetime, lookback: str = "open") -> push_confluence.Mat
     The panel's own producer (push.report_card.sent_matrix), then each answer it left for the
     record recorded as the thread does it (server._record_published), here and now.
     """
-    asked = {"expirationDate": None, "lookback": lookback, "centre": None}
+    asked: PanelAsk = {"expirationDate": None, "lookback": lookback, "centre": None}
     answer = push_report_card.sent_matrix("SPY", at, asked)
     while (sent := push_report_card.next_sent(0.0)) is not None:
         server._record_published(*sent, threading.Event())
