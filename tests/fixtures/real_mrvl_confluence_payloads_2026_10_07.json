@@ -80,19 +80,28 @@
         "lean_parts": {
           "dealer_points": null,
           "realized_points": null,
-          "funds_points": null
+          "funds_points": null,
+          "dealer_points_error": null,
+          "realized_points_error": null,
+          "funds_points_error": null
         },
         "lean_near_parts": {
           "dealer_points": null,
           "realized_points": null,
-          "funds_points": null
+          "funds_points": null,
+          "dealer_points_error": null,
+          "realized_points_error": null,
+          "funds_points_error": null
         },
         "lean_parts_said": null,
+        "family_trust_said": null,
         "lean_near_pressed_up": null,
         "lean_near_pressed_points": null,
+        "lean_near_pressed_points_error": null,
         "lean_near_pressed_points_text": null,
         "lean_pressed_up": null,
         "lean_pressed_points": null,
+        "lean_pressed_points_error": null,
         "lean_pressed_points_text": null,
         "move_low": null,
         "move_low_text": null,
@@ -157,6 +166,7 @@
         "flow_persistence": null,
         "flow_persistence_pairs": 0,
         "flow_persistence_error": null,
+        "flow_persistence_trusted_error": null,
         "flow_persistence_gain": 0.0,
         "flow_persistence_updated": 0.0,
         "near_seconds": 900.0,
@@ -403,17 +413,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -590,17 +607,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -777,17 +801,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -977,17 +1008,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -1164,17 +1202,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -1351,17 +1396,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -1538,17 +1590,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -1725,17 +1784,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -1912,17 +1978,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -2099,17 +2172,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -2286,17 +2366,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -2459,19 +2546,28 @@
         "lean_parts": {
           "dealer_points": null,
           "realized_points": null,
-          "funds_points": null
+          "funds_points": null,
+          "dealer_points_error": null,
+          "realized_points_error": null,
+          "funds_points_error": null
         },
         "lean_near_parts": {
           "dealer_points": null,
           "realized_points": null,
-          "funds_points": null
+          "funds_points": null,
+          "dealer_points_error": null,
+          "realized_points_error": null,
+          "funds_points_error": null
         },
         "lean_parts_said": null,
+        "family_trust_said": null,
         "lean_near_pressed_up": null,
         "lean_near_pressed_points": null,
+        "lean_near_pressed_points_error": null,
         "lean_near_pressed_points_text": null,
         "lean_pressed_up": null,
         "lean_pressed_points": null,
+        "lean_pressed_points_error": null,
         "lean_pressed_points_text": null,
         "move_low": null,
         "move_low_text": null,
@@ -2536,6 +2632,7 @@
         "flow_persistence": null,
         "flow_persistence_pairs": 0,
         "flow_persistence_error": null,
+        "flow_persistence_trusted_error": null,
         "flow_persistence_gain": 0.0,
         "flow_persistence_updated": 0.0,
         "near_seconds": 900.0,
@@ -2782,17 +2879,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -2969,17 +3073,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -3156,17 +3267,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -3343,17 +3461,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -3530,17 +3655,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -3717,17 +3849,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -3904,17 +4043,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -4116,17 +4262,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -4303,17 +4456,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -4490,17 +4650,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,
@@ -4677,17 +4844,24 @@
           "touch_close_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_near_parts": {
             "dealer_points": null,
             "realized_points": null,
-            "funds_points": null
+            "funds_points": null,
+            "dealer_points_error": null,
+            "realized_points_error": null,
+            "funds_points_error": null
           },
           "touch_parts_said": null,
           "touch_near_pressed": null,
           "touch_near_pressed_said": null,
           "touch_near_pressed_points": null,
+          "touch_near_pressed_points_error": null,
           "touch_near_pressed_points_text": null,
           "touch_edge": null,
           "touch_edge_text": null,

@@ -140,11 +140,13 @@
     "day_move_reason": "no regular session is open",
     "drift_dollars": null,
     "drift_dollars_text": null,
+    "family_trust_said": null,
     "flow_mid_move": null,
     "flow_persistence": null,
     "flow_persistence_error": null,
     "flow_persistence_gain": 0.0,
     "flow_persistence_pairs": 0,
+    "flow_persistence_trusted_error": null,
     "flow_persistence_updated": 0.0,
     "flow_push": null,
     "flow_push_line": "adjustment unavailable",
@@ -171,10 +173,14 @@
     "lean_finer_said": null,
     "lean_near_parts": {
       "dealer_points": null,
+      "dealer_points_error": null,
       "funds_points": null,
-      "realized_points": null
+      "funds_points_error": null,
+      "realized_points": null,
+      "realized_points_error": null
     },
     "lean_near_pressed_points": null,
+    "lean_near_pressed_points_error": null,
     "lean_near_pressed_points_text": null,
     "lean_near_pressed_up": null,
     "lean_near_reason": "the expiry's at-the-money volatility gives no move to the close",
@@ -183,11 +189,15 @@
     "lean_near_way": null,
     "lean_parts": {
       "dealer_points": null,
+      "dealer_points_error": null,
       "funds_points": null,
-      "realized_points": null
+      "funds_points_error": null,
+      "realized_points": null,
+      "realized_points_error": null
     },
     "lean_parts_said": null,
     "lean_pressed_points": null,
+    "lean_pressed_points_error": null,
     "lean_pressed_points_text": null,
     "lean_pressed_up": null,
     "lean_reason": "the expiry's at-the-money volatility gives no move to the close",
@@ -466,8 +476,11 @@
       "touch_close": null,
       "touch_close_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_close_text": null,
       "touch_edge": null,
@@ -478,11 +491,15 @@
       "touch_near_baseline": null,
       "touch_near_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_near_pressed": null,
       "touch_near_pressed_points": null,
+      "touch_near_pressed_points_error": null,
       "touch_near_pressed_points_text": null,
       "touch_near_pressed_said": null,
       "touch_near_reason": "the expiry's at-the-money volatility gives no move to the close",
@@ -653,8 +670,11 @@
       "touch_close": null,
       "touch_close_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_close_text": null,
       "touch_edge": null,
@@ -665,11 +685,15 @@
       "touch_near_baseline": null,
       "touch_near_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_near_pressed": null,
       "touch_near_pressed_points": null,
+      "touch_near_pressed_points_error": null,
       "touch_near_pressed_points_text": null,
       "touch_near_pressed_said": null,
       "touch_near_reason": "the expiry's at-the-money volatility gives no move to the close",
@@ -840,8 +864,11 @@
       "touch_close": null,
       "touch_close_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_close_text": null,
       "touch_edge": null,
@@ -852,11 +879,15 @@
       "touch_near_baseline": null,
       "touch_near_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_near_pressed": null,
       "touch_near_pressed_points": null,
+      "touch_near_pressed_points_error": null,
       "touch_near_pressed_points_text": null,
       "touch_near_pressed_said": null,
       "touch_near_reason": "the expiry's at-the-money volatility gives no move to the close",
@@ -1027,8 +1058,11 @@
       "touch_close": null,
       "touch_close_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_close_text": null,
       "touch_edge": null,
@@ -1039,11 +1073,15 @@
       "touch_near_baseline": null,
       "touch_near_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_near_pressed": null,
       "touch_near_pressed_points": null,
+      "touch_near_pressed_points_error": null,
       "touch_near_pressed_points_text": null,
       "touch_near_pressed_said": null,
       "touch_near_reason": "the expiry's at-the-money volatility gives no move to the close",
@@ -1214,8 +1252,11 @@
       "touch_close": null,
       "touch_close_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_close_text": null,
       "touch_edge": null,
@@ -1226,11 +1267,15 @@
       "touch_near_baseline": null,
       "touch_near_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_near_pressed": null,
       "touch_near_pressed_points": null,
+      "touch_near_pressed_points_error": null,
       "touch_near_pressed_points_text": null,
       "touch_near_pressed_said": null,
       "touch_near_reason": "the expiry's at-the-money volatility gives no move to the close",
@@ -1401,8 +1446,11 @@
       "touch_close": null,
       "touch_close_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_close_text": null,
       "touch_edge": null,
@@ -1413,11 +1461,15 @@
       "touch_near_baseline": null,
       "touch_near_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_near_pressed": null,
       "touch_near_pressed_points": null,
+      "touch_near_pressed_points_error": null,
       "touch_near_pressed_points_text": null,
       "touch_near_pressed_said": null,
       "touch_near_reason": "the expiry's at-the-money volatility gives no move to the close",
@@ -1588,8 +1640,11 @@
       "touch_close": null,
       "touch_close_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_close_text": null,
       "touch_edge": null,
@@ -1600,11 +1655,15 @@
       "touch_near_baseline": null,
       "touch_near_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_near_pressed": null,
       "touch_near_pressed_points": null,
+      "touch_near_pressed_points_error": null,
       "touch_near_pressed_points_text": null,
       "touch_near_pressed_said": null,
       "touch_near_reason": "the expiry's at-the-money volatility gives no move to the close",
@@ -1775,8 +1834,11 @@
       "touch_close": null,
       "touch_close_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_close_text": null,
       "touch_edge": null,
@@ -1787,11 +1849,15 @@
       "touch_near_baseline": null,
       "touch_near_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_near_pressed": null,
       "touch_near_pressed_points": null,
+      "touch_near_pressed_points_error": null,
       "touch_near_pressed_points_text": null,
       "touch_near_pressed_said": null,
       "touch_near_reason": "the expiry's at-the-money volatility gives no move to the close",
@@ -1962,8 +2028,11 @@
       "touch_close": null,
       "touch_close_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_close_text": null,
       "touch_edge": null,
@@ -1974,11 +2043,15 @@
       "touch_near_baseline": null,
       "touch_near_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_near_pressed": null,
       "touch_near_pressed_points": null,
+      "touch_near_pressed_points_error": null,
       "touch_near_pressed_points_text": null,
       "touch_near_pressed_said": null,
       "touch_near_reason": "the expiry's at-the-money volatility gives no move to the close",
@@ -2149,8 +2222,11 @@
       "touch_close": null,
       "touch_close_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_close_text": null,
       "touch_edge": null,
@@ -2161,11 +2237,15 @@
       "touch_near_baseline": null,
       "touch_near_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_near_pressed": null,
       "touch_near_pressed_points": null,
+      "touch_near_pressed_points_error": null,
       "touch_near_pressed_points_text": null,
       "touch_near_pressed_said": null,
       "touch_near_reason": "the expiry's at-the-money volatility gives no move to the close",
@@ -2336,8 +2416,11 @@
       "touch_close": null,
       "touch_close_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_close_text": null,
       "touch_edge": null,
@@ -2348,11 +2431,15 @@
       "touch_near_baseline": null,
       "touch_near_parts": {
         "dealer_points": null,
+        "dealer_points_error": null,
         "funds_points": null,
-        "realized_points": null
+        "funds_points_error": null,
+        "realized_points": null,
+        "realized_points_error": null
       },
       "touch_near_pressed": null,
       "touch_near_pressed_points": null,
+      "touch_near_pressed_points_error": null,
       "touch_near_pressed_points_text": null,
       "touch_near_pressed_said": null,
       "touch_near_reason": "the expiry's at-the-money volatility gives no move to the close",

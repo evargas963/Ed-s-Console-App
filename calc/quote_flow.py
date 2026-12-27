@@ -252,6 +252,21 @@ NO_WINDOW = "no time of a regular session is ahead for the flow to push the pric
 PRIOR_PAIRS = 2340.0
 #: the prior's mean: of one 10 seconds' net flow, the share expected to repeat in the next
 PRIOR_SHARE = 0.0
+#: the prior's variance of that share (est., ours): what a share measured over PRIOR_PAIRS
+#: pairs of a flow that does not repeat varies by, 1 / PRIOR_PAIRS, a standard deviation of
+#: 0.021. Today's measure is weighed against it by its own measured error
+PRIOR_VARIANCE = 1.0 / PRIOR_PAIRS
+#: the gain with no measure today: the prior stands
+PRIOR_GAIN = 0.0
+#: the prior on what today's line leaves unexplained (est., ours), in pairs of 10 seconds:
+#: before today's pairs say otherwise, all of a flow is taken as unexplained by the one
+#: before it (a flow that does not repeat: the same prior as PRIOR_SHARE), held with the
+#: weight of this many pairs, half an hour of them. A short run that fits its line exactly
+#: therefore keeps nearly all of that uncertainty, and today's own residuals weigh half of
+#: it only after this many pairs. A larger one trusts a clean run more slowly
+PRIOR_NOISE_PAIRS = 180.0
+#: a Student's t has a variance only above this many degrees of freedom (student-t-variance)
+T_VARIANCE_ABOVE = 2.0
 NO_CONTINUATION = (
     "pressure observed, no positive continuation: today one 10 seconds' net flow has not "
     "repeated in the next, so no push is applied"
@@ -272,7 +287,11 @@ class _Persistence(TypedDict):
     flow_persistence_pairs: int
     #: that share's standard error; None with fewer than two pairs
     flow_persistence_error: float | None
-    #: how far today's measure moves the estimate from its prior of 0, 0 to 1 (_updated),
+    #: the standard error the measure is trusted by (_updated): today's residuals pooled
+    #: with the prior on what a line leaves unexplained; None with no measure
+    flow_persistence_trusted_error: float | None
+    #: how far today's measure moves the estimate from its prior of 0, 0 to 1, by its own
+    #: measured error (_updated),
     #: and the estimate after: the share the push is made with
     flow_persistence_gain: float
     flow_persistence_updated: float
@@ -282,8 +301,9 @@ class FlowPush(_Persistence):
     """What the order flow now moves the price over the window ahead (flow_push), est.
 
     Three states, never one for another: a push (`flow_push` not 0, `flow_push_said` its
-    words); no positive continuation (`flow_push` 0, calculated, `flow_push_said`
-    NO_CONTINUATION); not available (`flow_push` None, `flow_push_reason` why).
+    words); no push (`flow_push` 0, calculated, `flow_push_said` which: NO_CONTINUATION, no
+    positive continuation; PRIOR_STANDS, no pair yet); not available (`flow_push` None,
+    `flow_push_reason` why).
     """
 
     #: dollars a share over the window: positive up; 0 when today's flow does not repeat
@@ -294,8 +314,10 @@ class FlowPush(_Persistence):
     flow_push_said: str | None
 
 
-def _persistence(intervals: Sequence[FlowInterval]) -> tuple[float | None, int, float | None]:
-    """Return (the share of an interval's net flow the next repeats, its pairs, its error).
+def _persistence(
+    intervals: Sequence[FlowInterval],
+) -> tuple[float | None, int, float | None, float | None]:
+    """Return (the share of a net flow the next 10 seconds repeats, pairs, error, unexplained).
 
     The least-squares line through zero of each interval's net on the one before, over the
     intervals that follow one another: the sum of their products over the sum of the
@@ -303,6 +325,8 @@ def _persistence(intervals: Sequence[FlowInterval]) -> tuple[float | None, int, 
     is 0.01. Sizes are on both sides, so their unit cancels. The standard error is the
     line's own (the residuals' variance over the earlier nets' sum of squares), None with
     fewer than two pairs; the share None with no pair, or none with a net flow first.
+    Unexplained: the line's squared residuals over the earlier nets' sum of squares, 0
+    with one pair, None with no share.
     """
     pairs = [
         (a.net, b.net)
@@ -311,28 +335,43 @@ def _persistence(intervals: Sequence[FlowInterval]) -> tuple[float | None, int, 
     ]
     squares = sum(a * a for a, _ in pairs)
     if not squares:
-        return None, len(pairs), None
+        return None, len(pairs), None, None
     share = sum(a * b for a, b in pairs) / squares
+    unexplained = sum((b - share * a) ** 2 for a, b in pairs) / squares
     if len(pairs) < 2:
-        return share, len(pairs), None
-    left = sum((b - share * a) ** 2 for a, b in pairs) / (len(pairs) - 1)
-    return share, len(pairs), (left / squares) ** 0.5
+        return share, len(pairs), None, unexplained
+    return share, len(pairs), (unexplained / (len(pairs) - 1)) ** 0.5, unexplained
 
 
-def _updated(share: float | None, pairs: int) -> tuple[float, float]:
-    """Return (the gain, the share repeated after today's measure updates its prior).
+def _updated(
+    share: float | None, pairs: int, unexplained: float | None
+) -> tuple[float, float, float | None]:
+    """Return (the gain, the share repeated after Bayes, the error the measure is trusted by).
 
     Bayes on the share itself (guidelines v1.1; docs/SOURCES.md conjugate-normal-variance,
-    section 2.3: the posterior mean is w x the measure + (1 - w) x the prior's). The prior:
-    0, a flow is not expected to repeat, held with the weight of PRIOR_PAIRS pairs; today's
-    measure: the line's own (_persistence) over `pairs`. Both Gaussian, the gain is the
-    prior's variance over the prior's plus the measure's, which with pairs alike in size is
-    pairs / (pairs + PRIOR_PAIRS); the estimate moves from the prior by the gain times the
-    measure's difference from it. With no pair there is no measure and the prior stands; at
-    the open the gain is near 0 however today's first pairs read.
+    section 2.3: the posterior mean is w x the measure + (1 - w) x the prior's, w the
+    prior's variance over the prior's plus the measure's). The prior: 0, a flow is not
+    expected to repeat, its variance PRIOR_VARIANCE. The measure's variance is not the
+    line's own error squared: that error is itself measured, and four pairs that fit
+    exactly would be trusted whole and their flow projected over the whole window. What
+    the line leaves unexplained has its own prior (docs/SOURCES.md
+    variance-conjugate-prior: a variance estimated from v observations is updated to
+    one of v + n, the sums of squares added): all of the flow, with the weight of
+    PRIOR_NOISE_PAIRS pairs, pooled with today's residuals; and the share is then a
+    Student's t (student-t-variance) of the prior's pairs plus today's less 1
+    degrees, the 1 the line's own slope, ours (est.). So the variance is
+    (PRIOR_NOISE_PAIRS / pairs + unexplained) / (freedom - 2). A short clean run keeps
+    nearly the uncertainty of a flow of white noise over as many pairs, 1 / pairs; over
+    many pairs today's own residuals set it, and of two measures over the same pairs the
+    noisier weighs less. The size of the share changes the estimate, never the gain. With
+    no measure the prior stands (PRIOR_GAIN).
     """
-    gain = pairs / (pairs + PRIOR_PAIRS)
-    return gain, PRIOR_SHARE if share is None else PRIOR_SHARE + gain * (share - PRIOR_SHARE)
+    if share is None or unexplained is None:
+        return PRIOR_GAIN, PRIOR_SHARE, None
+    freedom = PRIOR_NOISE_PAIRS + pairs - 1
+    variance = (PRIOR_NOISE_PAIRS / pairs + unexplained) / (freedom - T_VARIANCE_ABOVE)
+    gain = PRIOR_VARIANCE / (PRIOR_VARIANCE + variance)
+    return gain, PRIOR_SHARE + gain * (share - PRIOR_SHARE), variance**0.5
 
 
 def _repeats(share: float, intervals_ahead: float) -> float:
@@ -367,7 +406,8 @@ def flow_push(
     before `now_ms`. The unit of Schwab's sizes is in the flow and under the response, so
     it cancels: the push is dollars a share whatever that unit is. None, with why, while
     the flow now or today's response is not known, or no window is ahead. Provisional: the
-    prior's strength (PRIOR_PAIRS); the share one interval repeats stands for every later
+    prior's variance (PRIOR_VARIANCE) and the prior on what a line leaves unexplained
+    (PRIOR_NOISE_PAIRS); the share one interval repeats stands for every later
     one; the response is read at its measure, its own error not carried; and the model
     spreads the push evenly over the window.
     """
@@ -375,12 +415,13 @@ def flow_push(
     this = interval_at(now_ms)
     whole = [i for i in intervals if i.flow_interval < this]
     usual = _response(whole)
-    share, pairs, error = _persistence(whole)
-    gain, updated = _updated(share, pairs)
+    share, pairs, error, unexplained = _persistence(whole)
+    gain, updated, trusted = _updated(share, pairs, unexplained)
     measured: _Persistence = {
         "flow_persistence": share,
         "flow_persistence_pairs": pairs,
         "flow_persistence_error": error,
+        "flow_persistence_trusted_error": trusted,
         "flow_persistence_gain": gain,
         "flow_persistence_updated": updated,
     }
@@ -398,14 +439,15 @@ def flow_push(
     text = f"{signed_text(100.0 * push, 1)}¢"
     said = (
         PRIOR_STANDS
-        if share is None
+        if share is None or trusted is None
         else NO_CONTINUATION
         if not ahead
         else (
             f"experimental: {fixed_text(100.0 * updated, 1)}% of the flow now is expected "
-            f"to repeat each 10 seconds (measured {fixed_text(100.0 * share, 1)}% over "
-            f"{count_noun_text(pairs, 'pair', 'pairs')} today, weighed "
-            f"{fixed_text(100.0 * gain, 1)}% against a prior "
+            f"to repeat each 10 seconds (measured {fixed_text(100.0 * share, 1)}% "
+            f"±{fixed_text(100.0 * trusted, 1)} over "
+            f"{count_noun_text(pairs, 'pair', 'pairs')} today, trusted "
+            f"{fixed_text(100.0 * gain, 1)}% on that error against a prior "
             f"of none), which adds {text}"
         )
     )

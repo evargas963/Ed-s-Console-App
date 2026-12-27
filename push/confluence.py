@@ -163,6 +163,7 @@ from live_price_rows import price_row
 from numeric_contract import (
     count_text,
     dollars_text,
+    fixed_text,
     price_text,
     signed_count_text,
 )
@@ -834,9 +835,10 @@ PUSH_NONE = "no continuation expected: no adjustment"
 PUSH_NO_RUN = "the model has no odds to adjust"
 #: said on the hover beside a push: what it is run against, and the assumption it rests on
 PUSH_PROVISIONAL = (
-    "Provisional: the prior that a flow does not repeat is held with the weight of one "
-    "session's 10-second pairs (2,340); a larger weight moves the estimate toward today's "
-    "measure more slowly."
+    "Provisional: the prior that a flow does not repeat is held with a variance of 1 / 2,340 "
+    "(one session's 10-second pairs), and what a flow leaves unexplained is taken as all "
+    "of it with the weight of 180 pairs; today's measure is trusted by its error after "
+    "both, so a short clean run is trusted little and earns its weight by lasting."
 )
 
 
@@ -855,12 +857,15 @@ def _push_line(pressed: FlowPush, window: str, leans: Ahead) -> tuple[str, str |
     if not push:
         return PUSH_NONE, None
     near, close = leans["lean_near_pressed_points_text"], leans["lean_pressed_points_text"]
-    if near is None or close is None:
+    near_error, error = leans["lean_near_pressed_points_error"], leans["lean_pressed_points_error"]
+    if near is None or close is None or near_error is None or error is None:
         return f"experimental push {pressed['flow_push_text']} · {PUSH_NO_RUN}", None
     return (
-        f"experimental push {pressed['flow_push_text']} ({window} direction {near} pts)",
+        f"experimental push {pressed['flow_push_text']} "
+        f"({window} direction {near} ±{fixed_text(near_error, 1)} pts)",
         "The model's forecast above is without this push; with it, to the close "
-        f"{close} points. {PUSH_PROVISIONAL}",
+        f"{close} ±{fixed_text(error, 1)} points, each ± its standard error on the model's "
+        f"own draws. {PUSH_PROVISIONAL}",
     )
 
 
