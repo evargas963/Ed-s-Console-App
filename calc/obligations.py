@@ -25,10 +25,18 @@ from typing import TypedDict
 from calc.leveraged_funds import FUNDS_OWE_NOTHING
 from calc.micro_structure import Candle
 from calc.option_window import OptionFlow
-from calc.read_model import Paths, heat, simulate, variance_ratios
+from calc.read_model import (
+    Paths,
+    heat,
+    paired_error,
+    simulate,
+    variance_ratios,
+    variance_trust,
+)
 from numeric_contract import (
     change_percent_text,
     compact_text,
+    count_noun_text,
     count_text,
     dollars_text,
     fixed_text,
@@ -706,6 +714,10 @@ class Ahead(TypedDict):
     lean_parts: FamilyPoints
     lean_near_parts: FamilyPoints
     lean_parts_said: str | None
+    #: how far the model trusted each family, in words (trust_said): what today's minutes
+    #: weigh in the variance's level, and which families are taken whole as an assumption;
+    #: None with no model
+    family_trust_said: str | None
     #: experimental, beside the model: the same odds on the run with the order flow's push
     #: (Read.pressed_paths), at the near window's end and at the close, and each less the
     #: model's, in points, with its sign ("+3.1"); None while no push is known
@@ -783,6 +795,29 @@ def _realized_ratio(seen: Read) -> tuple[float | None, str | None]:
     )
 
 
+def trust_said(seen: Read) -> str | None:
+    """Return how far the model trusted each family, in words; None with no model.
+
+    Today's realized variance is the one family whose weight today's evidence sets
+    (calc.read_model.variance_trust): what the session's minutes weigh in the level now and
+    in the day's, the rest the prior that the options priced the move right. The dealers'
+    positions and the leveraged funds' trade enter whole: no evidence of today's weighs
+    them, and that is said, never a number in its place.
+    """
+    if seen.model_paths is None:
+        return None
+    now, day = variance_trust(seen.variance_minutes)
+    return (
+        "How far the model trusted each (est.): today's realized variance, "
+        f"{count_noun_text(seen.variance_minutes, 'minute', 'minutes')} of today weigh "
+        f"{fixed_text(100.0 * now, 0)}% of the level now and {fixed_text(100.0 * day, 0)}% of "
+        "the day's, the rest the prior that the options priced the move right; dealer "
+        "positions, not measured: that dealers hold the other side of each contract is an "
+        "assumption taken whole; leveraged funds, not measured: their trade worked out from "
+        "Schwab's fields as sent, taken whole."
+    )
+
+
 def lean_down(lean_up: float) -> float:
     """Return the odds of a close below the price, in percent: the rest of those above it."""
     return 100.0 - lean_up
@@ -803,9 +838,24 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
     pressed_near = None if pressed is None else pressed.above_near()
     pressed_up = None if pressed is None else pressed.above()
     near_points = None if pressed_near is None or near_up is None else pressed_near - near_up
-    runs = seen.without_paths
-    parts = family_points(up, {f: paths.above() for f, paths in runs.items()})
-    near_parts = family_points(near_up, {f: paths.above_near() for f, paths in runs.items()})
+    runs = [
+        (f, paths, m) for f, paths in seen.without_paths.items() for m in (seen.model_paths,) if m
+    ]
+    parts = family_points(
+        up,
+        {f: paths.above() for f, paths, _ in runs},
+        {f: paired_error(m.path_ends > 0, paths.path_ends > 0) for f, paths, m in runs},
+    )
+    near_parts = family_points(
+        near_up,
+        {f: paths.above_near() for f, paths, _ in runs},
+        {
+            f: paired_error(mine > 0, other > 0)
+            for f, paths, m in runs
+            for mine, other in ((m.near_ends, paths.near_ends),)
+            if mine is not None and other is not None
+        },
+    )
     points = None if pressed_up is None or up is None else pressed_up - up
     near_way, near_said = _lean_said(near_up)
     down = None if up is None else lean_down(up)
@@ -838,6 +888,7 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "lean_parts": parts,
         "lean_near_parts": near_parts,
         "lean_parts_said": parts_said(parts, near_parts),
+        "family_trust_said": trust_said(seen),
         "lean_near_pressed_up": pressed_near,
         "lean_near_pressed_points": near_points,
         "lean_near_pressed_points_text": signed_text(near_points, 1),
@@ -1107,10 +1158,20 @@ class FamilyPoints(TypedDict):
     dealer_points: float | None
     realized_points: float | None
     funds_points: float | None
+    #: each one's standard error, in points: of the two runs' difference path by path on the
+    #: same draws (calc.read_model.paired_error); None with its points
+    dealer_points_error: float | None
+    realized_points_error: float | None
+    funds_points_error: float | None
 
 
-def family_points(model: float | None, without: Mapping[str, float | None]) -> FamilyPoints:
-    """Return each family's points on an odds `model`: it less the same odds `without` it."""
+def family_points(
+    model: float | None, without: Mapping[str, float | None], errors: Mapping[str, float]
+) -> FamilyPoints:
+    """Return each family's points on an odds `model`: it less the same odds `without` it.
+
+    `errors`: by family, the standard error of that difference (paired_error).
+    """
 
     def less(family: str) -> float | None:
         run = without.get(family)
@@ -1120,37 +1181,42 @@ def family_points(model: float | None, without: Mapping[str, float | None]) -> F
         "dealer_points": less(DEALERS),
         "realized_points": less(REALIZED),
         "funds_points": less(LEVERAGED_FUNDS),
+        "dealer_points_error": errors.get(DEALERS),
+        "realized_points_error": errors.get(REALIZED),
+        "funds_points_error": errors.get(LEVERAGED_FUNDS),
     }
 
 
 def _points_said(points: FamilyPoints) -> str:
     """Return the points of the families that have a run, each named, joined; "" with none."""
     named = (
-        (DEALERS, points["dealer_points"]),
-        (REALIZED, points["realized_points"]),
-        (LEVERAGED_FUNDS, points["funds_points"]),
+        (DEALERS, points["dealer_points"], points["dealer_points_error"]),
+        (REALIZED, points["realized_points"], points["realized_points_error"]),
+        (LEVERAGED_FUNDS, points["funds_points"], points["funds_points_error"]),
     )
     return " · ".join(
-        f"{FAMILY_SAID[family]} {signed_text(value, 1)}"
-        for family, value in named
-        if value is not None
+        f"{FAMILY_SAID[family]} {signed_text(value, 1)} ±{fixed_text(error, 1)}"
+        for family, value, error in named
+        if value is not None and error is not None
     )
 
 
 def parts_said(close: FamilyPoints, near: FamilyPoints) -> str | None:
     """Return each family's points on an odds, in words, by the close then in the near window.
 
-    `close`, `near`: by family, the model's odds less the same run's without it, in points.
-    Each family is removed alone, so the points need not add up to the model's distance from
-    the market's odds: said with them. None with no family run.
+    `close`, `near`: by family, the model's odds less the same run's without it, in points,
+    each with its standard error after a ± (the paired paths' own). Each family is removed
+    alone, so the points need not add up to the model's distance from the market's odds:
+    said with them. None with no family run.
     """
     ends = ((_points_said(close), "by the close"), (_points_said(near), "within the near window"))
     said = [f"{points} {end}" for points, end in ends if points]
     if not said:
         return None
     return (
-        "Points from each family, the model less the same draws without it (est.; one removed "
-        f"at a time, so they need not add up): {'; '.join(said)}."
+        "Points from each family, the model less the same draws without it (est.; ± its "
+        "standard error on those draws; one removed at a time, so they need not add up): "
+        f"{'; '.join(said)}."
     )
 
 
@@ -1179,6 +1245,8 @@ class Read:
     #: price, levels and draws, so each differs from the model by that family and what
     #: follows from it alone (_without); a family whose run is not known is not in it
     without_paths: Mapping[str, Paths] = field(default_factory=dict[str, Paths])
+    #: how many of the session's minutes the variance's levels read (variance_ratios)
+    variance_minutes: int = 0
 
 
 def _without(
@@ -1265,7 +1333,14 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
     # the same price, levels and draws, so the two differ by the push alone
     pressed = None if moves.near_drift is None else run(moves.near_drift)
     return Read(
-        priced, None, run(), None, heats, pressed, _without(shaped, moves, (moves.drift, heats))
+        priced,
+        None,
+        run(),
+        None,
+        heats,
+        pressed,
+        _without(shaped, moves, (moves.drift, heats)),
+        len(ratios),
     )
 
 
@@ -1538,18 +1613,23 @@ def touch_scores(
             pushed = pressed.touch(level, pressed.near_steps)
         points = None if pushed is None or near is None else pushed - near
         runs = [
-            (f, paths, at)
+            (f, paths, at, m)
             for f, paths in seen.without_paths.items()
-            for at in (level,)
-            if at is not None
+            for at, m in ((level, model),)
+            if at is not None and m is not None
         ]
-        parts = family_points(close, {f: paths.touch(at) for f, paths, at in runs})
+        parts = family_points(
+            close,
+            {f: paths.touch(at) for f, paths, at, _ in runs},
+            {f: paired_error(m.touched(at), paths.touched(at)) for f, paths, at, m in runs},
+        )
+        near_runs = [(*run, by) for run in runs for by in (run[1].near_steps,) if by is not None]
         near_parts = family_points(
             near,
+            {f: paths.touch(at, by) for f, paths, at, _, by in near_runs},
             {
-                f: paths.touch(at, paths.near_steps)
-                for f, paths, at in runs
-                if paths.near_steps is not None
+                f: paired_error(m.touched(at, by), paths.touched(at, by))
+                for f, paths, at, m, by in near_runs
             },
         )
         if close and strike in runs_away:

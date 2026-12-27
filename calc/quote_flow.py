@@ -252,6 +252,19 @@ NO_WINDOW = "no time of a regular session is ahead for the flow to push the pric
 PRIOR_PAIRS = 2340.0
 #: the prior's mean: of one 10 seconds' net flow, the share expected to repeat in the next
 PRIOR_SHARE = 0.0
+#: the prior's variance of that share (est., ours): what a share measured over PRIOR_PAIRS
+#: pairs of a flow that does not repeat varies by, 1 / PRIOR_PAIRS, a standard deviation of
+#: 0.021. Today's measure is weighed against it by its own measured error
+PRIOR_VARIANCE = 1.0 / PRIOR_PAIRS
+#: the gain while today's measure cannot be weighed: the prior stands
+PRIOR_GAIN = 0.0
+#: a Student's t has a variance only above this many degrees of freedom (student-t-variance)
+T_VARIANCE_ABOVE = 2
+ERROR_UNKNOWN = (
+    "fewer than four pairs of 10 seconds in a row yet today: how far their measure can be "
+    "trusted cannot be judged, so the prior stands (a flow is not expected to repeat) and "
+    "no push is applied"
+)
 NO_CONTINUATION = (
     "pressure observed, no positive continuation: today one 10 seconds' net flow has not "
     "repeated in the next, so no push is applied"
@@ -272,7 +285,8 @@ class _Persistence(TypedDict):
     flow_persistence_pairs: int
     #: that share's standard error; None with fewer than two pairs
     flow_persistence_error: float | None
-    #: how far today's measure moves the estimate from its prior of 0, 0 to 1 (_updated),
+    #: how far today's measure moves the estimate from its prior of 0, 0 to 1, by its own
+    #: measured error (_updated),
     #: and the estimate after: the share the push is made with
     flow_persistence_gain: float
     flow_persistence_updated: float
@@ -319,20 +333,28 @@ def _persistence(intervals: Sequence[FlowInterval]) -> tuple[float | None, int, 
     return share, len(pairs), (left / squares) ** 0.5
 
 
-def _updated(share: float | None, pairs: int) -> tuple[float, float]:
+def _updated(share: float | None, pairs: int, error: float | None) -> tuple[float, float]:
     """Return (the gain, the share repeated after today's measure updates its prior).
 
     Bayes on the share itself (guidelines v1.1; docs/SOURCES.md conjugate-normal-variance,
-    section 2.3: the posterior mean is w x the measure + (1 - w) x the prior's). The prior:
-    0, a flow is not expected to repeat, held with the weight of PRIOR_PAIRS pairs; today's
-    measure: the line's own (_persistence) over `pairs`. Both Gaussian, the gain is the
-    prior's variance over the prior's plus the measure's, which with pairs alike in size is
-    pairs / (pairs + PRIOR_PAIRS); the estimate moves from the prior by the gain times the
-    measure's difference from it. With no pair there is no measure and the prior stands; at
-    the open the gain is near 0 however today's first pairs read.
+    section 2.3: the posterior mean is w x the measure + (1 - w) x the prior's, w the
+    prior's variance over the prior's plus the measure's). The prior: 0, a flow is not
+    expected to repeat, its variance PRIOR_VARIANCE. Today's measure: the line's own
+    (_persistence) and its variance from its own measured `error`: the error is itself
+    estimated, from `pairs` - 1 residuals, so the measure is a Student's t of that many
+    degrees of freedom and its variance the error squared times freedom / (freedom - 2)
+    (student-t-variance). So of two measures over the same pairs the noisier weighs less,
+    and of two as noisy the size of the share changes the estimate and not the gain. With
+    3 pairs or fewer that variance has no bound: the measure cannot be weighed and the
+    prior stands (PRIOR_GAIN). A flow of white noise measures an error near 1 / root pairs,
+    and its gain is then near pairs / (pairs + PRIOR_PAIRS).
     """
-    gain = pairs / (pairs + PRIOR_PAIRS)
-    return gain, PRIOR_SHARE if share is None else PRIOR_SHARE + gain * (share - PRIOR_SHARE)
+    freedom = pairs - 1
+    if share is None or error is None or freedom <= T_VARIANCE_ABOVE:
+        return PRIOR_GAIN, PRIOR_SHARE
+    measured = error * error * freedom / (freedom - T_VARIANCE_ABOVE)
+    gain = PRIOR_VARIANCE / (PRIOR_VARIANCE + measured)
+    return gain, PRIOR_SHARE + gain * (share - PRIOR_SHARE)
 
 
 def _repeats(share: float, intervals_ahead: float) -> float:
@@ -367,7 +389,7 @@ def flow_push(
     before `now_ms`. The unit of Schwab's sizes is in the flow and under the response, so
     it cancels: the push is dollars a share whatever that unit is. None, with why, while
     the flow now or today's response is not known, or no window is ahead. Provisional: the
-    prior's strength (PRIOR_PAIRS); the share one interval repeats stands for every later
+    prior's variance (PRIOR_VARIANCE); the share one interval repeats stands for every later
     one; the response is read at its measure, its own error not carried; and the model
     spreads the push evenly over the window.
     """
@@ -376,7 +398,7 @@ def flow_push(
     whole = [i for i in intervals if i.flow_interval < this]
     usual = _response(whole)
     share, pairs, error = _persistence(whole)
-    gain, updated = _updated(share, pairs)
+    gain, updated = _updated(share, pairs, error)
     measured: _Persistence = {
         "flow_persistence": share,
         "flow_persistence_pairs": pairs,
@@ -399,13 +421,16 @@ def flow_push(
     said = (
         PRIOR_STANDS
         if share is None
+        else ERROR_UNKNOWN
+        if error is None or pairs - 1 <= T_VARIANCE_ABOVE
         else NO_CONTINUATION
         if not ahead
         else (
             f"experimental: {fixed_text(100.0 * updated, 1)}% of the flow now is expected "
-            f"to repeat each 10 seconds (measured {fixed_text(100.0 * share, 1)}% over "
-            f"{count_noun_text(pairs, 'pair', 'pairs')} today, weighed "
-            f"{fixed_text(100.0 * gain, 1)}% against a prior "
+            f"to repeat each 10 seconds (measured {fixed_text(100.0 * share, 1)}% "
+            f"±{fixed_text(100.0 * error, 1)} over "
+            f"{count_noun_text(pairs, 'pair', 'pairs')} today, trusted "
+            f"{fixed_text(100.0 * gain, 1)}% on that error against a prior "
             f"of none), which adds {text}"
         )
     )

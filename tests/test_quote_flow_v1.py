@@ -18,6 +18,7 @@ by the definition above, or by hand. A condition Schwab has not sent is INDUCED,
 from __future__ import annotations
 
 import asyncio
+import math
 from collections import defaultdict
 from datetime import datetime
 
@@ -27,6 +28,7 @@ from app.market_data.schwab.streaming import capture
 from app.options.order_flow import state as live
 from app.options.order_flow.state import OrderFlowState
 from calc.quote_flow import (
+    ERROR_UNKNOWN,
     EVEN,
     NO_CONTINUATION,
     NO_INTERVALS,
@@ -35,6 +37,7 @@ from calc.quote_flow import (
     NO_USUAL_MOVE,
     NO_WINDOW,
     PRIOR_STANDS,
+    PRIOR_VARIANCE,
     FlowInterval,
     QuoteStep,
     flow_push,
@@ -415,34 +418,99 @@ def _two_intervals(scale: float = 1.0) -> tuple[list[QuoteStep], list[FlowInterv
     return recent, intervals
 
 
+def _chain(nets: list[float], scale: float = 1.0) -> tuple[list[QuoteStep], list[FlowInterval]]:
+    """INDUCED: one 10 seconds of net flow after another, each moving the mid a cent a 100."""
+    recent, intervals, mid = [], [], 10.0
+    for i, net in enumerate(nets):
+        after = mid + 0.0001 * net
+        intervals.append(FlowInterval(i, net * scale, mid, after))
+        recent.append(QuoteStep(i * 10_000.0 + 5_000.0, net * scale, after))
+        mid = after
+    return recent, intervals
+
+
+#: INDUCED: buying that fades, six 10 seconds in a row (five pairs), read at 00:01:00
+FADING = [100.0, 60.0, 40.0, 22.0, 14.0, 8.0]
+FADING_AT = 60_000.0
+
+
+def _by_hand(nets: list[float]) -> tuple[float, float]:
+    """Return (the share the next 10 seconds repeats, its standard error) of `nets`, by hand."""
+    pairs = list(zip(nets, nets[1:], strict=False))
+    squares = sum(a * a for a, _ in pairs)
+    share = sum(a * b for a, b in pairs) / squares
+    left = sum((b - share * a) ** 2 for a, b in pairs) / (len(pairs) - 1)
+    return share, math.sqrt(left / squares)
+
+
 def test_buying_that_collapses_is_not_said_to_repeat_and_one_pair_barely_moves_the_prior():
     """By hand (the audit's case): 100 shares then 1, one pair of 10 seconds, at 00:00:20.
 
     The share repeated is the amount, 1 x 100 / 100^2 = 0.01, never 1 for two intervals of
-    one sign. One pair against a prior of 2,340 weighs 1 / 2,341, so the push is made with
-    0.01 / 2,341 of the flow repeating. The response: (0.01 x 100 + 0.0001 x 1) / (100^2 +
-    1^2) = 0.0001 dollars a share. The flow now: 101 shares in the minute, 101 / 6 an
-    interval. Over 90 intervals the repeats sum to u (1 - u^90) / (1 - u).
+    one sign. One pair has no error of its own to weigh it by (the operator's weight, the
+    prior's variance over the prior's plus the measure's): the prior stands whole, the gain
+    is 0, no push is applied, and the words say why.
     """
     recent, intervals = _two_intervals()
     got = flow_push(recent, intervals, 20_000.0, 900.0)
     assert got["flow_persistence"] == pytest.approx(0.01, rel=1e-12)
     assert (got["flow_persistence_pairs"], got["flow_persistence_error"]) == (1, None)
-    assert got["flow_persistence_gain"] == pytest.approx(1.0 / 2341.0, rel=1e-12)
-    u = 0.01 / 2341.0
-    assert got["flow_persistence_updated"] == pytest.approx(u, rel=1e-12)
-    want = 0.0001 * (101.0 / 6.0) * u * (1.0 - u**90) / (1.0 - u)
-    assert got["flow_push"] == pytest.approx(want, rel=1e-9)
-    assert want < 1e-8
-    assert got["flow_push_text"] == "+0.0¢"
+    assert (got["flow_persistence_gain"], got["flow_persistence_updated"]) == (0.0, 0.0)
+    assert (got["flow_push"], got["flow_push_text"]) == (0.0, "0.0¢")
     assert got["flow_push_reason"] is None
-    assert got["flow_push_said"] == (
-        "experimental: 0.0% of the flow now is expected to repeat each 10 seconds (measured "
-        "1.0% over 1 pair today, weighed 0.0% against a prior of none), which adds +0.0¢"
+    assert got["flow_push_said"] == ERROR_UNKNOWN
+    # three pairs: an error is measured, but a Student's t of 2 degrees has no variance
+    three = flow_push(*_chain(FADING[:4]), 40_000.0, 900.0)
+    assert three["flow_persistence_pairs"] == 3 and three["flow_persistence_error"] is not None
+    assert (three["flow_persistence_gain"], three["flow_push_said"]) == (0.0, ERROR_UNKNOWN)
+
+
+def _gain(error: float, pairs: int) -> float:
+    """Return the gain by hand: the prior's variance over it plus the measure's (a t's)."""
+    freedom = pairs - 1
+    return PRIOR_VARIANCE / (PRIOR_VARIANCE + error * error * freedom / (freedom - 2))
+
+
+def test_the_measure_is_trusted_by_its_own_error_never_by_its_count_alone():
+    """By hand: the gain is the prior's variance over the prior's plus the measure's.
+
+    The prior's variance is 1 / 2,340. The measure's is its standard error squared times
+    freedom / (freedom - 2), freedom the pairs less 1 (a Student's t: the error is itself
+    measured). INDUCED: buying that fades over five pairs, and the same five pairs with
+    the second and fourth 10 seconds moved off the line. Size held, quality changed: the
+    two measure nearly the same share over the same count, the noisier one's error is
+    larger and its gain smaller, each as the formula gives from its own error. Quality
+    held, size changed: every net ten times larger measures the same share, the same error
+    and the same gain. And a flow that repeats exactly is trusted whole: its error is 0.
+    """
+    clean = flow_push(*_chain(FADING), FADING_AT, 900.0)
+    noisy_nets = [100.0, 90.0, 40.0, 2.0, 14.0, 8.0]
+    noisy = flow_push(*_chain(noisy_nets), FADING_AT, 900.0)
+    for got, nets in ((clean, FADING), (noisy, noisy_nets)):
+        share, error = _by_hand(nets)
+        assert got["flow_persistence_pairs"] == 5
+        assert got["flow_persistence"] == pytest.approx(share, rel=1e-12)
+        assert got["flow_persistence_error"] == pytest.approx(error, rel=1e-12)
+        assert got["flow_persistence_gain"] == pytest.approx(_gain(error, 5), rel=1e-12)
+        assert got["flow_persistence_updated"] == pytest.approx(_gain(error, 5) * share, rel=1e-12)
+    rough, smooth = noisy["flow_persistence_error"], clean["flow_persistence_error"]
+    assert rough is not None and smooth is not None and rough > 5.0 * smooth
+    assert noisy["flow_persistence_gain"] < clean["flow_persistence_gain"] / 5.0
+    larger = flow_push(*_chain([10.0 * net for net in FADING]), FADING_AT, 900.0)
+    assert larger["flow_persistence_gain"] == pytest.approx(
+        clean["flow_persistence_gain"], rel=1e-9
     )
-    said = got["flow_push_said"]
+    assert larger["flow_persistence"] == pytest.approx(clean["flow_persistence"], rel=1e-12)
+    exact = flow_push(*_chain([64.0, 32.0, 16.0, 8.0, 4.0, 2.0]), FADING_AT, 900.0)
+    assert (exact["flow_persistence"], exact["flow_persistence_error"]) == (0.5, 0.0)
+    assert (exact["flow_persistence_gain"], exact["flow_persistence_updated"]) == (1.0, 0.5)
+    said = clean["flow_push_said"]
     assert said is not None
-    assert said.startswith("experimental: 0.0% of the flow now")
+    share, error = _by_hand(FADING)
+    assert (
+        f"(measured {100.0 * share:.1f}% ±{100.0 * error:.1f} over 5 pairs today, trusted "
+        f"{100.0 * _gain(error, 5):.1f}% on that error against a prior of none)"
+    ) in said
 
 
 def test_the_unit_of_schwabs_sizes_cancels_out_of_the_push():
@@ -451,32 +519,39 @@ def test_the_unit_of_schwabs_sizes_cancels_out_of_the_push():
     in_shares = flow_push(recent, intervals, 20_000.0, 900.0)
     in_lots = flow_push(lots, lot_intervals, 20_000.0, 900.0)
     assert in_lots["flow_push"] == pytest.approx(in_shares["flow_push"], rel=1e-12)
+    # and of a push that is made: five pairs of buying that fades, in shares and in lots
+    made = flow_push(*_chain(FADING), FADING_AT, 900.0)
+    made_lots = flow_push(*_chain(FADING, scale=0.01), FADING_AT, 900.0)
+    assert made["flow_push"] is not None and made["flow_push"] > 0.0
+    assert made_lots["flow_push"] == pytest.approx(made["flow_push"], rel=1e-9)
     assert in_lots["flow_persistence"] == pytest.approx(in_shares["flow_persistence"], rel=1e-12)
 
 
 def test_the_last_part_of_an_interval_counts_for_its_part():
     """By hand: with u of the flow repeating, 2 intervals hold u + u^2 and 2.5 half of u^3 more."""
-    recent, intervals = _two_intervals()
-    whole = flow_push(recent, intervals, 20_000.0, 20.0)
-    part = flow_push(recent, intervals, 20_000.0, 25.0)
+    recent, intervals = _chain(FADING)
+    whole = flow_push(recent, intervals, FADING_AT, 20.0)
+    part = flow_push(recent, intervals, FADING_AT, 25.0)
     u = whole["flow_persistence_updated"]
+    assert 0.0 < u < 1.0
     assert whole["flow_push"] is not None
     assert part["flow_push"] is not None
     assert part["flow_push"] / whole["flow_push"] == pytest.approx(
         (u + u**2 + 0.5 * u**3) / (u + u**2), rel=1e-12
     )
     # 4.5 seconds to the close: under one interval, 0.45 of the first repeat
-    last = flow_push(recent, intervals, 20_000.0, 4.5)
+    last = flow_push(recent, intervals, FADING_AT, 4.5)
     assert last["flow_push"] is not None
     assert last["flow_push"] / whole["flow_push"] == pytest.approx(0.45 * u / (u + u**2), rel=1e-12)
 
 
 def test_a_push_of_zero_is_calculated_and_one_not_available_says_why():
     recent, intervals = _two_intervals()
-    # INDUCED: buying then selling: the share repeated is under 0, so none is: 0, calculated
-    turned = [intervals[0], FlowInterval(1, -50.0, 10.01, 10.005)]
-    none = flow_push(recent, turned, 20_000.0, 900.0)
+    # INDUCED: buying then selling, each half the one before over five pairs: the share
+    # repeated is under 0 and trusted whole (it repeats exactly), so none is: 0, calculated
+    none = flow_push(*_chain([64.0, -32.0, 16.0, -8.0, 4.0, -2.0]), FADING_AT, 900.0)
     assert none["flow_persistence"] == pytest.approx(-0.5, rel=1e-12)
+    assert none["flow_persistence_updated"] == pytest.approx(-0.5, rel=1e-12)
     assert (none["flow_push"], none["flow_push_said"]) == (0.0, NO_CONTINUATION)
     assert none["flow_push_reason"] is None
     # one whole interval: no pair yet, the prior stands: 0, and said so

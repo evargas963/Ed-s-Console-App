@@ -109,6 +109,7 @@ from calc.obligations import (
     usual_day_volume,
 )
 from calc.option_window import OptionFlow
+from calc.read_model import PAIRS, heat, variance_trust
 from feed.chain_sweep import ChainSweep, funds_sent
 from numeric_contract import dollars_text, signed_text
 from push import confluence as push_confluence
@@ -1914,13 +1915,37 @@ def test_each_family_is_the_model_less_the_same_draws_without_it():
     said = scores[702.0]["touch_parts_said"]
     assert said is not None
     assert said.startswith("Points from each family, the model less the same draws without it")
-    assert f"dealer positions {signed_text(parts['dealer_points'], 1)}" in said
-    assert "today's realized variance 0.0" in said and said.endswith("within the near window.")
+    error = parts["dealer_points_error"]
+    assert error is not None
+    assert f"dealer positions {signed_text(parts['dealer_points'], 1)} ±{error:.1f}" in said
+    # the error is the paired paths' own: each path's difference, a path and its mirror one draw
+    moved = model.touched(level).astype(float) - plain.touched(level).astype(float)
+    by_pair = 0.5 * (moved[:PAIRS] + moved[PAIRS:])
+    assert error == pytest.approx(100.0 * by_pair.std(ddof=1) / math.sqrt(PAIRS), rel=1e-12)
+    # far under the error of one odds counted alone (at most 0.8 points): the draws are shared
+    assert 0.0 < error < 0.8
+    assert parts["realized_points_error"] == 0.0
+    assert "today's realized variance 0.0 ±0.0" in said
+    assert said.endswith("within the near window.")
+    # how far each was trusted: no minute has traded, so today weighs nothing of the level
+    trust = leans["family_trust_said"]
+    assert trust is not None
+    assert "0 minutes of today weigh 0% of the level now and 0% of the day's" in trust
+    assert "dealer positions, not measured" in trust and "leveraged funds, not measured" in trust
     assert "they need not add up" in said
 
 
 #: no family has its points: there is no model, or no run without it
-NO_POINTS = {"dealer_points": None, "realized_points": None, "funds_points": None}
+NO_POINTS = dict.fromkeys(
+    (
+        "dealer_points",
+        "realized_points",
+        "funds_points",
+        "dealer_points_error",
+        "realized_points_error",
+        "funds_points_error",
+    )
+)
 
 
 def test_a_family_whose_drift_is_not_known_has_no_points_and_no_model_has_none():
@@ -1935,9 +1960,9 @@ def test_a_family_whose_drift_is_not_known_has_no_points_and_no_model_has_none()
     assert set(seen.without_paths) == {REALIZED}
     leans = ahead(700.0, moves, seen)
     assert leans["lean_parts"] == {
-        "dealer_points": None,
+        **NO_POINTS,
         "realized_points": 0.0,
-        "funds_points": None,
+        "realized_points_error": 0.0,
     }
     said = leans["lean_parts_said"]
     assert said is not None and "leveraged funds" not in said and "dealer" not in said
@@ -1946,7 +1971,7 @@ def test_a_family_whose_drift_is_not_known_has_no_points_and_no_model_has_none()
     assert blind.model_paths is None and blind.without_paths == {}
     none = ahead(700.0, unknown, blind)
     assert (none["lean_parts"], none["lean_near_parts"]) == (NO_POINTS, NO_POINTS)
-    assert none["lean_parts_said"] is None
+    assert (none["lean_parts_said"], none["family_trust_said"]) == (None, None)
     score = touch_scores(EVEN, 700.0, unknown, blind)[702.0]
     assert (score["touch_close_parts"], score["touch_parts_said"]) == (NO_POINTS, None)
 
@@ -1961,3 +1986,22 @@ def test_the_net_by_the_close_is_its_two_parts():
     assert push_parts(close, (2.0e6, None)) == (2.0e6, 2.0e6)
     assert sum(push_parts(close, (2.0e6, None))) == net_push(close, (2.0e6, None))[0]
     assert push_parts(close, (None, "no leveraged fund")) == (2.0e6, 0)
+
+
+def test_todays_minutes_weigh_what_the_variances_update_gives_them():
+    """By hand: the weight of today's minutes in the variance's level, now and over the day.
+
+    Over the day n minutes weigh n / (390 + n): 195 minutes a third, 390 a half. Now, each
+    minute older counting 0.97 as much, the prior is left 0.97^n: after 33 minutes today
+    weighs 1 - 0.97^33 = 63.4%. With no minute both are 0. And the level heat returns is
+    that weight on the minutes' own level and the rest on the prior's 1 (INDUCED: every
+    minute's squared move four times the model's).
+    """
+    assert variance_trust(0) == (0.0, 0.0)
+    assert variance_trust(195)[1] == pytest.approx(1.0 / 3.0, rel=1e-12)
+    assert variance_trust(390)[1] == 0.5
+    now, day = variance_trust(33)
+    assert now == pytest.approx(1.0 - 0.97**33, rel=1e-12) and round(100.0 * now, 1) == 63.4
+    level_now, level_day = heat([4.0] * 33)
+    assert level_now == pytest.approx(now * 4.0 + (1.0 - now) * 1.0, rel=1e-12)
+    assert level_day == pytest.approx(day * 4.0 + (1.0 - day) * 1.0, rel=1e-12)

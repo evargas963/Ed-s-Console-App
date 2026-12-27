@@ -23,6 +23,7 @@ input moves.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -132,11 +133,13 @@ class Paths:
     near_steps: int | None
     near_ends: NDArray[np.float64] | None
 
+    def touched(self, level: float, by: int = STEPS) -> NDArray[np.bool_]:
+        """Return, of each path, whether the log price touches `level` within `by` steps."""
+        return self.path_highs[by - 1] >= level if level >= 0 else self.path_lows[by - 1] <= level
+
     def touch(self, level: float, by: int = STEPS) -> float:
         """Return the odds, in percent, that the log price touches `level` within `by` steps."""
-        reached: NDArray[np.bool_] = (
-            self.path_highs[by - 1] >= level if level >= 0 else self.path_lows[by - 1] <= level
-        )
+        reached = self.touched(level, by)
         return 100.0 * int(np.count_nonzero(reached)) / reached.size
 
     def above(self) -> float:
@@ -168,6 +171,31 @@ class Paths:
             (rose == fell) & (rose < STEPS)
         )
         return 100.0 * float(won) / either
+
+
+def variance_trust(minutes: int) -> tuple[float, float]:
+    """Return what today's minutes weigh in the variance's level: (now, over the day so far).
+
+    `minutes`: the session's minutes heat read. Over the day they weigh their count against
+    the prior's PRIOR_MINUTES: minutes / (PRIOR_MINUTES + minutes). Now, each minute older
+    counting DISCOUNT as much from the prior's own limit, the prior is left DISCOUNT to the
+    power of the minutes and today's weigh the rest. With no minute both are 0: the prior.
+    """
+    return 1.0 - DISCOUNT**minutes, minutes / (PRIOR_MINUTES + minutes)
+
+
+def paired_error(model: NDArray[np.bool_], without: NDArray[np.bool_]) -> float:
+    """Return the standard error, in points, of two runs' difference in an odds.
+
+    `model`, `without`: of each path of two runs on the same draws, whether the event
+    happened. The runs share their draws, so the error is of each path's own difference,
+    never of two odds apart (monte-carlo-common-random-numbers); a path and its mirror
+    image are one draw, so the differences are averaged by pair first, and the error is the
+    pairs' standard deviation over the root of PAIRS.
+    """
+    moved = model.astype(np.float64) - without.astype(np.float64)
+    by_pair = 0.5 * (moved[:PAIRS] + moved[PAIRS:])
+    return 100.0 * float(np.std(by_pair, ddof=1)) / math.sqrt(PAIRS)
 
 
 def simulate(
