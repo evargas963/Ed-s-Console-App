@@ -1327,7 +1327,30 @@ def test_a_forecast_changed_below_the_printed_digit_and_a_picked_expiry_are_each
             assert push_report_card.issued(cast("push_confluence.MatrixAnswer", other)) != (
                 push_report_card.issued(first)
             ), key
-        aged = cast("push_confluence.MatrixAnswer", {**first, "status_text": "INDUCED"})
+        # INDUCED: every word that states an age another, as a second later says them with a
+        # book and a trade held: the same forecast
+        aged = cast(
+            "push_confluence.MatrixAnswer",
+            {
+                **first,
+                "status_text": "INDUCED",
+                "obligations": {
+                    **owed,
+                    "book_age_text": "5s",
+                    "book_text": "INDUCED · Schwab's book 5s old",
+                    "agree": [{**part, "agree_amount_text": "5s old"} for part in owed["agree"]],
+                },
+                "rows": [
+                    {
+                        **row,
+                        "option_book_hover": "INDUCED 5s old",
+                        "traded_now_age_text": "5s",
+                    }
+                    for row in first["rows"]
+                ],
+            },
+        )
+        assert aged != first
         assert push_report_card.issued(aged) == push_report_card.issued(first)
         # the next expiry, picked: its own record, beside the report card's
         later = push_report_card.expiry_after(tk, first["expirationDate"])

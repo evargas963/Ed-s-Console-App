@@ -235,12 +235,37 @@ def issued(answer: MatrixAnswer) -> Mapping[str, object]:
     The answer itself, every number at the precision it was computed, each driver, reading,
     level and word the page shows, none chosen (the record once compared a selection of it,
     and a target's odds changed from 61.678% to 55% alone wrote no row: measured 2026-12-27),
-    less `status_text`, which says the age of the chain and so changes each second with
-    nothing received (SPY's capture of 2026-10-07: the one value of an answer and its refresh
-    a second later that differs). Two answers that issue the same are one forecast, whoever
-    was sent them; a change of anything else in it is another (guideline v1.1).
+    less the words that state an age, which change each second with nothing received: the
+    chain's (`status_text`: on SPY's capture of 2026-10-07 the one value of an answer and
+    its refresh a second later that differs), the stock book's (OWED_AGES, and the size said
+    beside each reading of `agree`, the book's with its age) and each strike's option book's
+    and last trade's (ROW_AGES). The numbers those words say are compared. Two answers that
+    issue the same are one forecast, whoever was sent them; a change of anything else in it
+    is another (guideline v1.1). A word of an age this leaves in costs a row a second, never
+    a forecast.
     """
-    return {key: value for key, value in answer.items() if key != "status_text"}
+    owed = answer["obligations"]
+    return {
+        **{key: value for key, value in answer.items() if key != "status_text"},
+        "obligations": {
+            **{key: value for key, value in owed.items() if key not in OWED_AGES},
+            "agree": [
+                {key: value for key, value in part.items() if key != "agree_amount_text"}
+                for part in owed["agree"]
+            ],
+        },
+        "rows": [
+            {key: value for key, value in row.items() if key not in ROW_AGES}
+            for row in answer["rows"]
+        ],
+    }
+
+
+#: the obligations' words that state the stock book's age (push.confluence._at_the_price)
+OWED_AGES = frozenset({"book_age_text", "book_text"})
+#: a row's words that state the age of its option books and of its last trade
+#: (push.confluence: BookCells)
+ROW_AGES = frozenset({"option_book_hover", "traded_now_age_text"})
 
 
 def call_session(tk: str, now: datetime) -> tuple[str, datetime, datetime] | None:
