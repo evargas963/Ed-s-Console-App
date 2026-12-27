@@ -182,25 +182,24 @@ NO_QUOTE = (
 )
 
 
-def _rule(tolerance: float | None, unquoted: bool = False) -> str:
+def _rule(sized: Sequence[float], unquoted: bool) -> str:
     """Return the READ's rule in words, with the tolerance now when one is held.
 
-    `unquoted`: lines are said and no whole quote is held: NO_QUOTE is said with the rule.
+    `sized`: the tolerance now, or nothing with no READ held. `unquoted`: lines are said and no
+    whole quote is held: NO_QUOTE is said with the rule.
     """
-    now = "" if tolerance is None else f" (now {price_text(tolerance)})"
-    return _rule_words(now) + (NO_QUOTE if unquoted else "")
-
-
-def _rule_words(now: str) -> str:
-    """Return the rule's words around `now`, the tolerance's size in words or nothing."""
-    return (
-        "READ, provisional and graded forward: read from the stock's own trades and best quote. "
-        f"T is its usual {fixed_text(STEP_SEC, 0)}-second move over the last "
-        f"{fixed_text(USUAL_SEC / 60.0, 0)} minutes, never under its spread{now}. Away: the "
-        f"quote's middle more than {fixed_text(AWAY_TOLERANCES, 0)} × T beyond the strike. "
-        f"Contested: 2 or more crossings in {fixed_text(CONTEST_SEC / 60.0, 0)} minutes. A "
-        "trade exactly at the strike keeps the side it came from. A candidate is evidence, "
-        "never an entry."
+    return "".join(
+        [
+            "READ, provisional and graded forward: read from the stock's own trades and best "
+            f"quote. T is its usual {fixed_text(STEP_SEC, 0)}-second move over the last "
+            f"{fixed_text(USUAL_SEC / 60.0, 0)} minutes, never under its spread",
+            *(f" (now {price_text(tolerance)})" for tolerance in sized),
+            f". Away: the quote's middle more than {fixed_text(AWAY_TOLERANCES, 0)} × T beyond "
+            f"the strike. Contested: 2 or more crossings in {fixed_text(CONTEST_SEC / 60.0, 0)} "
+            "minutes. A trade exactly at the strike keeps the side it came from. A candidate is "
+            "evidence, never an entry.",
+            *([NO_QUOTE] if unquoted else []),
+        ]
     )
 
 
@@ -224,18 +223,20 @@ def read_lines(
     (calc.quote_flow.quote_flow), each None when not held.
     """
     spot, flow = priced
-    if spot is None:
-        return {
-            "level_reads": [],
-            "level_reads_reason": NO_PRICE,
-            "level_reads_rule_text": _rule(None),
-        }
-    reads = level_reads(tk, beside(strikes, spot), now)
-    lines = [line for line in (_line(read, spot, flow) for read in reads) if line is not None]
-    tolerance = reads[0].read_tolerance if reads else None
-    unquoted = bool(reads) and reads[0].read_mid is None
+    held = [
+        (price, read)
+        for price in (spot,)
+        if price is not None
+        for read in level_reads(tk, beside(strikes, price), now)
+    ]
+    lines = [
+        line for price, read in held for line in (_line(read, price, flow),) if line is not None
+    ]
     return {
         "level_reads": lines,
-        "level_reads_reason": None if lines else NO_READ,
-        "level_reads_rule_text": _rule(tolerance, unquoted),
+        "level_reads_reason": None if lines else NO_PRICE if spot is None else NO_READ,
+        "level_reads_rule_text": _rule(
+            [read.read_tolerance for _price, read in held[:1]],
+            any(read.read_mid is None for _price, read in held[:1]),
+        ),
     }

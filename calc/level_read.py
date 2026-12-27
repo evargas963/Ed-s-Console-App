@@ -143,12 +143,13 @@ def tolerance(prices: Sequence[float], spread: float | None) -> float:
     """Return T: the median absolute change between `prices`, never less than `spread`.
 
     `prices`: the last price at each STEP_SEC step of the USUAL_SEC before, oldest first. With
-    fewer than two steps the usual move is none and T is the spread; with no spread either, 0:
+    fewer than two steps the usual move is none and T is the spread; with no spread (no whole
+    quote) T is the usual move alone, and with neither, 0:
     nothing is at or away from a level yet.
     """
     moves = [abs(b - a) for a, b in pairwise(prices)]
     usual = statistics.median(moves) if moves else 0.0
-    return max(usual, spread or 0.0)
+    return usual if spread is None else max(usual, spread)
 
 
 def levels_within(low: float, high: float, reach: float) -> range:
@@ -224,23 +225,21 @@ def _change(
     )
 
 
-def settled(level: float, state: LevelRead, now: float) -> tuple[LevelRead, ReadChange | None]:
-    """Return a contested level once its window has passed by `now`, with that change.
+def settled(level: float, state: LevelRead, now: float) -> tuple[LevelRead, tuple[ReadChange, ...]]:
+    """Return a contested level once its window has passed by `now`, with that one change.
 
     Time alone ends a contest: the change is at the instant the second-newest crossing became
     older than CONTEST_SEC, whenever it is looked at after it. Any other state is returned as
-    it is.
+    it is, with no change.
     """
     side = state.read_strict
     if side is None or state.read_last_said is None or state.read_last_said[0] != CONTESTED:
-        return state, None
+        return state, ()
     if _read(state, now) == CONTESTED:
-        return state, None
+        return state, ()
     said = _said(state, side, now)
-    ended = state.read_crossed[-2] + CONTEST_SEC
-    return state._replace(read_last_said=said), _change(
-        level, said, side, ended, WINDOW_PASSED, None
-    )
+    ended = _change(level, said, side, state.read_crossed[-2] + CONTEST_SEC, WINDOW_PASSED, None)
+    return state._replace(read_last_said=said), (ended,)
 
 
 def _traded(level: float, state: LevelRead, seen: Seen) -> tuple[LevelRead, str | None]:
@@ -301,7 +300,7 @@ def step(level: float, state: LevelRead, seen: Seen) -> tuple[LevelRead, list[Re
     differ from the one last said.
     """
     state, ended = settled(level, state, seen.ts_recv)
-    changes = [] if ended is None else [ended]
+    changes = list(ended)
     state, crossed = _traded(level, state, seen)
     state, formed = _quoted(level, state, seen)
     side, trigger = state.read_strict, formed or crossed

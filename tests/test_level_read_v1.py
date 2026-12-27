@@ -327,16 +327,16 @@ def test_a_contest_ends_by_the_clock_at_the_instant_its_window_passes():
     """INDUCED: crossings at 30 s and 40 s; the contest ends at 30 + 300 s, message or none."""
     above, _none = _run(UNSEEN, [_seen(0.0, 740.10, 740.10)])
     contested, _said = _run(above, [_seen(30.0, 739.95, 739.95), _seen(40.0, 740.10, 740.10)])
-    assert settled(LEVEL, contested, 330.0) == (contested, None)
+    assert settled(LEVEL, contested, 330.0) == (contested, ())
     for looked in (330.001, 5000.0):
-        after, change = settled(LEVEL, contested, looked)
-        assert change is not None and after.read_last_said == (NOT_TESTED, ABOVE, False)
+        after, (change,) = settled(LEVEL, contested, looked)
+        assert after.read_last_said == (NOT_TESTED, ABOVE, False)
         assert (change.read_ts, change.read_state, change.read_trigger) == (
             30.0 + CONTEST_SEC,
             NOT_TESTED,
             WINDOW_PASSED,
         )
-        assert settled(LEVEL, after, looked + 1.0) == (after, None)
+        assert settled(LEVEL, after, looked + 1.0) == (after, ())
     # a message after it says the end first, at that instant, then its own change
     _state, said = _run(contested, [_seen(400.0, 739.95, 739.95)])
     assert said == [(NOT_TESTED, WINDOW_PASSED), (NOT_TESTED, CROSSED)]
@@ -349,6 +349,7 @@ def test_the_tolerance_is_the_usual_ten_second_move_never_under_the_spread():
     assert tolerance(prices, 0.05) == 0.05
     assert tolerance(prices[:1], 0.01) == 0.01
     assert tolerance([], None) == 0.0
+    assert tolerance(prices, None) == pytest.approx(0.04)
     # the levels within reach of a move from 739.80 to 740.10 with $0.06 either side
     assert [c * 0.5 for c in levels_within(739.80, 740.10, 0.06)] == [740.0]
     assert [c * 0.5 for c in levels_within(739.46, 739.56, 0.06)] == [739.5]

@@ -15,7 +15,7 @@ import threading
 from array import array
 from bisect import bisect_left
 from collections import defaultdict, deque
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from datetime import date
 from typing import Any
 
@@ -312,12 +312,12 @@ class _LevelReads:
             self.contested.discard(count)
 
     def take(
-        self, ts: float, traded: float | None, top: StreamedTop, flow: Sequence[QuoteStep]
+        self, ts: float, traded: float | None, top: StreamedTop, flow: _QuoteFlow | None
     ) -> None:
         """Take one message: received at `ts`, the trade it brought, the quote held, the flow.
 
         `traded`: Schwab's LAST_PRICE when the message brought a field of the last trade.
-        `flow`: the stock's quote steps of the last minutes, this message's among them. Nothing
+        `flow`: the stock's quote flow, this message's step in it; None before one. Nothing
         is read before the day's first trade. The levels within reach of where the price and
         the middle were and are, by AWAY_TOLERANCES of the wider tolerance, are stepped: no
         other level's state can change by this message; a contested level out of reach is
@@ -342,10 +342,9 @@ class _LevelReads:
         reach = AWAY_TOLERANCES * max(was_tolerance, now_tolerance)
         near = levels_within(min(around), max(around), reach)
         for count in [c for c in self.contested if c not in near]:
-            state, ended = settled(count * LEVEL_GRID, self.levels[count], ts)
-            self._keep(count, state, [] if ended is None else [ended])
+            self._keep(count, *settled(count * LEVEL_GRID, self.levels[count], ts))
         if near:
-            sizes = imbalance_now(flow, ts * 1000.0)
+            sizes = None if flow is None else imbalance_now(flow.recent, ts * 1000.0)
             dollars = None if sizes is None else flow_dollars(sizes[0], price)
             seen = Seen(ts, traded, mid, now_tolerance, dollars)
             for count in near:
@@ -363,8 +362,7 @@ class _LevelReads:
         if count * LEVEL_GRID != level:
             return None
         state, ended = settled(level, self._state(count, self.price), now)
-        changes = [c for c in self.changes if c.read_level == level]
-        changes = (*changes, *([] if ended is None else [ended]))
+        changes = (*(c for c in self.changes if c.read_level == level), *ended)
         return LevelNow(level, state, changes, self.tolerance, self.mid)
 
 
@@ -533,12 +531,11 @@ class OrderFlowState:
                 day = et_date(ts).isoformat()
                 if reads is None or reads.day != day:
                     reads = self._reads[sym] = _LevelReads(day)
-            flow = self._quote_flow.get(sym)
             reads.take(
                 ts,
                 None if trade is None else trade.LAST_PRICE,
                 streamed_record(record).top_of_book,
-                () if flow is None else flow.recent,
+                self._quote_flow.get(sym),
             )
 
     def level_reads(self, symbol: str, levels: Iterable[float], now: float) -> list[LevelNow]:
