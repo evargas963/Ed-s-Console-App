@@ -1478,7 +1478,8 @@ def test_every_field_the_matrix_is_served_has_its_row_of_what_it_does():
     assert any(row["status"] == TRACED for row in mine)
     others = [row for row in rows if row["kind"] != "served"]
     for row in others:
-        assert row["status"] in OTHER_ROWS.get(row["kind"], ()), row
+        assert row["kind"] in OTHER_ROWS, row
+        assert row["status"] in OTHER_ROWS[row["kind"]], row
         assert row["field"] and row["code"], row
     named = [(row["kind"], row["field"]) for row in others]
     assert len(named) == len(set(named)), "a Schwab field or a feature has two rows"
