@@ -59,7 +59,7 @@ from calc.matrix_report import (
     touches_of,
 )
 from calc.micro_structure import Candle
-from calc.obligations import IMPACT_CONSTANT, TRADE_AGED_SEC, lean_down
+from calc.obligations import IMPACT_CONSTANT, lean_down
 from calc.read_model import MODEL_VERSION
 from live_market_plane import LIVE
 from numeric_contract import (
@@ -191,6 +191,9 @@ def _sheet(matrix: MatrixAnswer, spot: float, said_at: float) -> CallSheet:
     owed = matrix["obligations"]
     return {
         "call_ts": said_at,
+        "pressure_move": owed["pressure_move"],
+        "pressure_reason": owed["pressure_reason"],
+        "pressure_read_text": owed["pressure_read_text"],
         "expirationDate": matrix["expirationDate"],
         "LAST_PRICE": spot,
         "lean_up": owed["lean_up"],
@@ -587,9 +590,7 @@ ENDED_SAID = {
     ENDED_UP: "up",
     ENDED_DOWN: "down",
     ENDED_TIED: "tied at the call's price: counted, never scored",
-    ENDED_STALE: (
-        f"stale, more than {fixed_text(TRADE_AGED_SEC, 0)} s old at the end: counted, never scored"
-    ),
+    ENDED_STALE: "stale, no trade came inside its 15 minutes: counted, never scored",
     ENDED_MISSING: "no trade of the day is held at or before the end: counted, never scored",
 }
 
@@ -604,10 +605,7 @@ def _ways_words(day: NearWayDay) -> str:
     said, graded = day["ways_said"], day["ways_marked"]
     left = [
         (day["ways_tied"], "tied at the call's price"),
-        (
-            day["ways_stale"],
-            f"stale (the latest trade over {fixed_text(TRADE_AGED_SEC, 0)} s old at the end)",
-        ),
+        (day["ways_stale"], "stale (no trade inside their 15 minutes)"),
         (day["ways_missing"], "with no trade held at the end"),
     ]
     waiting = said - graded - sum(n for n, _what in left)
