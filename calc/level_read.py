@@ -34,6 +34,9 @@ from dataclasses import dataclass
 from itertools import pairwise
 from typing import NamedTuple
 
+#: the version of this rule and its settings: each change of a READ is recorded with the one
+#: that made it, and a new one begins when the rule or a setting below changes
+READ_VERSION = "2026-12-26"
 #: the seconds two crossings fall within for a level to be contested, and a cross back to be
 #: the undoing of the cross before it. Provisional: our starting choice, no source
 CONTEST_SEC = 300.0

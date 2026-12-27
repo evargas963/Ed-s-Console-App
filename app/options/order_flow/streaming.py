@@ -46,6 +46,7 @@ from app.options.order_flow.state import (
     push_funds,
     push_level_one,
     push_rest_quotes,
+    read_changes_due,
     take_held_look_back,
     taken_version,
 )
@@ -55,6 +56,7 @@ from stream_spine import (
     LATEST,
     BookMessage,
     LevelOneVersion,
+    LevelReadChangeMessage,
     LookBackCheckpoint,
     MessageBus,
     WatchlistMessage,
@@ -122,6 +124,9 @@ class Feed:
     #: records goes (the Recorder's CaptureWriter.checkpoint). None: neither
     restore: Restore | None = None
     on_checkpoint: Callable[[LookBackCheckpoint], None] | None = None
+    #: where each change of a price level's READ goes (the Recorder's CaptureWriter.level_read);
+    #: None: nowhere
+    on_read_change: Callable[[LevelReadChangeMessage], None] | None = None
     #: called once the last replay has ended, whole or failed (capture.set_thread_switch)
     on_restored: Callable[[], None] = _nothing_follows
     tick_failures: int = 0
@@ -553,7 +558,8 @@ async def _bus_loop(bus: MessageBus) -> None:
     quote steps or the look-back is held, in order, and taken after the messages its service's
     replay takes, which came before it (OrderFlowState.hold). Each turn that leaves nothing
     waiting has applied every message published, so the look-back's checkpoint is taken then
-    (OrderFlowState.checkpoint, once a minute) and handed to the Recorder.
+    (OrderFlowState.checkpoint, once a minute) and handed to the Recorder. Each turn hands it
+    the changes of a READ the turn's messages made (OrderFlowState.read_changes_due).
     """
     sub = bus.subscribe("", policy=LATEST)
     record: dict[str, Any] | list[dict[str, Any]]
@@ -577,6 +583,9 @@ async def _bus_loop(bus: MessageBus) -> None:
                 checkpoint = look_back_checkpoint()
                 if checkpoint is not None:
                     FEED.on_checkpoint(checkpoint)
+            if FEED.on_read_change is not None:
+                for change in read_changes_due():
+                    FEED.on_read_change(change)
             await asyncio.sleep(0)
     finally:
         bus.unsubscribe(sub)
@@ -635,6 +644,7 @@ def bind_daemon(
     daemon: Daemon | None,
     restore: Restore | None = None,
     on_checkpoint: Callable[[LookBackCheckpoint], None] | None = None,
+    on_read_change: Callable[[LevelReadChangeMessage], None] | None = None,
     on_restored: Callable[[], None] = _nothing_follows,
 ) -> None:
     """Bind the capture daemon this console runs in (capture.run, before the web server starts).
@@ -643,10 +653,12 @@ def bind_daemon(
     Each symbol's top of book, Greeks and volume are read from its bus's records (bind_bus). Its
     replays of the day's record (`restore`) run as the reader starts (_bus_loop), and each
     checkpoint of the look-back goes `on_checkpoint` (the Recorder); none bound, neither is.
+    Each change of a price level's READ goes `on_read_change` (the Recorder).
     `on_restored` is called once the last replay has ended.
     """
     FEED.daemon = daemon
     FEED.restore, FEED.on_checkpoint, FEED.on_restored = restore, on_checkpoint, on_restored
+    FEED.on_read_change = on_read_change
     if daemon is not None:
         bind_bus(daemon.bus.current)
 

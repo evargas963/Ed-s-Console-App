@@ -505,6 +505,7 @@ ok,Whether a Schwab client was built from the token file,ours:feed.schwab_client
 on,Whether it is the one chosen,asked:lookback
 on_chain,What the bus reader calls with a chain part it settled,ours:app.options.order_flow.streaming.start_order_flow_stream
 on_checkpoint,Where each checkpoint of the look-back records goes,ours:app.options.order_flow.streaming.bind_daemon
+on_read_change,Where each change of a price level's READ goes: the Recorder,ours:app.options.order_flow.streaming.bind_daemon
 on_restored,What the bus reader's restore calls once the start's last replay has ended,ours:app.options.order_flow.streaming.bind_daemon
 on_feed,What the bus reader calls on each status beat,ours:app.options.order_flow.streaming.start_order_flow_stream
 on_flow,What the bus reader calls with a symbol whose quote or book changed,ours:app.options.order_flow.streaming.start_order_flow_stream
@@ -1391,6 +1392,7 @@ read_strict,"The side of a level the stock's last trade off it was on, below or 
 read_tolerance,"T: the stock's median 10-second move of its last price over the 30 minutes before, never less than its spread; None when time alone changed the READ",derived:calc.level_read.tolerance
 read_trigger,"What changed a READ: a trade crossed the level, the quote's middle moved away after a retest, or a contest's five minutes passed",derived:calc.level_read.step
 read_trigger_text,"What changed the READ in force, in words, with the price or the quote's middle then and the order flow then; None with no change today",derived:calc.level_read.step
+read_version,The version of the READ's rule and settings that read a change (calc.level_read.READ_VERSION): a new one begins when the rule or a setting changes,ours:app.options.order_flow.state._read_change
 read_ts,"When a READ changed, by Schwab's time: that of the message that changed it, or the instant a contest's five minutes passed",derived:calc.level_read.step
 read_verdict,"Held or failed, once formed since the level's last crossing; None otherwise",derived:calc.level_read.step
 read_where_text,"Where the live price is against a READ's level, in words: below, at or above it, with the price",derived:calc.level_read.side_of

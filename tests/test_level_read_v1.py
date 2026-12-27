@@ -19,13 +19,17 @@ INDUCED, and says so.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import datetime
+from itertools import groupby
 from pathlib import Path
 
 import pytest
 
+from app.market_data.schwab.streaming import capture
 from app.options.order_flow import state as live
+from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import OrderFlowState
 from calc.level_read import (
     ABOVE,
@@ -38,6 +42,7 @@ from calc.level_read import (
     HELD,
     MOVED_AWAY,
     NOT_TESTED,
+    READ_VERSION,
     UNSEEN,
     WINDOW_PASSED,
     LevelRead,
@@ -50,10 +55,11 @@ from calc.level_read import (
     tolerance,
 )
 from calc.quote_flow import quote_flow
+from db import stored_rows
 from push.level_read import NO_PRICE, NO_QUOTE, NO_READ, OFF_GRID, beside, read_lines
-from stream_spine import MessageBus
+from stream_spine import LATEST, CaptureWriter, HealthRegistry, MessageBus
 from tests.feed_live_helper import apply_record, on_the_bus
-from tests.shared_helpers import fixture_json
+from tests.shared_helpers import fixture_json, until
 from time_et import ET
 
 MESSAGES = fixture_json("real_spy_levelone_quotes_2026_12_24.json")["messages"]
@@ -250,6 +256,116 @@ def test_a_start_that_replays_the_days_messages_holds_the_same_reads():
     levels = [739.0, 739.5, 740.0, 740.5]
     assert replayed.level_reads("SPY", levels, END) == took.level_reads("SPY", levels, END)
     assert len(took.level_reads("SPY", levels, END)) == 4
+
+
+def _recorded(db: Path) -> list[tuple]:
+    """Every row of level_read_changes at `db`, in the order written, read as the record is."""
+    return stored_rows(
+        db,
+        "level_read_changes",
+        "SELECT read_ts, ticker, read_version, read_level, read_state, read_side, read_opposed,"
+        " read_trigger, LAST_PRICE, read_mid, read_tolerance, read_quote_flow"
+        " FROM level_read_changes ORDER BY rowid",
+    )
+
+
+def _as_rows(state: OrderFlowState) -> list[tuple]:
+    """Each change of SPY's READs `state` holds, in the order found, as its row would be."""
+    return [
+        (
+            c.read_ts,
+            "SPY",
+            READ_VERSION,
+            c.read_level,
+            c.read_state,
+            c.read_side,
+            int(c.read_opposed),
+            c.read_trigger,
+            c.LAST_PRICE,
+            c.read_mid,
+            c.read_tolerance,
+            c.read_quote_flow,
+        )
+        for c in state._reads["SPY"].changes
+    ]
+
+
+def test_each_change_of_a_read_is_one_row_of_the_record_and_a_replay_writes_none_twice(tmp_path):
+    """What the screen said of each level is kept: every change a row, with the rule's version.
+
+    The day's messages through the intake, each change handed to the Recorder as the reader
+    hands it: the rows are the changes the intake holds, every digit, in order, 740's eleven
+    since noon among them and the failed candidate of 12:24:19.665 with what made it. A
+    start's replay of the day finds the same changes: each is the row it already is. INDUCED:
+    the same change read by another version of the rule is its own row.
+    """
+    writer = CaptureWriter(tmp_path / "ed.db")
+    took = _replayed()
+    due = took.read_changes_due()
+    for change in due:
+        writer.level_read(change)
+    rows = _recorded(writer.db_path)
+    assert rows == _as_rows(took)
+    assert len(rows) == len(due) > 11
+    assert took.read_changes_due() == [], "a change is handed over once"
+    # 740's since noon: the eleven the matrix said (the test of its changes above)
+    at_740 = [row for row in rows if row[3] == LEVEL and row[0] >= SHOWN]
+    assert len(at_740) == 11
+    assert at_740[5] == (
+        _at(12, 24, 19.665),
+        "SPY",
+        "2026-12-26",
+        740.0,
+        FAILED,
+        ABOVE,
+        1,
+        MOVED_AWAY,
+        740.065,
+        740.065,
+        pytest.approx(0.0292, abs=1e-9),
+        pytest.approx(at_740[5][11]),
+    )
+    assert at_740[5][11] < 0
+    again = _replayed(recorded=True).read_changes_due()
+    assert again == due
+    for change in again:
+        writer.level_read(change)
+    assert _recorded(writer.db_path) == rows
+    writer.level_read({**due[0], "read_version": "another"})
+    assert len(_recorded(writer.db_path)) == len(rows) + 1
+
+
+def test_the_consoles_reader_hands_each_change_to_the_recorder_as_its_messages_make_it(tmp_path):
+    """The live path whole: the bus, the console's reader, the intake, the Recorder's table.
+
+    SPY's messages published a frame at a time, as the stream publishes them, to the reader
+    the console runs (streaming._bus_loop), bound to the Recorder as the program binds it
+    (capture: on_read_change=writer.level_read): once the reader has taken them all, the
+    record holds the changes a state of the test's own makes of the same messages.
+    """
+    frames = [list(f) for _at_ts, f in groupby(MESSAGES, key=lambda m: m["ts_recv"])]
+
+    async def run() -> list[tuple]:
+        daemon = capture.Daemon(MessageBus(), HealthRegistry(), [])
+        writer = CaptureWriter(tmp_path / "ed.db")
+        ofs.bind_daemon(daemon, on_read_change=writer.level_read)
+        assert ofs.start_order_flow_stream()
+        try:
+            waiting = await until(lambda: [s for s in daemon.bus._subs if s.policy == LATEST], 10)
+            for frame in frames:
+                for m in frame:
+                    on_the_bus(
+                        daemon.bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"], m["timestamp"]
+                    )
+                await asyncio.sleep(0)
+                await until(lambda: not any(s.changed for s in waiting), 10)
+            await until(lambda: not live.read_changes_due(), 10)
+            return _recorded(writer.db_path)
+        finally:
+            ofs.stop_order_flow_stream()
+            ofs.bind_daemon(None)
+
+    assert asyncio.run(run()) == _as_rows(_replayed())
 
 
 def test_a_read_is_of_todays_trades_and_of_a_level_on_the_grid():

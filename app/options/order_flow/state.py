@@ -32,6 +32,7 @@ from calc.level_read import (
     AWAY_TOLERANCES,
     CONTESTED,
     LEVEL_GRID,
+    READ_VERSION,
     STEP_SEC,
     USUAL_SEC,
     LevelNow,
@@ -85,6 +86,7 @@ from stream_spine import (
     NOT_STREAMED,
     LevelOneRecord,
     LevelOneVersion,
+    LevelReadChangeMessage,
     LookBackCheckpoint,
     LookBackSeed,
     brought,
@@ -368,6 +370,24 @@ class _LevelReads:
         return LevelNow(level, state, changes, self.tolerance, self.mid)
 
 
+def _read_change(sym: str, change: ReadChange) -> LevelReadChangeMessage:
+    """Return a change of `sym`'s READ as the Recorder's message of it, with the rule's version."""
+    return {
+        "ticker": sym,
+        "read_version": READ_VERSION,
+        "read_ts": change.read_ts,
+        "read_level": change.read_level,
+        "read_state": change.read_state,
+        "read_side": change.read_side,
+        "read_opposed": change.read_opposed,
+        "read_trigger": change.read_trigger,
+        "LAST_PRICE": change.LAST_PRICE,
+        "read_mid": change.read_mid,
+        "read_tolerance": change.read_tolerance,
+        "read_quote_flow": change.read_quote_flow,
+    }
+
+
 class _DayTrades:
     """A stock's trades of one ET day, each Schwab's time and price of it, in that time's order.
 
@@ -405,6 +425,9 @@ class OrderFlowState:
         self._quote_flow: dict[str, _QuoteFlow] = {}
         #: each stock's price levels of the ET day and their READs (_take_read)
         self._reads: dict[str, _LevelReads] = {}
+        #: each change of a READ not yet handed to the Recorder, in the order found
+        #: (read_changes_due)
+        self._read_changes: list[LevelReadChangeMessage] = []
         self._day_trades: dict[str, _DayTrades] = {}
         #: each option contract's look-back record of the market day (_Record), from its first
         #: LEVELONE_OPTIONS message of the day, through the program's restarts (restore)
@@ -562,12 +585,24 @@ class OrderFlowState:
                 day = et_date(ts).isoformat()
                 if reads is None or reads.day != day:
                     reads = self._reads[sym] = _LevelReads(day)
+            said = len(reads.changes)
             reads.take(
                 ts,
                 None if trade is None else trade.LAST_PRICE,
                 top,
                 self._quote_flow.get(sym),
             )
+            self._read_changes += [_read_change(sym, c) for c in reads.changes[said:]]
+
+    def read_changes_due(self) -> list[LevelReadChangeMessage]:
+        """Return each change of a READ found since the last call, in order, for the Recorder.
+
+        Live and at a start's replay of the day alike: a replayed change is the row it was
+        written as, once (stream_spine: level_read_changes).
+        """
+        with self._lock:
+            due, self._read_changes = self._read_changes, []
+        return due
 
     def _take_trade(self, sym: str, trade: TradePrint | None) -> None:
         """Keep a stock's trade with its ET day's (_DayTrades), by Schwab's time of it.
@@ -929,6 +964,7 @@ class OrderFlowState:
         self._tops.clear()
         self._quote_flow.clear()
         self._reads.clear()
+        self._read_changes.clear()
         self._day_trades.clear()
         self._records.clear()
         self._versions.clear()
@@ -1083,6 +1119,11 @@ def quote_steps(symbol: str) -> tuple[list[QuoteStep], list[FlowInterval]]:
 def day_trades(symbol: str, day: str) -> DayTrades:
     """Return the live singleton's trades of `symbol` on the ET date `day`."""
     return _LIVE_STATE.day_trades(symbol, day)
+
+
+def read_changes_due() -> list[LevelReadChangeMessage]:
+    """Return the live READs' changes not yet handed over (OrderFlowState.read_changes_due)."""
+    return _LIVE_STATE.read_changes_due()
 
 
 def level_reads(symbol: str, levels: Iterable[float], now: float) -> list[LevelNow]:

@@ -283,13 +283,14 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (`posted_price_levels`, one row per ticker, replaced at each posting: the program's own, never
   Schwab's), written by the same writer (`CaptureWriter.post`); each move of Gamma Total
   (`total_gamma_moves`, one row per book moved), written by the same writer
-  (`CaptureWriter.total_gamma`); each call of the Confluence matrix (`matrix_calls`, one row per
-  ticker a quarter hour of the regular session) and each session of them marked after its close
-  (`matrix_days`, one row per ticker a session), written by the same writer
-  (`CaptureWriter.store_matrix_call`, `store_matrix_day`), kept whole and read back at a start
-  (`server._load_stored_matrix_record`) into `state/matrix_record_store.py`, which the report card
-  and each row's grade read, never the database. Each column of every table is in the dictionary
-  with what it holds, the Schwab field or other source of its value, and its writer
+  (`CaptureWriter.total_gamma`); each change of a price level's READ (`level_read_changes`, one row
+  per change), written by the same writer (`CaptureWriter.level_read`); each call of the Confluence
+  matrix (`matrix_calls`, one row per ticker a quarter hour of the regular session) and each session
+  of them marked after its close (`matrix_days`, one row per ticker a session), written by the same
+  writer (`CaptureWriter.store_matrix_call`, `store_matrix_day`), kept whole and read back at a
+  start (`server._load_stored_matrix_record`) into `state/matrix_record_store.py`, which the report
+  card and each row's grade read, never the database. Each column of every table is in the
+  dictionary with what it holds, the Schwab field or other source of its value, and its writer
   (`docs/stored_columns.csv`; enforced by `tests/test_stored_columns_v1.py`). The console part reads
   it read-only (`db.EdDB`, SQLite's `mode=ro`). Every statement the program and its tools hold is
   planned by SQLite on the Recorder's schema: none sorts the Recorder's rows in a temporary B-tree,
@@ -1007,11 +1008,16 @@ them".
   provisional starting settings, frozen for this first version and graded forward. The matrix says
   the READ of the strikes the price lies between, the nearer first, with where the price is, what
   changed it and what it said before (`push.level_read.read_lines`); every change of the day is held
-  and a start's replay of the day's recorded messages makes them again (rule 6). Every crossing,
-  window and change is timed by Schwab, the newer of its trade time and quote time
-  (`calc.level_read.seen_at`, rule 8). A ticker with no best quote is read by its crossings alone,
-  and a strike at no half dollar of price has no READ; each says so. Enforced by:
-  `tests/test_level_read_v1.py`, `tests/e2e/console-confluence.spec.js`.
+  and a start's replay of the day's recorded messages makes them again (rule 6). Each change is also
+  a row of the record (`level_read_changes`, `CaptureWriter.level_read`), handed over by the
+  console's reader as its messages make it, with the rule's version
+  (`calc.level_read.READ_VERSION`): what the screen said of a level from then on, the failed
+  candidate too. A change a replay finds again is the row it already is (a unique index and SQLite's
+  `INSERT OR IGNORE`); no live screen reads the table. Every crossing, window and change is timed by
+  Schwab, the newer of its trade time and quote time (`calc.level_read.seen_at`, rule 8). A ticker
+  with no best quote is read by its crossings alone, and a strike at no half dollar of price has no
+  READ; each says so. Enforced by: `tests/test_level_read_v1.py`,
+  `tests/e2e/console-confluence.spec.js`.
 - **The matrix's required inputs** (operator 2026-12-26). The plain odds read the options' smile
   alone and stand whenever it is known. The model's odds, its lean, its first touch and its drift
   are withheld, each a dash, while an input the model requires is missing, and the reason names it:
