@@ -15,7 +15,7 @@ import math
 import statistics
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal, NotRequired, TypedDict
 
@@ -1154,8 +1154,10 @@ def marked(
     close_way). The direction at the end of NEAR_SEC is read from `trades`, the day's own
     (near_ways).
     With no hours for the session (`hours` None) nothing can be judged. With bars that do not
-    hold it from its open (from_the_open) no grade that reads a bar can be: the issued calls of
-    a direction to the close are held all the same, pending the official close.
+    hold it from its open (from_the_open) no grade that reads a bar can be: the touches, and
+    the odds of a touch (_judged_on_bars). A grade of a direction reads the issued calls, the
+    session's clock and the trades, never a bar, so each is made all the same: the calls to
+    the close, pending, and the direction at the end of each near window.
     """
     if hours is None:
         return NOTHING_MARKED
@@ -1164,21 +1166,20 @@ def marked(
         into_way(sheets, bars, hours),
         close_way(sheets, bars, hours),
     ]
-    if not from_the_open(bars, hours):
-        return replace(NOTHING_MARKED, ways_pending=[way for way in ways if way is not None])
-    each_hour = hourly(sheets, hours) if hours.day_over else []
+    barred = from_the_open(bars, hours)
+    each_hour = hourly(sheets, hours) if barred and hours.day_over else []
     closing = minutely(sheet for sheet in sheets if closing_call(sheet))
     sheets = quarterly(sheets)
     whole = [sheet for sheet in sheets if not closing_call(sheet)]
     judging = (bars, hours, trades)
-    near, near_unknown = judged_near(sheets, bars, hours)
+    near, near_unknown = _judged_on_bars(sheets, bars, hours, near_read)
     close, close_unknown = judged_close(each_hour, bars, hours)
     return Marked(
         near_judged=near,
         close_judged=close,
-        touches_judged=touches(sheets, bars, hours),
+        touches_judged=touches(sheets, bars, hours) if barred else [],
         ways_pending=[way for way in ways if way is not None],
-        near_sheets=len(near_read(sheets, hours)),
+        near_sheets=len(near_read(sheets, hours)) if barred else 0,
         close_sheets=len(each_hour),
         near_undetermined=near_unknown,
         close_undetermined=close_unknown,
@@ -1190,6 +1191,19 @@ def marked(
     )
 
 
+def _judged_on_bars(
+    sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours, read: NearRead
+) -> tuple[list[Judged], int]:
+    """Return the calls of a touch in the near window judged (judged_near), bars allowing.
+
+    None judged while `bars` do not hold the session from its open (from_the_open): a touch
+    the missing bars held would be counted as none.
+    """
+    if not from_the_open(bars, hours):
+        return [], 0
+    return judged_near(sheets, bars, hours, read)
+
+
 def near_group(
     sheets: Sequence[CallSheet],
     judging: tuple[Sequence[Candle], Hours, DayTrades],
@@ -1197,7 +1211,7 @@ def near_group(
 ) -> NearGroup:
     """Return `sheets`' near calls graded as one group, each to its own window's end."""
     bars, hours, trades = judging
-    judged, unknown = judged_near(sheets, bars, hours, read)
+    judged, unknown = _judged_on_bars(sheets, bars, hours, read)
     ways = near_ways(sheets, trades, hours, read)
     said = sum(sheet.get("lean_near_up") is not None for sheet in sheets)
     return {

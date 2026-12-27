@@ -101,7 +101,7 @@ NO_CALLS = (
 NOT_OVER = "judged once its window has passed"
 #: what a score with nothing judged says once the session is over
 NOTHING_JUDGED = "the session is over, and it held nothing this score judges"
-NO_BARS = "the 1-minute bars of this session are not held from its open: nothing is judged"
+NO_BARS = "the 1-minute bars of this session are not held from its open: no touch or hold is judged"
 NO_SESSION = "Schwab's hours for the session of these calls are not held"
 NO_ESTIMATE = (
     "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
@@ -1487,6 +1487,8 @@ def report_card(tk: str, now: datetime) -> ReportCard:
     full = _full_days(tk, days, now.timestamp())
     current = [day for day in days if day.get("model_version") == MODEL_VERSION]
     session_text, why = _session_said(call_et_date, hours)
+    # what a grade that reads a bar says with nothing judged; a direction reads none (`why`)
+    bars_why = why
     by_strike: tuple[str, list[StrikeLine]]
     if hours is None or call_et_date is None:
         done, read = NOTHING_MARKED, None
@@ -1496,7 +1498,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         seen = from_the_open(bars, hours)
         # bars that begin after the open are read to nowhere: no window of the session is over
         read = hours if seen else replace(hours, judged_to=hours.opened)
-        why = why if seen else NO_BARS
+        bars_why = why if seen else NO_BARS
         # the session's own clock: an issued call to the close needs no bar to be pending
         done = marked(sheets, bars, hours, day_trades(tk, call_et_date))
         by_strike = _by_strike(sheets, bars, hours, read, days)
@@ -1519,16 +1521,16 @@ def report_card(tk: str, now: datetime) -> ReportCard:
             done.near_judged,
             (done.near_sheets, done.near_undetermined),
             False,
-            why,
+            bars_why,
         ),
         "close_tile": _score_tile(
             "Touch by the close",
             done.close_judged,
             (done.close_sheets, done.close_undetermined),
             True,
-            why,
+            bars_why,
         ),
-        "hold_tile": _hold_tile(done.touches_judged, why),
+        "hold_tile": _hold_tile(done.touches_judged, bars_why),
         "way_tile": _way_tile(done, sheets, (hours, why), (current, call_et_date, now.timestamp())),
         "chart_dots": _dots(done.near_judged, "near", "next 15 minutes")
         + _dots(done.close_judged, "close", "by the close"),

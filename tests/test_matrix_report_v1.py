@@ -2160,6 +2160,69 @@ def test_an_issued_call_to_the_close_stays_pending_on_the_card_with_no_bar_held(
     assert day_mark(DATE, SHEETS, [], OVER, NO_TRADES) is None
 
 
+def test_the_direction_is_graded_from_calls_clock_and_trades_with_no_bar_held():
+    """INDUCED, the audit's three cases through the card: an empty bar store after the close.
+
+    Three issued calls of up 60% from 700.00: 15:15 ET to 15:30, a trade of 700.50 ten seconds
+    before its end; 15:45 to the close; 15:55 to the close, the last trade 700.10 at 15:59:58.
+    A direction reads the calls, the session's clock and the trades, never a bar: the first is
+    graded up and is the one call in the score; the other two are pending the official close.
+    What reads a bar says the bars are not held, and the session is not marked.
+    """
+
+    def call(hour: int, minute: int, near: float, end: float) -> CallSheet:
+        called = _ms(hour, minute, 0) / 1000.0
+        return cast(
+            "CallSheet",
+            {
+                **SHEETS[0],
+                "call_ts": called,
+                "LAST_PRICE": 700.0,
+                "lean_near_up": 60.0,
+                "near_seconds": near,
+                "near_end_ts": end,
+                "horizon_sec": CLOSED - called,
+            },
+        )
+
+    said = [
+        call(15, 15, 900.0, _ms(15, 30, 0) / 1000.0),
+        call(15, 45, 900.0, CLOSED),
+        call(15, 55, 300.0, CLOSED),
+    ]
+    _hold_the_day([], said)
+    bus = MessageBus()
+    for at_ms, price in ((_ms(15, 29, 50), 700.5), (_ms(15, 59, 58), 700.1)):
+        item = {"key": TK, "LAST_PRICE": price, "LAST_SIZE": 100, "TRADE_TIME_MILLIS": at_ms}
+        record = on_the_bus(bus, "LEVELONE_EQUITIES", item, at_ms / 1000.0, int(at_ms))
+        ofls.push_level_one("LEVELONE_EQUITIES", record)
+    card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
+    lines = card["way_tile"]["way_lines"]
+    assert lines[3]["way_said_text"] == (
+        "Direction at 15 minutes, this session: 2 calls said · 1 graded (50% of them) · 1 right "
+        "· error 0.160 against 0.250 for 50% said of the same calls · 1 " + UNSCORED_QUARTER
+    )
+    hover = str(lines[3]["way_hover"]).split("\n")
+    assert hover[0] == (
+        "14:15:00 CT: said up 60.0% from 700.00 → 700.50 traded 14:29:50 CT, 10.0 s before the "
+        "end: up"
+    )
+    assert hover[1].startswith("14:45:00 CT: said up 60.0% from 700.00 → 700.10 traded 14:59:58 CT")
+    assert hover[1].endswith(push_report_card.ENDED_SAID[ENDED_PENDING])
+    assert lines[5]["way_said_text"] == (
+        "Direction to the close, called inside the last 15 minutes, this session: 1 call said "
+        "· none graded yet · 1 " + push_report_card.UNREAD_CLOSING
+    )
+    for tile in (card["near_tile"], card["close_tile"], card["hold_tile"]):
+        assert (tile["tile_value_text"], tile["tile_reason"]) == (None, push_report_card.NO_BARS)
+    done = marked(said, [], OVER, ofls.day_trades(TK, DATE))
+    assert [way["ended"] for way in done.near_ways] == [ENDED_UP, ENDED_PENDING]
+    assert [way["ended"] for way in done.closing_near["near_ways"]] == [ENDED_PENDING]
+    assert (done.beats, done.near_judged, done.touches_judged) == ([], [], [])
+    assert day_mark(DATE, said, [], OVER, ofls.day_trades(TK, DATE)) is None
+    ofls.clear_all_live_state()
+
+
 def test_a_direction_call_never_recorded_says_so_once_the_session_is_over():
     """INDUCED: no call in the quarter hour from 15:00 ET, as when the program was not running."""
     due = CLOSED - 3600.0
