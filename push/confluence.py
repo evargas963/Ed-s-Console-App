@@ -828,6 +828,8 @@ class NearWindow(TypedDict):
 #: the three states of the order flow's adjustment on the card, never one for another
 PUSH_UNAVAILABLE = "adjustment unavailable"
 PUSH_NONE = "no continuation expected: no adjustment"
+#: a push is calculated and the model said no odds for it to adjust
+PUSH_NO_RUN = "the model has no odds to adjust"
 #: said on the hover beside a push: what it is run against, and the assumption it rests on
 PUSH_PROVISIONAL = (
     "Provisional: the prior that a flow does not repeat is held with the weight of one "
@@ -839,21 +841,24 @@ PUSH_PROVISIONAL = (
 def _push_line(pressed: FlowPush, window: str, leans: Ahead) -> tuple[str, str | None]:
     """Return (the card's line of the order flow's adjustment, its note on the hover).
 
-    Three states, each in its own words: no adjustment could be calculated; one was and no
-    flow is expected to repeat, so the forecast is not moved; a push, with what it changes
-    the odds of up by at the window's end. The note, with a push alone, says the model's
-    forecast is without it, what it changes by the close, and the provisional prior.
+    Each state in its own words: no adjustment could be calculated; one was and no flow is
+    expected to repeat, so the forecast is not moved; a push, with what it changes the odds
+    of up by at the window's end, or that the model said no odds to adjust. The note, with a
+    push the model ran with, says the model's forecast is without it, what it changes by the
+    close, and the provisional prior.
     """
     push = pressed["flow_push"]
     if push is None:
         return PUSH_UNAVAILABLE, None
     if not push:
         return PUSH_NONE, None
+    near, close = leans["lean_near_pressed_points_text"], leans["lean_pressed_points_text"]
+    if near is None or close is None:
+        return f"experimental push {pressed['flow_push_text']} · {PUSH_NO_RUN}", None
     return (
-        f"experimental push {pressed['flow_push_text']} ({window} direction "
-        f"{leans['lean_near_pressed_points_text'] or '-'} pts)",
+        f"experimental push {pressed['flow_push_text']} ({window} direction {near} pts)",
         "The model's forecast above is without this push; with it, to the close "
-        f"{leans['lean_pressed_points_text'] or '-'} points. {PUSH_PROVISIONAL}",
+        f"{close} points. {PUSH_PROVISIONAL}",
     )
 
 

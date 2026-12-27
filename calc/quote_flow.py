@@ -250,6 +250,8 @@ NO_WINDOW = "no time of a regular session is ahead for the flow to push the pric
 #: Provisional, ours, chosen before any data and fitted to none: a larger one moves the share
 #: repeated toward today's measure more slowly, a smaller one faster
 PRIOR_PAIRS = 2340.0
+#: the prior's mean: of one 10 seconds' net flow, the share expected to repeat in the next
+PRIOR_SHARE = 0.0
 NO_CONTINUATION = (
     "pressure observed, no positive continuation: today one 10 seconds' net flow has not "
     "repeated in the next, so no push is applied"
@@ -324,13 +326,13 @@ def _updated(share: float | None, pairs: int) -> tuple[float, float]:
     section 2.3: the posterior mean is w x the measure + (1 - w) x the prior's). The prior:
     0, a flow is not expected to repeat, held with the weight of PRIOR_PAIRS pairs; today's
     measure: the line's own (_persistence) over `pairs`. Both Gaussian, the gain is the
-    prior's variance over the
-    prior's plus the measure's, which with pairs alike in size is pairs / (pairs +
-    PRIOR_PAIRS); the estimate moves from 0 by the gain times the measure. With no pair the
-    gain is 0 and the prior stands; at the open it is near 0 however today's first pairs read.
+    prior's variance over the prior's plus the measure's, which with pairs alike in size is
+    pairs / (pairs + PRIOR_PAIRS); the estimate moves from the prior by the gain times the
+    measure's difference from it. With no pair there is no measure and the prior stands; at
+    the open the gain is near 0 however today's first pairs read.
     """
     gain = pairs / (pairs + PRIOR_PAIRS)
-    return gain, 0.0 if share is None else gain * share
+    return gain, PRIOR_SHARE if share is None else PRIOR_SHARE + gain * (share - PRIOR_SHARE)
 
 
 def _repeats(share: float, intervals_ahead: float) -> float:
@@ -428,6 +430,10 @@ def mid_move(recent: Sequence[QuoteStep], now_ms: float) -> float | None:
     return inside[-1].mid - inside[0].mid if inside else 0.0
 
 
+#: said of the last minute's trades when none of them has a side
+SIDE_UNKNOWN = "trade side not known"
+
+
 def pressure_said(hit_dollars: float | None, moved: float | None) -> str:
     """Return who is pressing now and whether the price is answering, in words.
 
@@ -436,7 +442,7 @@ def pressure_said(hit_dollars: float | None, moved: float | None) -> str:
     is said so, never why (a refilled offer is not seen without the book).
     """
     who = (
-        "trade side not known"
+        SIDE_UNKNOWN
         if hit_dollars is None
         else "buyers lifting the ask"
         if hit_dollars > 0
