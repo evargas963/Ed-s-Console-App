@@ -7,7 +7,7 @@
   "last_values_text": null,
   "level_reads": [],
   "level_reads_reason": "no READ yet: no trade of this ticker has come today",
-  "level_reads_rule_text": "READ, provisional and graded forward: read from the stock's own trades and best quote. T is its usual 10-second move over the last 30 minutes, never under its spread. Away: the quote's middle more than 2 \u00d7 T beyond the strike. Contested: 2 or more crossings in 5 minutes. A trade exactly at the strike keeps the side it came from. Pressure and response, over the last 60 seconds: the side of the stock's trades (est., by the quote rule) and what the price did: traded through (a trade crossed the strike), holding (the quote's middle within T of it), or unknown; never why, and never whether it lasts. A candidate is evidence, never an entry.",
+  "level_reads_rule_text": "READ, provisional and graded forward: read from the stock's own trades and best quote. T is its usual 10-second move over the last 30 minutes, never under its spread. Away: the quote's middle more than 2 \u00d7 T beyond the strike. Contested: 2 or more crossings in 5 minutes. A trade exactly at the strike keeps the side it came from. Trades at the strike, over the last 60 seconds: the stock's trades signed by the quote rule (est.), those at the strike's own price and, apart, those within T of it, in dollars bought less sold; and a trade across the strike. Never why, and never whether it lasts. A candidate is evidence, never an entry.",
   "levels_above": [],
   "levels_below": [
     {

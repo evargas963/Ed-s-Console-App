@@ -31,6 +31,7 @@ from app.market_data.schwab.streaming import capture
 from app.options.order_flow import state as live
 from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import OrderFlowState
+from calc.l1_trade_observation import KeptPrint, net_at_price
 from calc.level_read import (
     ABOVE,
     AWAY,
@@ -40,13 +41,9 @@ from calc.level_read import (
     CROSSED,
     FAILED,
     HELD,
-    HOLDING,
     MOVED_AWAY,
-    NOT_AT_LEVEL,
     NOT_TESTED,
     READ_VERSION,
-    RESPONSE_UNKNOWN,
-    TRADED_THROUGH,
     UNSEEN,
     WINDOW_PASSED,
     LevelNow,
@@ -55,23 +52,18 @@ from calc.level_read import (
     fresh,
     levels_within,
     read_of,
-    response_at,
     settled,
     step,
     tolerance,
+    traded_through,
 )
-from calc.quote_flow import mid_move, quote_flow
+from calc.quote_flow import quote_flow
 from db import stored_rows
-from push.confluence import hitting
 from push.level_read import (
-    BUYING,
-    EVEN,
     NO_PRICE,
     NO_QUOTE,
     NO_READ,
     OFF_GRID,
-    SELLING,
-    _who,
     beside,
     read_lines,
 )
@@ -531,10 +523,8 @@ def _live_lines(at: float, strikes: list[float]) -> dict:
         price = m["content"].get("LAST_PRICE", price)
         record = on_the_bus(bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"], m["timestamp"])
         live.push_level_one("LEVELONE_EQUITIES", record)
-    steps = live.quote_steps("SPY")
-    flow = quote_flow(*steps, price, at * 1000.0)["quote_flow"]
-    pressed = (hitting(live.prints("SPY"), price, at * 1000.0)[0], mid_move(steps[0], at * 1000.0))
-    return dict(read_lines("SPY", strikes, (price, flow), pressed, at))
+    flow = quote_flow(*live.quote_steps("SPY"), price, at * 1000.0)["quote_flow"]
+    return dict(read_lines("SPY", strikes, (price, flow), at))
 
 
 def drawn() -> dict:
@@ -585,8 +575,6 @@ def test_the_matrix_says_the_read_of_the_strikes_beside_the_price_in_words():
     assert said["level_reads_reason"] is None
     near, far = said["level_reads"]
     assert (near["read_level"], far["read_level"]) == (740.0, 739.0)
-    pressing = _who(hitting(live.prints("SPY"), 739.93, _at(12, 34) * 1000.0)[0])
-    assert pressing in (BUYING, SELLING, EVEN)
     assert near == {
         "read_level": 740.0,
         "read_level_text": "740",
@@ -596,9 +584,9 @@ def test_the_matrix_says_the_read_of_the_strikes_beside_the_price_in_words():
         "read_where_text": "price 739.93 is below 740",
         "read_pressure_text": "buying-side quote pressure (+$6.13M bought), but price has yet "
         "to reclaim the strike",
-        # no trade crossed 740 in the last minute (the last was 12:31:19), and the quote's
-        # middle is over T (0.03) from it: who traded, and that the price is not at 740
-        "read_response_text": f"{pressing}. Price not at 740.",
+        # the minute's prints ran 739.79 to 739.935 (the capture's own): none at 740, none
+        # within T (0.03) of it, and no trade across it since 12:31:21
+        "read_response_text": "No observed trade at 740. Within 0.03: no observed trade.",
         "read_since_text": "since 11:31:19 CT",
         "read_trigger_text": "crossed above at 740.03 · order flow +$4.03M bought a minute",
         "read_past": [
@@ -614,48 +602,110 @@ def test_the_matrix_says_the_read_of_the_strikes_beside_the_price_in_words():
     assert said["level_reads_rule_text"].endswith("A candidate is evidence, never an entry.")
 
 
-def _level_now(crossed: tuple[float, ...], mid: float | None) -> LevelNow:
-    """Return 740's state for response_at: its crossings, T of 0.03 and the quote's middle."""
+def _level_now(crossed: tuple[float, ...]) -> LevelNow:
+    """Return 740's state for traded_through: its crossings, T of 0.03 and no quote held."""
     state = UNSEEN._replace(read_strict=ABOVE, read_crossed=crossed)
-    return LevelNow(740.0, state, (), 0.03, mid)
+    return LevelNow(740.0, state, (), 0.03, None)
 
 
-def test_the_price_response_at_a_level_is_what_was_observed_and_unknown_otherwise():
-    """INDUCED: 740 with T 0.03, read at 1,000 s, each state from the least that makes it.
+def test_a_trade_across_a_level_is_told_only_inside_the_last_minute():
+    """INDUCED: 740 read at 1,000 s. A crossing 60 s before is told; one older is not.
 
-    Traded through: a trade crossed it inside the last 60 seconds, whatever the quote says.
-    Holding: no such trade, two prices of the quote to compare over the minute (a change is
-    told, 0 is one) and its middle within T of the level. Not at the level: the middle is
-    farther. Unknown: no two prices to compare, or no middle held; never a guess.
+    Nor is one Schwab timed after the instant, nor a level never crossed.
     """
-    assert response_at(_level_now((940.0,), None), None, 1000.0) == TRADED_THROUGH
-    assert response_at(_level_now((939.9,), 740.02), 0.0, 1000.0) == HOLDING
-    assert response_at(_level_now((), 740.03), 0.0, 1000.0) == HOLDING
-    assert response_at(_level_now((), 739.97), -0.01, 1000.0) == HOLDING
-    assert response_at(_level_now((), 740.04), 0.02, 1000.0) == NOT_AT_LEVEL
-    assert response_at(_level_now((), 740.02), None, 1000.0) == RESPONSE_UNKNOWN
-    assert response_at(_level_now((), None), 0.0, 1000.0) == RESPONSE_UNKNOWN
-    # a crossing Schwab timed after the instant is not read
-    assert response_at(_level_now((1000.5,), 740.5), 0.0, 1000.0) == NOT_AT_LEVEL
+    assert traded_through(_level_now((940.0,)), 1000.0)
+    assert traded_through(_level_now((100.0, 999.9)), 1000.0)
+    assert not traded_through(_level_now((939.9,)), 1000.0)
+    assert not traded_through(_level_now((1000.5,)), 1000.0)
+    assert not traded_through(_level_now(()), 1000.0)
+
+
+def _kept(price: float, size: float, at_ms: int, bid: float, ask: float) -> KeptPrint:
+    """Return a print as the tape keeps it: Schwab's trade and the quote in force then."""
+    return KeptPrint(price, size, at_ms, at_ms / 1000.0, bid, 1.0, ask, 1.0, None, None, None, "")
+
+
+def test_trades_are_signed_on_the_whole_tape_then_counted_at_the_price_and_near_it_apart():
+    """INDUCED: five prints, the last minute read at 100 s; the level 740, the reach 0.03.
+
+    A print before the minute sets the tick test of the first one inside it (a midpoint
+    trade above the print before is a buy), so signing after cutting the tape to the minute
+    would lose that side. 740.029 is near 740, never at it. A print with no quote and no
+    price change before it has no side: seen, counted, summed by none.
+    """
+    tape = [
+        _kept(739.99, 100.0, 30_000, 739.98, 740.0),  # before the minute: sets the tick
+        _kept(740.0, 200.0, 50_000, 739.99, 740.01),  # at 740, at the midpoint, an uptick: bought
+        _kept(740.0, 50.0, 60_000, 740.0, 740.02),  # at 740, under the midpoint: sold
+        _kept(740.029, 300.0, 70_000, 740.02, 740.03),  # near 740, over the midpoint: bought
+        _kept(740.5, 900.0, 80_000, 740.49, 740.5),  # farther than the reach: neither group
+    ]
+    assert net_at_price(tape, (60.0, 100_000.0), 740.0, 0.03) == ((2, 150.0), (1, 300.0))
+    # cut to the minute first, the midpoint trade would have no tick to read and no side
+    assert net_at_price(tape[1:], (60.0, 100_000.0), 740.0, 0.03) == ((2, -50.0), (1, 300.0))
+    # no print at the level: none seen there; a print Schwab timed after the instant is not read
+    assert net_at_price(tape, (60.0, 100_000.0), 741.0, 0.03) == ((0, None), (0, None))
+    # read at 55 s the print at 30 s is inside the minute and near 740: at its own midpoint
+    # with no price before it, so it is seen and has no side
+    assert net_at_price(tape, (60.0, 55_000.0), 740.0, 0.03) == ((1, 200.0), (1, None))
+    unsided = [KeptPrint(740.0, 10.0, 50_000, 50.0, None, None, None, None, None, None, None, "")]
+    assert net_at_price(unsided, (60.0, 100_000.0), 740.0, 0.03) == ((1, None), (0, None))
+
+
+def _response_at(hour: int, minute: int, second: int) -> tuple[str, list[KeptPrint]]:
+    """Return 740's response line at an ET instant of the capture, and the minute's prints."""
+    live.clear_all_live_state()
+    at = _at(hour, minute, second)
+    said = _live_lines(at, STRIKES)
+    line = next(line for line in said["level_reads"] if line["read_level"] == 740.0)
+    minute_of = [
+        p
+        for p in live.prints("SPY")
+        if p.TRADE_TIME_MILLIS is not None and at * 1000.0 - 60_000.0 <= p.TRADE_TIME_MILLIS
+    ]
+    return line["read_response_text"], minute_of
 
 
 @pytest.mark.usefixtures("feed")
-def test_a_trade_across_the_strike_inside_the_minute_is_said_with_its_way_and_who_traded():
+def test_with_every_print_above_the_strike_no_trade_at_it_is_said():
+    """11:35:34 ET, the audit's case: every print of the minute before was above 740.
+
+    Read from the capture's own prints: none at 740, so the line says no trade was observed
+    there, whatever traded near it; it never says selling at 740.
+    """
+    said, minute_of = _response_at(11, 35, 34)
+    assert minute_of
+    assert all(p.LAST_PRICE > 740.0 for p in minute_of)
+    assert said.startswith("No observed trade at 740. Within ")
+    assert "Traded" not in said
+
+
+@pytest.mark.usefixtures("feed")
+def test_a_trade_across_the_strike_inside_the_minute_is_said_with_its_way():
     """SPY traded 740.029 at 12:31:19.746 ET, above 740, and 739.99 at 12:31:21.760, below.
 
     Read from the capture's own prints. At 12:31:21, with the first received and the second
-    not yet, the line says the price traded up through 740; at 12:31:30, down through it:
-    the newest trade across, with who traded over the minute by the sign of the stock's
-    trades (est.). What happened, never whether it stays there.
+    not yet, the line ends that the price traded up through 740; at 12:31:30, down through
+    it: the newest trade across. What happened, never whether it stays there.
     """
     for second, way in ((21, "up"), (30, "down")):
-        live.clear_all_live_state()
-        at = _at(12, 31, second)
-        said = _live_lines(at, STRIKES)
-        near = next(line for line in said["level_reads"] if line["read_level"] == 740.0)
-        who = _who(hitting(live.prints("SPY"), 740.0, at * 1000.0)[0])
-        assert who in (BUYING, SELLING, EVEN)
-        assert near["read_response_text"] == f"{who}. Price traded {way} through 740."
+        said, _minute = _response_at(12, 31, second)
+        assert said.endswith(f" Traded {way} through 740.")
+
+
+@pytest.mark.usefixtures("feed")
+def test_a_held_level_is_the_reads_own_verdict_and_the_trades_line_says_only_the_trades():
+    """12:24:30 ET, the capture's one candidate: 740 regained, the push back below failed.
+
+    The verdict is the READ's own rule, on its own line. The trades line beneath it says the
+    prints at 740 and near it and no more: no word of holding, and no trade across 740 in
+    the last minute (the last was before 12:23:30).
+    """
+    said, minute_of = _response_at(12, 24, 30)
+    assert sum(p.LAST_PRICE == 740.0 for p in minute_of) >= 3  # the capture: 3 prints at 740
+    assert said.startswith("At 740: ")
+    assert "holding" not in said.lower()
+    assert "Traded" not in said
 
 
 @pytest.mark.usefixtures("feed")
@@ -719,7 +769,7 @@ def test_a_ticker_with_no_best_quote_is_read_by_its_crossings_alone_and_says_so(
     ]
     # at the capture's end, 12:46 ET: 740's contest ended at 12:36:19; 739 was crossed at
     # 12:42:49.779 and 12:42:59.295, a contest until 12:47:49
-    said = read_lines("SPY", STRIKES, (739.93, None), (None, None), END)
+    said = read_lines("SPY", STRIKES, (739.93, None), END)
     assert said["level_reads_rule_text"].endswith(NO_QUOTE)
     assert [line["read_said"] for line in said["level_reads"]] == [
         "below 740, not tested",
@@ -740,7 +790,7 @@ def test_a_strike_at_no_half_dollar_of_price_has_no_read_and_the_matrix_says_so(
     said = _live_lines(_at(12, 34), [739.75, 740.0])
     assert [line["read_level"] for line in said["level_reads"]] == [740.0]
     assert said["level_reads_reason"] == OFF_GRID.format("739.75")
-    said = read_lines("SPY", [739.75, 740.25], (739.93, None), (None, None), _at(12, 34))
+    said = read_lines("SPY", [739.75, 740.25], (739.93, None), _at(12, 34))
     assert said["level_reads"] == []
     assert said["level_reads_reason"] == " · ".join(
         [OFF_GRID.format("739.75"), OFF_GRID.format("740.25")]
@@ -750,10 +800,8 @@ def test_a_strike_at_no_half_dollar_of_price_has_no_read_and_the_matrix_says_so(
 @pytest.mark.usefixtures("feed")
 def test_with_no_price_or_no_trade_today_the_matrix_says_why_there_is_no_read():
     """No live price, or no trade of the ticker today: no line, and the reason in words."""
-    unpressed = (None, None)
-    none = read_lines("SPY", [739.0, 740.0], (None, None), unpressed, END)
-    assert none["level_reads_reason"] == NO_PRICE
-    none = read_lines("SPY", [739.0, 740.0], (739.5, None), unpressed, END)
+    assert read_lines("SPY", [739.0, 740.0], (None, None), END)["level_reads_reason"] == NO_PRICE
+    none = read_lines("SPY", [739.0, 740.0], (739.5, None), END)
     assert (none["level_reads"], none["level_reads_reason"]) == ([], NO_READ)
     # the strikes the price lies between, the nearer first; one when it is at a strike
     strikes = [738.0, 739.0, 740.0, 741.0]

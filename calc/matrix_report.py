@@ -416,6 +416,12 @@ def minutely(sheets: Iterable[CallSheet]) -> list[CallSheet]:
 #: TRADE_AGED_SEC (stale), or no trade held (missing)
 ENDED_UP, ENDED_DOWN, ENDED_TIED = "up", "down", "tied"
 ENDED_STALE, ENDED_MISSING = "stale", "missing"
+#: a call whose window ends at the session's close: its direction is the official close's to
+#: settle (guidelines v1.1), and which Schwab field is that close is not verified, so the
+#: call is kept with the last trade as a candidate and never scored by it; one not verified
+#: CLOSE_VERIFY_DAYS after its session is undetermined (operator 2026-12-27)
+ENDED_PENDING = "pending"
+CLOSE_VERIFY_DAYS = 30
 
 
 @dataclass(frozen=True)
@@ -439,7 +445,8 @@ class NearWay(TypedDict):
 
     `LAST_PRICE`: Schwab's, the price the call was said at; `lean_near_up`: the odds said, in
     percent, that the price is then above it; `ended`: one of ENDED_UP, ENDED_DOWN,
-    ENDED_TIED, ENDED_STALE, ENDED_MISSING; `ended_price`, `ended_trade_ms`: the latest trade
+    ENDED_TIED, ENDED_STALE, ENDED_MISSING, ENDED_PENDING; `ended_price`, `ended_trade_ms`:
+    the latest trade
     at or before the end, Schwab's price and time of it (None with none held); `ended_age_sec`:
     how old that trade was at the end, a stale one's too. Kept with the session's mark as
     graded (DayMark).
@@ -479,13 +486,13 @@ def near_ways(
     trade at or before the window's end (_near_way), from the price the call was said at.
     """
     return [
-        _near_way(sheet, up, trades)
+        _near_way(sheet, up, trades, hours.closed)
         for sheet in read(sheets, hours)
         if (up := sheet.get("lean_near_up")) is not None
     ]
 
 
-def _near_way(sheet: CallSheet, up: float, trades: DayTrades) -> NearWay:
+def _near_way(sheet: CallSheet, up: float, trades: DayTrades, closed: float) -> NearWay:
     """Return `sheet`'s call of `up` with where the price was at its near window's end.
 
     By the latest trade Schwab timed at or before that instant, never a bar: a minute's bar
@@ -493,7 +500,8 @@ def _near_way(sheet: CallSheet, up: float, trades: DayTrades) -> NearWay:
     down, at it a tie. One older than TRADE_AGED_SEC at the end is not the price then (the
     feed was silent, or the stock did not trade): stale, kept with its price, time and age.
     With no trade of the day at or before the end: missing. A tie, a stale end and a
-    missing one are counted and never scored.
+    missing one are counted and never scored. A window that ends at the close (`closed`) is
+    pending (ENDED_PENDING): that trade is kept as the candidate and tells no side.
     """
     called, spot = sheet["call_ts"], sheet["LAST_PRICE"]
     end = near_end(sheet)
@@ -510,7 +518,9 @@ def _near_way(sheet: CallSheet, up: float, trades: DayTrades) -> NearWay:
     if not i:
         return said
     at_ms, price = trades.trade_times_ms[i - 1], trades.trade_prices[i - 1]
-    if end - at_ms / 1000.0 > TRADE_AGED_SEC:
+    if end >= closed:
+        ended = ENDED_PENDING
+    elif end - at_ms / 1000.0 > TRADE_AGED_SEC:
         ended = ENDED_STALE
     else:
         ended = ENDED_UP if price > spot else ENDED_DOWN if price < spot else ENDED_TIED

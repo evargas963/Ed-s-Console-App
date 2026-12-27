@@ -39,6 +39,7 @@ from calc.matrix_report import (
     BAR_LAG_SEC,
     ENDED_DOWN,
     ENDED_MISSING,
+    ENDED_PENDING,
     ENDED_STALE,
     ENDED_TIED,
     ENDED_UP,
@@ -2345,6 +2346,14 @@ def _trades_by_hand() -> list[tuple[float, float]]:
     return sorted(seen, key=lambda trade: trade[0])
 
 
+#: the words of a call of 15 minutes not scored, as the card says them (operator 2026-12-27:
+#: one that ends at the close waits for the official close)
+UNSCORED_QUARTER = (
+    "not scored (its 15 minutes are not over, run past the close, or end at the close: pending "
+    "the official close, not verified)"
+)
+
+
 def _end_by_hand(
     sheet: CallSheet, trades: list[tuple[float, float]]
 ) -> tuple[str, float | None, float | None]:
@@ -2352,12 +2361,16 @@ def _end_by_hand(
 
     (the side, the trade's price, Schwab's time of it): the last trade Schwab timed at or
     before the end; stale when that is more than 30 seconds old at the end, missing with none.
+    An end at the session's close is pending: the official close settles it, and which Schwab
+    field that is has not been verified (guidelines v1.1; operator 2026-12-27).
     """
     spot, end_ms = sheet["LAST_PRICE"], (sheet["call_ts"] + NEAR_SEC) * 1000.0
     before = [t for t in trades if t[0] <= end_ms]
     if not before:
         return ENDED_MISSING, None, None
     at_ms, price = before[-1]
+    if end_ms >= CLOSED * 1000.0:
+        return ENDED_PENDING, price, at_ms
     if end_ms - at_ms > 30_000.0:
         return ENDED_STALE, price, at_ms
     return (ENDED_UP if price > spot else ENDED_DOWN if price < spot else ENDED_TIED), price, at_ms
@@ -2459,8 +2472,9 @@ def test_the_days_calls_are_graded_by_spys_own_trades_as_the_intake_holds_them()
     calls with a lean at 15 minutes of 60 up (no capture holds one yet). Each call's end is
     looked up by hand (_end_by_hand) and is what the grader says, with the trade's price,
     Schwab's time of it and its age at the end. The calls on the minute: 12 ended above the
-    call's price and 14 below, so 12 of 26 right and squared errors of 12 x 0.4^2 + 14 x
-    0.6^2 = 6.96. The first, 09:30:00 ET from 702.84: 703.50 traded 1.138 s before 09:45:00,
+    call's price and 13 below, and the 15:45 call ends at the close: pending the official
+    close, never scored by the last trade. So 12 of 25 right and squared errors of 12 x 0.4^2
+    + 13 x 0.6^2 = 6.60. The first, 09:30:00 ET from 702.84: 703.50 traded 1.138 s before 09:45:00,
     up. Made 30 seconds later, as the live program makes them: 11 up and 14 down; the last
     has fewer than 15 minutes to the close and is not read.
     """
@@ -2486,9 +2500,9 @@ def test_the_days_calls_are_graded_by_spys_own_trades_as_the_intake_holds_them()
     assert first["ended_age_sec"] == pytest.approx(1.138, abs=1e-6)
     assert near_way_day(ways, len(leaning)) == {
         "ways_said": 26,
-        "ways_marked": 26,
+        "ways_marked": 25,
         "ways_right": 12,
-        "ways_squared_error": pytest.approx(6.96, abs=1e-9),
+        "ways_squared_error": pytest.approx(6.60, abs=1e-9),
         "ways_tied": 0,
         "ways_stale": 0,
         "ways_missing": 0,
@@ -2563,7 +2577,7 @@ def test_the_card_says_the_directions_session_and_record_and_each_calls_trade_on
     lines = push_report_card.report_card(TK, at)["way_tile"]["way_lines"]
     session = (
         "26 calls said · 25 graded (96% of them) · 11 right · error 0.272 against 0.250 for 50% "
-        "said of the same calls · 1 not read (its 15 minutes are not over, or run past the close)"
+        "said of the same calls · 1 " + UNSCORED_QUARTER
     )
     assert len(lines) == 5
     assert lines[3]["way_said_text"] == "Direction at 15 minutes, this session: " + session
@@ -2592,7 +2606,7 @@ def test_the_card_says_the_directions_session_and_record_and_each_calls_trade_on
     assert card["way_tile"]["way_lines"][4]["way_said_text"] == (
         "Direction at 15 minutes, this model's record (2 sessions): 52 calls said · 50 graded "
         "(96% of them) · 22 right · error 0.272 against 0.250 for 50% said of the same calls · 2 "
-        "not read (its 15 minutes are not over, or run past the close)"
+        + UNSCORED_QUARTER
     )
     # the tile's own count stays the calls by the close: the 15-minute lines are no part of it
     by_close = marked(late, BARS, OVER, NO_TRADES).ways_judged
@@ -2629,12 +2643,11 @@ def test_the_card_grades_the_pushed_forecast_on_lines_of_its_own_beside_the_mode
     assert len(lines) == 7
     assert lines[3]["way_said_text"] == (
         "Direction at 15 minutes, this session: 26 calls said · 25 graded (96% of them) · 11 "
-        "right · error 0.272 against 0.250 for 50% said of the same calls · 1 not read (its 15 "
-        "minutes are not over, or run past the close)"
+        "right · error 0.272 against 0.250 for 50% said of the same calls · 1 " + UNSCORED_QUARTER
     )
     pushed = (
         "26 calls said · 25 graded (96% of them) · 14 right · error 0.248 against 0.250 for 50% "
-        "said of the same calls · 1 not read (its 15 minutes are not over, or run past the close)"
+        "said of the same calls · 1 " + UNSCORED_QUARTER
     )
     name = "Direction at 15 minutes with the order flow's push (experimental)"
     assert lines[5]["way_said_text"] == f"{name}, this session: {pushed}"
@@ -2651,6 +2664,7 @@ def test_every_minute_of_the_last_15_keeps_its_first_call_for_the_grade():
 
     What holds the session's calls keeps each closing minute's first, so the grade reads one
     call a minute of the 14 minutes left: 14 said, none lost to the quarter hour's first.
+    Each ends at the close: pending the official close, none scored by the last trade.
     Before, the 15:45 quarter hour kept its first call and the newest alone.
     """
     made = 0
@@ -2677,8 +2691,8 @@ def test_every_minute_of_the_last_15_keeps_its_first_call_for_the_grade():
     trades = DayTrades((_ms(15, 59, 58),), (700.10,))
     done = marked(held, BARS, OVER, trades)
     assert done.closing_near["near_way_day"]["ways_said"] == 14
-    assert done.closing_near["near_way_day"]["ways_marked"] == 14
-    assert done.closing_near["near_way_day"]["ways_right"] == 14
+    assert done.closing_near["near_way_day"]["ways_marked"] == 0
+    assert [way["ended"] for way in done.closing_near["near_ways"]] == [ENDED_PENDING] * 14
 
 
 def test_a_restart_holds_every_closing_minutes_first_call_again(tmp_path):
@@ -2725,16 +2739,18 @@ def test_a_restart_holds_every_closing_minutes_first_call_again(tmp_path):
     assert matrix_record_store.calls(TK) == held
 
 
-def test_a_call_inside_the_final_15_minutes_is_graded_to_the_close_and_apart():
+def test_a_call_inside_the_final_15_minutes_is_kept_apart_and_waits_for_the_official_close():
     """INDUCED: a call at 15:55:22 ET from 700.00, 4m 38s to the close (guidelines v1.1).
 
     Its near window is those 278 seconds and ends at the close. It said 60% up, and 70% up
-    with the order flow's push. The last trade before the close, 700.10 at 15:59:58, is up;
-    one after the close (699.00 at 16:00:03) is never read. It is no call of a whole 15
-    minutes (near_read holds none of it) and is graded with its like once the close can be
-    judged (closing_read). The pressure-adjusted forecast is the same call with its own
-    odds, graded by the same trade: squared errors 0.4^2 = 0.16 and 0.3^2 = 0.09. A call
-    with no adjusted forecast makes none. A call of 15 whole minutes is not a closing call.
+    with the order flow's push. The last trade before the close, 700.10 at 15:59:58, is kept
+    as the candidate; one after the close (699.00 at 16:00:03) is never read. It is no call
+    of a whole 15 minutes (near_read holds none of it) and is read with its like once the
+    close can be judged (closing_read). Its direction is the official close's to settle
+    (guidelines v1.1), and which Schwab field that is has not been verified, so it is
+    pending and never scored by that trade (operator 2026-12-27); so is the pressure-
+    adjusted forecast, the same call with its own odds. A call with no adjusted forecast
+    makes none. A call of 15 whole minutes is not a closing call.
     """
     called = _ms(15, 55, 22) / 1000.0
     base = cast("CallSheet", {**SHEETS[0], "call_ts": called, "LAST_PRICE": 700.0})
@@ -2754,8 +2770,8 @@ def test_a_call_inside_the_final_15_minutes_is_graded_to_the_close_and_apart():
     trades = DayTrades((_ms(15, 59, 58), _ms(16, 0, 3)), (700.10, 699.0))
     assert near_ways([sheet], trades, OVER) == []
     (way,) = near_ways([sheet], trades, OVER, closing_read)
-    assert (way["ended"], way["ended_price"], way["ended_age_sec"]) == (ENDED_UP, 700.10, 2.0)
-    assert way_squared_error(way) == pytest.approx(0.16)
+    assert (way["ended"], way["ended_price"], way["ended_age_sec"]) == (ENDED_PENDING, 700.10, 2.0)
+    assert not way_judged(way)
     (pressed,) = pressed_calls([sheet])
     assert (pressed["call_ts"], pressed["LAST_PRICE"], pressed.get("lean_near_up")) == (
         called,
@@ -2764,16 +2780,16 @@ def test_a_call_inside_the_final_15_minutes_is_graded_to_the_close_and_apart():
     )
     assert near_end(pressed) == CLOSED
     (pressed_way,) = near_ways([pressed], trades, OVER, closing_read)
-    assert pressed_way["ended"] == ENDED_UP
-    assert way_squared_error(pressed_way) == pytest.approx(0.09)
+    assert pressed_way["ended"] == ENDED_PENDING
+    assert not way_judged(pressed_way)
     assert pressed_calls([{**base, "lean_near_up": 60.0}]) == []
     # the session's mark keeps each group apart: the model's whole-window calls hold neither
     done = marked([sheet], BARS, OVER, trades)
     assert done.near_ways == [] and done.near_ways_said == 0
     assert done.closing_near["near_way_day"]["ways_said"] == 1
-    assert done.closing_near["near_way_day"]["ways_right"] == 1
-    assert done.closing_near["near_way_day"]["ways_squared_error"] == pytest.approx(0.16)
-    assert done.closing_pressed_near["near_way_day"]["ways_squared_error"] == pytest.approx(0.09)
+    assert done.closing_near["near_way_day"]["ways_marked"] == 0
+    assert done.closing_near["near_way_day"]["ways_squared_error"] == 0
+    assert done.closing_pressed_near["near_way_day"]["ways_marked"] == 0
     assert done.pressed_near["near_way_day"]["ways_said"] == 0
     whole: CallSheet = {
         **base,

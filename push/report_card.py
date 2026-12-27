@@ -22,9 +22,11 @@ from app.options.order_flow.streaming import price_state
 from calc.matrix_report import (
     ACT_FROM_DAYS,
     BY_STRIKE_SEC,
+    CLOSE_VERIFY_DAYS,
     CLOSING_SEC,
     ENDED_DOWN,
     ENDED_MISSING,
+    ENDED_PENDING,
     ENDED_STALE,
     ENDED_TIED,
     ENDED_UP,
@@ -762,12 +764,22 @@ ENDED_SAID = {
         f"stale, more than {fixed_text(TRADE_AGED_SEC, 0)} s old at the end: counted, never scored"
     ),
     ENDED_MISSING: "no trade of the day is held at or before the end: counted, never scored",
+    ENDED_PENDING: (
+        "pending the official close, which is not verified: that trade is a candidate, never "
+        f"scored; undetermined {CLOSE_VERIFY_DAYS} days after the session if still not verified"
+    ),
 }
 
 
 #: why a call is not read yet, by its window: a whole 15 minutes, or the time left to the close
-UNREAD_QUARTER = "not read (its 15 minutes are not over, or run past the close)"
-UNREAD_CLOSING = "not read (the close has not come)"
+UNREAD_QUARTER = (
+    "not scored (its 15 minutes are not over, run past the close, or end at the close: pending "
+    "the official close, not verified)"
+)
+UNREAD_CLOSING = (
+    "pending the official close (not verified: none is scored by the last trade; undetermined "
+    f"{CLOSE_VERIFY_DAYS} days after the session if still not verified)"
+)
 
 
 def _ways_words(day: NearWayDay, unread: str = UNREAD_QUARTER) -> str:

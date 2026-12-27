@@ -66,11 +66,6 @@ NOT_TESTED, CONTESTED, HELD, FAILED = "not tested", "contested", "held", "failed
 CROSSED = "crossed"
 MOVED_AWAY = "moved away"
 WINDOW_PASSED = "window passed"
-#: what the price did at a level over the last minute (response_at)
-TRADED_THROUGH = "traded through"
-HOLDING = "holding"
-NOT_AT_LEVEL = "not at the level"
-RESPONSE_UNKNOWN = "response unknown"
 
 
 class Seen(NamedTuple):
@@ -162,22 +157,15 @@ class LevelNow:
     read_mid: float | None
 
 
-def response_at(read: LevelNow, moved: float | None, now: float) -> str:
-    """Return what the price did at `read`'s level over the last NOW_WINDOW_SEC, as observed.
+def traded_through(read: LevelNow, now: float) -> bool:
+    """Return whether a trade crossed `read`'s level inside the NOW_WINDOW_SEC before `now`.
 
-    TRADED_THROUGH: a trade crossed the level inside the window (to the strict side held
-    now). Else, with two prices of the quote to compare over the window (`moved`,
-    calc.quote_flow.mid_move) and its middle held: HOLDING when the middle is within T of
-    the level, NOT_AT_LEVEL when it is farther. RESPONSE_UNKNOWN otherwise: the quotes do
-    not establish what the price did. What happened, never why, and never whether it lasts.
+    Its newest crossing (a later execution on the other side of the level, timed by Schwab),
+    to the strict side held now. What happened, never whether it lasts; whether a level held
+    is the READ's own verdict (step), and nothing here says it.
     """
     crossed = read.read_now.read_crossed
-    if crossed and 0.0 <= now - crossed[-1] <= NOW_WINDOW_SEC:
-        return TRADED_THROUGH
-    if moved is None or read.read_mid is None:
-        return RESPONSE_UNKNOWN
-    at_it = abs(read.read_mid - read.read_level) <= read.read_tolerance
-    return HOLDING if at_it else NOT_AT_LEVEL
+    return bool(crossed) and 0.0 <= now - crossed[-1] <= NOW_WINDOW_SEC
 
 
 def side_of(price: float, level: float) -> str:

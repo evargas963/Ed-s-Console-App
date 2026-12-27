@@ -2002,13 +2002,7 @@ def confluence_payload(
         },
         "ruler": _ruler(live_spot, moves),
         # the READ at the strikes beside the price, from the stock's own trades and quote
-        **read_lines(
-            tk,
-            strikes,
-            (live_spot, flow["quote_flow"]),
-            (resting["book_hit_dollars"], mid_moved),
-            now.timestamp(),
-        ),
+        **read_lines(tk, strikes, (live_spot, flow["quote_flow"]), now.timestamp()),
         "expiry_said": "same-day expiry" if same_day else f"expiry {expiration_text(chosen)}",
         "to_close_text": _to_close_text(span.horizon_close, now),
         "into_from_text": None

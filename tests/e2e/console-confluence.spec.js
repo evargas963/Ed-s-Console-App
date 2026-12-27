@@ -991,7 +991,7 @@ test("the READ leads the page: each strike beside the price, what it did, where 
     await expect(rows.nth(1)).toHaveAttribute("title", road);
     await expect(rows.nth(1).locator(".cms-dim")).toHaveText("· " + now);
     expect(r.read_response_text).toMatch(
-      /^(Buying pressure|Selling pressure|Trades even|Trade side not known)( at \d+)?\. Price /,
+      /^(At \d+: (net .+ \(est\.\)|side unknown)|No observed trade at \d+)\. Within \d+\.\d+: /,
     );
     await expect(rows.nth(2)).toHaveText(r.read_trigger_text);
     await expect(rows.nth(3)).toHaveText(r.read_past_text);

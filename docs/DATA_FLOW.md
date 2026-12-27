@@ -1040,19 +1040,20 @@ them".
   of the order flow's sign alone changes nothing; the flow is said beside the READ. The five minutes
   and the 2 x T are provisional starting settings, frozen for this first version and graded forward.
   The matrix says the READ of the strikes the price lies between, the nearer first, with where the
-  price is, what changed it and what it said before (`push.level_read.read_lines`), and who traded
-  over the last minute with what the price did at the strike then (`calc.level_read.response_at`:
-  traded through, holding, not at it, or unknown; observed, never why), kept with each answer a page
-  is sent (`matrix_calls.matrix_answer`); every change of the day is held and a start's replay of
-  the day's recorded messages makes them again (rule 6). Each change is also a row of the record
-  (`level_read_changes`, `CaptureWriter.level_read`), handed over by the console's reader as its
-  messages make it, with the rule's version (`calc.level_read.READ_VERSION`): what the screen said
-  of a level from then on, the failed candidate too. A change a replay finds again is the row it
-  already is (a unique index and SQLite's `INSERT OR IGNORE`); no live screen reads the table. Every
-  crossing, window and change is timed by Schwab, the newer of its trade time and quote time
-  (`calc.level_read.seen_at`, rule 8). A ticker with no best quote is read by its crossings alone,
-  and a strike at no half dollar of price has no READ; each says so. Enforced by:
-  `tests/test_level_read_v1.py`, `tests/e2e/console-confluence.spec.js`.
+  price is, what changed it and what it said before (`push.level_read.read_lines`), and the stock's
+  trades of the last minute at the strike's own price and, apart, within T of it, with a trade
+  across it (`calc.l1_trade_observation.net_at_price`, `calc.level_read.traded_through`: observed,
+  never why), kept with each answer a page is sent (`matrix_calls.matrix_answer`); every change of
+  the day is held and a start's replay of the day's recorded messages makes them again (rule 6).
+  Each change is also a row of the record (`level_read_changes`, `CaptureWriter.level_read`), handed
+  over by the console's reader as its messages make it, with the rule's version
+  (`calc.level_read.READ_VERSION`): what the screen said of a level from then on, the failed
+  candidate too. A change a replay finds again is the row it already is (a unique index and SQLite's
+  `INSERT OR IGNORE`); no live screen reads the table. Every crossing, window and change is timed by
+  Schwab, the newer of its trade time and quote time (`calc.level_read.seen_at`, rule 8). A ticker
+  with no best quote is read by its crossings alone, and a strike at no half dollar of price has no
+  READ; each says so. Enforced by: `tests/test_level_read_v1.py`,
+  `tests/e2e/console-confluence.spec.js`.
 - **The matrix's required inputs** (operator 2026-12-26). The plain odds read the options' smile
   alone and stand whenever it is known. The model's odds, its lean, its first touch and its drift
   are withheld, each a dash, while an input the model requires is missing, and the reason names it:
