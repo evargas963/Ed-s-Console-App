@@ -296,8 +296,9 @@ class FlowPush(_Persistence):
     """What the order flow now moves the price over the window ahead (flow_push), est.
 
     Three states, never one for another: a push (`flow_push` not 0, `flow_push_said` its
-    words); no positive continuation (`flow_push` 0, calculated, `flow_push_said`
-    NO_CONTINUATION); not available (`flow_push` None, `flow_push_reason` why).
+    words); no push (`flow_push` 0, calculated, `flow_push_said` which: NO_CONTINUATION, no
+    positive continuation; PRIOR_STANDS, no pair yet; ERROR_UNKNOWN, too few pairs to judge
+    the measure by); not available (`flow_push` None, `flow_push_reason` why).
     """
 
     #: dollars a share over the window: positive up; 0 when today's flow does not repeat
