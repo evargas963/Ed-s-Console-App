@@ -239,11 +239,11 @@
     );
   }
 
-  // who agrees: which way each independent reading points, a pill each with its served side
+  // who agrees: which way each reading points, a pill each with its served side
   // and dollars; what the reading is on its hover
   function agreement(parts) {
     return (
-      '<div class="cms-agree" id="cmAgree"><span title="Which way each independent reading points, side by side: none is weighted or blended.">Agreement</span>' +
+      '<div class="cms-agree" id="cmAgree"><span title="Stock trades cover the last minute. Option flow covers today. Positioning is due by the close. Related readings can share inputs.">Agreement</span>' +
       parts
         .map(function (p) {
           return (
@@ -477,6 +477,7 @@
       (body.level_reads_reason
         ? '<span class="cms-dim">' + esc(body.level_reads_reason) + "</span>"
         : "") +
+      '<div class="cms-read-line">' + esc(body.obligations.pressure_read_text) + "</div>" +
       lines.join("") +
       "</div>"
     );
