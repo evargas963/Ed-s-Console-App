@@ -220,22 +220,23 @@ def signed_walk(
     one producer (calc.option_window.customer_side; docs/SOURCES.md grauer-2026, which
     names the two apart as trade classification and demand classification).
 
-    Each print with a size and a trade time, traded at or after `cutoff_ms` and at or before
-    `end_ms` (every one when None), as (trade time in ms, size, signed size or None): a window
-    that ends at an instant holds no trade Schwab timed after it. A print with no trade time
-    is in no walk: it cannot be placed in a window, and the cumulative delta sums the prints
-    its window names. A print outside the walk still sets the price and the last
-    change the tick test of the next one reads.
+    The prints are walked in the order received (the tape's own; tests/
+    test_l1_trade_observation_v1.py). Each print with a size and a trade time, traded at or
+    after `cutoff_ms` and at or before `end_ms` (every one when None), as (trade time in ms,
+    size, signed size or None). A print timed before `cutoff_ms`, or with no trade time, still
+    sets the price and the last change the tick test of the next one reads. One Schwab timed
+    after `end_ms` is not read at all: it had not traded at that instant, so it sets neither a
+    size nor a sign, and a window that ends at an instant says the same whatever trades after.
     """
     prev_price: float | None = None
     last: int | None = None
     for p in prints:
         t, size = p.TRADE_TIME_MILLIS, p.LAST_SIZE
+        if end_ms is not None and t is not None and t > end_ms:
+            continue
         tick = tick_rule_sign(prev_price, p.LAST_PRICE, last)
         sign = trade_sign(p.LAST_PRICE, p.BID_PRICE, p.ASK_PRICE, tick)
-        after = cutoff_ms is None or (t is not None and t >= cutoff_ms)
-        before = end_ms is None or (t is not None and t <= end_ms)
-        if t is not None and size is not None and after and before:
+        if t is not None and size is not None and (cutoff_ms is None or t >= cutoff_ms):
             yield t, size, None if sign is None else sign * float(size)
         if tick is not None:
             last = tick
