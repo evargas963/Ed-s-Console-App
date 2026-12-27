@@ -1421,18 +1421,46 @@ MATRIX_RECORDS = {
     "push.level_read.ReadLine",
     "push.level_read.ReadPast",
 }
-TRACED, NOT_TRACED = "traced", "not traced yet"
+TRACED = "traced"
+#: the rows beside the served fields, by kind, and what each may say of itself: a Schwab
+#: field the matrix reads or does not, and a feature the guidelines name that is not built
+OTHER_ROWS = {"schwab input": ("read", "not read"), "candidate": ("not built",)}
+#: what every served field's row says, none left empty
+SAID = (
+    "role",
+    "changes",
+    "formula",
+    "units",
+    "window",
+    "assumption",
+    "reliability",
+    "missing",
+    "uses",
+    "code",
+    "example",
+    "gap",
+)
+ROLES = (
+    "direct model input",
+    "indirect input",
+    "forecast output",
+    "price, clock or data quality",
+    "reading shown, not in the model",
+    "display copy",
+)
 
 
 def test_every_field_the_matrix_is_served_has_its_row_of_what_it_does():
-    """docs/matrix_fields.csv holds each field the matrix page is served, once, with its owner.
+    """docs/matrix_fields.csv holds each field the matrix page is served, once, traced whole.
 
     The operator's order (2026-12-27): one row for each served field of the matrix, kept
     with the code, saying what the field changes, its formula, its units, its window, the
-    assumption it rests on, how its reliability is set, the code that owns it and a worked
-    example. The rows are the matrix's records' rows of docs/served_fields.csv, no more and
-    no fewer, each owner that row's source. A row is traced, every column filled, or says
-    it is not traced yet with the columns empty: never a part.
+    assumption it rests on, how its reliability is set, what happens when it is missing,
+    what reads it, the code that makes it and a worked example; and (2026-12-27, the
+    audit) none left untraced: a served row with a column empty fails here. The served
+    rows are the matrix's records' rows of docs/served_fields.csv, no more and no fewer,
+    each owner that row's source. Beside them the file keeps the Schwab fields the matrix
+    reads or does not, and the features named and not built, each of its own kind.
     """
     served = {
         (row["record"], row["field"]): row["source"]
@@ -1440,11 +1468,17 @@ def test_every_field_the_matrix_is_served_has_its_row_of_what_it_does():
         if row["record"] in MATRIX_RECORDS
     }
     rows = dictionary_rows("matrix_fields.csv")
-    assert {(row["record"], row["field"]): row["owner"] for row in rows} == served
-    assert len(rows) == len(served), "a field has two rows"
-    said = ("role", "changes", "formula", "units", "window", "assumption", "reliability", "example")
-    for row in rows:
-        filled = [name for name in said if row[name]]
-        want = list(said) if row["status"] == TRACED else []
-        assert row["status"] in (TRACED, NOT_TRACED) and filled == want, row
-    assert any(row["status"] == TRACED for row in rows)
+    mine = [row for row in rows if row["kind"] == "served"]
+    assert {(row["record"], row["field"]): row["owner"] for row in mine} == served
+    assert len(mine) == len(served), "a field has two rows"
+    for row in mine:
+        assert row["status"] == TRACED, row
+        assert [name for name in SAID if not row[name]] == [], row
+        assert row["role"] in ROLES, row
+    assert any(row["status"] == TRACED for row in mine)
+    others = [row for row in rows if row["kind"] != "served"]
+    for row in others:
+        assert row["status"] in OTHER_ROWS.get(row["kind"], ()), row
+        assert row["field"] and row["code"], row
+    named = [(row["kind"], row["field"]) for row in others]
+    assert len(named) == len(set(named)), "a Schwab field or a feature has two rows"
