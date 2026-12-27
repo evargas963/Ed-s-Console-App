@@ -21,16 +21,20 @@ from calc.level_read import (
     CROSSED,
     FAILED,
     HELD,
+    HOLDING,
     MOVED_AWAY,
+    NOT_AT_LEVEL,
     NOT_TESTED,
     STEP_SEC,
+    TRADED_THROUGH,
     USUAL_SEC,
     LevelNow,
     ReadChange,
     on_grid,
+    response_at,
     side_of,
 )
-from calc.quote_flow import flow_said
+from calc.quote_flow import NOW_WINDOW_SEC, flow_said
 from numeric_contract import fixed_text, price_text, strike_text
 from time_et import ct_time
 
@@ -67,6 +71,9 @@ class ReadLine(TypedDict):
     #: side quote pressure (+$6.13M bought), but price has yet to reclaim the strike"; None
     #: with no order flow held. Shown, never a change of the READ
     read_pressure_text: str | None
+    #: who traded over the last minute and what the price did at the strike, as observed:
+    #: "Buying pressure at 740. Price holding." (calc.level_read.response_at)
+    read_response_text: str
     #: when the READ in force began ("since 11:24:35 CT"); None when it has stood since
     #: the day's first trade
     read_since_text: str | None
@@ -149,7 +156,39 @@ def _pressure(flow: float | None, side: str) -> str | None:
     return f"{said}, but price has yet to {'lose' if side == ABOVE else 'reclaim'} the strike"
 
 
-def _line(read: LevelNow, spot: float, flow: float | None) -> ReadLine | None:
+#: who traded over the last minute, by the sign of the trades' dollars (bought positive)
+SIDE_NOT_KNOWN = "Trade side not known"
+BUYING, SELLING, EVEN = "Buying pressure", "Selling pressure", "Trades even"
+
+
+def _who(hit: float | None) -> str:
+    """Return who traded over the last minute, in words; said so with no side known."""
+    if hit is None:
+        return SIDE_NOT_KNOWN
+    return BUYING if hit > 0 else SELLING if hit < 0 else EVEN
+
+
+def _response(read: LevelNow, pressed: tuple[float | None, float | None], now: float) -> str:
+    """Return who traded and what the price did at the strike over the last minute, in words.
+
+    `pressed`: the trades' signed dollars a minute (est., by the quote rule) and the change
+    of the quote's middle (calc.quote_flow.mid_move). What was observed alone: a price that
+    holds is not said to be absorbed, and one that traded through is not said to stay.
+    """
+    hit, moved = pressed
+    level, who = strike_text(read.read_level), _who(hit)
+    kind = response_at(read, moved, now)
+    if kind == TRADED_THROUGH:
+        way = "up" if read.read_now.read_strict == ABOVE else "down"
+        return f"{who}. Price traded {way} through {level}."
+    if kind == HOLDING:
+        return f"{who} at {level}. Price holding."
+    if kind == NOT_AT_LEVEL:
+        return f"{who}. Price not at {level}."
+    return f"{who}. Price response unknown."
+
+
+def _line(read: LevelNow, spot: float, flow: float | None, response: str) -> ReadLine | None:
     """Return one strike's READ line; None while its level has no side yet."""
     state, changes = read.read_now, read.read_changes
     if state.read_last_said is None or state.read_strict is None:
@@ -171,6 +210,7 @@ def _line(read: LevelNow, spot: float, flow: float | None) -> ReadLine | None:
         "read_said": _said(kind, state.read_strict, opposed, level),
         "read_where_text": f"price {price_text(spot)} is {where} {level}",
         "read_pressure_text": _pressure(flow, state.read_strict),
+        "read_response_text": response,
         "read_since_text": None if last is None else f"since {ct_time(last.read_ts)}",
         "read_trigger_text": None if last is None else _trigger(last),
         "read_past": past,
@@ -199,8 +239,12 @@ def _rule(sized: Sequence[float], unquoted: bool) -> str:
             *(f" (now {price_text(tolerance)})" for tolerance in sized),
             f". Away: the quote's middle more than {fixed_text(AWAY_TOLERANCES, 0)} × T beyond "
             f"the strike. Contested: 2 or more crossings in {fixed_text(CONTEST_SEC / 60.0, 0)} "
-            "minutes. A trade exactly at the strike keeps the side it came from. A candidate is "
-            "evidence, never an entry.",
+            "minutes. A trade exactly at the strike keeps the side it came from. Pressure and "
+            f"response, over the last {fixed_text(NOW_WINDOW_SEC, 0)} seconds: the side of the "
+            "stock's trades (est., by the quote rule) and what the price did: traded through "
+            "(a trade crossed the strike), holding (the quote's middle within T of it), or "
+            "unknown; never why, and never whether it lasts. A candidate is evidence, never an "
+            "entry.",
             *([NO_QUOTE] if unquoted else []),
         ]
     )
@@ -218,19 +262,27 @@ def beside(strikes: Sequence[float], spot: float) -> list[float]:
 
 
 def read_lines(
-    tk: str, strikes: Sequence[float], priced: tuple[float | None, float | None], now: float
+    tk: str,
+    strikes: Sequence[float],
+    priced: tuple[float | None, float | None],
+    pressed: tuple[float | None, float | None],
+    now: float,
 ) -> Reads:
     """Return `tk`'s READ lines at `now`: the strikes beside the price, each as its line.
 
     `priced`: the live price and the order flow imbalance now, dollars a minute
-    (calc.quote_flow.quote_flow), each None when not held.
+    (calc.quote_flow.quote_flow), each None when not held. `pressed`: the trades' signed
+    dollars a minute and the change of the quote's middle over the last minute (_response).
     """
     spot, flow = priced
     around = [(price, k) for price in (spot,) if price is not None for k in beside(strikes, price)]
     kept = [k for _price, k in around if on_grid(k)]
     held = [(price, read) for price, _k in around[:1] for read in level_reads(tk, kept, now)]
     lines = [
-        line for price, read in held for line in (_line(read, price, flow),) if line is not None
+        line
+        for price, read in held
+        for line in (_line(read, price, flow, _response(read, pressed, now)),)
+        if line is not None
     ]
     unsaid = [
         *(OFF_GRID.format(strike_text(k)) for _price, k in around if not on_grid(k)),

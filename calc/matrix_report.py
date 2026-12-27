@@ -604,6 +604,16 @@ def kept_slot(sheet: CallSheet) -> tuple[bool, float]:
     return closing, sheet["call_ts"] // (MINUTE_SEC if closing else NEAR_SEC)
 
 
+def closing_from(sheet: CallSheet) -> float:
+    """Return the instant after which a call of `sheet`'s session is a closing call.
+
+    NEAR_SEC before the close its own horizon names (closing_call's rule, told from a call's
+    time alone); never, for a sheet that names no horizon.
+    """
+    left = sheet.get("horizon_sec")
+    return math.inf if left is None else sheet["call_ts"] + left - NEAR_SEC
+
+
 def sheet_at(sheets: Sequence[CallSheet], at: float) -> CallSheet | None:
     """Return the first of `sheets` (oldest first) said within NEAR_SEC from `at`; else None."""
     i = bisect_left(sheets, at, key=lambda s: s["call_ts"])

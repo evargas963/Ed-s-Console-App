@@ -972,7 +972,8 @@ test("the READ leads the page: each strike beside the price, what it did, where 
   await expect(strip).toContainText(body.level_reads_reason);
   // the READ lines the real code served on SPY's messages of 2026-12-24 at 12:34:00 ET
   // (tests/e2e/fixtures/level_reads_spy_2026_12_24.json), drawn as sent: 740 contested first,
-  // the nearer strike, then 739; each its label, its words and since when; then the price
+  // the nearer strike, then 739; each its label, its words and since when; then who traded
+  // and what the price did at the strike over the last minute; then the price
   // against the strike and the pressure now; then what changed it; then what it said before
   now = { ...body, ...READS.contested };
   sock.changed("confluence");
@@ -984,8 +985,14 @@ test("the READ leads the page: each strike beside the price, what it did, where 
     await expect(rows.nth(0).locator("b")).toHaveText(r.read_said);
     await expect(rows.nth(0).locator(".cms-dim")).toHaveText(r.read_since_text);
     const now = [r.read_where_text, r.read_pressure_text].join(" · ");
-    await expect(rows.nth(1)).toHaveText(now);
-    await expect(rows.nth(1)).toHaveAttribute("title", now);
+    // who traded over the last minute and what the price did at the strike, as served
+    const road = [r.read_response_text, now].join(" · ");
+    await expect(rows.nth(1)).toHaveText(road);
+    await expect(rows.nth(1)).toHaveAttribute("title", road);
+    await expect(rows.nth(1).locator(".cms-dim")).toHaveText("· " + now);
+    expect(r.read_response_text).toMatch(
+      /^(Buying pressure|Selling pressure|Trades even|Trade side not known)( at \d+)?\. Price /,
+    );
     await expect(rows.nth(2)).toHaveText(r.read_trigger_text);
     await expect(rows.nth(3)).toHaveText(r.read_past_text);
     // the line he acts on is never cut: the label, the READ and since when

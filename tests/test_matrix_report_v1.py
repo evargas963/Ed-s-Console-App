@@ -2691,13 +2691,17 @@ def test_a_restart_holds_every_closing_minutes_first_call_again(tmp_path):
     path = tmp_path / "ed.db"
     writer = recorder(path)
     handed = []
-    for second in range(15 * 3600 + 46 * 60, 16 * 3600, 20):
+    # and the quarter hour's own call at 15:45:00, of 15 whole minutes, with the first of the
+    # time left to the close a second after it: one clock minute, two horizons, both held
+    seconds = [15 * 3600 + 45 * 60, 15 * 3600 + 45 * 60 + 1]
+    for second in [*seconds, *range(15 * 3600 + 46 * 60, 16 * 3600, 20)]:
         called = _ms(second // 3600, second % 3600 // 60, second % 60) / 1000.0
         sheet = {
             **SHEETS[0],
             "call_ts": called,
-            "near_seconds": CLOSED - called,
-            "near_end_ts": CLOSED,
+            "horizon_sec": CLOSED - called,
+            "near_seconds": min(CLOSED - called, NEAR_SEC),
+            "near_end_ts": min(CLOSED, called + NEAR_SEC),
         }
         matrix_record_store.add_call(TK, DATE, cast("CallSheet", sheet))
         handed.append(
@@ -2713,7 +2717,8 @@ def test_a_restart_holds_every_closing_minutes_first_call_again(tmp_path):
         )
     assert all(one.done_event.wait(30.0) for one in handed)
     held = matrix_record_store.calls(TK)
-    assert len(held[1]) == 15
+    assert len(held[1]) == 17
+    assert [closing_call(s) for s in held[1][:2]] == [False, True]
     with matrix_record_store._lock:
         matrix_record_store._calls.clear()
     server._load_stored_matrix_record(path)

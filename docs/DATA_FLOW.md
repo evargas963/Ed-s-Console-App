@@ -939,21 +939,23 @@ them".
   outside the regular session or while the price is not live (`push.report_card.call_session`, the
   one rule). The scores read the first call of each quarter hour (`calc.matrix_report.quarterly`),
   so a session counts the same whether a page showed the ticker or not; every other forecast
-  recorded is kept and not scored yet, and the program holds each quarter hour's first call and the
-  newest alone (`state.matrix_record_store.add_call`). Each call read is judged only once its window
-  has passed, against the ticker's 1-minute bars, forward only (`calc/matrix_report.py`): the odds
-  of a touch against the plain odds by the Brier score (`docs/SOURCES.md` brier-1950), each touched
-  strike's hold, and the three calls of a direction. Once a session is over it is marked once, by
-  the same step (`server._mark_matrix_day`, `matrix_days`); never while its bars are not held. The
-  page (Trade Desk, Matrix Report Card: `static/js/ed-report-card.js`) draws the `report_card` panel
-  (`push/report_card.py`) and computes nothing; a score not judged yet is "-" with why. A strike's
-  grade on the matrix is from the whole record. A day is full when each quarter hour of Schwab's
-  regular session has its call (`push.report_card._full_days`, the quarter hours with a call counted
-  in `matrix_calls`, `state.matrix_record_store.quarters_called`); a partial one stays in the
-  record, marked, and is left out of the averages and of the days ahead and behind. The tweak list
-  asks for action only when the mean of at least 20 full days is outside its zone by more than
-  chance (the mean's 95% limits, `docs/SOURCES.md` nist-mean-confidence-limits); it proposes, and a
-  constant changes only on the operator's yes. Enforced by: `tests/test_matrix_report_v1.py`,
+  recorded is kept and not scored yet, and the program holds each quarter hour's first call, each
+  minute's first of the time left to the close and the newest alone
+  (`state.matrix_record_store.add_call`; a start reads the same ones back). Each call read is judged
+  only once its window has passed, against the ticker's 1-minute bars, forward only
+  (`calc/matrix_report.py`): the odds of a touch against the plain odds by the Brier score
+  (`docs/SOURCES.md` brier-1950), each touched strike's hold, and the three calls of a direction.
+  Once a session is over it is marked once, by the same step (`server._mark_matrix_day`,
+  `matrix_days`); never while its bars are not held. The page (Trade Desk, Matrix Report Card:
+  `static/js/ed-report-card.js`) draws the `report_card` panel (`push/report_card.py`) and computes
+  nothing; a score not judged yet is "-" with why. A strike's grade on the matrix is from the whole
+  record. A day is full when each quarter hour of Schwab's regular session has its call
+  (`push.report_card._full_days`, the quarter hours with a call counted in `matrix_calls`,
+  `state.matrix_record_store.quarters_called`); a partial one stays in the record, marked, and is
+  left out of the averages and of the days ahead and behind. The tweak list asks for action only
+  when the mean of at least 20 full days is outside its zone by more than chance (the mean's 95%
+  limits, `docs/SOURCES.md` nist-mean-confidence-limits); it proposes, and a constant changes only
+  on the operator's yes. Enforced by: `tests/test_matrix_report_v1.py`,
   `tests/e2e/console-report-card.spec.js`.
 - **The matrix's record** (operator 2026-12-26). A call is recorded once, as issued: the price is
   read once (`push.spot.resolve_spot`) and the matrix said at that same read, kept with Schwab's
@@ -1038,17 +1040,19 @@ them".
   of the order flow's sign alone changes nothing; the flow is said beside the READ. The five minutes
   and the 2 x T are provisional starting settings, frozen for this first version and graded forward.
   The matrix says the READ of the strikes the price lies between, the nearer first, with where the
-  price is, what changed it and what it said before (`push.level_read.read_lines`); every change of
-  the day is held and a start's replay of the day's recorded messages makes them again (rule 6).
-  Each change is also a row of the record (`level_read_changes`, `CaptureWriter.level_read`), handed
-  over by the console's reader as its messages make it, with the rule's version
-  (`calc.level_read.READ_VERSION`): what the screen said of a level from then on, the failed
-  candidate too. A change a replay finds again is the row it already is (a unique index and SQLite's
-  `INSERT OR IGNORE`); no live screen reads the table. Every crossing, window and change is timed by
-  Schwab, the newer of its trade time and quote time (`calc.level_read.seen_at`, rule 8). A ticker
-  with no best quote is read by its crossings alone, and a strike at no half dollar of price has no
-  READ; each says so. Enforced by: `tests/test_level_read_v1.py`,
-  `tests/e2e/console-confluence.spec.js`.
+  price is, what changed it and what it said before (`push.level_read.read_lines`), and who traded
+  over the last minute with what the price did at the strike then (`calc.level_read.response_at`:
+  traded through, holding, not at it, or unknown; observed, never why), kept with each answer a page
+  is sent (`matrix_calls.matrix_answer`); every change of the day is held and a start's replay of
+  the day's recorded messages makes them again (rule 6). Each change is also a row of the record
+  (`level_read_changes`, `CaptureWriter.level_read`), handed over by the console's reader as its
+  messages make it, with the rule's version (`calc.level_read.READ_VERSION`): what the screen said
+  of a level from then on, the failed candidate too. A change a replay finds again is the row it
+  already is (a unique index and SQLite's `INSERT OR IGNORE`); no live screen reads the table. Every
+  crossing, window and change is timed by Schwab, the newer of its trade time and quote time
+  (`calc.level_read.seen_at`, rule 8). A ticker with no best quote is read by its crossings alone,
+  and a strike at no half dollar of price has no READ; each says so. Enforced by:
+  `tests/test_level_read_v1.py`, `tests/e2e/console-confluence.spec.js`.
 - **The matrix's required inputs** (operator 2026-12-26). The plain odds read the options' smile
   alone and stand whenever it is known. The model's odds, its lean, its first touch and its drift
   are withheld, each a dash, while an input the model requires is missing, and the reason names it:
