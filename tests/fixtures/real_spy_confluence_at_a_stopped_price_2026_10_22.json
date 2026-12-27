@@ -146,6 +146,7 @@
     "flow_persistence_error": null,
     "flow_persistence_gain": 0.0,
     "flow_persistence_pairs": 0,
+    "flow_persistence_trusted_error": null,
     "flow_persistence_updated": 0.0,
     "flow_push": null,
     "flow_push_line": "adjustment unavailable",

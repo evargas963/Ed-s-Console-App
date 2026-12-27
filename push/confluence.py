@@ -835,8 +835,9 @@ PUSH_NO_RUN = "the model has no odds to adjust"
 #: said on the hover beside a push: what it is run against, and the assumption it rests on
 PUSH_PROVISIONAL = (
     "Provisional: the prior that a flow does not repeat is held with a variance of 1 / 2,340 "
-    "(one session's 10-second pairs); today's measure is trusted by its own measured error "
-    "against it, and a smaller variance moves the estimate toward the measure more slowly."
+    "(one session's 10-second pairs), and what a flow leaves unexplained is taken as all "
+    "of it with the weight of 180 pairs; today's measure is trusted by its error after "
+    "both, so a short clean run is trusted little and earns its weight by lasting."
 )
 
 
