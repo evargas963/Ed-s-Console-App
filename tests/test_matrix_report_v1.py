@@ -83,7 +83,7 @@ from calc.matrix_report import (
     window_touch,
 )
 from calc.micro_structure import Candle
-from calc.obligations import IMPACT_CONSTANT, INTO_DOWN, INTO_UP
+from calc.obligations import IMPACT_CONSTANT, INTO_DOWN, INTO_UP, TRADE_AGED_SEC
 from calc.read_model import MODEL_VERSION
 from db import stored_rows
 from json_blob_codec import decode_json_blob
@@ -1909,10 +1909,12 @@ def test_a_call_is_graded_by_the_latest_trade_at_or_before_its_end_never_by_one_
     The last trade before the end was below, 699.90 at 10:14:59; the next, 700.20 at
     10:15:05, is above. A minute's bar of 10:15 holds only the trade above and would say up;
     the price at the end was below: down, by the trade 2 s old then. A trade Schwab timed at
-    the end itself is the price then. One at the call's own price is a tie; one no newer than
-    the call is the call's own price again, stale, never an outcome; with no trade at or
-    before the end the outcome is missing. A tie, a stale end and a missing one are counted
-    and not scored.
+    the end itself is the price then. One at the call's own price is a tie; one older than
+    30 seconds at the end (TRADE_AGED_SEC, the operator's limit) is not the price then:
+    stale, kept with its price, time and age, never an outcome. The audit's second case: one
+    trade a second after the call, a cent above it, and silence after, 899 s old at the end,
+    is stale, never up. With no trade at or before the end the outcome is missing. A tie, a
+    stale end and a missing one are counted and not scored.
     """
     called = _ms(10, 0, 1) / 1000.0
     sheet = cast("CallSheet", {**SHEETS[0], "call_ts": called, "LAST_PRICE": 700.0})
@@ -1944,6 +1946,24 @@ def test_a_call_is_graded_by_the_latest_trade_at_or_before_its_end_never_by_one_
     stale = graded((called * 1000.0, 699.90), (after, 700.20))
     assert (stale["ended"], way_judged(stale)) == (ENDED_STALE, False)
     assert stale["ended_age_sec"] == 900.0
+    silent = graded((called * 1000.0 + 1000.0, 700.01), (after, 700.20))
+    assert silent == {
+        "call_ts": called,
+        "LAST_PRICE": 700.0,
+        "lean_near_up": 60.0,
+        "ended": ENDED_STALE,
+        "ended_price": 700.01,
+        "ended_trade_ms": called * 1000.0 + 1000.0,
+        "ended_age_sec": 899.0,
+    }
+    assert (way_judged(silent), way_right(silent)) == (False, False)
+    # the limit itself: a trade 30 s old at the end is the price then, one older is not
+    assert TRADE_AGED_SEC == 30.0
+    on_the_limit = graded((end - 30_000.0, 700.01), (after, 699.0))
+    assert (on_the_limit["ended"], on_the_limit["ended_age_sec"]) == (ENDED_UP, 30.0)
+    past_it = graded((end - 30_001.0, 700.01), (after, 699.0))
+    assert past_it["ended"] == ENDED_STALE
+    assert past_it["ended_age_sec"] == pytest.approx(30.001, abs=1e-6)
     missing = graded((after, 700.20))
     assert missing == {
         "call_ts": called,
@@ -1955,13 +1975,13 @@ def test_a_call_is_graded_by_the_latest_trade_at_or_before_its_end_never_by_one_
         "ended_age_sec": None,
     }
     assert near_ways(said, NO_TRADES, OVER) == [missing]
-    assert near_way_day([way, at_the_end, tied, stale, missing], 6) == {
-        "ways_said": 6,
+    assert near_way_day([way, at_the_end, tied, stale, silent, past_it, missing], 8) == {
+        "ways_said": 8,
         "ways_marked": 2,
         "ways_right": 1,
         "ways_squared_error": pytest.approx(0.36 + 0.16),
         "ways_tied": 1,
-        "ways_stale": 1,
+        "ways_stale": 3,
         "ways_missing": 1,
     }
 
@@ -1986,6 +2006,11 @@ def test_the_days_calls_are_graded_by_spys_own_trades_as_the_intake_holds_them()
     assert len(by_hand) == TRADES_HELD
     assert state.day_trades(TK, "2026-12-12") == NO_TRADES
     assert state.day_trades("QQQ", DATE) == NO_TRADES
+    # a start in the session replays the day's recorded messages through the same intake
+    # (capture.replay_quotes): the trades it then grades by are the day's, by Schwab's times
+    restarted = OrderFlowState()
+    _feed_the_trades(restarted.take_recorded_quote)
+    assert restarted.day_trades(TK, DATE) == trades
     leaning: list[CallSheet] = [{**s, "lean_near_up": 60.0} for s in SHEETS]
     ways = near_ways(leaning, trades, OVER)
     assert [(w["ended"], w["ended_price"], w["ended_trade_ms"]) for w in ways] == [
@@ -2016,11 +2041,15 @@ def test_the_days_calls_are_graded_by_spys_own_trades_as_the_intake_holds_them()
     assert near_ways([{**s, "lean_near_up": None} for s in SHEETS], trades, OVER) == []
     # a window not yet over is not read
     assert len(near_ways(leaning, trades, EARLY)) == len(near_read(leaning, EARLY)) < 26
-    # INDUCED: the first call with no trade inside its 15 minutes is stale, never an outcome
-    opened_ms = leaning[0]["call_ts"] * 1000.0
-    quiet = [t for t in by_hand if not opened_ms < t[0] <= opened_ms + NEAR_SEC * 1000.0]
+    # INDUCED: the feed silent for the last 31 s of the first call's 15 minutes: its end is
+    # stale, never an outcome, and the trade that was the latest is kept with its age
+    end_ms = (leaning[0]["call_ts"] + NEAR_SEC) * 1000.0
+    quiet = [t for t in by_hand if not end_ms - 31_000.0 < t[0] <= end_ms]
     times, prices = zip(*quiet, strict=True)
-    assert near_ways(leaning[:1], DayTrades(times, prices), OVER)[0]["ended"] == ENDED_STALE
+    (silent,) = near_ways(leaning[:1], DayTrades(times, prices), OVER)
+    assert silent["ended"] == ENDED_STALE
+    assert silent["ended_age_sec"] is not None and silent["ended_age_sec"] >= 31.0
+    assert silent["ended_price"] is not None
     # the record keeps the day's sums and each call as graded; a day whose trades are not held
     # has every call missing
     mark = day_mark(DATE, late, BARS, OVER, trades)

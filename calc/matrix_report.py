@@ -27,6 +27,7 @@ from calc.obligations import (
     HOUR_SEC,
     INTO_UP,
     NEAR_MINUTES,
+    TRADE_AGED_SEC,
 )
 from numeric_contract import count_noun_text
 
@@ -341,8 +342,8 @@ def judged_near(
 
 
 #: where the price was at an instant against the price a call was said at, by the latest trade
-#: at or before that instant (_near_way): a side, a tie, a trade no newer than the call (stale),
-#: or no trade held (missing)
+#: at or before that instant (_near_way): a side, a tie, a trade older then than
+#: TRADE_AGED_SEC (stale), or no trade held (missing)
 ENDED_UP, ENDED_DOWN, ENDED_TIED = "up", "down", "tied"
 ENDED_STALE, ENDED_MISSING = "stale", "missing"
 
@@ -370,7 +371,8 @@ class NearWay(TypedDict):
     percent, that the price is then above it; `ended`: one of ENDED_UP, ENDED_DOWN,
     ENDED_TIED, ENDED_STALE, ENDED_MISSING; `ended_price`, `ended_trade_ms`: the latest trade
     at or before the end, Schwab's price and time of it (None with none held); `ended_age_sec`:
-    how old that trade was at the end. Kept with the session's mark as graded (DayMark).
+    how old that trade was at the end, a stale one's too. Kept with the session's mark as
+    graded (DayMark).
     """
 
     call_ts: float
@@ -416,9 +418,10 @@ def _near_way(sheet: CallSheet, up: float, trades: DayTrades) -> NearWay:
 
     By the latest trade Schwab timed at or before that instant, never a bar: a minute's bar
     holds trades after the instant too. That trade above the call's price is up, below it
-    down, at it a tie. One Schwab timed no later than the call itself is the call's own
-    price again, not an outcome: stale. With no trade of the day at or before the end:
-    missing. A tie, a stale end and a missing one are counted and never scored.
+    down, at it a tie. One older than TRADE_AGED_SEC at the end is not the price then (the
+    feed was silent, or the stock did not trade): stale, kept with its price, time and age.
+    With no trade of the day at or before the end: missing. A tie, a stale end and a
+    missing one are counted and never scored.
     """
     called, spot = sheet["call_ts"], sheet["LAST_PRICE"]
     end = called + NEAR_SEC
@@ -435,7 +438,7 @@ def _near_way(sheet: CallSheet, up: float, trades: DayTrades) -> NearWay:
     if not i:
         return said
     at_ms, price = trades.trade_times_ms[i - 1], trades.trade_prices[i - 1]
-    if at_ms <= called * 1000.0:
+    if end - at_ms / 1000.0 > TRADE_AGED_SEC:
         ended = ENDED_STALE
     else:
         ended = ENDED_UP if price > spot else ENDED_DOWN if price < spot else ENDED_TIED
@@ -454,9 +457,9 @@ class NearWayDay(TypedDict):
     `ways_said`: the calls the session made, a window not yet over among them; `ways_marked`:
     those a trade tells up or down; `ways_right`: of them, those whose heavier side was the
     side the price ended; `ways_squared_error`: their squared errors summed (50% said of each
-    gives 0.25 each); `ways_tied`: the price ended exactly at the call's; `ways_stale`: no
-    trade came inside the window; `ways_missing`: no trade of the day is held at or before the
-    end. The last three are counted, never scored.
+    gives 0.25 each); `ways_tied`: the price ended exactly at the call's; `ways_stale`: the
+    latest trade was older than TRADE_AGED_SEC at the end; `ways_missing`: no trade of the day
+    is held at or before the end. The last three are counted, never scored.
     """
 
     ways_said: int

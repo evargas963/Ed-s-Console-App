@@ -35,8 +35,10 @@ from itertools import pairwise
 from typing import NamedTuple
 
 #: the version of this rule and its settings: each change of a READ is recorded with the one
-#: that made it, and a new one begins when the rule or a setting below changes
-READ_VERSION = "2026-12-26"
+#: that made it, and a new one begins when the rule or a setting below changes. ".2": a
+#: return is the middle within T of the level on either side (the first read any middle
+#: at or past the level as back at it)
+READ_VERSION = "2026-12-26.2"
 #: the seconds two crossings fall within for a level to be contested, and a cross back to be
 #: the undoing of the cross before it. Provisional: our starting choice, no source
 CONTEST_SEC = 300.0
@@ -285,8 +287,10 @@ def _quoted(level: float, state: LevelRead, seen: Seen) -> tuple[LevelRead, str 
     if state.read_strict is None or seen.read_mid is None or seen.read_tolerance <= 0:
         return state, None
     sign = 1.0 if state.read_strict == ABOVE else -1.0
+    # away is on the strict side alone; back at the level is within T of it on either side:
+    # a middle that jumps past the level, never seen within T of it, has not returned
     dist = sign * (seen.read_mid - level)
-    far, near = dist > AWAY_TOLERANCES * seen.read_tolerance, dist <= seen.read_tolerance
+    far, near = dist > AWAY_TOLERANCES * seen.read_tolerance, abs(dist) <= seen.read_tolerance
     if state.read_phase == UNTESTED:
         return (state._replace(read_phase=AWAY) if far else state), None
     against = bool(seen.read_quote_flow and seen.read_quote_flow * sign < 0)
