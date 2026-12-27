@@ -1017,15 +1017,19 @@ them".
   (`calc.obligations.TRADE_AGED_SEC`, the operator's limit for a trade read as now) is not the price
   then: stale, kept with its price, time and age; with none of the day held at or before the instant
   the outcome is missing: each counted on its own and never scored
-  (`calc.matrix_report.near_way_day`). Each graded call is kept with the session's mark, with the
-  trade's price, Schwab's time of it and its age at the instant; the report card says the session
-  and the record under the model's version now: the calls said, those graded and their share, those
-  right, and their Brier score beside the 0.250 that 50% said of the same calls scores
-  (`push.report_card._near_way_lines`). A session marked on a later day than its own holds none of
-  its trades: every call of it is missing, and says so. The model's assumptions are the starting
-  estimate, graded forward, never fitted. Enforced by: `tests/test_read_model_v1.py`,
-  `tests/test_matrix_obligations_v1.py`, `tests/test_matrix_report_v1.py`,
-  `tests/e2e/console-confluence.spec.js`.
+  (`calc.matrix_report.near_way_day`). A call whose window ends at the session's close is pending
+  (`calc.matrix_report.ENDED_PENDING`, operator 2026-12-27): its direction is the official close's
+  to settle (guidelines v1.1), which Schwab field is that close is not verified, so the last trade
+  is kept as a candidate and never scores it, and one still not verified
+  `calc.matrix_report.CLOSE_VERIFY_DAYS` days after its session is undetermined. Each graded call is
+  kept with the session's mark, with the trade's price, Schwab's time of it and its age at the
+  instant; the report card says the session and the record under the model's version now: the calls
+  said, those graded and their share, those right, and their Brier score beside the 0.250 that 50%
+  said of the same calls scores (`push.report_card._near_way_lines`). A session marked on a later
+  day than its own holds none of its trades: every call of it is missing, and says so. The model's
+  assumptions are the starting estimate, graded forward, never fitted. Enforced by:
+  `tests/test_read_model_v1.py`, `tests/test_matrix_obligations_v1.py`,
+  `tests/test_matrix_report_v1.py`, `tests/e2e/console-confluence.spec.js`.
 - **The READ at a strike** (operator 2026-12-26). What the stock's own trades and best quote have
   done at the strikes beside the price, live: every LEVELONE_EQUITIES message, as the intake takes
   it and before any page asks, steps the half-dollar levels within reach of the price
