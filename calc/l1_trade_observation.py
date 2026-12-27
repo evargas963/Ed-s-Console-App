@@ -223,16 +223,18 @@ def signed_walk(
     The prints are walked in the order received (the tape's own; tests/
     test_l1_trade_observation_v1.py). Each print with a size and a trade time, traded at or
     after `cutoff_ms` and at or before `end_ms` (every one when None), as (trade time in ms,
-    size, signed size or None). A print timed before `cutoff_ms`, or with no trade time, still
-    sets the price and the last change the tick test of the next one reads. One Schwab timed
-    after `end_ms` is not read at all: it had not traded at that instant, so it sets neither a
-    size nor a sign, and a window that ends at an instant says the same whatever trades after.
+    size, signed size or None). A print timed before `cutoff_ms` still sets the price and the
+    last change the tick test of the next one reads. In a window that ends at `end_ms`, a print
+    Schwab timed after it, or gave no trade time, is not read at all: it cannot be shown to
+    have traded by that instant, so it sets neither a size nor a sign, and the window says the
+    same whatever trades after. The tape keeps the print; with no `end_ms` it sets the tick
+    test's price as received.
     """
     prev_price: float | None = None
     last: int | None = None
     for p in prints:
         t, size = p.TRADE_TIME_MILLIS, p.LAST_SIZE
-        if end_ms is not None and t is not None and t > end_ms:
+        if end_ms is not None and (t is None or t > end_ms):
             continue
         tick = tick_rule_sign(prev_price, p.LAST_PRICE, last)
         sign = trade_sign(p.LAST_PRICE, p.BID_PRICE, p.ASK_PRICE, tick)

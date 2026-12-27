@@ -340,3 +340,20 @@ def test_a_trade_timed_after_a_window_changes_no_sign_in_it():
         l1.signed_walk(alone, 500.0, 3000.0)
     )
     assert l1.net_signed_size(with_later, 3.5, 4000.0) == 2.0
+
+
+def test_a_print_with_no_trade_time_changes_no_sign_in_a_window_that_ends():
+    """INDUCED: an untimed print at a higher price between two timed trades leaves +4 as +4.
+
+    Four shares on an uptick in the window to 3 s are +4. A print Schwab gave no trade time
+    cannot be shown to have traded by 3 s: it sets neither a size nor the price the next
+    trade's tick test reads. The tape still keeps it.
+    """
+    alone = _tape("L1E", (P, 1, 500), (P + 0.1, 4, 1500))
+    untimed = _tape("L1E", (P, 1, 500), (P + 0.2, 6, None), (P + 0.1, 4, 1500))
+    assert [p.TRADE_TIME_MILLIS for p in untimed] == [500, None, 1500]
+    assert l1.net_signed_size(untimed, 2.5, 3000.0) == 4.0
+    assert l1.compute_tape_pressure(untimed, 2.5, 3000.0) == 1.0
+    assert list(l1.signed_walk(untimed, 500.0, 3000.0)) == list(
+        l1.signed_walk(alone, 500.0, 3000.0)
+    )
