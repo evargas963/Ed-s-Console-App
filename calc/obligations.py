@@ -772,7 +772,7 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
     """
     sigma, drift = moves.sigma_to_close, moves.drift
     up = None if seen.model_paths is None else seen.model_paths.above()
-    near_up = None if seen.model_paths is None else seen.model_paths.above_near()
+    near_up = None if seen.near_paths is None else seen.near_paths.above_near()
     near_way, near_said = _lean_said(near_up)
     down = None if up is None else lean_down(up)
     pushed = None if spot is None or drift is None else spot * drift
@@ -800,7 +800,7 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "lean_near_up": near_up,
         "lean_near_way": near_way,
         "lean_near_said": near_said,
-        "lean_near_reason": seen.model_reason or moves.near_reason,
+        "lean_near_reason": seen.model_reason or seen.near_model_reason or moves.near_reason,
         "move_low": low,
         "move_low_text": price_text(low),
         "move_high": high,
@@ -1047,9 +1047,14 @@ class Read:
     #: (calc.read_model.heat): (now, over the day so far); None while the smile or the
     #: amplifier at the price is not known (held with no drift: it reads none)
     variance_levels: tuple[float, float] | None = None
+    near_paths: Paths | None = None
+    near_model_reason: str | None = None
 
 
-def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves) -> Read:
+def read(
+    amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves,
+    pressure: tuple[float | None, str | None] = (None, "stock pressure not supplied"),
+) -> Read:
     """Return the Read of `spot` over `moves`: the one run every odds of the matrix is read from.
 
     The market's paths step on `moves.smile` alone. The model's step on the smile times each
@@ -1090,7 +1095,18 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
     model = simulate(
         [level for _, level, _ in shaped], stretched, heats, moves.drift, moves.near_share
     )
-    return Read(priced, None, model, None, heats)
+    move, reason = pressure
+    if moves.near_share is None or move is None:
+        return Read(priced, None, model, None, heats, None, moves.near_reason or reason)
+    if not math.isfinite(move) or spot + move <= 0:
+        return Read(priced, None, model, None, heats, None, "stock pressure outside price range")
+    # Use the identical grid and draws for the near comparison. Only the near
+    # portion of this run is consumed; the separately timed close uses model.
+    near = model if move == 0 else simulate(
+        [level for _, level, _ in shaped], stretched, heats,
+        moves.drift + math.log1p(move / spot) / moves.near_share, moves.near_share,
+    )
+    return Read(priced, None, model, None, heats, near)
 
 
 #: the amplifier from which a move is said to speed up, est., ours (the agreed picture)
@@ -1344,10 +1360,11 @@ def touch_scores(
             )
         if model is not None and level is not None:
             close = model.touch(level)
-            if model.near_steps is None:
-                near_why = moves.near_reason
+            near_paths = seen.near_paths
+            if near_paths is None or near_paths.near_steps is None:
+                near_why = seen.near_model_reason or moves.near_reason
             else:
-                near = model.touch(level, model.near_steps)
+                near = near_paths.touch(level, near_paths.near_steps)
         if close and strike in runs_away:
             # the dealers add at least all the market absorbs: a move through it meets nothing
             hold = 0.0
