@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from dataclasses import replace
 from datetime import datetime
 from itertools import groupby
 from pathlib import Path
@@ -31,6 +32,7 @@ from app.market_data.schwab.streaming import capture
 from app.options.order_flow import state as live
 from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import OrderFlowState
+from calc.confluence_composite import SIDES
 from calc.l1_trade_observation import KeptPrint, net_at_price
 from calc.level_read import (
     ABOVE,
@@ -59,6 +61,7 @@ from calc.level_read import (
 )
 from calc.quote_flow import mid_move, quote_flow, usual_move
 from db import stored_rows
+from option_contract import read_chain
 from push.level_read import (
     NO_PRICE,
     NO_QUOTE,
@@ -831,6 +834,10 @@ def test_with_no_price_or_no_trade_today_the_matrix_says_why_there_is_no_read():
     assert beside(strikes, 742.0) == [741.0]
 
 
+#: the fields of a quote a middle is worked out from by hand, and its time
+QUOTED = ("BID_PRICE", "ASK_PRICE", "QUOTE_TIME_MILLIS")
+
+
 def _mid_at(at_ms: float, received: float) -> float:
     """Return the middle of the last whole quote Schwab timed at or before `at_ms`, by hand.
 
@@ -841,10 +848,12 @@ def _mid_at(at_ms: float, received: float) -> float:
     mid = None
     for m in MESSAGES:
         item = m["content"]
-        if m["ts_recv"] > received or item.get("QUOTE_TIME_MILLIS", 0) > at_ms:
+        # a field Schwab does not send again stands: the quote and its time as held
+        after = {**held, **{k: item[k] for k in QUOTED if k in item}}
+        if m["ts_recv"] > received or (len(after) == len(QUOTED) and after[QUOTED[2]] > at_ms):
             break
-        held.update({k: item[k] for k in ("BID_PRICE", "ASK_PRICE") if k in item})
-        if len(held) == 2:
+        held = after
+        if len(held) == len(QUOTED):
             mid = (held["BID_PRICE"] + held["ASK_PRICE"]) / 2.0
     assert mid is not None
     return mid
@@ -897,39 +906,70 @@ def test_three_moments_in_sequence_say_whether_the_price_answered_the_flow():
         assert (line["read_answer_text"], line["read_leans_text"]) == (answer, leans), clock
 
 
+def _option_item(symbol: str, at: float, volume: float, trade: tuple[float, float] | None) -> dict:
+    """Return an INDUCED LEVELONE_OPTIONS message: a contract's volume, and its last trade."""
+    quote = {"BID_PRICE": 1.0, "ASK_PRICE": 1.1, "BID_SIZE": 50, "ASK_SIZE": 60}
+    content = {"key": symbol, "TOTAL_VOLUME": volume, "QUOTE_TIME_MILLIS": at * 1000.0, **quote}
+    if trade is not None:
+        price, size = trade
+        content |= {"LAST_PRICE": price, "LAST_SIZE": size, "TRADE_TIME_MILLIS": at * 1000.0}
+    return {"content": content, "ts_recv": at, "timestamp": int(at * 1000)}
+
+
 @pytest.mark.usefixtures("feed")
 def test_a_strikes_calls_and_puts_are_said_apart_and_lean_with_the_rest():
-    """12:34:00 ET at 740, with calls and puts over the last five minutes. INDUCED.
+    """12:34:00 ET, with calls and puts over the last five minutes, through the live look-back.
 
-    INDUCED: the capture holds no option message, so the strike's legs are given (the live
-    look-back's own are tests/test_matrix_look_back_v1.py's): 120 calls bought, 80 sold and
-    15 of no side; 40 puts bought and 10 sold. Each side is said apart with its unknown
-    contracts, never summed. Calls bought lean up and puts bought lean down: with the quote
-    flow and the price up, the readings disagree, and the line says which. A side with no
-    trade says so, and one not held says that, never a 0.
+    INDUCED: the capture holds no option message, so three contracts of SPY's recorded chain
+    of 2026-11-23 are placed at 740 and 739 and sent option messages on the capture's day,
+    each quoted 1.00 at 1.10 from 12:28:00 ET, before the window begins at 12:29. The 740
+    call: 120 traded at the ask (bought), then 95 more with a last trade of 80 at the bid
+    (80 sold, 15 of no side). The 740 put: 40 at the ask, 10 at the bid. The 739 call: no
+    trade. 739 has no put. Each side is said apart with its unknown contracts, never summed;
+    calls bought lean up and puts bought lean down, so with the quote flow and the price up
+    the readings at 740 disagree, and the line says which. A side with no trade says so, and
+    one not held says that, never a 0.
     """
+    chain = read_chain(
+        fixture_json("real_spy_option_stream_two_strikes_2026_11_23.json")["chain_rows"]
+    )
+    call, put = (next(c for c in chain if c.strikePrice == 721.0 and c.putCall == s) for s in SIDES)
+    other = next(c for c in chain if c.strikePrice == 722.0 and c.putCall == "CALL")
+    assert call.symbol and put.symbol and other.symbol
+    listed = [replace(call, strikePrice=740.0), replace(put, strikePrice=740.0)]
+    listed.append(replace(other, strikePrice=739.0))
     live.clear_all_live_state()
     at = _at(12, 34)
     _live_lines(at, STRIKES)
+    bus = MessageBus()
+    for symbol, clock, volume, trade in (
+        (call.symbol, (12, 28), 1000.0, None),
+        (put.symbol, (12, 28), 500.0, None),
+        (other.symbol, (12, 28), 300.0, None),
+        (call.symbol, (12, 30), 1120.0, (1.1, 120.0)),
+        (put.symbol, (12, 30), 540.0, (1.1, 40.0)),
+        (call.symbol, (12, 31), 1215.0, (1.0, 80.0)),
+        (put.symbol, (12, 31), 550.0, (1.0, 10.0)),
+    ):
+        m = _option_item(symbol, _at(*clock), volume, trade)
+        record = on_the_bus(bus, "LEVELONE_OPTIONS", m["content"], m["ts_recv"], m["timestamp"])
+        apply_record(live._LIVE_STATE, "LEVELONE_OPTIONS", record)
     steps = live.quote_steps("SPY")
     moved, usual = mid_move(steps[0], at * 1000.0), usual_move(*steps, at * 1000.0)
-
-    def said(legs):
-        seen = Beside(739.925, 1.0, moved, usual, {740.0: legs})
-        line = read_lines("SPY", STRIKES, seen, at)["level_reads"][0]
-        assert line["read_level"] == 740.0
-        return line["read_option_legs"], line["read_options_text"], line["read_leans_text"]
-
-    assert said(((120.0, 80.0, 15.0), (40.0, 10.0, 0.0))) == (
+    near, far = read_lines("SPY", STRIKES, Beside(739.925, 1.0, moved, usual, listed), at)[
+        "level_reads"
+    ]
+    assert (near["read_level"], far["read_level"]) == (740.0, 739.0)
+    assert (near["read_option_legs"], near["read_options_text"], near["read_leans_text"]) == (
         [[120.0, 80.0, 15.0], [40.0, 10.0, 0.0]],
         "Calls at 740, last 5 minutes: 120 bought · 80 sold · 15 side unknown (est.). Puts at "
         "740, last 5 minutes: 40 bought · 10 sold · 0 side unknown (est.).",
         "Leans (est.), they disagree. up: quote flow, price, calls · down: puts · not known: "
         "stock trades.",
     )
-    assert said(((0.0, 0.0, 0.0), None)) == (
+    assert (far["read_option_legs"], far["read_options_text"], far["read_leans_text"]) == (
         [[0.0, 0.0, 0.0], None],
-        "Calls at 740: none traded in the last 5 minutes. Puts at 740: not held over the last "
+        "Calls at 739: none traded in the last 5 minutes. Puts at 739: not held over the last "
         "5 minutes.",
         "Leans (est.), they agree. up: quote flow, price · even: calls · not known: stock "
         "trades, puts.",

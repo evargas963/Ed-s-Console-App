@@ -1372,6 +1372,7 @@ level_reads_rule_text,"The READ's rule in words: what the tolerance T is and its
 read_answer_text,"What the quote's middle did over the last minute beside what today's own response gives that minute's quote flow, in words, in cents: the move's share of that response in percent when both went one way, that the price moved against it, did not move, or that the flow gives no move; each not known said so (est.)",derived:calc.quote_flow.usual_move
 read_candidate,Whether a READ line is a candidate: its READ is held or failed,ours:push.level_read.read_lines
 read_changes,"Each change of a level's READ in the ET day, oldest first; each its ReadChange",derived:calc.level_read.step
+read_contracts,"The chosen expiry's contracts as priced, whose calls and puts at each strike beside the price the READ lines read over the last 5 whole minutes",derived:server._price_chain_values
 read_crossed,"The times a stock's trades crossed a level, by Schwab's time of each: those inside five minutes of the newest, and always the last two",derived:calc.level_read.step
 read_label,"A READ line's label: candidate for a held or failed READ, wait for any other",ours:push.level_read.read_lines
 read_last_said,"The READ last said of a level: its state, its side (none of a contested one) and whether order flow pressed against the side on the retest; what a change is told against",derived:calc.level_read.step

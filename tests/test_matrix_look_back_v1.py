@@ -60,6 +60,8 @@ from calc.option_window import (
 from numeric_contract import dollars_text
 from option_contract import NO_GREEKS, Received, StreamedTop, read_chain
 from push import confluence as push_confluence
+from push import level_read
+from push.level_read import beside
 from state import level_store
 from stream_spine import LATEST, MessageBus
 from tests.feed_live_helper import (
@@ -889,11 +891,10 @@ def test_the_read_is_handed_the_calls_and_puts_of_the_strikes_beside_the_price()
     """10:10 ET through the live look-back: each strike beside the price, its last five minutes.
 
     The recorded option stream applied as in production, then the matrix's own reader
-    (push.confluence._legs_beside) at the stock price the stream last carried, 720.19: the
+    (push.level_read._legs) at the stock price the stream last carried, 720.19: the
     strikes it lies between. 721 has its call's and its put's contracts bought, sold and of
     no side from 10:05 ET on, as worked out from the raw items (_worked_out); 720, whose
-    contracts the capture does not hold, has neither side, never a 0. With no live price
-    nothing is read.
+    contracts the capture does not hold, has neither side, never a 0.
     """
     now = datetime(2026, 11, 23, 10, 10, tzinfo=ET)
     spot = _underlying(None)
@@ -906,8 +907,7 @@ def test_the_read_is_handed_the_calls_and_puts_of_the_strikes_beside_the_price()
         for m in FX["messages"]:
             record = on_the_bus(bus, "LEVELONE_OPTIONS", m["content"], m["ts_recv"], m["timestamp"])
             apply_record(live_state._LIVE_STATE, "LEVELONE_OPTIONS", record)
-        got = push_confluence._legs_beside(chain, [720.0, 721.0, 722.0, 723.0], spot, now)
-        unpriced = push_confluence._legs_beside(chain, [721.0, 722.0], None, now)
+        got = level_read._legs(chain, beside([720.0, 721.0, 722.0, 723.0], spot), now.timestamp())
     finally:
         live_state.clear_all_live_state()
     expected = _worked_out((now.timestamp() // 60 - 5) * 60.0)
@@ -915,5 +915,5 @@ def test_the_read_is_handed_the_calls_and_puts_of_the_strikes_beside_the_price()
     call = next(symbol_of(c) for c in legs if c.putCall == "CALL")
     put = next(symbol_of(c) for c in legs if c.putCall == "PUT")
     held = tuple(expected[symbol]["totals"][:3] for symbol in (call, put))
-    assert got == {720.0: (None, None), 721.0: held} and unpriced == {}
+    assert got == {720.0: (None, None), 721.0: held}
     assert sum(sum(leg) for leg in held) > 0, "not vacuous"

@@ -9,11 +9,11 @@ calc.level_read's; the page draws them and computes nothing.
 from __future__ import annotations
 
 from bisect import bisect_left
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import TypedDict
 
-from app.options.order_flow.state import level_reads, prints
+from app.options.order_flow.state import level_reads, look_back, prints
 from calc.l1_trade_observation import TradedAt, net_at_price
 from calc.level_read import (
     ABOVE,
@@ -33,10 +33,11 @@ from calc.level_read import (
     side_of,
     traded_through,
 )
-from calc.option_window import RECENT_MINUTES, LegTotals
+from calc.option_window import RECENT_MINUTES, LegTotals, leg_totals
 from calc.quote_flow import NOW_WINDOW_SEC, flow_said
 from numeric_contract import count_text, fixed_text, price_text, strike_text
-from time_et import ct_time
+from option_contract import OptionContract
+from time_et import ct_time, et_date
 
 #: a line's label: a held or failed READ is evidence to weigh, never an entry
 CANDIDATE, WAIT = "candidate", "wait"
@@ -211,19 +212,17 @@ class Beside:
 
     `read_price`: the live price; `quote_flow`: the order flow imbalance now, dollars a
     minute (calc.quote_flow.quote_flow); `read_mid_move`, `read_usual_move`: what the
-    quote's middle did over
-    the last minute and what today's own response gives that minute's flow, dollars a share
-    (calc.quote_flow.mid_move, usual_move); `read_option_legs`: at each strike beside the price,
-    its calls' and its puts' contracts over RECENT_MINUTES (calc.option_window.leg_totals).
+    quote's middle did over the last minute and what today's own response gives that
+    minute's flow, dollars a share (calc.quote_flow.mid_move, usual_move);
+    `read_contracts`: the chosen expiry's contracts, whose calls and puts at each strike
+    beside the price are read over RECENT_MINUTES (_legs).
     """
 
     read_price: float | None
     quote_flow: float | None
     read_mid_move: float | None = None
     read_usual_move: float | None = None
-    read_option_legs: Mapping[float, tuple[LegTotals | None, ...]] = field(
-        default_factory=dict[float, tuple[LegTotals | None, ...]]
-    )
+    read_contracts: Sequence[OptionContract] = ()
 
 
 MOVED = "Quote's middle"
@@ -232,8 +231,6 @@ MOVE_NOT_KNOWN = f"{MOVED} over the last minute: not known"
 USUAL_NOT_KNOWN = "not known yet"
 #: a strike's sides as the READ names them, in calc.confluence_composite.SIDES' order
 LEG_NAMES = ("Calls", "Puts")
-#: a strike with no leg held: neither side is known
-NO_LEGS: tuple[LegTotals | None, ...] = (None, None)
 LEG_NOT_HELD = "{} at {}: not held over the last {} minutes"
 LEG_NOT_TRADED = "{} at {}: none traded in the last {} minutes"
 #: the way a reading leans
@@ -339,12 +336,31 @@ def _leans(
     return f"Leans (est.), {verdict}. {said}."
 
 
+#: what was traded at a READ's level: the stock's trades at it and near it
+#: (calc.l1_trade_observation.net_at_price), and its calls' and puts' contracts (_legs)
+type TradedThere = tuple[tuple[TradedAt, TradedAt], tuple[LegTotals | None, ...]]
+
+
+def _legs(
+    contracts: Sequence[OptionContract], near: Sequence[float], now: float
+) -> dict[float, tuple[LegTotals | None, ...]]:
+    """Return each of the strikes `near` with its calls and puts over RECENT_MINUTES (est.).
+
+    The contracts bought, sold and of no side, from the live look-back over the whole
+    minutes before `now` (calc.option_window.leg_totals).
+    """
+    listed = [c for c in contracts if c.symbol and c.strikePrice in near]
+    start = int(now // 60) - RECENT_MINUTES
+    held = look_back([c.symbol for c in listed if c.symbol], et_date(now).isoformat(), start)
+    return {k: leg_totals([c for c in listed if c.strikePrice == k], held) for k in near}
+
+
 def _line(
-    read: LevelNow, beside: Beside, spot: float, nets: tuple[TradedAt, TradedAt], now: float
+    read: LevelNow, beside: Beside, spot: float, traded: TradedThere, now: float
 ) -> ReadLine | None:
     """Return one strike's READ line; None while its level has no side yet."""
     flow = beside.quote_flow
-    legs = beside.read_option_legs.get(read.read_level, NO_LEGS)
+    nets, legs = traded
     state, changes = read.read_now, read.read_changes
     if state.read_last_said is None or state.read_strict is None:
         return None
@@ -431,7 +447,8 @@ def read_lines(tk: str, strikes: Sequence[float], seen: Beside, now: float) -> R
 
     `seen`: the live price and what is read beside the levels' own state (Beside). The
     stock's tape is signed once and counted at each strike and near it
-    (calc.l1_trade_observation.net_at_price).
+    (calc.l1_trade_observation.net_at_price); the calls and puts are read at the same
+    strikes (_legs).
     """
     tape = prints(tk)
     spot = seen.read_price
@@ -439,11 +456,12 @@ def read_lines(tk: str, strikes: Sequence[float], seen: Beside, now: float) -> R
     around = [(price, k) for price in (spot,) if price is not None for k in beside(strikes, price)]
     kept = [k for _price, k in around if on_grid(k)]
     held = [(price, read) for price, _k in around[:1] for read in level_reads(tk, kept, now)]
+    legs = _legs(seen.read_contracts, kept, now)
     lines = [
         line
         for price, read in held
         for nets in (net_at_price(tape, window, read.read_level, read.read_tolerance),)
-        for line in (_line(read, seen, price, nets, now),)
+        for line in (_line(read, seen, price, (nets, legs[read.read_level]), now),)
         if line is not None
     ]
     unsaid = [
