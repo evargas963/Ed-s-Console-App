@@ -2681,6 +2681,45 @@ def test_every_minute_of_the_last_15_keeps_its_first_call_for_the_grade():
     assert done.closing_near["near_way_day"]["ways_right"] == 14
 
 
+def test_a_restart_holds_every_closing_minutes_first_call_again(tmp_path):
+    """INDUCED: the same 42 calls stored by the Recorder, then a start reads them back.
+
+    The start holds what the running program held: each of the 14 closing minutes' first
+    call and the newest, by the store's one rule. Before, the reload kept a quarter hour's
+    first and the newest alone, so a restart lost 13 of the 14 for the grade.
+    """
+    path = tmp_path / "ed.db"
+    writer = recorder(path)
+    handed = []
+    for second in range(15 * 3600 + 46 * 60, 16 * 3600, 20):
+        called = _ms(second // 3600, second % 3600 // 60, second % 60) / 1000.0
+        sheet = {
+            **SHEETS[0],
+            "call_ts": called,
+            "near_seconds": CLOSED - called,
+            "near_end_ts": CLOSED,
+        }
+        matrix_record_store.add_call(TK, DATE, cast("CallSheet", sheet))
+        handed.append(
+            writer.store_matrix_call(
+                {
+                    "call_ts": called,
+                    "call_et_date": DATE,
+                    "ticker": TK,
+                    "call_sheet": sheet,
+                    "matrix_answer": None,
+                }
+            )
+        )
+    assert all(one.done_event.wait(30.0) for one in handed)
+    held = matrix_record_store.calls(TK)
+    assert len(held[1]) == 15
+    with matrix_record_store._lock:
+        matrix_record_store._calls.clear()
+    server._load_stored_matrix_record(path)
+    assert matrix_record_store.calls(TK) == held
+
+
 def test_a_call_inside_the_final_15_minutes_is_graded_to_the_close_and_apart():
     """INDUCED: a call at 15:55:22 ET from 700.00, 4m 38s to the close (guidelines v1.1).
 

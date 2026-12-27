@@ -60,6 +60,7 @@ from calc.math_exposure_core import (
     strike_volume_legs,
 )
 from calc.matrix_report import (
+    MINUTE_SEC,
     NEAR_SEC,
     CallSheet,
     DayMark,
@@ -1893,9 +1894,10 @@ def _load_stored_matrix_record(path: Path) -> None:
 
     Each ticker's marked sessions, oldest first (matrix_days, in the order of its index by ticker
     and session), the calls of the newest ET date that holds one (in the order of its index by
-    date, ticker and time; each quarter hour's first and the newest are the ones held:
-    matrix_record_store.add_call): the session the report card shows and, while it is not
-    over, goes on with; then how many calls each session made and in how many quarter hours
+    date, ticker and time; which of them are held is matrix_record_store.add_call's rule
+    alone, and only a minute's first call and a ticker's newest are read out for it, every
+    call it could keep): the session the report card shows and, while it is not over, goes
+    on with; then how many calls each session made and in how many quarter hours
     (matrix_calls, each call's time read in its index alone). No database or table yet is none
     held.
     """
@@ -1915,9 +1917,9 @@ def _load_stored_matrix_record(path: Path) -> None:
         *(day for (day,) in newest),
     )
     for at, (tk, call_ts, sheet) in enumerate(said):
-        first = at == 0 or (said[at - 1][0], quarter_of(said[at - 1][1])) != (
+        first = at == 0 or (said[at - 1][0], said[at - 1][1] // MINUTE_SEC) != (
             tk,
-            quarter_of(call_ts),
+            call_ts // MINUTE_SEC,
         )
         if first or at + 1 == len(said) or said[at + 1][0] != tk:
             matrix_record_store.add_call(tk, newest[0][0], decode_json_blob(sheet))
