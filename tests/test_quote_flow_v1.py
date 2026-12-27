@@ -455,10 +455,18 @@ def test_buying_that_collapses_is_not_said_to_repeat_and_one_pair_barely_moves_t
     got = flow_push(recent, intervals, 20_000.0, 900.0)
     assert got["flow_persistence"] == pytest.approx(0.01, rel=1e-12)
     assert (got["flow_persistence_pairs"], got["flow_persistence_error"]) == (1, None)
-    assert (got["flow_persistence_gain"], got["flow_persistence_updated"]) == (0.0, 0.0)
-    assert (got["flow_push"], got["flow_push_text"]) == (0.0, "0.0¢")
+    assert got["flow_persistence_gain"] == 0.0
+    assert got["flow_persistence_updated"] == 0.0
+    push = got["flow_push"]
+    assert push == 0.0
+    assert push is not None
+    assert abs(push) < 1e-8
+    assert got["flow_push_text"] == "0.0¢"
     assert got["flow_push_reason"] is None
     assert got["flow_push_said"] == ERROR_UNKNOWN
+    said = got["flow_push_said"]
+    assert said is not None
+    assert said.startswith("fewer than four pairs of 10 seconds in a row yet today")
     # three pairs: an error is measured, but a Student's t of 2 degrees has no variance
     three = flow_push(*_chain(FADING[:4]), 40_000.0, 900.0)
     assert three["flow_persistence_pairs"] == 3 and three["flow_persistence_error"] is not None
