@@ -231,7 +231,7 @@ def forecast_said(answer: MatrixAnswer) -> tuple[object, ...]:
         owed["target_said"],
         *(
             (
-                row["strikePrice"],
+                row["strikePrice_text"],
                 row["touch_close_text"],
                 row["touch_near_text"],
                 row["touch_baseline_text"],
