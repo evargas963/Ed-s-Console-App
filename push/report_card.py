@@ -10,9 +10,8 @@ number and place the page draws is made here; a score that cannot be judged yet 
 from __future__ import annotations
 
 import logging
-import queue
 import threading
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import date, datetime
@@ -164,8 +163,9 @@ SENT_HELD = 600
 #: (the ticker, the instant, the answer, the price it was said at) of a call a page was sent
 Sent = tuple[str, datetime, MatrixAnswer, tuple[float | None, str, float | None]]
 #: each answer of the matrix's first view a page was sent that said a new forecast, in the
-#: order sent, until the record's thread takes it (next_sent)
-_sent: queue.Queue[Sent] = queue.Queue(maxsize=SENT_HELD)
+#: order sent, until the record's thread takes it (next_sent), which _arrived wakes
+_sent: deque[Sent] = deque()
+_arrived = threading.Condition()
 #: what each ticker's last answer sent to a page said (forecast_said)
 _said: dict[str, tuple[object, ...]] = {}
 _said_lock = threading.Lock()
@@ -190,19 +190,22 @@ def sent_matrix(tk: str, now: datetime, params: PanelAsk) -> MatrixAnswer | Matr
         if _said.get(tk) == said:
             return answer
         _said[tk] = said
-    try:
-        _sent.put_nowait((tk, now, answer, read))
-    except queue.Full:
+    with _arrived:
+        room = len(_sent) < SENT_HELD
+        if room:
+            _sent.append((tk, now, answer, read))
+            _arrived.notify()
+    if not room:
         not_recorded(tk, f"{SENT_HELD} wait for the Recorder")
     return answer
 
 
 def next_sent(wait_sec: float) -> Sent | None:
     """Return the oldest call a page was sent that is not recorded yet; None after `wait_sec`."""
-    try:
-        return _sent.get(timeout=wait_sec)
-    except queue.Empty:
-        return None
+    with _arrived:
+        if not _arrived.wait_for(lambda: len(_sent) > 0, wait_sec):
+            return None
+        return _sent.popleft()
 
 
 def not_recorded(tk: str, why: str) -> None:

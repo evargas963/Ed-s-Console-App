@@ -1956,8 +1956,11 @@ def _keep_matrix_record(tk: str, clock: Callable[[], float]) -> None:
     _hold_call(tk, lambda: _call_due(tk, datetime.fromtimestamp(clock(), ET)))
 
 
-def _call_due(tk: str, now: datetime) -> tuple[str, CallSheet] | None:
-    """Return (the ET date, the call) of `tk` when `now`'s quarter hour has none yet; else None."""
+def _regular_open(now: datetime) -> tuple[str, datetime] | None:
+    """Return (the ET date, the open) of the regular session `now` is in; None outside one.
+
+    The session is the one Schwab answered for the day (time_et.session).
+    """
     today = et_date(now).isoformat()
     held = time_et.session(today)
     if held is None or not held.regular_hours:
@@ -1965,6 +1968,15 @@ def _call_due(tk: str, now: datetime) -> tuple[str, CallSheet] | None:
     opened, closed = held.regular_hours[0][0], held.regular_hours[-1][1]
     if not opened <= now < closed:
         return None
+    return today, opened
+
+
+def _call_due(tk: str, now: datetime) -> tuple[str, CallSheet] | None:
+    """Return (the ET date, the call) of `tk` when `now`'s quarter hour has none yet; else None."""
+    session = _regular_open(now)
+    if session is None:
+        return None
+    today, opened = session
     begun = opened.timestamp()
     quarter = begun + NEAR_SEC * ((now.timestamp() - begun) // NEAR_SEC)
     held_date, sheets = matrix_record_store.calls(tk)
@@ -2042,14 +2054,12 @@ def _record_published(
     it is, so the calls are held in the order they were said; a stop leaves it with the
     Recorder, which writes what it holds.
     """
-    today = et_date(now).isoformat()
-    held = time_et.session(today)
-    hours = () if held is None else held.regular_hours
+    session = _regular_open(now)
     sheet = push_report_card.call_of(tk, now, answer, read, RUNNING_COMMIT)
-    if sheet is None or not hours or not hours[0][0] <= now < hours[-1][1]:
+    if session is None or sheet is None:
         push_report_card.not_recorded(tk, "no regular session is open, or its price is not live")
         return
-    call = (today, sheet)
+    call = (session[0], sheet)
     while _hold_call(tk, lambda: call) is not call and not stop.wait(1.0):
         pass
 
