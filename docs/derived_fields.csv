@@ -1196,19 +1196,19 @@ move_after,"The move from the price a direction was called at to the session's l
 near_judged,"Each call of a touch within 15 minutes whose window has passed, against what happened",derived:calc.matrix_report.marked
 close_judged,"Each hourly call of a touch by the close, against what happened, once the session is over",derived:calc.matrix_report.marked
 touches_judged,"Each strike's first touch after a call of its hold, and whether it held, in time order",derived:calc.matrix_report.marked
-ways_judged,"The calls of a direction judged: the lean two hours before the close, the into-the-close line an hour before it, and the net by the close half an hour before it",derived:calc.matrix_report.marked
+ways_pending,"The issued calls of a direction to the close, pending the official close: the lean two hours before the close, the into-the-close line an hour before it, and the net by the close half an hour before it",derived:calc.matrix_report.marked
 near_sheets,"The call sheets whose 15-minute window has passed: those read for the touch within 15 minutes, those that said no odds among them",derived:calc.matrix_report.marked
 close_sheets,"The hourly call sheets read for the touch by the close once the session is over, those that said no odds among them",derived:calc.matrix_report.marked
 moved_ratio,"The move that happened over the move expected, over the day's hourly calls; None when not measured",derived:calc.matrix_report.tweaks
 stretch_ratio,"The move that happened over the move the amplifier at the price said, over the day's hourly calls; None when not measured",derived:calc.matrix_report.tweaks
 drift_slope,"The dollars the price drifted to the close per dollar the net hedging flow said, over the day's hourly calls: the least-squares slope through the origin, the sum of drift times said over the sum of said squared; None when not measured. A session marked before 2026-12-15 holds drift_ratio instead, the sum of the drifts over the sum said, and no slope",derived:calc.matrix_report.tweaks
-lean_right,Whether the lean pointed the way the price closed; None when not judged,derived:calc.matrix_report.tweaks
+lean_right,Whether the lean pointed the way of the verified official close; None while no close is verified,derived:calc.matrix_report.tweaks
 hold_right_pct,The percent of the day's touches whose hold or break was called right; None with no touch,derived:calc.matrix_report.tweaks
 first_hour_pct,The percent of the first hour's calls of a touch within 15 minutes whose error was lower than the plain odds'; None with none,derived:calc.matrix_report.tweaks
 calls_marked,A strike's judged calls of a touch on one day: within 15 minutes and by the close,derived:calc.matrix_report.day_mark
 squared_error,"The matrix's squared errors over a strike's judged calls of the day, summed",derived:calc.matrix_report.day_mark
 squared_error_baseline,"The plain odds' squared errors over the same calls, summed",derived:calc.matrix_report.day_mark
-scores_judged,"How many of the day's four scores could be judged: touch within 15 minutes, touch by the close, hold if touched, direction",derived:calc.matrix_report.day_mark
+scores_judged,"How many of the day's scores could be judged: touch within 15 minutes, touch by the close, hold if touched; the direction to the close waits for the verified official close",derived:calc.matrix_report.day_mark
 scores_beat,"How many of the day's judged scores beat the plain odds, or a coin where there are none",derived:calc.matrix_report.day_mark
 tweaks,The day's value of each number of the method the tweak list tests,derived:calc.matrix_report.day_mark
 strike_days,"Each strike's judged calls of the day summed, lowest strike first",derived:calc.matrix_report.day_mark

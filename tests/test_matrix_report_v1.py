@@ -56,6 +56,7 @@ from calc.matrix_report import (
     LastRow,
     NearWay,
     StrikeCall,
+    Way,
     calibration,
     calls_due,
     close_outcome,
@@ -386,7 +387,7 @@ def test_a_call_is_judged_only_once_its_window_has_passed():
     # before the close nothing that needs the close is judged
     so_far = marked(SHEETS, BARS, EARLY, NO_TRADES)
     assert so_far.near_judged
-    assert (so_far.close_judged, so_far.touches_judged, so_far.ways_judged) == ([], [], [])
+    assert (so_far.close_judged, so_far.touches_judged, so_far.ways_pending) == ([], [], [])
     assert day_mark(DATE, SHEETS, BARS, EARLY, NO_TRADES) is None
     assert not marked(
         SHEETS, BARS, None, NO_TRADES
@@ -549,7 +550,8 @@ def test_a_direction_is_right_when_the_price_closed_on_the_side_said():
         assert lean is not None
         assert (lean.call_ts, lean.said_up) == (at_two["call_ts"], at_two["lean_up"] > HOLDS_FROM)
         assert lean.move_after == pytest.approx(last - at_two["LAST_PRICE"], abs=1e-12)
-        assert lean.right is ((last > at_two["LAST_PRICE"]) == lean.said_up)
+        # issued, so pending the official close: never right or wrong by the last bar
+        assert lean in marked(SHEETS, BARS, OVER, NO_TRADES).ways_pending
     at_three = next(s for s in SHEETS if s["call_ts"] >= CLOSED - 3600.0)
     moved = last - at_three["LAST_PRICE"]
     assert moved != 0
@@ -561,7 +563,7 @@ def test_a_direction_is_right_when_the_price_closed_on_the_side_said():
         assert way is not None
         assert (way.call_ts, way.said_up) == (at_three["call_ts"], up)
         assert way.move_after == pytest.approx(moved, abs=1e-12)
-        assert way.right is ((moved > 0) == up)
+        assert way in marked(said, BARS, OVER, NO_TRADES).ways_pending
     none: list[CallSheet] = [
         {**s, "into_verdict_way": None} if s is at_three else s for s in SHEETS
     ]
@@ -2093,7 +2095,7 @@ def test_a_lean_to_the_downside_says_the_odds_of_the_side_it_took():
     assert line["way_said_text"] == "Lean at 01:00 PM CT: down 62 → closed"
     moved = LAST - at_two["LAST_PRICE"]
     assert moved != 0
-    assert line["way_right_text"] == ("right" if moved < 0 else "wrong")
+    assert (line["way_right_text"], line["way_right_tone"]) == ("pending", None)
 
 
 def test_the_net_by_the_close_is_judged_against_the_last_half_hour():
@@ -2115,8 +2117,9 @@ def test_the_net_by_the_close_is_judged_against_the_last_half_hour():
         assert way is not None
         assert (way.call_ts, way.said_up) == (at_half["call_ts"], up)
         assert way.move_after == pytest.approx(moved, abs=1e-12)
-        assert way.right is ((moved > 0) == up)
-        assert way in marked(said, BARS, OVER, NO_TRADES).ways_judged
+        # with no bar of the session held the call is issued all the same, and pending
+        assert close_way(said, (), OVER) == Way(at_half["call_ts"], up, None)
+        assert way in marked(said, BARS, OVER, NO_TRADES).ways_pending
         assert close_way(said, BARS, EARLY) is None  # before the close no direction is judged
         _hold_the_day(BARS, said)
         card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
@@ -2126,7 +2129,10 @@ def test_the_net_by_the_close_is_judged_against_the_last_half_hour():
             f"Net by the close at 02:30 PM CT: {side} $1.20B, 25% of a normal close "
             "→ last half hour"
         )
-        assert line["way_right_text"] == ("right" if way.right else "wrong")
+        assert (line["way_right_text"], line["way_hover"]) == (
+            "pending",
+            push_report_card.WAY_PENDING,
+        )
     for net in (0.0, None):
         none: list[CallSheet] = [{**s, "by_close": net} if s is at_half else s for s in SHEETS]
         assert close_way(none, BARS, OVER) is None
@@ -2204,7 +2210,7 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
     assert into_way(SHEETS, BARS, OVER) is None
     said_lean, said_into, _said_net = done["way_tile"]["way_lines"]
     assert said_lean["way_said_text"].startswith("Lean at 01:00 PM CT: ")
-    assert said_lean["way_right_text"] == ("right" if lean.right else "wrong")
+    assert said_lean["way_right_text"] == "pending"
     assert said_into == {
         "way_said_text": "Into the close at 02:00 PM CT: took no side",
         "way_move_text": None,
@@ -2610,10 +2616,11 @@ def test_the_card_says_the_directions_session_and_record_and_each_calls_trade_on
         "(96% of them) · 22 right · error 0.272 against 0.250 for 50% said of the same calls · 2 "
         + UNSCORED_QUARTER
     )
-    # the tile's own count stays the calls by the close: the 15-minute lines are no part of it
-    by_close = marked(late, BARS, OVER, NO_TRADES).ways_judged
-    assert card["way_tile"]["tile_value_text"] == (
-        f"{sum(w.right for w in by_close)} of {len(by_close)} right"
+    # the tile counts none right: the calls by the close are pending the official close
+    assert marked(late, BARS, OVER, NO_TRADES).ways_pending
+    assert (card["way_tile"]["tile_value_text"], card["way_tile"]["tile_reason"]) == (
+        None,
+        push_report_card.WAY_PENDING,
     )
     ofls.clear_all_live_state()
 
@@ -2721,6 +2728,9 @@ def test_a_call_still_pending_30_days_after_it_was_said_is_undetermined_and_the_
     (way,) = near_ways([sheet], trades, OVER, closing_read)
     deadline = called + 30 * 86400.0
     assert way["ended"] == ENDED_PENDING
+    # with no trade of the day held it is pending all the same, never missing
+    (bare,) = near_ways([sheet], NO_TRADES, OVER, closing_read)
+    assert (bare["ended"], bare["ended_price"]) == (ENDED_PENDING, None)
     assert close_outcome(way, deadline) == ENDED_PENDING
     assert close_outcome(way, deadline + 1.0) == ENDED_UNDETERMINED
     assert close_outcome({**way, "ended": ENDED_UP}, deadline + 1.0) == ENDED_UP

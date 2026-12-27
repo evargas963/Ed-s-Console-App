@@ -463,6 +463,14 @@ class NearWay(TypedDict):
     ended_age_sec: float | None
 
 
+def close_lapsed(call_ts: float, now: float) -> bool:
+    """Return whether a call said at `call_ts`, pending the official close, is past its deadline.
+
+    CLOSE_VERIFY_DAYS calendar days after it was said (operator 2026-12-27).
+    """
+    return now - call_ts > CLOSE_VERIFY_DAYS * DAY_SEC
+
+
 def close_outcome(way: NearWay, now: float) -> str:
     """Return how `way` ended as it stands at `now`: a pending one lapses to undetermined.
 
@@ -471,7 +479,7 @@ def close_outcome(way: NearWay, now: float) -> str:
     as it ended. The record keeps the call as it was graded: the lapse is told from its
     time, so one verified later is read as verified.
     """
-    lapsed = way["ended"] == ENDED_PENDING and now - way["call_ts"] > CLOSE_VERIFY_DAYS * DAY_SEC
+    lapsed = way["ended"] == ENDED_PENDING and close_lapsed(way["call_ts"], now)
     return ENDED_UNDETERMINED if lapsed else way["ended"]
 
 
@@ -520,16 +528,18 @@ def _near_way(sheet: CallSheet, up: float, trades: DayTrades, closed: float) -> 
     feed was silent, or the stock did not trade): stale, kept with its price, time and age.
     With no trade of the day at or before the end: missing. A tie, a stale end and a
     missing one are counted and never scored. A window that ends at the close (`closed`) is
-    pending (ENDED_PENDING): that trade is kept as the candidate and tells no side.
+    pending (ENDED_PENDING), with a trade held or none: that trade is kept as the candidate
+    and tells no side.
     """
     called, spot = sheet["call_ts"], sheet["LAST_PRICE"]
     end = near_end(sheet)
     i = bisect_right(trades.trade_times_ms, end * 1000.0)
+    pending = end >= closed
     said: NearWay = {
         "call_ts": called,
         "LAST_PRICE": spot,
         "lean_near_up": up,
-        "ended": ENDED_MISSING,
+        "ended": ENDED_PENDING if pending else ENDED_MISSING,
         "ended_price": None,
         "ended_trade_ms": None,
         "ended_age_sec": None,
@@ -537,7 +547,7 @@ def _near_way(sheet: CallSheet, up: float, trades: DayTrades, closed: float) -> 
     if not i:
         return said
     at_ms, price = trades.trade_times_ms[i - 1], trades.trade_prices[i - 1]
-    if end >= closed:
+    if pending:
         ended = ENDED_PENDING
     elif end - at_ms / 1000.0 > TRADE_AGED_SEC:
         ended = ENDED_STALE
@@ -847,16 +857,16 @@ def touches(sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours) -
 
 @dataclass(frozen=True)
 class Way:
-    """One call of a direction against the move that followed, `move_after` dollars a share."""
+    """One issued call of a direction to the close, with the move to the session's last bar.
+
+    `move_after`, dollars a share, is a candidate and scores nothing: the direction at the
+    close is the verified official close's to settle (ENDED_PENDING), and no Schwab field is
+    verified as that close. None with no bar of the session held.
+    """
 
     call_ts: float
     said_up: bool
-    move_after: float
-
-    @property
-    def right(self) -> bool:
-        """Return whether the price moved the way said; a move of exactly 0 is neither way."""
-        return self.move_after != 0 and (self.move_after > 0) == self.said_up
+    move_after: float | None
 
 
 def _last_price(bars: Sequence[Candle], hours: Hours) -> float | None:
@@ -868,14 +878,16 @@ def _last_price(bars: Sequence[Candle], hours: Hours) -> float | None:
 def _way(
     sheet: CallSheet | None, said_up: bool | None, bars: Sequence[Candle], hours: Hours
 ) -> Way | None:
-    """Return `sheet`'s call of a direction against the move from its price to the close.
+    """Return `sheet`'s issued call of a direction, with the move to the session's last bar.
 
     None before the day is over, with no sheet, or when the call took no side (`said_up` None).
+    An issued call is returned with no bar held too: it waits for the official close all the
+    same.
     """
-    last = _last_price(bars, hours)
-    if sheet is None or said_up is None or last is None:
+    if sheet is None or said_up is None or not hours.day_over:
         return None
-    return Way(sheet["call_ts"], said_up, last - sheet["LAST_PRICE"])
+    last = _last_price(bars, hours)
+    return Way(sheet["call_ts"], said_up, None if last is None else last - sheet["LAST_PRICE"])
 
 
 def lean_way(sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours) -> Way | None:
@@ -925,7 +937,8 @@ class Tweaks(TypedDict):
     the price drifted to the close per dollar the net hedging flow said, the least-squares slope
     through the origin (docs/SOURCES.md ols-through-origin), so hours whose drifts said cancel
     cannot divide by 0;
-    `lean_right`: whether the lean pointed the way the price closed; `hold_right_pct`: the
+    `lean_right`: whether the lean pointed the way of the verified official close, None
+    while no close is verified (ENDED_PENDING: the last bar scores nothing); `hold_right_pct`: the
     touches called right; `first_hour_pct`: the first hour's calls of a touch within NEAR_SEC
     whose error was lower than the plain odds'.
     """
@@ -981,12 +994,11 @@ def tweaks(
         for s in read
         if last is not None and (said := s["drift_dollars"])
     ]
-    lean = lean_way(sheets, bars, hours)
     return {
         "moved_ratio": moved,
         "stretch_ratio": stretched,
         "drift_slope": _ratio(sum(d * said for d, said in drifts), sum(s * s for _, s in drifts)),
-        "lean_right": None if lean is None else lean.right,
+        "lean_right": None,
         "hold_right_pct": _share(sum(t.right for t in held), len(held)),
         "first_hour_pct": _share(won, len(first)),
     }
@@ -1021,8 +1033,9 @@ class NearGroup(TypedDict):
 class DayMark(TypedDict):
     """One ticker's session, marked once it is over: a row of the record (day_mark).
 
-    `call_et_date`: the ET date of its calls; `scores_judged`: how many of the four scores could
-    be judged (touch within NEAR_SEC, touch by the close, hold if touched, direction);
+    `call_et_date`: the ET date of its calls; `scores_judged`: how many of the scores could be
+    judged (touch within NEAR_SEC, touch by the close, hold if touched; the direction to the
+    close waits for the verified official close and is none of them);
     `scores_beat`: how many of them beat the plain odds, or a coin where there are none;
     `tweaks`: the day's value of each number the tweak list tests; `strike_days`: each strike's
     calls summed, lowest strike first.
@@ -1096,7 +1109,7 @@ class Marked:
     near_judged: list[Judged]
     close_judged: list[Judged]
     touches_judged: list[Touch]
-    ways_judged: list[Way]
+    ways_pending: list[Way]
     near_sheets: int
     close_sheets: int
     near_undetermined: int = 0
@@ -1114,7 +1127,6 @@ class Marked:
         scored = [score(self.near_judged).beat, score(self.close_judged).beat]
         coin = [
             _most([t.right for t in self.touches_judged]),
-            _most([w.right for w in self.ways_judged]),
         ]
         return [beat for beat in scored + coin if beat is not None]
 
@@ -1162,7 +1174,7 @@ def marked(
         near_judged=near,
         close_judged=close,
         touches_judged=touches(sheets, bars, hours),
-        ways_judged=[way for way in ways if way is not None],
+        ways_pending=[way for way in ways if way is not None],
         near_sheets=len(near_read(sheets, hours)),
         close_sheets=len(each_hour),
         near_undetermined=near_unknown,

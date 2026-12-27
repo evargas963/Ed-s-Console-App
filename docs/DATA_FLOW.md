@@ -1021,7 +1021,11 @@ them".
   (`calc.matrix_report.ENDED_PENDING`, operator 2026-12-27): its direction is the official close's
   to settle (guidelines v1.1), which Schwab field is that close is not verified, so the last trade
   is kept as a candidate and never scores it, and one still not verified
-  `calc.matrix_report.CLOSE_VERIFY_DAYS` days after its session is undetermined. Each graded call is
+  `calc.matrix_report.CLOSE_VERIFY_DAYS` days after its session is undetermined, with a trade held
+  or none. The three calls by the close wait the same way (the lean, the into-the-close line and the
+  net by the close: `calc.matrix_report.lean_way`, `into_way`, `close_way`): each issued one is
+  shown with its move to the session's last bar as a candidate, is right or wrong by nothing, and is
+  in no score (`push.report_card._way_line`); one that took no side says so. Each graded call is
   kept with the session's mark, with the trade's price, Schwab's time of it and its age at the
   instant; the report card says the session and the record under the model's version now: the calls
   said, those graded and their share, those right, and their Brier score beside the 0.250 that 50%

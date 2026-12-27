@@ -49,6 +49,7 @@ from calc.matrix_report import (
     Way,
     calibration,
     calls_due,
+    close_lapsed,
     close_outcome,
     from_the_open,
     lapsed_ways,
@@ -678,20 +679,41 @@ def _clock(ts: float) -> str:
     return ct_dated(ts, ts)
 
 
-def _way_line(said: str, way: Way | None) -> WayLine:
-    """Return one direction call in words: `said`, and the move that followed it (`way`).
+#: an issued call of the direction to the close, on its hover and on the tile
+WAY_PENDING = (
+    "pending the official close, which is not verified: the move shown is to the session's last "
+    f"bar, a candidate, never scored; undetermined {CLOSE_VERIFY_DAYS} days after the session if "
+    "still not verified"
+)
 
-    With no `way` the call was not judged, and `said` is why: no move and no verdict follow.
+
+def _way_line(said: str, way: tuple[Way, float] | None) -> WayLine:
+    """Return one direction call in words: `said`, and where an issued one (`way`) stands.
+
+    `way`: the issued call and the instant the card is read. Its move to the session's last
+    bar is shown as a candidate; it is pending the verified official close, undetermined past
+    the deadline (calc.matrix_report.close_lapsed), and never right or wrong by that bar.
+    With no `way`, `said` is the whole line: no move and no standing follow.
     """
-    moved = None if way is None else way.move_after
-    right = None if way is None else way.right
+    if way is None:
+        return {
+            "way_said_text": said,
+            "way_move_text": None,
+            "way_move_tone": None,
+            "way_right_text": None,
+            "way_right_tone": None,
+            "way_hover": None,
+        }
+    call, now = way
+    moved = call.move_after
+    lapsed = close_lapsed(call.call_ts, now)
     return {
         "way_said_text": said,
         "way_move_text": None if moved is None else _moved_text(moved),
         "way_move_tone": _tone(None if not moved else moved > 0),
-        "way_right_text": _right_said(right),
-        "way_right_tone": _tone(right),
-        "way_hover": None,
+        "way_right_text": ENDED_UNDETERMINED if lapsed else ENDED_PENDING,
+        "way_right_tone": None,
+        "way_hover": CLOSE_LAPSED if lapsed else WAY_PENDING,
     }
 
 
@@ -731,10 +753,12 @@ WAY_CALLS = (
 )
 
 
-def _way_lines(ways: Sequence[Way], sheets: Sequence[CallSheet], closed: float) -> list[WayLine]:
+def _way_lines(
+    ways: Sequence[Way], sheets: Sequence[CallSheet], closed: float, now: float
+) -> list[WayLine]:
     """Return the direction tile's lines once the session is over: the lean, then the other.
 
-    Each says the move that followed its call (`ways`, the judged ones), or that the call
+    Each says its issued call (`ways`) pending the official close (_way_line), or that the call
     took no side (a lean not known or even, an into-the-close line that named none, a net not
     known or 0), or that none was recorded then. The lean says the odds of the side it took
     ("up 52", "down 62"), the net its dollars and their share of a normal close.
@@ -754,7 +778,7 @@ def _way_lines(ways: Sequence[Way], sheets: Sequence[CallSheet], closed: float) 
         way = judged[sheet["call_ts"]]
         words = ["up" if way.said_up else "down", more(sheet, way.said_up)]
         said += " ".join(word for word in words if word is not None)
-        lines.append(_way_line(f"{said} → {then}", way))
+        lines.append(_way_line(f"{said} → {then}", (way, now)))
     return lines
 
 
@@ -982,16 +1006,19 @@ def _way_tile(
 
     `read`: the session's hours as far as its bars are read, and why nothing is judged when
     they are not. Once it is over each call has its line. The direction at 15 minutes has its
-    own lines as its calls' windows pass (_near_way_lines, from `record`), and is no part of
-    the tile's count: that is of the three calls by the close.
+    own lines as its calls' windows pass (_near_way_lines, from `record`). The tile counts
+    none right: an issued call by the close is pending the official close (WAY_PENDING).
     """
     hours, why = read
-    ways = done.ways_judged
-    said, tone = _rights([w.right for w in ways])
+    ways = done.ways_pending
     calls = "the lean, the into-the-close line, and the net by the close"
-    lines = [] if hours is None or not hours.day_over else _way_lines(ways, sheets, hours.closed)
+    lines = (
+        []
+        if hours is None or not hours.day_over
+        else _way_lines(ways, sheets, hours.closed, record[2])
+    )
     return {
-        **_tile("Direction", calls, said, tone, why),
+        **_tile("Direction", calls, None, None, WAY_PENDING if ways else why),
         "way_lines": lines + _near_way_lines(done, record),
     }
 

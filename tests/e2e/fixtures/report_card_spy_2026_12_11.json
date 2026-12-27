@@ -557,7 +557,7 @@
     "session_text": "Fri Dec 11, after the close",
     "verdict_lead_text": "Behind the plain odds today",
     "verdict_tone": "neg",
-    "verdict_rest_text": "on 3 of 4 scores. Day 1 of the record: 0 days ahead, 1 behind.",
+    "verdict_rest_text": "on 2 of 3 scores. Day 1 of the record: 0 days ahead, 1 behind.",
     "near_tile": {
       "tile_title": "Touch, next 15 minutes",
       "tile_calls_text": "165 calls: 15 of 26 windows \u00d7 11 strikes",
@@ -592,17 +592,17 @@
     "way_tile": {
       "tile_title": "Direction",
       "tile_calls_text": "the lean, the into-the-close line, and the net by the close",
-      "tile_value_text": "0 of 1 right",
-      "tile_tone": "neg",
-      "tile_reason": null,
+      "tile_value_text": null,
+      "tile_tone": null,
+      "tile_reason": "pending the official close, which is not verified: the move shown is to the session's last bar, a candidate, never scored; undetermined 30 days after the session if still not verified",
       "way_lines": [
         {
           "way_said_text": "Lean at 01:00 PM CT: up 52 \u2192 closed",
           "way_move_text": "down 4.02",
           "way_move_tone": "neg",
-          "way_right_text": "wrong",
-          "way_right_tone": "neg",
-          "way_hover": null
+          "way_right_text": "pending",
+          "way_right_tone": null,
+          "way_hover": "pending the official close, which is not verified: the move shown is to the session's last bar, a candidate, never scored; undetermined 30 days after the session if still not verified"
         },
         {
           "way_said_text": "Into the close at 02:00 PM CT: took no side",
@@ -921,7 +921,7 @@
     "record_days": [
       {
         "day_tone": "neg",
-        "day_hover": "Fri Dec 11: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Fri Dec 11: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": null,
@@ -1053,14 +1053,14 @@
         "zone_from_pct": 55.0,
         "zone_width_pct": 45.0,
         "middle_at_pct": 50.0,
-        "today_at_pct": 0.0,
-        "record_at_pct": 0.0,
-        "today_text": "wrong",
-        "record_text": "0%",
-        "full_days_text": "1",
-        "tweak_status": "Proving",
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": null,
+        "record_text": null,
+        "full_days_text": null,
+        "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "1 of 20 full days: too few to ask for a change."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Dealer position",
@@ -1116,7 +1116,7 @@
     "session_text": "Fri Dec 11, after the close",
     "verdict_lead_text": "Behind the plain odds today",
     "verdict_tone": "neg",
-    "verdict_rest_text": "on 3 of 4 scores. Day 20 of the record: 0 days ahead, 20 behind. Left out: 1 partial day.",
+    "verdict_rest_text": "on 2 of 3 scores. Day 20 of the record: 0 days ahead, 20 behind. Left out: 1 partial day.",
     "near_tile": {
       "tile_title": "Touch, next 15 minutes",
       "tile_calls_text": "165 calls: 15 of 26 windows \u00d7 11 strikes",
@@ -1151,17 +1151,17 @@
     "way_tile": {
       "tile_title": "Direction",
       "tile_calls_text": "the lean, the into-the-close line, and the net by the close",
-      "tile_value_text": "0 of 1 right",
-      "tile_tone": "neg",
-      "tile_reason": null,
+      "tile_value_text": null,
+      "tile_tone": null,
+      "tile_reason": "pending the official close, which is not verified: the move shown is to the session's last bar, a candidate, never scored; undetermined 30 days after the session if still not verified",
       "way_lines": [
         {
           "way_said_text": "Lean at 01:00 PM CT: up 52 \u2192 closed",
           "way_move_text": "down 4.02",
           "way_move_tone": "neg",
-          "way_right_text": "wrong",
-          "way_right_tone": "neg",
-          "way_hover": null
+          "way_right_text": "pending",
+          "way_right_tone": null,
+          "way_hover": "pending the official close, which is not verified: the move shown is to the session's last bar, a candidate, never scored; undetermined 30 days after the session if still not verified"
         },
         {
           "way_said_text": "Into the close at 02:00 PM CT: took no side",
@@ -1480,83 +1480,83 @@
     "record_days": [
       {
         "day_tone": "neg",
-        "day_hover": "Sun Nov 22: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Sun Nov 22: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Mon Nov 23: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Mon Nov 23: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Tue Nov 24: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Tue Nov 24: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Wed Nov 25: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Wed Nov 25: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Thu Nov 26: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Thu Nov 26: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Fri Nov 27: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Fri Nov 27: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Sat Nov 28: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Sat Nov 28: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Sun Nov 29: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Sun Nov 29: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Mon Nov 30: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Mon Nov 30: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Tue Dec 01: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Tue Dec 01: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Wed Dec 02: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Wed Dec 02: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Thu Dec 03: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Thu Dec 03: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Fri Dec 04: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Fri Dec 04: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Sat Dec 05: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Sat Dec 05: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Sun Dec 06: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Sun Dec 06: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Mon Dec 07: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Mon Dec 07: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Tue Dec 08: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Tue Dec 08: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Wed Dec 09: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Wed Dec 09: beat the plain odds on 1 of 3 scores"
       },
       {
         "day_tone": "part",
-        "day_hover": "Thu Dec 10: beat the plain odds on 1 of 4 scores; a call in 18 of 26 quarter hours; a partial day, 18 calls made, left out of the averages"
+        "day_hover": "Thu Dec 10: beat the plain odds on 1 of 3 scores; a call in 18 of 26 quarter hours; a partial day, 18 calls made, left out of the averages"
       },
       {
         "day_tone": "neg",
-        "day_hover": "Fri Dec 11: beat the plain odds on 1 of 4 scores"
+        "day_hover": "Fri Dec 11: beat the plain odds on 1 of 3 scores"
       }
     ],
     "tweak_rule_text": "Each line tests one number inside the method. The green zone is where that number is doing its job. A line asks for action only when its average over at least 20 full days is outside the zone by more than chance. A day with a call missing is partial: it stays in the record and is left out of the averages.",
@@ -1612,14 +1612,14 @@
         "zone_from_pct": 55.0,
         "zone_width_pct": 45.0,
         "middle_at_pct": 50.0,
-        "today_at_pct": 0.0,
-        "record_at_pct": 0.0,
-        "today_text": "wrong",
-        "record_text": "0%",
-        "full_days_text": "20",
-        "tweak_status": "Act",
-        "tweak_tone": "neg",
-        "todo_text": "Its average over 20 full days is outside the zone by more than chance: review this number. A constant changes only on the operator's yes."
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": null,
+        "record_text": null,
+        "full_days_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Dealer position",
@@ -1675,7 +1675,7 @@
     "session_text": "Fri Dec 11, after the close",
     "verdict_lead_text": "Beat the plain odds today",
     "verdict_tone": "pos",
-    "verdict_rest_text": "on 3 of 4 scores. No session of the record is marked yet.",
+    "verdict_rest_text": "on 3 of 3 scores. No session of the record is marked yet.",
     "near_tile": {
       "tile_title": "Touch, next 15 minutes",
       "tile_calls_text": "19 calls: 14 of 25 windows \u00b7 135 undetermined",
@@ -1710,17 +1710,17 @@
     "way_tile": {
       "tile_title": "Direction",
       "tile_calls_text": "the lean, the into-the-close line, and the net by the close",
-      "tile_value_text": "0 of 1 right",
-      "tile_tone": "neg",
-      "tile_reason": null,
+      "tile_value_text": null,
+      "tile_tone": null,
+      "tile_reason": "pending the official close, which is not verified: the move shown is to the session's last bar, a candidate, never scored; undetermined 30 days after the session if still not verified",
       "way_lines": [
         {
           "way_said_text": "Lean at 01:00 PM CT: up 52 \u2192 closed",
           "way_move_text": "down 4.02",
           "way_move_tone": "neg",
-          "way_right_text": "wrong",
-          "way_right_tone": "neg",
-          "way_hover": null
+          "way_right_text": "pending",
+          "way_right_tone": null,
+          "way_hover": "pending the official close, which is not verified: the move shown is to the session's last bar, a candidate, never scored; undetermined 30 days after the session if still not verified"
         },
         {
           "way_said_text": "Into the close at 02:00 PM CT: took no side",

@@ -327,7 +327,7 @@ calc.matrix_report.DayMark,position_check,derived:calc.dealer_position.position_
 calc.matrix_report.DayMark,position_marks,derived:calc.dealer_position.position_marks,"Each strike a session's trades moved, with that morning's open interest, kept for the next morning's check; absent from a session marked before 2026-12-26 or on a later date than its own"
 calc.matrix_report.DayMark,pressed_near,derived:calc.matrix_report.near_group,"A session's pressure-adjusted forecasts of each whole-window call, graded as a group of their own (experimental): never summed with the model's"
 calc.matrix_report.DayMark,scores_beat,derived:calc.matrix_report.day_mark,"How many of the day's judged scores beat the plain odds, or a coin where there are none"
-calc.matrix_report.DayMark,scores_judged,derived:calc.matrix_report.day_mark,"How many of the day's four scores could be judged: touch within 15 minutes, touch by the close, hold if touched, direction"
+calc.matrix_report.DayMark,scores_judged,derived:calc.matrix_report.day_mark,"How many of the day's scores could be judged: touch within 15 minutes, touch by the close, hold if touched; the direction to the close waits for the verified official close"
 calc.matrix_report.DayMark,strike_days,derived:calc.matrix_report.day_mark,"Each strike's judged calls of the day summed, lowest strike first"
 calc.matrix_report.DayMark,tweaks,derived:calc.matrix_report.day_mark,The day's value of each number of the method the tweak list tests
 calc.matrix_report.DayTrades,trade_prices,ours:app.options.order_flow.state.day_trades,"Schwab's price of each of those trades, as sent, in the same order"
@@ -382,7 +382,7 @@ calc.matrix_report.Marked,near_ways,derived:calc.matrix_report.near_ways,"Each c
 calc.matrix_report.Marked,near_ways_said,derived:calc.matrix_report.marked,"How many calls of the direction at 15 minutes the session's sheets said, a window not read among them"
 calc.matrix_report.Marked,pressed_near,derived:calc.matrix_report.near_group,"A session's pressure-adjusted forecasts of each whole-window call, graded as a group of their own (experimental): never summed with the model's"
 calc.matrix_report.Marked,touches_judged,derived:calc.matrix_report.marked,"Each strike's first touch after a call of its hold, and whether it held, in time order"
-calc.matrix_report.Marked,ways_judged,derived:calc.matrix_report.marked,"The calls of a direction judged: the lean two hours before the close, the into-the-close line an hour before it, and the net by the close half an hour before it"
+calc.matrix_report.Marked,ways_pending,derived:calc.matrix_report.marked,"The issued calls of a direction to the close, pending the official close: the lean two hours before the close, the into-the-close line an hour before it, and the net by the close half an hour before it"
 calc.matrix_report.NearGroup,calls_undetermined,derived:calc.matrix_report.day_mark,"How many of the day's calls of a touch its bars could not tell: counted, never scored"
 calc.matrix_report.NearGroup,near_way_day,derived:calc.matrix_report.near_way_day,"A session's calls of the direction at 15 minutes, summed: those said, those a trade tells up or down, those right, their squared errors, and those tied, stale and with no trade held"
 calc.matrix_report.NearGroup,near_ways,derived:calc.matrix_report.near_ways,"Each call of the direction at 15 minutes whose window has passed, against where the price was then"
@@ -434,7 +434,7 @@ calc.matrix_report.Touch,touch_ts,derived:calc.matrix_report.first_touch,"The st
 calc.matrix_report.Tweaks,drift_slope,derived:calc.matrix_report.tweaks,"The dollars the price drifted to the close per dollar the net hedging flow said, over the day's hourly calls: the least-squares slope through the origin, the sum of drift times said over the sum of said squared; None when not measured. A session marked before 2026-12-15 holds drift_ratio instead, the sum of the drifts over the sum said, and no slope"
 calc.matrix_report.Tweaks,first_hour_pct,derived:calc.matrix_report.tweaks,The percent of the first hour's calls of a touch within 15 minutes whose error was lower than the plain odds'; None with none
 calc.matrix_report.Tweaks,hold_right_pct,derived:calc.matrix_report.tweaks,The percent of the day's touches whose hold or break was called right; None with no touch
-calc.matrix_report.Tweaks,lean_right,derived:calc.matrix_report.tweaks,Whether the lean pointed the way the price closed; None when not judged
+calc.matrix_report.Tweaks,lean_right,derived:calc.matrix_report.tweaks,Whether the lean pointed the way of the verified official close; None while no close is verified
 calc.matrix_report.Tweaks,moved_ratio,derived:calc.matrix_report.tweaks,"The move that happened over the move expected, over the day's hourly calls; None when not measured"
 calc.matrix_report.Tweaks,stretch_ratio,derived:calc.matrix_report.tweaks,"The move that happened over the move the amplifier at the price said, over the day's hourly calls; None when not measured"
 calc.matrix_report.Way,call_ts,ours:push.report_card.call_sheet,The instant a call of the Confluence matrix was made; in seconds since the epoch
