@@ -33,6 +33,7 @@ from numeric_contract import count_noun_text
 
 #: seconds a 1-minute bar covers
 MINUTE_SEC = 60.0
+DAY_SEC = 86400.0
 #: seconds a call for the next NEAR_MINUTES runs
 NEAR_SEC = NEAR_MINUTES * 60.0
 #: the session's last minutes the net by the close is said against, in seconds
@@ -421,6 +422,7 @@ ENDED_STALE, ENDED_MISSING = "stale", "missing"
 #: call is kept with the last trade as a candidate and never scored by it; one not verified
 #: CLOSE_VERIFY_DAYS after its session is undetermined (operator 2026-12-27)
 ENDED_PENDING = "pending"
+ENDED_UNDETERMINED = "undetermined"
 CLOSE_VERIFY_DAYS = 30
 
 
@@ -459,6 +461,23 @@ class NearWay(TypedDict):
     ended_price: float | None
     ended_trade_ms: float | None
     ended_age_sec: float | None
+
+
+def close_outcome(way: NearWay, now: float) -> str:
+    """Return how `way` ended as it stands at `now`: a pending one lapses to undetermined.
+
+    A call that waits for the official close (ENDED_PENDING) and is still not verified
+    CLOSE_VERIFY_DAYS calendar days after it was said is ENDED_UNDETERMINED; any other is
+    as it ended. The record keeps the call as it was graded: the lapse is told from its
+    time, so one verified later is read as verified.
+    """
+    lapsed = way["ended"] == ENDED_PENDING and now - way["call_ts"] > CLOSE_VERIFY_DAYS * DAY_SEC
+    return ENDED_UNDETERMINED if lapsed else way["ended"]
+
+
+def lapsed_ways(ways: Iterable[NearWay], now: float) -> int:
+    """Return how many of `ways` are undetermined at `now` (close_outcome)."""
+    return sum(close_outcome(way, now) == ENDED_UNDETERMINED for way in ways)
 
 
 def way_judged(way: NearWay) -> bool:

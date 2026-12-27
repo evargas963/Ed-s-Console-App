@@ -42,6 +42,7 @@ from calc.matrix_report import (
     ENDED_PENDING,
     ENDED_STALE,
     ENDED_TIED,
+    ENDED_UNDETERMINED,
     ENDED_UP,
     HOLDS_FROM,
     NEAR_SEC,
@@ -57,6 +58,7 @@ from calc.matrix_report import (
     StrikeCall,
     calibration,
     calls_due,
+    close_outcome,
     close_way,
     closing_call,
     closing_read,
@@ -2693,6 +2695,54 @@ def test_every_minute_of_the_last_15_keeps_its_first_call_for_the_grade():
     assert done.closing_near["near_way_day"]["ways_said"] == 14
     assert done.closing_near["near_way_day"]["ways_marked"] == 0
     assert [way["ended"] for way in done.closing_near["near_ways"]] == [ENDED_PENDING] * 14
+
+
+def test_a_call_still_pending_30_days_after_it_was_said_is_undetermined_and_the_card_says_so():
+    """INDUCED: a call at 15:55:22 ET to the close, read 30 days later and a second past that.
+
+    The call is kept as it was graded, pending; how it stands is told from its time: pending
+    through the 30th day, undetermined after it (operator 2026-12-27). The card counts it
+    undetermined on both lines and says so on the call's hover; before the deadline it is
+    pending. A call that ended up is as it ended whenever it is read.
+    """
+    called = _ms(15, 55, 22) / 1000.0
+    sheet = cast(
+        "CallSheet",
+        {
+            **SHEETS[0],
+            "call_ts": called,
+            "LAST_PRICE": 700.0,
+            "lean_near_up": 60.0,
+            "near_seconds": CLOSED - called,
+            "near_end_ts": CLOSED,
+        },
+    )
+    trades = DayTrades((_ms(15, 59, 58),), (700.10,))
+    (way,) = near_ways([sheet], trades, OVER, closing_read)
+    deadline = called + 30 * 86400.0
+    assert way["ended"] == ENDED_PENDING
+    assert close_outcome(way, deadline) == ENDED_PENDING
+    assert close_outcome(way, deadline + 1.0) == ENDED_UNDETERMINED
+    assert close_outcome({**way, "ended": ENDED_UP}, deadline + 1.0) == ENDED_UP
+    day = near_way_day([way], 1)
+    said = ("Direction to the close", push_report_card.UNREAD_CLOSING)
+    early = push_report_card._group_lines(said, (day, [way]), [], deadline)
+    assert early[0]["way_said_text"].endswith(
+        "none graded yet · 1 " + push_report_card.UNREAD_CLOSING
+    )
+    late = push_report_card._group_lines(said, (day, [way]), [(day, [way])], deadline + 1.0)
+    lapsed = "undetermined (the official close was not verified within 30 days of the session)"
+    assert late[0]["way_said_text"] == (
+        f"Direction to the close, this session: 1 call said · none graded yet · 1 {lapsed}: "
+        "never scored"
+    )
+    assert late[1]["way_said_text"] == (
+        "Direction to the close, this model's record (2 sessions): 2 calls said · none graded "
+        f"yet · 2 {lapsed}: never scored"
+    )
+    assert late[0]["way_hover"] is not None and late[0]["way_hover"].endswith(
+        f"{lapsed}: never scored"
+    )
 
 
 def test_a_restart_holds_every_closing_minutes_first_call_again(tmp_path):
