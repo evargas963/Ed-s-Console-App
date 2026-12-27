@@ -999,8 +999,10 @@ them".
   provisional starting settings, frozen for this first version and graded forward. The matrix says
   the READ of the strikes the price lies between, the nearer first, with where the price is, what
   changed it and what it said before (`push.level_read.read_lines`); every change of the day is held
-  and a start's replay of the day's recorded messages makes them again (rule 6). A ticker with no
-  best quote (an index) is read by its crossings alone, and says so. Enforced by:
+  and a start's replay of the day's recorded messages makes them again (rule 6). Every crossing,
+  window and change is timed by Schwab, the newer of its trade time and quote time
+  (`calc.level_read.seen_at`, rule 8). A ticker with no best quote is read by its crossings alone,
+  and a strike at no half dollar of price has no READ; each says so. Enforced by:
   `tests/test_level_read_v1.py`, `tests/e2e/console-confluence.spec.js`.
 - **The matrix's required inputs** (operator 2026-12-26). The plain odds read the options' smile
   alone and stand whenever it is known. The model's odds, its lean, its first touch and its drift

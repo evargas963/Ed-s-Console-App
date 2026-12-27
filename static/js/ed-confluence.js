@@ -475,7 +475,8 @@
       "</span>" +
       (body.level_reads_reason
         ? '<span class="cms-dim">' + esc(body.level_reads_reason) + "</span>"
-        : lines.join("")) +
+        : "") +
+      lines.join("") +
       "</div>"
     );
   }

@@ -1873,16 +1873,6 @@
   text-overflow: ellipsis;
 }
 
-.cms .cms-read-line .cms-pill {
-  display: inline-block;
-  margin: 0 8px 0 0;
-}
-
-.cms .cms-read-line .cms-pill.cms-near {
-  color: var(--ed-warn-ink);
-  border-color: var(--ed-warn);
-}
-
 .cms .cms-read-line b {
   margin-right: 8px;
   color: var(--ed-ink);
@@ -2072,6 +2062,16 @@
   font-weight: 700;
   background: var(--cms-tag-bg);
   border-color: var(--ed-stale);
+}
+
+.cms .cms-read-line .cms-pill {
+  display: inline-block;
+  margin: 0 8px 0 0;
+}
+
+.cms .cms-read-line .cms-pill.cms-near {
+  color: var(--ed-warn-ink);
+  border-color: var(--ed-warn);
 }
 
 .cms .cms-call {

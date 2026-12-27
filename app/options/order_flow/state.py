@@ -40,6 +40,8 @@ from calc.level_read import (
     Seen,
     fresh,
     levels_within,
+    on_grid,
+    seen_at,
     settled,
     step,
     tolerance,
@@ -314,7 +316,7 @@ class _LevelReads:
     def take(
         self, ts: float, traded: float | None, top: StreamedTop, flow: _QuoteFlow | None
     ) -> None:
-        """Take one message: received at `ts`, the trade it brought, the quote held, the flow.
+        """Take one message: Schwab's time `ts` of it, its trade, the quote held, the flow.
 
         `traded`: Schwab's LAST_PRICE when the message brought a field of the last trade.
         `flow`: the stock's quote flow, this message's step in it; None before one. Nothing
@@ -358,10 +360,9 @@ class _LevelReads:
         A contest whose window has passed by `now` is ended here as the next message will end
         it, at the same instant: the READ said never waits for a message.
         """
-        count = round(level / LEVEL_GRID)
-        if count * LEVEL_GRID != level:
+        if not on_grid(level):
             return None
-        state, ended = settled(level, self._state(count, self.price), now)
+        state, ended = settled(level, self._state(round(level / LEVEL_GRID), self.price), now)
         changes = (*(c for c in self.changes if c.read_level == level), *ended)
         return LevelNow(level, state, changes, self.tolerance, self.mid)
 
@@ -518,13 +519,19 @@ class OrderFlowState:
     def _take_read(self, sym: str, record: LevelOneRecord) -> None:
         """Take a version of a stock's record into its price levels' READs (_LevelReads.take).
 
-        At the daemon's receive time of the version, in the ET day of that time (read only on
-        a new step of the price: one step is one day); a new day begins anew. The trade is the
-        version's when its message brought a field of the last trade.
+        At Schwab's time of the record as the version left it (calc.level_read.seen_at), in
+        the ET day of that time (read only on a new step of the price: one step is one day); a
+        new day begins anew. A version Schwab timed neither the trade nor the quote of cannot
+        be placed and is not taken. The trade is the version's when its message brought a
+        field of the last trade.
         """
         rec = record[1]
-        ts = float(rec["ts_recv"])
-        trade = extract_vendor_print(rec["content"]) if rec["brought_trade"] else None
+        last = extract_vendor_print(rec["content"])
+        top = streamed_record(record).top_of_book
+        ts = seen_at(None if last is None else last.TRADE_TIME_MILLIS, top.QUOTE_TIME_MILLIS)
+        if ts is None:
+            return
+        trade = last if rec["brought_trade"] else None
         with self._lock:
             reads = self._reads.get(sym)
             if reads is None or not reads.steps or reads.steps[-1][0] != ts - ts % STEP_SEC:
@@ -534,7 +541,7 @@ class OrderFlowState:
             reads.take(
                 ts,
                 None if trade is None else trade.LAST_PRICE,
-                streamed_record(record).top_of_book,
+                top,
                 self._quote_flow.get(sym),
             )
 

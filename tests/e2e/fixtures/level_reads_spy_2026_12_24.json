@@ -1,5 +1,5 @@
 {
-  "source": "push.level_read.read_lines on SPY's LEVELONE_EQUITIES messages of 2026-12-24 (tests/fixtures/real_spy_levelone_quotes_2026_12_24.json) through the live intake, at 12:34:00 ET and at 12:24:30 ET; written by tests/test_level_read_v1.py write_read_e2e_fixture",
+  "source": "push.level_read.read_lines on SPY's level one stock messages of 2026-12-24 (tests/fixtures/real_spy_levelone_quotes_2026_12_24.json) through the live intake, at 12:34:00 ET and at 12:24:30 ET; written by tests/test_level_read_v1.py write_read_e2e_fixture",
   "contested": {
     "level_reads": [
       {
@@ -10,12 +10,12 @@
         "read_said": "740 contested",
         "read_where_text": "price 739.93 is below 740",
         "read_pressure_text": "buying-side quote pressure (+$6.13M bought), but price has yet to reclaim the strike",
-        "read_since_text": "since 11:31:20 CT",
+        "read_since_text": "since 11:31:19 CT",
         "read_trigger_text": "crossed above at 740.03 \u00b7 order flow +$4.03M bought a minute",
         "read_past": [
           {
             "read_said": "below 740, not tested",
-            "read_since_text": "11:31:17 CT"
+            "read_since_text": "11:31:16 CT"
           },
           {
             "read_said": "above 740, not tested",
@@ -26,7 +26,7 @@
             "read_since_text": "11:24:35 CT"
           }
         ],
-        "read_past_text": "earlier: 11:31:17 CT below 740, not tested \u00b7 11:29:35 CT above 740, not tested \u00b7 11:24:35 CT 740 contested"
+        "read_past_text": "earlier: 11:31:16 CT below 740, not tested \u00b7 11:29:35 CT above 740, not tested \u00b7 11:24:35 CT 740 contested"
       },
       {
         "read_level": 739.0,
@@ -36,19 +36,19 @@
         "read_said": "739 regained; the push back below failed (selling pressure on the retest)",
         "read_where_text": "price 739.93 is above 739",
         "read_pressure_text": "buying-side quote pressure (+$6.13M bought)",
-        "read_since_text": "since 10:45:49 CT",
+        "read_since_text": "since 10:45:48 CT",
         "read_trigger_text": "left the strike after a retest: the quote's middle 739.09, over 2 \u00d7 T (0.06) from it \u00b7 order flow -$2.22M sold a minute",
         "read_past": [
           {
             "read_said": "739 contested",
-            "read_since_text": "10:45:26 CT"
+            "read_since_text": "10:45:24 CT"
           },
           {
             "read_said": "below 739, not tested",
-            "read_since_text": "10:45:26 CT"
+            "read_since_text": "10:45:23 CT"
           }
         ],
-        "read_past_text": "earlier: 10:45:26 CT 739 contested \u00b7 10:45:26 CT below 739, not tested"
+        "read_past_text": "earlier: 10:45:24 CT 739 contested \u00b7 10:45:23 CT below 739, not tested"
       }
     ],
     "level_reads_reason": null,
@@ -64,23 +64,23 @@
         "read_said": "740 regained; the push back below failed (selling pressure on the retest)",
         "read_where_text": "price 740.00 is at 740",
         "read_pressure_text": "selling-side quote pressure (-$3.20M sold), but price has yet to lose the strike",
-        "read_since_text": "since 11:24:20 CT",
-        "read_trigger_text": "left the strike after a retest: the quote's middle 740.07, over 2 \u00d7 T (0.06) from it \u00b7 order flow -$2.04M sold a minute",
+        "read_since_text": "since 11:24:19 CT",
+        "read_trigger_text": "left the strike after a retest: the quote's middle 740.07, over 2 \u00d7 T (0.06) from it \u00b7 order flow -$2.75M sold a minute",
         "read_past": [
           {
             "read_said": "740 contested",
-            "read_since_text": "11:17:53 CT"
+            "read_since_text": "11:17:52 CT"
           },
           {
             "read_said": "above 740, not tested",
-            "read_since_text": "11:17:45 CT"
+            "read_since_text": "11:17:44 CT"
           },
           {
             "read_said": "below 740, not tested",
             "read_since_text": "11:16:43 CT"
           }
         ],
-        "read_past_text": "earlier: 11:17:53 CT 740 contested \u00b7 11:17:45 CT above 740, not tested \u00b7 11:16:43 CT below 740, not tested"
+        "read_past_text": "earlier: 11:17:52 CT 740 contested \u00b7 11:17:44 CT above 740, not tested \u00b7 11:16:43 CT below 740, not tested"
       }
     ],
     "level_reads_reason": null,

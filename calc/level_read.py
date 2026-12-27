@@ -64,8 +64,8 @@ WINDOW_PASSED = "window passed"
 class Seen(NamedTuple):
     """One message of a stock's LEVELONE record, as the READ takes it."""
 
-    #: when the daemon received it, epoch seconds
-    ts_recv: float
+    #: Schwab's time of it (seen_at), epoch seconds
+    read_seen_ts: float
     #: Schwab's LAST_PRICE when the message brought a field of the last trade; else None
     LAST_PRICE: float | None
     #: the middle of the best bid and ask held; None with no whole quote
@@ -99,6 +99,22 @@ class LevelRead(NamedTuple):
 UNSEEN = LevelRead(None, (), UNTESTED, None, False, False, None)
 
 
+def seen_at(trade_ms: float | None, quote_ms: float | None) -> float | None:
+    """Return Schwab's time of a stock's record as a message left it, epoch seconds.
+
+    The newer of the times Schwab gave its last trade (TRADE_TIME_MILLIS) and its best quote
+    (QUOTE_TIME_MILLIS), as the record holds them: a READ's crossings, windows and changes are
+    timed by Schwab, never by when the message reached us. None when Schwab timed neither.
+    """
+    times = [ms for ms in (trade_ms, quote_ms) if ms is not None]
+    return max(times) / 1000.0 if times else None
+
+
+def on_grid(level: float) -> bool:
+    """Return whether `level` is a price level a READ is kept at: a whole count of LEVEL_GRID."""
+    return round(level / LEVEL_GRID) * LEVEL_GRID == level
+
+
 @dataclass(frozen=True)
 class ReadChange:
     """A level's READ as it changed: the new READ, what changed it, and the stock then."""
@@ -129,7 +145,7 @@ class LevelNow:
     read_now: LevelRead
     read_changes: tuple[ReadChange, ...]
     #: the stock's tolerance and the middle of its quote as its last message left them; no
-    #: middle with no whole quote held (an index sends none): no retest can be judged
+    #: middle with no whole quote held: no retest can be judged
     read_tolerance: float
     read_mid: float | None
 
@@ -256,8 +272,8 @@ def _traded(level: float, state: LevelRead, seen: Seen) -> tuple[LevelRead, str 
         return state._replace(
             read_strict=now_side, read_last_said=(NOT_TESTED, now_side, False)
         ), None
-    inside = tuple(c for c in state.read_crossed if seen.ts_recv - c <= CONTEST_SEC)
-    crossed = (*(inside or state.read_crossed[-1:]), seen.ts_recv)
+    inside = tuple(c for c in state.read_crossed if seen.read_seen_ts - c <= CONTEST_SEC)
+    crossed = (*(inside or state.read_crossed[-1:]), seen.read_seen_ts)
     return LevelRead(now_side, crossed, UNTESTED, None, False, False, state.read_last_said), CROSSED
 
 
@@ -299,15 +315,15 @@ def step(level: float, state: LevelRead, seen: Seen) -> tuple[LevelRead, list[Re
     then the quote. The READ after them is a change when a crossing or a verdict made it
     differ from the one last said.
     """
-    state, ended = settled(level, state, seen.ts_recv)
+    state, ended = settled(level, state, seen.read_seen_ts)
     changes = list(ended)
     state, crossed = _traded(level, state, seen)
     state, formed = _quoted(level, state, seen)
     side, trigger = state.read_strict, formed or crossed
     if side is None or trigger is None:
         return state, changes
-    said = _said(state, side, seen.ts_recv)
+    said = _said(state, side, seen.read_seen_ts)
     if said != state.read_last_said:
         state = state._replace(read_last_said=said)
-        changes.append(_change(level, said, side, seen.ts_recv, trigger, seen))
+        changes.append(_change(level, said, side, seen.read_seen_ts, trigger, seen))
     return state, changes

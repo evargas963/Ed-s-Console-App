@@ -27,6 +27,7 @@ from calc.level_read import (
     USUAL_SEC,
     LevelNow,
     ReadChange,
+    on_grid,
     side_of,
 )
 from calc.quote_flow import flow_said
@@ -36,6 +37,8 @@ from time_et import ct_time
 #: a line's label: a held or failed READ is evidence to weigh, never an entry
 CANDIDATE, WAIT = "candidate", "wait"
 NO_READ = "no READ yet: no trade of this ticker has come today"
+#: of a strike beside the price that is no price level a READ is kept at (calc.level_read.on_grid)
+OFF_GRID = "no READ at {}: a READ is kept at each half dollar of price, and this strike is at none"
 NO_PRICE = "no READ: no live price is held"
 #: how many earlier READs a line keeps beside the one in force
 PAST_KEPT = 3
@@ -175,7 +178,7 @@ def _line(read: LevelNow, spot: float, flow: float | None) -> ReadLine | None:
     }
 
 
-#: said with the rule while the ticker's messages carry no whole quote (an index's)
+#: said with the rule while the ticker's messages carry no whole quote
 NO_QUOTE = (
     " No best bid and ask is held for this ticker: a retest cannot be judged, so the READ is"
     " of crossings alone."
@@ -223,18 +226,19 @@ def read_lines(
     (calc.quote_flow.quote_flow), each None when not held.
     """
     spot, flow = priced
-    held = [
-        (price, read)
-        for price in (spot,)
-        if price is not None
-        for read in level_reads(tk, beside(strikes, price), now)
-    ]
+    around = [(price, k) for price in (spot,) if price is not None for k in beside(strikes, price)]
+    kept = [k for _price, k in around if on_grid(k)]
+    held = [(price, read) for price, _k in around[:1] for read in level_reads(tk, kept, now)]
     lines = [
         line for price, read in held for line in (_line(read, price, flow),) if line is not None
     ]
+    unsaid = [
+        *(OFF_GRID.format(strike_text(k)) for _price, k in around if not on_grid(k)),
+        *([NO_PRICE] if spot is None else [NO_READ] if len(lines) < len(kept) else []),
+    ]
     return {
         "level_reads": lines,
-        "level_reads_reason": None if lines else NO_PRICE if spot is None else NO_READ,
+        "level_reads_reason": " · ".join(unsaid) if unsaid else None,
         "level_reads_rule_text": _rule(
             [read.read_tolerance for _price, read in held[:1]],
             any(read.read_mid is None for _price, read in held[:1]),
