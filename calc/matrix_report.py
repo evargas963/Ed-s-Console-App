@@ -176,6 +176,9 @@ class CallSheet(TypedDict):
     model_version: NotRequired[str]
     program_commit: NotRequired[str | None]
     inputs_missing: NotRequired[list[str]]
+    pressure_move: NotRequired[float | None]
+    pressure_read_text: NotRequired[str]
+    pressure_reason: NotRequired[str | None]
     #: the odds, in percent, that the price NEAR_SEC after the call is above LAST_PRICE
     #: (calc.obligations.ahead), None when none was said; a call before 2026-12-27 holds none
     lean_near_up: NotRequired[float | None]
