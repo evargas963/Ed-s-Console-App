@@ -22,11 +22,14 @@ from app.options.order_flow.streaming import price_state
 from calc.matrix_report import (
     ACT_FROM_DAYS,
     BY_STRIKE_SEC,
+    CLOSE_VERIFY_DAYS,
     CLOSING_SEC,
     ENDED_DOWN,
     ENDED_MISSING,
+    ENDED_PENDING,
     ENDED_STALE,
     ENDED_TIED,
+    ENDED_UNDETERMINED,
     ENDED_UP,
     HOUR_SEC,
     MEAN_ABS_MOVE,
@@ -38,6 +41,7 @@ from calc.matrix_report import (
     Hours,
     Judged,
     Marked,
+    NearGroup,
     NearWay,
     NearWayDay,
     StrikeCall,
@@ -45,7 +49,10 @@ from calc.matrix_report import (
     Way,
     calibration,
     calls_due,
+    close_lapsed,
+    close_outcome,
     from_the_open,
+    lapsed_ways,
     marked,
     mean,
     mean_limits,
@@ -94,7 +101,7 @@ NO_CALLS = (
 NOT_OVER = "judged once its window has passed"
 #: what a score with nothing judged says once the session is over
 NOTHING_JUDGED = "the session is over, and it held nothing this score judges"
-NO_BARS = "the 1-minute bars of this session are not held from its open: nothing is judged"
+NO_BARS = "the 1-minute bars of this session are not held from its open: no touch or hold is judged"
 NO_SESSION = "Schwab's hours for the session of these calls are not held"
 NO_ESTIMATE = (
     "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
@@ -359,6 +366,11 @@ def _sheet(matrix: MatrixAnswer, spot: float, said_at: float) -> CallSheet:
         "LAST_PRICE": spot,
         "lean_up": owed["lean_up"],
         "lean_near_up": owed["lean_near_up"],
+        "near_seconds": owed["near_seconds"],
+        "near_end_ts": owed["near_end_ts"],
+        "lean_near_pressed_up": owed["lean_near_pressed_up"],
+        "flow_push": owed["flow_push"],
+        "flow_push_reason": owed["flow_push_reason"],
         "drift_dollars": owed["drift_dollars"],
         "move_left": owed["move_left"],
         "amplifier": owed["amplifier"],
@@ -393,6 +405,7 @@ def _strike_call(row: TaggedRow) -> StrikeCall:
         "touch_near": row["touch_near"],
         "touch_baseline": row["touch_baseline"],
         "touch_near_baseline": row["touch_near_baseline"],
+        "touch_near_pressed": row["touch_near_pressed"],
         "hold_if_touched": row["hold_if_touched"],
         "hold_beyond": row["hold_beyond"],
         "hold_read": row["hold_read"],
@@ -666,20 +679,42 @@ def _clock(ts: float) -> str:
     return ct_dated(ts, ts)
 
 
-def _way_line(said: str, way: Way | None) -> WayLine:
-    """Return one direction call in words: `said`, and the move that followed it (`way`).
+#: an issued call of the direction to the close, on its hover and on the tile
+WAY_PENDING = (
+    "pending the official close, which is not verified: the move shown is to the session's last "
+    f"bar, a candidate, never scored; undetermined {CLOSE_VERIFY_DAYS} days after the session if "
+    "still not verified"
+)
 
-    With no `way` the call was not judged, and `said` is why: no move and no verdict follow.
+
+def _way_line(said: str) -> WayLine:
+    """Return a line of the direction tile that is `said` alone: no move and no standing."""
+    return {
+        "way_said_text": said,
+        "way_move_text": None,
+        "way_move_tone": None,
+        "way_right_text": None,
+        "way_right_tone": None,
+        "way_hover": None,
+    }
+
+
+def _pending_line(said: str, way: Way, now: float) -> WayLine:
+    """Return an issued call of a direction to the close in words: `said`, and where it stands.
+
+    Its move to the session's last bar is shown as a candidate; it is pending the verified
+    official close, undetermined past the deadline at `now`
+    (calc.matrix_report.close_lapsed), and never right or wrong by that bar.
     """
-    moved = None if way is None else way.move_after
-    right = None if way is None else way.right
+    moved = way.move_after
+    lapsed = close_lapsed(way.call_ts, now)
     return {
         "way_said_text": said,
         "way_move_text": None if moved is None else _moved_text(moved),
         "way_move_tone": _tone(None if not moved else moved > 0),
-        "way_right_text": _right_said(right),
-        "way_right_tone": _tone(right),
-        "way_hover": None,
+        "way_right_text": ENDED_UNDETERMINED if lapsed else ENDED_PENDING,
+        "way_right_tone": None,
+        "way_hover": CLOSE_LAPSED if lapsed else WAY_PENDING,
     }
 
 
@@ -719,10 +754,12 @@ WAY_CALLS = (
 )
 
 
-def _way_lines(ways: Sequence[Way], sheets: Sequence[CallSheet], closed: float) -> list[WayLine]:
+def _way_lines(
+    ways: Sequence[Way], sheets: Sequence[CallSheet], closed: float, now: float
+) -> list[WayLine]:
     """Return the direction tile's lines once the session is over: the lean, then the other.
 
-    Each says the move that followed its call (`ways`, the judged ones), or that the call
+    Each says its issued call (`ways`) pending the official close (_pending_line), or that the call
     took no side (a lean not known or even, an into-the-close line that named none, a net not
     known or 0), or that none was recorded then. The lean says the odds of the side it took
     ("up 52", "down 62"), the net its dollars and their share of a normal close.
@@ -733,18 +770,24 @@ def _way_lines(ways: Sequence[Way], sheets: Sequence[CallSheet], closed: float) 
         sheet = sheet_at(sheets, closed - before)
         if sheet is None:
             said = f"{name}: no call was recorded at {_clock(closed - before)}"
-            lines.append(_way_line(said, None))
+            lines.append(_way_line(said))
             continue
         said = f"{name} at {_clock(sheet['call_ts'])}: "
         if sheet["call_ts"] not in judged:
-            lines.append(_way_line(said + "took no side", None))
+            lines.append(_way_line(said + "took no side"))
             continue
         way = judged[sheet["call_ts"]]
         words = ["up" if way.said_up else "down", more(sheet, way.said_up)]
         said += " ".join(word for word in words if word is not None)
-        lines.append(_way_line(f"{said} → {then}", way))
+        lines.append(_pending_line(f"{said} → {then}", way, now))
     return lines
 
+
+#: a call that waited for the official close past the deadline (calc.matrix_report.close_outcome)
+CLOSE_LAPSED = (
+    f"undetermined (the official close was not verified within {CLOSE_VERIFY_DAYS} days of the "
+    "session): never scored"
+)
 
 #: a call of the direction not scored, in words, by why (calc.matrix_report._near_way)
 ENDED_SAID = {
@@ -755,15 +798,32 @@ ENDED_SAID = {
         f"stale, more than {fixed_text(TRADE_AGED_SEC, 0)} s old at the end: counted, never scored"
     ),
     ENDED_MISSING: "no trade of the day is held at or before the end: counted, never scored",
+    ENDED_PENDING: (
+        "pending the official close, which is not verified: that trade is a candidate, never "
+        f"scored; undetermined {CLOSE_VERIFY_DAYS} days after the session if still not verified"
+    ),
+    ENDED_UNDETERMINED: CLOSE_LAPSED,
 }
 
 
-def _ways_words(day: NearWayDay) -> str:
+#: why a call is not read yet, by its window: a whole 15 minutes, or the time left to the close
+UNREAD_QUARTER = (
+    "not scored (its 15 minutes are not over, run past the close, or end at the close: pending "
+    "the official close, not verified)"
+)
+UNREAD_CLOSING = (
+    "pending the official close (not verified: none is scored by the last trade; undetermined "
+    f"{CLOSE_VERIFY_DAYS} days after the session if still not verified)"
+)
+
+
+def _ways_words(day: NearWayDay, unread: str = UNREAD_QUARTER, lapsed: int = 0) -> str:
     """Return a NearWayDay in words: said, graded with its coverage, right, error, the rest.
 
     The error is the Brier score of the graded calls beside what 50% said of each of the
-    same calls scores, COIN_BRIER. Those not scored are counted by why; the rest are not
-    read: a window not yet over, or one that runs past the close.
+    same calls scores, COIN_BRIER. Those not scored are counted by why; `lapsed` of them
+    waited for the official close past the deadline and are undetermined; the rest are not
+    read, in `unread`'s words: a window not yet over, or one that runs past the close.
     """
     said, graded = day["ways_said"], day["ways_marked"]
     left = [
@@ -774,6 +834,7 @@ def _ways_words(day: NearWayDay) -> str:
         ),
         (day["ways_missing"], "with no trade held at the end"),
     ]
+    left.append((lapsed, CLOSE_LAPSED))
     waiting = said - graded - sum(n for n, _what in left)
     scored = (
         [
@@ -785,13 +846,16 @@ def _ways_words(day: NearWayDay) -> str:
         if graded
         else ["none graded yet"]
     )
-    unread = "not read (its 15 minutes are not over, or run past the close)"
     rest = [f"{n} {what}" for n, what in [*left, (waiting, unread)] if n]
     return " · ".join([f"{count_noun_text(said, 'call', 'calls')} said", *scored, *rest])
 
 
-def _near_way_said(way: NearWay) -> str:
-    """Return one call of the direction with what graded it: the trade, its time and its age."""
+def _near_way_said(way: NearWay, now: float) -> str:
+    """Return one call of the direction with what graded it: the trade, its time and its age.
+
+    As it stands at `now`: one that waited for the official close past the deadline is
+    undetermined (calc.matrix_report.close_outcome).
+    """
     up = way["lean_near_up"]
     side = "up" if up > 50.0 else "down" if up < 50.0 else "even"
     trade = [
@@ -802,7 +866,8 @@ def _near_way_said(way: NearWay) -> str:
     ]
     return (
         f"{ct_time(way['call_ts'])}: said {side} {fixed_text(max(up, lean_down(up)), 1)}% from "
-        f"{price_text(way['LAST_PRICE'])} → " + ": ".join([*trade, ENDED_SAID[way["ended"]]])
+        f"{price_text(way['LAST_PRICE'])} → "
+        + ": ".join([*trade, ENDED_SAID[close_outcome(way, now)]])
     )
 
 
@@ -819,65 +884,141 @@ def _ways_summed(days: Sequence[NearWayDay]) -> NearWayDay:
     }
 
 
-def _near_way_lines(done: Marked, record: tuple[Sequence[DayMark], str | None]) -> list[WayLine]:
-    """Return the direction at 15 minutes as lines of the direction tile; none with no call.
+#: the near calls graded apart from the model's whole 15 minutes: each mark's field, its name
+NEAR_GROUPS: tuple[tuple[str, str, str], ...] = (
+    (
+        "pressed_near",
+        "Direction at 15 minutes with the order flow's push (experimental)",
+        UNREAD_QUARTER,
+    ),
+    ("closing_near", "Direction to the close, called inside the last 15 minutes", UNREAD_CLOSING),
+    (
+        "closing_pressed_near",
+        "Direction to the close with the order flow's push (experimental)",
+        UNREAD_CLOSING,
+    ),
+)
 
-    `record`: the sessions marked under the model's version now, and the ET date of the
-    session shown. That session is read from its own mark once it has one, as it was graded:
-    the day's trades are held only for the day. Before then it is graded now, from the trades
-    held (`done`). Its line sums its calls (_ways_words), each call on the line's hover with
-    the trade that graded it, Schwab's time of it and its age at the end (_near_way_said).
-    Then the record: that session with every other marked under the same version, as one;
-    a session that said no such call is none of it, and with none that did there is no line.
+
+def _groups_apart(day: DayMark) -> dict[str, NearGroup]:
+    """Return a mark's near groups graded apart, by field; none in a mark made before them."""
+    if "pressed_near" in day and "closing_near" in day and "closing_pressed_near" in day:
+        return {
+            "pressed_near": day["pressed_near"],
+            "closing_near": day["closing_near"],
+            "closing_pressed_near": day["closing_pressed_near"],
+        }
+    return {}
+
+
+def _group_lines(
+    said_of: tuple[str, str],
+    today: tuple[NearWayDay, Sequence[NearWay]],
+    before: Sequence[tuple[NearWayDay, Sequence[NearWay]]],
+    now: float,
+) -> list[WayLine]:
+    """Return one group of near calls as two lines, this session and the record; none unsaid.
+
+    The session's line sums its calls (_ways_words), each call on the line's hover with the
+    trade that graded it, Schwab's time of it and its age at the end (_near_way_said). The
+    record is that session with every other marked under the same version, as one; a session
+    that said no such call is none of it. Each as it stands at `now`: a call that waited for
+    the official close past the deadline is counted undetermined (lapsed_ways).
     """
-    days, shown = record
+    name, unread = said_of
+    summed, ways = today
+    said = [(day, its) for day, its in (*before, today) if day["ways_said"]]
+    if not said:
+        return []
+    sessions = count_noun_text(len(said), "session", "sessions")
+    record = _ways_words(
+        _ways_summed([day for day, _its in said]),
+        unread,
+        sum(lapsed_ways(its, now) for _day, its in said),
+    )
+    return [
+        {
+            **_way_line(
+                f"{name}, this session: " + _ways_words(summed, unread, lapsed_ways(ways, now))
+            ),
+            "way_hover": "\n".join(_near_way_said(way, now) for way in ways) if ways else None,
+        },
+        _way_line(f"{name}, this model's record ({sessions}): {record}"),
+    ]
+
+
+def _near_way_lines(
+    done: Marked, record: tuple[Sequence[DayMark], str | None, float]
+) -> list[WayLine]:
+    """Return the near calls of the direction as lines of the direction tile, group by group.
+
+    `record`: the sessions marked under the model's version now, the ET date of the
+    session shown, and the instant the card is read. That session is read from its own mark
+    once it has one, as it was graded:
+    the day's trades are held only for the day. Before then it is graded now, from the trades
+    held (`done`). First the model's calls of a whole 15 minutes; then, each apart and never
+    summed with them (NEAR_GROUPS): the same calls with the order flow's push, the calls of
+    the time left inside the last 15 minutes, graded to the close, and those with the push.
+    """
+    days, shown, read_at = record
     marks = [
         (day["call_et_date"], day["near_way_day"], day["near_ways"])
         for day in days
         if "near_way_day" in day and "near_ways" in day
     ]
     kept = [(summed, ways) for call_et_date, summed, ways in marks if call_et_date == shown]
-    before = [summed for call_et_date, summed, _ways in marks if call_et_date != shown]
-    today, ways = (
-        kept[0] if kept else (near_way_day(done.near_ways, done.near_ways_said), done.near_ways)
+    lines = _group_lines(
+        ("Direction at 15 minutes", UNREAD_QUARTER),
+        kept[0] if kept else (near_way_day(done.near_ways, done.near_ways_said), done.near_ways),
+        [(summed, ways) for call_et_date, summed, ways in marks if call_et_date != shown],
+        read_at,
     )
-    said = [summed for summed in (*before, today) if summed["ways_said"]]
-    if not said:
-        return []
-    sessions = count_noun_text(len(said), "session", "sessions")
-    return [
-        {
-            **_way_line("Direction at 15 minutes, this session: " + _ways_words(today), None),
-            "way_hover": "\n".join(_near_way_said(way) for way in ways) if ways else None,
-        },
-        _way_line(
-            f"Direction at 15 minutes, this model's record ({sessions}): "
-            + _ways_words(_ways_summed(said)),
-            None,
-        ),
-    ]
+    apart = [(day["call_et_date"], _groups_apart(day)) for day in days]
+    now = {
+        "pressed_near": done.pressed_near,
+        "closing_near": done.closing_near,
+        "closing_pressed_near": done.closing_pressed_near,
+    }
+    for key, name, unread in NEAR_GROUPS:
+        groups = [(call_et_date, held[key]) for call_et_date, held in apart if held]
+        own = [group for call_et_date, group in groups if call_et_date == shown]
+        group = own[0] if own else now[key]
+        lines += _group_lines(
+            (name, unread),
+            (group["near_way_day"], group["near_ways"]),
+            [
+                (g["near_way_day"], g["near_ways"])
+                for call_et_date, g in groups
+                if call_et_date != shown
+            ],
+            read_at,
+        )
+    return lines
 
 
 def _way_tile(
     done: Marked,
     sheets: Sequence[CallSheet],
     read: tuple[Hours | None, str],
-    record: tuple[Sequence[DayMark], str | None],
+    record: tuple[Sequence[DayMark], str | None, float],
 ) -> WayTile:
     """Return the direction tile: the lean, the into-the-close line and the net by the close.
 
-    `read`: the session's hours as far as its bars are read, and why nothing is judged when
-    they are not. Once it is over each call has its line. The direction at 15 minutes has its
-    own lines as its calls' windows pass (_near_way_lines, from `record`), and is no part of
-    the tile's count: that is of the three calls by the close.
+    `read`: the session's hours by its own clock, bars held or not, and why nothing is judged
+    when they are not. Once it is over each call has its line. The direction at 15 minutes has its
+    own lines as its calls' windows pass (_near_way_lines, from `record`). The tile counts
+    none right: an issued call by the close is pending the official close (WAY_PENDING).
     """
     hours, why = read
-    ways = done.ways_judged
-    said, tone = _rights([w.right for w in ways])
+    ways = done.ways_pending
     calls = "the lean, the into-the-close line, and the net by the close"
-    lines = [] if hours is None or not hours.day_over else _way_lines(ways, sheets, hours.closed)
+    lines = (
+        []
+        if hours is None or not hours.day_over
+        else _way_lines(ways, sheets, hours.closed, record[2])
+    )
     return {
-        **_tile("Direction", calls, said, tone, why),
+        **_tile("Direction", calls, None, None, WAY_PENDING if ways else why),
         "way_lines": lines + _near_way_lines(done, record),
     }
 
@@ -1346,6 +1487,8 @@ def report_card(tk: str, now: datetime) -> ReportCard:
     full = _full_days(tk, days, now.timestamp())
     current = [day for day in days if day.get("model_version") == MODEL_VERSION]
     session_text, why = _session_said(call_et_date, hours)
+    # what a grade that reads a bar says with nothing judged; a direction reads none (`why`)
+    bars_why = why
     by_strike: tuple[str, list[StrikeLine]]
     if hours is None or call_et_date is None:
         done, read = NOTHING_MARKED, None
@@ -1355,8 +1498,9 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         seen = from_the_open(bars, hours)
         # bars that begin after the open are read to nowhere: no window of the session is over
         read = hours if seen else replace(hours, judged_to=hours.opened)
-        why = why if seen else NO_BARS
-        done = marked(sheets, bars, read, day_trades(tk, call_et_date))
+        bars_why = why if seen else NO_BARS
+        # the session's own clock: an issued call to the close needs no bar to be pending
+        done = marked(sheets, bars, hours, day_trades(tk, call_et_date))
         by_strike = _by_strike(sheets, bars, hours, read, days)
     position_text, position_said = _position_said(days)
     lead, tone, rest = verdict(
@@ -1377,17 +1521,17 @@ def report_card(tk: str, now: datetime) -> ReportCard:
             done.near_judged,
             (done.near_sheets, done.near_undetermined),
             False,
-            why,
+            bars_why,
         ),
         "close_tile": _score_tile(
             "Touch by the close",
             done.close_judged,
             (done.close_sheets, done.close_undetermined),
             True,
-            why,
+            bars_why,
         ),
-        "hold_tile": _hold_tile(done.touches_judged, why),
-        "way_tile": _way_tile(done, sheets, (read, why), (current, call_et_date)),
+        "hold_tile": _hold_tile(done.touches_judged, bars_why),
+        "way_tile": _way_tile(done, sheets, (hours, why), (current, call_et_date, now.timestamp())),
         "chart_dots": _dots(done.near_judged, "near", "next 15 minutes")
         + _dots(done.close_judged, "close", "by the close"),
         "strikes_said_text": by_strike[0],

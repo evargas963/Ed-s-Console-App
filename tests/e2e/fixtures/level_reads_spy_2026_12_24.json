@@ -10,6 +10,7 @@
         "read_said": "740 contested",
         "read_where_text": "price 739.93 is below 740",
         "read_pressure_text": "buying-side quote pressure (+$6.13M bought), but price has yet to reclaim the strike",
+        "read_response_text": "No observed trade at 740. Within 0.03: no observed trade.",
         "read_since_text": "since 11:31:19 CT",
         "read_trigger_text": "crossed above at 740.03 \u00b7 order flow +$4.03M bought a minute",
         "read_past": [
@@ -36,6 +37,7 @@
         "read_said": "739 regained; the push back below failed (selling pressure on the retest)",
         "read_where_text": "price 739.93 is above 739",
         "read_pressure_text": "buying-side quote pressure (+$6.13M bought)",
+        "read_response_text": "No observed trade at 739. Within 0.03: no observed trade.",
         "read_since_text": "since 10:45:48 CT",
         "read_trigger_text": "left the strike after a retest: the quote's middle 739.09, over 2 \u00d7 T (0.06) from it \u00b7 order flow -$2.22M sold a minute",
         "read_past": [
@@ -52,7 +54,7 @@
       }
     ],
     "level_reads_reason": null,
-    "level_reads_rule_text": "READ, provisional and graded forward: read from the stock's own trades and best quote. T is its usual 10-second move over the last 30 minutes, never under its spread (now 0.03). Away: the quote's middle more than 2 \u00d7 T beyond the strike. Contested: 2 or more crossings in 5 minutes. A trade exactly at the strike keeps the side it came from. A candidate is evidence, never an entry."
+    "level_reads_rule_text": "READ, provisional and graded forward: read from the stock's own trades and best quote. T is its usual 10-second move over the last 30 minutes, never under its spread (now 0.03). Away: the quote's middle more than 2 \u00d7 T beyond the strike. Contested: 2 or more crossings in 5 minutes. A trade exactly at the strike keeps the side it came from. Trades at the strike, over the last 60 seconds: the stock's trades signed by the quote rule (est.), those at the strike's own price and, apart, those within T of it, in dollars bought less sold; and a trade across the strike. Never why, and never whether it lasts. A candidate is evidence, never an entry."
   },
   "candidate": {
     "level_reads": [
@@ -64,6 +66,7 @@
         "read_said": "740 regained; the push back below failed (selling pressure on the retest)",
         "read_where_text": "price 740.00 is at 740",
         "read_pressure_text": "selling-side quote pressure (-$3.20M sold), but price has yet to lose the strike",
+        "read_response_text": "At 740: net -$225.70K sold (est.). Within 0.03: net +$31.08K bought (est.).",
         "read_since_text": "since 11:24:19 CT",
         "read_trigger_text": "left the strike after a retest: the quote's middle 740.07, over 2 \u00d7 T (0.06) from it \u00b7 order flow -$2.75M sold a minute",
         "read_past": [
@@ -84,6 +87,6 @@
       }
     ],
     "level_reads_reason": null,
-    "level_reads_rule_text": "READ, provisional and graded forward: read from the stock's own trades and best quote. T is its usual 10-second move over the last 30 minutes, never under its spread (now 0.03). Away: the quote's middle more than 2 \u00d7 T beyond the strike. Contested: 2 or more crossings in 5 minutes. A trade exactly at the strike keeps the side it came from. A candidate is evidence, never an entry."
+    "level_reads_rule_text": "READ, provisional and graded forward: read from the stock's own trades and best quote. T is its usual 10-second move over the last 30 minutes, never under its spread (now 0.03). Away: the quote's middle more than 2 \u00d7 T beyond the strike. Contested: 2 or more crossings in 5 minutes. A trade exactly at the strike keeps the side it came from. Trades at the strike, over the last 60 seconds: the stock's trades signed by the quote rule (est.), those at the strike's own price and, apart, those within T of it, in dollars bought less sold; and a trade across the strike. Never why, and never whether it lasts. A candidate is evidence, never an entry."
   }
 }

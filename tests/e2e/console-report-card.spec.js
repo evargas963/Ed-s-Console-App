@@ -226,8 +226,9 @@ test("the direction at 15 minutes is drawn as served, each call's trade on its h
   // beside 50%'s on the same calls, and what was not read
   expect(lines[3].way_said_text).toBe(
     "Direction at 15 minutes, this session: 26 calls said · 25 graded (96% of them) · 11 right " +
-      "· error 0.272 against 0.250 for 50% said of the same calls · 1 not read (its 15 minutes " +
-      "are not over, or run past the close)",
+      "· error 0.272 against 0.250 for 50% said of the same calls · 1 not scored (its 15 " +
+      "minutes are not over, run past the close, or end at the close: pending the official " +
+      "close, not verified)",
   );
   await expect(ways.nth(3)).toHaveText(lines[3].way_said_text);
   await expect(ways.nth(4)).toHaveText(lines[4].way_said_text);

@@ -13,6 +13,8 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field, replace
 from datetime import date, datetime, timedelta
 from html import escape as html_escape
+from itertools import groupby
+from operator import itemgetter
 from pathlib import Path
 from typing import Annotated, Any, Literal, NamedTuple, NotRequired, TypedDict
 
@@ -60,9 +62,11 @@ from calc.math_exposure_core import (
     strike_volume_legs,
 )
 from calc.matrix_report import (
+    MINUTE_SEC,
     NEAR_SEC,
     CallSheet,
     DayMark,
+    closing_from,
     day_mark,
     quarter_of,
     session_hours,
@@ -1893,9 +1897,11 @@ def _load_stored_matrix_record(path: Path) -> None:
 
     Each ticker's marked sessions, oldest first (matrix_days, in the order of its index by ticker
     and session), the calls of the newest ET date that holds one (in the order of its index by
-    date, ticker and time; each quarter hour's first and the newest are the ones held:
-    matrix_record_store.add_call): the session the report card shows and, while it is not
-    over, goes on with; then how many calls each session made and in how many quarter hours
+    date, ticker and time; which of them are held is matrix_record_store.add_call's rule
+    alone, and only the calls it could keep are read out for it: a minute's first, the first
+    after the closing calls begin (calc.matrix_report.closing_from) and a ticker's newest):
+    the session the report card shows and, while it is not over, goes on with; then how
+    many calls each session made and in how many quarter hours
     (matrix_calls, each call's time read in its index alone). No database or table yet is none
     held.
     """
@@ -1914,13 +1920,13 @@ def _load_stored_matrix_record(path: Path) -> None:
         "ORDER BY ticker, call_ts",
         *(day for (day,) in newest),
     )
-    for at, (tk, call_ts, sheet) in enumerate(said):
-        first = at == 0 or (said[at - 1][0], quarter_of(said[at - 1][1])) != (
-            tk,
-            quarter_of(call_ts),
-        )
-        if first or at + 1 == len(said) or said[at + 1][0] != tk:
-            matrix_record_store.add_call(tk, newest[0][0], decode_json_blob(sheet))
+    for tk, group in groupby(said, key=itemgetter(0)):
+        rows = list(group)
+        begins = closing_from(decode_json_blob(rows[0][2]))
+        slots = [(call_ts > begins, call_ts // MINUTE_SEC) for _tk, call_ts, _sheet in rows]
+        for at, (_tk, _call_ts, sheet) in enumerate(rows):
+            if at == 0 or slots[at] != slots[at - 1] or at + 1 == len(rows):
+                matrix_record_store.add_call(tk, newest[0][0], decode_json_blob(sheet))
     made: Counter[tuple[str, str]] = Counter()
     quarters: dict[tuple[str, str], set[float]] = defaultdict(set)
     for tk, call_et_date, call_ts in stored_rows(

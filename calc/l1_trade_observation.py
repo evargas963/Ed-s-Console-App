@@ -230,6 +230,14 @@ def signed_walk(
     same whatever trades after. The tape keeps the print; with no `end_ms` it sets the tick
     test's price as received.
     """
+    for t, size, signed, _price in _priced_walk(prints, cutoff_ms, end_ms):
+        yield t, size, signed
+
+
+def _priced_walk(
+    prints: list[KeptPrint], cutoff_ms: float | None, end_ms: float | None
+) -> Iterator[tuple[float, float, float | None, float]]:
+    """Walk the prints as signed_walk says, each with Schwab's price of it: the walk itself."""
     prev_price: float | None = None
     last: int | None = None
     for p in prints:
@@ -239,10 +247,43 @@ def signed_walk(
         tick = tick_rule_sign(prev_price, p.LAST_PRICE, last)
         sign = trade_sign(p.LAST_PRICE, p.BID_PRICE, p.ASK_PRICE, tick)
         if t is not None and size is not None and (cutoff_ms is None or t >= cutoff_ms):
-            yield t, size, None if sign is None else sign * float(size)
+            yield t, size, None if sign is None else sign * float(size), p.LAST_PRICE
         if tick is not None:
             last = tick
         prev_price = p.LAST_PRICE
+
+
+#: the prints of a window at one price: how many traded there, and the size bought less the
+#: size sold by those of them with a side (None when none of them has one)
+type TradedAt = tuple[int, float | None]
+
+
+def _net(signs: list[float | None]) -> TradedAt:
+    """Return (how many prints, their signed sizes summed; None when none is signed)."""
+    signed = [s for s in signs if s is not None]
+    return len(signs), sum(signed) if signed else None
+
+
+def net_at_price(
+    prints: list[KeptPrint], window: tuple[float, float], level: float, reach: float
+) -> tuple[TradedAt, TradedAt]:
+    """Return the trades of a window at `level` exactly, and those near it and not at it.
+
+    `window`: its length in seconds and the instant it ends, epoch ms. The whole tape is
+    signed first, by the one walk (signed_walk: a print before the window still sets the
+    tick test of the next), and its signed prints are then grouped by Schwab's own price of
+    each: LAST_PRICE equal to `level`, or within `reach` of it and not equal (740.029 is near
+    740, never at it). A print traded near a level is no trade at it.
+    """
+    window_sec, now_ms = window
+    walk = list(_priced_walk(prints, window_start_ms(now_ms, window_sec), now_ms))
+    at = [signed for _t, _size, signed, price in walk if price == level]
+    near = [
+        signed
+        for _t, _size, signed, price in walk
+        if price != level and abs(price - level) <= reach
+    ]
+    return _net(at), _net(near)
 
 
 def unsigned_share(

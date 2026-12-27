@@ -32,7 +32,7 @@ from numpy.typing import NDArray
 #: the version of this model, kept with every call it makes (calc.matrix_report.CallSheet):
 #: the date its math last changed, so the record's grades stay with the model that made the
 #: calls. The plain odds are this same run on the smile alone, of the same version
-MODEL_VERSION = "2026-12-26.2"
+MODEL_VERSION = "2026-12-27.1"
 #: the pairs of paths: each path and its mirror image (antithetic), 4,000 paths in all, a
 #: standard error of at most 0.8 points on odds of 50% (monte-carlo-standard-error)
 PAIRS = 2000
@@ -176,6 +176,7 @@ def simulate(
     heats: tuple[float, float],
     drift: float,
     near_share: float | None,
+    near_drift: float = 0.0,
 ) -> Paths:
     """Return the Paths of a log price whose step depends on the level it is at.
 
@@ -189,6 +190,8 @@ def simulate(
     the step begins at; the high and the low inside it are the Brownian bridge's given its
     two ends. `near_share`: the near window's share of the horizon; its steps together last
     exactly that share and the rest share what is left, so the window ends on a step.
+    `near_drift`: a push over the near window alone, a share of the price, spread evenly over
+    its time (the order flow's, calc.quote_flow.flow_push); with no near window none is made.
     """
     near = None
     spans = np.full(STEPS, 1.0 / STEPS)
@@ -198,6 +201,9 @@ def simulate(
         near = max(1, min(STEPS - 1, round(near_share * STEPS)))
         spans[:near], spans[near:] = near_share / near, (1.0 - near_share) / (STEPS - near)
     now, day = heats
+    pushes = np.zeros(STEPS)
+    if near is not None:
+        pushes[:near] = near_drift * spans[:near] / float(spans[:near].sum())
     x = np.zeros(2 * PAIRS)
     near_ends = None
     high, low = np.zeros_like(x), np.zeros_like(x)
@@ -205,7 +211,7 @@ def simulate(
     for step in range(STEPS):
         scale = now if near is not None and step < near else day
         variance = np.interp(x, levels, sigmas) ** 2 * (scale * spans[step])
-        after = x + drift * spans[step] + np.sqrt(variance) * _DRAWS[step]
+        after = x + drift * spans[step] + pushes[step] + np.sqrt(variance) * _DRAWS[step]
         gap = (x - after) ** 2
         high = np.maximum(high, 0.5 * (x + after + np.sqrt(gap - 2.0 * variance * _LOG_UP[step])))
         low = np.minimum(low, 0.5 * (x + after - np.sqrt(gap - 2.0 * variance * _LOG_DOWN[step])))

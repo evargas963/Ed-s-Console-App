@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from typing import NamedTuple, TypedDict
 
-from numeric_contract import fixed_text, signed_dollars_text
+from numeric_contract import count_noun_text, fixed_text, signed_dollars_text, signed_text
 from option_contract import StreamedTop
 
 #: the seconds of quote steps the imbalance now is read over
@@ -242,6 +242,229 @@ def quote_flow(
         "price_response_hover": f"{_cents(now, spot)} in the last half hour · "
         f"{_cents(usual, spot)} over today (est.)",
     }
+
+
+NO_WINDOW = "no time of a regular session is ahead for the flow to push the price over"
+#: the prior's strength, in pairs of 10 seconds: a regular session's worth (390 minutes of
+#: them), as the variance's own prior is a session's minutes (calc.read_model.PRIOR_MINUTES).
+#: Provisional, ours, chosen before any data and fitted to none: a larger one moves the share
+#: repeated toward today's measure more slowly, a smaller one faster
+PRIOR_PAIRS = 2340.0
+#: the prior's mean: of one 10 seconds' net flow, the share expected to repeat in the next
+PRIOR_SHARE = 0.0
+NO_CONTINUATION = (
+    "pressure observed, no positive continuation: today one 10 seconds' net flow has not "
+    "repeated in the next, so no push is applied"
+)
+PRIOR_STANDS = (
+    "no two 10 seconds of flow in a row yet today: the prior stands (a flow is not expected "
+    "to repeat), so no push is applied"
+)
+
+
+class _Persistence(TypedDict):
+    """How much of a flow repeats, as measured today and after its Bayesian update."""
+
+    #: of one 10 seconds' net flow, the share the next one repeats, as today's pairs
+    #: measure it; None with no pair
+    flow_persistence: float | None
+    #: how many pairs of 10 seconds in a row that share is measured over
+    flow_persistence_pairs: int
+    #: that share's standard error; None with fewer than two pairs
+    flow_persistence_error: float | None
+    #: how far today's measure moves the estimate from its prior of 0, 0 to 1 (_updated),
+    #: and the estimate after: the share the push is made with
+    flow_persistence_gain: float
+    flow_persistence_updated: float
+
+
+class FlowPush(_Persistence):
+    """What the order flow now moves the price over the window ahead (flow_push), est.
+
+    Three states, never one for another: a push (`flow_push` not 0, `flow_push_said` its
+    words); no positive continuation (`flow_push` 0, calculated, `flow_push_said`
+    NO_CONTINUATION); not available (`flow_push` None, `flow_push_reason` why).
+    """
+
+    #: dollars a share over the window: positive up; 0 when today's flow does not repeat
+    flow_push: float | None
+    #: the same in cents, with its sign: "+3.2¢"
+    flow_push_text: str | None
+    flow_push_reason: str | None
+    flow_push_said: str | None
+
+
+def _persistence(intervals: Sequence[FlowInterval]) -> tuple[float | None, int, float | None]:
+    """Return (the share of an interval's net flow the next repeats, its pairs, its error).
+
+    The least-squares line through zero of each interval's net on the one before, over the
+    intervals that follow one another: the sum of their products over the sum of the
+    earlier one's squares. It is the amount repeated, not the agreement of sign: 100 then 1
+    is 0.01. Sizes are on both sides, so their unit cancels. The standard error is the
+    line's own (the residuals' variance over the earlier nets' sum of squares), None with
+    fewer than two pairs; the share None with no pair, or none with a net flow first.
+    """
+    pairs = [
+        (a.net, b.net)
+        for a, b in zip(intervals, intervals[1:], strict=False)
+        if b.flow_interval == a.flow_interval + 1
+    ]
+    squares = sum(a * a for a, _ in pairs)
+    if not squares:
+        return None, len(pairs), None
+    share = sum(a * b for a, b in pairs) / squares
+    if len(pairs) < 2:
+        return share, len(pairs), None
+    left = sum((b - share * a) ** 2 for a, b in pairs) / (len(pairs) - 1)
+    return share, len(pairs), (left / squares) ** 0.5
+
+
+def _updated(share: float | None, pairs: int) -> tuple[float, float]:
+    """Return (the gain, the share repeated after today's measure updates its prior).
+
+    Bayes on the share itself (guidelines v1.1; docs/SOURCES.md conjugate-normal-variance,
+    section 2.3: the posterior mean is w x the measure + (1 - w) x the prior's). The prior:
+    0, a flow is not expected to repeat, held with the weight of PRIOR_PAIRS pairs; today's
+    measure: the line's own (_persistence) over `pairs`. Both Gaussian, the gain is the
+    prior's variance over the prior's plus the measure's, which with pairs alike in size is
+    pairs / (pairs + PRIOR_PAIRS); the estimate moves from the prior by the gain times the
+    measure's difference from it. With no pair there is no measure and the prior stands; at
+    the open the gain is near 0 however today's first pairs read.
+    """
+    gain = pairs / (pairs + PRIOR_PAIRS)
+    return gain, PRIOR_SHARE if share is None else PRIOR_SHARE + gain * (share - PRIOR_SHARE)
+
+
+def _repeats(share: float, intervals_ahead: float) -> float:
+    """Return how many intervals' worth of the flow now the window ahead is expected to hold.
+
+    The next interval repeats `share` of it, the one after `share` of that, summed over the
+    whole intervals ahead, and the last part of an interval counts for its part. A share
+    under 0 is none repeated (0) and one over 1 is all of it (1): a flow is not said to grow.
+    """
+    kept = min(max(share, 0.0), 1.0)
+    whole = int(intervals_ahead)
+    part = (intervals_ahead - whole) * kept ** (whole + 1)
+    if kept == 1.0:
+        return intervals_ahead
+    return kept * (1.0 - kept**whole) / (1.0 - kept) + part
+
+
+def flow_push(
+    recent: Sequence[QuoteStep],
+    intervals: Sequence[FlowInterval],
+    now_ms: float,
+    window_sec: float | None,
+) -> FlowPush:
+    """Return what the order flow now moves the price over the `window_sec` ahead (est.).
+
+    Experimental, ours; shown beside the model, never in it. The flow now (imbalance_now, a
+    NOW_WINDOW_SEC of it, as one interval's) is expected to repeat by the share today's
+    pairs measure, after Bayes (_persistence, _updated), over the window's intervals
+    (_repeats); that many shares move the price by today's own response to a share
+    (_response over today's whole intervals). It is the flow still to come: the move the
+    flow has made is in the price already and is none of it. Every input is of a time
+    before `now_ms`. The unit of Schwab's sizes is in the flow and under the response, so
+    it cancels: the push is dollars a share whatever that unit is. None, with why, while
+    the flow now or today's response is not known, or no window is ahead. Provisional: the
+    prior's strength (PRIOR_PAIRS); the share one interval repeats stands for every later
+    one; the response is read at its measure, its own error not carried; and the model
+    spreads the push evenly over the window.
+    """
+    sizes = imbalance_now(recent, now_ms)
+    this = interval_at(now_ms)
+    whole = [i for i in intervals if i.flow_interval < this]
+    usual = _response(whole)
+    share, pairs, error = _persistence(whole)
+    gain, updated = _updated(share, pairs)
+    measured: _Persistence = {
+        "flow_persistence": share,
+        "flow_persistence_pairs": pairs,
+        "flow_persistence_error": error,
+        "flow_persistence_gain": gain,
+        "flow_persistence_updated": updated,
+    }
+    if window_sec is None or sizes is None or usual is None:
+        why = NO_WINDOW if window_sec is None else NO_QUOTES if sizes is None else NO_INTERVALS
+        return {
+            "flow_push": None,
+            "flow_push_text": None,
+            "flow_push_reason": why,
+            "flow_push_said": None,
+            **measured,
+        }
+    ahead = _repeats(updated, window_sec / INTERVAL_SEC)
+    push = usual * sizes[0] * INTERVAL_SEC / NOW_WINDOW_SEC * ahead
+    text = f"{signed_text(100.0 * push, 1)}¢"
+    said = (
+        PRIOR_STANDS
+        if share is None
+        else NO_CONTINUATION
+        if not ahead
+        else (
+            f"experimental: {fixed_text(100.0 * updated, 1)}% of the flow now is expected "
+            f"to repeat each 10 seconds (measured {fixed_text(100.0 * share, 1)}% over "
+            f"{count_noun_text(pairs, 'pair', 'pairs')} today, weighed "
+            f"{fixed_text(100.0 * gain, 1)}% against a prior "
+            f"of none), which adds {text}"
+        )
+    )
+    return {
+        "flow_push": push,
+        "flow_push_text": text,
+        "flow_push_reason": None,
+        "flow_push_said": said,
+        **measured,
+    }
+
+
+def mid_move(recent: Sequence[QuoteStep], now_ms: float) -> float | None:
+    """Return the change of the quote's middle over the last NOW_WINDOW_SEC, in dollars.
+
+    Read from the steps Schwab timed at or before `now_ms` alone, never a later one. The
+    newest middle inside the window less the middle standing as it began: the last step at
+    or before its start, or with none held the first inside. None with no step inside the
+    window (a quote that stood and a stream that sent nothing look the same here), and
+    with one step inside it and none before: one price is no change, so neither a move nor
+    a flat price is said until there are two to compare.
+    """
+    began = now_ms - NOW_WINDOW_SEC * 1000.0
+    upto = [s for s in recent if now_ms >= s.QUOTE_TIME_MILLIS]
+    inside = [s for s in upto if began < s.QUOTE_TIME_MILLIS]
+    before = upto[: len(upto) - len(inside)]
+    if not inside or not (before or inside[1:]):
+        return None
+    return inside[-1].mid - (before[-1] if before else inside[0]).mid
+
+
+#: said of the last minute's trades when none of them has a side, and of its quote when
+#: Schwab timed no two prices of it to compare over the minute (mid_move)
+SIDE_UNKNOWN = "trade side not known"
+PRICE_UNKNOWN = "price change unknown"
+
+
+def pressure_said(hit_dollars: float | None, moved: float | None) -> str:
+    """Return who is pressing now and whether the price is answering, in words.
+
+    `hit_dollars`: the trades' signed dollars a minute (bought positive); `moved`: mid_move.
+    What was traded and what the quote did, each as observed: a price that did not advance
+    is said so, never why (a refilled offer is not seen without the book).
+    """
+    who = (
+        SIDE_UNKNOWN
+        if hit_dollars is None
+        else "buyers lifting the ask"
+        if hit_dollars > 0
+        else "sellers hitting the bid"
+        if hit_dollars < 0
+        else "trades even"
+    )
+    if moved is None:
+        return f"{who}; {PRICE_UNKNOWN}"
+    if not moved:
+        return f"{who}; price flat"
+    way = "up" if moved > 0 else "down"
+    return f"{who}; price {way} {fixed_text(100.0 * abs(moved), 1)}¢ in the last minute"
 
 
 def response_note(response: float | None, short_gamma: bool | None) -> str | None:

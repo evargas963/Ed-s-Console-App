@@ -11,7 +11,7 @@ from __future__ import annotations
 import threading
 from collections import Counter
 
-from calc.matrix_report import CallSheet, DayMark, quarter_of, quarterly
+from calc.matrix_report import CallSheet, DayMark, kept_slot, quarterly
 
 _calls: dict[str, tuple[str, list[CallSheet]]] = {}
 _days: dict[str, list[DayMark]] = {}
@@ -25,8 +25,10 @@ _lock = threading.Lock()
 def add_call(tk: str, call_et_date: str, sheet: CallSheet) -> None:
     """Hold a call of `tk`'s matrix made on `call_et_date` (an ET date), after those held.
 
-    Held: each quarter hour's first call and the newest, the ones every reader reads (the
-    scores: calc.matrix_report.quarterly, hourly, sheet_at; the last value: the newest). A
+    Held: each quarter hour's first call, each minute's first call of the time left to the
+    close inside a session's last 15 minutes, and the newest: the ones every reader reads
+    (the scores: calc.matrix_report.quarterly, minutely, hourly, sheet_at; the last value:
+    the newest; the slots: kept_slot). A
     page records every forecast it is sent, one a second or more, and the database holds
     each; a session of them held here would be 15 to 24 KB a call (measured 2026-12-27). A
     call of a newer session starts that session's list: the one before it is let go, but for
@@ -41,10 +43,8 @@ def add_call(tk: str, call_et_date: str, sheet: CallSheet) -> None:
             _calls[tk] = (call_et_date, [sheet])
             return
         sheets = held[1]
-        # the newest held is let go when it is no quarter hour's first: an earlier one is
-        if len(sheets) > 1 and quarter_of(sheets[-1]["call_ts"]) == quarter_of(
-            sheets[-2]["call_ts"]
-        ):
+        # the newest held is let go when it is not its slot's first: an earlier one is
+        if len(sheets) > 1 and kept_slot(sheets[-1]) == kept_slot(sheets[-2]):
             sheets.pop()
         sheets.append(sheet)
 

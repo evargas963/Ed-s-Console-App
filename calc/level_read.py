@@ -34,6 +34,8 @@ from dataclasses import dataclass
 from itertools import pairwise
 from typing import NamedTuple
 
+from calc.quote_flow import NOW_WINDOW_SEC
+
 #: the version of this rule and its settings: each change of a READ is recorded with the one
 #: that made it, and a new one begins when the rule or a setting below changes. ".2": a
 #: return is the middle within T of the level on either side (the first read any middle
@@ -153,6 +155,17 @@ class LevelNow:
     #: middle with no whole quote held: no retest can be judged
     read_tolerance: float
     read_mid: float | None
+
+
+def traded_through(read: LevelNow, now: float) -> bool:
+    """Return whether a trade crossed `read`'s level inside the NOW_WINDOW_SEC before `now`.
+
+    Its newest crossing (a later execution on the other side of the level, timed by Schwab),
+    to the strict side held now. What happened, never whether it lasts; whether a level held
+    is the READ's own verdict (step), and nothing here says it.
+    """
+    crossed = read.read_now.read_crossed
+    return bool(crossed) and 0.0 <= now - crossed[-1] <= NOW_WINDOW_SEC
 
 
 def side_of(price: float, level: float) -> str:

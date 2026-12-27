@@ -31,6 +31,7 @@ from app.market_data.schwab.streaming import capture
 from app.options.order_flow import state as live
 from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import OrderFlowState
+from calc.l1_trade_observation import KeptPrint, net_at_price
 from calc.level_read import (
     ABOVE,
     AWAY,
@@ -45,6 +46,7 @@ from calc.level_read import (
     READ_VERSION,
     UNSEEN,
     WINDOW_PASSED,
+    LevelNow,
     LevelRead,
     Seen,
     fresh,
@@ -53,10 +55,18 @@ from calc.level_read import (
     settled,
     step,
     tolerance,
+    traded_through,
 )
 from calc.quote_flow import quote_flow
 from db import stored_rows
-from push.level_read import NO_PRICE, NO_QUOTE, NO_READ, OFF_GRID, beside, read_lines
+from push.level_read import (
+    NO_PRICE,
+    NO_QUOTE,
+    NO_READ,
+    OFF_GRID,
+    beside,
+    read_lines,
+)
 from stream_spine import LATEST, CaptureWriter, HealthRegistry, MessageBus
 from tests.feed_live_helper import apply_record, on_the_bus
 from tests.shared_helpers import fixture_json, until
@@ -574,6 +584,9 @@ def test_the_matrix_says_the_read_of_the_strikes_beside_the_price_in_words():
         "read_where_text": "price 739.93 is below 740",
         "read_pressure_text": "buying-side quote pressure (+$6.13M bought), but price has yet "
         "to reclaim the strike",
+        # the minute's prints ran 739.79 to 739.935 (the capture's own): none at 740, none
+        # within T (0.03) of it, and no trade across it since 12:31:21
+        "read_response_text": "No observed trade at 740. Within 0.03: no observed trade.",
         "read_since_text": "since 11:31:19 CT",
         "read_trigger_text": "crossed above at 740.03 · order flow +$4.03M bought a minute",
         "read_past": [
@@ -587,6 +600,112 @@ def test_the_matrix_says_the_read_of_the_strikes_beside_the_price_in_words():
     assert "T is its usual 10-second move over the last 30 minutes" in said["level_reads_rule_text"]
     assert "(now 0.03)" in said["level_reads_rule_text"]
     assert said["level_reads_rule_text"].endswith("A candidate is evidence, never an entry.")
+
+
+def _level_now(crossed: tuple[float, ...]) -> LevelNow:
+    """Return 740's state for traded_through: its crossings, T of 0.03 and no quote held."""
+    state = UNSEEN._replace(read_strict=ABOVE, read_crossed=crossed)
+    return LevelNow(740.0, state, (), 0.03, None)
+
+
+def test_a_trade_across_a_level_is_told_only_inside_the_last_minute():
+    """INDUCED: 740 read at 1,000 s. A crossing 60 s before is told; one older is not.
+
+    Nor is one Schwab timed after the instant, nor a level never crossed.
+    """
+    assert traded_through(_level_now((940.0,)), 1000.0)
+    assert traded_through(_level_now((100.0, 999.9)), 1000.0)
+    assert not traded_through(_level_now((939.9,)), 1000.0)
+    assert not traded_through(_level_now((1000.5,)), 1000.0)
+    assert not traded_through(_level_now(()), 1000.0)
+
+
+def _kept(price: float, size: float, at_ms: int, bid: float, ask: float) -> KeptPrint:
+    """Return a print as the tape keeps it: Schwab's trade and the quote in force then."""
+    return KeptPrint(price, size, at_ms, at_ms / 1000.0, bid, 1.0, ask, 1.0, None, None, None, "")
+
+
+def test_trades_are_signed_on_the_whole_tape_then_counted_at_the_price_and_near_it_apart():
+    """INDUCED: five prints, the last minute read at 100 s; the level 740, the reach 0.03.
+
+    A print before the minute sets the tick test of the first one inside it (a midpoint
+    trade above the print before is a buy), so signing after cutting the tape to the minute
+    would lose that side. 740.029 is near 740, never at it. A print with no quote and no
+    price change before it has no side: seen, counted, summed by none.
+    """
+    tape = [
+        _kept(739.99, 100.0, 30_000, 739.98, 740.0),  # before the minute: sets the tick
+        _kept(740.0, 200.0, 50_000, 739.99, 740.01),  # at 740, at the midpoint, an uptick: bought
+        _kept(740.0, 50.0, 60_000, 740.0, 740.02),  # at 740, under the midpoint: sold
+        _kept(740.029, 300.0, 70_000, 740.02, 740.03),  # near 740, over the midpoint: bought
+        _kept(740.5, 900.0, 80_000, 740.49, 740.5),  # farther than the reach: neither group
+    ]
+    assert net_at_price(tape, (60.0, 100_000.0), 740.0, 0.03) == ((2, 150.0), (1, 300.0))
+    # cut to the minute first, the midpoint trade would have no tick to read and no side
+    assert net_at_price(tape[1:], (60.0, 100_000.0), 740.0, 0.03) == ((2, -50.0), (1, 300.0))
+    # no print at the level: none seen there; a print Schwab timed after the instant is not read
+    assert net_at_price(tape, (60.0, 100_000.0), 741.0, 0.03) == ((0, None), (0, None))
+    # read at 55 s the print at 30 s is inside the minute and near 740: at its own midpoint
+    # with no price before it, so it is seen and has no side
+    assert net_at_price(tape, (60.0, 55_000.0), 740.0, 0.03) == ((1, 200.0), (1, None))
+    unsided = [KeptPrint(740.0, 10.0, 50_000, 50.0, None, None, None, None, None, None, None, "")]
+    assert net_at_price(unsided, (60.0, 100_000.0), 740.0, 0.03) == ((1, None), (0, None))
+
+
+def _response_at(hour: int, minute: int, second: int) -> tuple[str, list[KeptPrint]]:
+    """Return 740's response line at an ET instant of the capture, and the minute's prints."""
+    live.clear_all_live_state()
+    at = _at(hour, minute, second)
+    said = _live_lines(at, STRIKES)
+    line = next(line for line in said["level_reads"] if line["read_level"] == 740.0)
+    minute_of = [
+        p
+        for p in live.prints("SPY")
+        if p.TRADE_TIME_MILLIS is not None and at * 1000.0 - 60_000.0 <= p.TRADE_TIME_MILLIS
+    ]
+    return line["read_response_text"], minute_of
+
+
+@pytest.mark.usefixtures("feed")
+def test_with_every_print_above_the_strike_no_trade_at_it_is_said():
+    """11:35:34 ET, the audit's case: every print of the minute before was above 740.
+
+    Read from the capture's own prints: none at 740, so the line says no trade was observed
+    there, whatever traded near it; it never says selling at 740.
+    """
+    said, minute_of = _response_at(11, 35, 34)
+    assert minute_of
+    assert all(p.LAST_PRICE > 740.0 for p in minute_of)
+    assert said.startswith("No observed trade at 740. Within ")
+    assert "Traded" not in said
+
+
+@pytest.mark.usefixtures("feed")
+def test_a_trade_across_the_strike_inside_the_minute_is_said_with_its_way():
+    """SPY traded 740.029 at 12:31:19.746 ET, above 740, and 739.99 at 12:31:21.760, below.
+
+    Read from the capture's own prints. At 12:31:21, with the first received and the second
+    not yet, the line ends that the price traded up through 740; at 12:31:30, down through
+    it: the newest trade across. What happened, never whether it stays there.
+    """
+    for second, way in ((21, "up"), (30, "down")):
+        said, _minute = _response_at(12, 31, second)
+        assert said.endswith(f" Traded {way} through 740.")
+
+
+@pytest.mark.usefixtures("feed")
+def test_a_held_level_is_the_reads_own_verdict_and_the_trades_line_says_only_the_trades():
+    """12:24:30 ET, the capture's one candidate: 740 regained, the push back below failed.
+
+    The verdict is the READ's own rule, on its own line. The trades line beneath it says the
+    prints at 740 and near it and no more: no word of holding, and no trade across 740 in
+    the last minute (the last was before 12:23:30).
+    """
+    said, minute_of = _response_at(12, 24, 30)
+    assert sum(p.LAST_PRICE == 740.0 for p in minute_of) >= 3  # the capture: 3 prints at 740
+    assert said.startswith("At 740: ")
+    assert "holding" not in said.lower()
+    assert "Traded" not in said
 
 
 @pytest.mark.usefixtures("feed")
