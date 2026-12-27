@@ -723,9 +723,12 @@ class Ahead(TypedDict):
     #: model's, in points, with its sign ("+3.1"); None while no push is known
     lean_near_pressed_up: float | None
     lean_near_pressed_points: float | None
+    #: that difference's standard error on the shared draws (paired_error), in points
+    lean_near_pressed_points_error: float | None
     lean_near_pressed_points_text: str | None
     lean_pressed_up: float | None
     lean_pressed_points: float | None
+    lean_pressed_points_error: float | None
     lean_pressed_points_text: str | None
     #: the price less and plus the move left: the expected move's low and high bounds
     move_low: float | None
@@ -838,6 +841,14 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
     pressed_near = None if pressed is None else pressed.above_near()
     pressed_up = None if pressed is None else pressed.above()
     near_points = None if pressed_near is None or near_up is None else pressed_near - near_up
+    pressed_runs = [(p, m) for p in (pressed,) if p for m in (seen.model_paths,) if m]
+    points_errors = [paired_error(p.path_ends > 0, m.path_ends > 0) for p, m in pressed_runs]
+    near_errors = [
+        paired_error(mine > 0, other > 0)
+        for p, m in pressed_runs
+        for mine, other in ((p.near_ends, m.near_ends),)
+        if mine is not None and other is not None
+    ]
     runs = [
         (f, paths, m) for f, paths in seen.without_paths.items() for m in (seen.model_paths,) if m
     ]
@@ -891,9 +902,11 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "family_trust_said": trust_said(seen),
         "lean_near_pressed_up": pressed_near,
         "lean_near_pressed_points": near_points,
+        "lean_near_pressed_points_error": next(iter(near_errors), None),
         "lean_near_pressed_points_text": signed_text(near_points, 1),
         "lean_pressed_up": pressed_up,
         "lean_pressed_points": points,
+        "lean_pressed_points_error": next(iter(points_errors), None),
         "lean_pressed_points_text": signed_text(points, 1),
         "move_low": low,
         "move_low_text": price_text(low),
@@ -1089,6 +1102,8 @@ class TouchScore(TypedDict):
     touch_near_pressed: float | None
     touch_near_pressed_said: str | None
     touch_near_pressed_points: float | None
+    #: that difference's standard error on the shared draws (paired_error), in points
+    touch_near_pressed_points_error: float | None
     touch_near_pressed_points_text: str | None
     touch_edge: float | None
     touch_edge_text: str | None
@@ -1562,13 +1577,16 @@ def target(strikes: Iterable[float], spot: float | None, seen: Read) -> Target:
     }
 
 
-def _pressed_said(pushed: float | None, points: float | None) -> str | None:
-    """Return a strike's near odds with the order flow's push, in words; None with no push."""
-    if pushed is None or points is None:
+def _pressed_said(pushed: float | None, points: float | None, error: float | None) -> str | None:
+    """Return a strike's near odds with the order flow's push, in words; None with no push.
+
+    The points against the model carry their standard error on the shared draws.
+    """
+    if pushed is None or points is None or error is None:
         return None
     return (
         f"With the order flow's push (experimental): {fixed_text(pushed, 0)}%, "
-        f"{signed_text(points, 1)} points against the model."
+        f"{signed_text(points, 1)} ±{fixed_text(error, 1)} points against the model."
     )
 
 
@@ -1612,6 +1630,18 @@ def touch_scores(
         if pressed is not None and level is not None and pressed.near_steps is not None:
             pushed = pressed.touch(level, pressed.near_steps)
         points = None if pushed is None or near is None else pushed - near
+        errors = [
+            paired_error(p.touched(at, by), m.touched(at, by))
+            for p in (pressed,)
+            if p is not None
+            for m in (model,)
+            if m is not None
+            for at in (level,)
+            if at is not None
+            for by in (p.near_steps,)
+            if by is not None
+        ]
+        error = next(iter(errors), None)
         runs = [
             (f, paths, at, m)
             for f, paths in seen.without_paths.items()
@@ -1655,8 +1685,9 @@ def touch_scores(
             "touch_near_parts": near_parts,
             "touch_parts_said": parts_said(parts, near_parts),
             "touch_near_pressed": pushed,
-            "touch_near_pressed_said": _pressed_said(pushed, points),
+            "touch_near_pressed_said": _pressed_said(pushed, points, error),
             "touch_near_pressed_points": points,
+            "touch_near_pressed_points_error": error,
             "touch_near_pressed_points_text": signed_text(points, 1),
             "touch_edge": edge,
             "touch_edge_text": signed_text(edge, 0),

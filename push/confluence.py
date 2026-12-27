@@ -163,6 +163,7 @@ from live_price_rows import price_row
 from numeric_contract import (
     count_text,
     dollars_text,
+    fixed_text,
     price_text,
     signed_count_text,
 )
@@ -856,12 +857,15 @@ def _push_line(pressed: FlowPush, window: str, leans: Ahead) -> tuple[str, str |
     if not push:
         return PUSH_NONE, None
     near, close = leans["lean_near_pressed_points_text"], leans["lean_pressed_points_text"]
-    if near is None or close is None:
+    near_error, error = leans["lean_near_pressed_points_error"], leans["lean_pressed_points_error"]
+    if near is None or close is None or near_error is None or error is None:
         return f"experimental push {pressed['flow_push_text']} · {PUSH_NO_RUN}", None
     return (
-        f"experimental push {pressed['flow_push_text']} ({window} direction {near} pts)",
+        f"experimental push {pressed['flow_push_text']} "
+        f"({window} direction {near} ±{fixed_text(near_error, 1)} pts)",
         "The model's forecast above is without this push; with it, to the close "
-        f"{close} points. {PUSH_PROVISIONAL}",
+        f"{close} ±{fixed_text(error, 1)} points, each ± its standard error on the model's "
+        f"own draws. {PUSH_PROVISIONAL}",
     )
 
 

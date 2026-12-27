@@ -109,7 +109,7 @@ from calc.obligations import (
     usual_day_volume,
 )
 from calc.option_window import OptionFlow
-from calc.read_model import PAIRS, heat, variance_trust
+from calc.read_model import PAIRS, heat, paired_error, variance_trust
 from feed.chain_sweep import ChainSweep, funds_sent
 from numeric_contract import dollars_text, signed_text
 from push import confluence as push_confluence
@@ -1860,7 +1860,22 @@ def test_the_order_flows_push_is_run_beside_the_model_never_in_it():
     said = above["touch_near_pressed_said"]
     assert said is not None
     assert said.startswith("With the order flow's push (experimental): ")
-    assert said.endswith(f"{above['touch_near_pressed_points']:+.1f} points against the model.")
+    error = above["touch_near_pressed_points_error"]
+    with_it, model = pushed.pressed_paths, pushed.model_paths
+    steps, ends, model_ends = with_it.near_steps, with_it.near_ends, model.near_ends
+    assert steps is not None
+    assert ends is not None
+    assert model_ends is not None
+    at = math.log(702.0 / 700.0)
+    assert error == paired_error(with_it.touched(at, steps), model.touched(at, steps))
+    assert said.endswith(
+        f"{above['touch_near_pressed_points']:+.1f} ±{error:.1f} points against the model."
+    )
+    assert leans["lean_pressed_points_error"] == paired_error(
+        with_it.path_ends > 0, model.path_ends > 0
+    )
+    assert leans["lean_near_pressed_points_error"] == paired_error(ends > 0, model_ends > 0)
+    assert quiet["lean_near_pressed_points_error"] is None
     unpushed = touch_scores(dict.fromkeys(EVEN, 1.0), 700.0, plain, seen)
     assert unpushed[702.0]["touch_near"] == above["touch_near"]
     assert (unpushed[702.0]["touch_near_pressed"], unpushed[702.0]["touch_near_pressed_said"]) == (
