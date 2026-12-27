@@ -22,7 +22,7 @@ from functools import partial
 from statistics import median
 from typing import TypedDict
 
-from calc.leveraged_funds import FUNDS_OWE_NOTHING
+from calc.leveraged_funds import FUNDS_AT_REST, FUNDS_OWE_NOTHING
 from calc.micro_structure import Candle
 from calc.option_window import OptionFlow
 from calc.read_model import (
@@ -677,6 +677,8 @@ class Moves:
     #: (Read.without_paths)
     drift_hedging: float | None = None
     drift_funds: float | None = None
+    #: why the leveraged funds are no family of this run (funds_out); None when they are
+    funds_out_reason: str | None = None
 
 
 class Ahead(TypedDict):
@@ -718,6 +720,10 @@ class Ahead(TypedDict):
     #: weigh in the variance's level, and which families are taken whole as an assumption;
     #: None with no model
     family_trust_said: str | None
+    #: what the forecast runs without, said on the Direction card beside the lean
+    #: (WITHOUT_FUNDS) while the leveraged funds' trade is not known; None while they are in
+    #: it, no fund follows the ticker, or there is no model
+    lean_without_said: str | None
     #: experimental, beside the model: the same odds on the run with the order flow's push
     #: (Read.pressed_paths), at the near window's end and at the close, and each less the
     #: model's, in points, with its sign ("+3.1"); None while no push is known
@@ -798,8 +804,38 @@ def _realized_ratio(seen: Read) -> tuple[float | None, str | None]:
     )
 
 
-def trust_said(seen: Read) -> str | None:
+def funds_out(funds: tuple[float | None, str | None]) -> str | None:
+    """Return why the leveraged funds are no family of the model's run; None when they are.
+
+    `funds`: their trade by the close in dollars, or why none (calc.leveraged_funds.rebalance).
+    They are a family with a trade worked out: its dollars, or the $0 of funds at rest
+    (FUNDS_AT_REST). With no fund following the ticker, or their trade not known, the model
+    runs on the other families alone and says so with this reason: no points are the funds',
+    never 0.0.
+    """
+    return None if funds[0] is not None or funds[1] in FUNDS_AT_REST else funds[1]
+
+
+#: said beside the lean while the model runs without the leveraged funds' trade, not known
+WITHOUT_FUNDS = "without funds"
+
+
+def without_said(seen: Read, no_funds: str | None) -> str | None:
+    """Return what the forecast runs without, in the words the Direction card shows; else None.
+
+    `no_funds`: why the leveraged funds are no family of this run (funds_out). Said while
+    their trade is not known; a ticker no fund follows is missing nothing, and no model says
+    nothing.
+    """
+    unknown = no_funds is not None and no_funds not in FUNDS_OWE_NOTHING
+    return WITHOUT_FUNDS if unknown and seen.model_paths is not None else None
+
+
+def trust_said(seen: Read, no_funds: str | None) -> str | None:
     """Return how far the model trusted each family, in words; None with no model.
+
+    `no_funds`: why the leveraged funds are no family of this run (funds_out), said in place
+    of how they were trusted.
 
     Today's realized variance is the one family whose weight today's evidence sets
     (calc.read_model.variance_trust): what the session's minutes weigh in the level now and
@@ -816,8 +852,12 @@ def trust_said(seen: Read) -> str | None:
         f"{fixed_text(100.0 * now, 0)}% of the level now and {fixed_text(100.0 * day, 0)}% of "
         "the day's, the rest the prior that the options priced the move right; dealer "
         "positions, not measured: that dealers hold the other side of each contract is an "
-        "assumption taken whole; leveraged funds, not measured: their trade worked out from "
-        "Schwab's fields as sent, taken whole."
+        "assumption taken whole; leveraged funds, "
+        + (
+            "not measured: their trade worked out from Schwab's fields as sent, taken whole."
+            if no_funds is None
+            else f"not in this forecast: {no_funds}."
+        )
     )
 
 
@@ -899,7 +939,8 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "lean_parts": parts,
         "lean_near_parts": near_parts,
         "lean_parts_said": parts_said(parts, near_parts),
-        "family_trust_said": trust_said(seen),
+        "family_trust_said": trust_said(seen, moves.funds_out_reason),
+        "lean_without_said": without_said(seen, moves.funds_out_reason),
         "lean_near_pressed_up": pressed_near,
         "lean_near_pressed_points": near_points,
         "lean_near_pressed_points_error": next(iter(near_errors), None),
@@ -935,6 +976,11 @@ class Shares(TypedDict):
     by_close_short_text: str | None
 
 
+def strikes_not_priced(close: ByTheClose) -> int:
+    """Return how many strikes' trades by the close could not be priced."""
+    return sum(v is None for v in (*close.decay.values(), *close.unwind.values()))
+
+
 def left_out_by_close(close: ByTheClose, funds: tuple[float | None, str | None]) -> str:
     """Return the words said after the net by the close for what it leaves out; "" for nothing.
 
@@ -943,7 +989,7 @@ def left_out_by_close(close: ByTheClose, funds: tuple[float | None, str | None])
     FUNDS_OWE_NOTHING), are not in it: counted and said after the net wherever it is said (its
     dollars, summary; its shares, shares_due), never read as $0.
     """
-    strikes = sum(v is None for v in (*close.decay.values(), *close.unwind.values()))
+    strikes = strikes_not_priced(close)
     said = [f"{strikes} strike trades (not priced)"] if strikes else []
     if funds[0] is None and funds[1] not in FUNDS_OWE_NOTHING:
         said.append("the leveraged funds (not known)")
@@ -1278,13 +1324,15 @@ def _without(
     dealers' hedging alone. Without the dealers the knots are the smile's alone, the drift
     the funds' alone, and the variance's level read again against that smile: what the
     dealers did to the move is then in the level, so the source and what follows from it go
-    together. A family whose drift is not known has no run.
+    together. A family whose drift is not known has no run, nor have the funds while they
+    are no family of the model's (Moves.funds_out_reason): the model is then already the run
+    without them, and a difference of 0.0 would read as their trade worked out to nothing.
     """
     levels = [level for _, level, _, _ in shaped]
     stretched = [sigma for _, _, sigma, _ in shaped]
     drift, heats = model
     out = {REALIZED: simulate(levels, stretched, (1.0, 1.0), drift, moves.near_share)}
-    if moves.drift_hedging is not None:
+    if moves.drift_hedging is not None and moves.funds_out_reason is None:
         out[LEVERAGED_FUNDS] = simulate(
             levels, stretched, heats, moves.drift_hedging, moves.near_share
         )

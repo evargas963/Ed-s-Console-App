@@ -189,27 +189,27 @@ test("every heat cell is its served words, shaded by the one heat rule against i
     }
   }
   // the capture holds the rule to a column's largest value; a value of exactly 0 is AMZN's
-  // model odds (the test below), SPY's being withheld
+  // model odds (the test below)
   expect(Math.max(...strengths)).toBe(1);
   // the gamma effect's shade is its side: under ×1 the dealers dampen a move (green), over it
   // they add to one (red)
   expect(body.rows[0].amplifier).toBeLessThan(1);
   expect(body.rows.at(-1).amplifier).toBeGreaterThan(1);
-  // SPY's capture holds no leveraged funds' trade, so the net by the close is a part sum: the
-  // model's odds are withheld at every strike, a dash that names what is left out, never
-  // shaded, beside the market's odds, which stand (operator 2026-12-26; drawn where every
-  // input is held in the AMZN test below)
-  const withheld =
-    "the net hedging flow to the close is a part sum: the model's odds are withheld, " +
-    "left out: the leveraged funds (not known)";
+  // SPY's capture holds no leveraged funds' trade (Schwab had not sent its funds): the model
+  // keeps the odds the other families support, drawn at every strike beside the market's,
+  // and the funds have no points in them, never 0.0 (operator 2026-12-27; a model's cell
+  // with no value is a dash that says why, never shaded: the dash test below)
   for (const [k, served] of body.rows.entries()) {
-    expect([served.touch_reason, served.touch_near_reason]).toEqual([withheld, withheld]);
-    for (const name of ["Touchmodel", "Touch15 min"]) {
+    expect([served.touch_reason, served.touch_near_reason]).toEqual([null, null]);
+    for (const [name, text] of [
+      ["Touchmodel", served.touch_close_text],
+      ["Touch15 min", served.touch_near_text],
+    ]) {
       const cell = page.locator(STRIKES).nth(k).locator("td").nth(col(name));
-      await expect(cell).toHaveText("-");
-      await expect(cell).toHaveAttribute("title", withheld);
-      expect(await cell.getAttribute("style")).toBeNull();
-      await expect(cell).not.toHaveClass(/cms-heat/);
+      await expect(cell).toHaveText(text + "%");
+      expect(served.touch_parts_said).not.toContain("leveraged funds");
+      expect(await cell.getAttribute("style")).not.toBeNull();
+      await expect(cell).toHaveClass(/cms-est/);
     }
   }
   // the readings the picture folds into a cell are on its hover, in the served words
@@ -447,20 +447,23 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
     await expect(pills.nth(k)).toHaveClass(p.agree_tone ? new RegExp(p.agree_tone) : /^cms-pill$/);
   }
   // Direction: the lean's heavier side, both sides' odds as one bar, the strike touched first
-  // SPY's capture leaves the leveraged funds out of the net by the close: the model says no
-  // lean, no first touch and no push; a dash each, no bar, and why on the hover (operator
-  // 2026-12-26; drawn where every input is held in the AMZN test)
+  // SPY's capture leaves the leveraged funds out of the net by the close: the model keeps
+  // the lean, the first touch and the push the dealers' hedging alone supports, and the card
+  // says beside the lean that it runs without the funds, with why on the hover (operator
+  // 2026-12-27: the forecasts the remaining evidence supports are kept, a trade not known
+  // is never a zero)
   const direction = page.locator("#cmDirection");
-  expect([o.lean_said, o.target_strike_text, o.drift_dollars_text]).toEqual([null, null, null]);
-  await expect(direction.locator(".cms-v")).toHaveText("-");
-  await expect(direction.locator(".cms-split")).toHaveCount(0);
-  await expect(direction.locator(".cms-n")).toHaveText("-");
-  await expect(page.locator("#cmNearLean")).toHaveText("15 min -");
-  expect([o.lean_near_said, o.lean_near_up, o.lean_near_reason]).toEqual([
-    null,
-    null,
-    o.lean_reason,
+  expect([o.lean_said, o.target_strike_text, o.drift_dollars_text]).toEqual([
+    "▲ Up 61%",
+    "758",
+    "+37¢",
   ]);
+  expect(o.lean_without_said).toBe("without funds");
+  await expect(direction.locator(".cms-v")).toHaveText("▲ Up 61% to close");
+  await expect(direction.locator(".cms-split")).toHaveCount(1);
+  await expect(direction.locator(".cms-n")).toHaveText("758 before 756 · 54% · without funds");
+  await expect(page.locator("#cmNearLean")).toHaveText("15 min ▲ Up 52%");
+  expect([o.lean_near_said, o.lean_near_up, o.lean_near_reason]).toEqual(["▲ Up 52%", 52, null]);
   // the lean is of the close; the lean at the end of the next 15 minutes stands apart from
   // it, and the page says in words what each is (operator 2026-12-26)
   await expect(page.locator("#cmLegend")).toContainText(
@@ -469,10 +472,19 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
       "strike's odds of a touch",
   );
   const told = await direction.getAttribute("title");
-  expect(o.lean_reason).toContain("left out: the leveraged funds (not known)");
-  expect(told).toContain(o.lean_reason);
-  expect(told).not.toContain("Push: net hedging flow");
+  expect(o.family_trust_said).toContain(
+    "leveraged funds, not in this forecast: " + o.into_funds_reason + ".",
+  );
+  expect(told).toContain(o.family_trust_said);
+  expect(told).toContain("Push: net hedging flow +37¢ a share.");
   expect(told).toContain(o.story_text);
+  // the funds Schwab has not sent are named, never "not every fund"
+  expect(o.into_funds_reason).toBe(
+    "Schwab has not sent today the shares, leverage or close of " +
+      "SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO",
+  );
+  expect(o.lean_parts.funds_points).toBeNull();
+  expect(o.lean_parts_said).not.toContain("leveraged funds");
   // Order flow: not known in this capture: a dash, why on the hover, no bar
   expect(o.quote_flow).toBeNull();
   await expect(page.locator("#cmFlow .cms-v")).toHaveText("-");
@@ -583,12 +595,13 @@ test("the lines of the ladder: the expected move's bounds, the day's high and lo
   await expect(page.locator(STRIKES)).toHaveCount(body.rows.length);
   // the lane: the strike the price is more likely to touch first, and where a move stalls or
   // speeds up, in the served words
-  // with the model's odds withheld (the leveraged funds are left out of the net) no strike
-  // is called first: the lane's call is not drawn (the AMZN test draws one)
-  expect([o.target_strike, o.target_odds_text]).toEqual([null, null]);
-  expect([o.target_said, o.target_reason]).toEqual([null, o.lean_reason]);
-  await expect(page.locator("#cmCall")).toHaveCount(0);
-  await expect(page.locator("#cmRows .cms-call:not(.cms-path)")).toHaveCount(0);
+  // the model runs without the leveraged funds, not known in this capture, and still calls
+  // the strike touched first: the lane's call is drawn at it, in the served words
+  expect([o.target_strike, o.target_odds_text]).toEqual([758, "54"]);
+  expect([typeof o.target_said, o.target_reason]).toEqual(["string", null]);
+  await expect(page.locator("#cmCall")).toHaveCount(1);
+  await expect(page.locator("#cmRows .cms-call:not(.cms-path)")).toHaveCount(1);
+  await expect(page.locator("#cmCall")).toHaveAttribute("title", o.target_said);
   const marked = body.rows.filter((row) => row.path_said);
   expect(marked.map((row) => [row.strikePrice, row.path_said])).toEqual([
     [760, "stalls: long gamma"],

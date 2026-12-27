@@ -1089,19 +1089,29 @@ them".
 - **The matrix's required inputs** (operator 2026-12-26). The plain odds read the options' smile
   alone and stand whenever it is known. The model's odds, its lean, its first touch and its drift
   are withheld, each a dash, while an input the model requires is missing, and the reason names it:
-  the net by the close when it leaves a part out (a strike's trade not priced, the leveraged funds'
-  not known: `calc.obligations.left_out_by_close`, `push.confluence.PUSH_PARTIAL`), the drift, or
-  the amplifier at the price (`calc.obligations.read`); a part that owes nothing is a known 0 and is
-  in the sum. A strike's Hold score, the share of its standing dollars the whole push does not
-  cover, is withheld with them, its reason naming the part (`push.confluence.HOLD_PARTIAL`); what
-  reads no push stands. The realized level reads no drift and stands. Among the Agreement readings
-  the stock book's age is said beside it, and it points no way while it is not whole, Schwab sent it
-  no time, a venue's book is not live by the one live rule (`live_market_plane.outage`: no age
-  cutoff of ours), or a quote may be counted in both books (`push.confluence._book_vote`). With no
-  regular session open the Touch 15 min column says "Last session" over its name
-  (`push.confluence.LAST_SESSION`). Enforced by: `tests/test_data_path_confluence_v1.py`,
-  `tests/test_liquidity_readout_v1.py`, `tests/test_matrix_report_v1.py`,
-  `tests/e2e/console-confluence.spec.js`.
+  the net by the close when a strike's trade is not priced (the dealers' hedging is then a part sum:
+  `push.confluence.model_pushes`, `push.confluence.PUSH_PARTIAL`), the drift, or the amplifier at
+  the price (`calc.obligations.read`); a part that owes nothing is a known 0 and is in the sum. A
+  strike's Hold score, the share of its standing dollars the push does not cover, is withheld with
+  them, its reason naming the part (`push.confluence.HOLD_PARTIAL`); what reads no push stands.
+- **The leveraged funds' coverage** (operator 2026-12-27). A ticker's funds are one of three things
+  (`calc.leveraged_funds`): listed (`FUNDS`), checked and none (`NO_FUND_FOLLOWS`: the VIX index,
+  whose funds follow VIX futures), or not checked (`COVERAGE_UNKNOWN`). Their trade is a number only
+  when worked out: every listed fund sent today and the day's change sent, or the $0 of funds at
+  rest (no regular trade yet today, the session over). Otherwise it is not known, never $0: the net
+  by the close says the funds are left out beside it (`calc.obligations.left_out_by_close`), a fund
+  Schwab has not sent is named (`calc.leveraged_funds.funds_not_sent`), and the model keeps the
+  forecast the other families support: it runs on the dealers' hedging alone, the funds have no
+  points (never 0.0), and the Direction card's hover says they are not in the forecast and why
+  (`calc.obligations.funds_out`, `calc.obligations.trust_said`). The call's record keeps the reason
+  among its inputs missing (`push.report_card.INPUT_REASONS`). The realized level reads no drift and
+  stands. Among the Agreement readings the stock book's age is said beside it, and it points no way
+  while it is not whole, Schwab sent it no time, a venue's book is not live by the one live rule
+  (`live_market_plane.outage`: no age cutoff of ours), or a quote may be counted in both books
+  (`push.confluence._book_vote`). With no regular session open the Touch 15 min column says "Last
+  session" over its name (`push.confluence.LAST_SESSION`). Enforced by:
+  `tests/test_data_path_confluence_v1.py`, `tests/test_liquidity_readout_v1.py`,
+  `tests/test_matrix_report_v1.py`, `tests/e2e/console-confluence.spec.js`.
 - **11. One header, the same on every page, in two rows.** The page has one header, drawn by the
   shell alone (`static/js/ed-core.js`); no style or script changes it by workspace or view, and each
   value in it is drawn from its one served producer. Row 1, the instrument and the system: the

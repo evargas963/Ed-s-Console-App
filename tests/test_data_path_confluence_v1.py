@@ -36,6 +36,7 @@ from calc.confluence_composite import (
     under_strike,
     window_rows,
 )
+from calc.leveraged_funds import COVERAGE_UNKNOWN, FUNDS, funds_not_sent
 from calc.math_exposure_core import bucket_metric, compute_exposures_by_strike
 from calc.math_levels import (
     compute_charm_by_strike,
@@ -2293,7 +2294,7 @@ def test_the_expected_moves_bar_is_served_at_its_place(name, panel):
     if owed["drift_dollars"] is not None:
         assert owed["drift_dollars_text"] == f"{100.0 * owed['drift_dollars']:+.0f}¢"
     else:
-        # a net that leaves a part out is no drift of the model's (operator 2026-12-26,
+        # a net whose hedging is a part sum is no drift of the model's (operator 2026-12-26,
         # docs/DATA_FLOW.md The matrix's record)
         assert owed["drift_dollars_text"] is None
         assert owed["lean_reason"].startswith(push_confluence.PUSH_PARTIAL)
@@ -2301,68 +2302,97 @@ def test_the_expected_moves_bar_is_served_at_its_place(name, panel):
 
 @pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])
 @pytest.mark.parametrize("panel", ["confluence", "confluence_second_expiry"])
-def test_the_models_odds_are_withheld_while_the_net_by_the_close_leaves_a_part_out(name, panel):
-    """SPY's and AMZN's two-day captures: a required input missing withholds the model's odds.
+def test_the_funds_trade_alone_not_known_withholds_none_of_the_models_odds(name, panel):
+    """SPY's and AMZN's two-day captures: the funds' trade alone not known withholds no odds.
 
-    SPY's capture holds no leveraged funds' trade (Schwab had not sent every fund's fields):
-    the net by the close is a part sum, so the model says no odds, no lean and no drift at
-    any strike, and the reason names what is left out; the plain odds, which read the smile
-    alone, stand at every strike. AMZN's net is whole: the model says its odds (operator
-    2026-12-26: withheld when a required input is missing, the plain odds kept).
+    SPY's capture holds no leveraged funds' trade (Schwab had not sent its funds' fields): the
+    net by the close says so beside it, and the model runs on the dealers' hedging alone and
+    says the funds are not in the forecast, with why; they have no points, never 0.0 (operator
+    2026-12-27: the forecasts the remaining evidence supports are kept, a trade not known is
+    never a zero). AMZN's two funds are held (INDUCED: Schwab's answer of 2026-12-27 as this
+    day's): its net is whole and the funds are a family with their own points. What is
+    withheld is a net whose hedging is itself a part sum (model_pushes, below).
     """
     body, _every = _panel_and_levels(name, panel)
     owed, rows = body["obligations"], body["rows"]
     left_out = owed["by_close_shares_text"].partition(", left out: ")[2]
     assert (name == "panels_spy_two_day.json") is bool(left_out)
     assert all(row["touch_baseline"] is not None for row in rows), "the plain odds stand"
-    if not left_out:
-        assert all(row["touch_close"] is not None for row in rows)
-        assert (owed["lean_up"] is None, owed["lean_reason"]) == (False, None)
-        # the lean at 15 minutes is its own forecast of the same run: said, with no reason
-        assert 0.0 < owed["lean_near_up"] < 100.0 and owed["lean_near_reason"] is None
-        # a whole percent of 50 names no side (operator 2026-12-26: "~50% · balanced"); the
-        # odds as computed stay on the card's hover, to two decimals
-        heavier = f"{max(owed['lean_near_up'], 100.0 - owed['lean_near_up']):.0f}"
-        assert (owed["lean_near_way"] == 0) is (heavier == "50")
-        assert owed["lean_near_said"] == (
-            obligations.LEAN_BALANCED
-            if heavier == "50"
-            else f"{'▲ Up' if owed['lean_near_way'] > 0 else '▼ Down'} {heavier}%"
-        )
-        assert owed["lean_finer_said"] == (
-            f"Odds of up, to two decimals: to close {owed['lean_up']:.2f}% · 15 minutes "
-            f"{owed['lean_near_up']:.2f}%."
-        )
-        # every input held: each strike with dollars standing has its Hold score
-        assert all(
-            (row["hold_score"] is None) is (row["hold_score_reason"] is not None) for row in rows
-        )
-        assert any(row["hold_score"] is not None for row in rows)
-        return
-    why = f"{push_confluence.PUSH_PARTIAL}, left out: {left_out}"
-    assert left_out == "the leveraged funds (not known)"
-    for row in rows:
-        assert (row["touch_close"], row["touch_near"], row["touch_edge"]) == (None, None, None)
-        assert (row["touch_reason"], row["hold_if_touched"]) == (why, None)
-    assert (owed["lean_up"], owed["lean_said"], owed["lean_reason"]) == (None, None, why)
-    assert (owed["lean_near_up"], owed["lean_near_said"], owed["lean_near_reason"]) == (
-        None,
-        None,
-        why,
+    assert all(row["touch_close"] is not None for row in rows)
+    assert (owed["lean_up"] is None, owed["lean_reason"]) == (False, None)
+    # the lean at 15 minutes is its own forecast of the same run: said, with no reason
+    assert 0.0 < owed["lean_near_up"] < 100.0 and owed["lean_near_reason"] is None
+    # a whole percent of 50 names no side (operator 2026-12-26: "~50% · balanced"); the
+    # odds as computed stay on the card's hover, to two decimals
+    heavier = f"{max(owed['lean_near_up'], 100.0 - owed['lean_near_up']):.0f}"
+    assert (owed["lean_near_way"] == 0) is (heavier == "50")
+    assert owed["lean_near_said"] == (
+        obligations.LEAN_BALANCED
+        if heavier == "50"
+        else f"{'▲ Up' if owed['lean_near_way'] > 0 else '▼ Down'} {heavier}%"
     )
-    assert (owed["drift_dollars"], owed["target_strike"]) == (None, None)
-    assert owed["lean_finer_said"] is None
-    # nor is a part of the push a push a strike holds against: no Hold score, and why names
-    # the part; what reads no push stands (the dollars to get through, the plain odds above)
-    held_why = f"{push_confluence.HOLD_PARTIAL}, left out: {left_out}"
-    for row in rows:
-        assert (row["hold_score"], row["hold_score_text"], row["hold_score_hover"]) == (
-            None,
-            None,
-            None,
+    assert owed["lean_finer_said"] == (
+        f"Odds of up, to two decimals: to close {owed['lean_up']:.2f}% · 15 minutes "
+        f"{owed['lean_near_up']:.2f}%."
+    )
+    # each strike with dollars standing has its Hold score, against the push the model read
+    assert all(
+        (row["hold_score"] is None) is (row["hold_score_reason"] is not None) for row in rows
+    )
+    assert any(row["hold_score"] is not None for row in rows)
+    funds = owed["lean_parts"]["funds_points"], owed["lean_parts"]["funds_points_error"]
+    trust = owed["family_trust_said"]
+    if not left_out:
+        # every input held: the funds are a family, their points a difference worked out
+        assert None not in funds and owed["into_funds_reason"] is None
+        assert trust.endswith(
+            "leveraged funds, not measured: their trade worked out from "
+            "Schwab's fields as sent, taken whole."
         )
-        assert row["hold_score_reason"] == held_why
+        assert "leveraged funds" in owed["lean_parts_said"]
+        return
+    assert left_out == "the leveraged funds (not known)"
+    why = owed["into_funds_reason"]
+    assert why == funds_not_sent(FUNDS["SPY"])
+    assert funds == (None, None)
+    assert "leveraged funds" not in owed["lean_parts_said"]
+    assert trust.endswith(f"leveraged funds, not in this forecast: {why}.")
+    for row in rows:
+        assert (row["touch_reason"], row["touch_near"] is None) == (None, False)
+        parts = row["touch_close_parts"]
+        assert (parts["funds_points"], parts["funds_points_error"]) == (None, None)
+        assert parts["dealer_points"] is not None
+    assert owed["drift_dollars"] is not None and owed["target_strike"] is not None
+    assert not any(
+        str(row["hold_score_reason"]).startswith(push_confluence.HOLD_PARTIAL) for row in rows
+    )
     assert all(row["to_get_through"] is not None for row in rows)
+
+
+def test_a_strikes_trade_not_priced_withholds_the_models_push_and_the_funds_alone_do_not():
+    """INDUCED amounts: what the model's odds and the Hold score read of the net by the close.
+
+    The whole net; the dealers' hedging alone while the funds' trade is not known (their
+    coverage not checked, or a fund not sent); and nothing while a strike's trade is not
+    priced, each reason naming what is left out (operator 2026-12-26: withheld when a
+    required input is missing; 2026-12-27: the funds alone withhold nothing).
+    """
+    whole = obligations.ByTheClose({700.0: 1e6, 705.0: -2e6}, None, {700.0: 5e5}, None)
+    holes = obligations.ByTheClose({700.0: 1e6, 705.0: None}, None, {700.0: None}, None)
+    hedging = (1e6 - 2e6 + 5e5, None)
+    assert push_confluence.model_pushes(whole, (3e6, None)) == ((3e6 + hedging[0], None),) * 2
+    for unknown in (COVERAGE_UNKNOWN, funds_not_sent(["AMZU"])):
+        assert push_confluence.model_pushes(whole, (None, unknown)) == (hedging, hedging)
+    strikes = ", left out: 2 strike trades (not priced)"
+    assert push_confluence.model_pushes(holes, (3e6, None)) == (
+        (None, f"{push_confluence.PUSH_PARTIAL}{strikes}"),
+        (None, f"{push_confluence.HOLD_PARTIAL}{strikes}"),
+    )
+    both = f"{strikes} and the leveraged funds (not known)"
+    assert push_confluence.model_pushes(holes, (None, COVERAGE_UNKNOWN)) == (
+        (None, f"{push_confluence.PUSH_PARTIAL}{both}"),
+        (None, f"{push_confluence.HOLD_PARTIAL}{both}"),
+    )
 
 
 def test_a_book_points_a_way_only_when_whole_timed_live_and_counted_once():

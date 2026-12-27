@@ -19,8 +19,9 @@ from dataclasses import dataclass
 #: matrix shows. Schwab names no fund's index, so the list is ours, from the issuers' product
 #: lists (ProShares, Direxion, MAX exchange-traded notes; read 2026-12-25, when Schwab's
 #: fundLeverageFactor matched the issuer's multiple for every one); a symbol counts only once
-#: Schwab has sent its leverage, shares and close (Fund). A fund of VIX futures is none of the
-#: VIX index's: its day's return is the futures', which Schwab's change of $VIX is not
+#: Schwab has sent its leverage, shares and close (Fund). AMZN's two are Schwab's own answer
+#: (/quotes, 2026-12-27: AMZU fundLeverageFactor 200.0, AMZD -100.0); no issuer's list was
+#: read for it, so the list is the funds counted, not every fund there may be
 _SP500 = ("UPRO", "SPXL", "SSO", "SH", "SDS", "SPXU", "SPXS", "SPUU", "SPDN", "SPYU")
 FUNDS: Mapping[str, tuple[str, ...]] = {
     "SPY": _SP500,
@@ -29,19 +30,39 @@ FUNDS: Mapping[str, tuple[str, ...]] = {
     "IWM": ("TNA", "UWM", "TZA", "TWM", "URTY", "SRTY", "RWM"),
     "TSLA": ("TSLL", "TSLQ"),
     "NVDA": ("NVDL", "NVDS"),
+    "AMZN": ("AMZU", "AMZD"),
+}
+#: the tickers checked and found to have no daily leveraged or inverse fund of their own, each
+#: with why: a fund of VIX futures follows the futures, whose day's return Schwab's change of
+#: $VIX is not, so it rebalances on a number the matrix does not hold for the index
+NO_FUND_FOLLOWS: Mapping[str, str] = {
+    "$VIX": (
+        "no leveraged fund follows the VIX index itself: the funds of VIX futures follow the "
+        "futures"
+    ),
 }
 
-NO_FUNDS = "no leveraged fund is listed for this ticker"
-FUNDS_NOT_SENT = "Schwab has not sent every listed fund's shares, leverage and close today"
+#: a ticker in neither list: whether a leveraged fund follows it has not been checked, so its
+#: funds' trade is not known (never $0)
+COVERAGE_UNKNOWN = "leveraged-fund coverage has not been checked for this ticker"
+NOT_SENT_HEAD = "Schwab has not sent today the shares, leverage or close of "
 NO_CHANGE = "Schwab has sent no regular-session change on the day for this ticker"
 SESSION_OVER = "no regular session is left today"
 NOT_TRADED_TODAY = (
     "no regular trade today yet: Schwab's change on the day is the last session's, which the funds "
     "rebalanced at its close"
 )
-#: the reasons that say the funds owe nothing by the close: none is listed, their day's return
-#: is still 0, or they have traded. Any other reason says their trade is not known
-FUNDS_OWE_NOTHING = frozenset({NO_FUNDS, NOT_TRADED_TODAY, SESSION_OVER})
+#: the reasons that say the funds' trade is a worked-out $0: their day's return is still 0,
+#: or they have traded
+FUNDS_AT_REST = frozenset({NOT_TRADED_TODAY, SESSION_OVER})
+#: the reasons that say the funds owe nothing by the close: at rest, or no fund follows the
+#: ticker. Any other reason says their trade is not known
+FUNDS_OWE_NOTHING = FUNDS_AT_REST | frozenset(NO_FUND_FOLLOWS.values())
+
+
+def funds_not_sent(missing: Iterable[str]) -> str:
+    """Return why the funds' trade is not known while Schwab has not sent `missing` today."""
+    return f"{NOT_SENT_HEAD}{', '.join(sorted(missing))}"
 
 
 @dataclass(frozen=True)
@@ -73,7 +94,7 @@ def owed(fund: Fund, moved: float) -> float:
 
 
 def rebalance(
-    listed: Iterable[str],
+    listed: Iterable[str] | None,
     funds: Iterable[Fund],
     change_percent: float | None,
     traded_today: bool,
@@ -81,25 +102,30 @@ def rebalance(
 ) -> tuple[float | None, str | None]:
     """Return (the funds' net trade by today's close in dollars, positive a buy; why none).
 
-    `listed`: the ticker's funds; `funds`: those of them Schwab has sent today, and with one
-    missing there is no trade, never a part sum; `change_percent`: Schwab's regular-session
+    `listed`: the ticker's funds, None for a ticker whose funds have not been checked
+    (COVERAGE_UNKNOWN: not known, never $0); `funds`: those of them Schwab has sent today,
+    and with one missing there is no trade, never a part sum, and the missing are named
+    (funds_not_sent); `change_percent`: Schwab's regular-session
     change on the day for the ticker, in percent, which moves the trade with every tick;
     `traded_today`: whether that change is today's (the regular session has traded since today's
     open; before it the change is the last session's, which the funds traded at its close);
     `days_left`: the time left in today's regular session, None when it has none (the funds
     have traded).
 
-    The reasons that say the funds owe nothing (FUNDS_OWE_NOTHING) are read first: with no
-    regular trade today or no session left their trade is $0 whatever Schwab has sent of them,
-    and only a day that has traded can lack a fund or its change.
+    The reasons that say the funds are at rest (FUNDS_AT_REST) are read first: with no
+    regular trade today or no session left their trade is $0 whatever Schwab has sent of them
+    and whichever funds there are, and only a day that has traded can lack a fund or its change.
     """
     if not traded_today:
         return None, NOT_TRADED_TODAY
     if days_left is None:
         return None, SESSION_OVER
+    if listed is None:
+        return None, COVERAGE_UNKNOWN
     held = list(funds)
-    if {f.symbol for f in held} != set(listed):
-        return None, FUNDS_NOT_SENT
+    missing = set(listed) - {f.symbol for f in held}
+    if missing:
+        return None, funds_not_sent(missing)
     if change_percent is None:
         return None, NO_CHANGE
     return sum(owed(f, change_percent / 100.0) for f in held), None

@@ -229,7 +229,7 @@
             '"></i><i class="neg" style="width:' +
             at(o.lean_down) +
             '"></i></div>',
-        small(call),
+        small(joined([call, o.lean_without_said], " · ")),
       ],
       joined(
         [
