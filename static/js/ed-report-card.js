@@ -79,7 +79,9 @@
   // one direction call: what it said, then the move that followed and its verdict once judged
   function wayLine(line) {
     return (
-      '<div class="rc-sub">' +
+      '<div class="rc-sub"' +
+      hover(line.way_hover) +
+      ">" +
       esc(line.way_said_text) +
       toned(line.way_move_text, line.way_move_tone) +
       toned(line.way_right_text, line.way_right_tone) +

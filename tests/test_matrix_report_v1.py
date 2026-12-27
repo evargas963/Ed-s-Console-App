@@ -19,40 +19,45 @@ import json
 import math
 import tempfile
 import threading
+from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import cast
 
 import pytest
 
+import app.options.order_flow.state as ofls
 import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import server
 import time_et
 from app.market_data.schwab.streaming import capture
+from app.options.order_flow.state import OrderFlowState
 from calc.expected_move import SESSION_SHUT
 from calc.matrix_report import (
     ACT_FROM_DAYS,
     BAR_LAG_SEC,
     ENDED_DOWN,
     ENDED_MISSING,
+    ENDED_STALE,
     ENDED_TIED,
-    ENDED_UNDETERMINED,
     ENDED_UP,
     HOLDS_FROM,
     NEAR_SEC,
+    NO_TRADES,
     SIGN_TEST_LEVEL,
     CallSheet,
     DayMark,
+    DayTrades,
     Hours,
     LastNow,
     LastRow,
+    NearWay,
     StrikeCall,
     calibration,
     calls_due,
     close_way,
     day_mark,
-    end_side,
     hourly,
     into_way,
     judged_close,
@@ -72,6 +77,9 @@ from calc.matrix_report import (
     strikes_of,
     touched_at,
     touches,
+    way_judged,
+    way_right,
+    way_squared_error,
     window_touch,
 )
 from calc.micro_structure import Candle
@@ -83,8 +91,22 @@ from push import confluence as push_confluence
 from push import report_card as push_report_card
 from push.spot import resolve_spot
 from state import bar_store, level_store, matrix_record_store
-from stream_spine import WRITER_DEAD, CaptureWriter, HealthRegistry, MessageBus, StoredFirst
-from tests.feed_live_helper import ROUND_SEC, daemon_status, publish_capture, recorder
+from stream_spine import (
+    WRITER_DEAD,
+    CaptureWriter,
+    HealthRegistry,
+    LevelOneRecord,
+    MessageBus,
+    StoredFirst,
+)
+from tests.feed_live_helper import (
+    ROUND_SEC,
+    apply_record,
+    daemon_status,
+    on_the_bus,
+    publish_capture,
+    recorder,
+)
 from tests.real_chains import SPY_0DTE
 from tests.shared_helpers import fixture_json, until
 from tests.test_data_path_capture_whole_v1 import (
@@ -110,6 +132,12 @@ SAID: list[CallSheet] = [
     s for s in SHEETS if any(c["touch_near"] is not None for c in s["strike_calls"])
 ]
 MARKETS = fixture_json("real_schwab_markets_2026_12_11.json")["body"]
+#: SPY's messages of the day that brought a field of the last trade, 09:25 to 16:05 ET: each
+#: (our receive time, Schwab's time of the frame, the price, the size, the trade time), a
+#: field the message did not bring None
+TRADE_ROWS = fixture_json("real_spy_trade_messages_2026_12_11.json")["rows"]
+#: how many trades of the day those messages make: counted from them (_trades_by_hand)
+TRADES_HELD = 21909
 #: Schwab's regular session of the day, 09:30 to 16:00 ET, as epoch seconds
 OPENED = datetime(2026, 12, 11, 9, 30, tzinfo=ET).timestamp()
 CLOSED = datetime(2026, 12, 11, 16, 0, tzinfo=ET).timestamp()
@@ -340,11 +368,13 @@ def test_a_call_is_judged_only_once_its_window_has_passed():
         s["call_ts"] for s in SAID[:3]
     }
     # before the close nothing that needs the close is judged
-    so_far = marked(SHEETS, BARS, EARLY)
+    so_far = marked(SHEETS, BARS, EARLY, NO_TRADES)
     assert so_far.near_judged
     assert (so_far.close_judged, so_far.touches_judged, so_far.ways_judged) == ([], [], [])
-    assert day_mark(DATE, SHEETS, BARS, EARLY) is None
-    assert not marked(SHEETS, BARS, None).near_judged  # no hours from Schwab: nothing judged
+    assert day_mark(DATE, SHEETS, BARS, EARLY, NO_TRADES) is None
+    assert not marked(
+        SHEETS, BARS, None, NO_TRADES
+    ).near_judged  # no hours from Schwab: nothing judged
 
 
 def test_the_calls_by_the_close_are_the_hourly_sheets_judged_to_the_close():
@@ -525,9 +555,9 @@ def test_a_direction_is_right_when_the_price_closed_on_the_side_said():
 
 def test_the_session_is_marked_once_it_is_over_and_its_bars_are_held():
     """A day's row of the record: its scores, its tweak numbers, each strike's calls summed."""
-    day = day_mark(DATE, SHEETS, BARS, OVER)
+    day = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
     assert day is not None
-    done = marked(SHEETS, BARS, OVER)
+    done = marked(SHEETS, BARS, OVER, NO_TRADES)
     assert (day["call_et_date"], day["scores_judged"], day["scores_beat"]) == (
         DATE,
         len(done.beats),
@@ -561,10 +591,10 @@ def test_the_session_is_marked_once_it_is_over_and_its_bars_are_held():
     # missing bars would read as none
     late = [bar for bar in BARS if bar.bar_start_ts >= OPENED + 1800.0]
     cut = [bar for bar in BARS if bar.bar_start_ts < CLOSED - 1800.0]
-    assert day_mark(DATE, SHEETS, late, OVER) is None
-    assert day_mark(DATE, SHEETS, cut, OVER) is None
-    assert day_mark(DATE, [], BARS, OVER) is None
-    assert marked(SHEETS, late, OVER).beats == []
+    assert day_mark(DATE, SHEETS, late, OVER, NO_TRADES) is None
+    assert day_mark(DATE, SHEETS, cut, OVER, NO_TRADES) is None
+    assert day_mark(DATE, [], BARS, OVER, NO_TRADES) is None
+    assert marked(SHEETS, late, OVER, NO_TRADES).beats == []
 
 
 def test_the_drift_is_sized_when_the_flows_hourly_calls_cancel():
@@ -582,7 +612,7 @@ def test_the_drift_is_sized_when_the_flows_hourly_calls_cancel():
     sheets: list[CallSheet] = [
         {**s, "drift_dollars": by_ts[s["call_ts"]]} if s["call_ts"] in by_ts else s for s in SHEETS
     ]
-    day = day_mark(DATE, sheets, BARS, OVER)
+    day = day_mark(DATE, sheets, BARS, OVER, NO_TRADES)
     assert day is not None
     assert sum(said) == 0
     pairs = [(LAST - s["LAST_PRICE"], d) for s, d in zip(read, said, strict=True) if d]
@@ -613,7 +643,7 @@ def test_a_session_marked_before_the_slope_shows_no_slope():
 
     That number is not the slope: the size line shows "-" for it and counts it in no record.
     """
-    day = day_mark(DATE, SHEETS, BARS, OVER)
+    day = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
     assert day is not None
     kept = {k: v for k, v in day["tweaks"].items() if k != "drift_slope"}
     older = json.loads(json.dumps({**day, "tweaks": {**kept, "drift_ratio": -127.11}}))
@@ -654,7 +684,7 @@ def test_a_day_with_a_call_missing_is_partial_and_left_out_of_the_averages():
 
     An early close at 13:00 ET (Schwab's on 2026-12-24) is whole with its 14 quarter hours.
     """
-    day = day_mark(DATE, SHEETS, BARS, OVER)
+    day = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
     assert day is not None
     far: DayMark = {**day, "tweaks": {**day["tweaks"], "hold_right_pct": 0.0}}
     _hold_marked({**day, "tweaks": {**day["tweaks"], "hold_right_pct": 80.0}}, "2026-12-01")
@@ -670,7 +700,7 @@ def test_a_day_with_a_call_missing_is_partial_and_left_out_of_the_averages():
     assert card["verdict_rest_text"].endswith(" Left out: 2 partial days.")
     # a day whose calls earlier formulas made (the capture's own, no version on it) is left
     # out too, said apart from the partial ones: it grades the formulas that made its calls
-    earlier = day_mark(DATE, RECORDED, BARS, OVER)
+    earlier = day_mark(DATE, RECORDED, BARS, OVER, NO_TRADES)
     assert earlier is not None
     _hold_marked(earlier, "2026-12-08")
     again = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
@@ -699,7 +729,7 @@ def test_a_strikes_grade_is_a_sign_test_over_the_whole_record_and_proving_from_d
     the plain odds'; Working or Failing once the exact sign test passes its one-sided 5%, and
     Proving until then, from the first day.
     """
-    day = day_mark(DATE, SHEETS, BARS, OVER)
+    day = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
     assert day is not None
     first = day["strike_days"][0]
     strike = first["strikePrice"]
@@ -720,7 +750,7 @@ def test_a_strikes_grade_is_a_sign_test_over_the_whole_record_and_proving_from_d
     assert alone.record_grade_reason.startswith("1 session marked: ")
     # a session whose calls earlier formulas made grades those formulas: counted apart,
     # never in the grade of the model in force (the capture's own day carries no version)
-    earlier = day_mark(DATE, RECORDED, BARS, OVER)
+    earlier = day_mark(DATE, RECORDED, BARS, OVER, NO_TRADES)
     assert earlier is not None and earlier.get("model_version") is None
     assert day.get("model_version") == MODEL_VERSION
     (apart,) = strike_grades([day, earlier, earlier], [strike], MODEL_VERSION).values()
@@ -731,7 +761,7 @@ def test_a_strikes_grade_is_a_sign_test_over_the_whole_record_and_proving_from_d
     )
     # INDUCED: a session a deploy changed the model inside (its first call made before the
     # version in force): of no one version, so in no grade of either
-    mixed = day_mark(DATE, [RECORDED[0], *SHEETS[1:]], BARS, OVER)
+    mixed = day_mark(DATE, [RECORDED[0], *SHEETS[1:]], BARS, OVER, NO_TRADES)
     assert mixed is not None and mixed.get("model_version") is None
     assert session_version(SHEETS) == MODEL_VERSION
     assert session_version(RECORDED) is None
@@ -773,7 +803,7 @@ def test_a_sessions_scores_stand_ahead_of_the_plain_odds_behind_them_or_even():
     assert [standing(won, 4) for won in range(5)] == [-1, -1, 0, 1, 1]
     assert (standing(1, 1), standing(0, 1), standing(1, 2)) == (1, -1, 0)
     assert standing(0, 0) is None  # none judged: no standing
-    day = day_mark(DATE, SHEETS, BARS, OVER)
+    day = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
     assert day is not None
     assert standing(day["scores_beat"], day["scores_judged"]) in (1, 0, -1)
 
@@ -804,7 +834,7 @@ def test_the_verdict_counts_the_scores_of_the_side_it_names(
 
 def test_the_verdict_says_the_records_days_ahead_behind_and_even():
     """INDUCED: the marked day held under four dates, each with its own count of scores beaten."""
-    day = day_mark(DATE, SHEETS, BARS, OVER)
+    day = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
     assert day is not None
     days: list[DayMark] = [
         {**day, "call_et_date": f"2026-12-0{n}", "scores_judged": 4, "scores_beat": won}
@@ -1115,7 +1145,7 @@ def test_a_session_is_marked_once_after_its_close_and_kept_by_the_recorder(recor
     assert matrix_record_store.days(TK) == []
     after = datetime.fromtimestamp(CLOSED + BAR_LAG_SEC, ET)
     server._mark_matrix_day(TK, after)
-    want = day_mark(DATE, SHEETS, BARS, OVER)
+    want = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
     assert want is not None
     ((call_et_date, ticker, marked_ts, blob),) = _days_stored(recorded)
     assert (call_et_date, ticker, marked_ts) == (DATE, TK, after.timestamp())
@@ -1300,7 +1330,7 @@ def test_a_session_no_recorder_can_keep_is_not_marked_and_the_next_status_record
         recorder(path)
         for minutes in (1, 2):
             server._keep_matrix_records((after + timedelta(minutes=minutes)).timestamp)
-        want = day_mark(DATE, SHEETS, BARS, OVER)
+        want = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
         assert matrix_record_store.days(TK) == [want]
         ((_date, _ticker, marked_ts, blob),) = _days_stored(path)
         assert marked_ts == (after + timedelta(minutes=1)).timestamp()
@@ -1372,7 +1402,7 @@ def test_the_levels_loop_keeps_the_record_at_each_status(recorded):
         stop.set()
         loop.join(10)
     assert not loop.is_alive(), "the stop did not end the loop's wait"
-    assert matrix_record_store.days(TK) == [day_mark(DATE, SHEETS, BARS, OVER)]
+    assert matrix_record_store.days(TK) == [day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)]
     assert len(_days_stored(recorded)) == 1
 
 
@@ -1425,7 +1455,9 @@ def cards() -> dict:
     (server._mark_matrix_day), the record's first day; `record_of_twenty`: INDUCED, that
     marked day held as twenty full days, its touches called right on every other one, and as a
     partial day before the newest, as no such record is captured yet, so the page's Watch and Act
-    lines and its partial square are drawn.
+    lines and its partial square are drawn; `direction`: INDUCED, the session's calls made 30
+    seconds past each quarter hour with a lean at 15 minutes of 60 up, as no call with one is
+    captured yet, graded by SPY's own trades of the day through the live intake.
     """
     at = datetime.fromtimestamp(CLOSED + 180.0, ET)
     out = {"none": push_report_card.report_card(TK, at)}
@@ -1455,6 +1487,16 @@ def cards() -> dict:
         )
     matrix_record_store.add_day(TK, day)
     out["record_of_twenty"] = push_report_card.report_card(TK, at)
+    with matrix_record_store._lock:
+        matrix_record_store._days.clear()
+        matrix_record_store._calls.clear()
+    _hold_the_day(
+        BARS, [{**s, "call_ts": s["call_ts"] + 30.0, "lean_near_up": 60.0} for s in SHEETS]
+    )
+    ofls.clear_all_live_state()
+    _feed_the_trades(lambda record: ofls.push_level_one("LEVELONE_EQUITIES", record))
+    out["direction"] = push_report_card.report_card(TK, at)
+    ofls.clear_all_live_state()
     return json.loads(json.dumps(out))
 
 
@@ -1606,7 +1648,7 @@ def test_the_net_by_the_close_is_judged_against_the_last_half_hour():
         assert (way.call_ts, way.said_up) == (at_half["call_ts"], up)
         assert way.move_after == pytest.approx(moved, abs=1e-12)
         assert way.right is ((moved > 0) == up)
-        assert way in marked(said, BARS, OVER).ways_judged
+        assert way in marked(said, BARS, OVER, NO_TRADES).ways_judged
         assert close_way(said, BARS, EARLY) is None  # before the close no direction is judged
         _hold_the_day(BARS, said)
         card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
@@ -1663,7 +1705,10 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
     # after the close: the day is the record's first, every score judged that can be
     assert done["session_text"] == "Fri Dec 11, after the close"
     assert "Day 1 of the record" in done["verdict_rest_text"]
-    day, beats = day_mark(DATE, SHEETS, BARS, OVER), marked(SHEETS, BARS, OVER).beats
+    day, beats = (
+        day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES),
+        marked(SHEETS, BARS, OVER, NO_TRADES).beats,
+    )
     assert day is not None
     assert (done["verdict_lead_text"], done["verdict_tone"], done["verdict_rest_text"]) == (
         push_report_card.verdict(sum(beats), len(beats), [day], True)
@@ -1698,6 +1743,7 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
         "way_move_tone": None,
         "way_right_text": None,
         "way_right_tone": None,
+        "way_hover": None,
     }
     assert so_far["way_tile"]["way_lines"] == []  # before the close no direction is judged
     found = touches(SHEETS, BARS, OVER)
@@ -1789,7 +1835,7 @@ def test_the_impact_constants_new_value_is_said_only_when_the_drift_went_the_flo
     Against the flow (a ratio below 0) there is no size to scale the constant by, and before
     the sessions that ask for action no new value is said.
     """
-    day = day_mark(DATE, SHEETS, BARS, OVER)
+    day = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
     assert day is not None
     for n in range(sessions):
         induced: DayMark = {**day, "tweaks": {**day["tweaks"], "drift_slope": ratio}}
@@ -1800,95 +1846,260 @@ def test_the_impact_constants_new_value_is_said_only_when_the_drift_went_the_flo
     assert line["full_days_text"] == str(sessions)
 
 
-def test_where_the_price_was_at_an_instant_is_told_only_as_far_as_its_minutes_bar_tells():
-    """The capture's 09:30 ET bar of SPY: open 702.84, high 704.37, low 702.83, close 704.16.
+def _feed_the_trades(take: Callable[[LevelOneRecord], None]) -> None:
+    """Put SPY's trade messages of the day on a bus of their own, each handed to `take`.
 
-    Inside that minute a call's price under its low ended up, one over its high down, and one
-    its trades were on both sides of is undetermined: the bar cannot tell where the price was
-    at that instant. On the minute's edge the bar that ends there tells exactly: its close is
-    the last trade before it. A minute with no bar is missing, and (INDUCED: no bar of the
-    capture traded at one price alone) a bar whose every trade was at the call's price is a
-    tie.
+    As the daemon puts them (on_the_bus): each message carries the fields Schwab sent in it.
     """
-    bar = BARS[0]
-    assert (bar.bar_start_ts, bar.HIGH_PRICE, bar.LOW_PRICE, bar.CLOSE_PRICE) == (
-        OPENED,
-        704.37,
-        702.83,
-        704.16,
-    )
-    inside, edge = OPENED + 30.0, OPENED + 60.0
-    assert end_side(702.82, BARS, inside) == ENDED_UP
-    assert end_side(704.38, BARS, inside) == ENDED_DOWN
-    assert [end_side(spot, BARS, inside) for spot in (702.83, 703.5, 704.37)] == [
-        ENDED_UNDETERMINED
-    ] * 3
-    assert [end_side(spot, BARS, edge) for spot in (704.15, 704.16, 704.17)] == [
-        ENDED_UP,
-        ENDED_TIED,
-        ENDED_DOWN,
-    ]
-    assert end_side(703.5, BARS, OPENED - 86400.0 + 30.0) == ENDED_MISSING
-    assert end_side(703.5, [b for b in BARS if b is not bar], edge) == ENDED_MISSING
-    flat = [Candle(OPENED, 703.5, 703.5, 703.5, 703.5, 100.0)]
-    assert end_side(703.5, flat, inside) == ENDED_TIED
+    bus = MessageBus()
+    for ts_recv, stamp, price, size, at_ms in TRADE_ROWS:
+        sent = {"LAST_PRICE": price, "LAST_SIZE": size, "TRADE_TIME_MILLIS": at_ms}
+        item = {"key": TK, **{name: v for name, v in sent.items() if v is not None}}
+        take(on_the_bus(bus, "LEVELONE_EQUITIES", item, ts_recv, stamp))
 
 
-def test_the_direction_at_15_minutes_is_graded_at_each_calls_own_end_and_said_on_the_card():
-    """INDUCED: the capture's calls with a lean at 15 minutes of 60 up (no capture holds one yet).
+def _trades_taken() -> OrderFlowState:
+    """Return an order-flow state of the test's own after the day's trade messages."""
+    state = OrderFlowState()
+    _feed_the_trades(lambda record: apply_record(state, "LEVELONE_EQUITIES", record))
+    return state
 
-    Counted by hand from the capture's bars. The calls were made on the minute, so each end
-    is a bar's close: 12 ended above the call's price and 14 below. The lean said up, so 12 of
-    26 are right, and the squared errors are 12 x 0.4^2 + 14 x 0.6^2 = 6.96, 0.268 a call
-    against a coin's 0.250. Made 30 seconds later, as the live program makes them, the end
-    falls inside a minute: 10 up, 11 down, 4 the bar cannot tell, and the last call has fewer
-    than 15 minutes left and is not read. A call that said no lean is no call of it. The
-    record keeps the day's sums, and the card says them on the direction tile's own line.
+
+def _trades_by_hand() -> list[tuple[float, float]]:
+    """Return SPY's trades of the day straight from the messages: (Schwab's time, the price).
+
+    The record holds the newest price and trade time Schwab has sent; after each message
+    that pair is one observation of the last trade, kept once, in the order of Schwab's time.
     """
+    _recv, _stamp, price, _size, at_ms = TRADE_ROWS[0]
+    seen: dict[tuple[float, float], None] = {}
+    for _recv, _stamp, sent_price, _size, sent_ms in TRADE_ROWS:
+        price = price if sent_price is None else sent_price
+        at_ms = at_ms if sent_ms is None else sent_ms
+        seen[(float(at_ms), float(price))] = None
+    return sorted(seen, key=lambda trade: trade[0])
+
+
+def _end_by_hand(
+    sheet: CallSheet, trades: list[tuple[float, float]]
+) -> tuple[str, float | None, float | None]:
+    """Return where the price was NEAR_SEC after `sheet`'s call, by a plain look at `trades`.
+
+    (the side, the trade's price, Schwab's time of it): the last trade Schwab timed at or
+    before the end; stale when that is no newer than the call, missing with none.
+    """
+    called, spot = sheet["call_ts"], sheet["LAST_PRICE"]
+    before = [t for t in trades if t[0] <= (called + NEAR_SEC) * 1000.0]
+    if not before:
+        return ENDED_MISSING, None, None
+    at_ms, price = before[-1]
+    if at_ms <= called * 1000.0:
+        return ENDED_STALE, price, at_ms
+    return (ENDED_UP if price > spot else ENDED_DOWN if price < spot else ENDED_TIED), price, at_ms
+
+
+def _ms(hour: int, minute: int, second: int) -> float:
+    """Return an ET clock time of 2026-12-11 as epoch milliseconds."""
+    return datetime(2026, 12, 11, hour, minute, second, tzinfo=ET).timestamp() * 1000.0
+
+
+def test_a_call_is_graded_by_the_latest_trade_at_or_before_its_end_never_by_one_after_it():
+    """INDUCED, the case the audit named: a call at 10:00:01 ET from 700.00, its end 10:15:01.
+
+    The last trade before the end was below, 699.90 at 10:14:59; the next, 700.20 at
+    10:15:05, is above. A minute's bar of 10:15 holds only the trade above and would say up;
+    the price at the end was below: down, by the trade 2 s old then. A trade Schwab timed at
+    the end itself is the price then. One at the call's own price is a tie; one no newer than
+    the call is the call's own price again, stale, never an outcome; with no trade at or
+    before the end the outcome is missing. A tie, a stale end and a missing one are counted
+    and not scored.
+    """
+    called = _ms(10, 0, 1) / 1000.0
+    sheet = cast("CallSheet", {**SHEETS[0], "call_ts": called, "LAST_PRICE": 700.0})
+    said: list[CallSheet] = [{**sheet, "lean_near_up": 60.0}]
+    end, after = _ms(10, 15, 1), _ms(10, 15, 5)
+
+    def graded(*trades: tuple[float, float]) -> NearWay:
+        times, prices = zip(*trades, strict=True)
+        (way,) = near_ways(said, DayTrades(times, prices), OVER)
+        return way
+
+    way = graded((_ms(10, 14, 59), 699.90), (after, 700.20))
+    assert way == {
+        "call_ts": called,
+        "LAST_PRICE": 700.0,
+        "lean_near_up": 60.0,
+        "ended": ENDED_DOWN,
+        "ended_price": 699.90,
+        "ended_trade_ms": _ms(10, 14, 59),
+        "ended_age_sec": 2.0,
+    }
+    assert (way_judged(way), way_right(way)) == (True, False)
+    assert way_squared_error(way) == pytest.approx(0.36)
+    at_the_end = graded((_ms(10, 14, 59), 699.90), (end, 700.20))
+    assert (at_the_end["ended"], at_the_end["ended_age_sec"]) == (ENDED_UP, 0.0)
+    assert way_right(at_the_end)
+    tied = graded((_ms(10, 14, 59), 700.0), (after, 700.20))
+    assert (tied["ended"], way_judged(tied), tied["ended_price"]) == (ENDED_TIED, False, 700.0)
+    stale = graded((called * 1000.0, 699.90), (after, 700.20))
+    assert (stale["ended"], way_judged(stale)) == (ENDED_STALE, False)
+    assert stale["ended_age_sec"] == 900.0
+    missing = graded((after, 700.20))
+    assert missing == {
+        "call_ts": called,
+        "LAST_PRICE": 700.0,
+        "lean_near_up": 60.0,
+        "ended": ENDED_MISSING,
+        "ended_price": None,
+        "ended_trade_ms": None,
+        "ended_age_sec": None,
+    }
+    assert near_ways(said, NO_TRADES, OVER) == [missing]
+    assert near_way_day([way, at_the_end, tied, stale, missing], 6) == {
+        "ways_said": 6,
+        "ways_marked": 2,
+        "ways_right": 1,
+        "ways_squared_error": pytest.approx(0.36 + 0.16),
+        "ways_tied": 1,
+        "ways_stale": 1,
+        "ways_missing": 1,
+    }
+
+
+def test_the_days_calls_are_graded_by_spys_own_trades_as_the_intake_holds_them():
+    """SPY's trade messages of 2026-12-11 through the intake, then the day's calls graded.
+
+    The intake holds the day's trades by Schwab's time of each: the same pairs, in the same
+    order, as a plain pass over the messages makes (_trades_by_hand). INDUCED: the capture's
+    calls with a lean at 15 minutes of 60 up (no capture holds one yet). Each call's end is
+    looked up by hand (_end_by_hand) and is what the grader says, with the trade's price,
+    Schwab's time of it and its age at the end. The calls on the minute: 12 ended above the
+    call's price and 14 below, so 12 of 26 right and squared errors of 12 x 0.4^2 + 14 x
+    0.6^2 = 6.96. The first, 09:30:00 ET from 702.84: 703.50 traded 1.138 s before 09:45:00,
+    up. Made 30 seconds later, as the live program makes them: 11 up and 14 down; the last
+    has fewer than 15 minutes to the close and is not read.
+    """
+    state = _trades_taken()
+    trades = state.day_trades(TK, DATE)
+    by_hand = _trades_by_hand()
+    assert list(zip(trades.trade_times_ms, trades.trade_prices, strict=True)) == by_hand
+    assert len(by_hand) == TRADES_HELD
+    assert state.day_trades(TK, "2026-12-12") == NO_TRADES
+    assert state.day_trades("QQQ", DATE) == NO_TRADES
     leaning: list[CallSheet] = [{**s, "lean_near_up": 60.0} for s in SHEETS]
-    on_the_minute = near_way_day(near_ways(leaning, BARS, OVER))
-    assert on_the_minute == {
+    ways = near_ways(leaning, trades, OVER)
+    assert [(w["ended"], w["ended_price"], w["ended_trade_ms"]) for w in ways] == [
+        _end_by_hand(sheet, by_hand) for sheet in leaning
+    ]
+    first = ways[0]
+    assert (first["LAST_PRICE"], first["ended"], first["ended_price"]) == (702.84, ENDED_UP, 703.5)
+    assert first["ended_age_sec"] == pytest.approx(1.138, abs=1e-6)
+    assert near_way_day(ways, len(leaning)) == {
+        "ways_said": 26,
         "ways_marked": 26,
         "ways_right": 12,
         "ways_squared_error": pytest.approx(6.96, abs=1e-9),
         "ways_tied": 0,
-        "ways_undetermined": 0,
+        "ways_stale": 0,
         "ways_missing": 0,
     }
     late: list[CallSheet] = [{**s, "call_ts": s["call_ts"] + 30.0} for s in leaning]
-    inside = near_ways(late, BARS, OVER)
-    assert [sum(w.ended == side for w in inside) for side in (ENDED_UP, ENDED_DOWN)] == [10, 11]
-    assert near_way_day(inside) == {
-        "ways_marked": 21,
-        "ways_right": 10,
-        "ways_squared_error": pytest.approx(10 * 0.16 + 11 * 0.36, abs=1e-9),
-        "ways_tied": 0,
-        "ways_undetermined": 4,
-        "ways_missing": 0,
-    }
+    inside = near_ways(late, trades, OVER)
+    assert [(w["ended"], w["ended_price"], w["ended_trade_ms"]) for w in inside] == [
+        _end_by_hand(sheet, by_hand) for sheet in late[:-1]
+    ]
+    assert [sum(w["ended"] == side for w in inside) for side in (ENDED_UP, ENDED_DOWN)] == [11, 14]
     # a lean of exactly 50 takes no side: scored, never right; a call with none said is none
     even: list[CallSheet] = [{**s, "lean_near_up": 50.0} for s in SHEETS]
-    assert near_way_day(near_ways(even, BARS, OVER))["ways_right"] == 0
-    assert near_ways(SHEETS, BARS, OVER) == []
-    assert near_ways([{**s, "lean_near_up": None} for s in SHEETS], BARS, OVER) == []
+    assert near_way_day(near_ways(even, trades, OVER), 26)["ways_right"] == 0
+    assert near_ways(SHEETS, trades, OVER) == []
+    assert near_ways([{**s, "lean_near_up": None} for s in SHEETS], trades, OVER) == []
     # a window not yet over is not read
-    assert len(near_ways(leaning, BARS, EARLY)) == len(near_read(leaning, EARLY)) < 26
-    mark = day_mark(DATE, late, BARS, OVER)
-    assert mark is not None and mark.get("near_way_day") == near_way_day(inside)
+    assert len(near_ways(leaning, trades, EARLY)) == len(near_read(leaning, EARLY)) < 26
+    # INDUCED: the first call with no trade inside its 15 minutes is stale, never an outcome
+    opened_ms = leaning[0]["call_ts"] * 1000.0
+    quiet = [t for t in by_hand if not opened_ms < t[0] <= opened_ms + NEAR_SEC * 1000.0]
+    times, prices = zip(*quiet, strict=True)
+    assert near_ways(leaning[:1], DayTrades(times, prices), OVER)[0]["ended"] == ENDED_STALE
+    # the record keeps the day's sums and each call as graded; a day whose trades are not held
+    # has every call missing
+    mark = day_mark(DATE, late, BARS, OVER, trades)
+    assert mark is not None and mark.get("near_ways") == inside
+    assert mark is not None and mark.get("near_way_day") == {
+        "ways_said": 26,
+        "ways_marked": 25,
+        "ways_right": 11,
+        "ways_squared_error": pytest.approx(11 * 0.16 + 14 * 0.36, abs=1e-9),
+        "ways_tied": 0,
+        "ways_stale": 0,
+        "ways_missing": 0,
+    }
+    unheld = day_mark(DATE, late, BARS, OVER, NO_TRADES)
+    assert unheld is not None and unheld.get("near_way_day") == {
+        "ways_said": 26,
+        "ways_marked": 0,
+        "ways_right": 0,
+        "ways_squared_error": 0,
+        "ways_tied": 0,
+        "ways_stale": 0,
+        "ways_missing": 25,
+    }
+
+
+@pytest.mark.usefixtures("feed")
+def test_the_card_says_the_directions_session_and_record_and_each_calls_trade_on_its_hover():
+    """INDUCED lean of 60 up on the day's calls, made 30 s past each quarter hour, as live.
+
+    The live program holds the day's trades from its own intake. The direction tile's fourth
+    line is the session: 26 calls said, 25 graded (96%), 11 right, squared error 6.80 / 25 =
+    0.272 against 0.250 for 50% said of the same calls, 1 not read. Its hover has each call
+    with the trade that graded it. The fifth is the record under the model's version now:
+    this session with an earlier one (INDUCED: the same day's mark held as 2026-12-10's), 52
+    said and 50 graded. The tile's own count stays the calls by the close.
+    """
+    late: list[CallSheet] = [
+        {**s, "call_ts": s["call_ts"] + 30.0, "lean_near_up": 60.0} for s in SHEETS
+    ]
     _hold_the_day(BARS, late)
-    card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
-    lines = card["way_tile"]["way_lines"]
-    assert len(lines) == 4
-    assert lines[3] == {
-        "way_said_text": "Direction at 15 minutes, each call: 10 of 21 right · error 0.265, "
-        "a coin's 0.250 · 4 undetermined (the minute at the mark traded on both sides)",
+    _feed_the_trades(lambda record: ofls.push_level_one("LEVELONE_EQUITIES", record))
+    at = datetime.fromtimestamp(CLOSED + 180.0, ET)
+    lines = push_report_card.report_card(TK, at)["way_tile"]["way_lines"]
+    session = (
+        "26 calls said · 25 graded (96% of them) · 11 right · error 0.272 against 0.250 for 50% "
+        "said of the same calls · 1 not read (its 15 minutes are not over, or run past the close)"
+    )
+    assert len(lines) == 5
+    assert lines[3]["way_said_text"] == "Direction at 15 minutes, this session: " + session
+    assert lines[4] == {
+        "way_said_text": "Direction at 15 minutes, this model's record (1 session): " + session,
         "way_move_text": None,
         "way_move_tone": None,
         "way_right_text": None,
         "way_right_tone": None,
+        "way_hover": None,
     }
-    # the tile's own count stays the calls by the close: the 15-minute line is no part of it
-    by_close = marked(late, BARS, OVER).ways_judged
+    hover = str(lines[3]["way_hover"]).split("\n")
+    assert len(hover) == 25
+    assert hover[0] == (
+        "08:30:30 CT: said up 60.0% from 702.84 → 702.65 traded 08:45:29 CT, 0.3 s before the "
+        "end: down"
+    )
+    mark = day_mark(DATE, late, BARS, OVER, ofls.day_trades(TK, DATE))
+    assert mark is not None
+    _hold_marked(mark, "2026-12-10")
+    # once the session has its mark it is read from it: a later day's start holds no trade of it
+    _hold_marked(mark, DATE)
+    ofls.clear_all_live_state()
+    card = push_report_card.report_card(TK, at)
+    assert card["way_tile"]["way_lines"][3] == lines[3]
+    assert card["way_tile"]["way_lines"][4]["way_said_text"] == (
+        "Direction at 15 minutes, this model's record (2 sessions): 52 calls said · 50 graded "
+        "(96% of them) · 22 right · error 0.272 against 0.250 for 50% said of the same calls · 2 "
+        "not read (its 15 minutes are not over, or run past the close)"
+    )
+    # the tile's own count stays the calls by the close: the 15-minute lines are no part of it
+    by_close = marked(late, BARS, OVER, NO_TRADES).ways_judged
     assert card["way_tile"]["tile_value_text"] == (
         f"{sum(w.right for w in by_close)} of {len(by_close)} right"
     )
+    ofls.clear_all_live_state()

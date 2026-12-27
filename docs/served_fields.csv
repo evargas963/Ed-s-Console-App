@@ -412,8 +412,9 @@ push.confluence.MatrixUnavailable,reason,ours:push.confluence.confluence_payload
 push.confluence.MatrixUnavailable,ticker,asked:ticker,The ticker the page selected
 push.confluence.Obligations,by_close_share_short_text,text:by_close_share,"The net's share of the normal closing dollars as the header's card says it: by close, the percent, of the last 30 minutes"
 push.confluence.Obligations,by_close_short_text,text:by_close_shares,"The net hedging flow as the header's card says it: its shares, signed and compact, and its dollars"
-push.confluence.Obligations,lean_said,text:lean_up,"The lean's heavier side and its odds as the header's card says them: up or down with its arrow, or even, and the percent, whole"
-push.confluence.Obligations,lean_way,derived:calc.obligations.ahead,"The heavier side of the lean at the close: 1 up (lean_up over 50), -1 down, 0 even; None with no lean"
+push.confluence.Obligations,lean_finer_said,ours:calc.obligations.ahead,"The odds of up at the close and at 15 minutes to two decimals, in words: what the card's whole percents round away; None with neither known"
+push.confluence.Obligations,lean_said,text:lean_up,"The lean's side and its odds as the header's card says them: up or down with its arrow and the percent, whole; balanced, with no arrow, when that percent is 50"
+push.confluence.Obligations,lean_way,derived:calc.obligations.ahead,"The side of the lean at the close as the screen says it: 1 up, -1 down, 0 when its percent, whole, is 50; None with no lean"
 push.confluence.Obligations,move_high,derived:calc.obligations.ahead,The expected move's high bound: the live price plus the move left to the next regular close; None when either is not known
 push.confluence.Obligations,move_high_text,text:move_high,The expected move's high bound as the page shows it: to the cent
 push.confluence.Obligations,move_low,derived:calc.obligations.ahead,The expected move's low bound: the live price less the move left to the next regular close; None when either is not known
@@ -467,9 +468,9 @@ push.confluence.Obligations,into_verdict_way,ours:calc.obligations.into_close,Th
 push.confluence.Obligations,lean_down,derived:calc.obligations.ahead,"The odds, in percent, that the next regular close is below the price now (est.): 100 less lean_up; None when it is not known"
 push.confluence.Obligations,lean_down_text,text:lean_down,The odds of a close below the price as the page shows them: whole
 push.confluence.Obligations,lean_near_reason,ours:calc.obligations.ahead,Why the lean at 15 minutes is a dash; None when known
-push.confluence.Obligations,lean_near_said,ours:calc.obligations.ahead,"The lean at 15 minutes as the Direction card says it: up or down with its arrow, or even, and the percent, whole"
+push.confluence.Obligations,lean_near_said,ours:calc.obligations.ahead,"The lean at 15 minutes as the Direction card says it: up or down with its arrow and the percent, whole; balanced, with no arrow, when that percent is 50"
 push.confluence.Obligations,lean_near_up,derived:calc.obligations.ahead,"The odds, in percent, that the price 15 minutes from now is above the price now (est.): the share of touch_close's paths that are above it at the end of the next 15 minutes; None with no model or outside a regular session's whole 15 minutes"
-push.confluence.Obligations,lean_near_way,derived:calc.obligations.ahead,"The heavier side of the lean at 15 minutes: 1 up (lean_near_up over 50), -1 down, 0 even; None with no lean"
+push.confluence.Obligations,lean_near_way,derived:calc.obligations.ahead,"The side of the lean at 15 minutes as the screen says it: 1 up, -1 down, 0 when its percent, whole, is 50; None with no lean"
 push.confluence.Obligations,lean_reason,ours:calc.obligations.ahead,Why the lean at the close is a dash; None when known
 push.confluence.Obligations,lean_up,derived:calc.obligations.ahead,"The odds, in percent, that the next regular close is above the price now (est.): the share of touch_close's paths that end above it; None with no live price, no smile, no drift or no bound on the amplifier at the price"
 push.confluence.Obligations,lean_up_text,text:lean_up,The odds of a close above the price as the page shows them: whole
@@ -1077,6 +1078,7 @@ push.report_card.TweakLine,tweak_test,ours:push.report_card._tweak_lines,The tes
 push.report_card.TweakLine,tweak_tone,ours:push.report_card._tweak_lines,"The status's tone: pos, warn or neg; None with no status, or Proving"
 push.report_card.TweakLine,zone_from_pct,ours:push.report_card._tweak_lines,"Where the green zone starts along the gauge, 0 to 100"
 push.report_card.TweakLine,zone_width_pct,ours:push.report_card._tweak_lines,"The green zone's width along the gauge, 0 to 100"
+push.report_card.WayLine,way_hover,ours:push.report_card._near_way_lines,"Of the direction at 15 minutes: each call with the trade that graded it, Schwab's time of it and its age at the end, a line each; None for any other line"
 push.report_card.WayLine,way_move_text,ours:push.report_card._way_line,The move that followed a call of a direction: up or down and its dollars a share; None for a call not judged
 push.report_card.WayLine,way_move_tone,ours:push.report_card._way_line,"The move's tone: pos up, neg down; None for no move or a call not judged"
 push.report_card.WayLine,way_right_text,ours:push.report_card._way_line,"Whether the direction was called right, in a word: right or wrong; None for a call not judged"

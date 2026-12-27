@@ -229,6 +229,7 @@
         [
           o.lean_reason,
           o.lean_near_said == null ? o.lean_near_reason : null,
+          o.lean_finer_said,
           o.target_said || o.target_reason,
           o.drift_dollars_text && "Push: net hedging flow " + o.drift_dollars_text + " a share.",
           o.story_text,

@@ -975,16 +975,24 @@ them".
   paths that are above the price now at the end of the next 15 minutes
   (`calc.read_model.Paths.above_near`, `calc.obligations.ahead`), counted from the one price the
   model and the record both start at; none, with why, with no model or outside a regular session's
-  whole 15 minutes. It is recorded with the call when issued (`lean_near_up`,
+  whole 15 minutes. A lean whose percent, whole, is 50 names no side on the card ("~50% ·
+  balanced"); the odds as computed stay in the record and, to two decimals, on the card's hover
+  (`calc.obligations._lean_said`). It is recorded with the call when issued (`lean_near_up`,
   `push.report_card.call_sheet`) and graded once its window has passed against where the price was
-  at that instant (`calc.matrix_report.end_side`): on a minute's edge, the close of the bar that
-  ends there; inside a minute, up or down only when every trade of that minute's bar is on one side
-  of the call's price. A price exactly at it is a tie, a minute that traded on both sides is
-  undetermined, a minute with no bar is missing: each counted on its own and never scored
-  (`calc.matrix_report.near_way_day`). The model's assumptions are the starting estimate, graded
-  forward, never fitted. Enforced by: `tests/test_read_model_v1.py`,
-  `tests/test_matrix_obligations_v1.py`, `tests/test_matrix_report_v1.py`,
-  `tests/e2e/console-confluence.spec.js`.
+  at that instant (`calc.matrix_report.near_ways`): the latest trade Schwab timed at or before it,
+  never a bar, which holds trades after it too. The intake keeps each stock's and index's trades of
+  the ET day by Schwab's time of each (`app.options.order_flow.state.day_trades`), live and at a
+  start's replay alike. That trade above the call's price is up, below it down, at it a tie; one no
+  newer than the call is stale; with none of the day held at or before the instant the outcome is
+  missing: each counted on its own and never scored (`calc.matrix_report.near_way_day`). Each graded
+  call is kept with the session's mark, with the trade's price, Schwab's time of it and its age at
+  the instant; the report card says the session and the record under the model's version now: the
+  calls said, those graded and their share, those right, and their Brier score beside the 0.250 that
+  50% said of the same calls scores (`push.report_card._near_way_lines`). A session marked on a
+  later day than its own holds none of its trades: every call of it is missing, and says so. The
+  model's assumptions are the starting estimate, graded forward, never fitted. Enforced by:
+  `tests/test_read_model_v1.py`, `tests/test_matrix_obligations_v1.py`,
+  `tests/test_matrix_report_v1.py`, `tests/e2e/console-confluence.spec.js`.
 - **The READ at a strike** (operator 2026-12-26). What the stock's own trades and best quote have
   done at the strikes beside the price, live: every LEVELONE_EQUITIES message, as the intake takes
   it and before any page asks, steps the half-dollar levels within reach of the price
@@ -1010,11 +1018,13 @@ them".
   the net by the close when it leaves a part out (a strike's trade not priced, the leveraged funds'
   not known: `calc.obligations.left_out_by_close`, `push.confluence.PUSH_PARTIAL`), the drift, or
   the amplifier at the price (`calc.obligations.read`); a part that owes nothing is a known 0 and is
-  in the sum. The realized level reads no drift and stands. Among the Agreement readings the stock
-  book's age is said beside it, and it points no way while it is not whole, Schwab sent it no time,
-  a venue's book is not live by the one live rule (`live_market_plane.outage`: no age cutoff of
-  ours), or a quote may be counted in both books (`push.confluence._book_vote`). With no regular
-  session open the Touch 15 min column says "Last session" over its name
+  in the sum. A strike's Hold score, the share of its standing dollars the whole push does not
+  cover, is withheld with them, its reason naming the part (`push.confluence.HOLD_PARTIAL`); what
+  reads no push stands. The realized level reads no drift and stands. Among the Agreement readings
+  the stock book's age is said beside it, and it points no way while it is not whole, Schwab sent it
+  no time, a venue's book is not live by the one live rule (`live_market_plane.outage`: no age
+  cutoff of ours), or a quote may be counted in both books (`push.confluence._book_vote`). With no
+  regular session open the Touch 15 min column says "Last session" over its name
   (`push.confluence.LAST_SESSION`). Enforced by: `tests/test_data_path_confluence_v1.py`,
   `tests/test_liquidity_readout_v1.py`, `tests/test_matrix_report_v1.py`,
   `tests/e2e/console-confluence.spec.js`.

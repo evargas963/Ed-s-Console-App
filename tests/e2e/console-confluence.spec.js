@@ -278,15 +278,30 @@ test("where every input is held the model's odds draw: its shaded cells, the lea
   expect(await along(direction.locator(".cms-split .neg"), "width")).toBeCloseTo(o.lean_down, 0);
   // apart from it, in the name's row, the lean at the end of the next 15 minutes: the same
   // paths counted there, its own odds and never the close's (operator 2026-12-26)
-  expect([o.lean_near_said, o.lean_near_way, o.lean_near_reason]).toEqual(["▲ Up 50%", 1, null]);
+  // its odds are over 50 and show as 50%, whole: no side is named and none is coloured, never
+  // an arrow beside "50%"; the odds as computed are on the card's hover, to two decimals
+  expect([o.lean_near_said, o.lean_near_way, o.lean_near_reason]).toEqual([
+    "~50% · balanced",
+    0,
+    null,
+  ]);
   expect(o.lean_near_up).toBeGreaterThan(50);
+  expect(o.lean_near_up).toBeLessThan(50.5);
   expect(o.lean_near_up).toBeLessThan(o.lean_up);
   await expect(page.locator("#cmNearLean")).toHaveText("15 min " + o.lean_near_said);
-  await expect(page.locator("#cmNearLean")).toHaveClass(/pos/);
+  await expect(page.locator("#cmNearLean")).not.toHaveClass(/pos|neg/);
+  expect(o.lean_finer_said).toBe(
+    "Odds of up, to two decimals: to close " +
+      o.lean_up.toFixed(2) +
+      "% · 15 minutes " +
+      o.lean_near_up.toFixed(2) +
+      "%.",
+  );
   await expect(direction.locator(".cms-n")).toHaveText(
     o.target_strike_text + " before " + o.wrong_if_strike_text + " · " + o.target_odds_text + "%",
   );
   const told = await direction.getAttribute("title");
+  expect(told).toContain(o.lean_finer_said);
   expect(told).toContain(o.target_said);
   expect(told).toContain("Push: net hedging flow " + o.drift_dollars_text + " a share.");
   // the lane: the strike the price is more likely to touch first, in the served words
