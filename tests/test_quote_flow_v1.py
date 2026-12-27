@@ -28,14 +28,20 @@ from app.options.order_flow import state as live
 from app.options.order_flow.state import OrderFlowState
 from calc.quote_flow import (
     EVEN,
+    NO_CONTINUATION,
     NO_INTERVALS,
     NO_PRICE,
     NO_QUOTES,
     NO_USUAL_MOVE,
+    NO_WINDOW,
+    PRIOR_STANDS,
     FlowInterval,
     QuoteStep,
+    flow_push,
     from_middle,
     interval_with,
+    mid_move,
+    pressure_said,
     quote_flow,
     quote_step,
     response_note,
@@ -396,3 +402,118 @@ def test_the_response_agrees_with_the_regime_it_is_what_that_regime_makes():
     assert response_note(1.6, False) == "disagrees with long gamma"
     assert response_note(None, True) is None
     assert response_note(1.6, None) is None
+
+
+def _two_intervals(scale: float = 1.0) -> tuple[list[QuoteStep], list[FlowInterval]]:
+    """INDUCED: 100 shares of net buying in one 10 seconds, then 1, each a cent a 100."""
+    intervals = [
+        FlowInterval(0, 100.0 * scale, 10.0, 10.01),
+        FlowInterval(1, 1.0 * scale, 10.01, 10.0101),
+    ]
+    recent = [QuoteStep(5_000.0, 100.0 * scale, 10.01), QuoteStep(15_000.0, 1.0 * scale, 10.0101)]
+    return recent, intervals
+
+
+def test_buying_that_collapses_is_not_said_to_repeat_and_one_pair_barely_moves_the_prior():
+    """By hand (the audit's case): 100 shares then 1, one pair of 10 seconds, at 00:00:20.
+
+    The share repeated is the amount, 1 x 100 / 100^2 = 0.01, never 1 for two intervals of
+    one sign. One pair against a prior of 2,340 weighs 1 / 2,341, so the push is made with
+    0.01 / 2,341 of the flow repeating. The response: (0.01 x 100 + 0.0001 x 1) / (100^2 +
+    1^2) = 0.0001 dollars a share. The flow now: 101 shares in the minute, 101 / 6 an
+    interval. Over 90 intervals the repeats sum to u (1 - u^90) / (1 - u).
+    """
+    recent, intervals = _two_intervals()
+    got = flow_push(recent, intervals, 20_000.0, 900.0)
+    assert got["flow_persistence"] == pytest.approx(0.01, rel=1e-12)
+    assert (got["flow_persistence_pairs"], got["flow_persistence_error"]) == (1, None)
+    assert got["flow_persistence_gain"] == pytest.approx(1.0 / 2341.0, rel=1e-12)
+    u = 0.01 / 2341.0
+    assert got["flow_persistence_updated"] == pytest.approx(u, rel=1e-12)
+    want = 0.0001 * (101.0 / 6.0) * u * (1.0 - u**90) / (1.0 - u)
+    assert got["flow_push"] == pytest.approx(want, rel=1e-9)
+    assert want < 1e-8
+    assert got["flow_push_text"] == "+0.0¢"
+    assert got["flow_push_reason"] is None
+    assert got["flow_push_said"] == (
+        "experimental: 0.0% of the flow now is expected to repeat each 10 seconds (measured "
+        "1.0% over 1 pair today, weighed 0.0% against a prior of none), which adds +0.0¢"
+    )
+    said = got["flow_push_said"]
+    assert said is not None
+    assert said.startswith("experimental: 0.0% of the flow now")
+
+
+def test_the_unit_of_schwabs_sizes_cancels_out_of_the_push():
+    recent, intervals = _two_intervals()
+    lots, lot_intervals = _two_intervals(scale=0.01)
+    in_shares = flow_push(recent, intervals, 20_000.0, 900.0)
+    in_lots = flow_push(lots, lot_intervals, 20_000.0, 900.0)
+    assert in_lots["flow_push"] == pytest.approx(in_shares["flow_push"], rel=1e-12)
+    assert in_lots["flow_persistence"] == pytest.approx(in_shares["flow_persistence"], rel=1e-12)
+
+
+def test_the_last_part_of_an_interval_counts_for_its_part():
+    """By hand: with u of the flow repeating, 2 intervals hold u + u^2 and 2.5 half of u^3 more."""
+    recent, intervals = _two_intervals()
+    whole = flow_push(recent, intervals, 20_000.0, 20.0)
+    part = flow_push(recent, intervals, 20_000.0, 25.0)
+    u = whole["flow_persistence_updated"]
+    assert whole["flow_push"] is not None
+    assert part["flow_push"] is not None
+    assert part["flow_push"] / whole["flow_push"] == pytest.approx(
+        (u + u**2 + 0.5 * u**3) / (u + u**2), rel=1e-12
+    )
+    # 4.5 seconds to the close: under one interval, 0.45 of the first repeat
+    last = flow_push(recent, intervals, 20_000.0, 4.5)
+    assert last["flow_push"] is not None
+    assert last["flow_push"] / whole["flow_push"] == pytest.approx(0.45 * u / (u + u**2), rel=1e-12)
+
+
+def test_a_push_of_zero_is_calculated_and_one_not_available_says_why():
+    recent, intervals = _two_intervals()
+    # INDUCED: buying then selling: the share repeated is under 0, so none is: 0, calculated
+    turned = [intervals[0], FlowInterval(1, -50.0, 10.01, 10.005)]
+    none = flow_push(recent, turned, 20_000.0, 900.0)
+    assert none["flow_persistence"] == pytest.approx(-0.5, rel=1e-12)
+    assert (none["flow_push"], none["flow_push_said"]) == (0.0, NO_CONTINUATION)
+    assert none["flow_push_reason"] is None
+    # one whole interval: no pair yet, the prior stands: 0, and said so
+    first = flow_push(recent[:1], intervals[:1], 10_000.0, 900.0)
+    assert (first["flow_persistence"], first["flow_persistence_pairs"]) == (None, 0)
+    assert (first["flow_persistence_gain"], first["flow_push"]) == (0.0, 0.0)
+    assert first["flow_push_said"] == PRIOR_STANDS
+    # not available, each with why: never a 0
+    for asked, why in (
+        ((recent, intervals, 20_000.0, None), NO_WINDOW),
+        (([], intervals, 20_000.0, 900.0), NO_QUOTES),
+        ((recent[:1], intervals[:1], 5_000.0, 900.0), NO_INTERVALS),
+    ):
+        got = flow_push(*asked)
+        assert (got["flow_push"], got["flow_push_text"], got["flow_push_said"]) == (None,) * 3
+        assert got["flow_push_reason"] == why
+
+
+def test_the_push_reads_nothing_at_or_after_its_instant():
+    recent, intervals = _two_intervals()
+    ahead = [*intervals, FlowInterval(2, 1e6, 10.0101, 99.0), FlowInterval(3, -1e6, 99.0, 1.0)]
+    assert flow_push(recent, ahead, 20_000.0, 900.0) == flow_push(
+        recent, intervals, 20_000.0, 900.0
+    )
+
+
+def test_the_pressure_now_is_said_as_observed_never_as_a_refilled_offer():
+    recent, _ = _two_intervals()
+    assert mid_move(recent, 20_000.0) == pytest.approx(0.0001, abs=1e-12)
+    # the quote has stood through the minute: 0, known; no step held: not known
+    assert mid_move(recent, 200_000.0) == 0.0
+    assert mid_move([], 20_000.0) is None
+    assert pressure_said(4_850_000.0, 0.0) == "buyers lifting the ask; price flat"
+    assert pressure_said(4_850_000.0, 0.24) == (
+        "buyers lifting the ask; price up 24.0¢ in the last minute"
+    )
+    assert (
+        pressure_said(-1.0, -0.05) == "sellers hitting the bid; price down 5.0¢ in the last minute"
+    )
+    assert pressure_said(0.0, None) == "trades even; price change not known"
+    assert pressure_said(None, 0.0) == "trade side not known; price flat"

@@ -300,6 +300,18 @@ test("where every input is held the model's odds draw: its shaded cells, the lea
   await expect(direction.locator(".cms-n")).toHaveText(
     o.target_strike_text + " before " + o.wrong_if_strike_text + " · " + o.target_odds_text + "%",
   );
+  // after the Agreement pills, the pressure on the stock now and what the order flow's push
+  // changes, as served: this capture holds no quote change in the minute, so the adjustment is
+  // not available and says so, never a 0 (the three states: push/confluence.py _push_line)
+  expect([o.flow_push, o.flow_push_line, o.flow_push_note]).toEqual([
+    null,
+    "adjustment unavailable",
+    null,
+  ]);
+  await expect(page.locator("#cmPressure")).toHaveText(
+    "Pressure: " + o.pressure_said + " · " + o.flow_push_line,
+  );
+  await expect(page.locator("#cmAgree #cmPressure")).toHaveAttribute("title", o.flow_push_reason);
   const told = await direction.getAttribute("title");
   expect(told).toContain(o.lean_finer_said);
   expect(told).toContain(o.target_said);

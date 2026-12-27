@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import Literal, NotRequired, TypedDict
 
@@ -72,6 +72,7 @@ from calc.obligations import (
     DRIFT_UNKNOWN,
     GAMMA_SIDES,
     NEAR_CLOSED,
+    NEAR_MINUTES,
     NO_CLOSE_AHEAD,
     NO_IMPLIED_MOVE,
     NO_PRICE,
@@ -131,7 +132,16 @@ from calc.option_window import (
     strike_look_back,
 )
 from calc.order_flow import BOOK_VENUES, Book, book_age_sec, resting_dollars
-from calc.quote_flow import QuoteFlow, from_middle, quote_flow, response_note
+from calc.quote_flow import (
+    FlowPush,
+    QuoteFlow,
+    flow_push,
+    from_middle,
+    mid_move,
+    pressure_said,
+    quote_flow,
+    response_note,
+)
 from calc.read_model import MODEL_VERSION, local_volatility
 from calc.terrain_engine import (
     OPTION_LEVELS,
@@ -174,6 +184,7 @@ from time_et import (
     et_date,
     expiration_day,
     expiration_text,
+    minutes_seconds_text,
     option_close_product,
     sessions,
     time_left_text,
@@ -795,6 +806,69 @@ def _regime(short_gamma: bool | None, here: ObligationCells | None, flow: QuoteF
     }
 
 
+class NearWindow(TypedDict):
+    """The near window a call's odds run over, and the pressure on the stock now, in words."""
+
+    #: the window's length in seconds (calc.obligations.Horizon.near_seconds), the instant
+    #: it ends, epoch seconds; each None with no regular session open. Its name: "15 min",
+    #: and inside a session's last NEAR_MINUTES "To close, 4m 38s"
+    near_seconds: float | None
+    near_end_ts: float | None
+    near_window_text: str
+    #: the change of the quote's middle over the last minute (calc.quote_flow.mid_move), and
+    #: who is pressing with whether the price answers (calc.quote_flow.pressure_said)
+    flow_mid_move: float | None
+    pressure_said: str
+    #: the adjustment the push makes, as the Direction card's line and its hover say it
+    #: (_push_line): a push with its points, none expected, or not available, each its own
+    flow_push_line: str
+    flow_push_note: str | None
+
+
+#: the three states of the order flow's adjustment on the card, never one for another
+PUSH_UNAVAILABLE = "adjustment unavailable"
+PUSH_NONE = "no continuation expected: no adjustment"
+#: said on the hover beside a push: what it is run against, and the assumption it rests on
+PUSH_PROVISIONAL = (
+    "Provisional: the prior that a flow does not repeat is held with the weight of one "
+    "session's 10-second pairs (2,340); a larger weight moves the estimate toward today's "
+    "measure more slowly."
+)
+
+
+def _push_line(pressed: FlowPush, window: str, leans: Ahead) -> tuple[str, str | None]:
+    """Return (the card's line of the order flow's adjustment, its note on the hover).
+
+    Three states, each in its own words: no adjustment could be calculated; one was and no
+    flow is expected to repeat, so the forecast is not moved; a push, with what it changes
+    the odds of up by at the window's end. The note, with a push alone, says the model's
+    forecast is without it, what it changes by the close, and the provisional prior.
+    """
+    push = pressed["flow_push"]
+    if push is None:
+        return PUSH_UNAVAILABLE, None
+    if not push:
+        return PUSH_NONE, None
+    return (
+        f"experimental push {pressed['flow_push_text']} ({window} direction "
+        f"{leans['lean_near_pressed_points_text'] or '-'} pts)",
+        "The model's forecast above is without this push; with it, to the close "
+        f"{leans['lean_pressed_points_text'] or '-'} points. {PUSH_PROVISIONAL}",
+    )
+
+
+def _near_window(span: Horizon, now: datetime) -> tuple[float | None, str]:
+    """Return (the instant the near window ends, its name).
+
+    With no regular session open there is no window and no instant; its name is the whole
+    window's: the cells then shown are the last session's call of it.
+    """
+    left = span.near_seconds
+    if left is None or left >= NEAR_MINUTES * 60.0:
+        return None if left is None else now.timestamp() + left, f"{NEAR_MINUTES} min"
+    return now.timestamp() + left, f"To close, {minutes_seconds_text(left)}"
+
+
 class Obligations(
     Summary,
     AtThePrice,
@@ -805,6 +879,8 @@ class Obligations(
     Shares,
     IntoClose,
     QuoteFlow,
+    FlowPush,
+    NearWindow,
     Regime,
     Squeeze,
 ):
@@ -1837,12 +1913,23 @@ def confluence_payload(
         span,
         (published.priced_by_expiry[chosen], _session_open(own_bars, now)),
     )
+    # the stock's order flow first: its push over the near window is run beside the model
+    steps = quote_steps(tk)
+    flow = quote_flow(*steps, live_spot, now.timestamp() * 1000.0)
+    pressed = flow_push(*steps, now.timestamp() * 1000.0, span.near_seconds)
+    push_now = pressed["flow_push"]
+    near_end, near_name = _near_window(span, now)
+    mid_moved = mid_move(steps[0], now.timestamp() * 1000.0)
+    moves = replace(
+        moves,
+        near_drift=None if push_now is None or live_spot is None else push_now / live_spot,
+    )
     # the one run every odds of the matrix is read from (calc.obligations.read)
     seen = read({k: row["amplifier"] for k, row in cells.items()}, live_spot, moves)
     leans = ahead(live_spot, moves, seen)
     moved = realized_move(live_spot, *_realized(own_bars, now))
     last = _last_call(tk, span, now, (chosen, lookback))
-    flow = quote_flow(*quote_steps(tk), live_spot, now.timestamp() * 1000.0)
+    push_line, push_note = _push_line(pressed, near_name, leans)
     short_gamma = _dealers_short_gamma(published, chain, changes)
     here = nearest_strike(strikes, live_spot)
     tagged = _tags(
@@ -1887,6 +1974,14 @@ def confluence_payload(
             ),
             # the regime reads the live flow alone; a last value is shown, never read
             **_standing_flow(flow, last),
+            **pressed,
+            "near_seconds": span.near_seconds,
+            "near_end_ts": near_end,
+            "near_window_text": near_name,
+            "flow_mid_move": mid_moved,
+            "pressure_said": pressure_said(resting["book_hit_dollars"], mid_moved),
+            "flow_push_line": push_line,
+            "flow_push_note": push_note,
             **_regime(short_gamma, None if here is None else cells[here], flow),
             **squeeze(
                 (

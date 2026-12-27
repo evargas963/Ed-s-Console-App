@@ -160,6 +160,10 @@
   function value(text, tone) {
     return '<div class="cms-v' + toned(tone) + '">' + esc(orDash(text)) + "</div>";
   }
+  // a near cell's hover: why it is a dash or not live, else what the order flow's push makes it
+  function nearWhy(row) {
+    return row.touch_near_reason || row.touch_near_pressed_said;
+  }
   function small(text) {
     return '<div class="cms-n">' + esc(orDash(text)) + "</div>";
   }
@@ -210,7 +214,9 @@
       "cmDirection",
       '<small class="cms-aside' +
         toned(side(o.lean_near_way)) +
-        '" id="cmNearLean">15 min ' +
+        '" id="cmNearLean">' +
+        esc(o.near_window_text) +
+        " " +
         esc(orDash(o.lean_near_said)) +
         "</small>Direction",
       "est",
@@ -240,8 +246,10 @@
   }
 
   // who agrees: which way each independent reading points, a pill each with its served side
-  // and dollars; what the reading is on its hover
-  function agreement(parts) {
+  // and dollars; what the reading is on its hover. After them the pressure on the stock now
+  // and what the order flow's push changes (experimental), each as served, the measure and
+  // its assumption on the hover
+  function agreement(parts, o) {
     return (
       '<div class="cms-agree" id="cmAgree"><span title="Which way each independent reading points, side by side: none is weighted or blended.">Agreement</span>' +
       parts
@@ -257,7 +265,11 @@
           );
         })
         .join("") +
-      "</div>"
+      '<span id="cmPressure"' +
+      hover(joined([o.flow_push_said || o.flow_push_reason, o.flow_push_note], " ")) +
+      ">" +
+      esc("Pressure: " + o.pressure_said + " · " + o.flow_push_line) +
+      "</span></div>"
     );
   }
 
@@ -346,7 +358,9 @@
       [
         '<div class="cms-v">± ' +
           esc(orDash(o.move_left_text)) +
-          ' <span class="cms-dim">· 15 min ± ' +
+          ' <span class="cms-dim">· ' +
+          esc(o.near_window_text) +
+          " ± " +
           esc(orDash(o.move_near_text)) +
           "</span></div>",
         track(
@@ -439,7 +453,7 @@
         squeezeCard(o),
       ].join("") +
       "</div>" +
-      agreement(o.agree)
+      agreement(o.agree, o)
     );
   }
 
@@ -548,9 +562,11 @@
       '<th title="The strike less the live price.">Δ pts</th>' +
       '<th title="The odds the market prices of a touch of this strike before the next regular close: the price simulated on the volatility the options price at every strike, with no dealers and no flow. No view of ours.">Touch<small>market</small></th>' +
       "<th title=\"The model's odds of a touch by the close, est.: the same simulation with the amplifier at each strike the price crosses, the size of the minutes traded today against what was priced, and the net hedging flow to the close. Its edge over the market, in points, is on each cell's hover.\">Touch<small>model</small></th>" +
-      "<th title=\"The model's odds of a touch within the next full 15 minutes, est.; a dash with fewer than 15 minutes left to the close; in amber while the session is closed: the last session's call, not live.\">" +
+      "<th title=\"The model's odds of a touch within the next 15 minutes, est.; inside the last 15 minutes of the session, within the exact time left to the close, named here; in amber while the session is closed: the last session's call, not live. Each cell's hover has the same odds with the order flow's push, experimental.\">" +
       (nearHead ? '<small class="cms-aged">' + esc(nearHead) + "</small>" : "") +
-      "Touch<small>15 min</small></th>" +
+      "Touch<small>" +
+      esc(o.near_window_text) +
+      "</small></th>" +
       "<th title=\"The gamma effect at this strike, the amplifier, est.: the market's own share of the dollars it takes to move the price through the strike. Above ×1 the dealers' hedging adds to a move here (red); under ×1 it dampens one (green). The read, the dollars to get through and the dealers' trade are on each cell's hover.\">Gamma<small>effect</small></th>" +
       '<th title="Net gamma exposure at this strike in the expiry shown, est., in dollars per 1% move: (calls − puts) × GAMMA × 100 × price² × 1%, on the convention dealers long calls, short puts.">Net gamma<small>this expiry</small></th>' +
       '<th title="Net gamma exposure at this strike over every open expiry, est., in dollars per 1% move: the same sum over every expiry of the chain.">Net gamma<small>all expiries</small></th>' +
@@ -643,7 +659,7 @@
         peak: peaks.touch_close,
         aged: row.touch_near_aged,
         cls: row.touch_near_aged ? "cms-est cms-aged" : "cms-est",
-        why: row.touch_near_reason,
+        why: nearWhy(row),
       }),
       shaded(row.amplifier_text, {
         by: row.amplifier_lean,

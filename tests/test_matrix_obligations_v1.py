@@ -53,7 +53,6 @@ from calc.obligations import (
     LEAN_BALANCED,
     MOVE_PCT,
     NEAR_CLOSED,
-    NEAR_SHORT,
     NO_BARS_TODAY,
     NO_CLOSE_AHEAD,
     NO_IMPLIED_MOVE,
@@ -191,13 +190,17 @@ def test_the_scores_run_from_now_in_a_session_and_from_the_levels_own_instant_ou
     assert live.horizon_days == 0.125
     assert live.near_share == pytest.approx(15 / 180, abs=1e-15)
     assert live.near_reason is None
-    # with exactly 15 minutes left the next 15 are all of what is left; with fewer, no call
-    # for them is made (operator 2026-12-26: only while the whole window remains)
+    assert live.near_seconds == 900.0
+    # with exactly 15 minutes left the next 15 are all of what is left; with fewer the window
+    # is the exact time left, so a call is made through the close (guidelines v1.1)
     last = datetime(2026, 10, 6, 15, 45, tzinfo=ET)
     assert horizon(held, last, last).near_share == pytest.approx(1.0, abs=1e-12)
     late = datetime(2026, 10, 6, 15, 50, tzinfo=ET)
     short = horizon(held, late, late)
-    assert (short.near_share, short.near_reason) == (None, NEAR_SHORT)
+    assert (short.near_share, short.near_reason) == (1.0, None)
+    assert short.near_seconds == pytest.approx(600.0, abs=1e-6)
+    final = datetime(2026, 10, 6, 15, 59, 55, 500000, tzinfo=ET)
+    assert horizon(held, final, final).near_seconds == pytest.approx(4.5, abs=1e-6)
     assert short.horizon_days == pytest.approx(10 / 1440, abs=1e-12)
     # after the regular close the levels' own instant is read: the next session's close
     after = datetime(2026, 10, 6, 16, 5, tzinfo=ET)
@@ -872,7 +875,8 @@ def test_the_odds_by_the_close_do_not_jump_as_the_close_enters_the_next_15_minut
     for moves in (
         replace(whole, near_share=900.0 / 901.0),
         whole,
-        replace(whole, near_share=None, near_reason=NEAR_SHORT),
+        # inside the last 15 minutes the window is the time left: all of it too
+        replace(whole, near_share=1.0, session_prices=list(prices)),
     ):
         paths = read(even, 700.0, moves).model_paths
         assert paths is not None
@@ -1794,3 +1798,65 @@ def test_the_lean_at_15_minutes_reads_the_paths_at_that_windows_end_with_its_own
     none = _ahead(even, 700.0, _moves(even, drift=None, drift_reason="the push is not known"))
     assert (none["lean_near_up"], none["lean_near_reason"]) == (None, none["lean_reason"])
     assert none["lean_reason"] is not None
+
+
+def test_the_order_flows_push_is_run_beside_the_model_never_in_it():
+    """INDUCED: a flat smile, even amplifiers, no drift, a near window a tenth of the horizon.
+
+    With no push known there is no adjusted run. With one (0.1% of the price, up, over the
+    near window) the model's own paths are the same paths to the last digit, and the
+    adjusted run is the model's with that push alone: a push of 0 gives the model's paths
+    again. Up, it raises the odds of up at the window's end and of a touch of the strike
+    above within it, and lowers the strike's below; each difference is served in points.
+    """
+    plain = _moves(EVEN, drift=0.0, near_share=0.1)
+    seen = read(EVEN, 700.0, plain)
+    assert seen.model_paths is not None
+    assert seen.pressed_paths is None
+    quiet = ahead(700.0, plain, seen)
+    assert (quiet["lean_near_pressed_up"], quiet["lean_near_pressed_points_text"]) == (None, None)
+    assert (quiet["lean_pressed_up"], quiet["lean_pressed_points_text"]) == (None, None)
+    pushed_moves = replace(plain, near_drift=0.001)
+    pushed = read(EVEN, 700.0, pushed_moves)
+    assert pushed.model_paths is not None
+    assert pushed.pressed_paths is not None
+    assert np.array_equal(pushed.model_paths.path_ends, seen.model_paths.path_ends)
+    assert np.array_equal(pushed.model_paths.path_highs, seen.model_paths.path_highs)
+    zero = read(EVEN, 700.0, replace(plain, near_drift=0.0))
+    assert zero.pressed_paths is not None
+    assert np.array_equal(zero.pressed_paths.path_ends, seen.model_paths.path_ends)
+    assert np.array_equal(zero.pressed_paths.path_lows, seen.model_paths.path_lows)
+    # the push is the whole difference: every path ends 0.1% of the price higher
+    assert pushed.pressed_paths.path_ends - seen.model_paths.path_ends == pytest.approx(
+        0.001, abs=1e-12
+    )
+    leans = ahead(700.0, pushed_moves, pushed)
+    near_up = pushed.model_paths.above_near()
+    with_push = pushed.pressed_paths.above_near()
+    assert near_up is not None
+    assert with_push is not None
+    assert with_push > near_up
+    assert leans["lean_near_up"] == near_up == quiet["lean_near_up"]
+    assert leans["lean_near_pressed_up"] == with_push
+    assert leans["lean_near_pressed_points"] == with_push - near_up
+    assert leans["lean_near_pressed_points_text"] == f"+{with_push - near_up:.1f}"
+    assert leans["lean_pressed_points"] == pushed.pressed_paths.above() - pushed.model_paths.above()
+    scores = touch_scores(dict.fromkeys(EVEN, 1.0), 700.0, pushed_moves, pushed)
+    above, below = scores[702.0], scores[698.0]
+    assert above["touch_near_pressed"] is not None
+    assert above["touch_near"] is not None
+    assert above["touch_near_pressed"] > above["touch_near"]
+    assert below["touch_near_pressed"] is not None
+    assert below["touch_near"] is not None
+    assert below["touch_near_pressed"] < below["touch_near"]
+    assert above["touch_near_pressed_points"] == above["touch_near_pressed"] - above["touch_near"]
+    said = above["touch_near_pressed_said"]
+    assert said is not None
+    assert said.startswith("With the order flow's push (experimental): ")
+    assert said.endswith(f"{above['touch_near_pressed_points']:+.1f} points against the model.")
+    unpushed = touch_scores(dict.fromkeys(EVEN, 1.0), 700.0, plain, seen)
+    assert unpushed[702.0]["touch_near"] == above["touch_near"]
+    assert (unpushed[702.0]["touch_near_pressed"], unpushed[702.0]["touch_near_pressed_said"]) == (
+        None,
+        None,
+    )

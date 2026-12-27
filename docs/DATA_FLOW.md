@@ -960,55 +960,65 @@ them".
   time of that trade (`TRADE_TIME_MILLIS`), the instant of the call, the seconds to the session's
   close, the model's version (`calc.read_model.MODEL_VERSION`), the program's commit and each
   reading the matrix did not hold, in its own words (`push.report_card.call_sheet`). The odds of a
-  touch within 15 minutes are said only while the whole 15 minutes remain before the close
-  (`calc.obligations.horizon`, `NEAR_SHORT`), over a window of the model that lasts exactly that
-  long (`calc.read_model.simulate`); with fewer left the cell is a dash that says why. A call is
-  graded only on what happened inside its window (`calc.matrix_report.window_touch`): a touch is a
-  1-minute bar wholly inside it that traded at the strike; no touch is told only when every minute
-  wholly inside has its bar and neither bar the window begins or ends inside traded there; anything
-  else is undetermined, counted and never scored as a touch or a miss. The window by the close ends
-  at Schwab's regular close: a bar that begins at or after it is never read. The report card says of
-  each strike that same outcome (`calc.matrix_report.touched_at`): touched, not reached, or not
-  known where the score counts the call undetermined; a touch is judged a hold only when every
-  minute from it to the close has its bar. A call and a session's mark are stored first
-  (`server._committed`): handed to the Recorder and held for the card only once it has committed
-  them. With no Recorder to keep it none is made, and the next status makes it; one the database
-  does not take yet is kept as issued and read again at each status, with no second call of its
-  quarter hour; one the Recorder lost is handed again as issued; a row the database refused is
-  recorded as sent (`stream_write_failures`), held, and said. A session's mark and a strike's grade
-  carry the one version that made every call of the session (`calc.matrix_report.session_version`);
-  a session not wholly of the formulas in force (earlier ones, or two versions in one day) stays in
-  the record, marked, and is counted in no average or grade of the model in force. On the screen a
-  value that is not live is amber where it is read (`docs/STYLE.md`): the last session's 15-minute
-  odds, order flow and price response; the odds by the close, computed now, carry no last-value
-  words. A stock book that is not whole (no book, one venue's alone, a side with no level) is not
-  known, never even (`calc.order_flow.resting_dollars`); a net by the close that leaves a part out
-  says "partial" beside its dollars (`calc.obligations.shares_due`); a realized volatility with no
-  minute of the session yet says it is the prior; the squeeze counts the conditions in place of
-  those known; the direction is the lean at the close. Enforced by:
-  `tests/test_matrix_report_v1.py`, `tests/test_matrix_obligations_v1.py`,
-  `tests/test_read_model_v1.py`, `tests/test_matrix_closed_market_v1.py`,
-  `tests/test_liquidity_readout_v1.py`, `tests/e2e/console-confluence.spec.js`.
+  touch within the near window run over the next 15 minutes while as many remain before the close,
+  and inside the last 15 over the exact time left, named on the page ("To close, 4m 38s"; guidelines
+  v1.1, operator 2026-12-26: `calc.obligations.horizon`, `near_seconds`), over a window of the model
+  that lasts exactly that long (`calc.read_model.simulate`). A call is its instant and that window's
+  end (`near_end_ts`): a later one is another call though its odds match. The calls of the time left
+  are graded to the close itself, one a minute, as a group apart from the whole-window calls
+  (`calc.matrix_report.closing_read`, `near_group`). Beside the model, never in it, the same run is
+  made again with the stock's order flow's push over the near window (`calc.quote_flow.flow_push`,
+  `calc.obligations.read`, experimental): the flow of the last minute, the share of it expected to
+  repeat (today's measure after its Bayesian update from a prior of none) and today's price
+  response; its change of the odds is served in points, recorded with the call, and graded as a
+  group of its own (`calc.matrix_report.pressed_calls`). A call is graded only on what happened
+  inside its window (`calc.matrix_report.window_touch`): a touch is a 1-minute bar wholly inside it
+  that traded at the strike; no touch is told only when every minute wholly inside has its bar and
+  neither bar the window begins or ends inside traded there; anything else is undetermined, counted
+  and never scored as a touch or a miss. The window by the close ends at Schwab's regular close: a
+  bar that begins at or after it is never read. The report card says of each strike that same
+  outcome (`calc.matrix_report.touched_at`): touched, not reached, or not known where the score
+  counts the call undetermined; a touch is judged a hold only when every minute from it to the close
+  has its bar. A call and a session's mark are stored first (`server._committed`): handed to the
+  Recorder and held for the card only once it has committed them. With no Recorder to keep it none
+  is made, and the next status makes it; one the database does not take yet is kept as issued and
+  read again at each status, with no second call of its quarter hour; one the Recorder lost is
+  handed again as issued; a row the database refused is recorded as sent (`stream_write_failures`),
+  held, and said. A session's mark and a strike's grade carry the one version that made every call
+  of the session (`calc.matrix_report.session_version`); a session not wholly of the formulas in
+  force (earlier ones, or two versions in one day) stays in the record, marked, and is counted in no
+  average or grade of the model in force. On the screen a value that is not live is amber where it
+  is read (`docs/STYLE.md`): the last session's 15-minute odds, order flow and price response; the
+  odds by the close, computed now, carry no last-value words. A stock book that is not whole (no
+  book, one venue's alone, a side with no level) is not known, never even
+  (`calc.order_flow.resting_dollars`); a net by the close that leaves a part out says "partial"
+  beside its dollars (`calc.obligations.shares_due`); a realized volatility with no minute of the
+  session yet says it is the prior; the squeeze counts the conditions in place of those known; the
+  direction is the lean at the close. Enforced by: `tests/test_matrix_report_v1.py`,
+  `tests/test_matrix_obligations_v1.py`, `tests/test_read_model_v1.py`,
+  `tests/test_matrix_closed_market_v1.py`, `tests/test_liquidity_readout_v1.py`,
+  `tests/e2e/console-confluence.spec.js`.
 - **The direction at 15 minutes** (operator 2026-12-26). One forecast a ticker and instant, apart
   from each strike's odds of a touch and from the lean at the close: the share of the model's own
   paths that are above the price now at the end of the next 15 minutes
   (`calc.read_model.Paths.above_near`, `calc.obligations.ahead`), counted from the one price the
-  model and the record both start at; none, with why, with no model or outside a regular session's
-  whole 15 minutes. A lean whose percent, whole, is 50 names no side on the card ("~50% ·
-  balanced"); the odds as computed stay in the record and, to two decimals, on the card's hover
-  (`calc.obligations._lean_said`). It is recorded with the call when issued (`lean_near_up`,
-  `push.report_card.call_sheet`) and graded once its window has passed against where the price was
-  at that instant (`calc.matrix_report.near_ways`): the latest trade Schwab timed at or before it,
-  never a bar, which holds trades after it too. The intake keeps each stock's and index's trades of
-  the ET day by Schwab's time of each (`app.options.order_flow.state.day_trades`), live and at a
-  start's replay alike. That trade above the call's price is up, below it down, at it a tie; one
-  more than 30 seconds old at the instant (`calc.obligations.TRADE_AGED_SEC`, the operator's limit
-  for a trade read as now) is not the price then: stale, kept with its price, time and age; with
-  none of the day held at or before the instant the outcome is missing: each counted on its own and
-  never scored (`calc.matrix_report.near_way_day`). Each graded call is kept with the session's
-  mark, with the trade's price, Schwab's time of it and its age at the instant; the report card says
-  the session and the record under the model's version now: the calls said, those graded and their
-  share, those right, and their Brier score beside the 0.250 that 50% said of the same calls scores
+  model and the record both start at; none, with why, with no model or outside a regular session
+  (inside its last 15 minutes: at the close). A lean whose percent, whole, is 50 names no side on
+  the card ("~50% · balanced"); the odds as computed stay in the record and, to two decimals, on the
+  card's hover (`calc.obligations._lean_said`). It is recorded with the call when issued
+  (`lean_near_up`, `push.report_card.call_sheet`) and graded once its window has passed against
+  where the price was at that instant (`calc.matrix_report.near_ways`): the latest trade Schwab
+  timed at or before it, never a bar, which holds trades after it too. The intake keeps each stock's
+  and index's trades of the ET day by Schwab's time of each
+  (`app.options.order_flow.state.day_trades`), live and at a start's replay alike. That trade above
+  the call's price is up, below it down, at it a tie; one more than 30 seconds old at the instant
+  (`calc.obligations.TRADE_AGED_SEC`, the operator's limit for a trade read as now) is not the price
+  then: stale, kept with its price, time and age; with none of the day held at or before the instant
+  the outcome is missing: each counted on its own and never scored
+  (`calc.matrix_report.near_way_day`). Each graded call is kept with the session's mark, with the
+  trade's price, Schwab's time of it and its age at the instant; the report card says the session
+  and the record under the model's version now: the calls said, those graded and their share, those
+  right, and their Brier score beside the 0.250 that 50% said of the same calls scores
   (`push.report_card._near_way_lines`). A session marked on a later day than its own holds none of
   its trades: every call of it is missing, and says so. The model's assumptions are the starting
   estimate, graded forward, never fitted. Enforced by: `tests/test_read_model_v1.py`,
