@@ -11,12 +11,12 @@ from __future__ import annotations
 import threading
 from collections import Counter
 
-from calc.matrix_report import CallSheet, DayMark, quarterly
+from calc.matrix_report import CallSheet, DayMark, quarter_of, quarterly
 
 _calls: dict[str, tuple[str, list[CallSheet]]] = {}
 _days: dict[str, list[DayMark]] = {}
-#: how many calls each session before a ticker's newest made, and in how many of its quarter
-#: hours, by (ticker, ET date)
+#: how many calls each ticker's session made, and in how many of its quarter hours a session
+#: before its newest made one, by (ticker, ET date)
 _made: Counter[tuple[str, str]] = Counter()
 _quarters: Counter[tuple[str, str]] = Counter()
 _lock = threading.Lock()
@@ -25,18 +25,28 @@ _lock = threading.Lock()
 def add_call(tk: str, call_et_date: str, sheet: CallSheet) -> None:
     """Hold a call of `tk`'s matrix made on `call_et_date` (an ET date), after those held.
 
-    A call of a newer session starts that session's list: the one before it is let go, but for
-    how many it made (its marked row is the record's).
+    Held: each quarter hour's first call and the newest, the ones every reader reads (the
+    scores: calc.matrix_report.quarterly, hourly, sheet_at; the last value: the newest). A
+    page records every forecast it is sent, one a second or more, and the database holds
+    each; a session of them held here would be 15 to 24 KB a call (measured 2026-12-27). A
+    call of a newer session starts that session's list: the one before it is let go, but for
+    how many it made and in how many quarter hours (its marked row is the record's).
     """
     with _lock:
+        _made[tk, call_et_date] += 1
         held = _calls.get(tk)
         if held is None or held[0] != call_et_date:
             if held is not None:
-                _made[tk, held[0]] = len(held[1])
                 _quarters[tk, held[0]] = len(quarterly(held[1]))
             _calls[tk] = (call_et_date, [sheet])
-        else:
-            held[1].append(sheet)
+            return
+        sheets = held[1]
+        # the newest held is let go when it is no quarter hour's first: an earlier one is
+        if len(sheets) > 1 and quarter_of(sheets[-1]["call_ts"]) == quarter_of(
+            sheets[-2]["call_ts"]
+        ):
+            sheets.pop()
+        sheets.append(sheet)
 
 
 def hold_calls_made(tk: str, call_et_date: str, count: int) -> None:
@@ -57,9 +67,6 @@ def hold_quarters_called(tk: str, call_et_date: str, quarters: int) -> None:
 def calls_made(tk: str, call_et_date: str) -> int:
     """Return how many calls `tk`'s matrix made on `call_et_date`; 0 with none recorded."""
     with _lock:
-        held = _calls.get(tk)
-        if held is not None and held[0] == call_et_date:
-            return len(held[1])
         return _made[tk, call_et_date]
 
 

@@ -285,31 +285,32 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   (`total_gamma_moves`, one row per book moved), written by the same writer
   (`CaptureWriter.total_gamma`); each change of a price level's READ (`level_read_changes`, one row
   per change), written by the same writer (`CaptureWriter.level_read`); each call of the Confluence
-  matrix (`matrix_calls`, one row per forecast a page was sent, and one per ticker a quarter hour of
-  the regular session where no page was sent one) and each session of them marked after its close
-  (`matrix_days`, one row per ticker a session), written by the same writer
-  (`CaptureWriter.store_matrix_call`, `store_matrix_day`), kept whole and read back at a start
-  (`server._load_stored_matrix_record`) into `state/matrix_record_store.py`, which the report card
-  and each row's grade read, never the database. Each column of every table is in the dictionary
-  with what it holds, the Schwab field or other source of its value, and its writer
-  (`docs/stored_columns.csv`; enforced by `tests/test_stored_columns_v1.py`). The console part reads
-  it read-only (`db.EdDB`, SQLite's `mode=ro`). Every statement the program and its tools hold is
-  planned by SQLite on the Recorder's schema: none sorts the Recorder's rows in a temporary B-tree,
-  and each comparison with a bound value is a SEARCH of an index or the rowid
-  (`tests/test_sql_plans_v1.py`, `docs/SOURCES.md` sqlite-eqp, sqlite-queryplanner). The schema is
-  changed in one place: `stream_spine.SCHEMA_CHANGES` numbers each change since its first form, the
-  database's `PRAGMA user_version` is how many it holds, and a start runs each one it lacks, the
-  change and its number in one transaction, so a start that ends inside a change leaves the database
-  as it was; a database a newer program wrote is refused (`_schema_brought_current`,
-  `docs/SOURCES.md` sqlite-user-version). Every start builds each index those statements read
-  through that the database lacks (`stream_spine.READ_INDEXES`, `_prepared`), before the Recorder
-  writes, logging one an existing table lacked with its statement as it is built. The writer's
-  connection brings SQLite's statistics up to date: every table's once its first batch is committed,
-  then those of the tables it read when each keep ends and at its stop (`PRAGMA optimize`,
-  `docs/SOURCES.md` sqlite-optimize). Its auto_vacuum stays NONE: the pages the keep frees go on a
-  freelist that later inserts reuse (2026-12-02: 23.2 GB free of 167.3 GB), and a change of mode
-  would need a VACUUM of the whole file with as much again free on disk (`docs/SOURCES.md`
-  sqlite-auto-vacuum).
+  matrix (`matrix_calls`, one row per forecast a page was sent of the front expiry, each number at
+  full precision, and one per ticker a quarter hour of the regular session where no page was sent
+  one; `matrix_view_calls`, one row per forecast a page was sent of an expiry it picked) and each
+  session of them marked after its close (`matrix_days`, one row per ticker a session), written by
+  the same writer (`CaptureWriter.store_matrix_call`, `store_matrix_view_call`, `store_matrix_day`),
+  kept whole and read back at a start (`server._load_stored_matrix_record`) into
+  `state/matrix_record_store.py`, which the report card and each row's grade read, never the
+  database. Each column of every table is in the dictionary with what it holds, the Schwab field or
+  other source of its value, and its writer (`docs/stored_columns.csv`; enforced by
+  `tests/test_stored_columns_v1.py`). The console part reads it read-only (`db.EdDB`, SQLite's
+  `mode=ro`). Every statement the program and its tools hold is planned by SQLite on the Recorder's
+  schema: none sorts the Recorder's rows in a temporary B-tree, and each comparison with a bound
+  value is a SEARCH of an index or the rowid (`tests/test_sql_plans_v1.py`, `docs/SOURCES.md`
+  sqlite-eqp, sqlite-queryplanner). The schema is changed in one place:
+  `stream_spine.SCHEMA_CHANGES` numbers each change since its first form, the database's
+  `PRAGMA user_version` is how many it holds, and a start runs each one it lacks, the change and its
+  number in one transaction, so a start that ends inside a change leaves the database as it was; a
+  database a newer program wrote is refused (`_schema_brought_current`, `docs/SOURCES.md`
+  sqlite-user-version). Every start builds each index those statements read through that the
+  database lacks (`stream_spine.READ_INDEXES`, `_prepared`), before the Recorder writes, logging one
+  an existing table lacked with its statement as it is built. The writer's connection brings
+  SQLite's statistics up to date: every table's once its first batch is committed, then those of the
+  tables it read when each keep ends and at its stop (`PRAGMA optimize`, `docs/SOURCES.md`
+  sqlite-optimize). Its auto_vacuum stays NONE: the pages the keep frees go on a freelist that later
+  inserts reuse (2026-12-02: 23.2 GB free of 167.3 GB), and a change of mode would need a VACUUM of
+  the whole file with as much again free on disk (`docs/SOURCES.md` sqlite-auto-vacuum).
 - **Spill files** (`ed.<ms>.<n>.spill`, beside `ed.db`): the writer's held messages while the
   database refuses writes (D4).
 
@@ -924,30 +925,33 @@ them".
   first view says is recorded as said (`server._keep_matrix_record`, `push.report_card.call_sheet`,
   `matrix_calls`), timed by the clock read at that ticker's own turn, the instant its price is read:
   every ticker with levels the same, none while its price is not live (`streaming.price_state`), and
-  none in a quarter hour that already holds a call. A page that shows the matrix's first view is the
-  other maker of calls: each answer it is sent that says another forecast than the ticker's last, as
-  the page prints it (`push.report_card.sent_matrix`, `forecast_said`), is recorded as that same
-  answer by the record's own thread (`server._keep_published`), never a second run of it and never
-  holding the page; an answer that says the same is a refresh and writes nothing (guideline v1.1,
-  operator 2026-12-26). Another expiry's or look-back's answer is not the first view and is not
-  recorded, and neither maker's answer is a call outside the regular session or while the price is
-  not live (`push.report_card.call_session`, the one rule). The scores read the first call of each
-  quarter hour (`calc.matrix_report.quarterly`), so a session counts the same whether a page showed
-  the ticker or not; every other forecast recorded is kept and not scored yet. Each call read is
-  judged only once its window has passed, against the ticker's 1-minute bars, forward only
-  (`calc/matrix_report.py`): the odds of a touch against the plain odds by the Brier score
-  (`docs/SOURCES.md` brier-1950), each touched strike's hold, and the three calls of a direction.
-  Once a session is over it is marked once, by the same step (`server._mark_matrix_day`,
-  `matrix_days`); never while its bars are not held. The page (Trade Desk, Matrix Report Card:
-  `static/js/ed-report-card.js`) draws the `report_card` panel (`push/report_card.py`) and computes
-  nothing; a score not judged yet is "-" with why. A strike's grade on the matrix is from the whole
-  record. A day is full when each quarter hour of Schwab's regular session has its call
-  (`push.report_card._full_days`, the quarter hours with a call counted in `matrix_calls`,
-  `state.matrix_record_store.quarters_called`); a partial one stays in the record, marked, and is
-  left out of the averages and of the days ahead and behind. The tweak list asks for action only
-  when the mean of at least 20 full days is outside its zone by more than chance (the mean's 95%
-  limits, `docs/SOURCES.md` nist-mean-confidence-limits); it proposes, and a constant changes only
-  on the operator's yes. Enforced by: `tests/test_matrix_report_v1.py`,
+  none in a quarter hour that already holds a call. A page that shows the matrix is the other maker
+  of calls: each answer it is sent that issues another forecast than the last one sent of its view
+  (`push.report_card.sent_matrix`, `issued`: every number at the precision it was computed, each
+  driver, each reading not held and the time left as stated, so a change the page prints the same is
+  still another forecast) is recorded as that same answer by the record's own thread
+  (`server._keep_published`), never a second run of it and never holding the page; the same answer
+  sent to two pages, or sent again, writes nothing (guideline v1.1, operator 2026-12-26). The front
+  expiry's is a row of `matrix_calls`, the report card's; a picked expiry's a row of
+  `matrix_view_calls`, beside it; no forecast reads the look-back. Neither maker's answer is a call
+  outside the regular session or while the price is not live (`push.report_card.call_session`, the
+  one rule). The scores read the first call of each quarter hour (`calc.matrix_report.quarterly`),
+  so a session counts the same whether a page showed the ticker or not; every other forecast
+  recorded is kept and not scored yet, and the program holds each quarter hour's first call and the
+  newest alone (`state.matrix_record_store.add_call`). Each call read is judged only once its window
+  has passed, against the ticker's 1-minute bars, forward only (`calc/matrix_report.py`): the odds
+  of a touch against the plain odds by the Brier score (`docs/SOURCES.md` brier-1950), each touched
+  strike's hold, and the three calls of a direction. Once a session is over it is marked once, by
+  the same step (`server._mark_matrix_day`, `matrix_days`); never while its bars are not held. The
+  page (Trade Desk, Matrix Report Card: `static/js/ed-report-card.js`) draws the `report_card` panel
+  (`push/report_card.py`) and computes nothing; a score not judged yet is "-" with why. A strike's
+  grade on the matrix is from the whole record. A day is full when each quarter hour of Schwab's
+  regular session has its call (`push.report_card._full_days`, the quarter hours with a call counted
+  in `matrix_calls`, `state.matrix_record_store.quarters_called`); a partial one stays in the
+  record, marked, and is left out of the averages and of the days ahead and behind. The tweak list
+  asks for action only when the mean of at least 20 full days is outside its zone by more than
+  chance (the mean's 95% limits, `docs/SOURCES.md` nist-mean-confidence-limits); it proposes, and a
+  constant changes only on the operator's yes. Enforced by: `tests/test_matrix_report_v1.py`,
   `tests/e2e/console-report-card.spec.js`.
 - **The matrix's record** (operator 2026-12-26). A call is recorded once, as issued: the price is
   read once (`push.spot.resolve_spot`) and the matrix said at that same read, kept with Schwab's

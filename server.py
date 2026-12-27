@@ -109,7 +109,6 @@ from push import bars as push_bars
 from push import book as push_book
 from push import book_heatmap as push_book_heatmap
 from push import chain as push_chain
-from push import confluence as push_confluence
 from push import contract as push_contract
 from push import desk as push_desk
 from push import experimental as push_experimental
@@ -154,6 +153,7 @@ from stream_spine import (
     WRITER_DEAD,
     BarFields,
     CaptureWriter,
+    MatrixCallMessage,
     PriceHistory,
     StoredFirst,
     chart_fields,
@@ -1889,11 +1889,12 @@ def _load_stored_matrix_record(path: Path) -> None:
     """Hold the Confluence matrix's record as the Recorder kept it in the database at `path`.
 
     Each ticker's marked sessions, oldest first (matrix_days, in the order of its index by ticker
-    and session), how many calls each session made and in how many quarter hours (matrix_calls,
-    each call's time read in its index alone), and
-    the calls of the newest ET date that holds one (in the order of that index by date, ticker and
-    time): the session the report card shows and, while it is not over, goes on with. No database
-    or table yet is none held.
+    and session), the calls of the newest ET date that holds one (in the order of its index by
+    date, ticker and time; each quarter hour's first and the newest are the ones held:
+    matrix_record_store.add_call): the session the report card shows and, while it is not
+    over, goes on with; then how many calls each session made and in how many quarter hours
+    (matrix_calls, each call's time read in its index alone). No database or table yet is none
+    held.
     """
     marked = stored_rows(
         path,
@@ -1902,6 +1903,21 @@ def _load_stored_matrix_record(path: Path) -> None:
     )
     for tk, day in marked:
         matrix_record_store.add_day(tk, decode_json_blob(day))
+    newest = stored_rows(path, "matrix_calls", "SELECT max(call_et_date) FROM matrix_calls")
+    said = stored_rows(
+        path,
+        "matrix_calls",
+        "SELECT ticker, call_ts, call_sheet FROM matrix_calls WHERE call_et_date = ? "
+        "ORDER BY ticker, call_ts",
+        *(day for (day,) in newest),
+    )
+    for at, (tk, call_ts, sheet) in enumerate(said):
+        first = at == 0 or (said[at - 1][0], quarter_of(said[at - 1][1])) != (
+            tk,
+            quarter_of(call_ts),
+        )
+        if first or at + 1 == len(said) or said[at + 1][0] != tk:
+            matrix_record_store.add_call(tk, newest[0][0], decode_json_blob(sheet))
     made: Counter[tuple[str, str]] = Counter()
     quarters: dict[tuple[str, str], set[float]] = defaultdict(set)
     for tk, call_et_date, call_ts in stored_rows(
@@ -1912,16 +1928,6 @@ def _load_stored_matrix_record(path: Path) -> None:
     for (tk, call_et_date), count in made.items():
         matrix_record_store.hold_calls_made(tk, call_et_date, count)
         matrix_record_store.hold_quarters_called(tk, call_et_date, len(quarters[tk, call_et_date]))
-    newest = stored_rows(path, "matrix_calls", "SELECT max(call_et_date) FROM matrix_calls")
-    said = stored_rows(
-        path,
-        "matrix_calls",
-        "SELECT ticker, call_sheet FROM matrix_calls WHERE call_et_date = ? "
-        "ORDER BY ticker, call_ts",
-        *(day for (day,) in newest),
-    )
-    for tk, sheet in said:
-        matrix_record_store.add_call(tk, newest[0][0], decode_json_blob(sheet))
     log.info("Matrix record held: %d marked sessions, %d calls", len(marked), len(said))
 
 
@@ -1983,98 +1989,153 @@ def _hold_call(
 ) -> tuple[str, CallSheet] | None:
     """Hold `tk`'s call for the report card once the Recorder has committed it (_committed).
 
-    Returns the call held, None with none. One call of a ticker at a time, whichever thread
-    makes it (_calls_lock): the levels loop's quarter hour's, or one a page was sent
-    (_keep_published).
+    Returns the call held, None with none. The levels loop's quarter hour's call; no call
+    is held while another thread holds one (_calls_lock: the record's, _hold_published).
     """
     with _calls_lock:
-        return _hold_call_locked(tk, make)
+        said = _committed(
+            _calls_handed,
+            tk,
+            make,
+            lambda _said: f"call of {tk}",
+            lambda writer, said: _store_call(writer, tk, said, first_view=True),
+        )
+        if said is not None:
+            matrix_record_store.add_call(tk, *said)
+            live_ui.changed(app.state, tk, "report_card")
+        return said
 
 
-def _hold_call_locked(
-    tk: str, make: Callable[[], tuple[str, CallSheet] | None]
-) -> tuple[str, CallSheet] | None:
-    """Hand `tk`'s call to the Recorder and hold it once committed (_hold_call's work)."""
-    said = _committed(
-        _calls_handed,
-        tk,
-        make,
-        lambda _said: f"call of {tk}",
-        lambda writer, said: writer.store_matrix_call(
-            {
-                "call_ts": said[1]["call_ts"],
-                "call_et_date": said[0],
-                "ticker": tk,
-                "call_sheet": said[1],
-            }
-        ),
-    )
-    if said is not None:
-        matrix_record_store.add_call(tk, *said)
-        live_ui.changed(app.state, tk, "report_card")
-    return said
+def _store_call(
+    writer: CaptureWriter, tk: str, said: tuple[str, CallSheet], *, first_view: bool
+) -> StoredFirst:
+    """Hand `tk`'s call (its ET date, the call) to the Recorder; its answer, told at its commit.
+
+    The first view's is a row of matrix_calls, the report card's; a picked expiry's a row of
+    matrix_view_calls, beside it: a session's scores are of one expiry.
+    """
+    message: MatrixCallMessage = {
+        "call_ts": said[1]["call_ts"],
+        "call_et_date": said[0],
+        "ticker": tk,
+        "call_sheet": said[1],
+    }
+    if first_view:
+        return writer.store_matrix_call(message)
+    return writer.store_matrix_view_call(message)
+
+
+#: a call a page was sent, on its way to the record: (the ticker, (its ET date, the call),
+#: whether it is of the first view, the Recorder's answer for it: None until one takes it)
+type _Published = tuple[str, tuple[str, CallSheet], bool, StoredFirst | None]
 
 
 def _keep_published(stop: threading.Event) -> None:
     """Record each forecast a page was sent, in the order sent, until `stop` (its own thread).
 
+    Every forecast that waits is handed to the Recorder before any is waited for, so one
+    commit of its takes them all: handed one at a time, each waited for a commit of its own
+    (CaptureWriter's batch, 0.25 s), four a second at most, and 800 sent in 105 s were 107 s
+    behind (measured 2026-12-27). Those the Recorder has not committed stay waiting
+    (_published_waiting), in order, and are asked for again: at once while it commits, then
+    after RECORD_WAITS_SEC's waits, the last of them from then on, so an outage is one line
+    of the log each 30 s. The forecasts sent meanwhile wait their turn
+    (push.report_card.SENT_HELD); one past that is logged as not recorded. A stop leaves the
+    calls with the Recorder, which writes what it holds.
+    """
+    tried = 0
+    while not stop.is_set():
+        waiting = _published_waiting[:] or _published(push_report_card.every_sent(1.0))
+        _published_waiting[:] = _hold_published(_handed(waiting))
+        tried = tried + 1 if len(_published_waiting) == len(waiting) and waiting else 0
+        if tried and stop.wait(RECORD_WAITS_SEC[min(tried, len(RECORD_WAITS_SEC)) - 1]):
+            return
+
+
+def _published(sent: list[push_report_card.Sent]) -> list[_Published]:
+    """Return the calls the answers `sent` to a page are, each as issued, none handed yet.
+
     A failure is that call's alone, logged; the next is still recorded.
     """
-    while not stop.is_set():
-        sent = push_report_card.next_sent(1.0)
-        if sent is None:
-            continue
-        tk, now, answer, read = sent
+    calls: list[_Published] = []
+    for tk, now, answer, read, first_view, closes in sent:
         try:
-            _record_published(tk, now, answer, read, stop)
+            sheet = push_report_card.call_of(tk, now, answer, read, RUNNING_COMMIT, closes)
         except Exception as e:  # logged; the next forecast is still recorded
             log.warning("matrix call of %s not recorded: %s", tk, e, exc_info=True)
             push_report_card.not_recorded(tk, "its record failed")
-
-
-def _record_published(
-    tk: str,
-    now: datetime,
-    answer: push_confluence.MatrixAnswer,
-    read: tuple[float | None, str, float | None],
-    stop: threading.Event,
-) -> None:
-    """Record the call `answer` was when a page was sent it at `now`, store first (_hold_call).
-
-    The calls are held in the order they were said: while an earlier call of the ticker is
-    with the Recorder it is held first, at once. One the Recorder does not take (none runs,
-    or the database refuses writes) is asked for again after RECORD_WAITS_SEC's waits, the
-    last of them from then on, so an outage is one line of the log each 30 s, never one a
-    second; the forecasts sent meanwhile wait their turn (push.report_card.SENT_HELD) and
-    one past that is logged as not recorded. A stop leaves the call with the Recorder,
-    which writes what it holds.
-    """
-    sheet = push_report_card.call_of(tk, now, answer, read, RUNNING_COMMIT)
-    if sheet is None:
-        push_report_card.not_recorded(tk, "its price is not live any more")
-        return
-    call = (et_date(now).isoformat(), sheet)
-    tried = 0
-    while (held := _hold_call(tk, lambda: call)) is not call:
-        if held is not None:
             continue
-        if stop.wait(RECORD_WAITS_SEC[min(tried, len(RECORD_WAITS_SEC) - 1)]):
-            return
-        tried += 1
+        if sheet is None:
+            push_report_card.not_recorded(tk, "it said nothing")
+            continue
+        calls.append((tk, (et_date(now).isoformat(), sheet), first_view, None))
+    return calls
 
 
-#: the waits before a call the Recorder did not take is asked for again (_record_published):
+def _handed(waiting: list[_Published]) -> list[_Published]:
+    """Return `waiting` with each call the Recorder does not hold handed to it.
+
+    One no Recorder has taken yet, and one it lost or could not record (handed again as it
+    was issued, never made anew); one kept as sent in stream_write_failures is recorded.
+    With no Recorder, or a dead writer, none is handed: the next pass hands them.
+    """
+    writer = (
+        _matrix_recorder(lambda n: f"{n} calls a page was sent", len(waiting)) if waiting else None
+    )
+    if writer is None:
+        return waiting
+    out: list[_Published] = []
+    for tk, said, first_view, stored in waiting:
+        lost = (
+            stored is not None and stored.outcome() == CAPTURE_REFUSED and not kept_as_sent(stored)
+        )
+        if stored is None or lost:
+            stored = _store_call(writer, tk, said, first_view=first_view)
+        out.append((tk, said, first_view, stored))
+    return out
+
+
+def _hold_published(waiting: list[_Published]) -> list[_Published]:
+    """Hold each call of `waiting` the Recorder has committed; return those it has not, in order.
+
+    Store first, in the order said: the first is waited for CROSS_WAIT_SEC and the rest are
+    read as they stand (one commit takes them all), and the first not committed ends the
+    pass, so no later call is held before it. The first view's is held for the report card;
+    a row the database refused, kept as sent in stream_write_failures, is recorded and said.
+    """
+    with _calls_lock:
+        for at, (tk, said, first_view, stored) in enumerate(waiting):
+            outcome = (
+                CAPTURE_HELD if stored is None else stored.outcome(0.0 if at else CROSS_WAIT_SEC)
+            )
+            if outcome != CAPTURE_STORED and (stored is None or not kept_as_sent(stored)):
+                if at == 0:
+                    log.warning("matrix call of %s %s by the Recorder: kept as issued", tk, outcome)
+                return waiting[at:]
+            if outcome != CAPTURE_STORED:
+                log.warning(
+                    "matrix call of %s refused as a row, kept as sent in stream_write_failures", tk
+                )
+            if first_view:
+                matrix_record_store.add_call(tk, *said)
+                live_ui.changed(app.state, tk, "report_card")
+    return []
+
+
+#: the waits before the calls the Recorder did not take are asked for again (_keep_published):
 #: 1 s, doubled to 30 s, as a request Schwab did not answer waits (AGENTS.md rule 19)
 RECORD_WAITS_SEC = (1.0, 2.0, 4.0, 8.0, 16.0, 30.0)
 
 
-#: one call of a ticker is handed and held at a time (_hold_call)
+#: calls are held for the report card by one thread at a time (_hold_call, _hold_published)
 _calls_lock = threading.Lock()
-#: each ticker's call (its ET date, the call) and marked session (when marked, the mark) the
-#: Recorder has not answered stored, each with that answer (told once it commits it), kept
-#: until it is (_committed). The calls: the levels loop's thread and the record's
-#: (_keep_published), one at a time (_calls_lock); the sessions: the levels loop's alone
+#: each ticker's quarter hour's call (its ET date, the call) and marked session (when marked,
+#: the mark) the Recorder has not answered stored, each with that answer (told once it commits
+#: it), kept until it is (_committed): the levels loop's thread's alone
 _calls_handed: dict[str, tuple[tuple[str, CallSheet], StoredFirst]] = {}
+#: the calls a page was sent that the Recorder has not committed, oldest first: the record's
+#: thread's (_keep_published), read by the levels loop's (_marked)
+_published_waiting: list[_Published] = []
 _days_handed: dict[str, tuple[tuple[float, DayMark], StoredFirst]] = {}
 
 
@@ -2214,13 +2275,16 @@ def _day_due(tk: str, now: datetime) -> tuple[float, DayMark] | None:
     """Return (`now`, the mark) of `tk`'s newest session of calls once it is over; else None.
 
     None while the session is not over, Schwab's hours for it are not held, it is marked
-    already, or a call of it is still with the Recorder (_calls_handed): the mark reads the
-    calls held.
+    already, or a call of it is still with the Recorder (_calls_handed, _published_waiting):
+    the mark reads the calls held.
     """
     call_et_date, sheets = matrix_record_store.calls(tk)
     held = None if call_et_date is None else time_et.session(call_et_date)
     hours = None if held is None else session_hours(held.regular_hours, now.timestamp())
-    if call_et_date is None or hours is None or tk in _calls_handed:
+    with_recorder = tk in _calls_handed or any(
+        waits[0] == tk and waits[2] for waits in _published_waiting[:]
+    )
+    if call_et_date is None or hours is None or with_recorder:
         return None
     if any(day["call_et_date"] == call_et_date for day in matrix_record_store.days(tk)):
         return None

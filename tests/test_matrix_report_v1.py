@@ -86,7 +86,7 @@ from calc.matrix_report import (
 from calc.micro_structure import Candle
 from calc.obligations import IMPACT_CONSTANT, INTO_DOWN, INTO_UP, TRADE_AGED_SEC
 from calc.read_model import MODEL_VERSION
-from db import stored_rows
+from db import last_capture_per_day, stored_rows
 from json_blob_codec import decode_json_blob
 from push import confluence as push_confluence
 from push import report_card as push_report_card
@@ -101,6 +101,7 @@ from stream_spine import (
     MessageBus,
     StoredFirst,
 )
+from tests.capture_store import store_captures
 from tests.feed_live_helper import (
     ROUND_SEC,
     apply_record,
@@ -117,6 +118,9 @@ from tests.test_data_path_capture_whole_v1 import (
     _until_counted,
     refuse_rows,
 )
+from tests.test_e2e_panels_two_day_v1 import _MARKETS as E2E_MARKETS
+from tests.test_e2e_panels_two_day_v1 import AMZN as E2E_AMZN
+from tests.test_e2e_panels_two_day_v1 import _clear as e2e_clear
 from time_et import ET
 
 DAY = fixture_json("real_spy_matrix_calls_2026_12_11.json")
@@ -1006,16 +1010,18 @@ def test_a_call_is_timed_when_its_own_price_is_read_not_when_the_status_began(re
         _forget_spy()
 
 
-def _sent_to_a_page(at: datetime, lookback: str = "open") -> push_confluence.MatrixAnswer:
-    """Return SPY's matrix as a page is sent it at `at`, the record's thread's work done after.
+def _sent_to_a_page(
+    at: datetime, lookback: str = "open", tk: str = "SPY", expiry: str | None = None
+) -> push_confluence.MatrixAnswer:
+    """Return `tk`'s matrix as a page is sent it at `at`, the record's thread's work done after.
 
     The panel's own producer (push.report_card.sent_matrix), then each answer it left for the
-    record recorded as the thread does it (server._record_published), here and now.
+    record recorded as the thread does it (server._keep_published's pass), here and now.
     """
-    asked: PanelAsk = {"expirationDate": None, "lookback": lookback, "centre": None}
-    answer = push_report_card.sent_matrix("SPY", at, asked)
-    while (sent := push_report_card.next_sent(0.0)) is not None:
-        server._record_published(*sent, threading.Event())
+    asked: PanelAsk = {"expirationDate": expiry, "lookback": lookback, "centre": None}
+    answer = push_report_card.sent_matrix(tk, at, asked)
+    waiting = server._published(push_report_card.every_sent(0.0))
+    assert server._hold_published(server._handed(waiting)) == []
     assert answer["available"] is True
     return cast("push_confluence.MatrixAnswer", answer)
 
@@ -1041,14 +1047,15 @@ def test_each_forecast_a_page_is_sent_is_the_call_recorded_and_a_refresh_is_none
 
     The row the Recorder commits is the answer the page was sent, not a second run of it: the
     same strikes and odds, at the price and Schwab's time of it that answer was said at. The
-    same answer a second later says the same forecast (every odds prints the same): a refresh,
-    no row. INDUCED: Schwab's last price a dollar higher; the page is sent another forecast,
-    and that is a second call in the same quarter hour, which still counts as one quarter
-    hour called. Another look-back's answer is not the first view: no row. INDUCED: the chain
-    and quote held to 15:57:12 ET; the answer sent with 168 s left is recorded with that
-    horizon, as sent: no odds for 15 minutes, and why it said none by the close. The levels
-    loop's status in a quarter hour that holds a call adds none, and a start holds them all
-    again.
+    same answer a second later issues the same forecast (every number of it, at full
+    precision: push.report_card.issued): a refresh, no row; so does another look-back's, which
+    no forecast reads. INDUCED: Schwab's last price a dollar higher; the page is sent another
+    forecast, and that is a second call in the same quarter hour, which still counts as one
+    quarter hour called. INDUCED: the chain and quote held to 15:57:12 ET; the answer sent
+    with 168 s left is recorded with that horizon, as sent: no odds for 15 minutes, and why it
+    said none by the close. The levels loop's status in a quarter hour that holds a call adds
+    none. The report card holds each quarter hour's first call and the newest
+    (state.matrix_record_store.add_call), and a start holds those again, every call counted.
     """
     at = SPY_0DTE.now
     push_report_card._said.clear()
@@ -1065,9 +1072,10 @@ def test_each_forecast_a_page_is_sent_is_the_call_recorded_and_a_refresh_is_none
         assert sheet["program_commit"] == server.RUNNING_COMMIT
         # a refresh: the same forecast a second later
         again = _sent_to_a_page(at + timedelta(seconds=1))
-        assert push_report_card.forecast_said(again) == push_report_card.forecast_said(first)
+        price = sheet["LAST_PRICE"]
+        assert push_report_card.issued(again, price) == push_report_card.issued(first, price)
         assert len(_calls_stored(recorded)) == 1
-        # another look-back is not the view the record keeps
+        # another look-back issues the same forecast: no forecast reads the look-back
         _sent_to_a_page(at + timedelta(seconds=1), "5")
         assert len(_calls_stored(recorded)) == 1
         # a change: the price a dollar higher two seconds after the first call
@@ -1075,7 +1083,7 @@ def test_each_forecast_a_page_is_sent_is_the_call_recorded_and_a_refresh_is_none
         higher = {**SPY_QUOTE["content"], "LAST_PRICE": SPY_QUOTE["content"]["LAST_PRICE"] + 1.0}
         lmp.record_from_level_one_equity("SPY", higher, received_ts=moved.timestamp())
         second = _sent_to_a_page(moved)
-        assert push_report_card.forecast_said(second) != push_report_card.forecast_said(first)
+        assert push_report_card.issued(second, price + 1.0) != push_report_card.issued(first, price)
         rows = _calls_stored(recorded)
         assert [row[0] for row in rows] == [at.timestamp(), moved.timestamp()]
         changed = decode_json_blob(rows[1][3])
@@ -1095,6 +1103,9 @@ def test_each_forecast_a_page_is_sent_is_the_call_recorded_and_a_refresh_is_none
         last = decode_json_blob(_calls_stored(recorded)[-1][3])
         assert len(_calls_stored(recorded)) == 3
         assert (last["call_ts"], last["horizon_sec"]) == (late.timestamp(), 168.0)
+        # held: each quarter hour's first call and the newest; `changed` is neither now
+        assert matrix_record_store.calls("SPY") == ("2026-10-07", [sheet, last])
+        assert matrix_record_store.calls_made("SPY", "2026-10-07") == 3
         assert _as_recorded(last) == _as_sent(closing)
         assert all(c["touch_near"] is None for c in last["strike_calls"])
         # this capture's at-the-money volatility gives no move over 168 s: said, and kept as said
@@ -1111,7 +1122,7 @@ def test_each_forecast_a_page_is_sent_is_the_call_recorded_and_a_refresh_is_none
         with matrix_record_store._lock:
             matrix_record_store._calls.clear()
         server._load_stored_matrix_record(recorded)
-        assert matrix_record_store.calls("SPY") == ("2026-10-07", [sheet, changed, last])
+        assert matrix_record_store.calls("SPY") == ("2026-10-07", [sheet, last])
         assert matrix_record_store._made == {("SPY", "2026-10-07"): 3}
         assert matrix_record_store.quarters_called("SPY", "2026-10-07") == 2
     finally:
@@ -1119,6 +1130,183 @@ def test_each_forecast_a_page_is_sent_is_the_call_recorded_and_a_refresh_is_none
         with level_store._lock:
             level_store._levels.pop("SPY", None)
         lmp._by_ticker.pop("SPY", None)
+
+
+def test_a_forecast_issued_is_recorded_whatever_arrives_before_the_record_takes_it(recorded):
+    """SPY's 0DTE chain of 2026-10-07 at 12:32:07 ET: two forecasts sent before either is recorded.
+
+    INDUCED: two seconds after the first answer is sent, Schwab's last price a dollar higher
+    with its trade timed then, and the page sent the answer at it; only then does the
+    record's thread take them, both in one pass. Each is a row as it was issued, the first at
+    the price and Schwab's time it was said at: what arrived since is no part of it (measured
+    2026-12-27 with arrivals that did not wait: 393 of 800 forecasts issued were dropped as
+    "not live any more" by a second look at the price, and 9 stored twice).
+    """
+    at = SPY_0DTE.now
+    moved = at + timedelta(seconds=2)
+    asked: PanelAsk = {"expirationDate": None, "lookback": "open", "centre": None}
+    push_report_card._said.clear()
+    try:
+        _publish_spy(at)
+        first = push_report_card.sent_matrix("SPY", at, asked)
+        higher = {
+            **SPY_QUOTE["content"],
+            "LAST_PRICE": SPY_QUOTE["content"]["LAST_PRICE"] + 1.0,
+            "TRADE_TIME_MILLIS": moved.timestamp() * 1000.0,
+        }
+        lmp.record_from_level_one_equity("SPY", higher, received_ts=moved.timestamp())
+        second = push_report_card.sent_matrix("SPY", moved, asked)
+        assert first["available"] is True and second["available"] is True
+        assert _calls_stored(recorded) == []
+        waiting = server._published(push_report_card.every_sent(0.0))
+        assert [(tk, said[1]["call_ts"]) for tk, said, _first, _stored in waiting] == [
+            ("SPY", at.timestamp()),
+            ("SPY", moved.timestamp()),
+        ]
+        handed = server._handed(waiting)
+        assert all(stored is not None for _tk, _said, _first, stored in handed)
+        assert server._hold_published(handed) == []
+        sheets = [decode_json_blob(row[3]) for row in _calls_stored(recorded)]
+        assert [sheet["call_ts"] for sheet in sheets] == [at.timestamp(), moved.timestamp()]
+        assert sheets[0]["LAST_PRICE"] == SPY_QUOTE["content"]["LAST_PRICE"]
+        assert sheets[0]["TRADE_TIME_MILLIS"] == SPY_QUOTE["content"]["TRADE_TIME_MILLIS"]
+        assert sheets[1]["LAST_PRICE"] == higher["LAST_PRICE"]
+        assert _as_recorded(sheets[0]) == _as_sent(cast("push_confluence.MatrixAnswer", first))
+        assert matrix_record_store.calls("SPY") == ("2026-10-07", sheets)
+    finally:
+        push_report_card._said.clear()
+        with level_store._lock:
+            level_store._levels.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
+
+
+def _printed(answer: push_confluence.MatrixAnswer) -> list[tuple]:
+    """Return each strike's odds as the page prints them."""
+    return [
+        (r["touch_close_text"], r["touch_near_text"], r["touch_baseline_text"])
+        for r in answer["rows"]
+    ]
+
+
+def _view_calls_stored(path: Path) -> list[tuple]:
+    """Every row of matrix_view_calls at `path`, read as the record is read."""
+    return stored_rows(
+        path,
+        "matrix_view_calls",
+        "SELECT call_ts, call_et_date, ticker, call_sheet FROM matrix_view_calls",
+    )
+
+
+def test_a_forecast_changed_below_the_printed_digit_and_a_picked_expiry_are_each_recorded(
+    recorded, tmp_path
+):
+    """AMZN's two captured days (2026-11-11, 2026-11-12), its matrix sent to a page.
+
+    INDUCED: the instants, from 14:00:00 ET of 2026-11-12 with nothing received since the
+    capture. The answer sent to a second page at one instant is one forecast: one row. A
+    second later every strike's odds are the same and the dollars that must trade by the
+    close are not: a forecast, a row. Four seconds on the time left alone moves one strike's
+    odds by less than the page prints (each printed odds the same): another forecast, a row,
+    the odds in it the ones sent at full precision (guideline v1.1; the outside audit of
+    2026-12-27: "a distinct published probability survives rounding"). The next expiry picked
+    is a forecast of its own: a row of matrix_view_calls, as sent, and none of the report
+    card's, whose calls are the front expiry's.
+    """
+    tk = E2E_AMZN.ticker
+    db = tmp_path / "captures.db"
+    store_captures(db, tk, E2E_AMZN.captures)
+    captures = last_capture_per_day(db, tk, 2)
+    done = max(c.sent_at for c in captures[0].capture_contracts if c.sent_at is not None)
+    now = datetime.fromtimestamp(max(captures[0].chain_began_ts, done), ET)
+    at = now.replace(hour=14, minute=0, second=0, microsecond=0)
+    held = time_et.HELD.sessions
+    time_et.HELD.sessions = {}
+    e2e_clear(tk)
+    push_report_card._said.clear()
+    try:
+        for answer in E2E_MARKETS:
+            time_et.record_markets(answer)
+        quote = E2E_AMZN.quote["content"]
+        lmp.record_from_level_one_equity(tk, quote, received_ts=E2E_AMZN.quote["ts_recv"])
+        lmp.record_from_level_one_equity(
+            tk,
+            {**quote, "TRADE_TIME_MILLIS": at.timestamp() * 1000.0 - 50.0},
+            received_ts=at.timestamp(),
+        )
+        lmp.record_feed_heartbeat(
+            daemon_status(
+                at.timestamp(),
+                schwab_socket_open=True,
+                held_symbols={
+                    "LEVELONE_EQUITIES": [tk],
+                    **{venue: [tk] for venue in E2E_AMZN.venues},
+                },
+                chain_round_sec=ROUND_SEC,
+            )
+        )
+        # the bar writer's own entry: Schwab's price histories, then the day's streamed bars
+        server._write_streamed_bars(
+            [
+                (
+                    f"pricehistory.{tk}.{row['history_series']}",
+                    {
+                        "src": row["src"],
+                        "ticker": tk,
+                        "history_series": row["history_series"],
+                        "ts_recv": row["ts_recv"],
+                        "pricehistory": row["pricehistory"],
+                    },
+                )
+                for row in E2E_AMZN.desk["pricehistory"]
+            ]
+            + [(f"bar1m.{row['key']}", row) for row in E2E_AMZN.desk["bars"]],
+            now,
+        )
+        server._publish_levels(tk, captures=captures, now=now)
+        first = _sent_to_a_page(at, tk=tk)
+        _sent_to_a_page(at, tk=tk)  # a second page, the same instant
+        assert len(_calls_stored(recorded)) == 1
+        # a second later every strike's odds are the same and a driver is not: a forecast
+        driver = _sent_to_a_page(at + timedelta(seconds=1), tk=tk)
+        assert _as_sent(driver) == _as_sent(first)
+        assert driver["obligations"]["by_close"] != first["obligations"]["by_close"]
+        rows = _calls_stored(recorded)
+        assert [row[0] for row in rows] == [at.timestamp(), at.timestamp() + 1.0]
+        assert decode_json_blob(rows[1][3])["by_close"] == driver["obligations"]["by_close"]
+        # four seconds on, strike 267.5's odds by the close are 48.55, from 48.575: both print 49%
+        lmp.record_feed_heartbeat(
+            daemon_status(
+                at.timestamp() + 4.0,
+                schwab_socket_open=True,
+                held_symbols={"LEVELONE_EQUITIES": [tk]},
+                chain_round_sec=ROUND_SEC,
+            )
+        )
+        again = _sent_to_a_page(at + timedelta(seconds=4), tk=tk)
+        assert [_printed(a) for a in (first, again)] == [_printed(first)] * 2
+        moved = [(was, now) for was, now in zip(_as_sent(first), _as_sent(again)) if was != now]
+        assert moved == [((267.5, 48.575, 21.35, 23.0), (267.5, 48.55, 21.35, 23.0))]
+        rows = _calls_stored(recorded)
+        assert [row[0] - at.timestamp() for row in rows] == [0.0, 1.0, 4.0]
+        assert _as_recorded(decode_json_blob(rows[2][3])) == _as_sent(again)
+        # the next expiry, picked: its own record, beside the report card's
+        later = push_report_card.expiry_after(tk, first["expirationDate"])
+        assert later is not None
+        picked = _sent_to_a_page(at + timedelta(seconds=4), tk=tk, expiry=later)
+        _sent_to_a_page(at + timedelta(seconds=4), tk=tk, expiry=later)
+        assert picked["expirationDate"] == later != first["expirationDate"]
+        assert len(_calls_stored(recorded)) == 3
+        ((call_ts, call_et_date, ticker, blob),) = _view_calls_stored(recorded)
+        assert (call_ts, call_et_date, ticker) == (at.timestamp() + 4.0, "2026-11-12", tk)
+        kept = decode_json_blob(blob)
+        assert kept["expirationDate"] == later
+        assert _as_recorded(kept) == _as_sent(picked)
+        _day, sheets = matrix_record_store.calls(tk)
+        assert {sheet["expirationDate"] for sheet in sheets} == {first["expirationDate"]}
+    finally:
+        time_et.HELD.sessions = held
+        push_report_card._said.clear()
+        e2e_clear(tk)
 
 
 def test_the_scores_read_one_call_a_quarter_hour_however_many_a_page_recorded():
