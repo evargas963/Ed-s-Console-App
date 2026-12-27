@@ -314,7 +314,7 @@ def test_each_change_of_a_read_is_one_row_of_the_record_and_a_replay_writes_none
     assert at_740[5] == (
         _at(12, 24, 19.665),
         "SPY",
-        "2026-12-26",
+        "2026-12-26.2",
         740.0,
         FAILED,
         ABOVE,
@@ -433,6 +433,27 @@ def test_a_retest_that_leaves_again_is_held_and_one_after_a_cross_back_is_failed
     assert (said, calm.read_opposed) == ([(HELD, MOVED_AWAY)], False)
     # the flow's sign alone, at any distance: no change
     assert _run(held, [_seen(30.0, None, 740.10, -1e6), _seen(31.0, None, 740.10, 1e6)])[1] == []
+    # the audit's case, T $0.02: the middle 740.10, 739.90, 740.10 with the last trade still
+    # above 740. It jumped past the level and was never seen within $0.02 of it: no return,
+    # no verdict, the READ still not tested; the mirror below 740 the same
+    for traded, mids, side in (
+        (740.10, (740.10, 739.90, 740.10), ABOVE),
+        (739.90, (739.90, 740.10, 739.90), BELOW),
+    ):
+        began, _none = _run(UNSEEN, [Seen(0.0, traded, mids[0], 0.02, None)])
+        jumped, said = _run(
+            began, [Seen(10.0 * k, None, mid, 0.02, None) for k, mid in enumerate(mids[1:], 1)]
+        )
+        assert said == []
+        assert (jumped.read_phase, jumped.read_verdict) == (AWAY, None)
+        assert (read_of(jumped, 30.0), jumped.read_strict) == (NOT_TESTED, side)
+        # seen inside the band on the way, on either side of the level, it is a return
+        for inside in (740.01, 739.99):
+            back, said = _run(
+                began,
+                [Seen(10.0, None, inside, 0.02, None), Seen(20.0, None, mids[0], 0.02, None)],
+            )
+            assert said == [(HELD, MOVED_AWAY)] and back.read_strict == side
     # not far enough to be away, or never back at the level: no verdict
     assert _run(above, [_seen(10.0, None, 740.02), _seen(20.0, None, 740.06)])[1] == []
     assert _run(above, [_seen(10.0, None, 740.04), _seen(20.0, None, 740.10)])[1] == []

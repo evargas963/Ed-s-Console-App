@@ -76,6 +76,7 @@ from calc.obligations import (
     NO_IMPLIED_MOVE,
     NO_PRICE,
     NO_SMILE,
+    TRADE_AGED_SEC,
     Ahead,
     ByTheClose,
     HoldScore,
@@ -377,9 +378,6 @@ QUOTED_NET_SAID = {
     False: "one exchange's size a side (Schwab's quote): no option book in force",
 }
 NO_TRADE_HELD = "the stream holds no trade of a contract listed at this strike"
-#: how old the strike's newest trade may be, by Schwab's time of it, and still read as now
-#: (the operator's limit, 2026-12-26: "Yes, 30 seconds")
-TRADE_AGED_SEC = 30.0
 #: how a trade's side is said in its hover, by the sign of its signed size
 TRADE_SIDE_SAID = {
     1: "a customer bought: the trade's size and price against the quote in force (est.)",

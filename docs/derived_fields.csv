@@ -1349,14 +1349,14 @@ lean_near_reason,Why the lean at 15 minutes is a dash; None when known,ours:calc
 near_ends,"Each simulated path's log price at the end of the next 15 minutes, from 0 at the price now (est.); None outside a regular session",derived:calc.read_model.simulate
 near_ways,"Each call of the direction at 15 minutes whose window has passed, against where the price was then",derived:calc.matrix_report.near_ways
 near_way_day,"A session's calls of the direction at 15 minutes, summed: those said, those a trade tells up or down, those right, their squared errors, and those tied, stale and with no trade held",derived:calc.matrix_report.near_way_day
-ended,"Where the price was 15 minutes after a call against the price it was said at, by the latest trade Schwab timed at or before that instant: up, down, tied, stale (that trade is no newer than the call) or missing (no trade of the day is held at or before it)",derived:calc.matrix_report.near_ways
+ended,"Where the price was 15 minutes after a call against the price it was said at, by the latest trade Schwab timed at or before that instant: up, down, tied, stale (that trade is more than 30 seconds old then: calc.obligations.TRADE_AGED_SEC, the operator's limit) or missing (no trade of the day is held at or before it)",derived:calc.matrix_report.near_ways
 ways_marked,How many of a session's calls of the direction at 15 minutes a trade tells up or down,derived:calc.matrix_report.near_way_day
 ways_right,"Of a session's judged calls of the direction at 15 minutes, those whose heavier side was the side the price ended",derived:calc.matrix_report.near_way_day
 ways_squared_error,"The squared errors of the odds said of up at 15 minutes against what happened (1 up, 0 down), summed over a session's judged calls: a coin gives 0.25 each",derived:calc.matrix_report.near_way_day
 ways_tied,How many of a session's calls of the direction at 15 minutes ended exactly at the call's price: counted; never scored,derived:calc.matrix_report.near_way_day
 ways_missing,"How many of a session's calls of the direction at 15 minutes have no trade of the day held at or before their end: counted, never scored",derived:calc.matrix_report.near_way_day
 ways_said,"How many calls of the direction at 15 minutes a session made, a window not read among them",derived:calc.matrix_report.near_way_day
-ways_stale,"How many of a session's calls of the direction at 15 minutes had no trade inside their 15 minutes: the latest is no newer than the call; counted, never scored",derived:calc.matrix_report.near_way_day
+ways_stale,"How many of a session's calls of the direction at 15 minutes ended on a trade more than 30 seconds old at the end (calc.obligations.TRADE_AGED_SEC): not the price then; counted, never scored",derived:calc.matrix_report.near_way_day
 ended_price,"The price of the latest trade Schwab timed at or before the end of a call's 15 minutes, as sent; None with none held",derived:calc.matrix_report.near_ways
 ended_trade_ms,"Schwab's time of that trade, in milliseconds since the epoch; None with none held",derived:calc.matrix_report.near_ways
 ended_age_sec,"How old that trade was at the end of the call's 15 minutes, in seconds; None with none held",derived:calc.matrix_report.near_ways

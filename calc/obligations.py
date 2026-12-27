@@ -706,6 +706,10 @@ class Ahead(TypedDict):
     realized_ratio_hover: str | None
 
 
+#: how old a trade may be, by Schwab's time of it, and still be read as the price at an
+#: instant: a strike's newest trade as now, and the trade a direction call is graded by as
+#: the price at its end (the operator's limit, 2026-12-26: "Yes, 30 seconds")
+TRADE_AGED_SEC = 30.0
 #: the lean's heavier side in words
 LEAN_SIDES = {1: "▲ Up", -1: "▼ Down"}
 #: what a lean says when its percent, whole, is 50: no side is shown heavier
