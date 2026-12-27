@@ -1886,14 +1886,14 @@ def _end_by_hand(
     """Return where the price was NEAR_SEC after `sheet`'s call, by a plain look at `trades`.
 
     (the side, the trade's price, Schwab's time of it): the last trade Schwab timed at or
-    before the end; stale when that is no newer than the call, missing with none.
+    before the end; stale when that is more than 30 seconds old at the end, missing with none.
     """
-    called, spot = sheet["call_ts"], sheet["LAST_PRICE"]
-    before = [t for t in trades if t[0] <= (called + NEAR_SEC) * 1000.0]
+    spot, end_ms = sheet["LAST_PRICE"], (sheet["call_ts"] + NEAR_SEC) * 1000.0
+    before = [t for t in trades if t[0] <= end_ms]
     if not before:
         return ENDED_MISSING, None, None
     at_ms, price = before[-1]
-    if at_ms <= called * 1000.0:
+    if end_ms - at_ms > 30_000.0:
         return ENDED_STALE, price, at_ms
     return (ENDED_UP if price > spot else ENDED_DOWN if price < spot else ENDED_TIED), price, at_ms
 
@@ -2048,6 +2048,9 @@ def test_the_days_calls_are_graded_by_spys_own_trades_as_the_intake_holds_them()
     times, prices = zip(*quiet, strict=True)
     (silent,) = near_ways(leaning[:1], DayTrades(times, prices), OVER)
     assert silent["ended"] == ENDED_STALE
+    assert (silent["ended"], silent["ended_price"], silent["ended_trade_ms"]) == _end_by_hand(
+        leaning[0], quiet
+    )
     assert silent["ended_age_sec"] is not None and silent["ended_age_sec"] >= 31.0
     assert silent["ended_price"] is not None
     # the record keeps the day's sums and each call as graded; a day whose trades are not held
