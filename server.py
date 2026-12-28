@@ -325,7 +325,8 @@ def _write_streamed_bars(msgs: list[tuple[str, Any]], now: datetime) -> None:
     """Write streamed bars and price histories, then tell the pages and build each ticker's levels.
 
     Each is (topic, message) as the bus published it, the message as the bus hands it over: a
-    bar's topic is `bar1m.<key>`, a price history's `pricehistory.<ticker>.<series>`. Everything
+    bar's topic is `bar1m.<key>` (a future's `futbar1m.<key>`), a price history's
+    `pricehistory.<ticker>.<series>`. Everything
     that arrived together is written before the pages are told and any level is built (a
     minute's bars for the whole watchlist
     arrive together; a start's read-back is about 100,000 bars): then, for each ticker whose
@@ -340,16 +341,17 @@ def _write_streamed_bars(msgs: list[tuple[str, Any]], now: datetime) -> None:
                 if topic.startswith("pricehistory.")
                 else _write_streamed_bar(ticker_storage_key(topic_key(topic)), msg)
             )
-            # 1-minute bars or daily candles: both are the levels' inputs. An index future's
-            # bars are kept and no more: no page shows one and no level is built of one
-            if tk is not None and tk not in INDEX_FUTURES:
+            if tk is not None:
                 written.append(tk)
         except Exception as e:  # logged; the next bar is still written
             log.warning("%s not written: %s", topic, e, exc_info=True)
     for tk in dict.fromkeys(written):
         try:
             live_ui.changed(app.state, tk, *BARS_PANELS)
-            _publish_price_levels(tk, now)
+            # a price level is of the stock market's session: none is built of an index future,
+            # whose bars a page that selects it charts
+            if tk not in INDEX_FUTURES:
+                _publish_price_levels(tk, now)
         except Exception as e:  # logged; the next ticker is still told and built
             log.warning(
                 "pages of %s not told of its bars or its price levels not built: %s",

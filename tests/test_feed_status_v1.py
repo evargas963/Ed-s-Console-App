@@ -11,6 +11,7 @@ import asyncio
 import sqlite3
 from contextlib import closing
 
+import live_market_plane as lmp
 import server
 import time_et
 from app.market_data.schwab.streaming import capture
@@ -109,7 +110,7 @@ def test_a_frame_is_timed_once_and_what_it_carries_takes_that_time(tmp_path):
     read: dict[str, float | None] = {}
 
     def all_read() -> bool:
-        asked = (*capture.MARKET_CONTEXT_SERVICES, *capture.FUTURES_SERVICES)
+        asked = (*capture.MARKET_CONTEXT_SERVICES, *lmp.FUTURES_SERVICES)
         held = all(conn.held[s] for s in asked)
         return held and health.last("NEWS_HEADLINE") is not None
 
@@ -137,7 +138,7 @@ def test_a_frame_is_timed_once_and_what_it_carries_takes_that_time(tmp_path):
     assert len(news) == 2 and {m["ts_recv"] for m in news} == {health.last("NEWS_HEADLINE")}
     # the last frame read is the last request's answer: its record is timed as the stream read it
     last = [m for topic, m in sent if topic.startswith("sub.")][-1]
-    assert last["service"] == capture.FUTURES_SERVICES[-1] and last["ts_recv"] == read["frame"]
+    assert last["service"] == lmp.FUTURES_SERVICES[-1] and last["ts_recv"] == read["frame"]
     assert read["frame"] == max(m["ts_recv"] for _topic, m in sent)
     assert len(answers) == 1 and answers[0]["ts_recv"] == read["hold"]
 

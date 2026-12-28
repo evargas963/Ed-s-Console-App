@@ -21,7 +21,7 @@ from calc.l1_trade_observation import (
     VENDOR_TRADE_TIME,
     last_print,
 )
-from instrument_identity import display_symbol, ticker_storage_key
+from instrument_identity import display_symbol, is_future, ticker_storage_key
 from numeric_contract import schwab_count, schwab_number, schwab_time_ms
 from state.level_store import listing_ticker
 from time_et import (
@@ -41,6 +41,10 @@ if TYPE_CHECKING:
 #: the services the capture daemon streams the option rule's contracts on
 #: (capture.Daemon.pick_options): live until the last option market closes (time_et.options_open)
 OPTION_SERVICES = ("LEVELONE_OPTIONS", "OPTIONS_BOOK")
+#: the services the capture daemon streams each index future on
+#: (instrument_identity.INDEX_FUTURES), whatever the watchlist holds: a future trades by its own
+#: hours, which Schwab says in its SECURITY_STATUS (not_trading)
+FUTURES_SERVICES = ("LEVELONE_FUTURES", "CHART_FUTURES")
 #: each Schwab stream service in words, as every sentence the page shows names it: a service's
 #: own name stays on the data side (operator, message 71)
 SERVICE_WORDS = {
@@ -51,6 +55,8 @@ SERVICE_WORDS = {
     "LEVELONE_OPTIONS": "option quotes",
     "OPTIONS_BOOK": "options book",
     "NEWS_HEADLINE": "news headlines",
+    "LEVELONE_FUTURES": "futures quotes",
+    "CHART_FUTURES": "futures 1-minute bars",
 }
 #: the words of a value's state, served to the page: updating now; its feed down; its market not
 #: trading
@@ -59,8 +65,11 @@ LIVE, OFFLINE, NOT_LIVE = "LIVE", "OFFLINE", "NOT LIVE"
 
 @dataclass(frozen=True)
 class QuoteRow:
-    """A symbol's LEVELONE_EQUITIES row: each field the last value Schwab sent for it.
+    """A symbol's LEVELONE_EQUITIES row, or a future's LEVELONE_FUTURES one (quote_service).
 
+    Each field the last value Schwab sent for it: a future's record sends the fields of this row
+    under the same names, less the regular session's three and NET_CHANGE_PERCENT, which stay
+    None (measured on /ES, /NQ and /RTY, 2026-12-25 to 12-28).
     Each field carries Schwab's own name (Streamer API §3.1) and its value as sent, the times in
     milliseconds since the epoch; None until Schwab sends one, and when the one it sent is not a
     number (rule 2). `ticker` is the symbol's storage key; `ts_recv` the daemon's receive time of
@@ -90,7 +99,7 @@ class QuoteRow:
     ts_recv: float | None = None
 
 
-#: a symbol no LEVELONE_EQUITIES message has reached: every field unknown
+#: a symbol no message of its quote service has reached: every field unknown
 NO_QUOTE = QuoteRow()
 
 
@@ -163,10 +172,52 @@ def _sent(item: dict[str, Any]) -> dict[str, float | str | None]:
     return sent
 
 
+def quote_service(ticker: str) -> str:
+    """Return the Schwab service `ticker`'s price row is streamed on: a future's, or a stock's.
+
+    A future is named as Schwab names one, with a leading "/" (instrument_identity.is_future).
+    """
+    return "LEVELONE_FUTURES" if is_future(ticker) else "LEVELONE_EQUITIES"
+
+
 def record_from_level_one_equity(ticker: str, item: dict[str, Any], *, received_ts: float) -> bool:
     """Publish a symbol's price row from one version of its Schwab LEVELONE_EQUITIES record.
 
-    Returns True when a plane row was (re)published.
+    Returns True when a plane row was (re)published (_published). A stock's last trade Schwab
+    streamed, on the exchange Schwab names, is told to the session's clock: the day's first one
+    starts its pre-market (session_label); an index's value is no trade.
+    """
+    row = _published(ticker, item, received_ts)
+    if row is None:
+        return False
+    traded = row.TRADE_TIME_MILLIS
+    if traded is not None and item.get("EXCHANGE_NAME") not in (None, INDEX_EXCHANGE):
+        record_trade(datetime.fromtimestamp(traded / 1000.0, ET))
+    _tell(row.ticker)
+    return True
+
+
+def record_from_level_one_future(future: str, item: dict[str, Any], *, received_ts: float) -> bool:
+    """Publish a future's price row from one version of its Schwab LEVELONE_FUTURES record.
+
+    Returns True when a plane row was (re)published (_published). A future's trade is no stock
+    trade: it starts no pre-market (a future trades from 6 PM ET, its EXCHANGE_NAME "XCME").
+    """
+    row = _published(future, item, received_ts)
+    if row is None:
+        return False
+    _tell(row.ticker)
+    return True
+
+
+def _tell(ticker: str) -> None:
+    """Tell each row listener that `ticker`'s row was published."""
+    for fn in _row_listeners:
+        fn(ticker)
+
+
+def _published(ticker: str, item: dict[str, Any], received_ts: float) -> QuoteRow | None:
+    """Hold a symbol's price row from one version of its LEVELONE record; None: nothing held.
 
     `item` is the record whole: each field Schwab has sent of the symbol, the last one sent
     (stream_spine.MessageBus merges each message's fields into it, since Schwab sends changes
@@ -174,31 +225,23 @@ def record_from_level_one_equity(ticker: str, item: dict[str, Any], *, received_
     LAST_PRICE only (MARK never stands in; None until Schwab sends one), and its age is the age
     of the last LAST_PRICE message, never of the bid/ask tick arriving now.
 
-    `received_ts` is REQUIRED: the capture daemon's own receive time for this version -- what
-    every freshness check judges.
+    `received_ts`: the capture daemon's own receive time for this version -- what every
+    freshness check judges.
     """
     t = ticker_storage_key(ticker)  # the plane's key
     if not t:
-        return False
-    rts = float(received_ts)
+        return None
     sent = _sent(item)
     if not sent:  # no field the plane reads, an empty message's none among them
-        return False
+        return None
     held = {name: v for name, v in sent.items() if v is not None}
-    out = _plane_row(t, held, rts)
-    traded = out.TRADE_TIME_MILLIS
+    out = _plane_row(t, held, float(received_ts))
     with _lock:
         _by_ticker[t] = out
-        built = next_built(_built.get(t), out.LAST_PRICE, traded)
+        built = next_built(_built.get(t), out.LAST_PRICE, out.TRADE_TIME_MILLIS)
         if built is not None:
             _built[t] = built
-    if traded is not None and item.get("EXCHANGE_NAME") not in (None, INDEX_EXCHANGE):
-        # a stock's last trade Schwab streamed, on the exchange Schwab names: the day's first one
-        # starts its pre-market (session_label); an index's value is no trade
-        record_trade(datetime.fromtimestamp(traded / 1000.0, ET))
-    for fn in _row_listeners:
-        fn(t)
-    return True
+    return out
 
 
 def _plane_row(t: str, snapshot: dict[str, float | str], rts: float) -> QuoteRow:
@@ -261,7 +304,7 @@ def remove_row_listener(fn: Callable[[str], object]) -> None:
 
 
 def get_quote(ticker: str) -> QuoteRow:
-    """Return the ticker's row (NO_QUOTE: no LEVELONE_EQUITIES message has reached it)."""
+    """Return the ticker's row (NO_QUOTE: no message of its quote service has reached it)."""
     t = ticker_storage_key(ticker)  # the plane's key, the same as the write's
     with _lock:
         return _by_ticker.get(t, NO_QUOTE)
@@ -458,17 +501,20 @@ def option_market(symbol: str) -> str | None:
 def not_trading(symbol: str, service: str, now: float, market: str | None) -> str | None:
     """Why `symbol`'s values on Schwab `service` are not live at `now`, or None in a valid session.
 
-    The session is time_et.session_label's. Why: no valid session, that /markets answer not held,
-    for an option its own option market (`market`, option_market) not known or closed
-    (time_et.options_open), or for a stock or an index Schwab's own SECURITY_STATUS for it Closed
-    or Halted.
+    A stock's, an index's or an option's session is time_et.session_label's. Why: no valid
+    session, that /markets answer not held, for an option its own option market (`market`,
+    option_market) not known or closed (time_et.options_open), or for a stock, an index or a
+    future Schwab's own SECURITY_STATUS for it Closed or Halted. A future trades outside the
+    stock market's hours, and its status is all Schwab says of its own (recorded 2026-12-28: /ES
+    Closed at 4:00 PM CT, Auction at 4:45, Normal at 5:00; Closed from Friday's close to Sunday).
     """
     at = datetime.fromtimestamp(now, ET)
-    session = session_label(at)
-    if session == UNKNOWN:
-        return "the market session is unknown"
-    if session == CLOSED:
-        return "outside Schwab's market hours"
+    if service not in FUTURES_SERVICES:
+        session = session_label(at)
+        if session == UNKNOWN:
+            return "the market session is unknown"
+        if session == CLOSED:
+            return "outside Schwab's market hours"
     if service in OPTION_SERVICES:
         return _OPTION_HOURS_WHY[None if market is None else options_open(at, market)]
     t = ticker_storage_key(symbol)
