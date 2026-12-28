@@ -40,7 +40,6 @@ from state import bar_store, price_level_store
 from tests.feed_live_helper import price_history
 from tests.shared_helpers import decimals, signed
 from time_et import ET, et_date, session, sessions
-from time_et import now as time_now
 
 #: after the 2026-10-06 close and before the 2026-10-07 open: every captured day but the 7th closed
 EVENING = datetime(2026, 10, 7, 8, 0, tzinfo=ET)
@@ -435,7 +434,9 @@ def test_the_levels_loops_start_counts_the_holds_and_a_page_only_reads_them():
     of a first matrix frame), so a page's read (push.liquidity.held_counts) makes none. INDUCED:
     the bar writer's read-back said at once.
     """
-    tk = "ZZLOOPHOLD"
+    # every captured session closed: the counts' input is the same at any later time, the
+    # start's own clock included
+    tk, after = "ZZLOOPHOLD", datetime(2026, 11, 28, 6, 0, tzinfo=ET)
     for series, sent in _SPY_34["answers"].items():
         server._write_price_history(
             {"ticker": tk, "history_series": series, "pricehistory": sent["answer"]}
@@ -443,10 +444,10 @@ def test_the_levels_loops_start_counts_the_holds_and_a_page_only_reads_them():
     said, server.SERVICES.read_back = server.SERVICES.read_back, threading.Event()
     server.SERVICES.read_back.set()
     try:
-        assert push_liquidity.held_counts(tk, datetime.fromtimestamp(time_now(), ET)) is None
+        assert push_liquidity.held_counts(tk, after) is None
         assert tk not in price_level_store._HOLD_COUNTS, "a page's read counted"
         assert server._levels_ready([tk], threading.Event()) is True
-        held = push_liquidity.held_counts(tk, datetime.fromtimestamp(time_now(), ET))
+        held = push_liquidity.held_counts(tk, after)
     finally:
         server.SERVICES.read_back = said
     assert held is not None, "the levels loop's start did not count the holds"
