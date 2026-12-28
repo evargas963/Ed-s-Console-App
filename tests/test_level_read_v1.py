@@ -1230,3 +1230,47 @@ def test_contracts_of_no_side_are_said_as_estimated_and_lean_at_the_trust_they_a
     untrusted = near(SideTrust(0.0, 0.0, 20, 20))
     assert "calls" in untrusted["read_leans_text"].split("not known: ")[1]
     assert trusted_net((5.0, 10.0, 55.0), (40.0, 0.0), SideTrust(0.0, 0.0, 20, 20)) is None
+
+
+def test_an_index_quote_of_no_size_is_no_quote_and_steps_no_level_under_the_index():
+    """Real data (tests/fixtures/real_day_change_2026_12_03_05.json): an index's quote has no size.
+
+    Schwab sends each index a BID_SIZE and an ASK_SIZE of 0, $NDX and $VIX a bid and an ask of
+    0 with them, $SPX prices (7,235.14 and 7,337.17 at its last message). The READ takes no
+    middle and no spread of one. $NDX at 26,895.3871 and $VIX at 21.67, one message each, step
+    no level; $SPX, last at 7,347.50 then at 7,297.07, holds the 101 levels a trade crossed or
+    reached, 7,297.50 to 7,347.50, and no other. A middle of 0 held all 53,791 levels from 0 to
+    26,895 after $NDX's one message, and $SPX's spread of 102.03 held 939.
+    """
+    indexes = sorted(
+        (
+            m
+            for m in fixture_json("real_day_change_2026_12_03_05.json")["messages"]
+            if m["content"]["key"].startswith("$")
+        ),
+        key=lambda m: m["ts_recv"],
+    )
+    newest: dict[str, dict[str, Any]] = {}
+    bus, state = MessageBus(), OrderFlowState()
+    state.current = bus.current
+    for m in indexes:
+        newest.setdefault(m["content"]["key"], {}).update(m["content"])
+        record = on_the_bus(bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"])
+        apply_record(state, "LEVELONE_EQUITIES", record)
+    assert {k: (q["BID_SIZE"], q["ASK_SIZE"]) for k, q in newest.items()} == {
+        "$NDX": (0, 0),
+        "$SPX": (0, 0),
+        "$VIX": (0, 0),
+    }
+    assert {k: (q["BID_PRICE"], q["ASK_PRICE"]) for k, q in newest.items()} == {
+        "$NDX": (0, 0),
+        "$SPX": (7235.14, 7337.17),
+        "$VIX": (0, 0),
+    }
+    held = {sym: [c * 0.5 for c in sorted(reads.levels)] for sym, reads in state._reads.items()}
+    assert held == {
+        "$NDX": [],
+        "$SPX": [7297.5 + 0.5 * i for i in range(101)],
+        "$VIX": [],
+    }
+    assert {(reads.mid, reads.quoted) for reads in state._reads.values()} == {(None, False)}

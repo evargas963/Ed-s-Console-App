@@ -70,6 +70,7 @@ from calc.quote_flow import (
     interval_at,
     interval_with,
     middle,
+    no_order,
     quote_step,
 )
 from instrument_identity import ticker_storage_key
@@ -335,7 +336,9 @@ class _LevelReads:
         price = was_price if traded is None else traded
         if price is None:
             return
-        bid, ask = top.BID_PRICE, top.ASK_PRICE
+        # an index's quote has no size on either side and is none: its bid and ask of 0 are
+        # no prices, and a middle of 0 put every level under the index within reach
+        bid, ask = (None, None) if no_order(top) else (top.BID_PRICE, top.ASK_PRICE)
         mid = None if bid is None or ask is None else middle(bid, ask)
         start = ts - ts % STEP_SEC
         if self.steps and self.steps[-1][0] == start:
