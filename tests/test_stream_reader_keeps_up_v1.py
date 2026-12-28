@@ -398,3 +398,20 @@ def test_the_reader_keeps_up_while_spys_whole_chain_is_read_and_priced(tmp_path)
     assert not sorted({name for name, thread in calls if thread == loop_thread[0]}), (
         "ran on the event loop's thread"
     )
+
+
+def test_the_program_leaves_pythons_thread_switch_interval_alone(tracked_files):
+    """No file of the program sets the interpreter's thread switch interval (5 ms, Python's own).
+
+    The program set 0.5 ms from 2026-12-24 14:38 CT, and its first regular session with it
+    (2026-12-28) ran 9 to 17 s behind Schwab and lost the connection. Measured 2026-12-28 with
+    this file's reader on the local streamer, 3,000 items a second in 60 frames beside three
+    threads pricing SPY's chain, 20 s each: at 5 ms the reader ran 0.05 s behind Schwab (median;
+    most 0.51 s) on 1.0 processor cores, the same at 1 ms and 2 ms; at 0.5 ms 5.9 s behind and
+    falling further (most 11.0 s) on 2.7 cores (docs/SOURCES.md python-switch-interval). A test
+    that needs its threads to take turns sets its own, and puts it back.
+    """
+    root = Path(__file__).resolve().parent.parent
+    program = [p for p in tracked_files if p.endswith(".py") and not p.startswith("tests/")]
+    setters = [p for p in program if "setswitchinterval" in (root / p).read_text(encoding="utf-8")]
+    assert len(program) > 50 and setters == []

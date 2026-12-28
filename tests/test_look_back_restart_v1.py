@@ -605,12 +605,11 @@ def test_a_start_with_no_checkpoint_of_its_day_restores_nothing(tmp_path, caplog
         assert all(live.look_back(FX["symbols"], day, start) == {} for start in WINDOWS)
 
 
-def test_what_follows_the_replays_is_called_once_after_the_last_whole_or_failed(caplog):
+def test_the_replays_run_in_turn_and_one_that_fails_is_logged_by_its_service(caplog):
     """INDUCED: two replays in turn, the second failing.
 
-    The program's short thread switch is set by what follows them (capture.serve_console binds
-    set_thread_switch), never beside them: with it the day's quote replay took 146.6 to 196.9 s
-    and 23.0 and 45.2 s without (four and two starts, 2026-12-24).
+    Nothing follows them: the program leaves Python's thread switch interval as Python sets it
+    (tests/test_stream_reader_keeps_up_v1.py).
     """
     order: list[str] = []
 
@@ -623,6 +622,6 @@ def test_what_follows_the_replays_is_called_once_after_the_last_whole_or_failed(
     live.hold_look_back()
     replays = (("LEVELONE_EQUITIES", lambda: order.append("quotes")), ("LEVELONE_OPTIONS", fails))
     with caplog.at_level(logging.ERROR):
-        ofs._restore(replays, lambda: order.append("followed"))
-    assert order == ["quotes", "options", "followed"]
+        ofs._restore(replays)
+    assert order == ["quotes", "options"]
     assert "the restore failed (LEVELONE_OPTIONS)" in caplog.text
