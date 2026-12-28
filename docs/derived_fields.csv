@@ -1192,7 +1192,7 @@ strike_beyond,"The price a touched strike's hold was said against: hold_beyond, 
 strike_held,"Whether a touched strike held: the price did not go on to strike_beyond by the close",derived:calc.matrix_report._touch
 price_reached,The furthest price past a touched strike from its touch to the close,derived:calc.matrix_report._touch
 said_up,"The side a call of a direction took: true up, false down",derived:calc.matrix_report._way
-move_after,"The move from the price a direction was called at to the session's last price, in dollars a share",derived:calc.matrix_report._way
+move_after,"The move from the price a direction was called at to the session's verified official close, or to its last bar (a candidate) while none is verified, in dollars a share",derived:calc.matrix_report._way
 near_judged,"Each call of a touch within 15 minutes whose window has passed, against what happened",derived:calc.matrix_report.marked
 close_judged,"Each hourly call of a touch by the close, against what happened, once the session is over",derived:calc.matrix_report.marked
 touches_judged,"Each strike's first touch after a call of its hold, and whether it held, in time order",derived:calc.matrix_report.marked
@@ -1223,7 +1223,7 @@ brier_baseline_text,The plain odds' Brier score as the tile shows it: three deci
 brier_baseline_width_pct,"The plain odds' error bar's width, in percent of a coin's Brier score (0.25); None with no call judged",ours:push.report_card._score_tile
 tile_sub_text,"What a coin would get of the touches judged, in words; None with no touch",ours:push.report_card._hold_tile
 touch_tones,"Each touch in time order: pos called right, neg called wrong",ours:push.report_card._hold_tile
-way_lines,"The calls of a direction once the session is over, in words: each against the move that followed, or why it was not judged",ours:push.report_card._way_tile
+way_lines,"The calls of a direction once the session is over, in words: each against the move that followed, or why it was not judged; then each by-close call's record over the marked sessions, the direction at 15 minutes, the setup and the READ",ours:push.report_card._way_tile
 way_said_text,"Who called a direction, when and which way, in words; for a call not judged, that it took no side or that none was recorded then",ours:push.report_card._way_line
 way_move_text,The move that followed a call of a direction: up or down and its dollars a share; None for a call not judged,ours:push.report_card._way_line
 way_move_tone,"The move's tone: pos up, neg down; None for no move or a call not judged",ours:push.report_card._way_line
@@ -1365,7 +1365,7 @@ ended_age_sec,"How old that trade was at the end of the call's 15 minutes, in se
 near_ways_said,"How many calls of the direction at 15 minutes the session's sheets said, a window not read among them",derived:calc.matrix_report.marked
 trade_times_ms,"Schwab's time of each of a ticker's trades of one ET day, in milliseconds since the epoch, oldest first",ours:app.options.order_flow.state.day_trades
 trade_prices,"Schwab's price of each of those trades, as sent, in the same order",ours:app.options.order_flow.state.day_trades
-way_hover,"Of the direction at 15 minutes: each call with the trade that graded it, Schwab's time of it and its age at the end, a line each; None for any other line",ours:push.report_card._near_way_lines
+way_hover,"Of the direction at 15 minutes: each call with the trade that graded it, Schwab's time of it and its age at the end, a line each; of an issued call to the close: why it is pending or undetermined, or that the session's official close settled it; of a by-close call's record: each session with its official close and what it told; None for any other line",ours:push.report_card._near_way_lines
 level_reads,"The READ at each listed strike the live price lies between, the nearer first, one when the price is at a strike; each its ReadLine",derived:calc.level_read.step
 level_reads_reason,"Why a strike beside the price has no READ line, in words: no live price is held, no trade of the ticker has come today, or the strike is at no half dollar of price; None when each has its line",ours:push.level_read.read_lines
 level_reads_rule_text,"The READ's rule in words: what the tolerance T is and its size now, what away and contested mean, that a trade at the level keeps the side it came from, and that a candidate is evidence, never an entry",ours:push.level_read.read_lines
@@ -1519,3 +1519,7 @@ family_days,"Each family's part in each score of a session's graded calls, a Fam
 family_points,Each family's points on the matrix's odds of a touch that a judged call was said with (FamilyPoints: the model's odds less the same run's without that family); None when the call held none,derived:calc.obligations.family_points
 family_rule_text,"How each family's forward grade is read (the model against the same run without the family, by the Brier score), or why no graded call holds a family's points yet",ours:push.report_card.report_card
 family_lines,"Each family's forward grade in words, a line a family a score that has a graded call: this model's record with the session shown, its calls, the error with the family and without it, and the sessions the error was lower with it; each session on the hover",ours:push.report_card._family_lines
+way_call,"Which call of a direction to the close this is, by its name on the card: Lean, Into the close or Net by the close",ours:calc.matrix_report.close_ways
+close_verified,"Whether a call of a direction to the close is settled: true when its move is to the session's verified official close, false while it is to the session's last bar, a candidate",derived:calc.matrix_report._way
+close_ways,"Each call of a direction to the close a session issued (the lean, the into-the-close line, the net by the close) as said, kept for the official close to settle; absent in a session marked before 2026-12-28",derived:calc.matrix_report.close_ways
+official_close,"The official close of the session before, verified at this session's mark: that session's date and Schwab's CLOSE_PRICE, kept because Schwab's field moves on to the next session; absent when none was verified then",derived:calc.matrix_report.verified_close

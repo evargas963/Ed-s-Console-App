@@ -11,7 +11,7 @@ from collections.abc import AsyncGenerator, Callable, Collection, Iterable, Mapp
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field, replace
-from datetime import date, datetime, timedelta
+from datetime import datetime
 from html import escape as html_escape
 from itertools import groupby
 from operator import itemgetter
@@ -2235,20 +2235,6 @@ def _matrix_recorder[T](said: Callable[[T], str], record: T) -> CaptureWriter | 
     return writer
 
 
-def _no_session_between(first: str, last: str) -> bool:
-    """Return whether Schwab's hours say no regular session lies between two ET dates.
-
-    Every date between them is held and has no regular session; a date whose hours are not
-    held is unknown, and says nothing (rule 3: after days off, no check, never a wrong one).
-    """
-    days = (date.fromisoformat(last) - date.fromisoformat(first)).days
-    between = (
-        time_et.session((date.fromisoformat(first) + timedelta(days=n)).isoformat())
-        for n in range(1, days)
-    )
-    return all(held is not None and not held.regular_hours for held in between)
-
-
 def _position_record(tk: str, day: DayMark, now: datetime) -> None:
     """Keep in a session's mark `day` what it records of the dealers' position.
 
@@ -2271,7 +2257,7 @@ def _position_record(tk: str, day: DayMark, now: datetime) -> None:
     if (
         before
         and "position_marks" in before[-1]
-        and _no_session_between(before[-1]["call_et_date"], call_et_date)
+        and time_et.no_session_between(before[-1]["call_et_date"], call_et_date)
     ):
         day["position_check"] = position_check(before[-1]["position_marks"], chain)
     # each part of the day's signed volume alone, marked and checked the same way: what sets
@@ -2279,7 +2265,7 @@ def _position_record(tk: str, day: DayMark, now: datetime) -> None:
     measured, estimated = part_changes(chain, traded)
     day["measured_marks"] = position_marks(chain, measured)
     day["estimated_marks"] = position_marks(chain, estimated)
-    if before and _no_session_between(before[-1]["call_et_date"], call_et_date):
+    if before and time_et.no_session_between(before[-1]["call_et_date"], call_et_date):
         if "measured_marks" in before[-1]:
             day["measured_check"] = position_check(before[-1]["measured_marks"], chain)
         if "estimated_marks" in before[-1]:
@@ -2297,7 +2283,7 @@ def _fund_record(tk: str, day: DayMark, now: datetime) -> None:
     if time_et.et_date(now).isoformat() != call_et_date:
         return
     before = matrix_record_store.days(tk)
-    if before and _no_session_between(before[-1]["call_et_date"], call_et_date):
+    if before and time_et.no_session_between(before[-1]["call_et_date"], call_et_date):
         fund_record(tk, day, before[-1], now)
     else:
         fund_record(tk, day, None, now)
@@ -2306,9 +2292,10 @@ def _fund_record(tk: str, day: DayMark, now: datetime) -> None:
 def _mark_matrix_day(tk: str, now: datetime) -> None:
     """Mark `tk`'s newest session of calls once it is over: its row of the record, once.
 
-    Its calls against the ticker's 1-minute bars of that session (calc.matrix_report.day_mark)
-    and the dealers' position's record (_position_record), held once the Recorder has
-    committed it (_committed).
+    Its calls against the ticker's 1-minute bars of that session (calc.matrix_report.day_mark),
+    the dealers' position's record (_position_record), the funds' (_fund_record) and the
+    official close's (push.report_card.close_record), held once the Recorder has committed it
+    (_committed).
     """
     marked = _committed(
         _days_handed,
@@ -2358,6 +2345,8 @@ def _day_due(tk: str, now: datetime) -> tuple[float, DayMark] | None:
         return None
     _position_record(tk, day, now)
     _fund_record(tk, day, now)
+    before = matrix_record_store.days(tk)
+    push_report_card.close_record(tk, day, before[-1] if before else None)
     return now.timestamp(), day
 
 

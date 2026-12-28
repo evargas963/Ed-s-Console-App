@@ -7,7 +7,9 @@
  * 13:15 ET (so_far) and marked after the close (after_close); and, INDUCED, that marked day held
  * as twenty full days and a partial one (record_of_twenty), as no such record is captured yet;
  * and, INDUCED, that session's calls with a direction at 15 minutes said, graded by SPY's own
- * trades of the day (direction), as no call with one is captured yet.
+ * trades of the day (direction), as no call with one is captured yet; and, INDUCED, that
+ * session marked, then Schwab's closing price of it sent the next morning (settled), as no
+ * such morning is in the capture.
  */
 const { test, expect } = require("./fixtures/test");
 const { mockPriceSocket } = require("./fixtures/price_socket");
@@ -69,10 +71,14 @@ test("the card after the close draws every served score, strike and line", async
   for (const [i, tone] of card.hold_tile.touch_tones.entries())
     await expect(squares.nth(i)).toHaveClass(tone);
   // the calls of a direction: the lean as judged; the into-the-close line took no side that
-  // day and says so, with no move and no verdict after it, as does the net by the close
+  // day and says so, with no move and no verdict after it, as does the net by the close; then
+  // the lean's record over the marked sessions, pending the official close
   const ways = tiles.nth(3).locator(".rc-ways .rc-sub");
   await expect(ways).toHaveCount(card.way_tile.way_lines.length);
-  expect(card.way_tile.way_lines.length).toBe(3);
+  expect(card.way_tile.way_lines.length).toBe(4);
+  expect(card.way_tile.way_lines[3].way_said_text).toBe(
+    "Lean, this model's record (1 session): 1 call said · 1 pending the official close",
+  );
   for (const [i, line] of card.way_tile.way_lines.entries())
     await expect(ways.nth(i)).toHaveText(
       words(line.way_said_text, line.way_move_text, line.way_right_text),
@@ -265,6 +271,40 @@ test("the direction at 15 minutes is drawn as served, each call's trade on its h
   }
   await expect(page.locator("#rcFamiliesSaid")).toHaveText(CARDS.direction.family_rule_text);
   expect(CARDS.direction.family_rule_text).toContain("lower is better");
+  expect(errs).toEqual([]);
+});
+
+test("a call to the close is drawn settled once the official close is served", async ({ page }) => {
+  const { errs } = await openCard(page, { card: "settled" });
+  const tile = CARDS.settled.way_tile;
+  const drawn = page.locator(".rc-tiles .rc-panel").nth(3);
+  // the tile's reason, on its value's hover: the calls to the close are settled, and by what
+  await expect(drawn.locator(".rc-big")).toHaveAttribute("title", tile.tile_reason);
+  expect(tile.tile_reason).toContain("settled by the session's official close");
+  const ways = drawn.locator(".rc-ways .rc-sub");
+  await expect(ways).toHaveCount(tile.way_lines.length);
+  // the lean, said up: the move to the official close and its verdict, each in its served tone
+  const [lean, , , record, session] = tile.way_lines;
+  expect([lean.way_move_text, lean.way_right_text]).toEqual(["down 4.02", "wrong"]);
+  await expect(ways.nth(0)).toHaveText(
+    words(lean.way_said_text, lean.way_move_text, lean.way_right_text),
+  );
+  await expect(ways.nth(0).locator("span").last()).toHaveClass(classes(lean.way_right_tone));
+  await expect(ways.nth(0)).toHaveAttribute("title", lean.way_hover);
+  // its record over the marked sessions, each session with its official close on the hover
+  expect(record.way_said_text).toBe(
+    "Lean, this model's record (1 session): 1 call said · 1 graded · 0 right (a coin gives 0 " +
+      "or more 100% of the time)",
+  );
+  await expect(ways.nth(3)).toHaveText(record.way_said_text);
+  expect(record.way_hover).toBe("Fri Dec 11: said up from 709.39 → official close 705.37: wrong");
+  await expect(ways.nth(3)).toHaveAttribute("title", record.way_hover);
+  // the call of 15 minutes that ended at the close is graded by it: every call is graded
+  expect(session.way_said_text).toContain("26 calls said · 26 graded (100% of them)");
+  expect(session.way_hover.split("\n").at(-1)).toBe(
+    "14:45:00 CT: said up 60.0% from 707.12 → official close 705.37: down",
+  );
+  await expect(ways.nth(4)).toHaveText(session.way_said_text);
   expect(errs).toEqual([]);
 });
 

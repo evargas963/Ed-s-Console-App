@@ -102,6 +102,23 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   strike's Touch cell is without). Each family of the model is graded forward by the same calls with
   it against without it (`calc.matrix_report.family_day`), the record on the report card; a strike's
   Touch cell names the leveraged funds, with why, while its run is without them.
+- 2026-12-28, the official close: guidelines v1.1, "Compare the recorded start with the verified
+  official closing value for that underlying and session. Include the closing-auction result when it
+  sets the official close. While verification is pending, retain the call. If verification fails,
+  mark the outcome undetermined."; of his list of what is still not built, "by-close direction
+  grading, which needs a verified official close", his order "you finish the build out of what is
+  left". A session's official close is Schwab's CLOSE_PRICE sent after that session closed, with no
+  session between, when it equals the session's last regular trade (REGULAR_MARKET_LAST_PRICE) kept
+  with the session's mark (`calc.matrix_report.verified_close`). Schwab's Streamer guide: field 12
+  Close Price is the "Previous day's closing price", "Closing prices are updated from the DB at 3:30
+  AM ET"; field 29 Regular Market Last Price, "Only records regular trade". Measured on the record:
+  SPY 2026-12-23, last regular trade 734.44 timed 16:00:00.257 ET, CLOSE_PRICE 734.44 sent 03:29:02
+  ET the next morning; SPY 2026-12-24, an early close, 740.23 timed 13:00:00.323 ET and 740.23 sent
+  03:36:20 ET. A call to the close is right when the price closed on the side it said, and a close
+  at the call's own price is a tie, counted and never scored, as at 15 minutes; a call not verified
+  is pending, and undetermined 30 days after its session; the call as said is never changed. The
+  report card's lines and their order follow: each by-close call's record over the marked sessions
+  has a line of its own after the session's three.
 
 ## Recommendations, his to decide
 

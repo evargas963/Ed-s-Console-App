@@ -476,12 +476,15 @@ def minutely(sheets: Iterable[CallSheet]) -> list[CallSheet]:
 ENDED_UP, ENDED_DOWN, ENDED_TIED = "up", "down", "tied"
 ENDED_STALE, ENDED_MISSING = "stale", "missing"
 #: a call whose window ends at the session's close: its direction is the official close's to
-#: settle (guidelines v1.1), and which Schwab field is that close is not verified, so the
-#: call is kept with the last trade as a candidate and never scored by it; one not verified
-#: CLOSE_VERIFY_DAYS after its session is undetermined (operator 2026-12-27)
+#: settle (guidelines v1.1), Schwab's CLOSE_PRICE of the next morning once it is verified
+#: (verified_close, settled). Until then the call is kept with the last trade as a candidate
+#: and never scored by it; one not verified CLOSE_VERIFY_DAYS after its session is
+#: undetermined (operator 2026-12-27)
 ENDED_PENDING = "pending"
 ENDED_UNDETERMINED = "undetermined"
 CLOSE_VERIFY_DAYS = 30
+#: the calls of a direction to the close, by name (CloseWay.way_call)
+WAY_LEAN, WAY_INTO, WAY_NET = "Lean", "Into the close", "Net by the close"
 
 
 @dataclass(frozen=True)
@@ -511,7 +514,9 @@ class NearWay(TypedDict):
     how old that trade was at the end, a stale one's too. Kept with the session's mark as
     graded (DayMark). `lean_near_priced_up`: the options' own odds of the same call
     (CallSheet), None when it held none; absent in a call graded before 2026-12-28, as are
-    `lean_near_parts`, each family's points on the odds said.
+    `lean_near_parts`, each family's points on the odds said. `CLOSE_PRICE`: Schwab's, the
+    verified official close that told a call that waited for it (settled); absent in every
+    other, and in the record, which keeps the call as it was graded.
     """
 
     call_ts: float
@@ -523,6 +528,7 @@ class NearWay(TypedDict):
     ended_price: float | None
     ended_trade_ms: float | None
     ended_age_sec: float | None
+    CLOSE_PRICE: NotRequired[float]
 
 
 def close_lapsed(call_ts: float, now: float) -> bool:
@@ -543,6 +549,28 @@ def close_outcome(way: NearWay, now: float) -> str:
     """
     lapsed = way["ended"] == ENDED_PENDING and close_lapsed(way["call_ts"], now)
     return ENDED_UNDETERMINED if lapsed else way["ended"]
+
+
+def settled(way: NearWay, close: float | None) -> NearWay:
+    """Return `way` as the session's verified official `close` settles it.
+
+    A call that waits for the close (ENDED_PENDING) is told by it: above the call's price
+    up, below it down, at it a tie, with the close kept beside it (`CLOSE_PRICE`). Every
+    other call, and every call while no close is verified (None), is as it was graded.
+    """
+    if close is None or way["ended"] != ENDED_PENDING:
+        return way
+    spot = way["LAST_PRICE"]
+    ended = ENDED_UP if close > spot else ENDED_DOWN if close < spot else ENDED_TIED
+    return {**way, "ended": ended, "CLOSE_PRICE": close}
+
+
+def closed_right(said_up: bool, moved: float) -> bool | None:
+    """Return whether a call's side is the side the price `moved` to the official close.
+
+    None at the call's own price: a tie is counted and never scored, as at 15 minutes.
+    """
+    return None if moved == 0 else (moved > 0) == said_up
 
 
 def lapsed_ways(ways: Iterable[NearWay], now: float) -> int:
@@ -1083,16 +1111,32 @@ def touches(sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours) -
 
 @dataclass(frozen=True)
 class Way:
-    """One issued call of a direction to the close, with the move to the session's last bar.
+    """One issued call of a direction to the close, with the move that settles it or may.
 
-    `move_after`, dollars a share, is a candidate and scores nothing: the direction at the
-    close is the verified official close's to settle (ENDED_PENDING), and no Schwab field is
-    verified as that close. None with no bar of the session held.
+    `close_verified`: whether `move_after`, dollars a share, is to the session's verified
+    official close, which settles the call (closed_right). While it is not, the move is to
+    the session's last bar, a candidate that scores nothing (ENDED_PENDING): None with no
+    bar of the session held.
     """
 
     call_ts: float
     said_up: bool
     move_after: float | None
+    close_verified: bool = False
+
+
+class CloseWay(TypedDict):
+    """One issued call of a direction to the close as a session's mark keeps it (close_ways).
+
+    `way_call`: WAY_LEAN, WAY_INTO or WAY_NET; `LAST_PRICE`: Schwab's, the price the call was
+    said at; `said_up`: the side it took. What the verified official close settles, whenever
+    it comes (closed_right).
+    """
+
+    way_call: str
+    call_ts: float
+    LAST_PRICE: float
+    said_up: bool
 
 
 def _last_price(bars: Sequence[Candle], hours: Hours) -> float | None:
@@ -1101,52 +1145,124 @@ def _last_price(bars: Sequence[Candle], hours: Hours) -> float | None:
     return day[-1].CLOSE_PRICE if day else None
 
 
-def _way(
-    sheet: CallSheet | None, said_up: bool | None, bars: Sequence[Candle], hours: Hours
-) -> Way | None:
-    """Return `sheet`'s issued call of a direction, with the move to the session's last bar.
+#: a call of a direction to the close as it was said: its sheet (None: none was recorded
+#: then) and the side it took (None: no side)
+Sided = tuple[CallSheet | None, bool | None]
+#: what a call of a direction is read against: the session's bars, its hours, and its
+#: verified official close (None while it is not verified)
+Against = tuple[Sequence[Candle], Hours, float | None]
 
-    None before the day is over, with no sheet, or when the call took no side (`said_up` None).
-    An issued call is returned with no bar held too: it waits for the official close all the
-    same.
+
+def _way(said: Sided, against: Against) -> Way | None:
+    """Return an issued call of a direction, with the move that settles it or may.
+
+    None before the day is over, with no sheet, or when the call took no side. With the
+    session's official close verified the move is to it and settles the call; until then it
+    is to the session's last bar, a candidate, and an issued call is returned with no bar
+    held too: it waits for the official close all the same.
     """
+    sheet, said_up = said
+    bars, hours, close = against
     if sheet is None or said_up is None or not hours.day_over:
         return None
+    if close is not None:
+        return Way(sheet["call_ts"], said_up, close - sheet["LAST_PRICE"], True)
     last = _last_price(bars, hours)
     return Way(sheet["call_ts"], said_up, None if last is None else last - sheet["LAST_PRICE"])
 
 
-def lean_way(sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours) -> Way | None:
+def _lean_side(sheets: Sequence[CallSheet], hours: Hours) -> Sided:
+    """Return the lean said BY_STRIKE_SEC before the close; no side while not known or even."""
+    sheet = sheet_at(sheets, hours.closed - BY_STRIKE_SEC)
+    lean = None if sheet is None else sheet["lean_up"]
+    return sheet, None if lean is None or lean == HOLDS_FROM else lean > HOLDS_FROM
+
+
+def _into_side(sheets: Sequence[CallSheet], hours: Hours) -> Sided:
+    """Return the into-the-close line's side said an hour before the close; None with none."""
+    sheet = sheet_at(sheets, hours.closed - HOUR_SEC)
+    side = None if sheet is None else sheet["into_verdict_way"]
+    return sheet, None if side is None else side == INTO_UP
+
+
+def _net_side(sheets: Sequence[CallSheet], hours: Hours) -> Sided:
+    """Return the net by the close said CLOSING_SEC before it: up to buy, down to sell.
+
+    No side when the net is not known or exactly 0 (nothing must trade).
+    """
+    sheet = sheet_at(sheets, hours.closed - CLOSING_SEC)
+    net = None if sheet is None else sheet.get("by_close")
+    return sheet, None if net is None or net == 0 else net > 0
+
+
+def lean_way(
+    sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours, close: float | None = None
+) -> Way | None:
     """Return the lean said BY_STRIKE_SEC before the close against the move to the close.
 
     None before the day is over, with no sheet then, or while its lean is not known or even.
     """
-    sheet = sheet_at(sheets, hours.closed - BY_STRIKE_SEC)
-    lean = None if sheet is None else sheet["lean_up"]
-    return _way(
-        sheet, None if lean is None or lean == HOLDS_FROM else lean > HOLDS_FROM, bars, hours
-    )
+    return _way(_lean_side(sheets, hours), (bars, hours, close))
 
 
-def into_way(sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours) -> Way | None:
+def into_way(
+    sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours, close: float | None = None
+) -> Way | None:
     """Return the into-the-close line's side said an hour before the close against that hour.
 
     None before the day is over, with no sheet then, or when the line took no side.
     """
-    sheet = sheet_at(sheets, hours.closed - HOUR_SEC)
-    side = None if sheet is None else sheet["into_verdict_way"]
-    return _way(sheet, None if side is None else side == INTO_UP, bars, hours)
+    return _way(_into_side(sheets, hours), (bars, hours, close))
 
 
-def close_way(sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours) -> Way | None:
+def close_way(
+    sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours, close: float | None = None
+) -> Way | None:
     """Return the net by the close said CLOSING_SEC before the close against those minutes.
 
     Up when the net is to buy, down when it is to sell. None before the day is over, with no
     sheet then, or when the net is not known or exactly 0 (nothing must trade: no side).
     """
-    sheet = sheet_at(sheets, hours.closed - CLOSING_SEC)
-    net = None if sheet is None else sheet.get("by_close")
-    return _way(sheet, None if net is None or net == 0 else net > 0, bars, hours)
+    return _way(_net_side(sheets, hours), (bars, hours, close))
+
+
+#: each call of a direction to the close: its name and what reads its sheet and its side
+WAY_SIDES = ((WAY_LEAN, _lean_side), (WAY_INTO, _into_side), (WAY_NET, _net_side))
+
+
+def close_ways(sheets: Sequence[CallSheet], hours: Hours) -> list[CloseWay]:
+    """Return each issued call of a direction to the close, as the session's mark keeps it.
+
+    The lean, the into-the-close line and the net by the close, each that took a side
+    (WAY_SIDES), with the price it was said at: what the verified official close settles
+    when it comes. None before the day is over.
+    """
+    if not hours.day_over:
+        return []
+    return [
+        {
+            "way_call": way_call,
+            "call_ts": sheet["call_ts"],
+            "LAST_PRICE": sheet["LAST_PRICE"],
+            "said_up": said_up,
+        }
+        for way_call, side in WAY_SIDES
+        for sheet, said_up in (side(sheets, hours),)
+        if sheet is not None and said_up is not None
+    ]
+
+
+def lean_right(calls: Iterable[CloseWay], close: float) -> bool | None:
+    """Return whether a session's lean pointed the way of its verified official `close`.
+
+    None with no lean said that day, and with a close at the lean's own price (closed_right).
+    """
+    rights = [
+        closed_right(call["said_up"], close - call["LAST_PRICE"])
+        for call in calls
+        if call["way_call"] == WAY_LEAN
+    ]
+    return rights[0] if rights else None
 
 
 def _ratio(top: float, bottom: float) -> float | None:
@@ -1164,7 +1280,9 @@ class Tweaks(TypedDict):
     through the origin (docs/SOURCES.md ols-through-origin), so hours whose drifts said cancel
     cannot divide by 0;
     `lean_right`: whether the lean pointed the way of the verified official close, None
-    while no close is verified (ENDED_PENDING: the last bar scores nothing); `hold_right_pct`: the
+    while no close is verified (ENDED_PENDING: the last bar scores nothing), so None in the
+    record, and read from the mark's lean and the close once it is (settled_day);
+    `hold_right_pct`: the
     touches called right; `first_hour_pct`: the first hour's calls of a touch within NEAR_SEC
     whose error was lower than the plain odds'.
     """
@@ -1256,6 +1374,31 @@ class NearGroup(TypedDict):
     calls_undetermined: int
 
 
+def settled_group(group: NearGroup, close: float | None) -> NearGroup:
+    """Return `group` as the session's verified official `close` settles it; as it was with none.
+
+    Each call that waited for the close is told by it (settled), and the group's calls of
+    the direction are summed again, of the calls it said.
+    """
+    if close is None:
+        return group
+    ways = [settled(way, close) for way in group["near_ways"]]
+    said = group["near_way_day"]["ways_said"]
+    return {**group, "near_ways": ways, "near_way_day": near_way_day(ways, said)}
+
+
+class OfficialClose(TypedDict):
+    """A session's verified official close, kept with the mark of the session after it.
+
+    `call_et_date`: the ET date of the session it closed; `CLOSE_PRICE`: Schwab's, as
+    LEVELONE_EQUITIES sent it after that session, equal to the session's last regular
+    trade (verified_close).
+    """
+
+    call_et_date: str
+    CLOSE_PRICE: float
+
+
 class DayMark(TypedDict):
     """One ticker's session, marked once it is over: a row of the record (day_mark).
 
@@ -1324,6 +1467,17 @@ class DayMark(TypedDict):
     #: against the same run without it (family_days); a session marked before 2026-12-28
     #: holds none
     family_days: NotRequired[list[FamilyDay]]
+    #: the session's issued calls of a direction to the close (close_ways); Schwab's last
+    #: regular trade of the session as held at the mark, what the next morning's
+    #: CLOSE_PRICE is verified against; and the verified official close of the session
+    #: before (verified_close), kept once it is; a session marked before 2026-12-28 holds
+    #: none, and one whose last regular trade Schwab timed on another date holds no trade
+    close_ways: NotRequired[list[CloseWay]]
+    REGULAR_MARKET_LAST_PRICE: NotRequired[float]
+    official_close: NotRequired[OfficialClose]
+    #: the session's own verified official close, set when the mark is read with it
+    #: (settled_day); never in the record, which keeps it with the session after
+    CLOSE_PRICE: NotRequired[float]
 
 
 def session_version(sheets: Sequence[CallSheet]) -> str | None:
@@ -1360,6 +1514,8 @@ class Marked:
     `near_undetermined`, `close_undetermined`: the calls of each the bars could not tell.
     `near_ways`: each call of the direction at the end of NEAR_SEC whose window has passed;
     `near_ways_said`: how many such calls the session made, a window not yet over among them.
+    `ways_pending`: each issued call of a direction to the close, pending the official close
+    or settled by it once it is verified.
     `first_calls`: each first-touch call the bars have answered; `firsts_said`: how many the
     session made, one that still waits among them.
     """
@@ -1405,9 +1561,16 @@ def from_the_open(bars: Sequence[Candle], hours: Hours) -> bool:
 
 
 def marked(
-    sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours | None, trades: DayTrades
+    sheets: Sequence[CallSheet],
+    bars: Sequence[Candle],
+    hours: Hours | None,
+    trades: DayTrades,
+    official: float | None = None,
 ) -> Marked:
     """Return the session's calls against what happened in `bars`, each once its window is over.
+
+    `official`: the session's verified official close, None while it is not verified: with
+    it each call that waits for the close is settled (settled, _way).
 
     The calls of a touch within NEAR_SEC of each quarter hour's first sheet (quarterly);
     those by the close of the hourly sheets; each strike's first touch; and the calls of a
@@ -1423,11 +1586,7 @@ def marked(
     """
     if hours is None:
         return NOTHING_MARKED
-    ways = [
-        lean_way(sheets, bars, hours),
-        into_way(sheets, bars, hours),
-        close_way(sheets, bars, hours),
-    ]
+    ways = [_way(side(sheets, hours), (bars, hours, official)) for _name, side in WAY_SIDES]
     barred = from_the_open(bars, hours)
     each_hour = hourly(sheets, hours) if barred and hours.day_over else []
     closing = minutely(sheet for sheet in sheets if closing_call(sheet))
@@ -1445,12 +1604,16 @@ def marked(
         close_sheets=len(each_hour),
         near_undetermined=near_unknown,
         close_undetermined=close_unknown,
-        near_ways=near_ways(sheets, trades, hours),
+        near_ways=[settled(way, official) for way in near_ways(sheets, trades, hours)],
         near_ways_said=sum(sheet.get("lean_near_up") is not None for sheet in whole),
-        pressed_near=near_group(pressed_calls(whole), judging, near_read),
-        closing_near=near_group(closing, judging, closing_read),
-        closing_pressed_near=near_group(pressed_calls(closing), judging, closing_read),
-        no_funds_near=near_group(no_funds_calls(whole), judging, near_read),
+        pressed_near=settled_group(near_group(pressed_calls(whole), judging, near_read), official),
+        closing_near=settled_group(near_group(closing, judging, closing_read), official),
+        closing_pressed_near=settled_group(
+            near_group(pressed_calls(closing), judging, closing_read), official
+        ),
+        no_funds_near=settled_group(
+            near_group(no_funds_calls(whole), judging, near_read), official
+        ),
         first_calls=first_calls(sheets, bars, hours) if barred else (),
         firsts_said=firsts_said(sheets),
     )
@@ -1548,6 +1711,15 @@ def family_day(family: str, score: str, calls: Iterable[FamilyCall]) -> FamilyDa
     }
 
 
+def way_family_calls(ways: Iterable[NearWay]) -> list[FamilyCall]:
+    """Return the calls of the direction a trade or the close told up or down, as a family's."""
+    return [
+        (way["lean_near_up"], way.get("lean_near_parts"), way["ended"] == ENDED_UP)
+        for way in ways
+        if way_judged(way)
+    ]
+
+
 def family_days(done: Marked) -> list[FamilyDay]:
     """Return each family's part in each score of a session's graded calls (family_day).
 
@@ -1555,14 +1727,7 @@ def family_days(done: Marked) -> list[FamilyDay]:
     within the near window and one by the close, of the calls the bars judged.
     """
     scores: tuple[tuple[str, list[FamilyCall]], ...] = (
-        (
-            FAMILY_WAY,
-            [
-                (way["lean_near_up"], way.get("lean_near_parts"), way["ended"] == ENDED_UP)
-                for way in done.near_ways
-                if way_judged(way)
-            ],
-        ),
+        (FAMILY_WAY, way_family_calls(done.near_ways)),
         (FAMILY_NEAR, [(j.said_odds, j.family_points, j.happened) for j in done.near_judged]),
         (FAMILY_CLOSE, [(j.said_odds, j.family_points, j.happened) for j in done.close_judged]),
     )
@@ -1627,7 +1792,63 @@ def day_mark(
         "reads_day": reads_day(reads),
         "reads_followed": list(reads),
         "family_days": family_days(done),
+        "close_ways": close_ways(sheets, hours),
     }
+
+
+def verified_close(
+    day: DayMark, sent: float | None, sent_ts: float | None, closed: float
+) -> float | None:
+    """Return a session's official close once Schwab's CLOSE_PRICE verifies it; else None.
+
+    `sent`, `sent_ts`: the CLOSE_PRICE Schwab last sent of the ticker and Schwab's time of
+    it; `closed`: when the session's regular hours ended. Schwab moves CLOSE_PRICE to a
+    session's close the next morning ("Previous day's closing price", Streamer API
+    LEVELONE_EQUITIES field 12). It is this session's once it was sent after the session
+    closed and equals the session's last regular trade kept with its mark
+    (`REGULAR_MARKET_LAST_PRICE`): two fields of Schwab's, one value. A mark that kept no
+    last regular trade is never verified. The caller reads it only while no regular session
+    lies between the session and the day CLOSE_PRICE was sent, so it is no later session's.
+    """
+    kept = day.get("REGULAR_MARKET_LAST_PRICE")
+    if kept is None or sent is None or sent_ts is None or sent_ts <= closed or sent != kept:
+        return None
+    return sent
+
+
+def settled_day(day: DayMark, close: float | None) -> DayMark:
+    """Return a session's mark as its verified official `close` settles it; as kept with none.
+
+    Each call of the direction that waited for the close is told by it and summed with the
+    rest again, in the model's whole-window calls and in each group graded apart
+    (settled, settled_group); each family's part in the direction is read again over them
+    (family_day); and the lean is right or wrong by it (lean_right). The record keeps the
+    mark as it was graded: this is read from it and the close each time.
+    """
+    if close is None:
+        return day
+    out: DayMark = {**day, "CLOSE_PRICE": close}
+    if "near_ways" in day and "near_way_day" in day:
+        ways = [settled(way, close) for way in day["near_ways"]]
+        out["near_ways"] = ways
+        out["near_way_day"] = near_way_day(ways, day["near_way_day"]["ways_said"])
+        if "family_days" in day:
+            again = {f: family_day(f, FAMILY_WAY, way_family_calls(ways)) for f in FAMILIES}
+            out["family_days"] = [
+                again[row["family_graded"]] if row["family_score"] == FAMILY_WAY else row
+                for row in day["family_days"]
+            ]
+    if "pressed_near" in day:
+        out["pressed_near"] = settled_group(day["pressed_near"], close)
+    if "closing_near" in day:
+        out["closing_near"] = settled_group(day["closing_near"], close)
+    if "closing_pressed_near" in day:
+        out["closing_pressed_near"] = settled_group(day["closing_pressed_near"], close)
+    if "no_funds_near" in day:
+        out["no_funds_near"] = settled_group(day["no_funds_near"], close)
+    if "close_ways" in day:
+        out["tweaks"] = {**day["tweaks"], "lean_right": lean_right(day["close_ways"], close)}
+    return out
 
 
 @dataclass(frozen=True)
