@@ -731,6 +731,11 @@ class Ahead(TypedDict):
     #: that the price is then above the price now, its heavier side and its words; None,
     #: with why, with no model or outside a regular session
     lean_near_up: float | None
+    #: the same odds on the options' smile alone, no dealers, funds or push (Read.priced_paths):
+    #: what the options price, the baseline the model's direction is judged against; None
+    #: while the price or the smile is not known
+    lean_priced_up: float | None
+    lean_near_priced_up: float | None
     lean_near_way: int | None
     lean_near_said: str | None
     lean_near_reason: str | None
@@ -960,6 +965,10 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "lean_said": said,
         "lean_finer_said": _lean_finer(up, near_up),
         "lean_near_up": near_up,
+        "lean_priced_up": None if seen.priced_paths is None else seen.priced_paths.above(),
+        "lean_near_priced_up": (
+            None if seen.priced_paths is None else seen.priced_paths.above_near()
+        ),
         "lean_near_way": near_way,
         "lean_near_said": near_said,
         "lean_near_reason": seen.model_reason or moves.near_reason,

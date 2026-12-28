@@ -346,13 +346,16 @@ def quotes_answer_message(resp: Answer, fetched_ts: float) -> tuple[str, QuotesA
     }
 
 
-def funds_sent(answer: dict[str, Any]) -> list[Fund]:
-    """Return each listed fund of a /quotes answer, its three fields as Schwab sent them.
+def funds_sent(answer: dict[str, Any]) -> tuple[list[Fund], dict[str, tuple[str, ...]]]:
+    """Return (each listed fund of a /quotes answer as Schwab sent it, what the others lack).
 
-    A fund Schwab left out, or sent no number for one of its leverage, shares or close, is no
-    fund and is said.
+    A fund's three fields are read as sent. One Schwab sent no number for a field of is no
+    fund: it is in the second answer, by symbol, with Schwab's names of the fields that are
+    no number. One Schwab left out, or sent without its fundamental or quote block, is in
+    neither. Each is said in the log.
     """
     funds: list[Fund] = []
+    lacking: dict[str, tuple[str, ...]] = {}
     for symbol in fund_symbols():
         entry = answer.get(symbol)
         if entry is None or "fundamental" not in entry or "quote" not in entry:
@@ -362,10 +365,16 @@ def funds_sent(answer: dict[str, Any]) -> list[Fund]:
         shares = schwab_number(entry["fundamental"].get("sharesOutstanding"))
         close = schwab_number(entry["quote"].get("closePrice"))
         if factor is None or shares is None or close is None:
-            log.warning("/quotes sent fund %s without its leverage, shares or close", symbol)
+            sent = (
+                ("fundLeverageFactor", factor),
+                ("sharesOutstanding", shares),
+                ("closePrice", close),
+            )
+            lacking[symbol] = tuple(name for name, value in sent if value is None)
+            log.warning("/quotes sent fund %s without %s", symbol, ", ".join(lacking[symbol]))
             continue
         funds.append(Fund(symbol, factor, shares, close))
-    return funds
+    return funds, lacking
 
 
 def chain_failure_message(ticker: str, reason: str, ts: float) -> tuple[str, dict[str, Any]]:
@@ -696,9 +705,15 @@ class ChainSweep:
             log.warning("leveraged fund quotes failed: %s: %s", type(e).__name__, e, exc_info=True)
             return
         self._funds_day = today
+        funds, lacking = funds_sent(answer)
         self.publish(
             "fundquotes",
-            {"src": "schwab_fund_quotes", "ts_recv": self.clock(), "funds": funds_sent(answer)},
+            {
+                "src": "schwab_fund_quotes",
+                "ts_recv": self.clock(),
+                "funds": funds,
+                "lacking": lacking,
+            },
         )
 
     def rotation(

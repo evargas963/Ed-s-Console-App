@@ -120,7 +120,7 @@ from calc.obligations import (
 from calc.option_window import OptionFlow
 from calc.read_model import PAIRS, heat, paired_error, variance_trust
 from feed.chain_sweep import ChainSweep, funds_sent
-from numeric_contract import dollars_text, signed_text
+from numeric_contract import dollars_text, signed_dollars_text, signed_text
 from push import confluence as push_confluence
 from state import bar_store
 from stream_spine import CaptureWriter
@@ -1400,7 +1400,9 @@ def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_ch
     The six funds listed on 2026-12-25 are Schwab's answer of that day.
     """
     sent = _funds_sent()
-    by_symbol = {f.symbol: f for f in funds_sent(sent)}
+    whole, lacking = funds_sent(sent)
+    assert lacking == {}
+    by_symbol = {f.symbol: f for f in whole}
     assert sorted(by_symbol) == fund_symbols()  # every listed fund, each with its three fields
     # the funds listed 2026-12-25, as Schwab sent them: the issuer's multiple in percent
     assert by_symbol["SPYU"] == Fund("SPYU", 400.0, 16_000_000, 26.18)
@@ -1487,8 +1489,24 @@ def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_ch
     # each way there is none, said: none sent, one of them not sent (never a part sum), no
     # change sent, the session over
     assert rebalance(listed, [], -1.25, True, 0.1) == (None, funds_not_sent(listed))
-    missing = "Schwab has not sent today the shares, leverage or close of " + held[0].symbol
+    # the fund not sent is named, beside what the funds sent alone work out to: said,
+    # counted nowhere (operator 2026-12-27: name what is missing and show the known subtotal)
+    rest = sum(
+        f.sharesOutstanding
+        * f.closePrice
+        * ((lev := f.fundLeverageFactor / 100) ** 2 - lev)
+        * -0.0125
+        for f in held[1:]
+    )
+    missing = (
+        f"Schwab has not sent today the shares, leverage or close of {held[0].symbol} (the "
+        f"funds it has sent, {', '.join(sorted(f.symbol for f in held[1:]))}, alone work out "
+        f"to {signed_dollars_text(rest)}: not counted)"
+    )
     assert rebalance(listed, held[1:], -1.25, True, 0.1) == (None, missing)
+    # INDUCED: Schwab answered for a fund with no number for its shares: the field is named
+    named = rebalance(listed, held[1:], None, True, 0.1, {held[0].symbol: ("sharesOutstanding",)})
+    assert named == (None, f"Schwab has not sent today the sharesOutstanding of {held[0].symbol}")
     # a ticker whose funds have not been checked: not known, never $0, once the day has traded
     assert rebalance(None, [], -1.25, True, 0.1) == (None, COVERAGE_UNKNOWN)
     assert rebalance(None, [], -1.25, False, 0.1) == (None, NOT_TRADED_TODAY)
@@ -1504,9 +1522,11 @@ def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_ch
     # INDUCED: a fund Schwab sent no shares for, and one it left out, are no fund
     cut = {**tqqq, "fundamental": {**tqqq["fundamental"], "sharesOutstanding": None}}
     less = {s: e for s, e in sent.items() if s != "SQQQ"}
-    assert "TQQQ" not in {f.symbol for f in funds_sent({**sent, "TQQQ": cut})}
-    assert "SQQQ" not in {f.symbol for f in funds_sent(less)}
-    assert len(funds_sent(less)) == len(fund_symbols()) - 1
+    kept, lacks = funds_sent({**sent, "TQQQ": cut})
+    assert "TQQQ" not in {f.symbol for f in kept}
+    assert lacks == {"TQQQ": ("sharesOutstanding",)}  # the field Schwab sent no number for
+    assert "SQQQ" not in {f.symbol for f in funds_sent(less)[0]}
+    assert funds_sent(less) == ([f for f in whole if f.symbol != "SQQQ"], {})
     # in the headline: the funds' line, and the net over the dealers and the funds
     line = summary({}, 640.0, NOTHING, None, NO_FLOW, (got, why))
     by_name = {row["owed_by"]: row for row in line["lines"]}

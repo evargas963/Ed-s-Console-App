@@ -203,6 +203,15 @@ class CallSheet(TypedDict):
     flow_push: NotRequired[float | None]
     flow_push_reason: NotRequired[str | None]
     lean_near_pressed_up: NotRequired[float | None]
+    #: the options' own odds of the same two directions, on the smile alone
+    #: (calc.obligations.Ahead): the baseline each call is judged against. Kept from
+    #: 2026-12-28: an earlier call holds none
+    lean_priced_up: NotRequired[float | None]
+    lean_near_priced_up: NotRequired[float | None]
+    #: "without funds" when the model ran without the leveraged funds, their trade not known
+    #: (calc.obligations.without_said); None when they were a family of it. Kept from
+    #: 2026-12-28: an earlier call holds none
+    lean_without_said: NotRequired[str | None]
     #: the Now panel's cells that stop with the session; an earlier call has none
     last_now: NotRequired[LastNow]
     #: the next expiry's strikes, kept when the call's own expiry settles that day
@@ -389,6 +398,16 @@ def judged_near(
     return [j for judged, _ in told for j in judged], sum(unknown for _, unknown in told)
 
 
+def no_funds_calls(sheets: Iterable[CallSheet]) -> list[CallSheet]:
+    """Return the sheets whose model ran without the leveraged funds (lean_without_said).
+
+    Graded as a group of their own beside every call, so a record of the model with a family
+    out is never read as the whole model's. A call kept before the field holds none and is
+    in no such group.
+    """
+    return [sheet for sheet in sheets if sheet.get("lean_without_said") is not None]
+
+
 def pressed_calls(sheets: Iterable[CallSheet]) -> list[CallSheet]:
     """Return the pressure-adjusted forecast of each sheet that made one, as a call of its own.
 
@@ -459,12 +478,14 @@ class NearWay(TypedDict):
     the latest trade
     at or before the end, Schwab's price and time of it (None with none held); `ended_age_sec`:
     how old that trade was at the end, a stale one's too. Kept with the session's mark as
-    graded (DayMark).
+    graded (DayMark). `lean_near_priced_up`: the options' own odds of the same call
+    (CallSheet), None when it held none; absent in a call graded before 2026-12-28.
     """
 
     call_ts: float
     LAST_PRICE: float
     lean_near_up: float
+    lean_near_priced_up: NotRequired[float | None]
     ended: str
     ended_price: float | None
     ended_trade_ms: float | None
@@ -512,6 +533,22 @@ def way_squared_error(way: NearWay) -> float:
     return (way["lean_near_up"] / 100.0 - (way["ended"] == ENDED_UP)) ** 2
 
 
+def priced_squared_errors(judged: Sequence[NearWay]) -> float | None:
+    """Return the options' own odds' squared errors summed over the `judged` calls.
+
+    The baseline of the same calls: what the smile alone said of up against what happened.
+    None unless every one of them holds those odds, and with none judged: a sum over some
+    of the calls is not the baseline of all of them.
+    """
+    priced = [up for way in judged if (up := way.get("lean_near_priced_up")) is not None]
+    if not judged or len(priced) != len(judged):
+        return None
+    return sum(
+        (up / 100.0 - (way["ended"] == ENDED_UP)) ** 2
+        for up, way in zip(priced, judged, strict=True)
+    )
+
+
 def near_ways(
     sheets: Iterable[CallSheet], trades: DayTrades, hours: Hours, read: NearRead = near_read
 ) -> list[NearWay]:
@@ -552,6 +589,8 @@ def _near_way(sheet: CallSheet, up: float, trades: DayTrades, closed: float) -> 
         "ended_trade_ms": None,
         "ended_age_sec": None,
     }
+    if "lean_near_priced_up" in sheet:
+        said["lean_near_priced_up"] = sheet["lean_near_priced_up"]
     if not i:
         return said
     at_ms, price = trades.trade_times_ms[i - 1], trades.trade_prices[i - 1]
@@ -579,12 +618,16 @@ class NearWayDay(TypedDict):
     gives 0.25 each); `ways_tied`: the price ended exactly at the call's; `ways_stale`: the
     latest trade was older than TRADE_AGED_SEC at the end; `ways_missing`: no trade of the day
     is held at or before the end. The last three are counted, never scored.
+    `ways_priced_squared_error`: the options' own odds' squared errors over the same marked
+    calls (priced_squared_errors), the baseline; absent unless every one of them holds those
+    odds.
     """
 
     ways_said: int
     ways_marked: int
     ways_right: int
     ways_squared_error: float
+    ways_priced_squared_error: NotRequired[float]
     ways_tied: int
     ways_stale: int
     ways_missing: int
@@ -593,7 +636,7 @@ class NearWayDay(TypedDict):
 def near_way_day(ways: Sequence[NearWay], said: int) -> NearWayDay:
     """Return `ways` summed (NearWayDay), of the `said` calls the session made."""
     judged = [way for way in ways if way_judged(way)]
-    return {
+    day: NearWayDay = {
         "ways_said": said,
         "ways_marked": len(judged),
         "ways_right": sum(way_right(way) for way in judged),
@@ -602,6 +645,10 @@ def near_way_day(ways: Sequence[NearWay], said: int) -> NearWayDay:
         "ways_stale": sum(way["ended"] == ENDED_STALE for way in ways),
         "ways_missing": sum(way["ended"] == ENDED_MISSING for way in ways),
     }
+    priced = priced_squared_errors(judged)
+    if priced is not None:
+        day["ways_priced_squared_error"] = priced
+    return day
 
 
 def hourly(sheets: Sequence[CallSheet], hours: Hours) -> list[CallSheet]:
@@ -1071,6 +1118,9 @@ class DayMark(TypedDict):
     pressed_near: NotRequired[NearGroup]
     closing_near: NotRequired[NearGroup]
     closing_pressed_near: NotRequired[NearGroup]
+    #: the whole-window calls the model made without the leveraged funds (no_funds_calls),
+    #: graded apart; a session marked before 2026-12-28 holds none
+    no_funds_near: NotRequired[NearGroup]
     #: the strikes the day's trades moved, kept for the next morning's check, and the check
     #: of the session before against this session's open interest; a session marked before
     #: 2026-12-26, or on a later date than its own, holds neither
@@ -1142,6 +1192,7 @@ class Marked:
     pressed_near: NearGroup = field(default_factory=_no_group)
     closing_near: NearGroup = field(default_factory=_no_group)
     closing_pressed_near: NearGroup = field(default_factory=_no_group)
+    no_funds_near: NearGroup = field(default_factory=_no_group)
 
     @property
     def beats(self) -> list[bool]:
@@ -1210,6 +1261,7 @@ def marked(
         pressed_near=near_group(pressed_calls(whole), judging, near_read),
         closing_near=near_group(closing, judging, closing_read),
         closing_pressed_near=near_group(pressed_calls(closing), judging, closing_read),
+        no_funds_near=near_group(no_funds_calls(whole), judging, near_read),
     )
 
 
@@ -1292,6 +1344,7 @@ def day_mark(
         "pressed_near": done.pressed_near,
         "closing_near": done.closing_near,
         "closing_pressed_near": done.closing_pressed_near,
+        "no_funds_near": done.no_funds_near,
     }
 
 

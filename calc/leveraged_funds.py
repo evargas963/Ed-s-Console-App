@@ -14,9 +14,10 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import TypedDict
 
-from numeric_contract import count_noun_text, fixed_text
+from numeric_contract import count_noun_text, fixed_text, signed_dollars_text
 
 #: the daily leveraged and inverse funds on each ticker's index or stock, by the ticker the
 #: matrix shows. Schwab names no fund's index, so the list is ours, from the issuers' product
@@ -50,7 +51,9 @@ NO_FUND_FOLLOWS: Mapping[str, str] = {
 #: a ticker in neither list: whether a leveraged fund follows it has not been checked, so its
 #: funds' trade is not known (never $0)
 COVERAGE_UNKNOWN = "leveraged-fund coverage has not been checked for this ticker"
-NOT_SENT_HEAD = "Schwab has not sent today the shares, leverage or close of "
+NOT_SENT_HEAD = "Schwab has not sent today "
+#: what is said of a fund Schwab has not answered for today: which field is not known
+NOT_SENT_FIELDS = "the shares, leverage or close"
 NO_CHANGE = "Schwab has sent no regular-session change on the day for this ticker"
 SESSION_OVER = "no regular session is left today"
 NOT_TRADED_TODAY = (
@@ -65,9 +68,35 @@ FUNDS_AT_REST = frozenset({NOT_TRADED_TODAY, SESSION_OVER})
 FUNDS_OWE_NOTHING = FUNDS_AT_REST | frozenset(NO_FUND_FOLLOWS.values())
 
 
-def funds_not_sent(missing: Iterable[str]) -> str:
-    """Return why the funds' trade is not known while Schwab has not sent `missing` today."""
-    return f"{NOT_SENT_HEAD}{', '.join(sorted(missing))}"
+#: no fund answered for without a field
+NONE_LACKING: Mapping[str, Sequence[str]] = MappingProxyType({})
+
+
+def funds_not_sent(
+    missing: Iterable[str],
+    lacking: Mapping[str, Sequence[str]] = NONE_LACKING,
+    sent: tuple[Sequence[str], float] | None = None,
+) -> str:
+    """Return why the funds' trade is not known while Schwab has not sent `missing` today.
+
+    `lacking`: of them, the funds Schwab answered for without a number for a field, with
+    Schwab's names of those fields: each is named with its fields; the rest, not answered
+    for, are named together. `sent`: the funds it did send and the trade they alone work out
+    to (dollars, positive a buy), said beside the reason and counted nowhere: a part of the
+    funds is never the funds' trade. None when none was sent or the day's change is not known.
+    """
+    missing = sorted(missing)
+    whole = [symbol for symbol in missing if symbol not in lacking]
+    said = [f"{NOT_SENT_FIELDS} of {', '.join(whole)}"] if whole else []
+    said += [f"the {', '.join(lacking[s])} of {s}" for s in missing if s in lacking]
+    reason = f"{NOT_SENT_HEAD}{'; '.join(said)}"
+    if sent is None:
+        return reason
+    symbols, part = sent
+    return (
+        f"{reason} (the funds it has sent, {', '.join(sorted(symbols))}, alone work out to "
+        f"{signed_dollars_text(part)}: not counted)"
+    )
 
 
 @dataclass(frozen=True)
@@ -221,13 +250,15 @@ def rebalance(
     change_percent: float | None,
     traded_today: bool,
     days_left: float | None,
+    lacking: Mapping[str, Sequence[str]] = NONE_LACKING,
 ) -> tuple[float | None, str | None]:
     """Return (the funds' net trade by today's close in dollars, positive a buy; why none).
 
     `listed`: the ticker's funds, None for a ticker whose funds have not been checked
     (COVERAGE_UNKNOWN: not known, never $0); `funds`: those of them Schwab has sent today,
-    and with one missing there is no trade, never a part sum, and the missing are named
-    (funds_not_sent); `change_percent`: Schwab's regular-session
+    and with one missing there is no trade, never a part sum, and the missing are named,
+    each with the fields Schwab sent no number for (`lacking`), beside what the funds it
+    did send alone work out to (funds_not_sent); `change_percent`: Schwab's regular-session
     change on the day for the ticker, in percent, which moves the trade with every tick;
     `traded_today`: whether that change is today's (the regular session has traded since today's
     open; before it the change is the last session's, which the funds traded at its close);
@@ -246,8 +277,11 @@ def rebalance(
         return None, COVERAGE_UNKNOWN
     held = list(funds)
     missing = set(listed) - {f.symbol for f in held}
-    if missing:
-        return None, funds_not_sent(missing)
+    if missing and (change_percent is None or not held):
+        return None, funds_not_sent(missing, lacking)
     if change_percent is None:
         return None, NO_CHANGE
-    return sum(owed(f, change_percent / 100.0) for f in held), None
+    due = sum(owed(f, change_percent / 100.0) for f in held)
+    if missing:
+        return None, funds_not_sent(missing, lacking, ([f.symbol for f in held], due))
+    return due, None

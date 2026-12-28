@@ -366,9 +366,12 @@ def _sheet(matrix: MatrixAnswer, spot: float, said_at: float) -> CallSheet:
         "LAST_PRICE": spot,
         "lean_up": owed["lean_up"],
         "lean_near_up": owed["lean_near_up"],
+        "lean_priced_up": owed["lean_priced_up"],
+        "lean_near_priced_up": owed["lean_near_priced_up"],
         "near_seconds": owed["near_seconds"],
         "near_end_ts": owed["near_end_ts"],
         "lean_near_pressed_up": owed["lean_near_pressed_up"],
+        "lean_without_said": owed["lean_without_said"],
         "flow_push": owed["flow_push"],
         "flow_push_reason": owed["flow_push_reason"],
         "drift_dollars": owed["drift_dollars"],
@@ -820,10 +823,12 @@ UNREAD_CLOSING = (
 def _ways_words(day: NearWayDay, unread: str = UNREAD_QUARTER, lapsed: int = 0) -> str:
     """Return a NearWayDay in words: said, graded with its coverage, right, error, the rest.
 
-    The error is the Brier score of the graded calls beside what 50% said of each of the
-    same calls scores, COIN_BRIER. Those not scored are counted by why; `lapsed` of them
-    waited for the official close past the deadline and are undetermined; the rest are not
-    read, in `unread`'s words: a window not yet over, or one that runs past the close.
+    The error is the Brier score of the graded calls beside the options' own odds' of the
+    same calls (the smile alone, NearWayDay.ways_priced_squared_error), or, where a graded
+    call holds no such odds, what 50% said of each scores, COIN_BRIER. Those not scored are
+    counted by why; `lapsed` of them waited for the official close past the deadline and are
+    undetermined; the rest are not read, in `unread`'s words: a window not yet over, or one
+    that runs past the close.
     """
     said, graded = day["ways_said"], day["ways_marked"]
     left = [
@@ -841,7 +846,12 @@ def _ways_words(day: NearWayDay, unread: str = UNREAD_QUARTER, lapsed: int = 0) 
             f"{graded} graded ({fixed_text(100.0 * graded / said, 0)}% of them)",
             f"{day['ways_right']} right",
             f"error {fixed_text(day['ways_squared_error'] / graded, 3)} against "
-            f"{fixed_text(COIN_BRIER, 3)} for 50% said of the same calls",
+            + (
+                f"{fixed_text(day['ways_priced_squared_error'] / graded, 3)} for the options' "
+                "own odds of the same calls"
+                if "ways_priced_squared_error" in day
+                else f"{fixed_text(COIN_BRIER, 3)} for 50% said of the same calls"
+            ),
         ]
         if graded
         else ["none graded yet"]
@@ -872,8 +882,12 @@ def _near_way_said(way: NearWay, now: float) -> str:
 
 
 def _ways_summed(days: Sequence[NearWayDay]) -> NearWayDay:
-    """Return `days` summed, field by field: several sessions as one."""
-    return {
+    """Return `days` summed, field by field: several sessions as one.
+
+    The options' own odds' error is summed only when every session with a marked call holds
+    it: a baseline over some of the calls is not the baseline of all of them.
+    """
+    summed: NearWayDay = {
         "ways_said": sum(day["ways_said"] for day in days),
         "ways_marked": sum(day["ways_marked"] for day in days),
         "ways_right": sum(day["ways_right"] for day in days),
@@ -882,6 +896,13 @@ def _ways_summed(days: Sequence[NearWayDay]) -> NearWayDay:
         "ways_stale": sum(day["ways_stale"] for day in days),
         "ways_missing": sum(day["ways_missing"] for day in days),
     }
+    marked = [day for day in days if day["ways_marked"]]
+    priced = [
+        day["ways_priced_squared_error"] for day in marked if "ways_priced_squared_error" in day
+    ]
+    if marked and len(priced) == len(marked):
+        summed["ways_priced_squared_error"] = sum(priced)
+    return summed
 
 
 #: the near calls graded apart from the model's whole 15 minutes: each mark's field, its name
@@ -897,18 +918,22 @@ NEAR_GROUPS: tuple[tuple[str, str, str], ...] = (
         "Direction to the close with the order flow's push (experimental)",
         UNREAD_CLOSING,
     ),
+    ("no_funds_near", "Direction at 15 minutes, the model run without the funds", UNREAD_QUARTER),
 )
 
 
 def _groups_apart(day: DayMark) -> dict[str, NearGroup]:
-    """Return a mark's near groups graded apart, by field; none in a mark made before them."""
+    """Return a mark's near groups graded apart, by field; a mark made before one holds none."""
+    held: dict[str, NearGroup] = {}
     if "pressed_near" in day and "closing_near" in day and "closing_pressed_near" in day:
-        return {
+        held = {
             "pressed_near": day["pressed_near"],
             "closing_near": day["closing_near"],
             "closing_pressed_near": day["closing_pressed_near"],
         }
-    return {}
+    if "no_funds_near" in day:
+        held["no_funds_near"] = day["no_funds_near"]
+    return held
 
 
 def _group_lines(
@@ -978,9 +1003,10 @@ def _near_way_lines(
         "pressed_near": done.pressed_near,
         "closing_near": done.closing_near,
         "closing_pressed_near": done.closing_pressed_near,
+        "no_funds_near": done.no_funds_near,
     }
     for key, name, unread in NEAR_GROUPS:
-        groups = [(call_et_date, held[key]) for call_et_date, held in apart if held]
+        groups = [(call_et_date, held[key]) for call_et_date, held in apart if key in held]
         own = [group for call_et_date, group in groups if call_et_date == shown]
         group = own[0] if own else now[key]
         lines += _group_lines(
