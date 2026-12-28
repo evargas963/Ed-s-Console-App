@@ -264,13 +264,17 @@ chain_ordering = ThreadPoolExecutor(max_workers=1, thread_name_prefix="chain-ord
 
 
 def read_in_turn(contracts: list[dict[str, Any]]) -> list[OptionContract]:
-    """Return a chain part's contracts, each read (read_chain) in the levels' pricing queue.
+    """Return a chain's contracts, each read (read_chain) in the levels' pricing queue.
 
-    The sweep's thread waits here for the part's turn (server.chain_pricing), so reading a
-    chain is no busy thread of its own beside the loop that takes Schwab's stream: a part,
-    a pricing and a panel's frame take turns. Measured 2026-12-28 with the frames already
-    in that queue: the reading held 11% of the interpreter's lock on the sweep's thread,
-    the loop 32%, and the loop answered 5 to 9 s late.
+    The sweep's thread waits here for the chain's turn (server.chain_pricing), so reading a
+    chain is no busy thread of its own beside the loop that takes Schwab's stream: a
+    chain's reading, a pricing and a panel's frame take turns. Measured 2026-12-28 with
+    the frames already in that queue: the reading held 11% of the interpreter's lock on the
+    sweep's thread, the loop 32%, and the loop answered 5 to 9 s late; with the reading in
+    the queue it answers in 0.01 to 0.5 s. The chain whole, one turn: a contract takes 59
+    microseconds, so SPY's 13,114 are 0.8 s, less than a reprice (1.4 s); a turn of 500 each
+    time round the queue (5 s) read 100 contracts a second, and $SPX's chain of 30,578 took
+    5 minutes to deliver.
     """
     return server.chain_pricing.submit(read_chain, contracts).result()
 
@@ -1513,8 +1517,8 @@ async def run_chains(
 ) -> None:
     """Run the chain sweep (feed.chain_sweep.ChainSweep) on its own thread.
 
-    So the stream never waits on a chain; each chain part is read in the levels' pricing
-    queue (read_in_turn) and published on the event loop, and
+    So the stream never waits on a chain; each chain is read in the levels' pricing queue
+    (read_in_turn) and each of its parts published on the event loop, and
     the bus keeps each ticker's newest whole chain (stream_spine.MessageBus._chain). The sweep
     reads
     each option's LEVELONE_OPTIONS record from the bus for its Greeks. A chain whose history write

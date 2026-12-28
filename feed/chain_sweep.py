@@ -160,7 +160,7 @@ def asked_again_if_refused(
     return resp
 
 
-#: how a part of a chain is read: Schwab's contracts as sent -> each as its record
+#: how a chain is read: Schwab's contracts as sent -> each as its record
 type ChainRead = Callable[[list[dict[str, Any]]], list[OptionContract]]
 
 #: contracts per chain message to the console: one message is encoded and decoded whole, so a
@@ -183,13 +183,13 @@ def chain_messages(
     Part i of n, CHAIN_PART_CONTRACTS contracts each, all with the time the chain began, the
     chain's one spot with its trade time, and whether it is its day's stored close capture
     (`capture`: the console keeps it, state.capture_store). Each contract is read here, once
-    (`read`, a part at a time: read_chain, or the sweep's own reader, ChainSweep.read): the
+    (`read`, the chain whole: read_chain, or the sweep's own reader, ChainSweep.read): the
     console's pricing and the daemon's option rule both take that read. The console assembles
     the parts; a chain missing a part is never priced.
     """
+    records = read(contracts)
     parts = [
-        contracts[i : i + CHAIN_PART_CONTRACTS]
-        for i in range(0, len(contracts), CHAIN_PART_CONTRACTS)
+        records[i : i + CHAIN_PART_CONTRACTS] for i in range(0, len(records), CHAIN_PART_CONTRACTS)
     ] or [[]]
     return [
         (
@@ -203,7 +203,7 @@ def chain_messages(
                 "part": i,
                 "parts": len(parts),
                 "capture": capture,
-                "contracts": read(part),
+                "contracts": part,
             },
         )
         for i, part in enumerate(parts)
@@ -497,8 +497,8 @@ class ChainSweep:
         capture_wait_sec: float = CAPTURE_WAIT_SEC,
     ) -> None:
         self.db_path = db_path
-        #: reads each part of a delivered chain (chain_messages): the program gives one that
-        #: takes its turn in the levels' pricing queue (capture.read_in_turn)
+        #: reads a delivered chain (chain_messages): the program gives one that takes its
+        #: turn in the levels' pricing queue (capture.read_in_turn)
         self.read = read
         self.shown = shown  # the watchlist tickers a page has selected, read before each chain
         self.watchlist = list(watchlist)  # the daemon's list, replaced whole on each change

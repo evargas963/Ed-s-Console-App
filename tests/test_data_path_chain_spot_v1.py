@@ -34,7 +34,7 @@ from state import level_store
 from stream_spine import CaptureWriter
 from tests.capture_store import store_capture
 from tests.feed_live_helper import daemon_status, levels_of
-from tests.real_chains import CRWD
+from tests.real_chains import CRWD, MRVL
 from tests.test_one_levels_producer_v1 import _drain
 from time_et import ET
 
@@ -258,3 +258,26 @@ def test_the_programs_sweep_reads_a_delivered_chain_in_the_pricing_queue(tmp_pat
     assert [c for _topic, msg in published for c in msg["contracts"]] == read_chain(
         chain.contracts()
     )
+
+
+def test_a_chain_of_several_parts_is_read_whole_in_one_call_of_its_reader():
+    """MRVL's whole chain put on the bus in parts of 500 contracts, with a reader given.
+
+    The reader is asked once, for the chain whole, and the parts carry that one read in order.
+    The program's reader (capture.read_in_turn) waits a turn of the pricing queue each time it
+    is asked: asked a part at a time it read 100 contracts a second, and $SPX's chain of 30,578
+    took 5 minutes to deliver (production, 2026-12-28).
+    """
+    asked: list[int] = []
+
+    def read(contracts):
+        asked.append(len(contracts))
+        return read_chain(contracts)
+
+    chain = [dict(c) for c in MRVL.chain]
+    messages = cs.chain_messages(
+        MRVL.ticker, chain, MRVL.now.timestamp(), MRVL.spot, None, False, read
+    )
+    assert asked == [len(chain)]
+    assert len(messages) == -(-len(chain) // cs.CHAIN_PART_CONTRACTS) > 1
+    assert [c for _topic, msg in messages for c in msg["contracts"]] == read_chain(chain)
