@@ -33,7 +33,7 @@
             "owed_by": "Leveraged funds, rebalancing (est.)",
             "owed": null,
             "owed_text": null,
-            "owed_reason": "no leveraged fund is listed for this ticker"
+            "owed_reason": "no regular trade today yet: Schwab's change on the day is the last session's, which the funds rebalanced at its close"
           },
           {
             "owed_by": "If implied volatility falls 1 point (vanna)",
@@ -95,6 +95,7 @@
         },
         "lean_parts_said": null,
         "family_trust_said": null,
+        "lean_without_said": null,
         "lean_near_pressed_up": null,
         "lean_near_pressed_points": null,
         "lean_near_pressed_points_error": null,
@@ -142,7 +143,7 @@
         "into_funds_said": null,
         "into_funds_text": null,
         "into_funds_tone": "",
-        "into_funds_reason": "no leveraged fund is listed for this ticker",
+        "into_funds_reason": "no regular trade today yet: Schwab's change on the day is the last session's, which the funds rebalanced at its close",
         "into_funds_share": null,
         "into_funds_share_text": null,
         "into_verdict_text": "one of the three is not known",
@@ -2499,7 +2500,7 @@
             "owed_by": "Leveraged funds, rebalancing (est.)",
             "owed": null,
             "owed_text": null,
-            "owed_reason": "no leveraged fund is listed for this ticker"
+            "owed_reason": "no regular trade today yet: Schwab's change on the day is the last session's, which the funds rebalanced at its close"
           },
           {
             "owed_by": "If implied volatility falls 1 point (vanna)",
@@ -2561,6 +2562,7 @@
         },
         "lean_parts_said": null,
         "family_trust_said": null,
+        "lean_without_said": null,
         "lean_near_pressed_up": null,
         "lean_near_pressed_points": null,
         "lean_near_pressed_points_error": null,
@@ -2608,7 +2610,7 @@
         "into_funds_said": null,
         "into_funds_text": null,
         "into_funds_tone": "",
-        "into_funds_reason": "no leveraged fund is listed for this ticker",
+        "into_funds_reason": "no regular trade today yet: Schwab's change on the day is the last session's, which the funds rebalanced at its close",
         "into_funds_share": null,
         "into_funds_share_text": null,
         "into_verdict_text": "one of the three is not known",

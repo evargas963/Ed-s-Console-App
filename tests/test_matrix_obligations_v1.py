@@ -31,13 +31,14 @@ from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import funds_held
 from calc import obligations
 from calc.leveraged_funds import (
+    COVERAGE_UNKNOWN,
     FUNDS,
-    FUNDS_NOT_SENT,
     NO_CHANGE,
-    NO_FUNDS,
+    NO_FUND_FOLLOWS,
     NOT_TRADED_TODAY,
     Fund,
     fund_symbols,
+    funds_not_sent,
     rebalance,
 )
 from calc.leveraged_funds import SESSION_OVER as FUNDS_SESSION_OVER
@@ -84,6 +85,7 @@ from calc.obligations import (
     delta_decay,
     drift_to_close,
     expiry_unwind,
+    funds_out,
     hold_scores,
     horizon,
     into_close,
@@ -445,6 +447,7 @@ ABSORBED = Absorption({700.0: 200e6, 701.0: 200e6})
 #: no option trade of the day is held
 NO_FLOW = OptionFlow(0.0, 0.0, 0.0, 0.0, 0.0)
 #: the leveraged funds while Schwab has not sent them: no dollars, and why
+FUNDS_NOT_SENT = funds_not_sent(["TQQQ"])
 NOT_SENT = (None, FUNDS_NOT_SENT)
 
 
@@ -540,16 +543,18 @@ def test_what_the_net_by_the_close_leaves_out_is_said_beside_it_never_read_as_ze
 
     The net is the sum of the parts that are known; a part not known is counted and said after
     the shares (Standard of care 7: anything left out is counted and shown). Funds that owe
-    nothing (none listed, no trade yet today, the session over) are $0, not left out.
+    nothing (none follows the ticker, no trade yet today, the session over) are $0, not left
+    out; a ticker whose funds have not been checked is left out like any trade not known.
     """
     whole = ByTheClose({700.0: 1e6, 705.0: -2e6}, None, {700.0: 5e5}, None)
     holes = ByTheClose({700.0: 1e6, 705.0: None}, None, {700.0: None}, None)
-    for owes_nothing in (NO_FUNDS, NOT_TRADED_TODAY, FUNDS_SESSION_OVER):
+    for owes_nothing in (NO_FUND_FOLLOWS["$VIX"], NOT_TRADED_TODAY, FUNDS_SESSION_OVER):
         assert left_out_by_close(whole, (None, owes_nothing)) == ""
     assert left_out_by_close(whole, (3e6, None)) == ""
     funds = ", left out: the leveraged funds (not known)"
     assert left_out_by_close(whole, (None, FUNDS_NOT_SENT)) == funds
     assert left_out_by_close(whole, (None, NO_CHANGE)) == funds
+    assert left_out_by_close(whole, (None, COVERAGE_UNKNOWN)) == funds
     assert left_out_by_close(holes, (3e6, None)) == ", left out: 2 strike trades (not priced)"
     both = left_out_by_close(holes, (None, FUNDS_NOT_SENT))
     assert both == ", left out: 2 strike trades (not priced) and the leveraged funds (not known)"
@@ -1359,9 +1364,11 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
 
 
 def _funds_sent() -> dict[str, Any]:
-    """Schwab's /quotes answers for the listed funds: 2026-12-11's, and 12-25's of the six added."""
-    return fixture_json("real_leveraged_fund_quotes_2026_12_11.json") | fixture_json(
-        "real_leveraged_fund_quotes_added_2026_12_25.json"
+    """Schwab's /quotes answers for the listed funds: 2026-12-11's, 12-25's and 12-27's added."""
+    return (
+        fixture_json("real_leveraged_fund_quotes_2026_12_11.json")
+        | fixture_json("real_leveraged_fund_quotes_added_2026_12_25.json")
+        | fixture_json("real_leveraged_fund_quotes_added_2026_12_27.json")
     )
 
 
@@ -1384,6 +1391,9 @@ def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_ch
     ]
     assert set(FUNDS["IWM"]) >= {"URTY", "SRTY", "RWM"}
     assert FUNDS["SPY"] == FUNDS["$SPX"] and set(FUNDS["SPY"]) >= {"SPUU", "SPDN", "SPYU"}
+    # AMZN's two, as Schwab sent them 2026-12-27
+    assert by_symbol["AMZU"] == Fund("AMZU", 200.0, 7_625_001, 38.7)
+    assert by_symbol["AMZD"] == Fund("AMZD", -100.0, 1_550_001, 7.8181)
     held = [by_symbol[s] for s in FUNDS["QQQ"]]
     # TQQQ as sent: 300 percent, 604,050,000 shares, closed 44.38
     tqqq = sent["TQQQ"]
@@ -1407,8 +1417,12 @@ def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_ch
     assert owed < 0  # a down day: every fund sells
     # each way there is none, said: none sent, one of them not sent (never a part sum), no
     # change sent, the session over
-    assert rebalance(listed, [], -1.25, True, 0.1) == (None, FUNDS_NOT_SENT)
-    assert rebalance(listed, held[1:], -1.25, True, 0.1) == (None, FUNDS_NOT_SENT)
+    assert rebalance(listed, [], -1.25, True, 0.1) == (None, funds_not_sent(listed))
+    missing = "Schwab has not sent today the shares, leverage or close of " + held[0].symbol
+    assert rebalance(listed, held[1:], -1.25, True, 0.1) == (None, missing)
+    # a ticker whose funds have not been checked: not known, never $0, once the day has traded
+    assert rebalance(None, [], -1.25, True, 0.1) == (None, COVERAGE_UNKNOWN)
+    assert rebalance(None, [], -1.25, False, 0.1) == (None, NOT_TRADED_TODAY)
     assert rebalance(listed, held, None, True, 0.1) == (None, NO_CHANGE)
     # the change of a day the regular session has not traded yet is the last session's
     assert rebalance(listed, held, -1.25, False, 0.1) == (None, NOT_TRADED_TODAY)
@@ -1947,6 +1961,28 @@ def test_each_family_is_the_model_less_the_same_draws_without_it():
     assert trust is not None
     assert "0 minutes of today weigh 0% of the level now and 0% of the day's" in trust
     assert "dealer positions, not measured" in trust and "leveraged funds, not measured" in trust
+    # the same run with the funds no family of it (their coverage not checked): the model is
+    # already the run without them, so they have no run, no points and no 0.0, and it is said
+    apart = replace(moves, funds_out_reason=COVERAGE_UNKNOWN)
+    alone = read(EVEN, 700.0, apart)
+    assert set(alone.without_paths) == {DEALERS, REALIZED}
+    without = ahead(700.0, apart, alone)
+    assert without["lean_parts"]["funds_points"] is None
+    assert without["lean_parts"]["funds_points_error"] is None
+    assert without["lean_parts"]["dealer_points"] == leans["lean_parts"]["dealer_points"]
+    told = without["lean_parts_said"]
+    assert told is not None and "leveraged funds" not in told
+    untrusted = without["family_trust_said"]
+    assert untrusted is not None
+    assert untrusted.endswith(f"leveraged funds, not in this forecast: {COVERAGE_UNKNOWN}.")
+    # and the card says so beside the lean; a ticker no fund follows is missing nothing
+    assert (leans["lean_without_said"], without["lean_without_said"]) == (None, "without funds")
+    vix = replace(moves, funds_out_reason=NO_FUND_FOLLOWS["$VIX"])
+    quiet = ahead(700.0, vix, read(EVEN, 700.0, vix))
+    assert quiet["lean_without_said"] is None and quiet["lean_parts"]["funds_points"] is None
+    assert str(quiet["family_trust_said"]).endswith(
+        f"leveraged funds, not in this forecast: {NO_FUND_FOLLOWS['$VIX']}."
+    )
     assert "they need not add up" in said
 
 
@@ -1989,6 +2025,27 @@ def test_a_family_whose_drift_is_not_known_has_no_points_and_no_model_has_none()
     assert (none["lean_parts_said"], none["family_trust_said"]) == (None, None)
     score = touch_scores(EVEN, 700.0, unknown, blind)[702.0]
     assert (score["touch_close_parts"], score["touch_parts_said"]) == (NO_POINTS, None)
+
+
+def test_the_funds_are_a_family_only_with_a_trade_worked_out():
+    """Each way the funds' trade stands, and whether the model counts them a family (INDUCED).
+
+    Dollars worked out, or the $0 of funds at rest (no regular trade yet today, the session
+    over): a family, their points a difference that can be 0. No fund following the ticker,
+    coverage not checked, a fund not sent, no change sent: no family, and why is the reason.
+    """
+    assert funds_out((3e6, None)) is None
+    assert funds_out((0.0, None)) is None
+    assert funds_out((None, NOT_TRADED_TODAY)) is None
+    assert funds_out((None, FUNDS_SESSION_OVER)) is None
+    assert funds_out((None, NO_FUND_FOLLOWS["$VIX"])) == NO_FUND_FOLLOWS["$VIX"]
+    assert funds_out((None, COVERAGE_UNKNOWN)) == COVERAGE_UNKNOWN
+    assert funds_out(NOT_SENT) == FUNDS_NOT_SENT
+    assert funds_out((None, NO_CHANGE)) == NO_CHANGE
+    # the lists: AMZN's two funds are counted; the VIX index is checked and has none
+    assert FUNDS["AMZN"] == ("AMZU", "AMZD")
+    assert "$VIX" in NO_FUND_FOLLOWS and "$VIX" not in FUNDS
+    assert {"AMZU", "AMZD"} <= set(fund_symbols())
 
 
 def test_the_net_by_the_close_is_its_two_parts():

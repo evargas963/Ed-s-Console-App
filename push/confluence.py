@@ -55,7 +55,7 @@ from calc.dealer_position import (
 )
 from calc.expected_move import SESSION_SHUT, DayMove, Straddle, day_move, straddle
 from calc.l1_trade_observation import KeptPrint, net_signed_size
-from calc.leveraged_funds import FUNDS, NO_FUNDS, rebalance
+from calc.leveraged_funds import FUNDS, NO_FUND_FOLLOWS, rebalance
 from calc.liquidity_value_engine import regular_open, visits
 from calc.math_exposure_core import schwab_iv_to_sigma
 from calc.math_levels import expiry_gamma, unpriced_note
@@ -100,6 +100,7 @@ from calc.obligations import (
     days_to_close,
     delta_decay,
     drift_to_close,
+    funds_out,
     hold_scores,
     horizon,
     into_close,
@@ -117,6 +118,7 @@ from calc.obligations import (
     shares_due,
     squeeze,
     story,
+    strikes_not_priced,
     summary,
     target,
     touch_scores,
@@ -1004,14 +1006,18 @@ def _funds_rebalance(
 
     Each listed fund as Schwab sent it today, at Schwab's regular-session change on the day for
     `tk` (`change`: the funds follow the session's return, not a pre-market move) once it is
-    today's (`traded`, _traded_today), while today's regular session has time left.
+    today's (`traded`, _traded_today), while today's regular session has time left. A ticker
+    checked and found with no fund of its own says so (NO_FUND_FOLLOWS); one in neither list
+    has funds not checked, and rebalance says that: not known, never a trade of nothing.
     """
+    none_follows = NO_FUND_FOLLOWS.get(tk)
+    if none_follows is not None:
+        return None, none_follows
+    left = days_to_close(sessions(), now)
     listed = FUNDS.get(tk)
-    if listed is None:
-        return None, NO_FUNDS
-    return rebalance(
-        listed, funds_held(listed, et_date(now)), change, traded, days_to_close(sessions(), now)
-    )
+    if listed is None:  # no fund was asked of Schwab for it: none is held
+        return rebalance(None, (), change, traded, left)
+    return rebalance(listed, funds_held(listed, et_date(now)), change, traded, left)
 
 
 def _future_close(tk: str, now: datetime) -> tuple[str | None, float | None]:
@@ -1254,15 +1260,38 @@ def _moves(
     )
 
 
-#: why the model says no odds while the net by the close leaves a part out: the drift it
-#: reads is of the whole (operator 2026-12-26: withheld when a required input is missing; a
-#: part that owes nothing is a known 0 and is in the sum)
+#: why the model says no odds while a strike's trade by the close is not priced: the
+#: dealers' hedging it reads is then a part sum (operator 2026-12-26: withheld when a required
+#: input is missing). The leveraged funds' trade alone not known withholds nothing (operator
+#: 2026-12-27: the forecasts the remaining evidence supports are kept): the model runs on the
+#: dealers' hedging alone and says the funds are not in it (calc.obligations.funds_out)
 PUSH_PARTIAL = "the net hedging flow to the close is a part sum: the model's odds are withheld"
 #: why a strike has no Hold score then: the score is the share of the standing dollars the
 #: whole push does not cover, and a part of the push is not the push
 HOLD_PARTIAL = "the net hedging flow to the close is a part sum: no Hold score is said against it"
 #: said over the Touch 15 min column while no session is open and its cells are the last call's
 LAST_SESSION = "Last session"
+
+
+def model_pushes(
+    close: ByTheClose, funds: tuple[float | None, str | None]
+) -> tuple[tuple[float | None, str | None], tuple[float | None, str | None]]:
+    """Return the push the model's odds read, and the one a strike's Hold score is said against.
+
+    Each (dollars, why none). The model reads the net by the close of the parts that are
+    known (net_push): the whole net, or the dealers' hedging alone while the leveraged funds'
+    trade is not known, which the model says of itself (calc.obligations.funds_out); with a
+    strike's trade not priced the hedging is itself a part sum and the model has no push
+    (PUSH_PARTIAL). The Hold score is a share of the whole push and carries no such word of
+    its own: with anything left out, the funds too, it is not said (HOLD_PARTIAL). Each
+    reason names what is left out.
+    """
+    left_out = left_out_by_close(close, funds)
+    push = net_push(close, funds)
+    hold = (None, f"{HOLD_PARTIAL}{left_out}") if left_out else push
+    if strikes_not_priced(close):
+        return (None, f"{PUSH_PARTIAL}{left_out}"), hold
+    return push, hold
 
 
 @dataclass(frozen=True)
@@ -1920,6 +1949,7 @@ def confluence_payload(
     resting = _at_the_price(tk, live_spot, now)
     push = net_push(close, funds)
     unpriced = left_out_by_close(close, funds)
+    model_push, hold_push = model_pushes(close, funds)
     usual = _usual_volume(candles, stood, live_spot, now)
     # an expiry that settles before that close prices no move to it
     open_then = span.horizon_close is not None and expiration_day(chosen) >= et_date(
@@ -1931,8 +1961,7 @@ def confluence_payload(
     moves = _moves(
         priced_move,
         live_spot,
-        # a part sum is no drift of the model's: its odds are withheld, and why names the part
-        (None, f"{PUSH_PARTIAL}{unpriced}") if unpriced else push,
+        model_push,
         usual,
         span,
         (published.priced_by_expiry[chosen], _session_open(own_bars, now)),
@@ -1951,6 +1980,7 @@ def confluence_payload(
         near_drift=None if push_now is None or live_spot is None else push_now / live_spot,
         drift_hedging=_day_drift(hedging, (priced_move, live_spot), usual, span),
         drift_funds=_day_drift(funds_due, (priced_move, live_spot), usual, span),
+        funds_out_reason=funds_out(funds),
     )
     # the one run every odds of the matrix is read from (calc.obligations.read)
     seen = read({k: row["amplifier"] for k, row in cells.items()}, live_spot, moves)
@@ -1968,7 +1998,7 @@ def confluence_payload(
             cells,
             books,
             live_spot,
-            (None, f"{HOLD_PARTIAL}{unpriced}") if unpriced else push,
+            hold_push,
             (moves, seen),
         ),
         strike_grades(
