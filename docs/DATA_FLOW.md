@@ -856,7 +856,7 @@ ENF-23.
 ## 4. Where each part runs
 
 - **Feed:** the event loop reads Schwab's stream; the chain sweep asks Schwab on its own thread and
-  reads each part of a delivered chain in the pricing thread's queue (`capture.read_in_turn`).
+  reads each delivered chain, whole, in the pricing thread's queue (`capture.read_in_turn`).
   Enforced by: `tests/test_data_path_chain_spot_v1.py`.
 - **Calculators:** never the event loop, so the loop always reads Schwab's next frame. One pricing
   thread (`server.chain_pricing`): the levels, each price's level crosses, and at each of the
