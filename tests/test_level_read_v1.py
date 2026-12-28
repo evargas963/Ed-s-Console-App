@@ -25,6 +25,7 @@ from dataclasses import replace
 from datetime import datetime
 from itertools import groupby
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -38,6 +39,7 @@ from calc.level_read import (
     ABOVE,
     AWAY,
     BELOW,
+    CAME_BACK,
     CONTEST_SEC,
     CONTESTED,
     CROSSED,
@@ -47,13 +49,16 @@ from calc.level_read import (
     NOT_TESTED,
     READ_VERSION,
     UNSEEN,
+    WENT_ON,
     WINDOW_PASSED,
     LevelNow,
     LevelRead,
     Seen,
+    followed,
     fresh,
     levels_within,
     read_of,
+    reads_day,
     settled,
     step,
     tolerance,
@@ -62,6 +67,7 @@ from calc.level_read import (
 from calc.quote_flow import mid_move, quote_flow, refill_now, refill_said, usual_move
 from db import stored_rows
 from option_contract import read_chain
+from push import report_card as push_report_card
 from push.level_read import (
     NO_PRICE,
     NO_QUOTE,
@@ -263,6 +269,156 @@ def test_the_read_of_740_changes_when_the_price_does_what_the_rule_names_and_onl
     )
     # the READ now, 12:46 ET: below 740 and not tested since the contest's window passed
     assert (read_of(now.read_now, END), now.read_now.read_strict) == (NOT_TESTED, BELOW)
+
+
+def _followed_by_hand(state: OrderFlowState) -> list[tuple[str, float, str, str, float | None]]:
+    """Return each held or failed READ of the day with what followed, by the definition.
+
+    Read from the test's own state, trade by trade: (clock, level, state, what followed, the
+    price that told it). Beyond: the quote's middle doubled less the level, the READ's side.
+    """
+    trades = state.day_trades("SPY", "2026-12-24")
+    told = []
+    for change in state._reads["SPY"].changes:
+        if change.read_state not in (HELD, FAILED) or change.read_mid is None:
+            continue
+        up = change.read_side == ABOVE
+        beyond = 2 * change.read_mid - change.read_level
+        after = [
+            price
+            for at_ms, price in zip(trades.trade_times_ms, trades.trade_prices, strict=True)
+            if at_ms > change.read_ts * 1000.0
+        ]
+        on = [
+            n for n, price in enumerate(after) if (price - beyond if up else beyond - price) > 1e-9
+        ]
+        back = [
+            n
+            for n, price in enumerate(after)
+            if (change.read_level - price if up else price - change.read_level) > 1e-9
+        ]
+        first = min(on[:1] + back[:1], default=None)
+        what = None if first is None else WENT_ON if on[:1] == [first] else CAME_BACK
+        told.append(
+            (
+                _clock(change.read_ts),
+                change.read_level,
+                change.read_state,
+                str(what),
+                None if first is None else after[first],
+            )
+        )
+    return told
+
+
+def test_each_held_or_failed_read_is_followed_by_the_trades_after_it():
+    """SPY 2026-12-24, 11:29 to 12:46 ET: 11 held or failed READs; 6 went on, 5 came back.
+
+    740 held at 11:35:46.695 with the price above and the middle at 740.06: 740.12 is as far
+    again, and a trade over it (740.125) came before one under 740: went on. 739.5 failed at
+    11:41:43.525, the price above and the middle at 739.565: 739.495 traded before anything
+    over 739.63: came back. Each agrees with the definition read trade by trade; another
+    day's are not held, and a change that is no held or failed READ is followed by nothing.
+    """
+    state = _replayed()
+    reads = state.reads_followed("SPY", "2026-12-24")
+    assert [
+        (
+            _clock(read["read_ts"]),
+            read["read_level"],
+            read["read_state"],
+            str(read["read_followed"]),
+            read["read_followed_price"],
+        )
+        for read in reads
+    ] == _followed_by_hand(state)
+    assert reads_day(reads) == {
+        "read_version": READ_VERSION,
+        "reads_said": 11,
+        "reads_went_on": 6,
+        "reads_came_back": 5,
+    }
+    first, fourth = reads[0], reads[3]
+    assert (_clock(first["read_ts"]), first["read_level"], first["read_state"]) == (
+        "11:35:46.695",
+        740.0,
+        HELD,
+    )
+    assert (first["read_mid"], first["read_beyond"]) == (740.06, pytest.approx(740.12))
+    assert (first["read_followed"], first["read_followed_price"]) == (WENT_ON, 740.125)
+    assert (_clock(fourth["read_ts"]), fourth["read_level"], fourth["read_state"]) == (
+        "11:41:43.525",
+        739.5,
+        FAILED,
+    )
+    assert (fourth["read_followed"], fourth["read_followed_price"]) == (CAME_BACK, 739.495)
+    assert fourth["read_followed_ms"] is not None
+    assert _clock(fourth["read_followed_ms"] / 1000.0) == "11:42:00.941"
+    assert state.reads_followed("SPY", "2026-12-23") == []
+    changes = state._reads["SPY"].changes
+    others = [c for c in changes if c.read_state not in (HELD, FAILED)]
+    assert len(others) == len(changes) - 11
+    assert [followed(c, (), ()) for c in others] == [None] * len(others)
+    # with no trade after it a READ is still open, never told
+    open_yet = followed(next(c for c in changes if c.read_state == HELD), (), ())
+    assert open_yet is not None
+    assert (open_yet["read_followed"], open_yet["read_followed_price"]) == (None, None)
+
+
+@pytest.mark.usefixtures("feed")
+def test_the_card_says_the_reads_session_and_record_and_each_read_on_its_hover():
+    """The card's two READ lines, from the READs the program holds, then from the marks.
+
+    6 or more of 11 by a fair coin: 1,024 of 2,048, 50%. The record is the sessions marked
+    under the READ's version now with the one shown (INDUCED: the same READs held as
+    2026-12-23's mark): 22 said. A mark of another version of the rule is never summed, and
+    the session shown is read from its own mark once it has one.
+    """
+    _live_lines(END, STRIKES)
+    name = "READ, held or failed at a level"
+    rule = (
+        "went on = a trade as far again beyond the quote's middle as the middle stood from "
+        "the level, before any trade back across the level; equally far each way, so a coin "
+        "gives half"
+    )
+    said = (
+        "11 READs said · 6 went on · 5 came back across the level first · a coin gives 6 or "
+        "more of 11 50% of the time"
+    )
+    session, record = push_report_card._read_lines("SPY", [], "2026-12-24")
+    assert session["way_said_text"] == f"{name}, this session ({rule}): {said}"
+    assert record["way_said_text"] == f"{name}, this rule's record (1 session): {said}"
+    hover = str(session["way_hover"]).split("\n")
+    assert len(hover) == 11 and record["way_hover"] is None
+    assert hover[0] == (
+        "10:35:46 CT: 740 held, price above, middle 740.06 → 740.13 traded 10:35:52 CT: went on"
+    )
+    assert hover[3] == (
+        "10:41:43 CT: 739.5 failed, price above, middle 739.57 → 739.50 traded 10:42:00 CT: "
+        "came back"
+    )
+    reads = live.reads_followed("SPY", "2026-12-24")
+    # INDUCED: a mark's READ fields alone, the rest of a session's mark left out
+    kept: Any = {"reads_day": reads_day(reads), "reads_followed": reads}
+    earlier: Any = {**kept, "call_et_date": "2026-12-23"}
+    today: Any = {**kept, "call_et_date": "2026-12-24"}
+    other: Any = {
+        **kept,
+        "call_et_date": "2026-12-22",
+        "reads_day": {**reads_day(reads), "read_version": "an earlier rule"},
+    }
+    lines = push_report_card._read_lines("SPY", [other, earlier], "2026-12-24")
+    assert lines[1]["way_said_text"] == (
+        f"{name}, this rule's record (2 sessions): 22 READs said · 12 went on · 10 came back "
+        "across the level first · a coin gives 12 or more of 22 42% of the time"
+    )
+    live.clear_all_live_state()
+    assert push_report_card._read_lines("SPY", [], "2026-12-24") == []
+    marked = push_report_card._read_lines("SPY", [today], "2026-12-24")
+    assert [line["way_said_text"] for line in marked] == [
+        session["way_said_text"],
+        record["way_said_text"],
+    ]
 
 
 def test_a_start_that_replays_the_days_messages_holds_the_same_reads():

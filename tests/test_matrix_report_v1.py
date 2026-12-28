@@ -34,6 +34,7 @@ import time_et
 from app.market_data.schwab.streaming import capture
 from app.options.order_flow.state import OrderFlowState
 from calc.expected_move import SESSION_SHUT
+from calc.level_read import CAME_BACK, FAILED, HELD, READ_VERSION, WENT_ON, ReadFollowed
 from calc.matrix_report import (
     ACT_FROM_DAYS,
     BAR_LAG_SEC,
@@ -3185,3 +3186,42 @@ def test_the_card_says_the_setups_session_and_record_and_each_calls_touch_on_its
         "26 right · error 0.260 against 0.250 for the options' own odds of the same calls"
     )
     ofls.clear_all_live_state()
+
+
+def test_a_sessions_mark_keeps_each_read_with_what_followed():
+    """INDUCED: a held READ that went on and a failed one that came back, as the day's.
+
+    The mark keeps each as handed, and their sum under the rule's version; a session with no
+    READ keeps none and a sum of none.
+    """
+    held: ReadFollowed = {
+        "read_ts": OPENED + 600.0,
+        "read_level": 704.0,
+        "read_state": HELD,
+        "read_side": "above",
+        "read_opposed": False,
+        "read_mid": 704.06,
+        "read_beyond": 704.12,
+        "read_followed": WENT_ON,
+        "read_followed_ms": (OPENED + 606.0) * 1000.0,
+        "read_followed_price": 704.13,
+    }
+    failed: ReadFollowed = {**held, "read_state": FAILED, "read_followed": CAME_BACK}
+    mark = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES, [held, failed])
+    assert mark is not None
+    assert mark.get("reads_followed") == [held, failed]
+    assert mark.get("reads_day") == {
+        "read_version": READ_VERSION,
+        "reads_said": 2,
+        "reads_went_on": 1,
+        "reads_came_back": 1,
+    }
+    none = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
+    assert none is not None
+    assert none.get("reads_followed") == []
+    assert none.get("reads_day") == {
+        "read_version": READ_VERSION,
+        "reads_said": 0,
+        "reads_went_on": 0,
+        "reads_came_back": 0,
+    }

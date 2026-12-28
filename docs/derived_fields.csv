@@ -1499,3 +1499,12 @@ firsts_squared_error,"The squared errors of the odds said of a session's told fi
 firsts_priced_squared_error,"The options' own odds' squared errors summed over the session's told first-touch calls, the baseline of the same calls; absent unless every one of them holds those odds",derived:calc.matrix_report.first_day
 firsts_neither,"How many of a session's first-touch calls had neither strike traded by the close: counted, never scored",derived:calc.matrix_report.first_day
 firsts_untold,"How many of a session's first-touch calls the 1-minute bars cannot tell: counted, never scored",derived:calc.matrix_report.first_day
+read_beyond,"The price as far again beyond the quote's middle as the middle stood from the level when a held or failed READ formed, on the READ's side: the middle doubled less the level",derived:calc.level_read.followed
+read_followed,What the stock's trades did after a held or failed READ: went on (a trade beyond read_beyond before one back across the level) or came back (the level crossed first); None while neither has traded,derived:calc.level_read.followed
+read_followed_ms,"Schwab's time of the trade that told what followed a READ, in milliseconds since the epoch; None with none",derived:calc.level_read.followed
+read_followed_price,Schwab's price of the trade that told what followed a READ; None with none,derived:calc.level_read.followed
+reads_followed,"Each held or failed READ of a session with what the stock's trades did next, in the order they formed; absent in a session marked before 2026-12-28",derived:calc.level_read.followed
+reads_day,"A session's held and failed READs with what followed, summed under the READ's version that read them; absent in a session marked before 2026-12-28",derived:calc.level_read.reads_day
+reads_said,How many held or failed READs of a session formed with a quote's middle: those that can be followed,derived:calc.level_read.reads_day
+reads_went_on,"Of a session's held and failed READs, those after which the price went on before any trade back across the level",derived:calc.level_read.reads_day
+reads_came_back,"Of a session's held and failed READs, those after which a trade came back across the level first",derived:calc.level_read.reads_day

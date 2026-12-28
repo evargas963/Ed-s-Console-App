@@ -27,6 +27,7 @@ from calc.dealer_position import (
     SideTrust,
     side_gain,
 )
+from calc.level_read import ReadFollowed, ReadsDay, reads_day
 from calc.leveraged_funds import FundCheck, FundMark, FundTrust, fund_gain
 from calc.micro_structure import Candle
 from calc.obligations import (
@@ -1281,13 +1282,18 @@ class DayMark(TypedDict):
     #: the day in percent, kept for the next morning's check, and the check of the session
     #: before (calc.leveraged_funds.fund_check); a session marked before 2026-12-28, or of a
     #: ticker whose funds were not all held, holds none. What sets the funds' trust
+    fund_marks: NotRequired[list[FundMark]]
+    REGULAR_MARKET_CHANGE_PERCENT: NotRequired[float]
+    fund_check: NotRequired[FundCheck]
     #: the session's first-touch calls, each and summed (first_calls, first_day); a session
     #: marked before 2026-12-28 holds none
     first_day: NotRequired[FirstDay]
     first_calls: NotRequired[list[FirstCall]]
-    fund_marks: NotRequired[list[FundMark]]
-    REGULAR_MARKET_CHANGE_PERCENT: NotRequired[float]
-    fund_check: NotRequired[FundCheck]
+    #: the session's held and failed READs with what the stock's trades did next, each and
+    #: summed (calc.level_read.followed, reads_day); a session marked before 2026-12-28
+    #: holds none
+    reads_day: NotRequired[ReadsDay]
+    reads_followed: NotRequired[list[ReadFollowed]]
 
 
 def session_version(sheets: Sequence[CallSheet]) -> str | None:
@@ -1476,8 +1482,12 @@ def day_mark(
     bars: Sequence[Candle],
     hours: Hours,
     trades: DayTrades,
+    reads: Sequence[ReadFollowed] = (),
 ) -> DayMark | None:
     """Return the session's row of the record once it is over; None before, or with no call.
+
+    `reads`: the session's held and failed READs with what followed, kept with the row as
+    they stood then.
 
     None too while `bars` do not hold the session's first and last NEAR_SEC: a session marked
     against bars no longer held would read every strike as not touched.
@@ -1502,6 +1512,8 @@ def day_mark(
         "no_funds_near": done.no_funds_near,
         "first_day": first_day(done.first_calls, done.firsts_said),
         "first_calls": list(done.first_calls),
+        "reads_day": reads_day(reads),
+        "reads_followed": list(reads),
     }
 
 

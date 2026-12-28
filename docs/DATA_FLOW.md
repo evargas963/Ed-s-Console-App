@@ -1119,8 +1119,14 @@ them".
   already is (a unique index and SQLite's `INSERT OR IGNORE`); no live screen reads the table. Every
   crossing, window and change is timed by Schwab, the newer of its trade time and quote time
   (`calc.level_read.seen_at`, rule 8). A ticker with no best quote is read by its crossings alone,
-  and a strike at no half dollar of price has no READ; each says so. Enforced by:
-  `tests/test_level_read_v1.py`, `tests/e2e/console-confluence.spec.js`.
+  and a strike at no half dollar of price has no READ; each says so. Each held or failed READ is
+  graded forward by the stock's own trades after it (`calc.level_read.followed`): went on, a trade
+  beyond the quote's middle by as much again as the middle stood from the level, or came back, a
+  trade across the level first; equally far each way, so the count that went on is said beside a
+  fair coin's chance of it (the sign test). The report card says the session and the record of the
+  rule's version on two lines (`push.report_card._read_lines`), and the session's mark keeps each
+  READ with what followed (`DayMark.reads_followed`). Enforced by: `tests/test_level_read_v1.py`,
+  `tests/e2e/console-confluence.spec.js`.
 - **The matrix's required inputs** (operator 2026-12-26). The plain odds read the options' smile
   alone and stand whenever it is known. The model's odds, its lean, its first touch and its drift
   are withheld, each a dash, while an input the model requires is missing, and the reason names it:

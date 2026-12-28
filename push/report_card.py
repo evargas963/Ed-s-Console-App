@@ -17,8 +17,9 @@ from dataclasses import replace
 from datetime import date, datetime
 from typing import Literal, TypedDict
 
-from app.options.order_flow.state import day_trades
+from app.options.order_flow.state import day_trades, reads_followed
 from app.options.order_flow.streaming import price_state
+from calc.level_read import READ_VERSION, ReadFollowed, ReadsDay, reads_day
 from calc.matrix_report import (
     ACT_FROM_DAYS,
     BY_STRIKE_SEC,
@@ -68,6 +69,7 @@ from calc.matrix_report import (
     score,
     session_hours,
     sheet_at,
+    sign_test_tail,
     standing,
     strike_grades,
     strike_of,
@@ -1151,18 +1153,109 @@ def _first_lines(
     ]
 
 
+#: the READ's forward grade on the report card (calc.level_read.followed)
+READ_NAME = "READ, held or failed at a level"
+READ_RULE = (
+    "went on = a trade as far again beyond the quote's middle as the middle stood from the "
+    "level, before any trade back across the level; equally far each way, so a coin gives half"
+)
+
+
+def _reads_words(day: ReadsDay) -> str:
+    """Return a ReadsDay in words: said, told each way, the chance of that many by a coin.
+
+    The chance is the sign test's (calc.matrix_report.sign_test_tail): of the READs told, that
+    many or more going on by a fair coin. Those neither way yet are counted as open.
+    """
+    said, on, back = day["reads_said"], day["reads_went_on"], day["reads_came_back"]
+    told = on + back
+    scored = (
+        [
+            f"{on} went on",
+            f"{back} came back across the level first",
+            f"a coin gives {on} or more of {told} "
+            f"{fixed_text(100.0 * sign_test_tail(on, told), 0)}% of the time",
+        ]
+        if told
+        else ["none told yet"]
+    )
+    rest = [f"{n} {what}" for n, what in [(said - told, "still open")] if n]
+    return " · ".join([f"{count_noun_text(said, 'READ', 'READs')} said", *scored, *rest])
+
+
+def _read_said(read: ReadFollowed) -> str:
+    """Return one held or failed READ with what followed: the trade that told it and when."""
+    told = [
+        f"{price_text(price)} traded {ct_time(at_ms / 1000.0)}: {read['read_followed']}"
+        for price, at_ms in [(read["read_followed_price"], read["read_followed_ms"])]
+        if price is not None and at_ms is not None
+    ]
+    return (
+        f"{ct_time(read['read_ts'])}: {strike_text(read['read_level'])} {read['read_state']}, "
+        f"price {read['read_side']}, middle {price_text(read['read_mid'])} → "
+        + ", ".join(told or ["still open"])
+    )
+
+
+def _reads_summed(days: Sequence[ReadsDay]) -> ReadsDay:
+    """Return `days` summed, field by field: several sessions of one rule's version as one."""
+    return {
+        "read_version": READ_VERSION,
+        "reads_said": sum(day["reads_said"] for day in days),
+        "reads_went_on": sum(day["reads_went_on"] for day in days),
+        "reads_came_back": sum(day["reads_came_back"] for day in days),
+    }
+
+
+def _read_lines(tk: str, days: Sequence[DayMark], shown: str | None) -> list[WayLine]:
+    """Return the READ's forward grade as two lines: this session and the record.
+
+    The session shown is read from its own mark once it has one, as it stood then; before
+    then from the READs and trades the program holds of it now
+    (app.options.order_flow.state.reads_followed). Each READ is on the session line's hover
+    with the trade that told it. The record is that session with every other marked under
+    the READ's version now, as one; with no READ said in any, no line.
+    """
+    marks = [
+        (day["call_et_date"], day["reads_day"], day["reads_followed"])
+        for day in days
+        if "reads_day" in day
+        and "reads_followed" in day
+        and day["reads_day"]["read_version"] == READ_VERSION
+    ]
+    kept = [(summed, reads) for call_et_date, summed, reads in marks if call_et_date == shown]
+    live = [reads_followed(tk, day) for day in (shown,) if day is not None and not kept]
+    summed, reads = kept[0] if kept else (reads_day(live[0]), live[0]) if live else (None, [])
+    said = [day for call_et_date, day, _reads in marks if call_et_date != shown]
+    said = [day for day in [*said, summed] if day is not None and day["reads_said"]]
+    if summed is None or not said:
+        return []
+    sessions = count_noun_text(len(said), "session", "sessions")
+    return [
+        {
+            **_way_line(f"{READ_NAME}, this session ({READ_RULE}): " + _reads_words(summed)),
+            "way_hover": "\n".join(_read_said(read) for read in reads) if reads else None,
+        },
+        _way_line(
+            f"{READ_NAME}, this rule's record ({sessions}): " + _reads_words(_reads_summed(said))
+        ),
+    ]
+
+
 def _way_tile(
     done: Marked,
     sheets: Sequence[CallSheet],
     read: tuple[Hours | None, str],
     record: tuple[Sequence[DayMark], str | None, float],
+    reads: list[WayLine],
 ) -> WayTile:
     """Return the direction tile: the lean, the into-the-close line and the net by the close.
 
     `read`: the session's hours by its own clock, bars held or not, and why nothing is judged
     when they are not. Once it is over each call has its line. The direction at 15 minutes has its
     own lines as its calls' windows pass (_near_way_lines, from `record`), and the setup
-    its own as its strikes trade (_first_lines). The tile counts
+    its own as its strikes trade (_first_lines); `reads`: the READ's own lines, last
+    (_read_lines). The tile counts
     none right: an issued call by the close is pending the official close (WAY_PENDING).
     """
     hours, why = read
@@ -1175,7 +1268,7 @@ def _way_tile(
     )
     return {
         **_tile("Direction", calls, None, None, WAY_PENDING if ways else why),
-        "way_lines": lines + _near_way_lines(done, record) + _first_lines(done, record),
+        "way_lines": lines + _near_way_lines(done, record) + _first_lines(done, record) + reads,
     }
 
 
@@ -1687,7 +1780,13 @@ def report_card(tk: str, now: datetime) -> ReportCard:
             bars_why,
         ),
         "hold_tile": _hold_tile(done.touches_judged, bars_why),
-        "way_tile": _way_tile(done, sheets, (hours, why), (current, call_et_date, now.timestamp())),
+        "way_tile": _way_tile(
+            done,
+            sheets,
+            (hours, why),
+            (current, call_et_date, now.timestamp()),
+            _read_lines(tk, days, call_et_date),
+        ),
         "chart_dots": _dots(done.near_judged, "near", "next 15 minutes")
         + _dots(done.close_judged, "close", "by the close"),
         "strikes_said_text": by_strike[0],

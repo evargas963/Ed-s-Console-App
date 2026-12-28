@@ -38,7 +38,9 @@ from calc.level_read import (
     LevelNow,
     LevelRead,
     ReadChange,
+    ReadFollowed,
     Seen,
+    followed,
     fresh,
     levels_within,
     on_grid,
@@ -647,6 +649,20 @@ class OrderFlowState:
             if level is not None and level.read_now.read_last_said is not None
         ]
 
+    def reads_followed(self, symbol: str, day: str) -> list[ReadFollowed]:
+        """Return each held or failed READ of `symbol` on the ET date `day` with what followed.
+
+        Every level's, in the order they formed, against the day's own trades
+        (calc.level_read.followed); none when that day's READs or trades are not held.
+        """
+        with self._lock:
+            sym = ticker_storage_key(symbol)
+            reads, trades = self._reads.get(sym), self._day_trades.get(sym)
+            if reads is None or trades is None or reads.day != day or trades.day != day:
+                return []
+            told = [followed(change, trades.times_ms, trades.prices) for change in reads.changes]
+        return [read for read in told if read is not None]
+
     def quote_steps(self, symbol: str) -> tuple[list[QuoteStep], list[FlowInterval]]:
         """Return a stock's quote steps of about the last minute, and its day's intervals."""
         with self._lock:
@@ -1139,6 +1155,11 @@ def day_trades(symbol: str, day: str) -> DayTrades:
 def read_changes_due() -> list[LevelReadChangeMessage]:
     """Return the live READs' changes not yet handed over (OrderFlowState.read_changes_due)."""
     return _LIVE_STATE.read_changes_due()
+
+
+def reads_followed(symbol: str, day: str) -> list[ReadFollowed]:
+    """Return the live singleton's held and failed READs of `symbol` on `day`, each followed."""
+    return _LIVE_STATE.reads_followed(symbol, day)
 
 
 def level_reads(symbol: str, levels: Iterable[float], now: float) -> list[LevelNow]:

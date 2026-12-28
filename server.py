@@ -30,6 +30,7 @@ from app.market_data.schwab.streaming import live_ui
 from app.market_data.schwab.streaming.live_push import MARKET_CONTEXT, VOLATILITY_INDEX
 from app.options.order_flow.state import (
     day_trades,
+    reads_followed,
     rest_quotes,
     streamed_values,
     traded_today,
@@ -2351,6 +2352,7 @@ def _day_due(tk: str, now: datetime) -> tuple[float, DayMark] | None:
         bar_store.bars_from(tk, hours.opened),
         hours,
         day_trades(tk, call_et_date),
+        reads_followed(tk, call_et_date),
     )
     if day is None:
         return None
