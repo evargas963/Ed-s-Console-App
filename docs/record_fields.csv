@@ -667,6 +667,12 @@ calc.read_model.Paths,near_steps,derived:calc.read_model.simulate,The steps of t
 calc.read_model.Paths,path_ends,derived:calc.read_model.simulate,"Each simulated path's log price at the horizon, from 0 at the price now (est.)"
 calc.read_model.Paths,path_highs,derived:calc.read_model.simulate,"Each simulated path's highest log price, from 0 at the price now, by the end of each step to the horizon, the high between two steps included (est.)"
 calc.read_model.Paths,path_lows,derived:calc.read_model.simulate,"Each simulated path's lowest log price, from 0 at the price now, by the end of each step to the horizon, the low between two steps included (est.)"
+calc.read_model.Run,even_drift,derived:calc.obligations.read,"A run's push over the whole horizon, a share of the price, spread evenly over the time (est.): the model's drift less what it makes late; 0 on the market's run"
+calc.read_model.Run,knot_levels,derived:calc.obligations.read,"A run's knots: the log of each strike over the price now, ascending, at which its steps read their deviation (est.)"
+calc.read_model.Run,knot_sigmas,derived:calc.obligations.read,"At each of a run's knots, the standard deviation the log price would have over the whole horizon were it there throughout, a share of the price (est.): the smile's on the market's run, times each strike's amplifier on the model's"
+calc.read_model.Run,late_push,derived:calc.obligations.read,"A run's push made in the horizon's last stretch alone, a share of the price, and that stretch's share of the horizon (est.): the leveraged funds' part of the drift in the session's last 30 minutes; (0, 1) with none"
+calc.read_model.Run,near_push,derived:calc.obligations.read,"A run's push over the near window alone, a share of the price (est.): the order flow's; None with none known, and on a run made without the order flow"
+calc.read_model.Run,variance_scales,derived:calc.obligations.read,"What a run's steps scale their variance by (est.): (in the near window, in the rest); the variance's Bayes levels on the model's run, 1 and 1 on the market's and on the run without today's realized variance"
 calc.terrain_atr.Atr,atr_daily,derived:calc.terrain_atr.compute_atrs,The daily ATR(14) in price points; None with too few candles
 calc.terrain_atr.Atr,atr_monthly,derived:calc.terrain_atr.compute_atrs,The monthly ATR(14) in price points; None with too few candles
 calc.terrain_atr.Atr,atr_weekly,derived:calc.terrain_atr.compute_atrs,The weekly ATR(14) in price points; None with too few candles

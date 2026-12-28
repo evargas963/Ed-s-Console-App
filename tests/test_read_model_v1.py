@@ -8,6 +8,7 @@ the test needs a smile, and on hand numbers (INDUCED) where the result is exact 
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from statistics import NormalDist
 
 import numpy as np
@@ -15,14 +16,18 @@ import pytest
 
 from calc.read_model import (
     DISCOUNT,
+    NOTHING_LATE,
     PAIRS,
     PRIOR_MINUTES,
     STEPS,
+    Paths,
+    Run,
     heat,
     local_volatility,
-    simulate,
+    paired_errors,
     variance_ratios,
 )
+from calc.read_model import simulate as simulate_runs
 from tests import real_chains
 
 #: the odds are counts over 4,000 paths: a standard error of at most sqrt(0.25 / 4000), 0.8
@@ -30,6 +35,19 @@ from tests import real_chains
 PATHS_WITHIN = 2.0
 #: the capture's time left to the close, 10:30:41 ET to 16:00, in years of calendar time
 YEARS = (5.0 + 29.0 / 60.0 + 19.0 / 3600.0) / 8760.0
+
+
+def simulate(
+    levels: Sequence[float],
+    sigmas: Sequence[float],
+    heats: tuple[float, float],
+    drift: float,
+    near_share: float | None,
+    near_drift: float | None = None,
+    late: tuple[float, float] = NOTHING_LATE,
+) -> Paths:
+    """Return the Paths of one run made alone (calc.read_model.simulate of that one run)."""
+    return simulate_runs([Run(levels, sigmas, heats, drift, near_drift, late)], near_share)[0]
 
 
 def _spy_smile() -> tuple[list[float], list[float], float]:
@@ -284,3 +302,70 @@ def test_a_push_made_in_the_last_stretch_moves_no_step_before_it():
     assert whole.above_near() == even.above_near()
     both = simulate(*flat, drift / 2.0, 0.125, late=(drift / 2.0, 0.1))
     assert both.path_ends == pytest.approx(even.path_ends, abs=1e-12)
+
+
+def test_runs_stepped_together_and_strikes_read_together_are_each_the_one_made_alone():
+    """A frame's runs are one pass of the steps and its strikes one pass of the paths.
+
+    Every number is the one made alone, to the last digit: a run's paths beside two unlike
+    runs (their knots, their variance's levels, their pushes) are its paths alone; each
+    level's odds read together are the count over the paths written here by hand, and each
+    paired error the pairs' standard deviation written here by hand
+    (monte-carlo-common-random-numbers). On Schwab's captured smile; the runs' levels and
+    pushes are hand numbers (INDUCED).
+    """
+    strikes, implied, spot = _spy_smile()
+    known, sigmas = local_volatility(strikes, implied, spot)
+    levels = [math.log(k / spot) for k in known]
+    whole = [s * math.sqrt(YEARS) for s in sigmas]
+    runs = [
+        Run(levels, whole, (1.0, 1.0), 0.0),
+        Run(levels, [1.2 * s for s in whole], (1.3, 0.9), 0.002, 0.0005, (0.001, 0.1)),
+        Run(levels[::2], whole[::2], (0.7, 1.1), -0.001, None, (-0.0005, 0.25)),
+    ]
+    together = simulate_runs(runs, 0.125)
+    for run, paths in zip(runs, together, strict=True):
+        alone = simulate(
+            run.knot_levels,
+            run.knot_sigmas,
+            run.variance_scales,
+            run.even_drift,
+            0.125,
+            run.near_push,
+            run.late_push,
+        )
+        assert paths.near_steps == alone.near_steps == 12
+        assert alone.near_ends is not None
+        assert paths.near_ends is not None
+        for mine, its in (
+            (paths.path_highs, alone.path_highs),
+            (paths.path_lows, alone.path_lows),
+            (paths.path_ends, alone.path_ends),
+            (paths.near_ends, alone.near_ends),
+        ):
+            assert np.array_equal(mine, its)
+    market, model, _ = together
+    asked = [-0.01, -0.004, -0.0005, 0.0, 0.0005, 0.004, 0.01]
+    for by in (STEPS, 12):
+        counted, errors = [], []
+        for level in asked:
+            mine = (
+                model.path_highs[by - 1] >= level
+                if level >= 0
+                else model.path_lows[by - 1] <= level
+            )
+            its = (
+                market.path_highs[by - 1] >= level
+                if level >= 0
+                else market.path_lows[by - 1] <= level
+            )
+            counted.append(100.0 * int(np.count_nonzero(mine)) / mine.size)
+            moved = mine.astype(float) - its.astype(float)
+            by_pair = 0.5 * (moved[:PAIRS] + moved[PAIRS:])
+            errors.append(100.0 * float(np.std(by_pair, ddof=1)) / math.sqrt(PAIRS))
+        assert model.touches(asked, by) == counted
+        assert [model.touch(level, by) for level in asked] == counted
+        got = paired_errors(model.touched_each(asked, by), market.touched_each(asked, by))
+        assert got == errors
+        # the runs differ, so some level's odds differ and its error is not 0
+        assert any(error > 0.0 for error in errors)
