@@ -45,6 +45,10 @@ from calc.matrix_report import (
     ENDED_TIED,
     ENDED_UNDETERMINED,
     ENDED_UP,
+    FAMILY_CLOSE,
+    FAMILY_NEAR,
+    FAMILY_SCORES,
+    FAMILY_WAY,
     FIRST_NEITHER,
     FIRST_TARGET,
     FIRST_UNTOLD,
@@ -69,6 +73,7 @@ from calc.matrix_report import (
     closing_call,
     closing_read,
     day_mark,
+    family_day,
     first_calls,
     first_day,
     first_of_two,
@@ -103,7 +108,17 @@ from calc.matrix_report import (
     window_touch,
 )
 from calc.micro_structure import Candle
-from calc.obligations import IMPACT_CONSTANT, INTO_DOWN, INTO_UP, TRADE_AGED_SEC
+from calc.obligations import (
+    DEALERS,
+    FAMILIES,
+    IMPACT_CONSTANT,
+    INTO_DOWN,
+    INTO_UP,
+    LEVERAGED_FUNDS,
+    REALIZED,
+    TRADE_AGED_SEC,
+    FamilyPoints,
+)
 from calc.read_model import MODEL_VERSION
 from db import last_capture_per_day, stored_rows
 from json_blob_codec import decode_json_blob
@@ -1971,8 +1986,18 @@ def cards() -> dict:
     with matrix_record_store._lock:
         matrix_record_store._days.clear()
         matrix_record_store._calls.clear()
+    # INDUCED: each call's near odds of up at 60, the dealers' points on them +10
     _hold_the_day(
-        BARS, [{**s, "call_ts": s["call_ts"] + 30.0, "lean_near_up": 60.0} for s in SHEETS]
+        BARS,
+        [
+            {
+                **s,
+                "call_ts": s["call_ts"] + 30.0,
+                "lean_near_up": 60.0,
+                "lean_near_parts": _points(10.0),
+            }
+            for s in SHEETS
+        ],
     )
     ofls.clear_all_live_state()
     _feed_the_trades(lambda record: ofls.push_level_one("LEVELONE_EQUITIES", record))
@@ -3225,3 +3250,171 @@ def test_a_sessions_mark_keeps_each_read_with_what_followed():
         "reads_went_on": 0,
         "reads_came_back": 0,
     }
+
+
+#: INDUCED: a call's family points, the dealers adding `dealers` points to the odds said,
+#: today's realized variance a measured 0, the leveraged funds no family of the run
+def _points(dealers: float) -> FamilyPoints:
+    return {
+        "dealer_points": dealers,
+        "realized_points": 0.0,
+        "funds_points": None,
+        "dealer_points_error": 0.5,
+        "realized_points_error": 0.0,
+        "funds_points_error": None,
+    }
+
+
+def test_a_family_is_graded_by_the_same_calls_with_it_against_without_it():
+    """INDUCED calls, each by hand: the odds said, the family's points on them, what happened.
+
+    60% said and it happened, the dealers +5 points of it: without them 55%. 40% said and it
+    did not, the dealers -10: without them 50%. A third call holds no points and is no call
+    of any family's grade. With the dealers (0.6 - 1)² + (0.4 - 0)² = 0.32; without them
+    (0.55 - 1)² + (0.5 - 0)² = 0.4525. Today's realized variance moved neither odds: its two
+    errors are the same number. The funds had no run: no call, never a 0 of their own.
+    """
+    calls: list[tuple[float, FamilyPoints | None, bool]] = [
+        (60.0, _points(5.0), True),
+        (40.0, _points(-10.0), False),
+        (70.0, None, True),
+    ]
+    dealers = family_day(DEALERS, FAMILY_WAY, calls)
+    assert (dealers["family_graded"], dealers["family_score"], dealers["family_calls"]) == (
+        DEALERS,
+        FAMILY_WAY,
+        2,
+    )
+    assert dealers["family_squared_error"] == pytest.approx(0.32, abs=1e-12)
+    assert dealers["family_without_squared_error"] == pytest.approx(0.4525, abs=1e-12)
+    realized = family_day(REALIZED, FAMILY_WAY, calls)
+    assert realized["family_calls"] == 2
+    assert realized["family_squared_error"] == realized["family_without_squared_error"]
+    assert family_day(LEVERAGED_FUNDS, FAMILY_WAY, calls) == {
+        "family_graded": LEVERAGED_FUNDS,
+        "family_score": FAMILY_WAY,
+        "family_calls": 0,
+        "family_squared_error": 0,
+        "family_without_squared_error": 0,
+    }
+
+
+def test_a_sessions_mark_grades_each_family_in_the_direction_and_in_both_touches():
+    """INDUCED points on the day's calls: +10 from the dealers on the near odds of up (60).
+
+    And on each strike's two odds of a touch, +4 and +2. The session's mark holds a FamilyDay
+    a family a score, read from the calls each score graded: the direction's 25 graded calls
+    (6.80 with the dealers; without them 50% said of each, 25 × 0.25 = 6.25), the near
+    touches and the touches by the close, each judged call with the window's own points
+    (said less 4, said less 2), recomputed here from the judged calls themselves. A call
+    kept before the field holds no points and is graded for no family.
+    """
+    late: list[CallSheet] = [
+        {
+            **s,
+            "call_ts": s["call_ts"] + 30.0,
+            "lean_near_up": 60.0,
+            "lean_near_parts": _points(10.0),
+            "strike_calls": [
+                {**call, "touch_near_parts": _points(4.0), "touch_close_parts": _points(2.0)}
+                for call in s["strike_calls"]
+            ],
+        }
+        for s in SHEETS
+    ]
+    trades = _trades_taken().day_trades(TK, DATE)
+    done = marked(late, BARS, OVER, trades)
+    assert all(way.get("lean_near_parts") == _points(10.0) for way in done.near_ways)
+    assert done.near_judged and done.close_judged
+    assert {j.family_points["dealer_points"] for j in done.near_judged if j.family_points} == {4.0}
+    assert {j.family_points["dealer_points"] for j in done.close_judged if j.family_points} == {2.0}
+    mark = day_mark(DATE, late, BARS, OVER, trades)
+    assert mark is not None
+    days = {(day["family_graded"], day["family_score"]): day for day in mark.get("family_days", [])}
+    assert set(days) == {(f, s) for f in FAMILIES for s in FAMILY_SCORES}
+    way = days[DEALERS, FAMILY_WAY]
+    assert way["family_calls"] == 25
+    assert way["family_squared_error"] == pytest.approx(6.80, abs=1e-9)
+    assert way["family_without_squared_error"] == pytest.approx(6.25, abs=1e-9)
+    for score, judged, points in (
+        (FAMILY_NEAR, done.near_judged, 4.0),
+        (FAMILY_CLOSE, done.close_judged, 2.0),
+    ):
+        day = days[DEALERS, score]
+        assert day["family_calls"] == len(judged) > 0
+        assert day["family_squared_error"] == pytest.approx(
+            sum(j.error(j.said_odds) for j in judged), abs=1e-9
+        )
+        assert day["family_without_squared_error"] == pytest.approx(
+            sum(j.error(j.said_odds - points) for j in judged), abs=1e-9
+        )
+        assert day["family_squared_error"] != day["family_without_squared_error"]
+        assert days[LEVERAGED_FUNDS, score]["family_calls"] == 0
+    # the day's calls as recorded, before the field: no family is graded, never a 0 error read
+    plain = day_mark(DATE, SHEETS, BARS, OVER, trades)
+    assert plain is not None
+    assert {day["family_calls"] for day in plain.get("family_days", [])} == {0}
+
+
+@pytest.mark.usefixtures("feed")
+def test_the_card_says_each_familys_record_with_it_against_without_it():
+    """INDUCED points of +10 from the dealers on the day's near calls of up, said at 60.
+
+    The card's family lines, one a family a score that has a graded call: the dealers in the
+    direction at 15 minutes, 25 graded calls, error 6.80 / 25 = 0.272 with them against 6.25
+    / 25 = 0.250 without (50% said of each): lower with them on 0 of 1 session. Today's
+    realized variance moved no odds: the same error, the same on 1 session. The funds had no
+    run and the strikes' calls hold no points (kept before the field): no line of either.
+    The record is that session with every other marked under the model's version now
+    (INDUCED: the same day's mark held as 2026-12-10's), each session on the line's hover.
+    """
+    late: list[CallSheet] = [
+        {
+            **s,
+            "call_ts": s["call_ts"] + 30.0,
+            "lean_near_up": 60.0,
+            "lean_near_parts": _points(10.0),
+        }
+        for s in SHEETS
+    ]
+    at = datetime.fromtimestamp(CLOSED + 180.0, ET)
+    _hold_the_day(BARS, late)
+    _feed_the_trades(lambda record: ofls.push_level_one("LEVELONE_EQUITIES", record))
+    card = push_report_card.report_card(TK, at)
+    assert card["family_rule_text"] == push_report_card.FAMILY_RULE
+    assert [line["way_said_text"] for line in card["family_lines"]] == [
+        "Dealer positions, direction at 15 minutes, this model's record (1 session): 25 graded "
+        "calls · error 0.272 with it, 0.250 without it · lower with it on 0 of 1 session (a "
+        "coin gives 0 or more 100% of the time)",
+        "Today's realized variance, direction at 15 minutes, this model's record (1 session): "
+        "25 graded calls · error 0.272 with it, 0.272 without it · the same on 1",
+    ]
+    assert card["family_lines"][0]["way_hover"] == (
+        "Fri Dec 11: 25 calls · error 0.272 with it, 0.250 without it"
+    )
+    mark = day_mark(DATE, late, BARS, OVER, ofls.day_trades(TK, DATE))
+    assert mark is not None
+    _hold_marked(mark, "2026-12-10")
+    record = push_report_card.report_card(TK, at)["family_lines"][0]
+    assert record["way_said_text"] == (
+        "Dealer positions, direction at 15 minutes, this model's record (2 sessions): 50 graded "
+        "calls · error 0.272 with it, 0.250 without it · lower with it on 0 of 2 sessions (a "
+        "coin gives 0 or more 100% of the time)"
+    )
+    assert str(record["way_hover"]).split("\n") == [
+        "Thu Dec 10: 25 calls · error 0.272 with it, 0.250 without it",
+        "Fri Dec 11: 25 calls · error 0.272 with it, 0.250 without it",
+    ]
+    ofls.clear_all_live_state()
+
+
+@pytest.mark.usefixtures("feed")
+def test_the_card_says_why_no_family_is_graded_while_no_call_holds_its_points():
+    """The day's calls as recorded, kept before the field: no family line, and why is said."""
+    _hold_the_day(BARS)
+    card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
+    assert (card["family_lines"], card["family_rule_text"]) == (
+        [],
+        push_report_card.NO_FAMILY_GRADED,
+    )
+    ofls.clear_all_live_state()

@@ -889,8 +889,13 @@ def trust_said(seen: Read, dealers: str, funds: tuple[str, str | None]) -> str |
 def _funds_trust(counted: str, no_funds: str | None) -> str:
     """Return how the leveraged funds stand in the run, in words: how counted, or why out."""
     if no_funds is not None:
-        return f"not in this forecast: {no_funds}."
+        return _funds_out(no_funds)
     return counted
+
+
+def _funds_out(no_funds: str) -> str:
+    """Return that the leveraged funds are no family of the run, with why (`no_funds`)."""
+    return f"not in this forecast: {no_funds}."
 
 
 def lean_down(lean_up: float) -> float:
@@ -1698,6 +1703,19 @@ def target(strikes: Iterable[float], spot: float | None, seen: Read) -> Target:
     }
 
 
+def _touch_parts_said(close: FamilyPoints, near: FamilyPoints, no_funds: str | None) -> str | None:
+    """Return a strike's family points in words, then the family this run is without.
+
+    `no_funds`: why the leveraged funds are no family of the run (Moves.funds_out_reason):
+    their points are then in no words above, and the strike's cell says so with why, as the
+    forecast's own trust does (_funds_out). None with no family run.
+    """
+    said = parts_said(close, near)
+    if said is None or no_funds is None:
+        return said
+    return f"{said} Leveraged funds, {_funds_out(no_funds)}"
+
+
 def _pressed_said(pushed: float | None, points: float | None, error: float | None) -> str | None:
     """Return a strike's near odds with the order flow's push, in words; None with no push.
 
@@ -1804,7 +1822,7 @@ def touch_scores(
             "touch_near_baseline": near_base,
             "touch_close_parts": parts,
             "touch_near_parts": near_parts,
-            "touch_parts_said": parts_said(parts, near_parts),
+            "touch_parts_said": _touch_parts_said(parts, near_parts, moves.funds_out_reason),
             "touch_near_pressed": pushed,
             "touch_near_pressed_said": _pressed_said(pushed, points, error),
             "touch_near_pressed_points": points,

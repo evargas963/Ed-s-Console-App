@@ -14815,7 +14815,7 @@
           "realized_points_error": 0.0,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +4.5 \u00b10.3 \u00b7 today's realized variance +5.7 \u00b10.4 by the close; dealer positions 0.0 \u00b10.0 \u00b7 today's realized variance 0.0 \u00b10.0 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +4.5 \u00b10.3 \u00b7 today's realized variance +5.7 \u00b10.4 by the close; dealer positions 0.0 \u00b10.0 \u00b7 today's realized variance 0.0 \u00b10.0 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -15009,7 +15009,7 @@
           "realized_points_error": 0.08270796699171098,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +5.2 \u00b10.4 \u00b7 today's realized variance +5.0 \u00b10.4 by the close; dealer positions -0.2 \u00b10.1 \u00b7 today's realized variance +0.3 \u00b10.1 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +5.2 \u00b10.4 \u00b7 today's realized variance +5.0 \u00b10.4 by the close; dealer positions -0.2 \u00b10.1 \u00b7 today's realized variance +0.3 \u00b10.1 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -15216,7 +15216,7 @@
           "realized_points_error": 0.26245309736057043,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +7.4 \u00b10.4 \u00b7 today's realized variance +4.3 \u00b10.3 by the close; dealer positions -0.4 \u00b10.1 \u00b7 today's realized variance +2.9 \u00b10.3 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +7.4 \u00b10.4 \u00b7 today's realized variance +4.3 \u00b10.3 by the close; dealer positions -0.4 \u00b10.1 \u00b7 today's realized variance +2.9 \u00b10.3 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -15459,7 +15459,7 @@
           "realized_points_error": 0.4566880439476629,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +5.3 \u00b10.4 \u00b7 today's realized variance +2.3 \u00b10.3 by the close; dealer positions -0.5 \u00b10.1 \u00b7 today's realized variance +10.6 \u00b10.5 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +5.3 \u00b10.4 \u00b7 today's realized variance +2.3 \u00b10.3 by the close; dealer positions -0.5 \u00b10.1 \u00b7 today's realized variance +10.6 \u00b10.5 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -15666,7 +15666,7 @@
           "realized_points_error": 0.5985966162237113,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +2.9 \u00b10.3 \u00b7 today's realized variance +0.7 \u00b10.2 by the close; dealer positions +0.7 \u00b10.1 \u00b7 today's realized variance +15.9 \u00b10.6 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +2.9 \u00b10.3 \u00b7 today's realized variance +0.7 \u00b10.2 by the close; dealer positions +0.7 \u00b10.1 \u00b7 today's realized variance +15.9 \u00b10.6 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -15860,7 +15860,7 @@
           "realized_points_error": 0.18922232966809835,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions -0.2 \u00b10.1 \u00b7 today's realized variance +0.2 \u00b10.1 by the close; dealer positions -0.2 \u00b10.1 \u00b7 today's realized variance +1.5 \u00b10.2 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions -0.2 \u00b10.1 \u00b7 today's realized variance +0.2 \u00b10.1 by the close; dealer positions -0.2 \u00b10.1 \u00b7 today's realized variance +1.5 \u00b10.2 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -16067,7 +16067,7 @@
           "realized_points_error": 0.5548568469076327,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions -1.8 \u00b10.2 \u00b7 today's realized variance +2.1 \u00b10.4 by the close; dealer positions -0.5 \u00b10.1 \u00b7 today's realized variance +15.3 \u00b10.6 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions -1.8 \u00b10.2 \u00b7 today's realized variance +2.1 \u00b10.4 by the close; dealer positions -0.5 \u00b10.1 \u00b7 today's realized variance +15.3 \u00b10.6 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -16298,7 +16298,7 @@
           "realized_points_error": 0.44134583160095187,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions -1.8 \u00b10.3 \u00b7 today's realized variance +2.9 \u00b10.3 by the close; dealer positions +0.2 \u00b10.1 \u00b7 today's realized variance +9.7 \u00b10.4 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions -1.8 \u00b10.3 \u00b7 today's realized variance +2.9 \u00b10.3 by the close; dealer positions +0.2 \u00b10.1 \u00b7 today's realized variance +9.7 \u00b10.4 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -16492,7 +16492,7 @@
           "realized_points_error": 0.30425478301333775,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions -0.3 \u00b10.3 \u00b7 today's realized variance +3.4 \u00b10.3 by the close; dealer positions +0.3 \u00b10.1 \u00b7 today's realized variance +4.0 \u00b10.3 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions -0.3 \u00b10.3 \u00b7 today's realized variance +3.4 \u00b10.3 by the close; dealer positions +0.3 \u00b10.1 \u00b7 today's realized variance +4.0 \u00b10.3 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -16686,7 +16686,7 @@
           "realized_points_error": 0.1584684309943495,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +0.2 \u00b10.2 \u00b7 today's realized variance +3.7 \u00b10.3 by the close; dealer positions +0.1 \u00b10.1 \u00b7 today's realized variance +1.0 \u00b10.2 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +0.2 \u00b10.2 \u00b7 today's realized variance +3.7 \u00b10.3 by the close; dealer positions +0.1 \u00b10.1 \u00b7 today's realized variance +1.0 \u00b10.2 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -16880,7 +16880,7 @@
           "realized_points_error": 0.08270796699171098,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +1.3 \u00b10.2 \u00b7 today's realized variance +3.7 \u00b10.3 by the close; dealer positions +0.1 \u00b10.0 \u00b7 today's realized variance +0.3 \u00b10.1 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +1.3 \u00b10.2 \u00b7 today's realized variance +3.7 \u00b10.3 by the close; dealer positions +0.1 \u00b10.0 \u00b7 today's realized variance +0.3 \u00b10.1 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -17383,7 +17383,7 @@
           "realized_points_error": 0.0,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +3.8 \u00b10.3 \u00b7 today's realized variance +10.0 \u00b10.4 by the close; dealer positions 0.0 \u00b10.0 \u00b7 today's realized variance 0.0 \u00b10.0 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +3.8 \u00b10.3 \u00b7 today's realized variance +10.0 \u00b10.4 by the close; dealer positions 0.0 \u00b10.0 \u00b7 today's realized variance 0.0 \u00b10.0 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -17577,7 +17577,7 @@
           "realized_points_error": 0.08270796699171098,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +5.5 \u00b10.4 \u00b7 today's realized variance +10.1 \u00b10.5 by the close; dealer positions -0.2 \u00b10.1 \u00b7 today's realized variance +0.3 \u00b10.1 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +5.5 \u00b10.4 \u00b7 today's realized variance +10.1 \u00b10.5 by the close; dealer positions -0.2 \u00b10.1 \u00b7 today's realized variance +0.3 \u00b10.1 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -17784,7 +17784,7 @@
           "realized_points_error": 0.28344120988263133,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +5.6 \u00b10.4 \u00b7 today's realized variance +8.5 \u00b10.5 by the close; dealer positions -0.3 \u00b10.1 \u00b7 today's realized variance +3.5 \u00b10.3 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +5.6 \u00b10.4 \u00b7 today's realized variance +8.5 \u00b10.5 by the close; dealer positions -0.3 \u00b10.1 \u00b7 today's realized variance +3.5 \u00b10.3 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -18015,7 +18015,7 @@
           "realized_points_error": 0.5089875088271529,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +5.1 \u00b10.3 \u00b7 today's realized variance +5.7 \u00b10.4 by the close; dealer positions -0.2 \u00b10.1 \u00b7 today's realized variance +14.7 \u00b10.5 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +5.1 \u00b10.3 \u00b7 today's realized variance +5.7 \u00b10.4 by the close; dealer positions -0.2 \u00b10.1 \u00b7 today's realized variance +14.7 \u00b10.5 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -18209,7 +18209,7 @@
           "realized_points_error": 0.6997784255908874,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +2.5 \u00b10.2 \u00b7 today's realized variance +2.5 \u00b10.4 by the close; dealer positions +0.5 \u00b10.1 \u00b7 today's realized variance +26.9 \u00b10.7 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +2.5 \u00b10.2 \u00b7 today's realized variance +2.5 \u00b10.4 by the close; dealer positions +0.5 \u00b10.1 \u00b7 today's realized variance +26.9 \u00b10.7 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -18403,7 +18403,7 @@
           "realized_points_error": 0.26033838660053354,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions -0.0 \u00b10.1 \u00b7 today's realized variance +0.2 \u00b10.2 by the close; dealer positions -0.1 \u00b10.1 \u00b7 today's realized variance +2.9 \u00b10.3 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions -0.0 \u00b10.1 \u00b7 today's realized variance +0.2 \u00b10.2 by the close; dealer positions -0.1 \u00b10.1 \u00b7 today's realized variance +2.9 \u00b10.3 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -18610,7 +18610,7 @@
           "realized_points_error": 0.6279218844302794,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions -0.9 \u00b10.2 \u00b7 today's realized variance +4.2 \u00b10.5 by the close; dealer positions -0.4 \u00b10.1 \u00b7 today's realized variance +26.4 \u00b10.6 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions -0.9 \u00b10.2 \u00b7 today's realized variance +4.2 \u00b10.5 by the close; dealer positions -0.4 \u00b10.1 \u00b7 today's realized variance +26.4 \u00b10.6 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -18817,7 +18817,7 @@
           "realized_points_error": 0.4926520481234805,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions -0.7 \u00b10.2 \u00b7 today's realized variance +5.9 \u00b10.4 by the close; dealer positions +0.2 \u00b10.1 \u00b7 today's realized variance +13.2 \u00b10.5 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions -0.7 \u00b10.2 \u00b7 today's realized variance +5.9 \u00b10.4 by the close; dealer positions +0.2 \u00b10.1 \u00b7 today's realized variance +13.2 \u00b10.5 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -19011,7 +19011,7 @@
           "realized_points_error": 0.30511522028378796,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +0.0 \u00b10.2 \u00b7 today's realized variance +7.3 \u00b10.4 by the close; dealer positions +0.2 \u00b10.1 \u00b7 today's realized variance +4.1 \u00b10.3 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +0.0 \u00b10.2 \u00b7 today's realized variance +7.3 \u00b10.4 by the close; dealer positions +0.2 \u00b10.1 \u00b7 today's realized variance +4.1 \u00b10.3 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -19205,7 +19205,7 @@
           "realized_points_error": 0.1424599414483199,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +1.4 \u00b10.2 \u00b7 today's realized variance +8.4 \u00b10.4 by the close; dealer positions +0.1 \u00b10.1 \u00b7 today's realized variance +0.8 \u00b10.1 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +1.4 \u00b10.2 \u00b7 today's realized variance +8.4 \u00b10.4 by the close; dealer positions +0.1 \u00b10.1 \u00b7 today's realized variance +0.8 \u00b10.1 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,
@@ -19399,7 +19399,7 @@
           "realized_points_error": 0.07058676395488614,
           "funds_points_error": null
         },
-        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +1.7 \u00b10.2 \u00b7 today's realized variance +8.5 \u00b10.4 by the close; dealer positions +0.1 \u00b10.0 \u00b7 today's realized variance +0.2 \u00b10.1 within the near window.",
+        "touch_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +1.7 \u00b10.2 \u00b7 today's realized variance +8.5 \u00b10.4 by the close; dealer positions +0.1 \u00b10.0 \u00b7 today's realized variance +0.2 \u00b10.1 within the near window. Leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
         "touch_near_pressed": null,
         "touch_near_pressed_said": null,
         "touch_near_pressed_points": null,

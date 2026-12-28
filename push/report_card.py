@@ -32,6 +32,7 @@ from calc.matrix_report import (
     ENDED_TIED,
     ENDED_UNDETERMINED,
     ENDED_UP,
+    FAMILY_SCORES,
     FIRST_NEITHER,
     FIRST_TARGET,
     FIRST_UNTOLD,
@@ -42,6 +43,7 @@ from calc.matrix_report import (
     NOTHING_MARKED,
     CallSheet,
     DayMark,
+    FamilyDay,
     FirstCall,
     FirstDay,
     Grade,
@@ -58,6 +60,7 @@ from calc.matrix_report import (
     calls_due,
     close_lapsed,
     close_outcome,
+    family_days,
     first_day,
     from_the_open,
     lapsed_ways,
@@ -78,7 +81,7 @@ from calc.matrix_report import (
     touches_of,
 )
 from calc.micro_structure import Candle
-from calc.obligations import IMPACT_CONSTANT, TRADE_AGED_SEC, lean_down
+from calc.obligations import FAMILIES, FAMILY_SAID, IMPACT_CONSTANT, TRADE_AGED_SEC, lean_down
 from calc.read_model import MODEL_VERSION
 from live_market_plane import LIVE
 from numeric_contract import (
@@ -381,6 +384,7 @@ def _sheet(matrix: MatrixAnswer, spot: float, said_at: float) -> CallSheet:
         "near_end_ts": owed["near_end_ts"],
         "lean_near_pressed_up": owed["lean_near_pressed_up"],
         "lean_without_said": owed["lean_without_said"],
+        "lean_near_parts": owed["lean_near_parts"],
         "target_strike": owed["target_strike"],
         "wrong_if_strike": owed["wrong_if_strike"],
         "target_odds": owed["target_odds"],
@@ -422,6 +426,8 @@ def _strike_call(row: TaggedRow) -> StrikeCall:
         "touch_baseline": row["touch_baseline"],
         "touch_near_baseline": row["touch_near_baseline"],
         "touch_near_pressed": row["touch_near_pressed"],
+        "touch_near_parts": row["touch_near_parts"],
+        "touch_close_parts": row["touch_close_parts"],
         "hold_if_touched": row["hold_if_touched"],
         "hold_beyond": row["hold_beyond"],
         "hold_read": row["hold_read"],
@@ -606,6 +612,10 @@ class ReportCard(TypedDict):
     position_match_text: str | None
     #: "chance alone gives 50% · range 55% to 67% · 6 mornings", or why there is no check
     position_match_said: str
+    #: how each family's forward grade is read, or why no call holds one yet; and a line a
+    #: family a score, this model's record with the session shown, each session on its hover
+    family_rule_text: str
+    family_lines: list[WayLine]
 
 
 def _right(right: bool) -> str:
@@ -1240,6 +1250,103 @@ def _read_lines(tk: str, days: Sequence[DayMark], shown: str | None) -> list[Way
     ]
 
 
+FAMILY_RULE = (
+    "Each family of the model against the same run without it, on the same calls and the "
+    "same draws (est.): the error is the Brier score, lower is better, so a family earns its "
+    "place where the error is lower with it. Graded forward, never fitted; a call holds a "
+    "family's points from 2026-12-28."
+)
+NO_FAMILY_GRADED = (
+    "No graded call holds a family's points yet: they are kept with each call from "
+    "2026-12-28 and graded as its window passes."
+)
+
+
+def _family_session(day: FamilyDay) -> str:
+    """Return one session's FamilyDay in words: its calls, the error with and without."""
+    calls = day["family_calls"]
+    return (
+        f"{count_noun_text(calls, 'call', 'calls')} · error "
+        f"{fixed_text(day['family_squared_error'] / calls, 3)} with it, "
+        f"{fixed_text(day['family_without_squared_error'] / calls, 3)} without it"
+    )
+
+
+def _family_words(graded: Sequence[FamilyDay]) -> str:
+    """Return a family's sessions of one score as one record, in words.
+
+    The calls and both errors summed over `graded` (each with a call), then the sessions the
+    error was lower with the family, of those it differed in, with what a coin gives
+    (sign_test_tail); the sessions it was the same in are counted after.
+    """
+    calls = sum(day["family_calls"] for day in graded)
+    with_it = sum(day["family_squared_error"] for day in graded)
+    without = sum(day["family_without_squared_error"] for day in graded)
+    lower = sum(day["family_squared_error"] < day["family_without_squared_error"] for day in graded)
+    higher = sum(
+        day["family_squared_error"] > day["family_without_squared_error"] for day in graded
+    )
+    told = lower + higher
+    said = [
+        f"{count_noun_text(calls, 'graded call', 'graded calls')}",
+        f"error {fixed_text(with_it / calls, 3)} with it, {fixed_text(without / calls, 3)} "
+        "without it",
+    ]
+    if told:
+        said.append(
+            f"lower with it on {lower} of {count_noun_text(told, 'session', 'sessions')} (a "
+            f"coin gives {lower} or more {fixed_text(100.0 * sign_test_tail(lower, told), 0)}% "
+            "of the time)"
+        )
+    same = len(graded) - told
+    if same:
+        said.append(f"the same on {same}")
+    return " · ".join(said)
+
+
+def _family_lines(
+    done: Marked, record: tuple[Sequence[DayMark], str | None, float]
+) -> list[WayLine]:
+    """Return each family's forward grade, a line a family a score; none with no call of it.
+
+    `record`: the sessions marked under the model's version now, the ET date of the session
+    shown, and the instant the card is read. That session is read from its own mark once it
+    holds its families, as it was graded; before then from the calls graded now (`done`).
+    Each line is the record with that session, as one; each session of it on the hover.
+    """
+    days, shown, _read_at = record
+    marks = [(day["call_et_date"], day["family_days"]) for day in days if "family_days" in day]
+    kept = [its for call_et_date, its in marks if call_et_date == shown]
+    sessions = [(day, its) for day, its in marks if day != shown]
+    sessions += [
+        (day, kept[0] if kept else family_days(done)) for day in (shown,) if day is not None
+    ]
+    lines: list[WayLine] = []
+    for score in FAMILY_SCORES:
+        for family in FAMILIES:
+            graded = [
+                (call_et_date, day)
+                for call_et_date, its in sessions
+                for day in its
+                if (day["family_graded"], day["family_score"]) == (family, score)
+                and day["family_calls"]
+            ]
+            if not graded:
+                continue
+            name = f"{FAMILY_SAID[family][:1].upper()}{FAMILY_SAID[family][1:]}"
+            line = _way_line(
+                f"{name}, {score}, this model's record "
+                f"({count_noun_text(len(graded), 'session', 'sessions')}): "
+                + _family_words([day for _, day in graded])
+            )
+            hover = "\n".join(
+                f"{day_text(date.fromisoformat(day_of))}: {_family_session(day)}"
+                for day_of, day in graded
+            )
+            lines.append({**line, "way_hover": hover})
+    return lines
+
+
 def _way_tile(
     done: Marked,
     sheets: Sequence[CallSheet],
@@ -1750,6 +1857,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         done = marked(sheets, bars, hours, day_trades(tk, call_et_date))
         by_strike = _by_strike(sheets, bars, hours, read, days)
     position_text, position_said = _position_said(days)
+    family_lines = _family_lines(done, (current, call_et_date, now.timestamp()))
     lead, tone, rest = verdict(
         sum(done.beats),
         len(done.beats),
@@ -1796,4 +1904,6 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         ),
         "position_match_text": position_text,
         "position_match_said": position_said,
+        "family_rule_text": FAMILY_RULE if family_lines else NO_FAMILY_GRADED,
+        "family_lines": family_lines,
     }

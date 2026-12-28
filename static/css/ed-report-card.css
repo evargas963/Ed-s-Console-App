@@ -301,6 +301,10 @@
   margin-bottom: 10px;
 }
 
+.rc .rc-families {
+  margin-top: 10px;
+}
+
 .rc .rc-rail {
   fill: var(--ed-panel-3);
 }
