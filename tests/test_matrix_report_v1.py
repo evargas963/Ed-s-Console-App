@@ -3084,9 +3084,11 @@ def test_a_call_inside_the_final_15_minutes_is_kept_apart_and_waits_for_the_offi
     assert waiting[ORDER_FLOW]["family_calls"] == 0
     mark = day_mark(DATE, [sheet], BARS, OVER, trades)
     assert mark is not None
+    settled_families = settled_day(mark, 700.44).get("family_days")
+    assert settled_families is not None
     closed_up = {
         day["family_graded"]: day
-        for day in settled_day(mark, 700.44).get("family_days", ())
+        for day in settled_families
         if day["family_score"] == FAMILY_CLOSING
     }
     assert closed_up[ORDER_FLOW]["family_calls"] == 1
