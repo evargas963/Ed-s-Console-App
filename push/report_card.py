@@ -244,28 +244,29 @@ def sent_matrix(tk: str, now: datetime, params: PanelAsk) -> MatrixAnswer | Matr
 NEWEST_WAITS_SEC = 5.0
 
 
-def answers_due(
-    sent: list[Sent], now: datetime, *, every: bool
-) -> tuple[list[Sent], list[Sent], list[Sent]]:
-    """Split the answers `sent`, oldest first, at `now`: those followed, the last, those that wait.
+def answers_due(sent: list[Sent], *, every: bool) -> tuple[list[Sent], list[Sent], list[Sent]]:
+    """Split the answers `sent`, oldest first: those followed, the last, and those that wait.
 
     An answer a newer one of its ticker and view follows is no session's last call: its call is
     made at once (the first list). The newest of its ticker and view may be the last a page
     reads once the session is over, and call_of keeps the next expiry's strikes with that one, a
     second whole matrix (all the record's thread did, 152 of its 152 samples, measured
-    2026-12-28). So the newest waits NEWEST_WAITS_SEC for a newer answer and is then made as the
-    last (the second list): at once when its session has closed, or at the program's stop
-    (`every`). Until then it waits (the third).
+    2026-12-28). So the newest waits for a newer answer (the third list) and is made as the last
+    (the second) once any answer was said NEWEST_WAITS_SEC after it, or with `every`: none was
+    sent for that long (after a session's close none is), or the program stops.
     """
     newest = {(tk, first_view): at for at, (tk, _n, _a, _r, first_view, _c) in enumerate(sent)}
+    said_last = max((said for _tk, said, *_rest in sent), default=None)
     followed: list[Sent] = []
     last: list[Sent] = []
     waits: list[Sent] = []
     for at, answer in enumerate(sent):
-        tk, said, _answer, _read, first_view, closes = answer
+        tk, said, _answer, _read, first_view, _closes = answer
         if newest[(tk, first_view)] != at:
             followed.append(answer)
-        elif every or now >= closes or (now - said).total_seconds() >= NEWEST_WAITS_SEC:
+        elif every or (
+            said_last is not None and (said_last - said).total_seconds() >= NEWEST_WAITS_SEC
+        ):
             last.append(answer)
         else:
             waits.append(answer)

@@ -2067,8 +2067,9 @@ def _keep_published(stop: threading.Event) -> None:
     """Record each forecast a page was sent, in the order sent, until `stop` (its own thread).
 
     The newest answer sent of a ticker's view waits for a newer one before its call is made
-    (push.report_card.answers_due). Every forecast that waits is handed to the Recorder before
-    any is waited for, so one
+    (push.report_card.answers_due): until one is said NEWEST_WAITS_SEC after it, or none is
+    sent for that long. Every forecast that waits is handed to the Recorder before any is
+    waited for, so one
     commit of its takes them all: handed one at a time, each waited for a commit of its own
     (CaptureWriter's batch, 0.25 s), four a second at most, and 800 sent in 105 s were 107 s
     behind (measured 2026-12-27). Those the Recorder has not committed stay waiting
@@ -2084,9 +2085,11 @@ def _keep_published(stop: threading.Event) -> None:
     newest: list[push_report_card.Sent] = []
     while not stop.is_set():
         held = _published_waiting[:]
-        taken = newest + push_report_card.every_sent(0.0 if held else 1.0)
+        taken = push_report_card.every_sent(
+            0.0 if held else push_report_card.NEWEST_WAITS_SEC if newest else 1.0
+        )
         followed, last, newest = push_report_card.answers_due(
-            taken, datetime.fromtimestamp(time_et.now(), ET), every=False
+            newest + taken, every=not held and not taken
         )
         waiting = held + _published(followed, followed=True) + _published(last)
         _published_waiting[:] = _hold_published(_handed(waiting))
@@ -2094,9 +2097,7 @@ def _keep_published(stop: threading.Event) -> None:
         if tried and stop.wait(RECORD_WAITS_SEC[min(tried, len(RECORD_WAITS_SEC)) - 1]):
             break
     followed, last, _none = push_report_card.answers_due(
-        newest + push_report_card.every_sent(0.0),
-        datetime.fromtimestamp(time_et.now(), ET),
-        every=True,
+        newest + push_report_card.every_sent(0.0), every=True
     )
     _published_waiting[:] = _handed(
         _published_waiting[:] + _published(followed, followed=True) + _published(last)
