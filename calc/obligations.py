@@ -1620,6 +1620,10 @@ class Target(TypedDict):
     target_strike_text: str | None
     target_odds: float | None
     target_odds_text: str | None
+    #: the options' own odds of the same call, on the smile alone (Read.priced_paths): the
+    #: baseline the call is judged against; None while that run has none
+    target_priced_odds: float | None
+    target_priced_odds_text: str | None
     #: the strike on the other side: touched first, the call was wrong
     wrong_if_strike: float | None
     wrong_if_strike_text: str | None
@@ -1632,6 +1636,21 @@ NO_STRIKE_BESIDE = "the expiry lists no strike on each side of the one nearest t
 NO_PATH_BESIDE = "no simulated path touches either strike beside the price's own by the close"
 
 
+def _priced_first(
+    priced: Paths | None, spot: float, beside: tuple[float, float], aimed: float
+) -> float | None:
+    """Return the options' own odds, in percent, that `aimed` is touched first of `beside`.
+
+    `beside`: the strike below `spot` and the one above; `priced`: the paths on the smile
+    alone (Read.priced_paths). None with no such run, or when none of its paths touches either.
+    """
+    below, above = beside
+    up = None if priced is None else priced.first(math.log(above / spot), math.log(spot / below))
+    if up is None:
+        return None
+    return up if aimed == above else 100.0 - up
+
+
 def target(strikes: Iterable[float], spot: float | None, seen: Read) -> Target:
     """Return the strike the price is more likely to touch first, and the one that proves it wrong.
 
@@ -1639,13 +1658,14 @@ def target(strikes: Iterable[float], spot: float | None, seen: Read) -> Target:
     price sits at that one: touching it says nothing). Which comes first is counted over the
     model's paths (`seen`, read): of those that touch either by the close, the share that
     touch the upper first. None, with why, while there is no model, the price's own strike is
-    the expiry's first or last, or no path touches either.
+    the expiry's first or last, or no path touches either. The options' own odds of the same
+    strike first are the same count over the paths on the smile alone (_priced_first).
     """
     held = sorted(strikes)
     model, why = seen.model_paths, seen.model_reason
     here = None if spot is None else _strike_of(spot, held)
     at = None if here is None else held.index(here)
-    aimed = wrong = odds = said = None
+    aimed = wrong = odds = priced = said = None
     if why is None and (at is None or at == 0 or at == len(held) - 1):
         why = NO_STRIKE_BESIDE
     elif model is not None and spot is not None and at is not None:
@@ -1655,6 +1675,7 @@ def target(strikes: Iterable[float], spot: float | None, seen: Read) -> Target:
             why = NO_PATH_BESIDE
         else:
             aimed, wrong, odds = (above, below, up) if up >= 50.0 else (below, above, 100.0 - up)
+            priced = _priced_first(seen.priced_paths, spot, (below, above), aimed)
             said = (
                 f"est.: the price is more likely to touch {strike_text(aimed)} before "
                 f"{strike_text(wrong)}, {fixed_text(odds, 0)}%: of the simulated paths that "
@@ -1668,6 +1689,8 @@ def target(strikes: Iterable[float], spot: float | None, seen: Read) -> Target:
         "target_strike_text": None if aimed is None else strike_text(aimed),
         "target_odds": odds,
         "target_odds_text": fixed_text(odds, 0),
+        "target_priced_odds": priced,
+        "target_priced_odds_text": fixed_text(priced, 0),
         "wrong_if_strike": wrong,
         "wrong_if_strike_text": None if wrong is None else strike_text(wrong),
         "target_said": said,

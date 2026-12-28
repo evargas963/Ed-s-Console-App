@@ -1152,6 +1152,8 @@ test("under the table, one strike's band: the setup, each family's points, the d
   await expect(setup.locator(".cms-pair")).toHaveText([
     "wrong at756",
     "758 first54%",
+    // the baseline the report card grades the call against, beside it
+    "options' own odds" + o.target_priced_odds_text + "%",
     "touch in " + o.near_window_text + row.touch_near_text + "%",
     "holds if touched" + row.hold_if_touched_text + "%",
   ]);

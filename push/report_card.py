@@ -31,12 +31,18 @@ from calc.matrix_report import (
     ENDED_TIED,
     ENDED_UNDETERMINED,
     ENDED_UP,
+    FIRST_NEITHER,
+    FIRST_TARGET,
+    FIRST_UNTOLD,
+    FIRST_WRONG,
     HOUR_SEC,
     MEAN_ABS_MOVE,
     NEAR_SEC,
     NOTHING_MARKED,
     CallSheet,
     DayMark,
+    FirstCall,
+    FirstDay,
     Grade,
     Hours,
     Judged,
@@ -51,6 +57,7 @@ from calc.matrix_report import (
     calls_due,
     close_lapsed,
     close_outcome,
+    first_day,
     from_the_open,
     lapsed_ways,
     marked,
@@ -372,6 +379,10 @@ def _sheet(matrix: MatrixAnswer, spot: float, said_at: float) -> CallSheet:
         "near_end_ts": owed["near_end_ts"],
         "lean_near_pressed_up": owed["lean_near_pressed_up"],
         "lean_without_said": owed["lean_without_said"],
+        "target_strike": owed["target_strike"],
+        "wrong_if_strike": owed["wrong_if_strike"],
+        "target_odds": owed["target_odds"],
+        "target_priced_odds": owed["target_priced_odds"],
         "flow_push": owed["flow_push"],
         "flow_push_reason": owed["flow_push_reason"],
         "drift_dollars": owed["drift_dollars"],
@@ -809,6 +820,13 @@ ENDED_SAID = {
 }
 
 
+#: the first-touch call (the setup) on the report card, and a call the bars cannot tell
+FIRST_NAME = "Setup: the target strike traded before the strike that proves it wrong"
+FIRST_UNTOLD_SAID = (
+    "the 1-minute bars cannot tell (both strikes in one bar, the call's own minute, or a "
+    "minute not held): counted, never scored"
+)
+
 #: why a call is not read yet, by its window: a whole 15 minutes, or the time left to the close
 UNREAD_QUARTER = (
     "not scored (its 15 minutes are not over, run past the close, or end at the close: pending "
@@ -1022,6 +1040,118 @@ def _near_way_lines(
     return lines
 
 
+def _firsts_words(day: FirstDay) -> str:
+    """Return a FirstDay in words: said, graded with its coverage, right, error, the rest.
+
+    The error is the Brier score of the graded calls beside the options' own odds' of the
+    same calls (the smile alone, FirstDay.firsts_priced_squared_error), or, where a graded
+    call holds no such odds, what 50% said of each scores, COIN_BRIER. Those not scored are
+    counted by why; the rest still wait for a touch.
+    """
+    said, graded = day["firsts_said"], day["firsts_marked"]
+    left = [
+        (day["firsts_neither"], "with neither strike traded by the close (counted, never scored)"),
+        (day["firsts_untold"], FIRST_UNTOLD_SAID),
+    ]
+    waiting = said - graded - sum(n for n, _what in left)
+    scored = (
+        [
+            f"{graded} graded ({fixed_text(100.0 * graded / said, 0)}% of them)",
+            f"{day['firsts_right']} right",
+            f"error {fixed_text(day['firsts_squared_error'] / graded, 3)} against "
+            + (
+                f"{fixed_text(day['firsts_priced_squared_error'] / graded, 3)} for the options' "
+                "own odds of the same calls"
+                if "firsts_priced_squared_error" in day
+                else f"{fixed_text(COIN_BRIER, 3)} for 50% said of the same calls"
+            ),
+        ]
+        if graded
+        else ["none graded yet"]
+    )
+    rest = [f"{n} {what}" for n, what in [*left, (waiting, "waiting for a touch")] if n]
+    return " · ".join([f"{count_noun_text(said, 'call', 'calls')} said", *scored, *rest])
+
+
+def _first_said(call: FirstCall) -> str:
+    """Return one first-touch call with what graded it: the strike traded first and when."""
+    target, wrong = strike_text(call["target_strike"]), strike_text(call["wrong_if_strike"])
+    at = call["first_touch_ts"]
+    ended = {
+        FIRST_TARGET: f"{target} traded first: right",
+        FIRST_WRONG: f"{wrong} traded first: wrong",
+        FIRST_NEITHER: "neither traded by the close: counted, never scored",
+        FIRST_UNTOLD: FIRST_UNTOLD_SAID,
+    }[call["first_touched"]]
+    return (
+        f"{ct_time(call['call_ts'])}: said {target} before {wrong} "
+        f"{fixed_text(call['target_odds'], 1)}% from {price_text(call['LAST_PRICE'])} → "
+        + ("" if at is None else f"{ct_time(at)}, ")
+        + ended
+    )
+
+
+def _firsts_summed(days: Sequence[FirstDay]) -> FirstDay:
+    """Return `days` summed, field by field: several sessions as one.
+
+    The options' own odds' error is summed only when every session with a marked call holds
+    it: a baseline over some of the calls is not the baseline of all of them.
+    """
+    summed: FirstDay = {
+        "firsts_said": sum(day["firsts_said"] for day in days),
+        "firsts_marked": sum(day["firsts_marked"] for day in days),
+        "firsts_right": sum(day["firsts_right"] for day in days),
+        "firsts_squared_error": sum(day["firsts_squared_error"] for day in days),
+        "firsts_neither": sum(day["firsts_neither"] for day in days),
+        "firsts_untold": sum(day["firsts_untold"] for day in days),
+    }
+    marked = [day for day in days if day["firsts_marked"]]
+    priced = [
+        day["firsts_priced_squared_error"] for day in marked if "firsts_priced_squared_error" in day
+    ]
+    if marked and len(priced) == len(marked):
+        summed["firsts_priced_squared_error"] = sum(priced)
+    return summed
+
+
+def _first_lines(
+    done: Marked, record: tuple[Sequence[DayMark], str | None, float]
+) -> list[WayLine]:
+    """Return the first-touch calls (the setup) as two lines: this session and the record.
+
+    `record`: as _near_way_lines reads it. The session shown is read from its own mark once
+    it has one, as it was graded; before then it is graded now, from the bars held (`done`).
+    Each call is on the session line's hover with the strike that traded first and when
+    (_first_said). The record is that session with every other marked under the same
+    version, as one; a session that said no such call is none of it, and with none, no line.
+    """
+    days, shown, _read_at = record
+    marks = [
+        (day["call_et_date"], day["first_day"], day["first_calls"])
+        for day in days
+        if "first_day" in day and "first_calls" in day
+    ]
+    kept = [(summed, calls) for call_et_date, summed, calls in marks if call_et_date == shown]
+    summed, calls = (
+        kept[0] if kept else (first_day(done.first_calls, done.firsts_said), done.first_calls)
+    )
+    said = [day for call_et_date, day, _calls in marks if call_et_date != shown] + [summed]
+    said = [day for day in said if day["firsts_said"]]
+    if not said:
+        return []
+    sessions = count_noun_text(len(said), "session", "sessions")
+    return [
+        {
+            **_way_line(f"{FIRST_NAME}, this session: " + _firsts_words(summed)),
+            "way_hover": "\n".join(_first_said(call) for call in calls) if calls else None,
+        },
+        _way_line(
+            f"{FIRST_NAME}, this model's record ({sessions}): "
+            + _firsts_words(_firsts_summed(said))
+        ),
+    ]
+
+
 def _way_tile(
     done: Marked,
     sheets: Sequence[CallSheet],
@@ -1032,7 +1162,8 @@ def _way_tile(
 
     `read`: the session's hours by its own clock, bars held or not, and why nothing is judged
     when they are not. Once it is over each call has its line. The direction at 15 minutes has its
-    own lines as its calls' windows pass (_near_way_lines, from `record`). The tile counts
+    own lines as its calls' windows pass (_near_way_lines, from `record`), and the setup
+    its own as its strikes trade (_first_lines). The tile counts
     none right: an issued call by the close is pending the official close (WAY_PENDING).
     """
     hours, why = read
@@ -1045,7 +1176,7 @@ def _way_tile(
     )
     return {
         **_tile("Direction", calls, None, None, WAY_PENDING if ways else why),
-        "way_lines": lines + _near_way_lines(done, record),
+        "way_lines": lines + _near_way_lines(done, record) + _first_lines(done, record),
     }
 
 

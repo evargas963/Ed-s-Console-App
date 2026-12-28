@@ -299,6 +299,8 @@
     "straddle_now_text": null,
     "target_odds": null,
     "target_odds_text": null,
+    "target_priced_odds": null,
+    "target_priced_odds_text": null,
     "target_reason": "the expiry's at-the-money volatility gives no move to the close",
     "target_said": null,
     "target_strike": null,

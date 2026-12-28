@@ -984,8 +984,14 @@ them".
   direction, the same run on the smile alone (`Ahead.lean_priced_up`, `lean_near_priced_up`), and
   the report card says the model's error beside that baseline's over the same graded calls
   (`calc.matrix_report.priced_squared_errors`); a call kept before 2026-12-28 holds none, and a set
-  with such a call is said beside a coin's 0.250 as before. The model is also run again without one
-  family at a time, on the same draws (`calc.obligations.read`, `Read.without_paths`): without
+  with such a call is said beside a coin's 0.250 as before. The setup, which of the two strikes
+  beside the price's own trades first (`calc.obligations.target`), is kept with each call beside the
+  options' own odds of the same strike first (`Target.target_priced_odds`) and graded on the
+  1-minute bars from the call to the close (`calc.matrix_report.first_calls`): the first bar that
+  reached either strike tells it; the call's own minute, both strikes in one bar and a minute not
+  held are not told, and neither by the close is counted, never scored. The card says the session
+  and the record on two lines (`push.report_card._first_lines`). The model is also run again without
+  one family at a time, on the same draws (`calc.obligations.read`, `Read.without_paths`): without
   today's realized variance (the prior's level), without the leveraged funds' trade (the dealers'
   drift alone), and without the dealers' positions (the smile alone, every strike of it whether or
   not the dealers' gamma is known there, the funds' drift alone, the variance's level read again

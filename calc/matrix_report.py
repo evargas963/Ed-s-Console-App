@@ -212,6 +212,14 @@ class CallSheet(TypedDict):
     #: (calc.obligations.without_said); None when they were a family of it. Kept from
     #: 2026-12-28: an earlier call holds none
     lean_without_said: NotRequired[str | None]
+    #: the strike the model said is touched first of the two beside the price's own, the one
+    #: that proves it wrong, the odds said and the options' own odds of the same strike first
+    #: (calc.obligations.target); each None when no such call was said. Kept from 2026-12-28:
+    #: an earlier call holds none
+    target_strike: NotRequired[float | None]
+    wrong_if_strike: NotRequired[float | None]
+    target_odds: NotRequired[float | None]
+    target_priced_odds: NotRequired[float | None]
     #: the Now panel's cells that stop with the session; an earlier call has none
     last_now: NotRequired[LastNow]
     #: the next expiry's strikes, kept when the call's own expiry settles that day
@@ -648,6 +656,142 @@ def near_way_day(ways: Sequence[NearWay], said: int) -> NearWayDay:
     priced = priced_squared_errors(judged)
     if priced is not None:
         day["ways_priced_squared_error"] = priced
+    return day
+
+
+#: which of a first-touch call's two strikes the bars show traded at first (first_of_two): the
+#: target, the strike that proves it wrong, neither by the close (counted, never scored: the
+#: odds said are of the paths that touch either), or not told by the bars
+FIRST_TARGET, FIRST_WRONG = "target", "wrong"
+FIRST_NEITHER, FIRST_UNTOLD = "neither", "untold"
+
+
+class FirstCall(TypedDict):
+    """One call of which of two strikes is touched first, against what the bars show.
+
+    `target_strike`, `wrong_if_strike`, `target_odds`, `target_priced_odds`: the call as it
+    was said (CallSheet), the last None when the options' own run said none; `first_touched`:
+    FIRST_TARGET, FIRST_WRONG, FIRST_NEITHER or FIRST_UNTOLD; `first_touch_ts`: the start of
+    the bar that traded at the strike touched first, None with none.
+    """
+
+    call_ts: float
+    LAST_PRICE: float
+    target_strike: float
+    wrong_if_strike: float
+    target_odds: float
+    target_priced_odds: float | None
+    first_touched: str
+    first_touch_ts: float | None
+
+
+def first_of_two(
+    call_ts: float, strikes: tuple[float, float], bars: Sequence[Candle], hours: Hours
+) -> tuple[str, float | None] | None:
+    """Return which of `strikes` (the target, then the other) traded first after `call_ts`.
+
+    Read minute by minute from the call's own to the close: the first bar whose high reached
+    the upper strike or whose low reached the lower one tells it, at its start. Not told
+    (FIRST_UNTOLD): that bar is the call's own minute begun before the call (the touch may lie
+    before it), it traded at both (which came first is not in a bar), or a minute before it
+    has no bar held. FIRST_NEITHER once the session is over with every minute held and no
+    touch. None while the session runs and no touch is told yet: the call waits.
+    """
+    target, upper, lower = strikes[0], max(strikes), min(strikes)
+    minute = call_ts // MINUTE_SEC * MINUTE_SEC
+    for bar in _between(bars, minute, hours.closed):
+        if bar.bar_start_ts != minute:
+            return FIRST_UNTOLD, None
+        high, low = upper <= bar.HIGH_PRICE, lower >= bar.LOW_PRICE
+        if high or low:
+            told = high != low and bar.bar_start_ts >= call_ts
+            first = FIRST_TARGET if high == (target == upper) else FIRST_WRONG
+            return (first, bar.bar_start_ts) if told else (FIRST_UNTOLD, None)
+        minute += MINUTE_SEC
+    if not hours.day_over:
+        return None
+    return (FIRST_NEITHER if minute >= hours.closed else FIRST_UNTOLD), None
+
+
+def first_calls(
+    sheets: Iterable[CallSheet], bars: Sequence[Candle], hours: Hours
+) -> list[FirstCall]:
+    """Return each of `sheets`' first-touch calls the bars have answered (first_of_two).
+
+    A sheet that said no such call is none of them, and one that still waits is left out.
+    """
+    out: list[FirstCall] = []
+    for sheet in sheets:
+        target, wrong, odds = (
+            sheet.get("target_strike"),
+            sheet.get("wrong_if_strike"),
+            sheet.get("target_odds"),
+        )
+        if target is None or wrong is None or odds is None:
+            continue
+        told = first_of_two(sheet["call_ts"], (target, wrong), bars, hours)
+        if told is None:
+            continue
+        out.append(
+            {
+                "call_ts": sheet["call_ts"],
+                "LAST_PRICE": sheet["LAST_PRICE"],
+                "target_strike": target,
+                "wrong_if_strike": wrong,
+                "target_odds": odds,
+                "target_priced_odds": sheet.get("target_priced_odds"),
+                "first_touched": told[0],
+                "first_touch_ts": told[1],
+            }
+        )
+    return out
+
+
+def firsts_said(sheets: Iterable[CallSheet]) -> int:
+    """Return how many of `sheets` said a first-touch call, one that still waits among them."""
+    return sum(sheet.get("target_odds") is not None for sheet in sheets)
+
+
+class FirstDay(TypedDict):
+    """A session's first-touch calls, summed (first_day).
+
+    `firsts_said`: the calls the session made, one that still waits among them;
+    `firsts_marked`: those the bars tell (the target or the other strike first);
+    `firsts_right`: of them, the target first; `firsts_squared_error`: the squared errors of
+    the odds said, summed (50% said of each gives 0.25 each); `firsts_neither`: neither strike
+    traded by the close; `firsts_untold`: the bars cannot tell. The last two are counted, never
+    scored. `firsts_priced_squared_error`: the options' own odds' squared errors over the same
+    marked calls, the baseline; absent unless every one of them holds those odds.
+    """
+
+    firsts_said: int
+    firsts_marked: int
+    firsts_right: int
+    firsts_squared_error: float
+    firsts_priced_squared_error: NotRequired[float]
+    firsts_neither: int
+    firsts_untold: int
+
+
+def first_day(calls: Sequence[FirstCall], said: int) -> FirstDay:
+    """Return `calls` summed (FirstDay), of the `said` calls the session made."""
+    marked = [call for call in calls if call["first_touched"] in (FIRST_TARGET, FIRST_WRONG)]
+    hit = [float(call["first_touched"] == FIRST_TARGET) for call in marked]
+    day: FirstDay = {
+        "firsts_said": said,
+        "firsts_marked": len(marked),
+        "firsts_right": int(sum(hit)),
+        "firsts_squared_error": sum(
+            (call["target_odds"] / 100.0 - won) ** 2 for call, won in zip(marked, hit, strict=True)
+        ),
+        "firsts_neither": sum(call["first_touched"] == FIRST_NEITHER for call in calls),
+        "firsts_untold": sum(call["first_touched"] == FIRST_UNTOLD for call in calls),
+    }
+    priced = [odds for call in marked if (odds := call["target_priced_odds"]) is not None]
+    if marked and len(priced) == len(marked):
+        day["firsts_priced_squared_error"] = sum(
+            (odds / 100.0 - won) ** 2 for odds, won in zip(priced, hit, strict=True)
+        )
     return day
 
 
@@ -1137,6 +1281,10 @@ class DayMark(TypedDict):
     #: the day in percent, kept for the next morning's check, and the check of the session
     #: before (calc.leveraged_funds.fund_check); a session marked before 2026-12-28, or of a
     #: ticker whose funds were not all held, holds none. What sets the funds' trust
+    #: the session's first-touch calls, each and summed (first_calls, first_day); a session
+    #: marked before 2026-12-28 holds none
+    first_day: NotRequired[FirstDay]
+    first_calls: NotRequired[list[FirstCall]]
     fund_marks: NotRequired[list[FundMark]]
     REGULAR_MARKET_CHANGE_PERCENT: NotRequired[float]
     fund_check: NotRequired[FundCheck]
@@ -1176,6 +1324,8 @@ class Marked:
     `near_undetermined`, `close_undetermined`: the calls of each the bars could not tell.
     `near_ways`: each call of the direction at the end of NEAR_SEC whose window has passed;
     `near_ways_said`: how many such calls the session made, a window not yet over among them.
+    `first_calls`: each first-touch call the bars have answered; `firsts_said`: how many the
+    session made, one that still waits among them.
     """
 
     near_judged: list[Judged]
@@ -1193,6 +1343,8 @@ class Marked:
     closing_near: NearGroup = field(default_factory=_no_group)
     closing_pressed_near: NearGroup = field(default_factory=_no_group)
     no_funds_near: NearGroup = field(default_factory=_no_group)
+    first_calls: Sequence[FirstCall] = ()
+    firsts_said: int = 0
 
     @property
     def beats(self) -> list[bool]:
@@ -1225,7 +1377,8 @@ def marked(
     those by the close of the hourly sheets; each strike's first touch; and the calls of a
     direction, each of the first sheet at its own time (lean_way, into_way,
     close_way). The direction at the end of NEAR_SEC is read from `trades`, the day's own
-    (near_ways).
+    (near_ways). Which of a call's two strikes traded first is read from the bars, of each
+    quarter hour's first sheet (first_calls).
     With no hours for the session (`hours` None) nothing can be judged. With bars that do not
     hold it from its open (from_the_open) no grade that reads a bar can be: the touches, and
     the odds of a touch (_judged_on_bars). A grade of a direction reads the issued calls, the
@@ -1262,6 +1415,8 @@ def marked(
         closing_near=near_group(closing, judging, closing_read),
         closing_pressed_near=near_group(pressed_calls(closing), judging, closing_read),
         no_funds_near=near_group(no_funds_calls(whole), judging, near_read),
+        first_calls=first_calls(sheets, bars, hours) if barred else (),
+        firsts_said=firsts_said(sheets),
     )
 
 
@@ -1345,6 +1500,8 @@ def day_mark(
         "closing_near": done.closing_near,
         "closing_pressed_near": done.closing_pressed_near,
         "no_funds_near": done.no_funds_near,
+        "first_day": first_day(done.first_calls, done.firsts_said),
+        "first_calls": list(done.first_calls),
     }
 
 

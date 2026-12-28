@@ -521,6 +521,8 @@ push.confluence.Obligations,straddle_now_text,text:straddle_now,The straddle now
 push.confluence.Obligations,story_text,ours:calc.obligations.story,"The road in one line: how far the price runs each way before a strike stands in it, and which way the close pushes; None with no live price or no read"
 push.confluence.Obligations,target_odds,derived:calc.obligations.target,The odds; in percent; that the target strike is touched before the strike on the other side (est.): the share of touch_close's paths that reach it first; of those that reach either by the close; 50 or more; None with no call
 push.confluence.Obligations,target_odds_text,text:target_odds,The target's odds as the page shows them: whole
+push.confluence.Obligations,target_priced_odds,derived:calc.obligations.target,"The options' own odds, in percent, that the target strike is touched before the strike on the other side: the same count as target_odds over the paths on the options' smile alone (no dealers, funds or push), the baseline the call is judged against; None with no call or while that run has none"
+push.confluence.Obligations,target_priced_odds_text,text:target_priced_odds,The options' own odds of the target as the page shows them: whole
 push.confluence.Obligations,target_reason,derived:calc.obligations.target,Why there is no target; None when there is one
 push.confluence.Obligations,target_said,derived:calc.obligations.target,The target call in words; for the hover: the two strikes; the odds; what proves it wrong; None with no call
 push.confluence.Obligations,target_strike,derived:calc.obligations.target,The strike the price is more likely to touch first (est.): of the two listed strikes on each side of the strike nearest the price; None with no call
