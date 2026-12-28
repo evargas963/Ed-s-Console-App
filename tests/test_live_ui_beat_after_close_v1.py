@@ -19,6 +19,7 @@ import asyncio
 import json
 import logging
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import pytest
@@ -374,3 +375,59 @@ def test_a_panel_is_built_once_for_every_page_that_shows_it():
     assert once == first + 1, "one change marked for two pages is built once"
     assert last == once + 2, "two changes, the second marked during the first's build: two builds"
     assert seen(conns[0])[-2:] == seen(conns[1])[-2:] == [once + 1, once + 2]
+
+
+def test_each_panels_frame_is_built_in_the_lane_given_one_build_at_a_time():
+    """INDUCED: two pages, one on a panel of SPY and one on it of QQQ, each build taking 0.2 s.
+
+    A frame is built in the lane the server is given (the program gives the levels' pricing
+    queue, server.chain_pricing), never on a thread a panel: both builds are on the lane's one
+    thread and neither runs while the other does. On threads of their own both ran at once,
+    each a busy thread beside the loop that takes Schwab's stream (2026-12-28).
+    """
+    lane = ThreadPoolExecutor(max_workers=1, thread_name_prefix="lane")
+    never, guard = threading.Event(), threading.Lock()
+    under_way, most, threads = [0], [0], set[str]()
+
+    def panel(_asked: live_ui.Asked) -> dict[str, Any]:
+        with guard:
+            under_way[0] += 1
+            most[0] = max(most[0], under_way[0])
+            threads.add(threading.current_thread().name)
+        never.wait(0.2)
+        with guard:
+            under_way[0] -= 1
+        return {}
+
+    srv = live_ui.LiveUiServer(
+        daemon_status,
+        record_heartbeat=lambda _hb: None,
+        panels={"panel": panel},
+        on_select=lambda _tk: None,
+        lane=lane,
+    )
+    conns = {"SPY": _Connection(), "QQQ": _Connection()}
+    for tk, conn in conns.items():
+        asked = {"op": "subscribe", "symbols": [tk], "ticker": tk, "panels": {"panel": {}}}
+        conn.release.set()
+        conn.inbox.put_nowait({"type": "websocket.receive", "text": json.dumps(asked)})
+
+    async def go() -> None:
+        pages = [asyncio.create_task(c.serve(srv)) for c in conns.values()]
+        await until(
+            lambda: all(any(f["type"] == "panel" for f in c.frames) for c in conns.values()), 10
+        )
+        for c in conns.values():
+            c.lose()
+        await asyncio.gather(*pages, return_exceptions=True)
+
+    try:
+        asyncio.run(asyncio.wait_for(go(), 30))
+    finally:
+        lane.shutdown()
+    assert {f["ticker"] for c in conns.values() for f in c.frames if f["type"] == "panel"} == {
+        "SPY",
+        "QQQ",
+    }
+    assert threads == {"lane_0"}
+    assert most[0] == 1, "no build ran while another did"

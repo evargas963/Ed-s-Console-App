@@ -68,6 +68,7 @@ import json
 import logging
 import threading
 from collections.abc import Callable, Mapping
+from concurrent.futures import Executor
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, cast, override
@@ -243,7 +244,7 @@ class _Built:
 
     #: the server's count of marks when its build began: it holds every change marked by then
     marked: int
-    panel_frame: asyncio.Task[str]
+    panel_frame: asyncio.Future[str]
 
 
 class LiveUiServer:
@@ -262,8 +263,12 @@ class LiveUiServer:
         priced: tuple[str, ...] = (),
         on_select: Callable[[str], object],
         running_commit: str | None = None,
+        lane: Executor | None = None,
     ) -> None:
         self.heartbeat_fn = heartbeat_fn
+        #: where each panel's frame is built: the program's one queue of heavy work (the
+        #: levels' pricing queue, server.chain_pricing), or asyncio's own threads (None)
+        self.lane = lane
         #: the commit the program runs (server.RUNNING_COMMIT), set against each page's own
         self.running_commit = running_commit
         self.panels = panels  # each panel's producer, what the page asked (Asked) -> its body
@@ -417,8 +422,8 @@ class LiveUiServer:
         (four pages on the matrix: four builds of it at every price). A frame whose build began
         at or after the page's mark holds its change and is the page's; an older one still being
         built is waited for, then one new build begins, which every page waiting takes. So a
-        panel is never built twice at once, on a worker thread (_frame). Frames no page shows
-        are dropped when a build begins.
+        panel is never built twice at once, in the lane (_frame). Frames no page shows are
+        dropped when a build begins.
         """
         key = (name, ticker, json.dumps(params, sort_keys=True, default=str))
         while (held := self.built.get(key)) is None or held.marked < marked:
@@ -434,16 +439,19 @@ class LiveUiServer:
             }
             self.built = {k: b for k, b in self.built.items() if k in shown}
             asked = Asked(ticker, self.clock(), params)
-            self.built[key] = _Built(
-                self.marks, asyncio.create_task(asyncio.to_thread(self._frame, name, asked))
-            )
+            build = asyncio.get_running_loop().run_in_executor(self.lane, self._frame, name, asked)
+            self.built[key] = _Built(self.marks, build)
         return await asyncio.shield(held.panel_frame)
 
     def _frame(self, name: str, asked: Asked) -> str:
         """Return panel `name`'s frame as the page reads it: its producer's body, as JSON text.
 
-        On a worker thread, as a route's read ran: a producer that waits on a lock the pricing
-        thread holds, or works a while, never holds the beat or another page, and the frame's
+        In the lane, off the loop: the program gives the levels' pricing queue, so a frame's
+        build and a pricing take turns and no panel is a busy thread of its own beside the loop
+        that takes Schwab's stream (measured 2026-12-28: beside the pricing, the sweep and a
+        panel's build the loop ran 99% busy and 10 to 16 s behind, and Schwab ended the
+        connection every few minutes). A producer that works a while never holds the beat, and
+        the frame's
         JSON (a chain's runs to hundreds of kilobytes) is written there too, never on the loop
         that takes Schwab's stream (encoding there took about a fifth of the loop at the open). A
         producer that raises is this panel's failure alone, said in words
@@ -722,6 +730,7 @@ async def serve_live_ui(
     priced: tuple[str, ...] = (),
     on_select: Callable[[str], object],
     running_commit: str | None = None,
+    lane: Executor | None = None,
     record_heartbeat: Callable[[lmp.Beat], object] = lmp.record_feed_heartbeat,
     clock: Callable[[], float] = time_et.now,
 ) -> None:
@@ -732,7 +741,8 @@ async def serve_live_ui(
     the selected ticker's panels (server.PAGE_PANELS), each kind's producer
     (ticker, now, parameters) -> its body; `priced` the kinds computed from the ticker's live
     price, sent again with each of its price rows; `on_select` is told each ticker a page newly
-    selects (server.ticker_selected). The pages' connections end with the
+    selects (server.ticker_selected); `lane` is where each panel's frame is built
+    (LiveUiServer._frame). The pages' connections end with the
     program's web server (capture.serve_console).
     """
     srv = LiveUiServer(
@@ -743,6 +753,7 @@ async def serve_live_ui(
         priced=priced,
         on_select=on_select,
         running_commit=running_commit,
+        lane=lane,
     )
     lmp.add_row_listener(srv.on_row)
     beats = asyncio.create_task(srv.beat_loop())
