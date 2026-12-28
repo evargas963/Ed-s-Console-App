@@ -2605,3 +2605,48 @@ def test_each_option_quote_trade_and_book_sends_the_matrix_again():
     assert "confluence" in server.OPTION_PANELS
     assert "confluence" in server.PRICED_PANELS
     assert "confluence" in server.LEVELS_PANELS
+
+
+def test_every_dollar_that_must_trade_moves_the_price_as_much_and_the_funds_part_is_apart():
+    """The model's drift from the dealers' hedging and the leveraged funds' trade, and its parts.
+
+    Every dollar moves the price as much, at the rate the square-root law gives all that must
+    trade as one order (calc.obligations.drift_parts; docs/SOURCES.md zarinelli-2015), so a
+    part moves the price in its share of the dollars, when it trades. By hand in SPY's
+    captured session (INDUCED: its volatility 20%, a usual day of 80 million shares): the
+    day's move is 0.20 x √(6.5 h / 8,760 h) and an order's drift 0.15 x √(8 / π) x that move
+    x √(its shares / 80 million). The dealers buying $3 billion and the funds $1 billion: the
+    drift is the law of their $4 billion, as before the parts were timed apart, and the
+    funds' part a quarter of it. The funds selling $1 billion instead: the law of the $4
+    billion that trade, taken over the $2 billion net, half of it, and less than the law of
+    that net alone; the funds' part is minus a quarter. Each part alone, which a run without
+    a family reads, is the law of its own dollars. Nothing to trade moves nothing, and with
+    no push the model has no drift and no part of one.
+    """
+    open_at, spot = SPY_0DTE.now, SPY_0DTE.spot
+    in_session = obligations.horizon(sessions(), open_at, open_at)
+    day_move = 0.20 * math.sqrt(6.5 / 8760.0)
+
+    def law(dollars: float) -> float:
+        size = 0.15 * math.sqrt(8.0 / math.pi) * day_move * math.sqrt(abs(dollars) / spot / 80e6)
+        return math.copysign(size, dollars)
+
+    def moves(parts: tuple[float, float] | None) -> obligations.Moves:
+        why = None if parts is not None else obligations.NOTHING_BY_CLOSE
+        return push_confluence._moves(20.0, spot, (parts, why), 80e6, in_session, ([], []))
+
+    same = moves((3.0e9, 1.0e9))
+    assert same.drift == pytest.approx(law(4.0e9), rel=1e-12)
+    assert same.drift_late == pytest.approx(law(4.0e9) / 4.0, rel=1e-12)
+    against = moves((3.0e9, -1.0e9))
+    assert against.drift == pytest.approx(law(4.0e9) / 2.0, rel=1e-12)
+    assert against.drift_late == pytest.approx(-law(4.0e9) / 4.0, rel=1e-12)
+    assert against.drift is not None and against.drift < law(2.0e9)
+    assert against.drift_hedging == pytest.approx(law(3.0e9), rel=1e-12)
+    assert against.drift_funds == pytest.approx(law(-1.0e9), rel=1e-12)
+    assert against.drift_reason is None
+    still = moves((0.0, 0.0))
+    assert (still.drift, still.drift_late, still.drift_reason) == (0.0, 0.0, None)
+    none = moves(None)
+    assert (none.drift, none.drift_late, none.drift_hedging, none.drift_funds) == (None,) * 4
+    assert none.drift_reason == obligations.NOTHING_BY_CLOSE

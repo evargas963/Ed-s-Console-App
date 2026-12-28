@@ -142,6 +142,7 @@
     "day_move_reason": "no regular session is open",
     "drift_dollars": null,
     "drift_dollars_text": null,
+    "drift_when_said": null,
     "family_trust_said": null,
     "flow_mid_move": null,
     "flow_persistence": null,

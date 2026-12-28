@@ -119,6 +119,19 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   is pending, and undetermined 30 days after its session; the call as said is never changed. The
   report card's lines and their order follow: each by-close call's record over the marked sessions
   has a line of its own after the session's three.
+- 2026-12-28, when the closing flows trade (model version 2026-12-28.1): guidelines v1.1, "Apply
+  closing flows according to the estimated obligation still outstanding and its timing. Show when
+  execution progress is unknown."; his order "you finish the build out of what is left" (the queue
+  shown to him: the model gaps, the closing flows by their window first). In the model's run the
+  leveraged funds' part of the drift is made in the session's last 30 minutes and moves no step
+  before them (`calc.obligations.drift_parts`, `calc.read_model.simulate`); the dealers' hedging
+  stays spread evenly over the time left. Every dollar that must trade moves the price at one rate,
+  that of one order the size of all of it (docs/SOURCES.md zarinelli-2015 is fitted on single
+  orders; the rule for two is ours), so with the two parts on one side the drift is what it was, the
+  law of their net, and only its timing changes: AMZN's captured session keeps its push of +7.06
+  cents and its 52.50% of up by the close, and its 15 minutes go from 50.48% to 50.45%. The page
+  says when each part trades and that how much has already traded is not known. Named, not measured:
+  the 30 minutes, the even rate of the hedging, and one rate for every dollar.
 
 ## Recommendations, his to decide
 

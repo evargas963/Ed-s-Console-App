@@ -253,3 +253,34 @@ def test_the_paths_at_the_near_windows_end_are_above_the_price_as_the_formula_sa
     whole = simulate(levels, [sigma, sigma], (1.0, 1.0), drift, 1.0)
     assert whole.above_near() == whole.above()
     assert simulate(levels, [sigma, sigma], (1.0, 1.0), drift, None).above_near() is None
+
+
+def test_a_push_made_in_the_last_stretch_moves_no_step_before_it():
+    """A push made late ends the paths where the same push spread evenly does, and no sooner.
+
+    With one volatility at every level a step's size does not depend on where the path is. So
+    the paths of a push made in the horizon's last tenth end exactly where the same push
+    spread evenly ends them, and until that tenth begins they are the paths of no push: the
+    same highs to the last digit through step 86 of 96 (the near window is the first eighth
+    in 12 steps, the other 84 each 0.875 / 84 of the horizon, and 0.9 falls inside the 75th
+    of them), so half are above the price at the near window's end, against the 61.1% of the
+    even spread. A stretch that is the whole horizon is the even spread itself, and a late
+    push is made on top of the drift: the two halves together end where the whole does.
+    """
+    levels, sigma, drift = [-0.05, 0.05], 0.005, 0.004
+    flat = (levels, [sigma, sigma], (1.0, 1.0))
+    even = simulate(*flat, drift, 0.125)
+    still = simulate(*flat, 0.0, 0.125)
+    late = simulate(*flat, 0.0, 0.125, late=(drift, 0.1))
+    assert late.path_ends == pytest.approx(even.path_ends, abs=1e-12)
+    assert np.array_equal(late.path_highs[85], still.path_highs[85])
+    assert not np.array_equal(late.path_highs[86], still.path_highs[86])
+    assert late.near_ends is not None and still.near_ends is not None
+    assert np.array_equal(late.near_ends, still.near_ends)
+    assert late.above_near() == 50.0
+    assert even.above_near() == pytest.approx(61.1, abs=PATHS_WITHIN)
+    whole = simulate(*flat, 0.0, 0.125, late=(drift, 1.0))
+    assert whole.path_ends == pytest.approx(even.path_ends, abs=1e-12)
+    assert whole.above_near() == even.above_near()
+    both = simulate(*flat, drift / 2.0, 0.125, late=(drift / 2.0, 0.1))
+    assert both.path_ends == pytest.approx(even.path_ends, abs=1e-12)
