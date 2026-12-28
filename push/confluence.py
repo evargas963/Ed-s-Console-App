@@ -155,6 +155,7 @@ from calc.quote_flow import (
     FlowPush,
     QuoteFlow,
     flow_push,
+    flow_trust_words,
     from_middle,
     mid_move,
     pressure_said,
@@ -186,6 +187,7 @@ from numeric_contract import (
     fixed_text,
     price_text,
     signed_count_text,
+    signed_text,
 )
 from option_contract import OptionContract, StreamedTop
 from push.answers import NotAvailable, not_available
@@ -869,30 +871,32 @@ PUSH_PROVISIONAL = (
 )
 
 
-def _push_line(pressed: FlowPush, window: str, leans: Ahead) -> tuple[str, str | None]:
-    """Return (the card's line of the order flow's adjustment, its note on the hover).
+def _push_line(pushed: FlowPush, window: str, leans: Ahead) -> tuple[str, str | None]:
+    """Return (the card's line of the order flow's push, its note on the hover).
 
-    Each state in its own words: no adjustment could be calculated; one was and no flow is
-    expected to repeat, so the forecast is not moved; a push, with what it changes the odds
-    of up by at the window's end, or that the model said no odds to adjust. The note, with a
-    push the model ran with, says the model's forecast is without it, what it changes by the
-    close, and the provisional prior.
+    Each state in its own words: no push could be calculated; one was and no flow is
+    expected to repeat, so the forecast is not moved; a push, with the points it puts on the
+    odds of up at the window's end (the model less the same draws without it,
+    calc.obligations.family_points), or that the model said no odds. The note, with a push
+    the model ran with, says the forecast reads it, its points by the close, and the
+    provisional prior.
     """
-    push = pressed["flow_push"]
+    push = pushed["flow_push"]
     if push is None:
         return PUSH_UNAVAILABLE, None
     if not push:
         return PUSH_NONE, None
-    near, close = leans["lean_near_pressed_points_text"], leans["lean_pressed_points_text"]
-    near_error, error = leans["lean_near_pressed_points_error"], leans["lean_pressed_points_error"]
-    if near is None or close is None or near_error is None or error is None:
-        return f"experimental push {pressed['flow_push_text']} · {PUSH_NO_RUN}", None
+    near, close = leans["lean_near_parts"], leans["lean_parts"]
+    points, error = near["flow_points"], near["flow_points_error"]
+    by_close, close_error = close["flow_points"], close["flow_points_error"]
+    if points is None or error is None or by_close is None or close_error is None:
+        return f"push {pushed['flow_push_text']} · {PUSH_NO_RUN}", None
     return (
-        f"experimental push {pressed['flow_push_text']} "
-        f"({window} direction {near} ±{fixed_text(near_error, 1)} pts)",
-        "The model's forecast above is without this push; with it, to the close "
-        f"{close} ±{fixed_text(error, 1)} points, each ± its standard error on the model's "
-        f"own draws. {PUSH_PROVISIONAL}",
+        f"push {pushed['flow_push_text']} in the forecast "
+        f"({window} direction {signed_text(points, 1)} ±{fixed_text(error, 1)} pts)",
+        "The model's forecast above reads this push over the window: the points are the "
+        f"model less the same draws without it, to the close {signed_text(by_close, 1)} "
+        f"±{fixed_text(close_error, 1)} points, each ± its standard error. {PUSH_PROVISIONAL}",
     )
 
 
@@ -2042,11 +2046,11 @@ def confluence_payload(
         span,
         (published.priced_by_expiry[chosen], _session_open(own_bars, now)),
     )
-    # the stock's order flow first: its push over the near window is run beside the model
+    # the stock's order flow first: its push over the near window is the model's own
     steps = quote_steps(tk)
     flow = quote_flow(*steps, live_spot, now.timestamp() * 1000.0)
-    pressed = flow_push(*steps, now.timestamp() * 1000.0, span.near_seconds)
-    push_now = pressed["flow_push"]
+    pushed = flow_push(*steps, now.timestamp() * 1000.0, span.near_seconds)
+    push_now = pushed["flow_push"]
     near_end, near_name = _near_window(span, now)
     mid_moved = mid_move(steps[0], now.timestamp() * 1000.0)
     refill = refill_now(steps[0], now.timestamp() * 1000.0)
@@ -2056,13 +2060,14 @@ def confluence_payload(
         funds_out_reason=funds_out(funds),
         dealers_trust_said=trust_words(trust, ACT_FROM_DAYS),
         funds_trust_said=funds_trust_words(funds_trust, ACT_FROM_DAYS),
+        flow_trust_said=flow_trust_words(pushed),
     )
     # the one run every odds of the matrix is read from (calc.obligations.read)
     seen = read({k: row["amplifier"] for k, row in cells.items()}, live_spot, moves)
     leans = ahead(live_spot, moves, seen)
     moved = realized_move(live_spot, *_realized(own_bars, now))
     last = _last_call(tk, span, now, (chosen, lookback))
-    push_line, push_note = _push_line(pressed, near_name, leans)
+    push_line, push_note = _push_line(pushed, near_name, leans)
     short_gamma = _dealers_short_gamma(published, chain, changes)
     here = nearest_strike(strikes, live_spot)
     tagged = _tags(
@@ -2107,7 +2112,7 @@ def confluence_payload(
             ),
             # the regime reads the live flow alone; a last value is shown, never read
             **_standing_flow(flow, last),
-            **pressed,
+            **pushed,
             "near_seconds": span.near_seconds,
             "near_end_ts": near_end,
             "near_window_text": near_name,

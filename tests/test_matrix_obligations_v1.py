@@ -76,6 +76,7 @@ from calc.obligations import (
     NONE_SETTLES,
     NOT_TRADED,
     NOTHING_BY_CLOSE,
+    ORDER_FLOW,
     REALIZED,
     RUNS_AWAY,
     Absorption,
@@ -1916,81 +1917,91 @@ def test_the_lean_at_15_minutes_reads_the_paths_at_that_windows_end_with_its_own
     assert none["lean_reason"] is not None
 
 
-def test_the_order_flows_push_is_run_beside_the_model_never_in_it():
+def test_the_order_flows_push_is_the_models_own_and_the_order_flow_a_family_of_its_run():
     """INDUCED: a flat smile, even amplifiers, no drift, a near window a tenth of the horizon.
 
-    With no push known there is no adjusted run. With one (0.1% of the price, up, over the
-    near window) the model's own paths are the same paths to the last digit, and the
-    adjusted run is the model's with that push alone: a push of 0 gives the model's paths
-    again. Up, it raises the odds of up at the window's end and of a touch of the strike
-    above within it, and lowers the strike's below; each difference is served in points.
+    With no push known the model runs without one and the order flow is no family of the
+    run: no points, never a 0.0. With one (0.1% of the price, up, over the near window) the
+    run without the order flow is the model of no push to the last digit, and every path of
+    the model ends that push higher. A push of 0 is calculated: the same paths, and the
+    order flow a family of 0.0 points. Up, the push raises the odds of up at the window's
+    end and of a touch of the strike above within it, and lowers the strike's below; the
+    order flow's points are each difference, its error the paired draws' own.
     """
     plain = _moves(EVEN, drift=0.0, near_share=0.1)
     seen = read(EVEN, 700.0, plain)
     assert seen.model_paths is not None
-    assert seen.pressed_paths is None
+    assert ORDER_FLOW not in seen.without_paths
     quiet = ahead(700.0, plain, seen)
-    assert (quiet["lean_near_pressed_up"], quiet["lean_near_pressed_points_text"]) == (None, None)
-    assert (quiet["lean_pressed_up"], quiet["lean_pressed_points_text"]) == (None, None)
+    assert (quiet["lean_near_parts"]["flow_points"], quiet["lean_parts"]["flow_points"]) == (
+        None,
+        None,
+    )
+    assert quiet["lean_near_parts"]["flow_points_error"] is None
     pushed_moves = replace(plain, near_drift=0.001)
     pushed = read(EVEN, 700.0, pushed_moves)
-    assert pushed.model_paths is not None
-    assert pushed.pressed_paths is not None
-    assert np.array_equal(pushed.model_paths.path_ends, seen.model_paths.path_ends)
-    assert np.array_equal(pushed.model_paths.path_highs, seen.model_paths.path_highs)
-    zero = read(EVEN, 700.0, replace(plain, near_drift=0.0))
-    assert zero.pressed_paths is not None
-    assert np.array_equal(zero.pressed_paths.path_ends, seen.model_paths.path_ends)
-    assert np.array_equal(zero.pressed_paths.path_lows, seen.model_paths.path_lows)
+    model = pushed.model_paths
+    assert model is not None
+    without = pushed.without_paths[ORDER_FLOW]
+    assert np.array_equal(without.path_ends, seen.model_paths.path_ends)
+    assert np.array_equal(without.path_highs, seen.model_paths.path_highs)
+    still = replace(plain, near_drift=0.0)
+    zero = read(EVEN, 700.0, still)
+    assert zero.model_paths is not None
+    assert np.array_equal(zero.model_paths.path_ends, seen.model_paths.path_ends)
+    assert np.array_equal(zero.model_paths.path_lows, seen.model_paths.path_lows)
+    at_rest = ahead(700.0, still, zero)["lean_near_parts"]
+    assert (at_rest["flow_points"], at_rest["flow_points_error"]) == (0.0, 0.0)
     # the push is the whole difference: every path ends 0.1% of the price higher
-    assert pushed.pressed_paths.path_ends - seen.model_paths.path_ends == pytest.approx(
-        0.001, abs=1e-12
-    )
+    assert model.path_ends - without.path_ends == pytest.approx(0.001, abs=1e-12)
     leans = ahead(700.0, pushed_moves, pushed)
-    near_up = pushed.model_paths.above_near()
-    with_push = pushed.pressed_paths.above_near()
+    near_up, less = model.above_near(), without.above_near()
     assert near_up is not None
-    assert with_push is not None
-    assert with_push > near_up
-    assert leans["lean_near_up"] == near_up == quiet["lean_near_up"]
-    assert leans["lean_near_pressed_up"] == with_push
-    assert leans["lean_near_pressed_points"] == with_push - near_up
-    assert leans["lean_near_pressed_points_text"] == f"+{with_push - near_up:.1f}"
-    assert leans["lean_pressed_points"] == pushed.pressed_paths.above() - pushed.model_paths.above()
-    scores = touch_scores(dict.fromkeys(EVEN, 1.0), 700.0, pushed_moves, pushed)
-    above, below = scores[702.0], scores[698.0]
-    assert above["touch_near_pressed"] is not None
-    assert above["touch_near"] is not None
-    assert above["touch_near_pressed"] > above["touch_near"]
-    assert below["touch_near_pressed"] is not None
-    assert below["touch_near"] is not None
-    assert below["touch_near_pressed"] < below["touch_near"]
-    assert above["touch_near_pressed_points"] == above["touch_near_pressed"] - above["touch_near"]
-    said = above["touch_near_pressed_said"]
+    assert less is not None
+    assert near_up > less
+    assert less == quiet["lean_near_up"]
+    assert leans["lean_near_up"] == near_up
+    assert leans["lean_near_parts"]["flow_points"] == near_up - less
+    assert leans["lean_parts"]["flow_points"] == model.above() - without.above()
+    said = leans["lean_parts_said"]
     assert said is not None
-    assert said.startswith("With the order flow's push (experimental): ")
-    error = above["touch_near_pressed_points_error"]
-    with_it, model = pushed.pressed_paths, pushed.model_paths
-    steps, ends, model_ends = with_it.near_steps, with_it.near_ends, model.near_ends
+    assert f"order flow {signed_text(model.above() - without.above(), 1)} ±" in said
+    scores = touch_scores(dict.fromkeys(EVEN, 1.0), 700.0, pushed_moves, pushed)
+    unpushed = touch_scores(dict.fromkeys(EVEN, 1.0), 700.0, plain, seen)
+    above, below = scores[702.0], scores[698.0]
+    was_above, was_below = unpushed[702.0]["touch_near"], unpushed[698.0]["touch_near"]
+    assert above["touch_near"] is not None
+    assert was_above is not None
+    assert above["touch_near"] > was_above
+    assert below["touch_near"] is not None
+    assert was_below is not None
+    assert below["touch_near"] < was_below
+    points = above["touch_near_parts"]["flow_points"]
+    assert points == above["touch_near"] - was_above
+    error = above["touch_near_parts"]["flow_points_error"]
+    steps, ends, less_ends = model.near_steps, model.near_ends, without.near_ends
     assert steps is not None
     assert ends is not None
-    assert model_ends is not None
+    assert less_ends is not None
     at = math.log(702.0 / 700.0)
-    assert error == paired_error(with_it.touched(at, steps), model.touched(at, steps))
-    assert said.endswith(
-        f"{above['touch_near_pressed_points']:+.1f} ±{error:.1f} points against the model."
+    assert error == paired_error(model.touched(at, steps), without.touched(at, steps))
+    cell = above["touch_parts_said"]
+    assert cell is not None
+    assert error is not None
+    assert f"order flow {signed_text(points, 1)} ±{error:.1f}" in cell
+    assert leans["lean_parts"]["flow_points_error"] == paired_error(
+        model.path_ends > 0, without.path_ends > 0
     )
-    assert leans["lean_pressed_points_error"] == paired_error(
-        with_it.path_ends > 0, model.path_ends > 0
-    )
-    assert leans["lean_near_pressed_points_error"] == paired_error(ends > 0, model_ends > 0)
-    assert quiet["lean_near_pressed_points_error"] is None
-    unpushed = touch_scores(dict.fromkeys(EVEN, 1.0), 700.0, plain, seen)
-    assert unpushed[702.0]["touch_near"] == above["touch_near"]
-    assert (unpushed[702.0]["touch_near_pressed"], unpushed[702.0]["touch_near_pressed_said"]) == (
-        None,
-        None,
-    )
+    assert leans["lean_near_parts"]["flow_points_error"] == paired_error(ends > 0, less_ends > 0)
+    assert unpushed[702.0]["touch_near_parts"]["flow_points"] is None
+    cell_before = unpushed[702.0]["touch_parts_said"]
+    assert cell_before is not None
+    assert "order flow" not in cell_before
+    # how far it was trusted is said with the other families' (Moves.flow_trust_said)
+    trusted = replace(pushed_moves, flow_trust_said="order flow, trusted as INDUCED")
+    trust = ahead(700.0, trusted, pushed)["family_trust_said"]
+    assert trust is not None
+    assert "; order flow, trusted as INDUCED; leveraged funds, " in trust
 
 
 def test_each_family_is_the_model_less_the_same_draws_without_it():
@@ -2038,7 +2049,11 @@ def test_each_family_is_the_model_less_the_same_draws_without_it():
         == model.above() - seen.without_paths[LEVERAGED_FUNDS].above()
         > 0
     )
-    assert None not in leans["lean_near_parts"].values()
+    # every family of this run has its points; the order flow, with no push known, is none
+    assert [k for k, v in leans["lean_near_parts"].items() if v is None] == [
+        "flow_points",
+        "flow_points_error",
+    ]
     scores = touch_scores(EVEN, 700.0, moves, seen)
     level = math.log(702.0 / 700.0)
     parts = scores[702.0]["touch_close_parts"]
@@ -2107,9 +2122,11 @@ NO_POINTS = dict.fromkeys(
         "dealer_points",
         "realized_points",
         "funds_points",
+        "flow_points",
         "dealer_points_error",
         "realized_points_error",
         "funds_points_error",
+        "flow_points_error",
     )
 )
 

@@ -167,9 +167,9 @@
   function value(text, tone) {
     return '<div class="cms-v' + toned(tone) + '">' + esc(orDash(text)) + "</div>";
   }
-  // a near cell's hover: why it is a dash or not live, else what the order flow's push makes it
+  // a near cell's hover: why it is a dash or not live, else each family's points on its odds
   function nearWhy(row) {
-    return row.touch_near_reason || row.touch_near_pressed_said;
+    return row.touch_near_reason || row.touch_parts_said;
   }
   function small(text) {
     return '<div class="cms-n">' + esc(orDash(text)) + "</div>";
@@ -247,7 +247,7 @@
 
   // who agrees: which way each independent reading points, a pill each with its served side
   // and dollars; what the reading is on its hover. After them the pressure on the stock now
-  // and what the order flow's push changes (experimental), each as served, the measure and
+  // and the order flow's push the forecast reads, each as served, the measure and
   // its assumption on the hover
   function agreement(parts, o) {
     return (
@@ -612,7 +612,7 @@
       '<th title="The strike less the live price.">Δ pts</th>' +
       '<th title="The odds the market prices of a touch of this strike before the next regular close: the price simulated on the volatility the options price at every strike, with no dealers and no flow. No view of ours.">Touch<small>market</small></th>' +
       "<th title=\"The model's odds of a touch by the close, est.: the same simulation with the amplifier at each strike the price crosses, the size of the minutes traded today against what was priced, and the net hedging flow to the close. Its edge over the market, in points, is on each cell's hover.\">Touch<small>model</small></th>" +
-      "<th title=\"The model's odds of a touch within the next 15 minutes, est.; inside the last 15 minutes of the session, within the exact time left to the close, named here; in amber while the session is closed: the last session's call, not live. Each cell's hover has the same odds with the order flow's push, experimental.\">" +
+      "<th title=\"The model's odds of a touch within the next 15 minutes, est.; inside the last 15 minutes of the session, within the exact time left to the close, named here; in amber while the session is closed: the last session's call, not live. Each cell's hover has each family's points on its odds, the order flow's push among them.\">" +
       (nearHead ? '<small class="cms-aged">' + esc(nearHead) + "</small>" : "") +
       "Touch<small>" +
       esc(o.near_window_text) +

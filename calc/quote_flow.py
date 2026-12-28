@@ -483,7 +483,8 @@ def flow_push(
 ) -> FlowPush:
     """Return what the order flow now moves the price over the `window_sec` ahead (est.).
 
-    Experimental, ours; shown beside the model, never in it. The flow now (imbalance_now, a
+    Ours (est.): the model's push over its near window (calc.obligations.Moves.near_drift),
+    and the order flow a family of its run. The flow now (imbalance_now, a
     NOW_WINDOW_SEC of it, as one interval's) is expected to repeat by the share today's
     pairs measure, after Bayes (_persistence, _updated), over the window's intervals
     (_repeats); that many shares move the price by today's own response to a share
@@ -529,7 +530,7 @@ def flow_push(
         else NO_CONTINUATION
         if not ahead
         else (
-            f"experimental: {fixed_text(100.0 * updated, 1)}% of the flow now is expected "
+            f"est.: {fixed_text(100.0 * updated, 1)}% of the flow now is expected "
             f"to repeat each 10 seconds (measured {fixed_text(100.0 * share, 1)}% "
             f"±{fixed_text(100.0 * trusted, 1)} over "
             f"{count_noun_text(pairs, 'pair', 'pairs')} today, trusted "
@@ -544,6 +545,22 @@ def flow_push(
         "flow_push_said": said,
         **measured,
     }
+
+
+def flow_trust_words(pushed: FlowPush) -> str:
+    """Return how far the model trusted the order flow, in words, or why it ran without it.
+
+    With a push calculated: the gain today's measure of how much of a flow repeats has
+    against the prior of none (_updated). With none: that the order flow is not in the
+    forecast, and why (FlowPush.flow_push_reason).
+    """
+    if pushed["flow_push"] is None:
+        return f"order flow, not in this forecast: {pushed['flow_push_reason']}"
+    gain = fixed_text(100.0 * pushed["flow_persistence_gain"], 1)
+    return (
+        "order flow, today's measure of how much of a flow repeats trusted "
+        f"{gain}% against a prior of none"
+    )
 
 
 def mid_move(recent: Sequence[QuoteStep], now_ms: float) -> float | None:

@@ -132,8 +132,37 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   cents and its 52.50% of up by the close, and its 15 minutes go from 50.48% to 50.45%. The page
   says when each part trades and that how much has already traded is not known. Named, not measured:
   the 30 minutes, the even rate of the hedging, and one rate for every dollar.
+- 2026-12-28, the order flow's push in the model (model version 2026-12-28.2): guidelines v1.1,
+  "Bayes updates the live estimates of movement size and directional pressure. Monte Carlo projects
+  paths through the time remaining, with price impact, gamma, and scheduled flows acting where and
+  when they apply."; his order "you finish the build out of what is left". The stock's order flow's
+  push over the near window (`calc.quote_flow.flow_push`: the flow still to come, never the move
+  already in the price) is the model's own, made in the near window's steps
+  (`calc.obligations.read`), and the order flow is a family of the run: its points are the model
+  less the same draws without the push (`calc.obligations.family_points`), said on the hovers and
+  the Pressure line, kept with each call and graded forward with it against without it, the
+  direction to the close called inside the last 15 minutes too (`calc.matrix_report.family_days`).
+  It takes the place of the run made beside the model, of that run's fields and of its report lines,
+  which said the same difference from the other side; the calls recorded before keep theirs. While
+  no push is known the model runs without one and the order flow is no family of the run, never a 0.
+  The push's word on the screen is "est.", no longer "experimental". Named, not measured: the prior
+  that a flow does not repeat (variance 1 / 2,340, 180 pairs), the response read at its measure, and
+  the push spread evenly over the window.
 
 ## Recommendations, his to decide
 
+- 2026-12-28, quote quality in the smile (guidelines v1.1, "Quote quality limits precision."):
+  measured, and no weight built. On the captured sessions the panel fixtures replay, half the
+  out-of-the-money quote's spread is 0.4% of the volatility at the median and 1.0% at most over
+  SPY's 15 strikes within 1% of the price (0.2% and 0.3% on its second expiry), and 1.5% to 1.6% on
+  AMZN's 2; the slope rule dropped none of those strikes. That is under the simulation's own error
+  on an odds (at most 0.8 points), so weighting strikes by their spread would move no odds shown.
+  Recommended: leave it; a strike with no bid stays out as before (Cboe's rule).
+- 2026-12-28, vanna and a change of implied volatility (guidelines v1.1, "A move already reflected
+  in spot cannot also enter as future drift."): a change of implied volatility that has happened was
+  hedged as it happened, so that trade is in the price; what is still to trade would need a forecast
+  of the next change, which Schwab does not send and no source here gives. Recommended: no vanna
+  term in the drift (the page keeps saying it is left out); whether the page should show the hedging
+  the day's change already caused is his.
 - The GitHub sign-in's token scope: the narrowest that lets the agent push branches and open pull
   requests (his account setting).
