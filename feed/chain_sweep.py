@@ -53,6 +53,7 @@ from live_price_rows import PriceRow, price_row
 from numeric_contract import schwab_number
 from option_contract import (
     GREEK_FIELDS,
+    OptionContract,
     contract_symbol,
     read_chain,
     streamed_greek_set,
@@ -159,6 +160,9 @@ def asked_again_if_refused(
     return resp
 
 
+#: how a part of a chain is read: Schwab's contracts as sent -> each as its record
+type ChainRead = Callable[[list[dict[str, Any]]], list[OptionContract]]
+
 #: contracts per chain message to the console: one message is encoded and decoded whole, so a
 #: whole chain in one ($SPX, 29,394 contracts: 40.7 MB, 924 ms to encode, measured)
 #: would hold the daemon's event loop; 500 contracts take tens of milliseconds
@@ -172,14 +176,16 @@ def chain_messages(
     spot: float | None,
     spot_ts: float | None,
     capture: bool,
+    read: ChainRead = read_chain,
 ) -> list[tuple[str, dict[str, Any]]]:
     """Return a fetched chain as its bus messages.
 
     Part i of n, CHAIN_PART_CONTRACTS contracts each, all with the time the chain began, the
     chain's one spot with its trade time, and whether it is its day's stored close capture
     (`capture`: the console keeps it, state.capture_store). Each contract is read here, once
-    (read_chain, on the sweep's own thread): the console's pricing and the daemon's option rule
-    both take that read. The console assembles the parts; a chain missing a part is never priced.
+    (`read`, a part at a time: read_chain, or the sweep's own reader, ChainSweep.read): the
+    console's pricing and the daemon's option rule both take that read. The console assembles
+    the parts; a chain missing a part is never priced.
     """
     parts = [
         contracts[i : i + CHAIN_PART_CONTRACTS]
@@ -197,7 +203,7 @@ def chain_messages(
                 "part": i,
                 "parts": len(parts),
                 "capture": capture,
-                "contracts": read_chain(part),
+                "contracts": read(part),
             },
         )
         for i, part in enumerate(parts)
@@ -487,9 +493,13 @@ class ChainSweep:
         failures: CaptureWriter,
         streamed: Callable[[str], LevelOneRecord | None],
         shown: Callable[[], list[str]] = list,
+        read: ChainRead = read_chain,
         capture_wait_sec: float = CAPTURE_WAIT_SEC,
     ) -> None:
         self.db_path = db_path
+        #: reads each part of a delivered chain (chain_messages): the program gives one that
+        #: takes its turn in the levels' pricing queue (capture.read_in_turn)
+        self.read = read
         self.shown = shown  # the watchlist tickers a page has selected, read before each chain
         self.watchlist = list(watchlist)  # the daemon's list, replaced whole on each change
         self.publish = publish  # (topic, msg) -> None, safe from any thread
@@ -1079,6 +1089,7 @@ class ChainSweep:
             chain.chain_spot,
             chain.chain_spot_ts,
             captured,
+            self.read,
         ):
             self.publish(topic, msg)
         self._delivered.add(chain.ticker)
@@ -1218,5 +1229,6 @@ class ChainSweep:
                 chain.chain_spot,
                 chain.chain_spot_ts,
                 True,
+                self.read,
             ):
                 self.publish(topic, msg)

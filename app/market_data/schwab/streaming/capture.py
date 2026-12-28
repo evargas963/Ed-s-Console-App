@@ -118,7 +118,7 @@ from feed.schwab_client import (
 )
 from instrument_identity import INDEX_FUTURES, ticker_storage_key
 from json_blob_codec import decode_json_blob
-from option_contract import GREEK_FIELDS, OptionContract
+from option_contract import GREEK_FIELDS, OptionContract, read_chain
 from state import capture_store, futures_store, news_store
 from stream_spine import (
     LATEST,
@@ -261,6 +261,18 @@ def watchlist_message(
 #: the event loop, one at a time in the order asked. A thread of its own: in the levels' pricing
 #: queue (server.chain_pricing) a chain's contracts would wait for every pricing ahead of them
 chain_ordering = ThreadPoolExecutor(max_workers=1, thread_name_prefix="chain-ordering")
+
+
+def read_in_turn(contracts: list[dict[str, Any]]) -> list[OptionContract]:
+    """Return a chain part's contracts, each read (read_chain) in the levels' pricing queue.
+
+    The sweep's thread waits here for the part's turn (server.chain_pricing), so reading a
+    chain is no busy thread of its own beside the loop that takes Schwab's stream: a part,
+    a pricing and a panel's frame take turns. Measured 2026-12-28 with the frames already
+    in that queue: the reading held 11% of the interpreter's lock on the sweep's thread,
+    the loop 32%, and the loop answered 5 to 9 s late.
+    """
+    return server.chain_pricing.submit(read_chain, contracts).result()
 
 
 def _trading(
@@ -1501,7 +1513,8 @@ async def run_chains(
 ) -> None:
     """Run the chain sweep (feed.chain_sweep.ChainSweep) on its own thread.
 
-    So the stream never waits on a chain; each chain part is published on the event loop, and
+    So the stream never waits on a chain; each chain part is read in the levels' pricing
+    queue (read_in_turn) and published on the event loop, and
     the bus keeps each ticker's newest whole chain (stream_spine.MessageBus._chain). The sweep
     reads
     each option's LEVELONE_OPTIONS record from the bus for its Greeks. A chain whose history write
@@ -1518,6 +1531,7 @@ async def run_chains(
         failures=failures,
         streamed=daemon.option_record,
         shown=daemon.shown,
+        read=read_in_turn,
     )
     daemon.chains = sweep
     worker = loop.run_in_executor(None, sweep.work, schwab_client, halt)
