@@ -330,7 +330,11 @@ def quote_flow(
     }
 
 
-NO_WINDOW = "no time of a regular session is ahead for the flow to push the price over"
+#: why the flow pushes nothing: outside a regular session there is no near window
+#: (calc.obligations.horizon), before the open as after the close
+NO_WINDOW = (
+    "the regular session is closed, so there is no time of it for the flow to push the price over"
+)
 #: the prior's strength, in pairs of 10 seconds: a regular session's worth (390 minutes of
 #: them), as the variance's own prior is a session's minutes (calc.read_model.PRIOR_MINUTES).
 #: Provisional, ours, chosen before any data and fitted to none: a larger one moves the share
