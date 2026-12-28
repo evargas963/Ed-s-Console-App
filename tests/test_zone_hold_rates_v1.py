@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import threading
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -39,6 +40,7 @@ from state import bar_store, price_level_store
 from tests.feed_live_helper import price_history
 from tests.shared_helpers import decimals, signed
 from time_et import ET, et_date, session, sessions
+from time_et import now as time_now
 
 #: after the 2026-10-06 close and before the 2026-10-07 open: every captured day but the 7th closed
 EVENING = datetime(2026, 10, 7, 8, 0, tzinfo=ET)
@@ -347,8 +349,14 @@ def test_the_liquidity_panel_serves_each_level_types_rate_with_its_note():
         server._write_price_history(
             {"ticker": "SPY", "history_series": series, "pricehistory": _answer("SPY", series)}
         )
+    # a page's read counts nothing (a count takes seconds): the levels loop makes the count,
+    # once per input, and the read is of it
+    assert push_liquidity.held_counts("SPY", EVENING) is None
+    server._count_holds(["SPY"], EVENING)
     held = push_liquidity.held_counts("SPY", EVENING)
     assert held is not None, "SPY's bars are held"
+    assert push_liquidity.count_holds("SPY", EVENING) is False  # counted once per input
+    assert push_liquidity.held_counts("SPY", EVENING) is held
     rows = push_liquidity.hold_rates(held)
     names = [r["level"] for r in rows]
     assert names[0] == "Prior day high" and "Opening range (15 min) high" in names
@@ -406,6 +414,7 @@ def test_a_level_hit_often_enough_shows_how_often_it_held_against_random_levels(
         )
 
     assert orb[15].touches >= HOLD_MIN_TOUCHES and orb[30].touches >= HOLD_MIN_TOUCHES
+    server._count_holds([tk], now)
     held = push_liquidity.held_counts(tk, now)
     assert held is not None, tk
     (row,) = [r for r in push_liquidity.hold_rates(held) if r["level"].endswith(") high")]
@@ -416,3 +425,29 @@ def test_a_level_hit_often_enough_shows_how_often_it_held_against_random_levels(
     assert push_liquidity.hold_note(held.sessions_counted).startswith("Sessions counted: 34, "), (
         "the note says the sessions counted, not the window's 60"
     )
+
+
+def test_the_levels_loops_start_counts_the_holds_and_a_page_only_reads_them():
+    """The levels loop's start counts each watchlist ticker's holds, so no page's request does.
+
+    Through the real start (server._levels_ready) on Schwab's 34 sessions of SPY's bars, held
+    under a stand-in ticker. A count takes seconds (measured 2026-12-28 on the live program: 9 s
+    of a first matrix frame), so a page's read (push.liquidity.held_counts) makes none. INDUCED:
+    the bar writer's read-back said at once.
+    """
+    tk = "ZZLOOPHOLD"
+    for series, sent in _SPY_34["answers"].items():
+        server._write_price_history(
+            {"ticker": tk, "history_series": series, "pricehistory": sent["answer"]}
+        )
+    said, server.SERVICES.read_back = server.SERVICES.read_back, threading.Event()
+    server.SERVICES.read_back.set()
+    try:
+        assert push_liquidity.held_counts(tk, datetime.fromtimestamp(time_now(), ET)) is None
+        assert tk not in price_level_store._HOLD_COUNTS, "a page's read counted"
+        assert server._levels_ready([tk], threading.Event()) is True
+        held = push_liquidity.held_counts(tk, datetime.fromtimestamp(time_now(), ET))
+    finally:
+        server.SERVICES.read_back = said
+    assert held is not None, "the levels loop's start did not count the holds"
+    assert held.sessions_counted == 34
