@@ -1488,7 +1488,13 @@ def test_every_field_the_matrix_is_served_has_its_row_of_what_it_does():
 #: a reference of docs/matrix_fields.csv to code: the file, then the name defined in it
 CODE_NAMED = re.compile(r"((?:\w+/)*[\w\-]+(?:\.spec)?\.(?:py|js))::([A-Za-z_$][\w$]*)")
 #: the same file followed by a line number: what an edit above it makes wrong
-CODE_LINE = re.compile(r"[\w\-]+\.(?:py|js):\d|(?<!schwab_fields\.csv )\blines? \d{2,4}\b(?!\.)")
+CODE_LINE = re.compile(
+    r"[\w\-]+\.(?:py|js):\d"
+    r"|(?<!schwab_fields\.csv )\blines? \d{2,4}\b(?!\.)"
+    r"|\b(?:served|text|premium|[A-Z_]{4,}) at \d{3,4}\b(?!\.)"
+    r"|\)(?:, \d{3,4}){2,}"
+    r"|\(\d{2,4}-\d{2,4}\)"
+)
 #: a name a page script defines: a function, a variable, or a function-valued key
 JS_NAME = re.compile(
     r"^\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)"
@@ -1526,7 +1532,8 @@ def _names_defined(file: Path) -> set[str]:
 def test_the_trace_names_code_by_its_name_never_by_a_line(tracked_files: list[str]):
     """docs/matrix_fields.csv points at code as `file::name`, and the file defines that name.
 
-    A line number, after the file or as the words "line 218", is wrong after the next edit
+    A line number, after the file, as the words "line 218" or "text at 1266", or bare
+    after a name ("), 1947, 1959", "(188-244)"), is wrong after the next edit
     above it: by 2026-12-27, three merges after the trace was written, 455 of the 957
     references that named their function no longer pointed inside it. So none is written,
     and a name that is renamed or removed fails
