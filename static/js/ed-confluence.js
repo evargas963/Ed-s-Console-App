@@ -554,7 +554,9 @@
       '<thead><tr class="cms-g">' +
       '<th class="cms-lane" title="The price, the expected move\'s bounds and the day\'s range, each a pill at its own height; and where a move stalls or speeds up.">Lines</th>' +
       '<th colspan="2">Strike</th>' +
-      '<th colspan="4" title="Forecasts: where the price may go. One model: the odds the options price at every strike, a Bayes level from the minutes traded today, simulated paths. Graded by the report card.">Ahead</th>' +
+      '<th colspan="4" title="Forecasts: where the price may go. One model: the odds the options price at every strike, a Bayes level from the minutes traded today, simulated paths. Graded by the report card.">Ahead' +
+      (o && o.lean_without_said ? "<small>model " + esc(o.lean_without_said) + "</small>" : "") +
+      "</th>" +
       '<th colspan="4"' +
       hover(o && o.option_flow_reason) +
       ">Dealer hedging " +

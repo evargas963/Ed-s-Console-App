@@ -65,7 +65,7 @@ from tests.test_order_flow_book_payload_v1 import _same
 
 _FX = Path(__file__).resolve().parent / "fixtures"
 _E2E = Path(__file__).resolve().parent / "e2e" / "fixtures"
-#: Schwab's /quotes answer for AMZU and AMZD, quote and fundamental, as sent 2026-12-27
+#: Schwab's /quotes answer for AMZD, AMZU and AMZZ, quote and fundamental, as sent 2026-12-27
 AMZN_FUNDS = "real_leveraged_fund_quotes_added_2026_12_27.json"
 #: Schwab's /markets answers for the two days, as stored
 _MARKETS = [
@@ -211,7 +211,7 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
                 chain_round_sec=ROUND_SEC,
             )
         )
-        # INDUCED: Schwab's /quotes answer of 2026-12-27 for AMZN's two leveraged funds, held as
+        # INDUCED: Schwab's /quotes answer of 2026-12-27 for AMZN's three leveraged funds, held as
         # this day's (the two days' captures hold no fund): AMZN's funds are then a trade worked
         # out, and SPY's ten are funds Schwab has not sent, named, its model run without them
         ofls.push_funds(funds_sent(fixture_json(AMZN_FUNDS)), at)

@@ -2309,7 +2309,7 @@ def test_the_funds_trade_alone_not_known_withholds_none_of_the_models_odds(name,
     net by the close says so beside it, and the model runs on the dealers' hedging alone and
     says the funds are not in the forecast, with why; they have no points, never 0.0 (operator
     2026-12-27: the forecasts the remaining evidence supports are kept, a trade not known is
-    never a zero). AMZN's two funds are held (INDUCED: Schwab's answer of 2026-12-27 as this
+    never a zero). AMZN's three funds are held (INDUCED: Schwab's answer of 2026-12-27 as this
     day's): its net is whole and the funds are a family with their own points. What is
     withheld is a net whose hedging is itself a part sum (model_pushes, below).
     """
@@ -2345,7 +2345,8 @@ def test_the_funds_trade_alone_not_known_withholds_none_of_the_models_odds(name,
         assert None not in funds and owed["into_funds_reason"] is None
         assert trust.endswith(
             "leveraged funds, not measured: their trade worked out from Schwab's fields as "
-            "sent for the funds listed here, taken whole; a fund not in the list is not counted."
+            "sent for the funds listed here, or $0 while they are at rest (no regular trade "
+            "yet today, or the session over), taken whole; a fund not in the list is not counted."
         )
         assert "leveraged funds" in owed["lean_parts_said"]
         # each strike with dollars standing has its Hold score, against the whole push

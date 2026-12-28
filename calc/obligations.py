@@ -862,7 +862,8 @@ def _funds_trust(no_funds: str | None) -> str:
         return f"not in this forecast: {no_funds}."
     return (
         "not measured: their trade worked out from Schwab's fields as sent for the funds "
-        "listed here, taken whole; a fund not in the list is not counted."
+        "listed here, or $0 while they are at rest (no regular trade yet today, or the "
+        "session over), taken whole; a fund not in the list is not counted."
     )
 
 
@@ -1079,6 +1080,15 @@ def funds_share(
     )
 
 
+def _must_said(due: float | None) -> str | None:
+    """Return the side of a trade owed by the close, in words; exactly $0 names no side."""
+    if due is None:
+        return None
+    if due == 0:
+        return "must trade"
+    return "must sell" if due < 0 else "must buy"
+
+
 def into_close(
     short_gamma: bool | None,
     change_percent: float | None,
@@ -1112,7 +1122,7 @@ def into_close(
         "REGULAR_MARKET_CHANGE_PERCENT": change_percent,
         "REGULAR_MARKET_CHANGE_PERCENT_text": change_percent_text(change_percent),
         "into_day_tone": way,
-        "into_funds_said": None if due is None else "must sell" if due < 0 else "must buy",
+        "into_funds_said": _must_said(due),
         "into_funds_text": None if due is None else dollars_text(abs(due)),
         "into_funds_tone": _tone(due),
         "into_funds_reason": why,

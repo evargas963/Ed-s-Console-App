@@ -580,6 +580,10 @@ def test_into_the_close_the_three_point_one_way_only_under_short_gamma():
     assert up["into_verdict_tone"] == "pos"
     down = into_close(True, -0.3, (-2e8, None))
     assert (down["into_funds_said"], down["into_funds_text"]) == ("must sell", "$200.00M")
+    # a trade worked out to exactly $0 names no side, and a trade not known says nothing
+    even = into_close(True, 0.0, (0.0, None))
+    assert (even["into_funds_said"], even["into_funds_text"]) == ("must trade", "$0")
+    assert into_close(True, 0.0, (None, COVERAGE_UNKNOWN))["into_funds_said"] is None
     assert (down["into_verdict_way"], down["into_verdict_tone"]) == ("down into the close", "neg")
     # dealers who dampen moves work against a day and funds that agree
     long_gamma = into_close(False, 0.52, (1.9e9, None))
@@ -1391,9 +1395,10 @@ def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_ch
     ]
     assert set(FUNDS["IWM"]) >= {"URTY", "SRTY", "RWM"}
     assert FUNDS["SPY"] == FUNDS["$SPX"] and set(FUNDS["SPY"]) >= {"SPUU", "SPDN", "SPYU"}
-    # AMZN's two, as Schwab sent them 2026-12-27
+    # AMZN's three, as Schwab sent them 2026-12-27
     assert by_symbol["AMZU"] == Fund("AMZU", 200.0, 7_625_001, 38.7)
     assert by_symbol["AMZD"] == Fund("AMZD", -100.0, 1_550_001, 7.8181)
+    assert by_symbol["AMZZ"] == Fund("AMZZ", 200.0, 1_070_000, 36.7364)
     held = [by_symbol[s] for s in FUNDS["QQQ"]]
     # TQQQ as sent: 300 percent, 604,050,000 shares, closed 44.38
     tqqq = sent["TQQQ"]
@@ -2042,10 +2047,10 @@ def test_the_funds_are_a_family_only_with_a_trade_worked_out():
     assert funds_out((None, COVERAGE_UNKNOWN)) == COVERAGE_UNKNOWN
     assert funds_out(NOT_SENT) == FUNDS_NOT_SENT
     assert funds_out((None, NO_CHANGE)) == NO_CHANGE
-    # the lists: AMZN's two funds are counted; the VIX index is checked and has none
-    assert FUNDS["AMZN"] == ("AMZU", "AMZD")
+    # the lists: AMZN's three funds are counted; the VIX index is checked and has none
+    assert FUNDS["AMZN"] == ("AMZU", "AMZZ", "AMZD")
     assert "$VIX" in NO_FUND_FOLLOWS and "$VIX" not in FUNDS
-    assert {"AMZU", "AMZD"} <= set(fund_symbols())
+    assert {"AMZU", "AMZZ", "AMZD"} <= set(fund_symbols())
 
 
 def test_the_net_by_the_close_is_its_two_parts():

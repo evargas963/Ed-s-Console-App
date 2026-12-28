@@ -459,6 +459,10 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
     "+37¢",
   ]);
   expect(o.lean_without_said).toBe("without funds");
+  // and over the Ahead columns, whose odds are the same run's
+  await expect(page.locator("#cmBody thead tr.cms-g th").nth(2)).toHaveText(
+    "Aheadmodel without funds",
+  );
   await expect(direction.locator(".cms-v")).toHaveText("▲ Up 61% to close");
   await expect(direction.locator(".cms-split")).toHaveCount(1);
   await expect(direction.locator(".cms-n")).toHaveText("758 before 756 · 54% · without funds");
