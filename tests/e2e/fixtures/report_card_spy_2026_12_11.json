@@ -623,6 +623,14 @@
           "way_right_text": null,
           "way_right_tone": null,
           "way_hover": null
+        },
+        {
+          "way_said_text": "Lean, this model's record (1 session): 1 call said \u00b7 1 pending the official close",
+          "way_move_text": null,
+          "way_move_tone": null,
+          "way_right_text": null,
+          "way_right_tone": null,
+          "way_hover": "Fri Dec 11: said up from 709.39: the official close is not verified, pending"
         }
       ]
     },
@@ -1184,6 +1192,14 @@
           "way_right_text": null,
           "way_right_tone": null,
           "way_hover": null
+        },
+        {
+          "way_said_text": "Lean, this model's record (21 sessions): 21 calls said \u00b7 21 pending the official close",
+          "way_move_text": null,
+          "way_move_tone": null,
+          "way_right_text": null,
+          "way_right_tone": null,
+          "way_hover": "Fri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending\nFri Dec 11: said up from 709.39: the official close is not verified, pending"
         }
       ]
     },
@@ -2222,5 +2238,541 @@
         "way_hover": "Fri Dec 11: 25 calls \u00b7 error 0.272 with it, 0.272 without it"
       }
     ]
+  },
+  "settled": {
+    "ticker": "SPY",
+    "session_text": "Fri Dec 11, after the close",
+    "verdict_lead_text": "Beat the plain odds today",
+    "verdict_tone": "pos",
+    "verdict_rest_text": "on 3 of 3 scores. Day 1 of the record: 0 days ahead, 1 behind.",
+    "near_tile": {
+      "tile_title": "Touch, next 15 minutes",
+      "tile_calls_text": "22 calls: 15 of 26 windows \u00b7 143 undetermined",
+      "tile_value_text": "63% better",
+      "tile_tone": "pos",
+      "tile_reason": null,
+      "brier_text": "0.072",
+      "brier_width_pct": 28.911372370249754,
+      "brier_baseline_text": "0.194",
+      "brier_baseline_width_pct": 77.49729171874438
+    },
+    "close_tile": {
+      "tile_title": "Touch by the close",
+      "tile_calls_text": "14 calls: 3 of 6 hours \u00b7 19 undetermined",
+      "tile_value_text": "62% better",
+      "tile_tone": "pos",
+      "tile_reason": null,
+      "brier_text": "0.082",
+      "brier_width_pct": 32.92234417986296,
+      "brier_baseline_text": "0.215",
+      "brier_baseline_width_pct": 86.0322797536552
+    },
+    "hold_tile": {
+      "tile_title": "Hold if touched",
+      "tile_calls_text": "4 touches today",
+      "tile_value_text": "4 of 4 right",
+      "tile_tone": "pos",
+      "tile_reason": null,
+      "tile_sub_text": "a coin would get 2",
+      "touch_tones": ["pos", "pos", "pos", "pos"]
+    },
+    "way_tile": {
+      "tile_title": "Direction",
+      "tile_calls_text": "the lean, the into-the-close line, and the net by the close",
+      "tile_value_text": null,
+      "tile_tone": null,
+      "tile_reason": "settled by the session's official close: Schwab's closing price of the session, sent the next morning and equal to the session's last regular trade",
+      "way_lines": [
+        {
+          "way_said_text": "Lean at 01:00 PM CT: up 52 \u2192 closed",
+          "way_move_text": "down 4.02",
+          "way_move_tone": "neg",
+          "way_right_text": "wrong",
+          "way_right_tone": "neg",
+          "way_hover": "settled by the session's official close: Schwab's closing price of the session, sent the next morning and equal to the session's last regular trade"
+        },
+        {
+          "way_said_text": "Into the close at 02:00 PM CT: took no side",
+          "way_move_text": null,
+          "way_move_tone": null,
+          "way_right_text": null,
+          "way_right_tone": null,
+          "way_hover": null
+        },
+        {
+          "way_said_text": "Net by the close at 02:30 PM CT: took no side",
+          "way_move_text": null,
+          "way_move_tone": null,
+          "way_right_text": null,
+          "way_right_tone": null,
+          "way_hover": null
+        },
+        {
+          "way_said_text": "Lean, this model's record (1 session): 1 call said \u00b7 1 graded \u00b7 0 right (a coin gives 0 or more 100% of the time)",
+          "way_move_text": null,
+          "way_move_tone": null,
+          "way_right_text": null,
+          "way_right_tone": null,
+          "way_hover": "Fri Dec 11: said up from 709.39 \u2192 official close 705.37: wrong"
+        },
+        {
+          "way_said_text": "Direction at 15 minutes, this session: 26 calls said \u00b7 26 graded (100% of them) \u00b7 12 right \u00b7 error 0.268 against 0.250 for 50% said of the same calls",
+          "way_move_text": null,
+          "way_move_tone": null,
+          "way_right_text": null,
+          "way_right_tone": null,
+          "way_hover": "08:30:00 CT: said up 60.0% from 702.84 \u2192 703.50 traded 08:44:58 CT, 1.1 s before the end: up\n08:45:00 CT: said up 60.0% from 703.50 \u2192 702.40 traded 08:59:59 CT, 0.0 s before the end: down\n09:00:00 CT: said up 60.0% from 702.37 \u2192 703.83 traded 09:14:59 CT, 0.6 s before the end: up\n09:15:00 CT: said up 60.0% from 703.91 \u2192 705.35 traded 09:29:58 CT, 1.2 s before the end: up\n09:30:00 CT: said up 60.0% from 705.35 \u2192 706.49 traded 09:44:59 CT, 0.2 s before the end: up\n09:45:00 CT: said up 60.0% from 706.42 \u2192 707.91 traded 09:59:59 CT, 0.9 s before the end: up\n10:00:00 CT: said up 60.0% from 707.91 \u2192 707.61 traded 10:14:59 CT, 1.0 s before the end: down\n10:15:00 CT: said up 60.0% from 707.61 \u2192 710.02 traded 10:29:59 CT, 0.5 s before the end: up\n10:30:00 CT: said up 60.0% from 710.04 \u2192 709.54 traded 10:44:58 CT, 1.5 s before the end: down\n10:45:00 CT: said up 60.0% from 709.54 \u2192 709.31 traded 10:59:59 CT, 0.6 s before the end: down\n11:00:00 CT: said up 60.0% from 709.31 \u2192 709.65 traded 11:14:59 CT, 0.5 s before the end: up\n11:15:00 CT: said up 60.0% from 709.66 \u2192 708.73 traded 11:29:58 CT, 1.1 s before the end: down\n11:30:00 CT: said up 60.0% from 708.73 \u2192 709.45 traded 11:44:59 CT, 1.0 s before the end: up\n11:45:00 CT: said up 60.0% from 709.45 \u2192 709.72 traded 11:59:59 CT, 0.3 s before the end: up\n12:00:00 CT: said up 60.0% from 709.63 \u2192 709.96 traded 12:14:59 CT, 0.3 s before the end: up\n12:15:00 CT: said up 60.0% from 710.07 \u2192 709.41 traded 12:29:59 CT, 1.0 s before the end: down\n12:30:00 CT: said up 60.0% from 709.40 \u2192 710.07 traded 12:44:59 CT, 0.9 s before the end: up\n12:45:00 CT: said up 60.0% from 710.07 \u2192 709.39 traded 12:59:59 CT, 0.6 s before the end: down\n13:00:00 CT: said up 60.0% from 709.39 \u2192 708.38 traded 13:14:59 CT, 0.3 s before the end: down\n13:15:00 CT: said up 60.0% from 708.39 \u2192 708.10 traded 13:29:59 CT, 0.4 s before the end: down\n13:30:00 CT: said up 60.0% from 708.11 \u2192 707.93 traded 13:44:59 CT, 0.4 s before the end: down\n13:45:00 CT: said up 60.0% from 707.94 \u2192 707.31 traded 13:59:59 CT, 0.1 s before the end: down\n14:00:00 CT: said up 60.0% from 707.30 \u2192 705.53 traded 14:14:59 CT, 0.7 s before the end: down\n14:15:00 CT: said up 60.0% from 705.57 \u2192 705.49 traded 14:29:58 CT, 1.7 s before the end: down\n14:30:00 CT: said up 60.0% from 705.49 \u2192 707.12 traded 14:44:59 CT, 0.7 s before the end: up\n14:45:00 CT: said up 60.0% from 707.12 \u2192 official close 705.37: down"
+        },
+        {
+          "way_said_text": "Direction at 15 minutes, this model's record (1 session): 26 calls said \u00b7 26 graded (100% of them) \u00b7 12 right \u00b7 error 0.268 against 0.250 for 50% said of the same calls",
+          "way_move_text": null,
+          "way_move_tone": null,
+          "way_right_text": null,
+          "way_right_tone": null,
+          "way_hover": null
+        }
+      ]
+    },
+    "chart_dots": [
+      {
+        "at_x_pct": 35.0,
+        "at_y_pct": 0.0,
+        "dot_radius": 4.707106781186548,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 35%, happened 100% of 2 calls"
+      },
+      {
+        "at_x_pct": 55.0,
+        "at_y_pct": 0.0,
+        "dot_radius": 4.5,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 55%, happened 100% of 1 call"
+      },
+      {
+        "at_x_pct": 65.0,
+        "at_y_pct": 0.0,
+        "dot_radius": 4.866025403784438,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 65%, happened 100% of 3 calls"
+      },
+      {
+        "at_x_pct": 75.0,
+        "at_y_pct": 0.0,
+        "dot_radius": 4.866025403784438,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 75%, happened 100% of 3 calls"
+      },
+      {
+        "at_x_pct": 85.0,
+        "at_y_pct": 0.0,
+        "dot_radius": 5.0,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 85%, happened 100% of 4 calls"
+      },
+      {
+        "at_x_pct": 95.0,
+        "at_y_pct": 0.0,
+        "dot_radius": 5.5,
+        "dot_kind": "near",
+        "dot_hover": "next 15 minutes: said about 95%, happened 100% of 9 calls"
+      },
+      {
+        "at_x_pct": 45.0,
+        "at_y_pct": 0.0,
+        "dot_radius": 4.707106781186548,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 45%, happened 100% of 2 calls"
+      },
+      {
+        "at_x_pct": 55.0,
+        "at_y_pct": 0.0,
+        "dot_radius": 4.707106781186548,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 55%, happened 100% of 2 calls"
+      },
+      {
+        "at_x_pct": 75.0,
+        "at_y_pct": 0.0,
+        "dot_radius": 4.707106781186548,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 75%, happened 100% of 2 calls"
+      },
+      {
+        "at_x_pct": 85.0,
+        "at_y_pct": 0.0,
+        "dot_radius": 4.707106781186548,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 85%, happened 100% of 2 calls"
+      },
+      {
+        "at_x_pct": 95.0,
+        "at_y_pct": 0.0,
+        "dot_radius": 5.224744871391589,
+        "dot_kind": "close",
+        "dot_hover": "by the close: said about 95%, happened 100% of 6 calls"
+      }
+    ],
+    "strikes_said_text": "what was called at 01:00 PM CT, and what happened",
+    "strike_lines": [
+      {
+        "strikePrice": 714.0,
+        "strikePrice_text": "714",
+        "said_touch_text": "33%",
+        "said_hold_text": "100%",
+        "touched_text": "not known",
+        "did_text": "undetermined: a minute is not held, or the minute at the call traded here",
+        "did_right_text": null,
+        "did_right_tone": null,
+        "hold_read": 1,
+        "hold_read_text": "Stalls",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
+      },
+      {
+        "strikePrice": 713.0,
+        "strikePrice_text": "713",
+        "said_touch_text": "44%",
+        "said_hold_text": "100%",
+        "touched_text": "not known",
+        "did_text": "undetermined: a minute is not held, or the minute at the call traded here",
+        "did_right_text": null,
+        "did_right_tone": null,
+        "hold_read": 0,
+        "hold_read_text": "Slows",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
+      },
+      {
+        "strikePrice": 712.0,
+        "strikePrice_text": "712",
+        "said_touch_text": "58%",
+        "said_hold_text": "94%",
+        "touched_text": "not known",
+        "did_text": "undetermined: a minute is not held, or the minute at the call traded here",
+        "did_right_text": null,
+        "did_right_tone": null,
+        "hold_read": 0,
+        "hold_read_text": "Slows",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
+      },
+      {
+        "strikePrice": 711.0,
+        "strikePrice_text": "711",
+        "said_touch_text": "73%",
+        "said_hold_text": "69%",
+        "touched_text": "not known",
+        "did_text": "undetermined: a minute is not held, or the minute at the call traded here",
+        "did_right_text": null,
+        "did_right_tone": null,
+        "hold_read": 0,
+        "hold_read_text": "Slows",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
+      },
+      {
+        "strikePrice": 710.0,
+        "strikePrice_text": "710",
+        "said_touch_text": "90%",
+        "said_hold_text": "37%",
+        "touched_text": "not known",
+        "did_text": "undetermined: a minute is not held, or the minute at the call traded here",
+        "did_right_text": null,
+        "did_right_tone": null,
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
+      },
+      {
+        "strikePrice": 709.0,
+        "strikePrice_text": "709",
+        "said_touch_text": "93%",
+        "said_hold_text": "19%",
+        "touched_text": "yes, 01:00 PM CT",
+        "did_text": "broke: ran to 708",
+        "did_right_text": "right",
+        "did_right_tone": "pos",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
+      },
+      {
+        "strikePrice": 708.0,
+        "strikePrice_text": "708",
+        "said_touch_text": "76%",
+        "said_hold_text": "0%",
+        "touched_text": "yes, 01:10 PM CT",
+        "did_text": "broke: ran to 707",
+        "did_right_text": "right",
+        "did_right_tone": "pos",
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
+      },
+      {
+        "strikePrice": 707.0,
+        "strikePrice_text": "707",
+        "said_touch_text": "60%",
+        "said_hold_text": null,
+        "touched_text": "yes, 01:56 PM CT",
+        "did_text": "touched: no hold was called",
+        "did_right_text": null,
+        "did_right_tone": null,
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
+      },
+      {
+        "strikePrice": 706.0,
+        "strikePrice_text": "706",
+        "said_touch_text": "45%",
+        "said_hold_text": null,
+        "touched_text": "yes, 02:07 PM CT",
+        "did_text": "touched: no hold was called",
+        "did_right_text": null,
+        "did_right_tone": null,
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 1, lost on 0. Not yet enough to tell from chance."
+      },
+      {
+        "strikePrice": 705.0,
+        "strikePrice_text": "705",
+        "said_touch_text": "33%",
+        "said_hold_text": null,
+        "touched_text": "not known",
+        "did_text": "undetermined: a minute is not held, or the minute at the call traded here",
+        "did_right_text": null,
+        "did_right_tone": null,
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
+      },
+      {
+        "strikePrice": 704.0,
+        "strikePrice_text": "704",
+        "said_touch_text": "23%",
+        "said_hold_text": null,
+        "touched_text": "not known",
+        "did_text": "undetermined: a minute is not held, or the minute at the call traded here",
+        "did_right_text": null,
+        "did_right_tone": null,
+        "hold_read": -1,
+        "hold_read_text": "Runs",
+        "record_grade_text": "Proving",
+        "record_grade_tone": "",
+        "record_grade_reason": "1 session marked: the matrix beat the plain odds on 0, lost on 1. Not yet enough to tell from chance."
+      }
+    ],
+    "record_days": [
+      {
+        "day_tone": "neg",
+        "day_hover": "Fri Dec 11: beat the plain odds on 1 of 3 scores"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      },
+      {
+        "day_tone": null,
+        "day_hover": "not marked yet"
+      }
+    ],
+    "tweak_rule_text": "Each line tests one number inside the method. The green zone is where that number is doing its job. A line asks for action only when its average over at least 20 full days is outside the zone by more than chance. A day with a call missing is partial: it stays in the record and is left out of the averages.",
+    "tweak_lines": [
+      {
+        "tweak_part": "Expected move",
+        "tweak_test": "the move that happened \u00f7 the move expected",
+        "zone_from_pct": 19.858970720191028,
+        "zone_width_pct": 29.920671030107442,
+        "middle_at_pct": 33.15704673357211,
+        "today_at_pct": 32.55424308304652,
+        "record_at_pct": 32.55424308304652,
+        "today_text": "\u00d70.79",
+        "record_text": "\u00d70.79",
+        "full_days_text": "1",
+        "tweak_status": "Proving",
+        "tweak_tone": null,
+        "todo_text": "1 of 20 full days: too few to ask for a change."
+      },
+      {
+        "tweak_part": "Amplifier",
+        "tweak_test": "the stretch measured \u00f7 the stretch it said",
+        "zone_from_pct": 23.183489723536294,
+        "zone_width_pct": 19.947114020071623,
+        "middle_at_pct": 33.15704673357211,
+        "today_at_pct": 2.015437453228861,
+        "record_at_pct": 2.015437453228861,
+        "today_text": "\u00d70.42",
+        "record_text": "\u00d70.42",
+        "full_days_text": "1",
+        "tweak_status": "Proving",
+        "tweak_tone": null,
+        "todo_text": "1 of 20 full days: too few to ask for a change."
+      },
+      {
+        "tweak_part": "Net hedging flow, size",
+        "tweak_test": "cents the price drifted per cent it predicted, the best-fit slope",
+        "zone_from_pct": 29.16666666666666,
+        "zone_width_pct": 45.833333333333336,
+        "middle_at_pct": 49.99999999999999,
+        "today_at_pct": 0.0,
+        "record_at_pct": 0.0,
+        "today_text": "\u00d7-4.41",
+        "record_text": "\u00d7-4.41",
+        "full_days_text": "1",
+        "tweak_status": "Proving",
+        "tweak_tone": null,
+        "todo_text": "1 of 20 full days: too few to ask for a change."
+      },
+      {
+        "tweak_part": "Net hedging flow, direction",
+        "tweak_test": "days the lean pointed the right way",
+        "zone_from_pct": 55.0,
+        "zone_width_pct": 45.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": 0.0,
+        "record_at_pct": 0.0,
+        "today_text": "wrong",
+        "record_text": "0%",
+        "full_days_text": "1",
+        "tweak_status": "Proving",
+        "tweak_tone": null,
+        "todo_text": "1 of 20 full days: too few to ask for a change."
+      },
+      {
+        "tweak_part": "Dealer position",
+        "tweak_test": "strikes where the estimate agreed with the next day's change in open interest",
+        "zone_from_pct": 60.0,
+        "zone_width_pct": 40.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": null,
+        "record_text": null,
+        "full_days_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
+        "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
+      },
+      {
+        "tweak_part": "Hold if touched",
+        "tweak_test": "touches called right",
+        "zone_from_pct": 55.0,
+        "zone_width_pct": 45.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": 80.0,
+        "record_at_pct": 80.0,
+        "today_text": "80%",
+        "record_text": "80%",
+        "full_days_text": "1",
+        "tweak_status": "Proving",
+        "tweak_tone": null,
+        "todo_text": "1 of 20 full days: too few to ask for a change."
+      },
+      {
+        "tweak_part": "First hour",
+        "tweak_test": "first-hour calls that beat the plain odds",
+        "zone_from_pct": 50.0,
+        "zone_width_pct": 50.0,
+        "middle_at_pct": 50.0,
+        "today_at_pct": null,
+        "record_at_pct": null,
+        "today_text": null,
+        "record_text": null,
+        "full_days_text": null,
+        "tweak_status": null,
+        "tweak_tone": null,
+        "todo_text": "No full day has measured it yet."
+      }
+    ],
+    "position_match_text": null,
+    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked",
+    "family_rule_text": "No graded call holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes.",
+    "family_lines": []
   }
 }

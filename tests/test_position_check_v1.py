@@ -273,12 +273,12 @@ def test_a_check_is_made_only_when_schwabs_hours_say_no_session_lies_between():
     between, or a date between whose hours Schwab has not answered (unknown, after days off):
     no check.
     """
-    assert server._no_session_between("2026-10-08", "2026-10-09") is True
-    assert server._no_session_between("2026-10-09", "2026-10-12") is True
-    assert server._no_session_between("2026-10-07", "2026-10-09") is False
-    assert server._no_session_between("2026-12-24", "2026-12-28") is True
+    assert time_et.no_session_between("2026-10-08", "2026-10-09") is True
+    assert time_et.no_session_between("2026-10-09", "2026-10-12") is True
+    assert time_et.no_session_between("2026-10-07", "2026-10-09") is False
+    assert time_et.no_session_between("2026-12-24", "2026-12-28") is True
     assert time_et.session("2030-03-02") is None
-    assert server._no_session_between("2030-03-01", "2030-03-04") is False
+    assert time_et.no_session_between("2030-03-01", "2030-03-04") is False
 
 
 def test_marks_a_session_apart_are_not_checked():

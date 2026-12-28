@@ -17,7 +17,7 @@ from dataclasses import replace
 from datetime import date, datetime
 from typing import Literal, TypedDict
 
-from app.options.order_flow.state import day_trades, reads_followed
+from app.options.order_flow.state import day_trades, prior_close, reads_followed
 from app.options.order_flow.streaming import price_state
 from calc.level_read import READ_VERSION, ReadFollowed, ReadsDay, reads_day
 from calc.matrix_report import (
@@ -41,7 +41,11 @@ from calc.matrix_report import (
     MEAN_ABS_MOVE,
     NEAR_SEC,
     NOTHING_MARKED,
+    WAY_INTO,
+    WAY_LEAN,
+    WAY_NET,
     CallSheet,
+    CloseWay,
     DayMark,
     FamilyDay,
     FirstCall,
@@ -53,6 +57,7 @@ from calc.matrix_report import (
     NearGroup,
     NearWay,
     NearWayDay,
+    OfficialClose,
     StrikeCall,
     Touch,
     Way,
@@ -60,6 +65,7 @@ from calc.matrix_report import (
     calls_due,
     close_lapsed,
     close_outcome,
+    closed_right,
     family_days,
     first_day,
     from_the_open,
@@ -71,6 +77,7 @@ from calc.matrix_report import (
     position_match,
     score,
     session_hours,
+    settled_day,
     sheet_at,
     sign_test_tail,
     standing,
@@ -79,11 +86,13 @@ from calc.matrix_report import (
     strikes_of,
     touched_at,
     touches_of,
+    verified_close,
 )
 from calc.micro_structure import Candle
 from calc.obligations import FAMILIES, FAMILY_SAID, IMPACT_CONSTANT, TRADE_AGED_SEC, lean_down
 from calc.read_model import MODEL_VERSION
-from live_market_plane import LIVE
+from instrument_identity import ticker_storage_key
+from live_market_plane import LIVE, get_quote
 from numeric_contract import (
     count_noun_text,
     dollars_text,
@@ -104,7 +113,15 @@ from push.confluence import (
 )
 from push.spot import resolve_spot
 from state import bar_store, matrix_record_store
-from time_et import ct_dated, ct_time, day_text, et_date, expiration_day, session
+from time_et import (
+    ct_dated,
+    ct_time,
+    day_text,
+    et_date,
+    expiration_day,
+    no_session_between,
+    session,
+)
 
 NO_CALLS = (
     "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of "
@@ -744,6 +761,31 @@ def _pending_line(said: str, way: Way, now: float) -> WayLine:
     }
 
 
+#: an issued call of the direction to the close the verified official close settled
+WAY_SETTLED = (
+    "settled by the session's official close: Schwab's closing price of the session, sent the "
+    "next morning and equal to the session's last regular trade"
+)
+
+
+def _closed_line(said: str, said_up: bool, moved: float) -> WayLine:
+    """Return an issued call of a direction the official close settled in words: `said`, then.
+
+    Its move to the verified official close, and whether its side was the side the price
+    ended (calc.matrix_report.closed_right); at the call's own price it is tied: counted,
+    never scored.
+    """
+    right = closed_right(said_up, moved)
+    return {
+        "way_said_text": said,
+        "way_move_text": _moved_text(moved),
+        "way_move_tone": _tone(None if not moved else moved > 0),
+        "way_right_text": ENDED_SAID[ENDED_TIED] if right is None else _right_said(right),
+        "way_right_tone": _tone(right),
+        "way_hover": WAY_SETTLED,
+    }
+
+
 def _moved_text(moved: float) -> str:
     """Return a move in words: "up 0.48", "down 4.02", "unchanged 0.00"."""
     side = "unchanged" if moved == 0 else "up" if moved > 0 else "down"
@@ -774,9 +816,9 @@ def _no_more(_sheet: CallSheet, _said_up: bool) -> str | None:
 #: the calls of a direction: its name, the seconds before the close it is said, what its move
 #: is read to, and what it says after its side (the lean its odds, the net its size)
 WAY_CALLS = (
-    ("Lean", BY_STRIKE_SEC, "closed", _lean_said),
-    ("Into the close", HOUR_SEC, "last hour", _no_more),
-    ("Net by the close", CLOSING_SEC, "last half hour", _net_said),
+    (WAY_LEAN, BY_STRIKE_SEC, "closed", _lean_said),
+    (WAY_INTO, HOUR_SEC, "last hour", _no_more),
+    (WAY_NET, CLOSING_SEC, "last half hour", _net_said),
 )
 
 
@@ -785,7 +827,8 @@ def _way_lines(
 ) -> list[WayLine]:
     """Return the direction tile's lines once the session is over: the lean, then the other.
 
-    Each says its issued call (`ways`) pending the official close (_pending_line), or that the call
+    Each says its issued call (`ways`) settled by the verified official close (_closed_line) or
+    pending it (_pending_line), or that the call
     took no side (a lean not known or even, an into-the-close line that named none, a net not
     known or 0), or that none was recorded then. The lean says the odds of the side it took
     ("up 52", "down 62"), the net its dollars and their share of a normal close.
@@ -805,7 +848,85 @@ def _way_lines(
         way = judged[sheet["call_ts"]]
         words = ["up" if way.said_up else "down", more(sheet, way.said_up)]
         said += " ".join(word for word in words if word is not None)
-        lines.append(_pending_line(f"{said} → {then}", way, now))
+        said = f"{said} → {then}"
+        moved = way.move_after
+        if way.close_verified and moved is not None:
+            lines.append(_closed_line(said, way.said_up, moved))
+        else:
+            lines.append(_pending_line(said, way, now))
+    return lines
+
+
+def _close_way_stands(call: CloseWay, close: float | None, now: float) -> str:
+    """Return where a call of a direction to the close stands at `now`, in a word.
+
+    Right or wrong by the verified official `close` (calc.matrix_report.closed_right), tied
+    at the call's own price; with no close verified, pending, and undetermined past the
+    deadline (calc.matrix_report.close_lapsed).
+    """
+    if close is None:
+        return ENDED_UNDETERMINED if close_lapsed(call["call_ts"], now) else ENDED_PENDING
+    right = closed_right(call["said_up"], close - call["LAST_PRICE"])
+    return ENDED_TIED if right is None else "right" if right else "wrong"
+
+
+def _close_way_said(call: CloseWay, close: float | None, stands: str) -> str:
+    """Return one session's call of a direction to the close with what settled it, in words.
+
+    With no close verified it says so and where the call `stands`: pending, or undetermined.
+    """
+    side = "up" if call["said_up"] else "down"
+    said = (
+        f"{day_text(et_date(call['call_ts']))}: said {side} from {price_text(call['LAST_PRICE'])}"
+    )
+    if close is None:
+        return f"{said}: the official close is not verified, {stands}"
+    return f"{said} → official close {price_text(close)}: {stands}"
+
+
+def _close_way_lines(days: Sequence[DayMark], now: float) -> list[WayLine]:
+    """Return each call of a direction to the close over the record, a line a call; none unsaid.
+
+    Of the sessions marked under the model's version that kept their calls
+    (DayMark.close_ways), each as its verified official close settles it (`CLOSE_PRICE`,
+    calc.matrix_report.settled_day): those right, of those the close told, with what a coin
+    gives (sign_test_tail); those tied at the call's price; those pending the close; and those
+    past the deadline, undetermined. Each session's call is on the line's hover.
+    """
+    lines: list[WayLine] = []
+    for name in (WAY_LEAN, WAY_INTO, WAY_NET):
+        calls = [
+            (call, day.get("CLOSE_PRICE"))
+            for day in days
+            if "close_ways" in day
+            for call in day["close_ways"]
+            if call["way_call"] == name
+        ]
+        if not calls:
+            continue
+        stood = [(call, close, _close_way_stands(call, close, now)) for call, close in calls]
+        count = Counter(stands for _call, _close, stands in stood)
+        told = count["right"] + count["wrong"]
+        said = [f"{count_noun_text(len(calls), 'call', 'calls')} said"]
+        if told:
+            chance = fixed_text(100.0 * sign_test_tail(count["right"], told), 0)
+            said.append(
+                f"{told} graded · {count['right']} right (a coin gives {count['right']} or "
+                f"more {chance}% of the time)"
+            )
+        said += [
+            f"{count[key]} {what}"
+            for key, what in (
+                (ENDED_TIED, ENDED_SAID[ENDED_TIED]),
+                (ENDED_PENDING, "pending the official close"),
+                (ENDED_UNDETERMINED, CLOSE_LAPSED),
+            )
+            if count[key]
+        ]
+        sessions = count_noun_text(len(calls), "session", "sessions")
+        line = _way_line(f"{name}, this model's record ({sessions}): " + " · ".join(said))
+        hover = "\n".join(_close_way_said(call, close, stands) for call, close, stands in stood)
+        lines.append({**line, "way_hover": hover})
     return lines
 
 
@@ -904,6 +1025,8 @@ def _near_way_said(way: NearWay, now: float) -> str:
         for price, at_ms, age in [(way["ended_price"], way["ended_trade_ms"], way["ended_age_sec"])]
         if price is not None and at_ms is not None and age is not None
     ]
+    if "CLOSE_PRICE" in way:  # settled by the verified official close, never by that trade
+        trade = [f"official close {price_text(way['CLOSE_PRICE'])}"]
     return (
         f"{ct_time(way['call_ts'])}: said {side} {fixed_text(max(up, lean_down(up)), 1)}% from "
         f"{price_text(way['LAST_PRICE'])} → "
@@ -1360,8 +1483,9 @@ def _way_tile(
     when they are not. Once it is over each call has its line. The direction at 15 minutes has its
     own lines as its calls' windows pass (_near_way_lines, from `record`), and the setup
     its own as its strikes trade (_first_lines); `reads`: the READ's own lines, last
-    (_read_lines). The tile counts
-    none right: an issued call by the close is pending the official close (WAY_PENDING).
+    (_read_lines). The tile counts none right: an issued call by the close is pending the
+    official close (WAY_PENDING) until it is verified, then settled by it (WAY_SETTLED), and
+    its record over the sessions has its own lines (_close_way_lines).
     """
     hours, why = read
     ways = done.ways_pending
@@ -1371,9 +1495,14 @@ def _way_tile(
         if hours is None or not hours.day_over
         else _way_lines(ways, sheets, hours.closed, record[2])
     )
+    stands = WAY_SETTLED if any(way.close_verified for way in ways) else WAY_PENDING
     return {
-        **_tile("Direction", calls, None, None, WAY_PENDING if ways else why),
-        "way_lines": lines + _near_way_lines(done, record) + _first_lines(done, record) + reads,
+        **_tile("Direction", calls, None, None, stands if ways else why),
+        "way_lines": lines
+        + _close_way_lines(record[0], record[2])
+        + _near_way_lines(done, record)
+        + _first_lines(done, record)
+        + reads,
     }
 
 
@@ -1826,6 +1955,61 @@ def _position_said(days: Sequence[DayMark]) -> tuple[str | None, str]:
     )
 
 
+def official_close_now(tk: str, day: DayMark) -> float | None:
+    """Return the verified official close of `tk`'s marked session `day` as held now; else None.
+
+    Schwab's CLOSE_PRICE as LEVELONE_EQUITIES last sent it, at Schwab's time of it
+    (prior_close), read only while no regular session lies between the session and that
+    time's ET date (time_et.no_session_between), so it is no later session's close, and
+    verified against the session's last regular trade kept with its mark
+    (calc.matrix_report.verified_close). None while Schwab's hours of the session are not
+    held, and while Schwab has sent no CLOSE_PRICE.
+    """
+    held = session(day["call_et_date"])
+    sent = prior_close(tk)
+    if held is None or not held.regular_hours or sent.schwab_ts is None:
+        return None
+    if not no_session_between(day["call_et_date"], et_date(sent.schwab_ts).isoformat()):
+        return None
+    closed = held.regular_hours[-1][1].timestamp()
+    return verified_close(day, sent.sent_value, sent.schwab_ts, closed)
+
+
+def close_record(tk: str, day: DayMark, before: DayMark | None) -> None:
+    """Keep in a session's mark `day` what it records of the official close.
+
+    `REGULAR_MARKET_LAST_PRICE`: Schwab's last regular trade of `tk` as held at the mark,
+    while Schwab times it on the session's own ET date: what the next morning's CLOSE_PRICE
+    is verified against. `official_close`: the verified official close of `before`, the
+    session marked before it (official_close_now), kept once it is verified: Schwab moves
+    CLOSE_PRICE on at the next morning, and the record keeps what settled the calls.
+    """
+    row = get_quote(ticker_storage_key(tk))
+    last, traded = row.REGULAR_MARKET_LAST_PRICE, row.REGULAR_MARKET_TRADE_MILLIS
+    own = traded is not None and et_date(traded / 1000.0).isoformat() == day["call_et_date"]
+    if last is not None and own:
+        day["REGULAR_MARKET_LAST_PRICE"] = last
+    close = None if before is None else official_close_now(tk, before)
+    if before is not None and close is not None:
+        day["official_close"] = {"call_et_date": before["call_et_date"], "CLOSE_PRICE": close}
+
+
+def official_closes(tk: str, days: Sequence[DayMark]) -> dict[str, float]:
+    """Return each of `tk`'s marked sessions' verified official close, by the session's ET date.
+
+    Each as the mark of the session after it kept it (DayMark.official_close), and the newest
+    session's as Schwab's stream holds it now (official_close_now) until a later mark keeps
+    it. A session with none is pending its close.
+    """
+    kept: list[OfficialClose] = [day["official_close"] for day in days if "official_close" in day]
+    closes = {close["call_et_date"]: close["CLOSE_PRICE"] for close in kept}
+    if days and days[-1]["call_et_date"] not in closes:
+        close_now = official_close_now(tk, days[-1])
+        if close_now is not None:
+            closes[days[-1]["call_et_date"]] = close_now
+    return closes
+
+
 def report_card(tk: str, now: datetime) -> ReportCard:
     """Return `tk`'s report card: its newest session of calls, marked as far as `now` allows.
 
@@ -1837,7 +2021,10 @@ def report_card(tk: str, now: datetime) -> ReportCard:
     call_et_date, sheets = matrix_record_store.calls(tk)
     held = None if call_et_date is None else session(call_et_date)
     hours = None if held is None else session_hours(held.regular_hours, now.timestamp())
-    days = matrix_record_store.days(tk)
+    kept = matrix_record_store.days(tk)
+    closes = official_closes(tk, kept)
+    # each session as its verified official close settles it; the record keeps it as graded
+    days = [settled_day(day, closes.get(day["call_et_date"])) for day in kept]
     full = _full_days(tk, days, now.timestamp())
     current = [day for day in days if day.get("model_version") == MODEL_VERSION]
     session_text, why = _session_said(call_et_date, hours)
@@ -1854,7 +2041,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         read = hours if seen else replace(hours, judged_to=hours.opened)
         bars_why = why if seen else NO_BARS
         # the session's own clock: an issued call to the close needs no bar to be pending
-        done = marked(sheets, bars, hours, day_trades(tk, call_et_date))
+        done = marked(sheets, bars, hours, day_trades(tk, call_et_date), closes.get(call_et_date))
         by_strike = _by_strike(sheets, bars, hours, read, days)
     position_text, position_said = _position_said(days)
     family_lines = _family_lines(done, (current, call_et_date, now.timestamp()))

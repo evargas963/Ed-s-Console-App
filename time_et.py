@@ -372,6 +372,19 @@ def session(day: str) -> Session | None:
     return HELD.sessions.get(day)
 
 
+def no_session_between(first: str, last: str) -> bool:
+    """Return whether Schwab's hours say no regular session lies between two ET dates.
+
+    Every date between them is held and has no regular session; a date whose hours are not
+    held is unknown, and says nothing (rule 3: after days off, no check, never a wrong one).
+    """
+    days = (date.fromisoformat(last) - date.fromisoformat(first)).days
+    between = (
+        session((date.fromisoformat(first) + timedelta(days=n)).isoformat()) for n in range(1, days)
+    )
+    return all(held is not None and not held.regular_hours for held in between)
+
+
 def record_trade(at: datetime) -> None:
     """Record a stock trade Schwab streamed, made at `at` (LEVELONE_EQUITIES TRADE_TIME_MILLIS).
 

@@ -1074,24 +1074,35 @@ them".
   the outcome is missing: each counted on its own and never scored
   (`calc.matrix_report.near_way_day`). A call whose window ends at the session's close is pending
   (`calc.matrix_report.ENDED_PENDING`, operator 2026-12-27): its direction is the official close's
-  to settle (guidelines v1.1), which Schwab field is that close is not verified, so the last trade
-  is kept as a candidate and never scores it, and one still not verified
-  `calc.matrix_report.CLOSE_VERIFY_DAYS` days after its session is undetermined, with a trade held
-  or none. The three calls by the close wait the same way (the lean, the into-the-close line and the
-  net by the close: `calc.matrix_report.lean_way`, `into_way`, `close_way`): each issued one is
-  shown with its move to the session's last bar as a candidate, is right or wrong by nothing, and is
-  in no score (`push.report_card._pending_line`); one that took no side says so. A grade of a
-  direction reads the issued calls, the session's clock and the trades, never a bar: it is made with
-  the session's bars held or not (`calc.matrix_report.marked`), while the touches and the odds of a
-  touch wait for bars held from the open. Each graded call is kept with the session's mark, with the
-  trade's price, Schwab's time of it and its age at the instant; the report card says the session
-  and the record under the model's version now: the calls said, those graded and their share, those
-  right, and their Brier score beside the 0.250 that 50% said of the same calls scores
-  (`push.report_card._near_way_lines`). A session marked on a later day than its own holds none of
-  its trades: every call of it is missing, and says so. The model's assumptions are the starting
-  estimate, graded forward, never fitted. Enforced by: `tests/test_read_model_v1.py`,
-  `tests/test_matrix_obligations_v1.py`, `tests/test_matrix_report_v1.py`,
-  `tests/e2e/console-confluence.spec.js`.
+  to settle (guidelines v1.1), so the last trade is kept as a candidate and never scores it. The
+  official close of a session is two fields of Schwab's, reconciled (docs/decisions.md, 2026-12-28):
+  the session's mark keeps REGULAR_MARKET_LAST_PRICE, the last regular trade, when Schwab timed that
+  trade on the session's own ET date (`push.report_card.close_record`), and the CLOSE_PRICE Schwab
+  sends after that session closed, with no session between, is its official close only when the two
+  are equal (`calc.matrix_report.verified_close`, `push.report_card.official_close_now`). The next
+  session's mark keeps it (`official_close`), since Schwab's field moves on. A verified close
+  settles the call as its mark is read, the record unchanged (`calc.matrix_report.settled`,
+  `settled_day`): above the call's price up, below it down, at it a tie, counted and never scored.
+  One still not verified `calc.matrix_report.CLOSE_VERIFY_DAYS` days after its session is
+  undetermined, with a trade held or none. The three calls by the close wait the same way (the lean,
+  the into-the-close line and the net by the close: `calc.matrix_report.lean_way`, `into_way`,
+  `close_way`): each issued one is kept with its session's mark as said
+  (`calc.matrix_report.close_ways`) and shown with its move to the session's last bar as a
+  candidate, right or wrong by nothing (`push.report_card._pending_line`), until the verified close
+  gives its move and its verdict (`push.report_card._closed_line`); its record over the marked
+  sessions is a line of its own, with the chance a coin does as well
+  (`push.report_card._close_way_lines`), and it is in none of the day's scores; one that took no
+  side says so. A grade of a direction reads the issued calls, the session's clock and the trades,
+  never a bar: it is made with the session's bars held or not (`calc.matrix_report.marked`), while
+  the touches and the odds of a touch wait for bars held from the open. Each graded call is kept
+  with the session's mark, with the trade's price, Schwab's time of it and its age at the instant;
+  the report card says the session and the record under the model's version now: the calls said,
+  those graded and their share, those right, and their Brier score beside the 0.250 that 50% said of
+  the same calls scores (`push.report_card._near_way_lines`). A session marked on a later day than
+  its own holds none of its trades: every call of it is missing, and says so. The model's
+  assumptions are the starting estimate, graded forward, never fitted. Enforced by:
+  `tests/test_read_model_v1.py`, `tests/test_matrix_obligations_v1.py`,
+  `tests/test_matrix_report_v1.py`, `tests/e2e/console-confluence.spec.js`.
 - **The READ at a strike** (operator 2026-12-26). What the stock's own trades and best quote have
   done at the strikes beside the price, live: every LEVELONE_EQUITIES message, as the intake takes
   it and before any page asks, steps the half-dollar levels within reach of the price

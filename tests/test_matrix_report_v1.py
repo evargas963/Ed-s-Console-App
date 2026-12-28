@@ -63,6 +63,7 @@ from calc.matrix_report import (
     Hours,
     LastNow,
     LastRow,
+    NearGroup,
     NearWay,
     StrikeCall,
     Way,
@@ -70,6 +71,8 @@ from calc.matrix_report import (
     calls_due,
     close_outcome,
     close_way,
+    close_ways,
+    closed_right,
     closing_call,
     closing_read,
     day_mark,
@@ -96,12 +99,16 @@ from calc.matrix_report import (
     score,
     session_hours,
     session_version,
+    settled,
+    settled_day,
+    settled_group,
     sign_test_tail,
     standing,
     strike_grades,
     strikes_of,
     touched_at,
     touches,
+    verified_close,
     way_judged,
     way_right,
     way_squared_error,
@@ -136,6 +143,7 @@ from stream_spine import (
     MessageBus,
     StoredFirst,
 )
+from tests import feed_live_helper
 from tests.capture_store import store_captures
 from tests.feed_live_helper import (
     ROUND_SEC,
@@ -196,6 +204,14 @@ SPY_QUOTE = next(
     if q["ticker"] == "SPY"
 )
 _E2E = Path(__file__).resolve().parent / "e2e" / "fixtures" / "report_card_spy_2026_12_11.json"
+#: INDUCED: the session's official close, the price of the trade Schwab timed 16:00:00.000 ET
+#: that day (TRADE_ROWS). The capture holds no REGULAR_MARKET_LAST_PRICE of the day and no
+#: CLOSE_PRICE of the next morning; the shape is the one recorded for SPY on 2026-12-23: the
+#: last regular trade 734.44 timed 16:00:00.257 ET, received 5.6 s after the bell, and
+#: CLOSE_PRICE 734.44 sent at 03:29:02 ET the next morning
+OFFICIAL = 705.37
+#: Schwab's time of that next morning's CLOSE_PRICE, 03:29:02 ET of 2026-12-12, in seconds
+CLOSE_SENT = datetime(2026, 12, 12, 3, 29, 2, tzinfo=ET).timestamp()
 
 
 def _hold_marked(day: DayMark, call_et_date: str, made: int = len(SHEETS)) -> None:
@@ -1622,6 +1638,31 @@ def test_while_the_price_is_not_live_no_call_is_made_until_it_is(recorded, down)
         lmp._by_ticker.pop("SPY", None)
 
 
+def _schwab_sent(item: dict[str, float], sent_ts: float) -> None:
+    """Put one LEVELONE_EQUITIES message of SPY's on the test's bus, then publish its price row.
+
+    INDUCED: `item`'s fields in a frame Schwab stamped `sent_ts`, received then. The bus
+    merges it into the symbol's record and the row is built from that record whole, as the
+    daemon builds it (capture.Daemon._took_quote).
+    """
+    bus = feed_live_helper.BUS
+    _topic, rec = on_the_bus(
+        bus, "LEVELONE_EQUITIES", {"key": TK, **item}, sent_ts, int(sent_ts * 1000)
+    )
+    lmp.record_from_level_one_equity(TK, rec["content"], received_ts=rec["ts_recv"])
+
+
+def _last_regular_trade_sent() -> None:
+    """INDUCED: Schwab's last regular trade of the session, OFFICIAL, timed 257 ms past the bell."""
+    _schwab_sent(
+        {
+            "REGULAR_MARKET_LAST_PRICE": OFFICIAL,
+            "REGULAR_MARKET_TRADE_MILLIS": CLOSED * 1000.0 + 257.0,
+        },
+        CLOSED + 5.6,
+    )
+
+
 def _hold_the_day(bars: list[Candle], sheets: list[CallSheet] = SHEETS) -> None:
     """Hold `sheets` of SPY's 2026-12-11 calls (all of them, unless said) and `bars`.
 
@@ -1953,7 +1994,9 @@ def cards() -> dict:
     partial day before the newest, as no such record is captured yet, so the page's Watch and Act
     lines and its partial square are drawn; `direction`: INDUCED, the session's calls made 30
     seconds past each quarter hour with a lean at 15 minutes of 60 up, as no call with one is
-    captured yet, graded by SPY's own trades of the day through the live intake.
+    captured yet, graded by SPY's own trades of the day through the live intake;
+    `settled`: INDUCED, that session marked, then Schwab's CLOSE_PRICE of the next morning
+    equal to its last regular trade (OFFICIAL), so each call to the close is settled by it.
     """
     at = datetime.fromtimestamp(CLOSED + 180.0, ET)
     out = {"none": push_report_card.report_card(TK, at)}
@@ -2002,6 +2045,21 @@ def cards() -> dict:
     ofls.clear_all_live_state()
     _feed_the_trades(lambda record: ofls.push_level_one("LEVELONE_EQUITIES", record))
     out["direction"] = push_report_card.report_card(TK, at)
+    # INDUCED: the same lean on each call at its own quarter hour, so the 15:45 call ends at
+    # the close; the session marked with Schwab's last regular trade of it held, then the
+    # next morning's CLOSE_PRICE equal to it (OFFICIAL): the calls to the close are settled
+    with matrix_record_store._lock:
+        matrix_record_store._calls.clear()
+    _hold_the_day(BARS, [{**s, "lean_near_up": 60.0} for s in SHEETS])
+    # the live state cleared above reads no bus: bound again to the one Schwab's messages go on
+    ofls.bind_bus(feed_live_helper.BUS.current)
+    _last_regular_trade_sent()
+    mark = day_mark(DATE, matrix_record_store.calls(TK)[1], BARS, OVER, ofls.day_trades(TK, DATE))
+    assert mark is not None
+    push_report_card.close_record(TK, mark, None)
+    _hold_marked(mark, DATE)
+    _schwab_sent({"CLOSE_PRICE": OFFICIAL}, CLOSE_SENT)
+    out["settled"] = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSE_SENT + 60.0, ET))
     ofls.clear_all_live_state()
     return json.loads(json.dumps(out))
 
@@ -2329,9 +2387,16 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
     lean = lean_way(SHEETS, BARS, OVER)
     assert lean is not None
     assert into_way(SHEETS, BARS, OVER) is None
-    said_lean, said_into, _said_net = done["way_tile"]["way_lines"]
+    said_lean, said_into, _said_net, lean_record = done["way_tile"]["way_lines"]
     assert said_lean["way_said_text"].startswith("Lean at 01:00 PM CT: ")
     assert said_lean["way_right_text"] == "pending"
+    # the lean's record over the marked sessions, its own line after the session's three
+    assert lean_record["way_said_text"] == (
+        "Lean, this model's record (1 session): 1 call said · 1 pending the official close"
+    )
+    assert lean_record["way_hover"] == (
+        "Fri Dec 11: said up from 709.39: the official close is not verified, pending"
+    )
     assert said_into == {
         "way_said_text": "Into the close at 02:00 PM CT: took no side",
         "way_move_text": None,
@@ -2771,8 +2836,12 @@ def test_the_card_says_the_directions_session_and_record_and_each_calls_trade_on
     _hold_marked(mark, DATE)
     ofls.clear_all_live_state()
     card = push_report_card.report_card(TK, at)
-    assert card["way_tile"]["way_lines"][3] == lines[3]
-    assert card["way_tile"]["way_lines"][4]["way_said_text"] == (
+    # the lean's record over the two marked sessions has its line after the session's three
+    assert card["way_tile"]["way_lines"][3]["way_said_text"] == (
+        "Lean, this model's record (2 sessions): 2 calls said · 2 pending the official close"
+    )
+    assert card["way_tile"]["way_lines"][4] == lines[3]
+    assert card["way_tile"]["way_lines"][5]["way_said_text"] == (
         "Direction at 15 minutes, this model's record (2 sessions): 52 calls said · 50 graded "
         "(96% of them) · 22 right · error 0.272 against 0.250 for 50% said of the same calls · 2 "
         + UNSCORED_QUARTER
@@ -3420,4 +3489,193 @@ def test_the_card_says_why_no_family_is_graded_while_no_call_holds_its_points():
         [],
         push_report_card.NO_FAMILY_GRADED,
     )
+    ofls.clear_all_live_state()
+
+
+def test_the_official_close_settles_each_call_that_waited_for_it():
+    """INDUCED: a call at 15:55:22 ET from 700.00, 60% up, to the close; closes by hand.
+
+    A close above the call's price tells it up, below it down, at it a tie, and the close is
+    kept beside it; with no close verified it is as graded, and so is a call a trade already
+    told. Its group is summed again: 1 graded, right, squared error (0.60 - 1)^2 = 0.16. A
+    call's side is right when the price moved to the close on that side, and a move of 0 is
+    neither.
+    """
+    called = _ms(15, 55, 22) / 1000.0
+    sheet = cast(
+        "CallSheet",
+        {
+            **SHEETS[0],
+            "call_ts": called,
+            "LAST_PRICE": 700.0,
+            "lean_near_up": 60.0,
+            "near_seconds": CLOSED - called,
+            "near_end_ts": CLOSED,
+        },
+    )
+    (way,) = near_ways([sheet], DayTrades((_ms(15, 59, 58),), (700.10,)), OVER, closing_read)
+    assert way["ended"] == ENDED_PENDING
+    assert settled(way, None) is way
+    up = settled(way, 700.44)
+    assert (up["ended"], up.get("CLOSE_PRICE")) == (ENDED_UP, 700.44)
+    assert settled(way, 699.90)["ended"] == ENDED_DOWN
+    assert settled(way, 700.0)["ended"] == ENDED_TIED
+    assert way["ended"] == ENDED_PENDING  # the call as graded is never changed
+    told = cast("NearWay", {**way, "ended": ENDED_DOWN})
+    assert settled(told, 700.44) is told
+    group = cast(
+        "NearGroup",
+        {
+            "near_way_day": near_way_day([way], 1),
+            "near_ways": [way],
+            "strike_days": [],
+            "calls_undetermined": 0,
+        },
+    )
+    assert settled_group(group, None) is group
+    summed = settled_group(group, 700.44)["near_way_day"]
+    assert (summed["ways_said"], summed["ways_marked"], summed["ways_right"]) == (1, 1, 1)
+    assert summed["ways_squared_error"] == pytest.approx(0.16)
+    assert group["near_way_day"]["ways_marked"] == 0
+    assert [closed_right(True, 0.44), closed_right(True, -0.10)] == [True, False]
+    assert [closed_right(False, -0.10), closed_right(False, 0.44)] == [True, False]
+    assert closed_right(True, 0.0) is None
+
+
+def test_schwabs_close_is_a_sessions_only_when_sent_after_it_and_equal_to_its_last_regular_trade():
+    """The day's mark, INDUCED with Schwab's last regular trade of it kept: OFFICIAL.
+
+    CLOSE_PRICE sent after the session closed and equal to that trade is the session's
+    official close. One sent at or before the close is the session before's; one that
+    differs is not verified (another session's, or a correction: never a guess); with none
+    sent, or a mark that kept no last regular trade, there is none.
+    """
+    mark = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
+    assert mark is not None
+    assert verified_close(mark, OFFICIAL, CLOSE_SENT, CLOSED) is None  # no trade kept
+    kept = cast("DayMark", {**mark, "REGULAR_MARKET_LAST_PRICE": OFFICIAL})
+    assert verified_close(kept, OFFICIAL, CLOSE_SENT, CLOSED) == OFFICIAL
+    assert verified_close(kept, OFFICIAL, CLOSED, CLOSED) is None
+    assert verified_close(kept, OFFICIAL - 0.01, CLOSE_SENT, CLOSED) is None
+    assert verified_close(kept, None, CLOSE_SENT, CLOSED) is None
+    assert verified_close(kept, OFFICIAL, None, CLOSED) is None
+
+
+def test_a_sessions_mark_keeps_its_calls_to_the_close_and_the_close_settles_the_lean():
+    """The day's lean at 14:00 ET said up from 709.39; the other two calls took no side.
+
+    The mark keeps the lean as said, and no call that took no side. Read with a verified
+    close below the lean's price (OFFICIAL, 705.37: down 4.02) the lean was wrong; above it,
+    right; at it, neither. The mark itself is as it was graded: its lean is not judged.
+    """
+    mark = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
+    assert mark is not None
+    lean = lean_way(SHEETS, BARS, OVER)
+    assert lean is not None and lean.close_verified is False
+    assert mark.get("close_ways") == [
+        {"way_call": "Lean", "call_ts": lean.call_ts, "LAST_PRICE": 709.39, "said_up": True}
+    ]
+    assert close_ways(SHEETS, EARLY) == []  # before the close no call to it is issued
+    assert settled_day(mark, None) is mark
+    assert settled_day(mark, OFFICIAL)["tweaks"]["lean_right"] is False
+    assert settled_day(mark, 709.40)["tweaks"]["lean_right"] is True
+    assert settled_day(mark, 709.39)["tweaks"]["lean_right"] is None
+    assert settled_day(mark, OFFICIAL).get("CLOSE_PRICE") == OFFICIAL
+    assert mark["tweaks"]["lean_right"] is None and "CLOSE_PRICE" not in mark
+    # the session's own line is settled by the same close: the move to it, never the last bar
+    settled_lean = lean_way(SHEETS, BARS, OVER, OFFICIAL)
+    assert settled_lean == Way(lean.call_ts, True, OFFICIAL - 709.39, True)
+
+
+@pytest.mark.usefixtures("feed")
+def test_the_card_settles_the_calls_to_the_close_once_schwab_sends_the_sessions_close():
+    """INDUCED lean of 60 up on the day's calls, each on its quarter hour, and OFFICIAL.
+
+    The session is marked with Schwab's last regular trade of it kept. Until Schwab sends
+    the next morning's CLOSE_PRICE every call to the close is pending: the lean's line, its
+    record, and the 15:45 call of the direction at 15 minutes, whose window ends at the
+    close. A CLOSE_PRICE that differs from the last regular trade settles nothing. Once the
+    one equal to it is sent (03:29:02 ET the next morning) the lean, said up from 709.39,
+    was wrong by the close at 705.37, down 4.02; its record counts it; and the 15:45 call,
+    said up from 707.12, is graded down by the close. By a plain look at the day's trades
+    (_end_by_hand) 12 of the other 25 calls ended up and 13 down: 12 right, squared error
+    (12 x 0.16 + 13 x 0.36) / 25 = 0.264 before, and (6.60 + 0.36) / 26 = 0.268 with the
+    26th. The mark
+    of the session after keeps that close, so it stands once Schwab moves CLOSE_PRICE on.
+    """
+    said: list[CallSheet] = [{**s, "lean_near_up": 60.0} for s in SHEETS]
+    ends = [_end_by_hand(sheet, _trades_by_hand())[0] for sheet in said]
+    assert (ends.count(ENDED_UP), ends.count(ENDED_DOWN), ends[-1]) == (12, 13, ENDED_PENDING)
+    _hold_the_day(BARS, said)
+    _feed_the_trades(lambda record: ofls.push_level_one("LEVELONE_EQUITIES", record))
+    _last_regular_trade_sent()
+    mark = day_mark(DATE, said, BARS, OVER, ofls.day_trades(TK, DATE))
+    assert mark is not None
+    push_report_card.close_record(TK, mark, None)
+    assert mark.get("REGULAR_MARKET_LAST_PRICE") == OFFICIAL and "official_close" not in mark
+    _hold_marked(mark, DATE)
+    morning = datetime.fromtimestamp(CLOSE_SENT + 60.0, ET)
+    pending = push_report_card.report_card(TK, morning)["way_tile"]
+    assert pending["tile_reason"] == push_report_card.WAY_PENDING
+    assert pending["way_lines"][0]["way_right_text"] == "pending"
+    assert pending["way_lines"][3]["way_said_text"] == (
+        "Lean, this model's record (1 session): 1 call said · 1 pending the official close"
+    )
+    assert pending["way_lines"][4]["way_said_text"] == (
+        "Direction at 15 minutes, this session: 26 calls said · 25 graded (96% of them) · 12 "
+        "right · error 0.264 against 0.250 for 50% said of the same calls · 1 " + UNSCORED_QUARTER
+    )
+    # a close that is not the session's last regular trade settles nothing
+    _schwab_sent({"CLOSE_PRICE": OFFICIAL - 0.01}, CLOSE_SENT - 3600.0)
+    assert push_report_card.official_closes(TK, matrix_record_store.days(TK)) == {}
+    assert push_report_card.report_card(TK, morning)["way_tile"] == pending
+    _schwab_sent({"CLOSE_PRICE": OFFICIAL}, CLOSE_SENT)
+    assert push_report_card.official_closes(TK, matrix_record_store.days(TK)) == {DATE: OFFICIAL}
+    tile = push_report_card.report_card(TK, morning)["way_tile"]
+    assert tile["tile_reason"] == push_report_card.WAY_SETTLED
+    lean = tile["way_lines"][0]
+    assert lean["way_said_text"] == "Lean at 01:00 PM CT: up 52 → closed"
+    assert (lean["way_move_text"], lean["way_right_text"], lean["way_right_tone"]) == (
+        "down 4.02",
+        "wrong",
+        "neg",
+    )
+    assert lean["way_hover"] == push_report_card.WAY_SETTLED
+    assert tile["way_lines"][3] == {
+        "way_said_text": (
+            "Lean, this model's record (1 session): 1 call said · 1 graded · 0 right (a coin "
+            "gives 0 or more 100% of the time)"
+        ),
+        "way_move_text": None,
+        "way_move_tone": None,
+        "way_right_text": None,
+        "way_right_tone": None,
+        "way_hover": "Fri Dec 11: said up from 709.39 → official close 705.37: wrong",
+    }
+    session = tile["way_lines"][4]
+    assert session["way_said_text"] == (
+        "Direction at 15 minutes, this session: 26 calls said · 26 graded (100% of them) · 12 "
+        "right · error 0.268 against 0.250 for 50% said of the same calls"
+    )
+    assert str(session["way_hover"]).split("\n")[-1] == (
+        "14:45:00 CT: said up 60.0% from 707.12 → official close 705.37: down"
+    )
+    # the record keeps the mark as it was graded: the close is read with it each time
+    (held,) = matrix_record_store.days(TK)
+    kept_ways = held.get("near_ways")
+    assert kept_ways is not None and kept_ways[-1]["ended"] == ENDED_PENDING
+    # the next session's mark keeps the close of the one before, verified the same way
+    fresh = day_mark(DATE, said, BARS, OVER, ofls.day_trades(TK, DATE))
+    assert fresh is not None
+    after = cast("DayMark", {**fresh, "call_et_date": "2026-12-14"})
+    push_report_card.close_record(TK, after, held)
+    assert after.get("official_close") == {"call_et_date": DATE, "CLOSE_PRICE": OFFICIAL}
+    # Schwab's last regular trade is timed on 2026-12-11: no trade of 2026-12-14's is kept
+    assert "REGULAR_MARKET_LAST_PRICE" not in after
+    # INDUCED: 2026-12-14's hours as 2026-12-11's, the mark held as that session's; Schwab
+    # then moves CLOSE_PRICE on to that session's close, and the first still stands
+    _hold_marked(after, "2026-12-14")
+    _schwab_sent({"CLOSE_PRICE": 707.0}, CLOSE_SENT + 3 * 86400.0)
+    closes = push_report_card.official_closes(TK, matrix_record_store.days(TK))
+    assert closes == {DATE: OFFICIAL}
     ofls.clear_all_live_state()

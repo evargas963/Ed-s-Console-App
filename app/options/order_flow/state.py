@@ -79,6 +79,7 @@ from option_contract import (
     QUOTE_FIELDS,
     QUOTE_TIMES,
     QuoteValues,
+    Received,
     Streamed,
     StreamedTop,
     newest_time,
@@ -1185,6 +1186,15 @@ def clear_all_live_state() -> None:
     _LIVE_STATE.clear_all()
     history.BOOKS.clear()
     history.LEAN.clear()
+
+
+def prior_close(symbol: str) -> Received:
+    """Return a stock's CLOSE_PRICE as LEVELONE_EQUITIES last sent it, at Schwab's time of it.
+
+    Schwab's prior close of the symbol, which it moves to a session's close the next
+    morning; NOT_SENT until the stream sends one.
+    """
+    return _LIVE_STATE.streamed("LEVELONE_EQUITIES", symbol).greeks_sent.CLOSE_PRICE
 
 
 def streamed_values(symbols: Iterable[str]) -> dict[str, Streamed]:
