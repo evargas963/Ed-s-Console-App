@@ -438,13 +438,18 @@ class LiveUiServer:
                 for n, p in c.view[1].items()
             }
             self.built = {k: b for k, b in self.built.items() if k in shown}
-            asked = Asked(ticker, self.clock(), params)
-            build = asyncio.get_running_loop().run_in_executor(self.lane, self._frame, name, asked)
+            build = asyncio.get_running_loop().run_in_executor(
+                self.lane, self._frame, name, ticker, params
+            )
             self.built[key] = _Built(self.marks, build)
         return await asyncio.shield(held.panel_frame)
 
-    def _frame(self, name: str, asked: Asked) -> str:
+    def _frame(self, name: str, ticker: str, params: PanelAsk) -> str:
         """Return panel `name`'s frame as the page reads it: its producer's body, as JSON text.
+
+        Its time is read as its turn begins, never when it was queued: a frame that waits behind
+        a pricing is built on the levels that pricing published, and a time older than they are
+        gave their age as less than none (the matrix read "-1s old", 2026-12-28).
 
         In the lane, off the loop: the program gives the levels' pricing queue, so a frame's
         build and a pricing take turns and no panel is a busy thread of its own beside the loop
@@ -459,12 +464,12 @@ class LiveUiServer:
         prices keep coming.
         """
         try:
-            body = self.panels[kind_of(name)](asked)
-            return _json({"type": name, "ticker": asked.ticker, **body})
+            body = self.panels[kind_of(name)](Asked(ticker, self.clock(), params))
+            return _json({"type": name, "ticker": ticker, **body})
         except Exception as e:
-            log.exception("live ui: panel %s of %s not produced", name, asked.ticker)
+            log.exception("live ui: panel %s of %s not produced", name, ticker)
             failed = f"the program could not produce this panel: {type(e).__name__}: {e}"
-            return _json({"type": name, "ticker": asked.ticker, "failed": failed})
+            return _json({"type": name, "ticker": ticker, "failed": failed})
 
     async def _read(self, c: _Client) -> None:
         while (msg := await c.ws.receive())["type"] == "websocket.receive":

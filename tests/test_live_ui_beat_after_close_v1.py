@@ -431,3 +431,44 @@ def test_each_panels_frame_is_built_in_the_lane_given_one_build_at_a_time():
     }
     assert threads == {"lane_0"}
     assert most[0] == 1, "no build ran while another did"
+
+
+def test_a_frame_that_waits_its_turn_is_built_at_the_time_its_turn_begins():
+    """INDUCED: a panel's frame queued behind a job of the lane that ends 7 s later.
+
+    The time a panel's producer is given is read as the frame's turn begins, never when the
+    frame was queued: behind a pricing, the frame is built on the levels that pricing published,
+    and a time older than they are gave their age as less than none (the live matrix read
+    "chain as of 01:53 PM CT, -1s old", 2026-12-28).
+    """
+    lane = ThreadPoolExecutor(max_workers=1, thread_name_prefix="lane")
+    ahead, clock = threading.Event(), [100.0]
+    srv = live_ui.LiveUiServer(
+        daemon_status,
+        record_heartbeat=lambda _hb: None,
+        panels={"panel": lambda asked: {"built_at": asked.now}},
+        on_select=lambda _tk: None,
+        clock=lambda: clock[0],
+        lane=lane,
+    )
+    lane.submit(ahead.wait, 10)
+    conn = _Connection()
+    asked = {"op": "subscribe", "symbols": ["SPY"], "ticker": "SPY", "panels": {"panel": {}}}
+    conn.release.set()
+    conn.inbox.put_nowait({"type": "websocket.receive", "text": json.dumps(asked)})
+
+    async def go() -> None:
+        page = asyncio.create_task(conn.serve(srv))
+        await until(lambda: len(srv.built) == 1, 10)
+        clock[0] = 107.0
+        ahead.set()
+        await until(lambda: any(f["type"] == "panel" for f in conn.frames), 10)
+        conn.lose()
+        await asyncio.gather(page, return_exceptions=True)
+
+    try:
+        asyncio.run(asyncio.wait_for(go(), 30))
+    finally:
+        ahead.set()
+        lane.shutdown()
+    assert [f["built_at"] for f in conn.frames if f["type"] == "panel"] == [107.0]
