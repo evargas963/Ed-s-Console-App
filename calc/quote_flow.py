@@ -76,11 +76,20 @@ def middle(bid: float, ask: float) -> float:
     return (bid + ask) / 2.0
 
 
+def no_order(top: StreamedTop) -> bool:
+    """Return whether the best quote `top` has no size on either side: no order to trade with.
+
+    Schwab sends an index's so, its bid and ask as 0 ($NDX, $VIX) or as prices ($SPX): neither
+    is a quote, and its middle is no price.
+    """
+    return top.BID_SIZE == top.ASK_SIZE == 0
+
+
 def quote_step(before: StreamedTop, top: StreamedTop) -> QuoteStep | None:
     """Return the step from the best quote `before` to `top`; None when either is not whole.
 
-    A quote of no size on either side is no order to trade with: Schwab sends an index's so,
-    and an index has no order flow, never an even one. A bid at a higher price adds its whole
+    A quote of no size on either side is no order to trade with (no_order): an index's, which
+    has no order flow, never an even one. A bid at a higher price adds its whole
     size, at a lower price takes the old size whole, at the same price adds the change in size;
     the ask mirrored (the paper's section 2.1).
     """
@@ -97,7 +106,7 @@ def quote_step(before: StreamedTop, top: StreamedTop) -> QuoteStep | None:
         or was_ask is None
         or was_bid_size is None
         or was_ask_size is None
-        or bid_size == ask_size == 0
+        or no_order(top)
     ):
         return None
     bid_grew = (bid == was_bid) * (bid_size - was_bid_size)
