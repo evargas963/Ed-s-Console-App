@@ -28,29 +28,6 @@ from numeric_contract import count_noun_text, fixed_text
 from option_contract import OptionContract
 from time_et import Session
 
-
-def position_changes(
-    contracts: Iterable[OptionContract], held: Mapping[str, LookBack]
-) -> dict[str, float]:
-    """Return, by contract, what the day's trades add to the dealers' side of it (est.).
-
-    In contracts on the convention's own side, as openInterest counts them there: a call the
-    customers bought takes from the calls the dealers are long, a put they bought adds to the
-    puts the dealers are short. Bought less sold is the measured trades' and the estimated side
-    of the rest (calc.option_window.TOTALS). `held`: each contract's record of the day; one with
-    none, or whose bought and sold are even, is not in the answer: its open interest stands.
-    """
-    out: dict[str, float] = {}
-    for c in contracts:
-        if c.symbol is None or c.symbol not in held or c.putCall is None:
-            continue
-        totals = held[c.symbol].window_totals
-        bought = totals[0] - totals[1] + totals[EST_BOUGHT] - totals[EST_SOLD]
-        if bought != 0:
-            out[c.symbol] = -bought if c.putCall == "CALL" else bought
-    return out
-
-
 #: the share of option trades whose customer side the rules of
 #: calc.option_window.customer_side get right, in percent (docs/SOURCES.md grauer-2026): what
 #: is believed of a side a trade's own price and size gave, before a morning has checked it
@@ -127,6 +104,25 @@ def trusted_changes(
         for symbol, change in part.items():
             out[symbol] = out.get(symbol, 0.0) + gain * change
     return {symbol: change for symbol, change in out.items() if change != 0}
+
+
+#: both parts of the day's signed volume counted whole: the day's trades as estimated
+WHOLE = SideTrust(1.0, 1.0, 0, 0)
+
+
+def position_changes(
+    contracts: Iterable[OptionContract], held: Mapping[str, LookBack]
+) -> dict[str, float]:
+    """Return, by contract, what the day's trades add to the dealers' side of it (est.).
+
+    In contracts on the convention's own side, as openInterest counts them there: a call the
+    customers bought takes from the calls the dealers are long, a put they bought adds to the
+    puts the dealers are short. Bought less sold is the measured trades' and the estimated side
+    of the rest (calc.option_window.TOTALS), the two parts of part_changes summed whole.
+    `held`: each contract's record of the day; one with none, or whose bought and sold are
+    even, is not in the answer: its open interest stands.
+    """
+    return trusted_changes(*part_changes(contracts, held), WHOLE)
 
 
 def trust_words(trust: SideTrust, prior_mornings: int) -> str:
