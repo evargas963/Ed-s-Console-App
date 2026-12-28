@@ -54,7 +54,13 @@ from push import confluence as push_confluence
 from push import strike_rows
 from push import verdict as push_verdict
 from push.asked import PanelAsk
-from push.confluence import LEG_PEAKS, ROW_PEAKS, MatrixAnswer, MatrixUnavailable
+from push.confluence import (
+    BOOK_ALONE_WHY,
+    LEG_PEAKS,
+    ROW_PEAKS,
+    MatrixAnswer,
+    MatrixUnavailable,
+)
 from state import capture_store, level_store
 from stream_spine import verbatim_msg
 from tests.capture_store import store_capture
@@ -2442,13 +2448,20 @@ def test_the_agreement_says_each_readings_side_and_dollars(name, panel):
     # hover (operator 2026-12-26, docs/DATA_FLOW.md The matrix's record)
     book, aged, no_vote = agree[3], f"{owed['book_age_text']} old", owed["book_vote_reason"]
     assert owed["book_age_text"] is not None
+    # AMZN is Nasdaq-listed: Schwab sends its Nasdaq book and no NYSE book, so the reading is
+    # of that book alone and says so beside its dollars (docs/decisions.md 2026-12-28)
+    alone = owed["book_alone_text"]
+    assert alone == (None if name == "panels_spy_two_day.json" else "Nasdaq book alone")
+    if alone is not None:
+        aged = f"{alone} · {aged}"
+        assert f"({alone}: {BOOK_ALONE_WHY})" in book["agree_hover"]
     if no_vote is None:
         net = owed["book_bid_dollars"] - owed["book_ask_dollars"]
         assert book["agree_amount_text"] == f"{dollars_text(abs(net))} · {aged}"
     else:
         assert (book["agree_said"], book["agree_amount_text"]) == ("not known", aged)
         assert f"({no_vote})" in book["agree_hover"]
-    assert (no_vote is None) is (name == "panels_spy_two_day.json")
+    assert no_vote is None
     for part, value in ((agree[0], owed["by_close"]), (agree[2], owed["option_flow"])):
         if value is None:
             assert (part["agree_said"], part["agree_amount_text"]) == ("not known", None)

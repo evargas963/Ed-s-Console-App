@@ -617,7 +617,6 @@ def _composite_side(books: dict[str, Book], side: str) -> tuple[Levels, bool]:
 
 
 NO_STOCK_BOOK = "Schwab has sent no stock book of this ticker since the console started"
-BOOK_VENUE_MISSING = "Schwab has sent the stock book of one venue only: the whole is not known"
 BOOK_SIDE_EMPTY = "no displayed liquidity on a side of the received book"
 
 
@@ -626,12 +625,14 @@ def resting_dollars(
 ) -> tuple[float | None, float | None, float | None, str | None, bool]:
     """Return the dollars resting on Schwab's stock books: (to buy, to sell, time, why none, part).
 
-    Every level of each side as Schwab sent it, its shares at its price, a quote in two books
-    counted once (_composite_side); the time is its older book's BOOK_TIME, None when a book was
-    sent none. The two sides are a number only of a whole, two-sided book: with no book held,
-    a venue's not held, or a side with no level, neither is, and the reason says which
-    (operator 2026-12-26: an empty book is not an even one). The last value: whether a quote
-    may be counted in both books (_composite_side's partial), on either side.
+    Every level of each side of the books held, as Schwab sent it, its shares at its price, a
+    quote in two books counted once (_composite_side); the time is its older book's BOOK_TIME,
+    None when a book was sent none. The two sides are a number only of a two-sided book: with
+    no book held or a side with no level, neither is, and the reason says which (operator
+    2026-12-26: an empty book is not an even one). One venue's book alone is read as it is:
+    Schwab sends a Nasdaq-listed ticker the Nasdaq book and no NYSE book (docs/decisions.md,
+    2026-12-28), and the caller says which venues the reading is of. The last value: whether
+    a quote may be counted in both books (_composite_side's partial), on either side.
     """
     held = {v: b for v in BOOK_VENUES if (b := books[v]) is not None}
     (bids, part_bid), (asks, part_ask) = (_composite_side(held, side) for side in ("BIDS", "ASKS"))
@@ -640,8 +641,6 @@ def resting_dollars(
     why = None
     if not held:
         why = NO_STOCK_BOOK
-    elif len(held) < len(BOOK_VENUES):
-        why = BOOK_VENUE_MISSING
     elif not bids or not asks:
         why = BOOK_SIDE_EMPTY
     if why is not None:

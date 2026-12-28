@@ -59,6 +59,7 @@
       "book_reason": "Schwab has sent no stock book of this ticker since the console started",
       "book_age_text": null,
       "book_vote_reason": "Schwab has sent no stock book of this ticker since the console started",
+      "book_alone_text": null,
       "lean_up": 56.375,
       "lean_up_text": "56",
       "lean_down": 43.625,

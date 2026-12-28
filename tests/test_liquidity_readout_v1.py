@@ -1219,6 +1219,28 @@ _E2E_FILES = {
 }
 
 
+def test_a_nasdaq_listed_tickers_book_is_the_one_venue_schwab_sends():
+    """QQQ's Nasdaq book as sent, 2026-12-24: read alone, since Schwab sent no NYSE book of it.
+
+    The capture counts every stock book the record holds of two regular sessions: the tickers
+    Schwab calls NASDAQ-listed (QQQ, NVDA, META, TSLA) have the Nasdaq book and no NYSE book;
+    SPY and IWM (NYSE Arca) have both.
+    """
+    capture = json.loads((_FX / "real_qqq_nasdaq_book_2026_12_24.json").read_text(encoding="utf-8"))
+    for sent_by_ticker in capture["books_sent"].values():
+        for ticker in ("QQQ", "NVDA", "META", "TSLA"):
+            assert set(sent_by_ticker[ticker]) == {"NASDAQ_BOOK"}
+        for ticker in ("SPY", "IWM"):
+            assert set(sent_by_ticker[ticker]) == set(e.BOOK_VENUES)
+    sent = capture["books"]["NASDAQ_BOOK"]["content"]
+    held = {"NYSE_BOOK": None, "NASDAQ_BOOK": ofls.read_book(sent, "NASDAQ_BOOK")}
+    bid = sum(lv["BID_PRICE"] * lv["TOTAL_VOLUME"] for lv in sent["BIDS"])
+    ask = sum(lv["ASK_PRICE"] * lv["TOTAL_VOLUME"] for lv in sent["ASKS"])
+    assert bid > 0
+    assert ask > 0
+    assert e.resting_dollars(held) == pytest.approx((bid, ask, sent["BOOK_TIME"], None, False))
+
+
 def test_the_dollars_resting_on_a_book_are_each_levels_shares_at_its_price():
     """SPY's NYSE book as sent: every level's TOTAL_VOLUME at its price, each side summed."""
     sent = _PAIR["NYSE_BOOK"]["content"]
@@ -1228,15 +1250,9 @@ def test_the_dollars_resting_on_a_book_are_each_levels_shares_at_its_price():
     ask = sum(lv["ASK_PRICE"] * lv["TOTAL_VOLUME"] for lv in sent["ASKS"])
     assert bid > 0
     assert ask > 0
-    # one venue's book alone is not the whole: no number on either side, and why (operator
-    # 2026-12-26, docs/DATA_FLOW.md The matrix's record: a book not whole is not known)
-    assert e.resting_dollars(held) == (
-        None,
-        None,
-        sent["BOOK_TIME"],
-        e.BOOK_VENUE_MISSING,
-        False,
-    )
+    # one venue's book alone is read as it is: Schwab sends a Nasdaq-listed ticker no NYSE book
+    # (docs/decisions.md 2026-12-28, the capture below), and the caller says which venue it is
+    assert e.resting_dollars(held) == pytest.approx((bid, ask, sent["BOOK_TIME"], None, False))
     # INDUCED: the same book held as both venues': each level counted once, the sides summed
     twice = e.resting_dollars(dict.fromkeys(e.BOOK_VENUES, nyse))
     assert twice[:3] == pytest.approx((bid, ask, sent["BOOK_TIME"]))

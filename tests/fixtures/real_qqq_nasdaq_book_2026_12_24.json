@@ -1,0 +1,325 @@
+{
+  "ticker": "QQQ",
+  "source": "data/ed.db stream_book_raw, as Schwab sent it: the first NASDAQ_BOOK of QQQ at or after 2026-12-24 10:30 ET; books_sent counts every stock book the record holds of the regular sessions of 2026-12-23 and 2026-12-24, by ticker and service: no NYSE_BOOK of a Nasdaq-listed ticker",
+  "books_sent": {
+    "2026-12-23": {
+      "IWM": {
+        "NASDAQ_BOOK": 1454,
+        "NYSE_BOOK": 1454
+      },
+      "META": {
+        "NASDAQ_BOOK": 1417
+      },
+      "NVDA": {
+        "NASDAQ_BOOK": 1454
+      },
+      "QQQ": {
+        "NASDAQ_BOOK": 1454
+      },
+      "SPY": {
+        "NASDAQ_BOOK": 1454,
+        "NYSE_BOOK": 1454
+      },
+      "TSLA": {
+        "NASDAQ_BOOK": 1447
+      }
+    },
+    "2026-12-24": {
+      "IWM": {
+        "NASDAQ_BOOK": 11952,
+        "NYSE_BOOK": 11958
+      },
+      "META": {
+        "NASDAQ_BOOK": 11456
+      },
+      "NVDA": {
+        "NASDAQ_BOOK": 11961
+      },
+      "QQQ": {
+        "NASDAQ_BOOK": 11961
+      },
+      "SPY": {
+        "NASDAQ_BOOK": 11961,
+        "NYSE_BOOK": 11961
+      },
+      "TSLA": {
+        "NASDAQ_BOOK": 11916
+      }
+    }
+  },
+  "books": {
+    "NASDAQ_BOOK": {
+      "ts_recv": 1798126200.6905978,
+      "content": {
+        "key": "QQQ",
+        "BOOK_TIME": 1798126200292,
+        "BIDS": [
+          {
+            "BID_PRICE": 682.46,
+            "TOTAL_VOLUME": 250,
+            "NUM_BIDS": 3,
+            "BIDS": [
+              {
+                "EXCHANGE": "NSDQ",
+                "BID_VOLUME": 90,
+                "SEQUENCE": 37800128
+              },
+              {
+                "EXCHANGE": "arcx",
+                "BID_VOLUME": 80,
+                "SEQUENCE": 37800129
+              },
+              {
+                "EXCHANGE": "iexg",
+                "BID_VOLUME": 80,
+                "SEQUENCE": 37800249
+              }
+            ]
+          },
+          {
+            "BID_PRICE": 682.44,
+            "TOTAL_VOLUME": 760,
+            "NUM_BIDS": 4,
+            "BIDS": [
+              {
+                "EXCHANGE": "batx",
+                "BID_VOLUME": 320,
+                "SEQUENCE": 37800248
+              },
+              {
+                "EXCHANGE": "edgx",
+                "BID_VOLUME": 200,
+                "SEQUENCE": 37800248
+              },
+              {
+                "EXCHANGE": "memx",
+                "BID_VOLUME": 200,
+                "SEQUENCE": 37800248
+              },
+              {
+                "EXCHANGE": "nyse",
+                "BID_VOLUME": 40,
+                "SEQUENCE": 37800223
+              }
+            ]
+          },
+          {
+            "BID_PRICE": 682.43,
+            "TOTAL_VOLUME": 360,
+            "NUM_BIDS": 3,
+            "BIDS": [
+              {
+                "EXCHANGE": "baty",
+                "BID_VOLUME": 200,
+                "SEQUENCE": 37800256
+              },
+              {
+                "EXCHANGE": "miax",
+                "BID_VOLUME": 80,
+                "SEQUENCE": 37800178
+              },
+              {
+                "EXCHANGE": "edga",
+                "BID_VOLUME": 80,
+                "SEQUENCE": 37800256
+              }
+            ]
+          },
+          {
+            "BID_PRICE": 682.36,
+            "TOTAL_VOLUME": 40,
+            "NUM_BIDS": 1,
+            "BIDS": [
+              {
+                "EXCHANGE": "txse",
+                "BID_VOLUME": 40,
+                "SEQUENCE": 37800131
+              }
+            ]
+          },
+          {
+            "BID_PRICE": 682.33,
+            "TOTAL_VOLUME": 80,
+            "NUM_BIDS": 1,
+            "BIDS": [
+              {
+                "EXCHANGE": "bosx",
+                "BID_VOLUME": 80,
+                "SEQUENCE": 37799866
+              }
+            ]
+          },
+          {
+            "BID_PRICE": 682.25,
+            "TOTAL_VOLUME": 4680,
+            "NUM_BIDS": 1,
+            "BIDS": [
+              {
+                "EXCHANGE": "cinn",
+                "BID_VOLUME": 4680,
+                "SEQUENCE": 37800149
+              }
+            ]
+          },
+          {
+            "BID_PRICE": 682.1,
+            "TOTAL_VOLUME": 40,
+            "NUM_BIDS": 1,
+            "BIDS": [
+              {
+                "EXCHANGE": "mwse",
+                "BID_VOLUME": 40,
+                "SEQUENCE": 37749513
+              }
+            ]
+          },
+          {
+            "BID_PRICE": 681.06,
+            "TOTAL_VOLUME": 40,
+            "NUM_BIDS": 1,
+            "BIDS": [
+              {
+                "EXCHANGE": "ETMM",
+                "BID_VOLUME": 40,
+                "SEQUENCE": 37603008
+              }
+            ]
+          }
+        ],
+        "ASKS": [
+          {
+            "ASK_PRICE": 682.49,
+            "TOTAL_VOLUME": 40,
+            "NUM_ASKS": 1,
+            "ASKS": [
+              {
+                "EXCHANGE": "edgx",
+                "ASK_VOLUME": 40,
+                "SEQUENCE": 37800226
+              }
+            ]
+          },
+          {
+            "ASK_PRICE": 682.5,
+            "TOTAL_VOLUME": 2047,
+            "NUM_ASKS": 8,
+            "ASKS": [
+              {
+                "EXCHANGE": "arcx",
+                "ASK_VOLUME": 520,
+                "SEQUENCE": 37800249
+              },
+              {
+                "EXCHANGE": "batx",
+                "ASK_VOLUME": 320,
+                "SEQUENCE": 37800249
+              },
+              {
+                "EXCHANGE": "iexg",
+                "ASK_VOLUME": 280,
+                "SEQUENCE": 37800249
+              },
+              {
+                "EXCHANGE": "NSDQ",
+                "ASK_VOLUME": 247,
+                "SEQUENCE": 37787034
+              },
+              {
+                "EXCHANGE": "baty",
+                "ASK_VOLUME": 200,
+                "SEQUENCE": 37800249
+              },
+              {
+                "EXCHANGE": "edga",
+                "ASK_VOLUME": 200,
+                "SEQUENCE": 37800249
+              },
+              {
+                "EXCHANGE": "memx",
+                "ASK_VOLUME": 200,
+                "SEQUENCE": 37800249
+              },
+              {
+                "EXCHANGE": "miax",
+                "ASK_VOLUME": 80,
+                "SEQUENCE": 37800249
+              }
+            ]
+          },
+          {
+            "ASK_PRICE": 682.51,
+            "TOTAL_VOLUME": 40,
+            "NUM_ASKS": 1,
+            "ASKS": [
+              {
+                "EXCHANGE": "nyse",
+                "ASK_VOLUME": 40,
+                "SEQUENCE": 37800266
+              }
+            ]
+          },
+          {
+            "ASK_PRICE": 682.64,
+            "TOTAL_VOLUME": 40,
+            "NUM_ASKS": 1,
+            "ASKS": [
+              {
+                "EXCHANGE": "txse",
+                "ASK_VOLUME": 40,
+                "SEQUENCE": 37800130
+              }
+            ]
+          },
+          {
+            "ASK_PRICE": 682.78,
+            "TOTAL_VOLUME": 4640,
+            "NUM_ASKS": 1,
+            "ASKS": [
+              {
+                "EXCHANGE": "bosx",
+                "ASK_VOLUME": 4640,
+                "SEQUENCE": 37799908
+              }
+            ]
+          },
+          {
+            "ASK_PRICE": 682.9,
+            "TOTAL_VOLUME": 640,
+            "NUM_ASKS": 1,
+            "ASKS": [
+              {
+                "EXCHANGE": "mwse",
+                "ASK_VOLUME": 640,
+                "SEQUENCE": 37789758
+              }
+            ]
+          },
+          {
+            "ASK_PRICE": 683.3,
+            "TOTAL_VOLUME": 40,
+            "NUM_ASKS": 1,
+            "ASKS": [
+              {
+                "EXCHANGE": "amex",
+                "ASK_VOLUME": 40,
+                "SEQUENCE": 37785741
+              }
+            ]
+          },
+          {
+            "ASK_PRICE": 684.48,
+            "TOTAL_VOLUME": 40,
+            "NUM_ASKS": 1,
+            "ASKS": [
+              {
+                "EXCHANGE": "ETMM",
+                "ASK_VOLUME": 40,
+                "SEQUENCE": 37602149
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

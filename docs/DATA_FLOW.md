@@ -1050,11 +1050,12 @@ them".
   the record, marked, and is counted in no average or grade of the model in force. On the screen a
   value that is not live is amber where it is read (`docs/STYLE.md`): the last session's 15-minute
   odds, order flow and price response; the odds by the close, computed now, carry no last-value
-  words. A stock book that is not whole (no book, one venue's alone, a side with no level) is not
-  known, never even (`calc.order_flow.resting_dollars`); a net by the close that leaves a part out
-  says "partial" beside its dollars (`calc.obligations.shares_due`); a realized volatility with no
-  minute of the session yet says it is the prior; the squeeze counts the conditions in place of
-  those known; the direction is the lean at the close. Enforced by:
+  words. A stock book with no book held or a side with no level is not known, never even
+  (`calc.order_flow.resting_dollars`); one venue's book alone is read and named, since Schwab sends
+  a Nasdaq-listed ticker no NYSE book (`push.confluence._book_alone`); a net by the close that
+  leaves a part out says "partial" beside its dollars (`calc.obligations.shares_due`); a realized
+  volatility with no minute of the session yet says it is the prior; the squeeze counts the
+  conditions in place of those known; the direction is the lean at the close. Enforced by:
   `tests/test_matrix_report_v1.py`, `tests/test_matrix_obligations_v1.py`,
   `tests/test_read_model_v1.py`, `tests/test_matrix_closed_market_v1.py`,
   `tests/test_liquidity_readout_v1.py`, `tests/e2e/console-confluence.spec.js`.

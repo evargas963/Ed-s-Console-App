@@ -706,6 +706,9 @@ class AtThePrice(TypedDict):
     book_age_text: str | None
     #: why the book points no way among the readings (_book_vote); None when it does
     book_vote_reason: str | None
+    #: the venue the reading is of when Schwab has sent one venue's book alone ("Nasdaq book
+    #: alone"); None with both venues' held or none
+    book_alone_text: str | None
 
 
 #: the seconds of Schwab's stock trades the price line's "hitting the book" is read over
@@ -743,10 +746,10 @@ def _book_vote(
 ) -> str | None:
     """Return why a ticker's stock book points no way among the readings; None when it does.
 
-    A book votes only when it is whole (`why`, resting_dollars), Schwab timed it (`age`),
-    each venue's is live by the one live rule (`down`: live_market_plane.outage's words for
-    each that is not; a book that stopped stands, and says nothing of now) and no quote may
-    be counted twice (`partial`): its freshness and its coverage both known (operator
+    A book votes only when it has both sides (`why`, resting_dollars), Schwab timed it (`age`),
+    each venue's book it reads is live by the one live rule (`down`: live_market_plane.outage's
+    words for each that is not; a book that stopped stands, and says nothing of now) and no
+    quote may be counted twice (`partial`): its freshness and its coverage both known (operator
     2026-12-26).
     """
     checks = (
@@ -758,9 +761,21 @@ def _book_vote(
     return next((said for failed, said in checks if failed), None)
 
 
+#: what one venue's book alone is said with, on the book reading's hover
+BOOK_ALONE_WHY = "Schwab has sent no other venue's book of this ticker since the console started"
+
+
+def _book_alone(books: Mapping[str, Book | None]) -> str | None:
+    """Return the venue a book reading is of when one venue's alone is held; else None."""
+    held = [lmp.SERVICE_WORDS[venue] for venue, book in books.items() if book is not None]
+    return f"{held[0]} alone" if len(held) == 1 and len(books) > 1 else None
+
+
 def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
-    """Return what rests on Schwab's NYSE and Nasdaq books of `tk`, and what is taken from them."""
-    bid, ask, ms, why, partial = resting_dollars({v: newest_book(tk, v) for v in BOOK_VENUES})
+    """Return what rests on the stock books Schwab sends of `tk`, and what is taken from them."""
+    books = {v: newest_book(tk, v) for v in BOOK_VENUES}
+    bid, ask, ms, why, partial = resting_dollars(books)
+    alone = _book_alone(books)
     held = bid is not None and ask is not None
     age = None if ms is None else book_age_sec(ms, now.timestamp())
     when = None if ms is None else when_age(ct_label(ms / 1000.0), age)
@@ -771,6 +786,7 @@ def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
             hit_text,
             f"{dollars_text(bid)} resting to buy · {dollars_text(ask)} resting to sell",
             None if when is None else f"Schwab's book {when}",
+            None if alone is None else f"{alone}: {BOOK_ALONE_WHY}",
             BOOK_PARTIAL if partial else None,
         )
         if part is not None
@@ -786,9 +802,14 @@ def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
         "book_vote_reason": _book_vote(
             why,
             age,
-            [s for v in BOOK_VENUES if (s := lmp.outage(tk, v, now.timestamp())) is not None],
+            [
+                s
+                for v, book in books.items()
+                if book is not None and (s := lmp.outage(tk, v, now.timestamp())) is not None
+            ],
             partial,
         ),
+        "book_alone_text": alone,
     }
 
 
@@ -1608,6 +1629,7 @@ def _agreement(owed: Summary, book: AtThePrice, left_out: str) -> list[Agrees]:
     (_book_vote). A reading not known says why on hover.
     """
     bid, ask, no_vote = book["book_bid_dollars"], book["book_ask_dollars"], book["book_vote_reason"]
+    alone = book["book_alone_text"]
     parts: tuple[tuple[str, float | None, str, list[str]], ...] = (
         (
             "positioning",
@@ -1626,8 +1648,12 @@ def _agreement(owed: Summary, book: AtThePrice, left_out: str) -> list[Agrees]:
             "book",
             None if no_vote is not None or bid is None or ask is None else bid - ask,
             "the dollars resting to buy less those resting to sell on Schwab's stock books"
+            + (f" ({alone}: {BOOK_ALONE_WHY})" if alone else "")
             + (f" ({no_vote})" if no_vote else ""),
-            [f"{aged} old" for aged in (book["book_age_text"],) if aged is not None],
+            [
+                *(said for said in (alone,) if said is not None),
+                *(f"{aged} old" for aged in (book["book_age_text"],) if aged is not None),
+            ],
         ),
     )
     return [

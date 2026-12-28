@@ -121,6 +121,7 @@
     "ask_refill": null,
     "bid_refill": null,
     "book_age_text": null,
+    "book_alone_text": null,
     "book_ask_dollars": null,
     "book_bid_dollars": null,
     "book_hit_dollars": null,

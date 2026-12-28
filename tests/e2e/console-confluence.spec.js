@@ -349,16 +349,21 @@ test("where every input is held the model's odds draw: its shaded cells, the lea
   );
   await expect(call).toHaveAttribute("title", o.target_said);
   expect(await call.evaluate((el) => el.closest("tr").getAttribute("data-p"))).toBe("267.5");
-  // the book's age is said beside its reading; one venue's book alone points no way
+  // the book's age is said beside its reading; AMZN is Nasdaq-listed, so Schwab sends its
+  // Nasdaq book alone: the reading is of that book and says so
   const book = o.agree[3];
+  expect(o.book_alone_text).toBe("Nasdaq book alone");
+  expect(o.book_vote_reason).toBeNull();
   expect([book.agree_said, book.agree_amount_text]).toEqual([
-    "not known",
-    o.book_age_text + " old",
+    "to buy",
+    "$149.60K · Nasdaq book alone · " + o.book_age_text + " old",
   ]);
   await expect(page.locator("#cmAgree .cms-pill").nth(3)).toHaveText(
-    "book · not known · " + o.book_age_text + " old",
+    "book · to buy · $149.60K · Nasdaq book alone · " + o.book_age_text + " old",
   );
-  expect(book.agree_hover).toContain(o.book_vote_reason);
+  expect(book.agree_hover).toContain(
+    "(Nasdaq book alone: Schwab has sent no other venue's book of this ticker",
+  );
   expect(errs).toEqual([]);
 });
 
