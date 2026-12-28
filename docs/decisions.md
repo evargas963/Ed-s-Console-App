@@ -148,6 +148,16 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   The push's word on the screen is "est.", no longer "experimental". Named, not measured: the prior
   that a flow does not repeat (variance 1 / 2,340, 180 pairs), the response read at its measure, and
   the push spread evenly over the window.
+- 2026-12-28, the stock book of one venue (found on the live page and in the record). Schwab sends
+  the Nasdaq-listed tickers the Nasdaq book and no NYSE book: over every stock book the record holds
+  of the regular sessions of 2026-12-23 and 12-24, QQQ, NVDA, META and TSLA have `NASDAQ_BOOK`
+  alone, SPY and IWM (NYSE Arca) both (`tests/fixtures/real_qqq_nasdaq_book_2026_12_24.json`). The
+  matrix's book reading asked for both venues and so said "not known" for a Nasdaq-listed ticker all
+  day, QQQ among them. It now reads the books held, as the Order Flow page's composite does
+  (`calc.order_flow.book_readout`), and names one venue's alone beside its dollars ("Nasdaq book
+  alone"). His words of 2026-12-26 stand: with no book or a side with no level the reading is not
+  known, never even. Schwab's documents do not say which book a ticker gets: the rule is the
+  record's.
 
 ## Recommendations, his to decide
 
@@ -164,5 +174,13 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   of the next change, which Schwab does not send and no source here gives. Recommended: no vanna
   term in the drift (the page keeps saying it is left out); whether the page should show the hedging
   the day's change already caused is his.
+- 2026-12-28, stock book depth at each strike (the notes' "Later" list): measured, not built.
+  Schwab's book holds no depth at a strike away from the price: SPY, 2026-12-24, 10:30 to 10:40 ET,
+  572 books a venue: the NYSE book's dollars all rest within $0.50 of the best quote; of the Nasdaq
+  book's, 14% to 17% rest within $1 and the rest are orders up to $40 away; QQQ's one book, 99%
+  within $0.50. Leaving the far orders out changes the book reading's side on 2% of SPY's books, 1%
+  of IWM's and 1% of QQQ's (within $1, three hours of 12-24), so the reading stands as it is. What
+  rests at a strike is read when the price is there (the refill on every READ line). Recommended: no
+  per-strike depth column.
 - The GitHub sign-in's token scope: the narrowest that lets the agent push branches and open pull
   requests (his account setting).

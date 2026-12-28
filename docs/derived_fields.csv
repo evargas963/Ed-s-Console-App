@@ -1052,11 +1052,11 @@ amplifier_reason,Why the amplifier has no number; None when it has one,ours:calc
 ledger_peak,The largest line's size: the scale the ledger's bars are drawn on; None with no line known,derived:calc.obligations.summary
 lines,What must trade by a time; each its LedgerLine,derived:calc.obligations.summary
 pressure_score,"The equal-weight mean of its parts known, each -100 (all to sell) to +100 (all to buy): the net by the close over the sum of each strike's size, and the day's option flow over the sum of each contract's; None when neither is known",derived:calc.obligations.summary
-book_ask_dollars,"The dollars resting to sell on Schwab's NYSE and Nasdaq books of the ticker: every level's shares at its price, a quote in both books counted once; None with no book",derived:calc.order_flow.resting_dollars
-book_bid_dollars,"The dollars resting to buy on Schwab's NYSE and Nasdaq books of the ticker: every level's shares at its price, a quote in both books counted once; None with no book",derived:calc.order_flow.resting_dollars
+book_ask_dollars,"The dollars resting to sell on the stock books Schwab has sent of the ticker (NYSE, Nasdaq; one venue's alone is said): every level's shares at its price, a quote in both books counted once; None with no book",derived:calc.order_flow.resting_dollars
+book_bid_dollars,"The dollars resting to buy on the stock books Schwab has sent of the ticker (NYSE, Nasdaq; one venue's alone is said): every level's shares at its price, a quote in both books counted once; None with no book",derived:calc.order_flow.resting_dollars
 book_reason,Why the book at the price is a dash; None when a book is held,ours:push.confluence._at_the_price
 book_text,Both sides' resting dollars in words with the book's time as Schwab sent it and its age; None with no book,ours:push.confluence._at_the_price
-book_vote_reason,"Why the stock book points no way among the Agreement readings: it is not whole, has no time, is not live or may count a quote twice; None when it does",ours:push.confluence._book_vote
+book_vote_reason,"Why the stock book points no way among the Agreement readings: it has no book or a side with no level, has no time, is not live or may count a quote twice; None when it does",ours:push.confluence._book_vote
 runs_text,The nearest strike that reads Runs above the price and below it; None with none or no live price,ours:calc.obligations.summary
 stalls_text,The nearest strike that reads Stalls above the price and below it; None with none or no live price,ours:calc.obligations.summary
 obligations,"What must trade by the close over every strike of every open expiry, the pressure score, and the book at the price; its Summary and its AtThePrice",derived:calc.obligations.summary
@@ -1515,3 +1515,4 @@ drift_when_said,"When each part of the push is made in the model's run, in words
 flow_points,"The order flow's push's points on an odds: the model's odds less the same run's with no push over the near window, on the same draws; None while no push is known or with no model (est.)",derived:calc.obligations.family_points
 flow_points_error,"The standard error of the order flow's points, in points: of the two runs' difference path by path on the same draws, a path and its mirror image one draw; None with its points (est.)",derived:calc.read_model.paired_error
 flow_trust_said,"How far the model trusted the order flow's push, in words: the gain today's measure of how much of a flow repeats has against a prior of none; or that the order flow is not in the forecast, and why; None where no flow was read",ours:calc.quote_flow.flow_trust_words
+book_alone_text,"The venue the book reading is of when Schwab has sent one venue's stock book alone (""Nasdaq book alone""), said beside the reading's dollars and on its hover; None with both venues' books held or none",ours:push.confluence._book_alone

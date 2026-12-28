@@ -67589,14 +67589,15 @@
       "runs_text": "below 257.5",
       "reach_text": "$65.46M due by the close does not carry the price to 270.00, which takes $381.48M (est.)",
       "reach_reason": null,
-      "book_bid_dollars": null,
-      "book_ask_dollars": null,
+      "book_bid_dollars": 457200.0,
+      "book_ask_dollars": 307602.0,
       "book_hit_dollars": null,
       "book_hit_text": null,
-      "book_text": null,
-      "book_reason": "Schwab has sent the stock book of one venue only: the whole is not known",
+      "book_text": "$457.20K resting to buy \u00b7 $307.60K resting to sell \u00b7 Schwab's book Thu 11/12 09:39 AM CT \u00b7 22s \u00b7 Nasdaq book alone: Schwab has sent no other venue's book of this ticker since the console started",
+      "book_reason": null,
       "book_age_text": "22s",
-      "book_vote_reason": "Schwab has sent the stock book of one venue only: the whole is not known",
+      "book_vote_reason": null,
+      "book_alone_text": "Nasdaq book alone",
       "lean_up": 52.5,
       "lean_up_text": "53",
       "lean_down": 47.5,
@@ -67751,10 +67752,10 @@
         },
         {
           "agree_part": "book",
-          "agree_tone": "",
-          "agree_said": "not known",
-          "agree_amount_text": "22s old",
-          "agree_hover": "the dollars resting to buy less those resting to sell on Schwab's stock books (Schwab has sent the stock book of one venue only: the whole is not known): not known"
+          "agree_tone": "pos",
+          "agree_said": "to buy",
+          "agree_amount_text": "$149.60K \u00b7 Nasdaq book alone \u00b7 22s old",
+          "agree_hover": "the dollars resting to buy less those resting to sell on Schwab's stock books (Nasdaq book alone: Schwab has sent no other venue's book of this ticker since the console started): to buy"
         }
       ],
       "story_text": "Walls from 270.00 up. Walls from 267.50 down. Buying builds into the close."
@@ -70080,14 +70081,15 @@
       "runs_text": "below 255",
       "reach_text": "$65.46M due by the close does not carry the price to 270.00, which takes $350.81M (est.)",
       "reach_reason": null,
-      "book_bid_dollars": null,
-      "book_ask_dollars": null,
+      "book_bid_dollars": 457200.0,
+      "book_ask_dollars": 307602.0,
       "book_hit_dollars": null,
       "book_hit_text": null,
-      "book_text": null,
-      "book_reason": "Schwab has sent the stock book of one venue only: the whole is not known",
+      "book_text": "$457.20K resting to buy \u00b7 $307.60K resting to sell \u00b7 Schwab's book Thu 11/12 09:39 AM CT \u00b7 22s \u00b7 Nasdaq book alone: Schwab has sent no other venue's book of this ticker since the console started",
+      "book_reason": null,
       "book_age_text": "22s",
-      "book_vote_reason": "Schwab has sent the stock book of one venue only: the whole is not known",
+      "book_vote_reason": null,
+      "book_alone_text": "Nasdaq book alone",
       "lean_up": 51.349999999999994,
       "lean_up_text": "51",
       "lean_down": 48.650000000000006,
@@ -70242,10 +70244,10 @@
         },
         {
           "agree_part": "book",
-          "agree_tone": "",
-          "agree_said": "not known",
-          "agree_amount_text": "22s old",
-          "agree_hover": "the dollars resting to buy less those resting to sell on Schwab's stock books (Schwab has sent the stock book of one venue only: the whole is not known): not known"
+          "agree_tone": "pos",
+          "agree_said": "to buy",
+          "agree_amount_text": "$149.60K \u00b7 Nasdaq book alone \u00b7 22s old",
+          "agree_hover": "the dollars resting to buy less those resting to sell on Schwab's stock books (Nasdaq book alone: Schwab has sent no other venue's book of this ticker since the console started): to buy"
         }
       ],
       "story_text": "Walls from 270.00 up. Walls from 267.50 down. Buying builds into the close."
