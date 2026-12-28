@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 
 import server
+import time_et
 from calc.liquidity_value_engine import (
     HOLD_MIN_TOUCHES,
     HOLD_WINDOW_SESSIONS,
@@ -314,6 +315,52 @@ def test_a_bar_older_than_the_counted_sessions_read_is_no_input():
         again = price_level_store.materialize_hold_counts(tk, with_older, daily=daily, now=EVENING)
         assert again is first, "a bar no count reads recounts nothing"
         assert first == hold_counts(bars_from_candles(candles), daily, EVENING, sessions=held)
+    finally:
+        price_level_store._HOLD_COUNTS.pop(tk, None)
+
+
+def test_a_close_counts_one_session_and_a_later_days_candle_or_answer_counts_none():
+    """SPY's 34 sessions, held under a stand-in ticker: each session is counted once.
+
+    With the last session open, 33 are counted. Schwab's daily candle of a later date (the open
+    session's own, as a refreshed daily series brings it) and its /markets answer for a later
+    date are read by no count: the counts returned are the very ones held. At the last session's
+    close that session alone is counted: every earlier session's counts are the very ones kept,
+    and the total is the whole count's. INDUCED: the later candle and the later answer, each a
+    copy of the newest held under a later date.
+    """
+    tk = "ZZHOLDCLOSE"
+    for series, sent in _SPY_34["answers"].items():
+        server._write_price_history(
+            {"ticker": tk, "history_series": series, "pricehistory": sent["answer"]}
+        )
+    candles, daily = bar_store.bars_1m(tk, bar_store.BARS_KEPT), bar_store.series(tk, "1d")
+    last = et_date(candles[-1].bar_start_ts)
+    noon = datetime(last.year, last.month, last.day, 12, 0, tzinfo=ET)
+    close = datetime(last.year, last.month, last.day, 20, 0, tzinfo=ET)
+    try:
+        first = price_level_store.materialize_hold_counts(tk, candles, daily=daily, now=noon)
+        assert first.sessions_counted == 33
+        later = replace(daily[-1], bar_start_ts=daily[-1].bar_start_ts + 7 * 86400)
+        refreshed = price_level_store.materialize_hold_counts(
+            tk, candles, daily=[*daily, later], now=noon
+        )
+        assert refreshed is first, "a daily candle no counted session reads counted them again"
+        held = sessions()
+        time_et.HELD.sessions = {**held, "2099-01-05": replace(held[max(held)], date="2099-01-05")}
+        answered = price_level_store.materialize_hold_counts(tk, candles, daily=daily, now=noon)
+        assert answered is first, "a /markets answer for a later date counted them again"
+        kept = dict(price_level_store._HOLD_COUNTS[tk][2])
+        assert len(kept) == 33
+        at_close = price_level_store.materialize_hold_counts(tk, candles, daily=daily, now=close)
+        days = price_level_store._HOLD_COUNTS[tk][2]
+        assert at_close.sessions_counted == 34
+        assert sorted(days)[:-1] == sorted(kept)
+        assert sorted(days)[-1] == last
+        assert all(days[d][1] is kept[d][1] for d in kept), "an earlier session was counted again"
+        assert at_close == hold_counts(
+            bars_from_candles(candles), daily, close, sessions=sessions()
+        )
     finally:
         price_level_store._HOLD_COUNTS.pop(tk, None)
 

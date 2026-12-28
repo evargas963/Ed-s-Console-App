@@ -1521,3 +1521,9 @@ knot_sigmas,"At each of a run's knots, the standard deviation the log price woul
 late_push,"A run's push made in the horizon's last stretch alone, a share of the price, and that stretch's share of the horizon (est.): the leveraged funds' part of the drift in the session's last 30 minutes; (0, 1) with none",derived:calc.obligations.read
 near_push,"A run's push over the near window alone, a share of the price (est.): the order flow's; None with none known, and on a run made without the order flow",derived:calc.obligations.read
 variance_scales,"What a run's steps scale their variance by (est.): (in the near window, in the rest); the variance's Bayes levels on the model's run, 1 and 1 on the market's and on the run without today's realized variance",derived:calc.obligations.read
+hold_date,The ET date of a session the hold counts count,derived:calc.liquidity_value_engine.hold_days
+levels_from,When the oldest bar a counted session's levels read can begin: the prior session's regular open,derived:calc.liquidity_value_engine.hold_days
+month_swing,The largest open-to-high or open-to-low move of a counted session of the same month: the random levels' range either side of the open,derived:calc.liquidity_value_engine.hold_days
+prior_candle,The prior session's daily candle as Schwab sent it; None when none is held,derived:calc.liquidity_value_engine.hold_days
+regular_window,A counted session's regular open and close as Schwab's /markets sent them; in ET,derived:calc.liquidity_value_engine.hold_days
+sessions_read,Schwab's /markets answers of the dates of a counted session's bars; by ET date (YYYY-MM-DD),derived:calc.liquidity_value_engine.hold_days

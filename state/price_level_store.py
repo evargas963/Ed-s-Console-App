@@ -9,18 +9,23 @@ the bars replaces it, as a bank opens on its posted balances and reconciles them
 from __future__ import annotations
 
 import threading
+from bisect import bisect_left
 from collections.abc import Mapping
 from datetime import date, datetime
 
 from calc.liquidity_value_engine import (
     HoldCounts,
+    HoldDay,
     PriceLevelSnapshot,
     bars_from_candles,
     build_price_level_snapshot,
-    hold_counts,
-    hold_window,
+    day_bars,
+    day_hold_counts,
+    hold_days,
+    hold_input,
     prior_session,
     snapshot_input_fingerprint,
+    sum_hold_counts,
 )
 from calc.micro_structure import Candle
 from instrument_identity import ticker_storage_key
@@ -35,11 +40,21 @@ _MATERIALIZED_SNAPSHOTS: dict[
 #: Guards the whole read-decide-build-write of materialize_price_level_snapshot: deciding to build
 #: from a value then overwritten is a check-then-act, a race unless something serialises it.
 _MATERIALIZE_LOCK = threading.Lock()
-#: ticker -> its hold counts (calc.liquidity_value_engine.hold_counts), with their input itself:
-#: the bars they read (hold_window), Schwab's daily candles and its /markets answers. A bar of the
-#: session still open, or older than the counted sessions read, is no input: it recounts nothing.
+#: one counted session's counts with their input itself: what it reads beside its bars, and its
+#: bars as the Candles held (calc.liquidity_value_engine.HoldDay, day_bars)
+_DayHeld = tuple[tuple[HoldDay, list[Candle]], HoldCounts]
+#: ticker -> its hold counts (calc.liquidity_value_engine.hold_counts), with their input itself
+#: (hold_input: the bars, daily candles and /markets answers they read, and nothing else: a bar of
+#: the session still open or older than the counted sessions read, a later day's candle or
+#: answer, recounts nothing), and each counted session's own (_DayHeld): a session is counted
+#: once, and again only when what it reads changes, so a close counts one session.
 _HOLD_COUNTS: dict[
-    str, tuple[tuple[list[Candle], list[Candle], Mapping[str, Session]], HoldCounts]
+    str,
+    tuple[
+        tuple[list[Candle], list[Candle], Mapping[str, Session]],
+        HoldCounts,
+        dict[date, _DayHeld],
+    ],
 ] = {}
 #: the counts' own lock: a count takes seconds, and the levels' builds never wait on it;
 #: nor does a page, which reads the counts held without it (hold_counts_held)
@@ -124,27 +139,42 @@ def materialize_hold_counts(
     makes one.
     The counts at `now` read only the bars of the newest closed sessions (hold_window), so they
     are counted from those: a new bar of the open session, or the bar store letting go of a bar
-    older than them, is a read, never a recount. Those bars, the daily candles and the sessions
-    decide the counts, and are the key itself, compared as held (a Candle never changes): a
-    session that closes adds its bars. The Candles are converted to bars only to count.
+    older than them, is a read, never a recount. Their whole input (hold_input) decides the
+    counts and is the key itself, compared as held (a Candle never changes). When it differs,
+    each counted session whose own input is the one held keeps its counts and the others are
+    counted (measured 2026-12-28 on the live program: counting every session again at the close
+    took the five tickers 35 s of the levels loop's thread). The Candles are converted to bars
+    only to find the sessions and to count one.
     """
     tk = ticker_storage_key(ticker)
-    key = _hold_input(candles, daily, now)
+    key = hold_input(candles, daily, now, sessions())
     with _HOLD_LOCK:
+        kept: dict[date, _DayHeld] = {}
         existing = _HOLD_COUNTS.get(tk)
-        if existing is not None and existing[0] == key:
-            return existing[1]
-        counts = hold_counts(bars_from_candles(key[0]), daily, now, sessions=key[2])
-        _HOLD_COUNTS[tk] = (key, counts)
+        if existing is not None:
+            if existing[0] == key:
+                return existing[1]
+            kept = existing[2]
+        days = {
+            day.hold_date: _day_counted(day, key[0], kept.get(day.hold_date))
+            for day in hold_days(bars_from_candles(key[0]), key[1], now, key[2])
+        }
+        counts = sum_hold_counts(counted for _read, counted in days.values())
+        _HOLD_COUNTS[tk] = (key, counts, days)
         return counts
 
 
-def _hold_input(
-    candles: list[Candle], daily: list[Candle], now: datetime
-) -> tuple[list[Candle], list[Candle], Mapping[str, Session]]:
-    """Return the hold counts' whole input at `now`: their bars, daily candles and sessions."""
-    held = sessions()  # one set of Schwab's /markets answers for the key and the count
-    return hold_window(candles, daily, now, held), daily, held
+def _day_counted(day: HoldDay, window: list[Candle], kept: _DayHeld | None) -> _DayHeld:
+    """Return one session's counts with their input: those kept of this same input, else counted."""
+    lo, hi = (
+        bisect_left(window, t.timestamp(), key=lambda c: c.bar_start_ts)
+        for t in (day.levels_from, day.regular_window[1])
+    )
+    read = (day, window[lo:hi])
+    if kept is not None and kept[0] == read:
+        return kept
+    bars = bars_from_candles(read[1])
+    return read, day_hold_counts(day, day_bars(bars, day))
 
 
 def hold_counts_held(
@@ -159,7 +189,7 @@ def hold_counts_held(
     A read: it counts nothing and waits on no count (materialize_hold_counts makes them).
     """
     existing = _HOLD_COUNTS.get(ticker_storage_key(ticker))
-    if existing is None or existing[0] != _hold_input(candles, daily, now):
+    if existing is None or existing[0] != hold_input(candles, daily, now, sessions()):
         return None
     return existing[1]
 
