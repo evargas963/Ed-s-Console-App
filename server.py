@@ -48,7 +48,6 @@ from calc.dealer_position import (
     position_check,
     position_marks,
 )
-from calc.leveraged_funds import fund_check, fund_marks
 from calc.liquidity_value_engine import (
     PriceLevelSnapshot,
     levels_start,
@@ -133,7 +132,7 @@ from push import surface as push_surface
 from push import tape as push_tape
 from push import terrain as push_terrain
 from push.asked import tf_asked
-from push.confluence import MatrixAnswer, funds_marked
+from push.confluence import MatrixAnswer, fund_record
 from push.spot import SPOT_SOURCE_NONE, SPOT_SOURCE_PLANE, resolve_spot
 from push.verdict import (
     terrain_cache_get,
@@ -2289,34 +2288,18 @@ def _position_record(tk: str, day: DayMark, now: datetime) -> None:
 def _fund_record(tk: str, day: DayMark, now: datetime) -> None:
     """Keep in a session's mark `day` what it records of the ticker's leveraged funds.
 
-    Only on the session's own ET date, with every listed fund held as Schwab sent it today
-    (push.confluence.funds_marked). `fund_check`: the funds of the session before, when
-    Schwab's hours say no session lies between, against today's shares and close
-    (calc.leveraged_funds.fund_check). `fund_marks`, `REGULAR_MARKET_CHANGE_PERCENT`: today's
-    funds and Schwab's regular-session change on the day, for the next morning's check.
+    Only on the session's own ET date (push.confluence.fund_record): the check of the
+    session before, when Schwab's hours say no session lies between, and today's funds with
+    Schwab's change on the day, for the next morning's check.
     """
     call_et_date = day["call_et_date"]
     if time_et.et_date(now).isoformat() != call_et_date:
         return
-    held = funds_marked(tk, now)
-    if held is None:
-        return
     before = matrix_record_store.days(tk)
-    if (
-        before
-        and "fund_marks" in before[-1]
-        and "REGULAR_MARKET_CHANGE_PERCENT" in before[-1]
-        and _no_session_between(before[-1]["call_et_date"], call_et_date)
-    ):
-        check = fund_check(
-            before[-1]["fund_marks"], before[-1]["REGULAR_MARKET_CHANGE_PERCENT"], held
-        )
-        if check is not None:
-            day["fund_check"] = check
-    moved = price_row(tk, now.timestamp())["REGULAR_MARKET_CHANGE_PERCENT"]
-    if moved is not None:
-        day["fund_marks"] = fund_marks(held)
-        day["REGULAR_MARKET_CHANGE_PERCENT"] = moved
+    if before and _no_session_between(before[-1]["call_et_date"], call_et_date):
+        fund_record(tk, day, before[-1], now)
+    else:
+        fund_record(tk, day, None, now)
 
 
 def _mark_matrix_day(tk: str, now: datetime) -> None:

@@ -60,7 +60,8 @@ from calc.l1_trade_observation import KeptPrint, net_signed_size
 from calc.leveraged_funds import (
     FUNDS,
     NO_FUND_FOLLOWS,
-    Fund,
+    fund_check,
+    fund_marks,
     funds_trust_words,
     rebalance,
     trusted_trade,
@@ -71,6 +72,7 @@ from calc.math_levels import expiry_gamma, unpriced_note
 from calc.matrix_report import (
     ACT_FROM_DAYS,
     CallSheet,
+    DayMark,
     Grade,
     LastRow,
     NextExpiryCall,
@@ -1032,15 +1034,29 @@ def _funds_rebalance(
     return rebalance(listed, funds_held(listed, et_date(now)), change, traded, left)
 
 
-def funds_marked(tk: str, now: datetime) -> list[Fund] | None:
-    """Return every listed fund of `tk` as Schwab sent it today; None unless all are held."""
+def fund_record(tk: str, day: DayMark, before: DayMark | None, now: datetime) -> None:
+    """Keep in a session's mark `day` what it records of `tk`'s leveraged funds.
+
+    Only with every listed fund held as Schwab sent it today. `fund_check`: the funds of
+    `before`, the session before when no session lies between (else None), against today's
+    shares and close (calc.leveraged_funds.fund_check). `fund_marks`,
+    `REGULAR_MARKET_CHANGE_PERCENT`: today's funds and Schwab's regular-session change on
+    the day, for the next morning's check.
+    """
     listed = FUNDS.get(tk)
     if listed is None:
-        return None
+        return
     held = funds_held(listed, et_date(now))
     if len(held) != len(listed):
-        return None
-    return held
+        return
+    if before is not None and "fund_marks" in before and "REGULAR_MARKET_CHANGE_PERCENT" in before:
+        check = fund_check(before["fund_marks"], before["REGULAR_MARKET_CHANGE_PERCENT"], held)
+        if check is not None:
+            day["fund_check"] = check
+    moved = price_row(tk, now.timestamp())["REGULAR_MARKET_CHANGE_PERCENT"]
+    if moved is not None:
+        day["fund_marks"] = fund_marks(held)
+        day["REGULAR_MARKET_CHANGE_PERCENT"] = moved
 
 
 def _future_close(tk: str, now: datetime) -> tuple[str | None, float | None]:
