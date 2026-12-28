@@ -466,10 +466,13 @@ RECENT_MINUTES = 5
 #: one side's contracts over a window: those the customers bought, sold, and traded with no
 #: side (TOTALS' first three)
 type LegTotals = tuple[float, float, float]
+#: of a side's contracts traded with no side, those estimated bought and those estimated
+#: sold over their volume step (EST_BOUGHT, EST_SOLD), est.; what is left stays unknown
+type LegEstimate = tuple[float, float]
 
 
-def _leg(looks: list[LookBack]) -> LegTotals | None:
-    """Return one side's LegTotals over its contracts' look-backs; None when not known.
+def _leg(looks: list[LookBack]) -> tuple[LegTotals, LegEstimate] | None:
+    """Return one side's LegTotals and LegEstimate over its look-backs; None when not known.
 
     Not known when a contract's volume at either end is not held, or Schwab lowered its
     TOTAL_VOLUME within the window (its steps then exceed its volume's change, and which
@@ -479,8 +482,28 @@ def _leg(looks: list[LookBack]) -> LegTotals | None:
         start, now = look.volume_ends
         if start is None or now is None or sum(look.window_totals[:3]) != now - start:
             return None
-    bought, sold, unknown = (sum(look.window_totals[k] for look in looks) for k in range(3))
-    return bought, sold, unknown
+    bought, sold, unknown, est_bought, est_sold = (
+        sum(look.window_totals[k] for look in looks) for k in (0, 1, 2, EST_BOUGHT, EST_SOLD)
+    )
+    return (bought, sold, unknown), (est_bought, est_sold)
+
+
+def _legs(
+    contracts: Iterable[OptionContract], held: Mapping[str, LookBack]
+) -> list[tuple[LegTotals, LegEstimate] | None]:
+    """Return a strike's calls and its puts apart over the window of `held`, by SIDES (est.).
+
+    None for a side with no contract at the strike, or with one not held over the whole
+    window (a part is never said), or whose totals are not known (_leg).
+    """
+    listed = [(c.putCall, c.symbol) for c in contracts if c.symbol is not None]
+    legs: list[tuple[LegTotals, LegEstimate] | None] = []
+    for side in SIDES:
+        symbols = [symbol for put_call, symbol in listed if put_call == side]
+        looks = [held[symbol] for symbol in symbols if symbol in held]
+        whole = bool(symbols) and len(looks) == len(symbols)
+        legs.append(_leg(looks) if whole else None)
+    return legs
 
 
 def leg_totals(
@@ -491,16 +514,21 @@ def leg_totals(
     Each side's contracts the customers bought, those they sold, and those that traded with
     no side (customer_side gave none), never one summed into another. None for a side with
     no contract at the strike, or with one not held over the whole window (a part is never
-    said), or whose totals are not known (_leg).
+    said), or whose totals are not known (_legs).
     """
-    listed = [(c.putCall, c.symbol) for c in contracts if c.symbol is not None]
-    legs: list[LegTotals | None] = []
-    for side in SIDES:
-        symbols = [symbol for put_call, symbol in listed if put_call == side]
-        looks = [held[symbol] for symbol in symbols if symbol in held]
-        whole = bool(symbols) and len(looks) == len(symbols)
-        legs.append(_leg(looks) if whole else None)
-    return tuple(legs)
+    return tuple(None if leg is None else leg[0] for leg in _legs(contracts, held))
+
+
+def leg_estimates(
+    contracts: Iterable[OptionContract], held: Mapping[str, LookBack]
+) -> tuple[LegEstimate | None, ...]:
+    """Return, by SIDES, a strike's contracts of no side as their volume steps estimate them.
+
+    Of each side's contracts leg_totals counts with no side: those estimated bought and
+    those estimated sold (step_totals: EST_BOUGHT, EST_SOLD), est.; what is left of them
+    stays unknown. None for a side as leg_totals has it None.
+    """
+    return tuple(None if leg is None else leg[1] for leg in _legs(contracts, held))
 
 
 def strike_look_back(

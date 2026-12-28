@@ -1508,3 +1508,5 @@ reads_day,"A session's held and failed READs with what followed, summed under th
 reads_said,How many held or failed READs of a session formed with a quote's middle: those that can be followed,derived:calc.level_read.reads_day
 reads_went_on,"Of a session's held and failed READs, those after which the price went on before any trade back across the level",derived:calc.level_read.reads_day
 reads_came_back,"Of a session's held and failed READs, those after which a trade came back across the level first",derived:calc.level_read.reads_day
+read_option_legs_est,"A READ level's calls, then its puts: of each side's contracts traded with no side over the last 5 minutes, those their volume steps estimate bought and those estimated sold (est.); None as read_option_legs is",derived:calc.option_window.leg_estimates
+read_side_trust,"How far each part of the signed option volume is counted in a READ line's leans: a side a trade's own price gave and one estimated over a volume step, each the gain the record's mornings give it",derived:calc.matrix_report.side_trust

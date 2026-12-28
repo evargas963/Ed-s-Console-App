@@ -2129,6 +2129,7 @@ def confluence_payload(
                 mid_moved,
                 usual_move(*steps, now.timestamp() * 1000.0),
                 published.priced_by_expiry[chosen],
+                trust,
             ),
             now.timestamp(),
         ),

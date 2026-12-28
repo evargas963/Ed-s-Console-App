@@ -1109,8 +1109,11 @@ them".
   a price that did not answer is that pressure absorbed), the strike's calls and its puts over the
   last five whole minutes, the contracts bought, sold and of no side, each apart
   (`calc.option_window.leg_totals`, from the live look-back; a side not held over the window says
-  so), and which way each of these leans and whether they agree, listed and never summed (a call
-  bought or a put sold up; est.), kept with each answer a page is sent
+  so), and of those of no side the contracts their volume steps estimate bought and sold, said apart
+  (`calc.option_window.leg_estimates`, est.; a side's lean counts each part at the trust the
+  record's mornings give it, `calc.dealer_position.trusted_net`, the estimate nothing until a
+  morning has checked it), and which way each of these leans and whether they agree, listed and
+  never summed (a call bought or a put sold up; est.), kept with each answer a page is sent
   (`matrix_calls.matrix_answer`); every change of the day is held and a start's replay of the day's
   recorded messages makes them again (rule 6). Each change is also a row of the record
   (`level_read_changes`, `CaptureWriter.level_read`), handed over by the console's reader as its

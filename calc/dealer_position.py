@@ -106,6 +106,24 @@ def trusted_changes(
     return {symbol: change for symbol, change in out.items() if change != 0}
 
 
+def trusted_net(
+    sided: tuple[float, float, float], estimated: tuple[float, float], trust: SideTrust
+) -> float | None:
+    """Return a strike side's contracts bought less sold, each part at its trust (est.).
+
+    `sided`: the contracts bought, sold and of no side by a trade's own price; `estimated`:
+    of those with no side, the contracts estimated bought and sold over their volume step
+    (calc.option_window.leg_totals, leg_estimates). Each part at its gain, as
+    trusted_changes counts the day's: a part the mornings give no trust adds nothing. None
+    when neither part has any: the sides then say nothing, which is not a net of 0.
+    """
+    if trust.measured == 0 and trust.estimated == 0:
+        return None
+    bought, sold, _unknown = sided
+    est_bought, est_sold = estimated
+    return trust.measured * (bought - sold) + trust.estimated * (est_bought - est_sold)
+
+
 #: both parts of the day's signed volume counted whole: the day's trades as estimated
 WHOLE = SideTrust(1.0, 1.0, 0, 0)
 

@@ -90,6 +90,12 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   the legend opened from a chip. Under the table a band shows one strike, the one the model's call
   names or the one a row's click picks; entry and exit are that call said as a setup (the strike
   touched first, the strike that proves it wrong, the odds), an estimate, never an order.
+- 2026-12-27, the estimated option side: of his list of what is still not built, "estimated option
+  side in the READ", his order "you finish the build out of what is left"; and 2026-12-26, of the
+  contracts no trade gives a side, "we do not throw anything away. we hypothesize." The READ says,
+  beside each side's contracts bought, sold and of no side, what the volume steps estimate of those
+  with no side, apart and marked est.; the leans count that estimate at the share of its size the
+  mornings' checks give it (`calc.matrix_report.side_trust`), nothing until they have.
 
 ## Recommendations, his to decide
 
