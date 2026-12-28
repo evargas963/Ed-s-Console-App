@@ -155,7 +155,7 @@ def test_with_the_market_closed_the_matrix_reads_the_next_session(tmp_path):
     assert sunday["price_row"]["feed_live"] is False
     # the close the page reads is Monday's, named, with the real time left to it
     assert matrix["to_close_text"] == "24 h 50 m to the close, Mon 12/14 03:00 PM CT"
-    assert matrix["into_from_text"] == "Mon 12/14 02:00 PM CT"
+    assert matrix["into_from_text"] == "Mon 12/14 02:30 PM CT"
     assert matrix["expirationDate_text"] == "12/14/2026"
     # the ruler, the lean and the move left are served, none a dash
     assert matrix["ruler"] is not None and owed["lean_reason"] is None

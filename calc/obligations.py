@@ -1094,7 +1094,7 @@ def shares_due(push: float | None, spot: float | None, left_out: str = "") -> Sh
 
 
 class IntoClose(TypedDict):
-    """The three readings of the last hour, and what they say together (into_close)."""
+    """The three readings of the last half hour, and what they say together (into_close)."""
 
     #: the gamma regime in two words; None while it is not known
     into_regime_text: str | None
@@ -1131,6 +1131,10 @@ GAMMA_SIDES = {True: "Short gamma", False: "Long gamma"}
 
 #: the two sides the into-the-close line takes when its three readings agree
 INTO_UP, INTO_DOWN = "up into the close", "down into the close"
+#: what the line says of a ticker that follows no stock index: the study it rests on
+#: measured index futures, and found the effect of index options' gamma alone
+#: (docs/SOURCES.md baltussen-2021)
+INTO_NOT_INDEX = "no call: the study measured stock index futures alone"
 
 
 def funds_share(
@@ -1172,16 +1176,22 @@ def into_close(
     `short_gamma`: True where the dealers' hedging adds to a move, False where it dampens one,
     None not known; `change_percent`: Schwab's regular-session change on the day; `funds`: the
     leveraged funds' trade by the close in dollars, or why none (calc.leveraged_funds.rebalance);
-    `future_close`: the index future the funds trade and its normal closing dollars (funds_share).
+    `future_close`: the index future of the index the ticker follows (None: it follows none)
+    and its normal closing dollars (funds_share).
     The three agree when the dealers add to moves and the day's move and the funds' trade are on
-    one side: late-day continuation (docs/SOURCES.md baltussen-2021). Dealers who dampen moves
-    work against the other two, and a reading not known agrees with none.
+    one side: continuation in the session's last CLOSING_MINUTES, as measured on stock index
+    futures (docs/SOURCES.md baltussen-2021). So a ticker that follows no index is given no
+    call (INTO_NOT_INDEX). Dealers who dampen moves work against the other two, and a reading
+    not known agrees with none.
     """
     due, why = funds
     share, share_text = funds_share(due, *future_close)
     way = _tone(change_percent)
-    agree = bool(short_gamma) and way != "" and _tone(due) == way
-    if short_gamma is None or change_percent is None or due is None:
+    indexed = future_close[0] is not None
+    agree = indexed and bool(short_gamma) and way != "" and _tone(due) == way
+    if not indexed:
+        verdict = INTO_NOT_INDEX
+    elif short_gamma is None or change_percent is None or due is None:
         verdict = "one of the three is not known"
     elif agree:
         verdict = "all three point"

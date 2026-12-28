@@ -2514,8 +2514,8 @@ def test_the_agreed_pages_gauge_and_position_bars_are_served_whole(name, panel):
     assert (owed["quote_flow"], owed["price_response"]) == (None, None)
     assert owed["quote_flow_reason"] == owed["price_response_reason"] == NO_QUOTES
     assert owed["price_response_note"] is None
-    # the header's words and the into-the-close line's time: an hour before the 15:00 CT close
-    assert body["into_from_text"] == "02:00 PM CT"
+    # the header's words and the into-the-close line's time: 30 minutes before the 15:00 CT close
+    assert body["into_from_text"] == "02:30 PM CT"
     assert re.fullmatch(r"\d+ h \d\d m to the close", body["to_close_text"])
     assert body["expiry_said"] in {"same-day expiry", f"expiry {body['expirationDate_text']}"}
     assert owed["REGULAR_MARKET_CHANGE_PERCENT_text"] == (

@@ -3,8 +3,9 @@
 The funds rebalance in futures and swaps, so their dollars by the close are said as a share of
 what the index future normally trades in a stock session's last 30 minutes. On Schwab's own
 answers (tests/fixtures/real_index_futures_closes_2026_12_25.json: its /pricehistory 1-minute
-candles for /ES, /NQ and /RTY, each stock session's last hour, and the first LEVELONE_FUTURES item
-its stream sent of each future, with the contract's multiplier), through the real code.
+candles for /ES, /NQ and /RTY, the 60 minutes the capture holds to each stock session's close, and
+the first LEVELONE_FUTURES item its stream sent of each future, with the contract's multiplier),
+through the real code.
 """
 
 from __future__ import annotations
