@@ -1278,17 +1278,20 @@ def model_pushes(
 ) -> tuple[tuple[float | None, str | None], tuple[float | None, str | None]]:
     """Return the push the model's odds read, and the one a strike's Hold score is said against.
 
-    Each (dollars, why none). Both are the net by the close of the parts that are known
-    (net_push): the whole net, or the dealers' hedging alone while the leveraged funds' trade
-    is not known, which the model says of itself (calc.obligations.funds_out). With a strike's
-    trade not priced the hedging is itself a part sum: neither is said, and each reason names
-    what is left out (PUSH_PARTIAL, HOLD_PARTIAL).
+    Each (dollars, why none). The model reads the net by the close of the parts that are
+    known (net_push): the whole net, or the dealers' hedging alone while the leveraged funds'
+    trade is not known, which the model says of itself (calc.obligations.funds_out); with a
+    strike's trade not priced the hedging is itself a part sum and the model has no push
+    (PUSH_PARTIAL). The Hold score is a share of the whole push and carries no such word of
+    its own: with anything left out, the funds too, it is not said (HOLD_PARTIAL). Each
+    reason names what is left out.
     """
-    if strikes_not_priced(close):
-        left_out = left_out_by_close(close, funds)
-        return (None, f"{PUSH_PARTIAL}{left_out}"), (None, f"{HOLD_PARTIAL}{left_out}")
+    left_out = left_out_by_close(close, funds)
     push = net_push(close, funds)
-    return push, push
+    hold = (None, f"{HOLD_PARTIAL}{left_out}") if left_out else push
+    if strikes_not_priced(close):
+        return (None, f"{PUSH_PARTIAL}{left_out}"), hold
+    return push, hold
 
 
 @dataclass(frozen=True)

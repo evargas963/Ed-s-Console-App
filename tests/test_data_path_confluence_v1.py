@@ -2335,21 +2335,21 @@ def test_the_funds_trade_alone_not_known_withholds_none_of_the_models_odds(name,
         f"Odds of up, to two decimals: to close {owed['lean_up']:.2f}% · 15 minutes "
         f"{owed['lean_near_up']:.2f}%."
     )
-    # each strike with dollars standing has its Hold score, against the push the model read
     assert all(
         (row["hold_score"] is None) is (row["hold_score_reason"] is not None) for row in rows
     )
-    assert any(row["hold_score"] is not None for row in rows)
     funds = owed["lean_parts"]["funds_points"], owed["lean_parts"]["funds_points_error"]
     trust = owed["family_trust_said"]
     if not left_out:
         # every input held: the funds are a family, their points a difference worked out
         assert None not in funds and owed["into_funds_reason"] is None
         assert trust.endswith(
-            "leveraged funds, not measured: their trade worked out from "
-            "Schwab's fields as sent, taken whole."
+            "leveraged funds, not measured: their trade worked out from Schwab's fields as "
+            "sent for the funds listed here, taken whole; a fund not in the list is not counted."
         )
         assert "leveraged funds" in owed["lean_parts_said"]
+        # each strike with dollars standing has its Hold score, against the whole push
+        assert any(row["hold_score"] is not None for row in rows)
         return
     assert left_out == "the leveraged funds (not known)"
     why = owed["into_funds_reason"]
@@ -2363,8 +2363,12 @@ def test_the_funds_trade_alone_not_known_withholds_none_of_the_models_odds(name,
         assert (parts["funds_points"], parts["funds_points_error"]) == (None, None)
         assert parts["dealer_points"] is not None
     assert owed["drift_dollars"] is not None and owed["target_strike"] is not None
-    assert not any(
-        str(row["hold_score_reason"]).startswith(push_confluence.HOLD_PARTIAL) for row in rows
+    # the Hold score is a share of the whole push and has no word of its own for a part
+    # left out: it stays withheld, and says what is left out
+    assert all(row["hold_score"] is None for row in rows)
+    assert all(
+        row["hold_score_reason"] == f"{push_confluence.HOLD_PARTIAL}, left out: {left_out}"
+        for row in rows
     )
     assert all(row["to_get_through"] is not None for row in rows)
 
@@ -2381,8 +2385,12 @@ def test_a_strikes_trade_not_priced_withholds_the_models_push_and_the_funds_alon
     holes = obligations.ByTheClose({700.0: 1e6, 705.0: None}, None, {700.0: None}, None)
     hedging = (1e6 - 2e6 + 5e5, None)
     assert push_confluence.model_pushes(whole, (3e6, None)) == ((3e6 + hedging[0], None),) * 2
+    funds_out = ", left out: the leveraged funds (not known)"
     for unknown in (COVERAGE_UNKNOWN, funds_not_sent(["AMZU"])):
-        assert push_confluence.model_pushes(whole, (None, unknown)) == (hedging, hedging)
+        assert push_confluence.model_pushes(whole, (None, unknown)) == (
+            hedging,
+            (None, f"{push_confluence.HOLD_PARTIAL}{funds_out}"),
+        )
     strikes = ", left out: 2 strike trades (not priced)"
     assert push_confluence.model_pushes(holes, (3e6, None)) == (
         (None, f"{push_confluence.PUSH_PARTIAL}{strikes}"),

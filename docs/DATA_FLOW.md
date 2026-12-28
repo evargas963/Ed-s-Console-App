@@ -1092,8 +1092,9 @@ them".
   the net by the close when a strike's trade is not priced (the dealers' hedging is then a part sum:
   `push.confluence.model_pushes`, `push.confluence.PUSH_PARTIAL`), the drift, or the amplifier at
   the price (`calc.obligations.read`); a part that owes nothing is a known 0 and is in the sum. A
-  strike's Hold score, the share of its standing dollars the push does not cover, is withheld with
-  them, its reason naming the part (`push.confluence.HOLD_PARTIAL`); what reads no push stands.
+  strike's Hold score, the share of its standing dollars the whole push does not cover, is withheld
+  while any part of the net is left out, the leveraged funds' too, its reason naming the part
+  (`push.confluence.HOLD_PARTIAL`); what reads no push stands.
 - **The leveraged funds' coverage** (operator 2026-12-27). A ticker's funds are one of three things
   (`calc.leveraged_funds`): listed (`FUNDS`), checked and none (`NO_FUND_FOLLOWS`: the VIX index,
   whose funds follow VIX futures), or not checked (`COVERAGE_UNKNOWN`). Their trade is a number only

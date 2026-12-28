@@ -67630,7 +67630,7 @@
         "funds_points_error": 0.0
       },
       "lean_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +0.9 \u00b10.1 \u00b7 today's realized variance +0.4 \u00b10.3 \u00b7 leveraged funds 0.0 \u00b10.0 by the close; dealer positions +0.2 \u00b10.1 \u00b7 today's realized variance +0.2 \u00b10.1 \u00b7 leveraged funds 0.0 \u00b10.0 within the near window.",
-      "family_trust_said": "How far the model trusted each (est.): today's realized variance, 69 minutes of today weigh 88% of the level now and 15% of the day's, the rest the prior that the options priced the move right; dealer positions, not measured: that dealers hold the other side of each contract is an assumption taken whole; leveraged funds, not measured: their trade worked out from Schwab's fields as sent, taken whole.",
+      "family_trust_said": "How far the model trusted each (est.): today's realized variance, 69 minutes of today weigh 88% of the level now and 15% of the day's, the rest the prior that the options priced the move right; dealer positions, not measured: that dealers hold the other side of each contract is an assumption taken whole; leveraged funds, not measured: their trade worked out from Schwab's fields as sent for the funds listed here, taken whole; a fund not in the list is not counted.",
       "lean_without_said": null,
       "lean_near_pressed_up": null,
       "lean_near_pressed_points": null,
@@ -70128,7 +70128,7 @@
         "funds_points_error": 0.025000000000000005
       },
       "lean_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +0.3 \u00b10.1 \u00b7 today's realized variance -0.2 \u00b10.2 \u00b7 leveraged funds 0.0 \u00b10.0 by the close; dealer positions +0.1 \u00b10.0 \u00b7 today's realized variance +0.1 \u00b10.1 \u00b7 leveraged funds +0.0 \u00b10.0 within the near window.",
-      "family_trust_said": "How far the model trusted each (est.): today's realized variance, 69 minutes of today weigh 88% of the level now and 15% of the day's, the rest the prior that the options priced the move right; dealer positions, not measured: that dealers hold the other side of each contract is an assumption taken whole; leveraged funds, not measured: their trade worked out from Schwab's fields as sent, taken whole.",
+      "family_trust_said": "How far the model trusted each (est.): today's realized variance, 69 minutes of today weigh 88% of the level now and 15% of the day's, the rest the prior that the options priced the move right; dealer positions, not measured: that dealers hold the other side of each contract is an assumption taken whole; leveraged funds, not measured: their trade worked out from Schwab's fields as sent for the funds listed here, taken whole; a fund not in the list is not counted.",
       "lean_without_said": null,
       "lean_near_pressed_up": null,
       "lean_near_pressed_points": null,

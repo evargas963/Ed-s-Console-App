@@ -860,7 +860,10 @@ def _funds_trust(no_funds: str | None) -> str:
     """Return how the leveraged funds stand in the run, in words: taken whole, or why out."""
     if no_funds is not None:
         return f"not in this forecast: {no_funds}."
-    return "not measured: their trade worked out from Schwab's fields as sent, taken whole."
+    return (
+        "not measured: their trade worked out from Schwab's fields as sent for the funds "
+        "listed here, taken whole; a fund not in the list is not counted."
+    )
 
 
 def lean_down(lean_up: float) -> float:
