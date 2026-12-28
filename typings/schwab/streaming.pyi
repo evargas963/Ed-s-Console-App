@@ -18,7 +18,7 @@ class _Socket(Protocol):
 # spec, Enums); mypy's own check refuses a member-less enum in a stub (mypy/checker.py check_enum)
 class _BaseFieldEnum(Enum):  # type: ignore[misc]
     @classmethod
-    def relabel_message(cls, old_msg: dict[str, Any], new_msg: dict[str, Any]) -> None: ...
+    def key_mapping(cls) -> dict[str, str]: ...
 
 class UnparsableMessage(Exception):
     def __init__(
