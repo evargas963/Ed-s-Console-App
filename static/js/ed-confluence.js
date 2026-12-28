@@ -237,6 +237,7 @@
           o.family_trust_said,
           o.target_said || o.target_reason,
           o.drift_dollars_text && "Push: net hedging flow " + o.drift_dollars_text + " a share.",
+          o.drift_when_said,
           o.story_text,
         ],
         " ",

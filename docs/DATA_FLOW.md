@@ -655,17 +655,19 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `calc.obligations.touch_scores`, every odds read from one run of the read's model,
   `calc.obligations.read`: the price simulated to the close on the expiry's smile, Schwab's
   volatility at every strike, `push.confluence._smile`, with the dealers' gamma at each strike a
-  path crosses, the Bayes level of the session's own minutes and the net hedging flow's drift,
-  `calc.read_model`; the first view's table is the strike, this score, why, and its key levels,
-  every other column past it, operator, message 282), the dollars to get through each strike and its
-  read, the dealers' trade there, what the market trades for a move, the amplifier, the delta decay
-  to the close, the settling expiry's unwind and the vanna trade; over the headline, the net by the
-  close, the pressure score and the ledger (`calc.obligations.summary`); the close is the next
-  regular close (`calc.obligations.horizon`): in a regular session today's, from now; with the
-  market closed the next session's, from the levels' own valuation, named in the heading, the
-  15-minute odds a dash (operator 2026-12-13); over the table, Now beside Ahead, to the close, with
-  the close's lean and the move left (`calc.obligations.ahead`), the strike the price is more likely
-  to touch first of the two beside its own, with its odds and the strike that proves it wrong
+  path crosses, the Bayes level of the session's own minutes and the net hedging flow's drift (the
+  dealers' part made evenly over the time left, the leveraged funds' part in the session's last 30
+  minutes: `calc.obligations.drift_parts`, `calc.obligations.drift_when_said`), `calc.read_model`;
+  the first view's table is the strike, this score, why, and its key levels, every other column past
+  it, operator, message 282), the dollars to get through each strike and its read, the dealers'
+  trade there, what the market trades for a move, the amplifier, the delta decay to the close, the
+  settling expiry's unwind and the vanna trade; over the headline, the net by the close, the
+  pressure score and the ledger (`calc.obligations.summary`); the close is the next regular close
+  (`calc.obligations.horizon`): in a regular session today's, from now; with the market closed the
+  next session's, from the levels' own valuation, named in the heading, the 15-minute odds a dash
+  (operator 2026-12-13); over the table, Now beside Ahead, to the close, with the close's lean and
+  the move left (`calc.obligations.ahead`), the strike the price is more likely to touch first of
+  the two beside its own, with its odds and the strike that proves it wrong
   (`calc.obligations.target`, est.), the expected range's place along its bar
   (`calc.confluence_composite.map_scale`, `push.confluence._ruler`), and each amplifier's shade
   (`calc.obligations.obligation_cells`); the page is the picture the operator agreed 2026-12-26: a

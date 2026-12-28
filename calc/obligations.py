@@ -642,6 +642,34 @@ def drift_to_close(
     return math.copysign(IMPACT_CONSTANT * day_sigma * math.sqrt(shares / day_volume), push)
 
 
+def drift_parts(
+    parts: tuple[float, float],
+    spot: float | None,
+    day_sigma: float | None,
+    day_volume: float | None,
+) -> tuple[float, float] | None:
+    """Return (the drift of the net by the close, the part of it the funds' trade makes) (est.).
+
+    `parts`: the dollars the dealers' hedging and the leveraged funds must trade by the
+    close, each positive a buy (push_parts). Every dollar moves the price as much, at the
+    rate the square-root law gives everything that must trade taken as one order
+    (drift_to_close of the two amounts' sizes together, over those dollars), so a part moves
+    the price when it trades and in its share of the dollars. With the two on one side the
+    drift is the law of their net exactly; with the two against each other it is less than
+    the law of the net, for the market trades both and keeps the difference. Ours: the law
+    is fitted on single orders (docs/SOURCES.md zarinelli-2015) and says nothing of two.
+    None when the law's inputs are not known; nothing to trade moves nothing.
+    """
+    hedging, funds = parts
+    gross = abs(hedging) + abs(funds)
+    whole = drift_to_close(gross, spot, day_sigma, day_volume)
+    if whole is None:
+        return None
+    if not gross:
+        return 0.0, 0.0
+    return whole * (hedging + funds) / gross, whole * funds / gross
+
+
 #: how the dealers' positions are trusted while no trade of the day's moves them: said whole
 DEALERS_WHOLE = (
     "dealer positions, not measured: that dealers hold the other side of each contract is an "
@@ -694,6 +722,9 @@ class Moves:
     #: (Read.without_paths)
     drift_hedging: float | None = None
     drift_funds: float | None = None
+    #: the part of `drift` the leveraged funds' trade makes (drift_parts), made in the
+    #: session's last CLOSING_MINUTES (_late); None while the drift's parts are not known
+    drift_late: float | None = None
     #: why the leveraged funds are no family of this run (funds_out); None when they are
     funds_out_reason: str | None = None
     #: how far the dealers' positions are trusted, in words: the assumption of the open
@@ -718,6 +749,7 @@ class Ahead(TypedDict):
     drift_dollars: float | None
     #: the same in cents, as the page says it: "+24¢"
     drift_dollars_text: str | None
+    drift_when_said: str | None
     #: the expected move left to the close, one standard deviation, in dollars a share
     move_left: float | None
     move_left_text: str | None
@@ -886,6 +918,30 @@ def trust_said(seen: Read, dealers: str, funds: tuple[str, str | None]) -> str |
     )
 
 
+#: when the dealers' hedging moves the price in the model (est., ours): said with the push
+HEDGING_TRADES = (
+    "When it trades in the model (est.): the dealers' hedging evenly over the time left"
+)
+#: and when the leveraged funds' trade does, while they are a family of the run
+FUNDS_TRADE = f", the leveraged funds' trade in the session's last {CLOSING_MINUTES} minutes"
+#: what neither timing knows (guidelines v1.1: show when execution progress is unknown)
+PROGRESS_UNKNOWN = "; how much has already traded is not known."
+
+
+def drift_when_said(moves: Moves) -> str | None:
+    """Return when each part of the push moves the price in the model, in words; None with none.
+
+    The dealers' hedging is spread over the whole time left and the leveraged funds' trade
+    over the session's last CLOSING_MINUTES (_late); the funds are named only while they
+    are a family of the run.
+    """
+    if moves.drift is None:
+        return None
+    in_run = moves.drift_late is not None and moves.funds_out_reason is None
+    funds = FUNDS_TRADE if in_run else ""
+    return f"{HEDGING_TRADES}{funds}{PROGRESS_UNKNOWN}"
+
+
 def _funds_trust(counted: str, no_funds: str | None) -> str:
     """Return how the leveraged funds stand in the run, in words: how counted, or why out."""
     if no_funds is not None:
@@ -964,6 +1020,7 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "lean_reason": seen.model_reason,
         "drift_dollars": pushed,
         "drift_dollars_text": None if pushed is None else f"{signed_text(100.0 * pushed, 0)}¢",
+        "drift_when_said": drift_when_said(moves),
         "move_left": left,
         "move_left_text": fixed_text(left, 2),
         "lean_way": way,
@@ -1383,11 +1440,17 @@ def _without(
     together. A family whose drift is not known has no run, nor have the funds while they
     are no family of the model's (Moves.funds_out_reason): the model is then already the run
     without them, and a difference of 0.0 would read as their trade worked out to nothing.
+    The funds' trade is made in the Horizon's last stretch in every run that has it (_late).
     """
     levels = [level for _, level, _, _ in shaped]
     stretched = [sigma for _, _, sigma, _ in shaped]
     drift, heats = model
-    out = {REALIZED: simulate(levels, stretched, (1.0, 1.0), drift, moves.near_share)}
+    late = _late(moves)
+    out = {
+        REALIZED: simulate(
+            levels, stretched, (1.0, 1.0), drift - late[0], moves.near_share, late=late
+        )
+    }
     if moves.drift_hedging is not None and moves.funds_out_reason is None:
         out[LEVERAGED_FUNDS] = simulate(
             levels, stretched, heats, moves.drift_hedging, moves.near_share
@@ -1395,8 +1458,29 @@ def _without(
     if moves.drift_funds is not None and moves.horizon_minutes is not None:
         knots, smile = moves.smile
         level = heat(variance_ratios(moves.session_prices, knots, smile, moves.horizon_minutes))
-        out[DEALERS] = simulate(priced[0], smile, level, moves.drift_funds, moves.near_share)
+        out[DEALERS] = simulate(
+            priced[0], smile, level, 0.0, moves.near_share, late=(moves.drift_funds, late[1])
+        )
     return out
+
+
+#: no part of the drift is made late: all of it is spread over the whole Horizon
+NOTHING_LATE = (0.0, 1.0)
+
+
+def _late(moves: Moves) -> tuple[float, float]:
+    """Return the part of the model's drift made in the Horizon's last stretch, and its share.
+
+    The leveraged funds' part of it (Moves.drift_late), in the session's last CLOSING_MINUTES,
+    their share of the Horizon's minutes and 1 once the close is inside them: a fund trades
+    near the close to hold its multiple (docs/SOURCES.md cheng-madhavan-2009), so its trade
+    moves no step before them. Nothing while the funds are no family of the run or their
+    part is not known: the dealers' hedging is spread over the whole time.
+    """
+    funds, minutes = moves.drift_late, moves.horizon_minutes
+    if funds is None or minutes is None or moves.funds_out_reason is not None:
+        return NOTHING_LATE
+    return funds, min(1.0, CLOSING_MINUTES / minutes)
 
 
 def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves) -> Read:
@@ -1404,7 +1488,8 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
 
     The market's paths step on `moves.smile` alone. The model's step on the smile times each
     strike's amplifier (`amplifiers`, obligation_cells: what the dealers' gamma does to a move
-    there), with `moves.drift`; a strike whose amplifier is not known or is AMPLIFIER_SAID_TO
+    there), with `moves.drift`, the leveraged funds' part of it made in the Horizon's last
+    stretch (_late); a strike whose amplifier is not known or is AMPLIFIER_SAID_TO
     or more is no knot of it, and the path reads the line between its neighbours. Its variance
     is at the Bayes level of the session's minutes (calc.read_model.heat): each minute of
     `moves.session_prices` against the variance this same model has for a minute at the price it
@@ -1439,13 +1524,15 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
     if moves.drift is None:
         # the variance's level reads the smile, the dealers and the minutes, never the drift
         return Read(priced, None, None, moves.drift_reason, heats)
+    late = _late(moves)
     run = partial(
         simulate,
         [level for _, level, _, _ in shaped],
         stretched,
         heats,
-        moves.drift,
+        moves.drift - late[0],
         moves.near_share,
+        late=late,
     )
     # the model, and beside it the same run with the order flow's push when one is known:
     # the same price, levels and draws, so the two differ by the push alone

@@ -334,6 +334,9 @@ test("where every input is held the model's odds draw: its shaded cells, the lea
   expect(told).toContain(o.family_trust_said);
   expect(told).toContain(o.target_said);
   expect(told).toContain("Push: net hedging flow " + o.drift_dollars_text + " a share.");
+  // and when each part of it trades in the model, as served, after it
+  expect(o.drift_when_said).toContain("how much has already traded is not known.");
+  expect(told).toContain(" a share. " + o.drift_when_said);
   // the lane: the strike the price is more likely to touch first, in the served words
   const call = page.locator("#cmCall");
   await expect(call).toHaveText(

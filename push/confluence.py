@@ -114,6 +114,7 @@ from calc.obligations import (
     closing_dollars,
     days_to_close,
     delta_decay,
+    drift_parts,
     drift_to_close,
     funds_out,
     hold_scores,
@@ -1268,16 +1269,20 @@ def _day_drift(
     the close's whole session, against the stock's usual day volume `day_volume`.
     """
     atm_iv_pct, spot = priced
+    return drift_to_close(push, spot, _session_move(atm_iv_pct, span), day_volume)
+
+
+def _session_move(atm_iv_pct: float | None, span: Horizon) -> float | None:
+    """Return the move `atm_iv_pct` implies over the whole session of `span`'s close, a share."""
     shut = span.horizon_close
     whole = None if shut is None else session_days(sessions(), shut)
-    day_move = implied_move(atm_iv_pct, None if whole is None else whole / 365.0)
-    return drift_to_close(push, spot, day_move, day_volume)
+    return implied_move(atm_iv_pct, None if whole is None else whole / 365.0)
 
 
 def _moves(
     atm_iv_pct: float | None,
     spot: float | None,
-    push: tuple[float | None, str | None],
+    push: tuple[tuple[float, float] | None, str | None],
     day_volume: float | None,
     span: Horizon,
     shape: tuple[list[OptionContract], list[float]],
@@ -1286,7 +1291,10 @@ def _moves(
 
     The move the at-the-money volatility `atm_iv_pct` implies over its days and over its close's
     whole session, each a share of the price; the drift of `push`, what must trade by the
-    close, against the stock's usual day volume `day_volume`; the smile of `shape`'s contracts
+    close in its two parts (the dealers' hedging, the leveraged funds' trade:
+    calc.obligations.push_parts; None, with why, while the model has no push), against the
+    stock's usual day volume `day_volume` (calc.obligations.drift_parts), and the drift of
+    each part alone, which a run without a family reads; the smile of `shape`'s contracts
     (the expiry's, _smile) over the same days and the open session's prices by the minute
     (_session_open), which the model's Bayes level is read from. With no move to
     the close, why: no close is ahead, or one is and the volatility gives none; the smile then
@@ -1294,14 +1302,19 @@ def _moves(
     """
     contracts, session = shape
     left = span.horizon_days
-    drift = _day_drift(push[0], (atm_iv_pct, spot), day_volume, span)
+    parts, no_push = push
+    hedging = funds = shared = None
+    if parts is not None:
+        hedging, funds = (_day_drift(part, (atm_iv_pct, spot), day_volume, span) for part in parts)
+        shared = drift_parts(parts, spot, _session_move(atm_iv_pct, span), day_volume)
+    drift, late = (None, None) if shared is None else shared
     sigma = implied_move(atm_iv_pct, None if left is None else left / 365.0)
     why = None if sigma else NO_CLOSE_AHEAD if left is None else NO_IMPLIED_MOVE
     smile = _smile(contracts, spot, left / 365.0 if sigma and left is not None else None)
     return Moves(
         sigma_to_close=sigma,
         drift=drift,
-        drift_reason=push[1] if push[0] is None else None if drift is not None else DRIFT_UNKNOWN,
+        drift_reason=no_push if parts is None else None if drift is not None else DRIFT_UNKNOWN,
         near_share=span.near_share,
         sigma_reason=why,
         smile=smile,
@@ -1309,6 +1322,9 @@ def _moves(
         session_prices=session,
         horizon_minutes=None if left is None else left * MINUTES_A_DAY,
         near_reason=span.near_reason,
+        drift_hedging=hedging,
+        drift_funds=funds,
+        drift_late=late,
     )
 
 
@@ -2017,10 +2033,11 @@ def confluence_payload(
     priced_move = live.atm_iv_pct_by_expiry[chosen] if open_then else None
     # the ticker's own bars: an index's carry its prices, though no volume
     own_bars = bar_store.bars_1m(tk, bar_store.BARS_KEPT) if stood else candles
+    # the net in its two parts: the model's drift and when each is made, and a family's alone
     moves = _moves(
         priced_move,
         live_spot,
-        model_push,
+        (None if model_push[0] is None else push_parts(close, funds), model_push[1]),
         usual,
         span,
         (published.priced_by_expiry[chosen], _session_open(own_bars, now)),
@@ -2033,13 +2050,9 @@ def confluence_payload(
     near_end, near_name = _near_window(span, now)
     mid_moved = mid_move(steps[0], now.timestamp() * 1000.0)
     refill = refill_now(steps[0], now.timestamp() * 1000.0)
-    # each part of the net alone, for the model run again without a family
-    hedging, funds_due = push_parts(close, funds)
     moves = replace(
         moves,
         near_drift=None if push_now is None or live_spot is None else push_now / live_spot,
-        drift_hedging=_day_drift(hedging, (priced_move, live_spot), usual, span),
-        drift_funds=_day_drift(funds_due, (priced_move, live_spot), usual, span),
         funds_out_reason=funds_out(funds),
         dealers_trust_said=trust_words(trust, ACT_FROM_DAYS),
         funds_trust_said=funds_trust_words(funds_trust, ACT_FROM_DAYS),

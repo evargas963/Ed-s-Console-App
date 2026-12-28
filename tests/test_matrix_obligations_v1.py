@@ -2192,3 +2192,45 @@ def test_todays_minutes_weigh_what_the_variances_update_gives_them():
     level_now, level_day = heat([4.0] * 33)
     assert level_now == pytest.approx(now * 4.0 + (1.0 - now) * 1.0, rel=1e-12)
     assert level_day == pytest.approx(day * 4.0 + (1.0 - day) * 1.0, rel=1e-12)
+
+
+def test_the_funds_trade_moves_the_price_in_the_sessions_last_minutes_alone():
+    """INDUCED: a drift that is the leveraged funds' whole, 300 minutes before the close.
+
+    A fund trades near the close to hold its multiple (docs/SOURCES.md cheng-madhavan-2009),
+    so its drift is made in the session's last CLOSING_MINUTES, a tenth of these 300, and
+    moves no step before them: at the near window's end, the first eighth, the model's paths
+    are where the paths of no drift are, half of them above the price. At the close they
+    end where the same drift spread evenly ends them, which is how the dealers' hedging is
+    made (the same drift as the hedging's whole). The words beside the push say when each
+    trades, the funds only while they are a family of the run, and that how much has
+    already traded is not known; with no drift nothing is said.
+    """
+    drift = 0.0008
+    base = _moves(EVEN, drift=drift)
+    funds = replace(base, drift_hedging=0.0, drift_funds=drift, drift_late=drift)
+    hedging = replace(base, drift_hedging=drift, drift_funds=0.0, drift_late=0.0)
+    late, even = read(EVEN, 700.0, funds), read(EVEN, 700.0, hedging)
+    still = read(EVEN, 700.0, _moves(EVEN, drift=0.0)).model_paths
+    assert late.model_paths is not None and even.model_paths is not None and still is not None
+    assert late.model_paths.path_ends == pytest.approx(even.model_paths.path_ends, abs=1e-12)
+    assert late.model_paths.near_ends is not None and still.near_ends is not None
+    assert np.array_equal(late.model_paths.near_ends, still.near_ends)
+    assert ahead(700.0, funds, late)["lean_near_up"] == 50.0
+    near_even = ahead(700.0, hedging, even)["lean_near_up"]
+    # the even drift by the near window's end, by hand: Φ(0.0008 x √0.125 / 0.00575) = 52.0%
+    assert near_even is not None and near_even > 50.0
+    assert near_even == pytest.approx(52.0, abs=PATHS_WITHIN)
+    both = (
+        "When it trades in the model (est.): the dealers' hedging evenly over the time left, "
+        "the leveraged funds' trade in the session's last 30 minutes; how much has already "
+        "traded is not known."
+    )
+    assert ahead(700.0, funds, late)["drift_when_said"] == both
+    out = replace(funds, funds_out_reason=COVERAGE_UNKNOWN)
+    assert ahead(700.0, out, read(EVEN, 700.0, out))["drift_when_said"] == (
+        "When it trades in the model (est.): the dealers' hedging evenly over the time left; "
+        "how much has already traded is not known."
+    )
+    unknown = _moves(EVEN, drift=None, drift_reason=DRIFT_UNKNOWN)
+    assert ahead(700.0, unknown, read(EVEN, 700.0, unknown))["drift_when_said"] is None
