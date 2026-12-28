@@ -85,10 +85,11 @@ def variance_ratios(
 
     `prices`: the price at each minute's end, before them the first minute's start; `strikes`,
     ascending, and `sigmas`: at each strike the standard deviation the model's log price has
-    over `minutes` minutes were the price there (simulate's `sigmas`); a minute's variance is
-    that of the price it began at, read on the line between two strikes and beyond the last as
-    at the last, over `minutes`. A minute the model gives no variance (a strike where the
-    dealers meet the whole move) is no observation. Fewer than two prices give none.
+    over `minutes` minutes were the price there (a run's `knot_sigmas`, simulate); a
+    minute's variance is that of the price it began at, read on the line between two strikes
+    and beyond the last as at the last, over `minutes`. A minute the model gives no variance (a
+    strike where the dealers meet the whole move) is no observation. Fewer than two prices give
+    none.
     """
     if len(prices) < 2:
         return []
@@ -133,14 +134,26 @@ class Paths:
     near_steps: int | None
     near_ends: NDArray[np.float64] | None
 
+    def touched_each(self, levels: Sequence[float], by: int = STEPS) -> NDArray[np.bool_]:
+        """Return, a row for each of `levels`, whether each path touches it within `by` steps.
+
+        Every level in one pass of the paths: a level above the price now is touched by a
+        path's high, one below it by its low.
+        """
+        at = np.asarray(levels, np.float64)[:, None]
+        return np.where(at >= 0, self.path_highs[by - 1] >= at, self.path_lows[by - 1] <= at)
+
     def touched(self, level: float, by: int = STEPS) -> NDArray[np.bool_]:
         """Return, of each path, whether the log price touches `level` within `by` steps."""
-        return self.path_highs[by - 1] >= level if level >= 0 else self.path_lows[by - 1] <= level
+        return self.touched_each([level], by)[0]
+
+    def touches(self, levels: Sequence[float], by: int = STEPS) -> list[float]:
+        """Return the odds, in percent, of the log price touching each of `levels` in `by` steps."""
+        return odds_of(self.touched_each(levels, by))
 
     def touch(self, level: float, by: int = STEPS) -> float:
         """Return the odds, in percent, that the log price touches `level` within `by` steps."""
-        reached = self.touched(level, by)
-        return 100.0 * int(np.count_nonzero(reached)) / reached.size
+        return self.touches([level], by)[0]
 
     def above(self) -> float:
         """Return the odds, in percent, that the price at the horizon is above the price now."""
@@ -184,47 +197,76 @@ def variance_trust(minutes: int) -> tuple[float, float]:
     return 1.0 - DISCOUNT**minutes, minutes / (PRIOR_MINUTES + minutes)
 
 
-def paired_error(model: NDArray[np.bool_], without: NDArray[np.bool_]) -> float:
-    """Return the standard error, in points, of two runs' difference in an odds.
+def odds_of(happened: NDArray[np.bool_]) -> list[float]:
+    """Return each row's odds, in percent: the share of its paths the event happened on."""
+    return (100.0 * np.count_nonzero(happened, axis=1) / happened.shape[1]).tolist()
 
-    `model`, `without`: of each path of two runs on the same draws, whether the event
-    happened. The runs share their draws, so the error is of each path's own difference,
-    never of two odds apart (monte-carlo-common-random-numbers); a path and its mirror
-    image are one draw, so the differences are averaged by pair first, and the error is the
-    pairs' standard deviation over the root of PAIRS.
+
+def paired_errors(model: NDArray[np.bool_], without: NDArray[np.bool_]) -> list[float]:
+    """Return the standard error, in points, of two runs' difference in each row's odds.
+
+    `model`, `without`: a row for each event, of each path of two runs on the same draws,
+    whether it happened. The runs share their draws, so the error is of each path's own
+    difference, never of two odds apart (monte-carlo-common-random-numbers); a path and its
+    mirror image are one draw, so the differences are averaged by pair first, and the error is
+    the pairs' standard deviation over the root of PAIRS.
     """
-    moved = model.astype(np.float64) - without.astype(np.float64)
-    by_pair = 0.5 * (moved[:PAIRS] + moved[PAIRS:])
-    return 100.0 * float(np.std(by_pair, ddof=1)) / math.sqrt(PAIRS)
+    # each path's difference is -1, 0 or 1: whole numbers, kept as such until they are averaged
+    moved = model.astype(np.int8) - without.astype(np.int8)
+    by_pair = 0.5 * (moved[:, :PAIRS] + moved[:, PAIRS:])
+    return (100.0 * np.std(by_pair, axis=1, ddof=1) / math.sqrt(PAIRS)).tolist()
 
 
-def simulate(
-    levels: Sequence[float],
-    sigmas: Sequence[float],
-    heats: tuple[float, float],
-    drift: float,
-    near_share: float | None,
-    near_drift: float | None = None,
-    late: tuple[float, float] = (0.0, 1.0),
-) -> Paths:
-    """Return the Paths of a log price whose step depends on the level it is at.
+def paired_error(model: NDArray[np.bool_], without: NDArray[np.bool_]) -> float:
+    """Return the standard error, in points, of two runs' difference in one odds (paired_errors)."""
+    return paired_errors(model[None], without[None])[0]
 
-    `levels`: log(strike / price), ascending; `sigmas`: at each, the standard deviation the
-    log price would have over the whole horizon were it there throughout, a share of the
-    price; between two levels it is read on the line between them and beyond the last as at
-    the last (malz-2014: flat beyond the quoted strikes). `heats`: the variance's Bayes level
-    (heat) now and over the day: the steps of the near window read the first, the rest the
-    second, and with no near window all read the second. `drift`: the push over the horizon, a
-    share of the price, spread evenly over the time. Each step's size is frozen at the level
-    the step begins at; the high and the low inside it are the Brownian bridge's given its
-    two ends. `near_share`: the near window's share of the horizon; its steps together last
-    exactly that share and the rest share what is left, so the window ends on a step.
-    `near_drift`: a push over the near window alone, a share of the price, spread evenly over
-    its time (the order flow's, calc.quote_flow.flow_push); with none known (None) or no near
-    window, none is made.
-    `late`: (a push made in the horizon's last stretch alone, a share of the price; that
+
+#: no part of a run's drift is made late: all of it is spread over the whole horizon
+NOTHING_LATE = (0.0, 1.0)
+
+
+@dataclass(frozen=True)
+class Run:
+    """One run of the paths: what its steps read (simulate says each).
+
+    `knot_levels`, `knot_sigmas`: its knots and the deviation at each; `variance_scales`: its
+    variance's level now and over the day; `even_drift`: its push over the horizon;
+    `near_push`: its push over the near window alone (None: none); `late_push`: its push made
+    in the horizon's last stretch, and that stretch's share of the horizon.
+    """
+
+    knot_levels: Sequence[float]
+    knot_sigmas: Sequence[float]
+    variance_scales: tuple[float, float]
+    even_drift: float
+    near_push: float | None = None
+    late_push: tuple[float, float] = NOTHING_LATE
+
+
+def simulate(runs: Sequence[Run], near_share: float | None) -> list[Paths]:
+    """Return each run's Paths of a log price whose step depends on the level it is at.
+
+    The runs step together, each on its own inputs and all on the same draws, so a frame's
+    runs are one pass of the steps; a run's paths are the same made alone or beside others.
+    Of each run:
+
+    `knot_levels`: log(strike / price), ascending; `knot_sigmas`: at each, the standard
+    deviation the log price would have over the whole horizon were it there throughout, a share
+    of the price; between two levels it is read on the line between them and beyond the last as
+    at the last (malz-2014: flat beyond the quoted strikes). `variance_scales`: the variance's
+    Bayes level (heat) now and over the day: the steps of the near window read the first, the
+    rest the second, and with no near window all read the second. `even_drift`: the push over
+    the horizon, a share of the price, spread evenly over the time. Each step's size is frozen
+    at the level the step begins at; the high and the low inside it are the Brownian bridge's
+    given its two ends. `near_share`, of every run: the near window's share of the horizon; its
+    steps together last exactly that share and the rest share what is left, so the window ends
+    on a step. `near_push`: a push over the near window alone, a share of the price, spread
+    evenly over its time (the order flow's, calc.quote_flow.flow_push); with none known (None)
+    or no near window, none is made.
+    `late_push`: (a push made in the horizon's last stretch alone, a share of the price; that
     stretch's share of the horizon), spread evenly over the stretch's time and made on top
-    of `drift`: what trades only near the close moves no step before it.
+    of `even_drift`: what trades only near the close moves no step before it.
     """
     near = None
     spans = np.full(STEPS, 1.0 / STEPS)
@@ -233,28 +275,44 @@ def simulate(
     elif near_share is not None:
         near = max(1, min(STEPS - 1, round(near_share * STEPS)))
         spans[:near], spans[near:] = near_share / near, (1.0 - near_share) / (STEPS - near)
-    now, day = heats
-    late_drift, late_share = late
     ends = np.cumsum(spans)
-    # each step's time inside the last stretch, which begins at 1 - late_share of the horizon:
-    # a step wholly inside is its own span to the last digit
-    inside = np.minimum(spans, np.clip(ends - (1.0 - late_share), 0.0, None))
-    pushes = late_drift * inside / late_share
-    if near is not None and near_drift is not None:
-        pushes[:near] += near_drift * spans[:near] / float(spans[:near].sum())
-    x = np.zeros(2 * PAIRS)
+    # a row for each run: each step's variance level, and its push beyond the even drift
+    scales, pushes = np.empty((len(runs), STEPS)), np.empty((len(runs), STEPS))
+    for i, run in enumerate(runs):
+        now, day = run.variance_scales
+        late_drift, late_share = run.late_push
+        scales[i] = day
+        # each step's time inside the last stretch, which begins at 1 - late_share of the
+        # horizon: a step wholly inside is its own span to the last digit
+        inside = np.minimum(spans, np.clip(ends - (1.0 - late_share), 0.0, None))
+        pushes[i] = late_drift * inside / late_share
+        if near is not None:
+            scales[i, :near] = now
+        if near is not None and run.near_push is not None:
+            pushes[i, :near] += run.near_push * spans[:near] / float(spans[:near].sum())
+    drifts = np.array([run.even_drift for run in runs], np.float64)
+    knots = [
+        (np.asarray(run.knot_levels, np.float64), np.asarray(run.knot_sigmas, np.float64))
+        for run in runs
+    ]
+    x = np.zeros((len(runs), 2 * PAIRS))
     near_ends = None
-    high, low = np.zeros_like(x), np.zeros_like(x)
-    highs, lows = np.empty((STEPS, 2 * PAIRS)), np.empty((STEPS, 2 * PAIRS))
+    high, low, local = np.zeros_like(x), np.zeros_like(x), np.empty_like(x)
+    highs, lows = np.empty((len(runs), STEPS, 2 * PAIRS)), np.empty((len(runs), STEPS, 2 * PAIRS))
     for step in range(STEPS):
-        scale = now if near is not None and step < near else day
-        variance = np.interp(x, levels, sigmas) ** 2 * (scale * spans[step])
-        after = x + drift * spans[step] + pushes[step] + np.sqrt(variance) * _DRAWS[step]
+        for i, (levels, sigmas) in enumerate(knots):
+            local[i] = np.interp(x[i], levels, sigmas)
+        variance = local**2 * (scales[:, step] * spans[step])[:, None]
+        pushed = (drifts * spans[step])[:, None]
+        after = x + pushed + pushes[:, step, None] + np.sqrt(variance) * _DRAWS[step]
         gap = (x - after) ** 2
         high = np.maximum(high, 0.5 * (x + after + np.sqrt(gap - 2.0 * variance * _LOG_UP[step])))
         low = np.minimum(low, 0.5 * (x + after - np.sqrt(gap - 2.0 * variance * _LOG_DOWN[step])))
-        highs[step], lows[step] = high, low
+        highs[:, step], lows[:, step] = high, low
         x = after
         if step + 1 == near:
             near_ends = x
-    return Paths(highs, lows, x, near, near_ends)
+    return [
+        Paths(highs[i], lows[i], x[i], near, None if near_ends is None else near_ends[i])
+        for i in range(len(runs))
+    ]

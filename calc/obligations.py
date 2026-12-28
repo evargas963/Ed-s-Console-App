@@ -18,7 +18,6 @@ from bisect import bisect_left
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
-from functools import partial
 from statistics import median
 from typing import TypedDict
 
@@ -26,9 +25,14 @@ from calc.leveraged_funds import FUNDS_AT_REST, FUNDS_OWE_NOTHING
 from calc.micro_structure import Candle
 from calc.option_window import OptionFlow
 from calc.read_model import (
+    NOTHING_LATE,
+    STEPS,
     Paths,
+    Run,
     heat,
+    odds_of,
     paired_error,
+    paired_errors,
     simulate,
     variance_ratios,
     variance_trust,
@@ -1260,18 +1264,18 @@ def hold_beyond(strike: float, spot: float, move_left: float) -> float:
 
 
 def _hold_if_touched(
-    strike: float, here: float | None, scored: float, at: tuple[float, Moves, Paths]
+    here: float | None, scored: float, beyond: float | None, moves: Moves
 ) -> tuple[float | None, str | None]:
     """Return (the odds, in percent, that a touched strike holds; why they are not known).
 
     Holds: the price does not go on past the strike to hold_beyond by the close. Of the model's
-    paths (`at`'s Paths, Read.model_paths) that touch the strike, the share that do not reach
-    hold_beyond: 1 less the odds of reaching the farther level over those of reaching the
-    strike (`scored`). The farther level is the harder to reach, so the odds are from 0 to 100
+    paths (Read.model_paths) that touch the strike, the share that do not reach hold_beyond: 1
+    less the odds of reaching the farther level (`beyond`, the model's; None while the move
+    left to the close is not known, `moves` saying why) over those of reaching the strike
+    (`scored`). The farther level is the harder to reach, so the odds are from 0 to 100
     with no bound applied. A strike whose own amplifier `here` is not known, or one the score
     says cannot be touched (`scored` 0), has no hold.
     """
-    spot, moves, model = at
     if here is None:
         return None, AMPLIFIER_HERE
     if scored <= 0:
@@ -1279,10 +1283,9 @@ def _hold_if_touched(
     if not here:
         # an amplifier of 0 is a strike where the dealers meet the whole move: nothing goes past
         return 100.0, None
-    if not moves.sigma_to_close:
+    if beyond is None:
         return None, moves.sigma_reason
-    beyond = hold_beyond(strike, spot, spot * moves.sigma_to_close)
-    return 100.0 * (1.0 - model.touch(math.log(beyond / spot)) / scored), None
+    return 100.0 * (1.0 - beyond / scored), None
 
 
 #: the families the model is run again without, one at a time (Read.without_paths): the
@@ -1408,8 +1411,8 @@ def _without(
     moves: Moves,
     model: tuple[float, tuple[float, float]],
     priced: tuple[Sequence[float], Sequence[float]],
-) -> dict[str, Paths]:
-    """Return the model's paths again without each family, one at a time, on the same draws.
+) -> dict[str, Run]:
+    """Return the model's run again without each family, one at a time, on the same draws.
 
     `shaped`: the model's knots, each (strike, level, the smile's deviation times the
     amplifier, the smile's alone); `model`: the model's drift and its variance levels;
@@ -1434,26 +1437,17 @@ def _without(
     drift, heats = model
     late = _late(moves)
     pushed = moves.near_drift
-    even = (drift - late[0], moves.near_share)
-    out = {REALIZED: simulate(levels, stretched, (1.0, 1.0), *even, pushed, late=late)}
+    even = drift - late[0]
+    out = {REALIZED: Run(levels, stretched, (1.0, 1.0), even, pushed, late)}
     if pushed is not None:
-        out[ORDER_FLOW] = simulate(levels, stretched, heats, *even, late=late)
+        out[ORDER_FLOW] = Run(levels, stretched, heats, even, late_push=late)
     if moves.drift_hedging is not None and moves.funds_out_reason is None:
-        out[LEVERAGED_FUNDS] = simulate(
-            levels, stretched, heats, moves.drift_hedging, moves.near_share, pushed
-        )
+        out[LEVERAGED_FUNDS] = Run(levels, stretched, heats, moves.drift_hedging, pushed)
     if moves.drift_funds is not None and moves.horizon_minutes is not None:
         knots, smile = moves.smile
         level = heat(variance_ratios(moves.session_prices, knots, smile, moves.horizon_minutes))
-        funds_alone = (moves.drift_funds, late[1])
-        out[DEALERS] = simulate(
-            priced[0], smile, level, 0.0, moves.near_share, pushed, late=funds_alone
-        )
+        out[DEALERS] = Run(priced[0], smile, level, 0.0, pushed, (moves.drift_funds, late[1]))
     return out
-
-
-#: no part of the drift is made late: all of it is spread over the whole Horizon
-NOTHING_LATE = (0.0, 1.0)
 
 
 def _late(moves: Moves) -> tuple[float, float]:
@@ -1474,6 +1468,8 @@ def _late(moves: Moves) -> tuple[float, float]:
 def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves) -> Read:
     """Return the Read of `spot` over `moves`: the one run every odds of the matrix is read from.
 
+    Its runs (the market's, the model's, the model's without each family) are stepped together,
+    in one pass (calc.read_model.simulate).
     The market's paths step on `moves.smile` alone. The model's step on the smile times each
     strike's amplifier (`amplifiers`, obligation_cells: what the dealers' gamma does to a move
     there), with `moves.drift`, the leveraged funds' part of it made in the Horizon's last
@@ -1494,7 +1490,7 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
         why = NO_PRICE if spot is None else moves.smile_reason
         return Read(None, why, None, why)
     levels = [math.log(k / spot) for k in strikes]
-    priced = simulate(levels, sigmas, (1.0, 1.0), 0.0, moves.near_share)
+    market = Run(levels, sigmas, (1.0, 1.0), 0.0)
     at_price = _strike_of(spot, sorted(amplifiers))
     stretch = None if at_price is None else amplifiers[at_price]
     bounded = {k: a for k, a in amplifiers.items() if a is not None and a < AMPLIFIER_SAID_TO}
@@ -1505,33 +1501,29 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
     ]
     if stretch is None or stretch >= AMPLIFIER_SAID_TO or not shaped:
         why = moves.drift_reason if moves.drift is None else AMPLIFIER_AT_PRICE
-        return Read(priced, None, None, why)
+        return Read(simulate([market], moves.near_share)[0], None, None, why)
     stretched = [sigma for _, _, sigma, _ in shaped]
     knots = [k for k, _, _, _ in shaped]
     ratios = variance_ratios(moves.session_prices, knots, stretched, minutes)
     heats = heat(ratios)
     if moves.drift is None:
         # the variance's level reads the smile, the dealers and the minutes, never the drift
+        priced = simulate([market], moves.near_share)[0]
         return Read(priced, None, None, moves.drift_reason, heats)
     late = _late(moves)
-    run = partial(
-        simulate,
+    # the model reads the order flow's push over the near window when one is known
+    model = Run(
         [level for _, level, _, _ in shaped],
         stretched,
         heats,
         moves.drift - late[0],
-        moves.near_share,
-        late=late,
+        moves.near_drift,
+        late,
     )
-    # the model reads the order flow's push over the near window when one is known
+    without = _without(shaped, moves, (moves.drift, heats), (levels, sigmas))
+    priced, run, *others = simulate([market, model, *without.values()], moves.near_share)
     return Read(
-        priced,
-        None,
-        run(moves.near_drift),
-        None,
-        heats,
-        _without(shaped, moves, (moves.drift, heats), (levels, sigmas)),
-        len(ratios),
+        priced, None, run, None, heats, dict(zip(without, others, strict=True)), len(ratios)
     )
 
 
@@ -1789,6 +1781,52 @@ def _touch_parts_said(close: FamilyPoints, near: FamilyPoints, no_funds: str | N
     return f"{said} Leveraged funds, {_funds_out(no_funds)}"
 
 
+def _touch_odds(
+    seen: Read, levels: Sequence[float] | None, strikes: int, *, near: bool
+) -> list[tuple[float | None, float | None, FamilyPoints]]:
+    """Return each strike's odds of a touch: (the market's, the model's, each family's points).
+
+    Each run's paths are read once for every strike (calc.read_model.Paths.touched_each).
+    `levels`: each of the `strikes` strikes' level (None: the price is not known, so no odds);
+    `near`: within each run's own near window, a run with none having no odds; else by the
+    horizon. A family's points are the model's odds less its run's without it, with the
+    standard error of that difference (family_points, calc.read_model.paired_errors).
+    """
+
+    def by(paths: Paths) -> int | None:
+        return paths.near_steps if near else STEPS
+
+    def odds(paths: Paths | None) -> Sequence[float | None]:
+        steps = None if paths is None else by(paths)
+        if paths is None or steps is None or levels is None:
+            return [None] * strikes
+        return paths.touches(levels, steps)
+
+    model = seen.model_paths
+    plain, scored = odds(seen.priced_paths), odds(model)
+    without: dict[str, list[float]] = {}
+    errors: dict[str, list[float]] = {}
+    for family, paths in seen.without_paths.items():
+        steps = by(paths)
+        if model is None or steps is None or levels is None:
+            continue
+        reached = paths.touched_each(levels, steps)
+        without[family] = odds_of(reached)
+        errors[family] = paired_errors(model.touched_each(levels, steps), reached)
+    return [
+        (
+            plain[i],
+            scored[i],
+            family_points(
+                scored[i],
+                {family: run[i] for family, run in without.items()},
+                {family: error[i] for family, error in errors.items()},
+            ),
+        )
+        for i in range(strikes)
+    ]
+
+
 def touch_scores(
     amplifiers: Mapping[float, float | None],
     spot: float | None,
@@ -1810,50 +1848,34 @@ def touch_scores(
     that a touched strike holds are _hold_if_touched's. None, with why, while there is no
     model (read).
     """
-    priced, model = seen.priced_paths, seen.model_paths
-    out: dict[float, TouchScore] = {}
-    for strike in sorted(amplifiers):
-        level = None if spot is None else math.log(strike / spot)
-        base = near_base = close = near = hold = hold_why = None
-        why = near_why = seen.model_reason
-        if priced is not None and level is not None:
-            base = priced.touch(level)
-            near_base = (
-                None if priced.near_steps is None else priced.touch(level, priced.near_steps)
-            )
-        if model is not None and level is not None:
-            close = model.touch(level)
-            if model.near_steps is None:
-                near_why = moves.near_reason
-            else:
-                near = model.touch(level, model.near_steps)
-        runs = [
-            (f, paths, at, m)
-            for f, paths in seen.without_paths.items()
-            for at, m in ((level, model),)
-            if at is not None and m is not None
+    model = seen.model_paths
+    strikes = sorted(amplifiers)
+    # every strike's level, its odds on each run's paths read in one pass of them
+    levels = None if spot is None else [math.log(k / spot) for k in strikes]
+    whole = _touch_odds(seen, levels, len(strikes), near=False)
+    within = _touch_odds(seen, levels, len(strikes), near=True)
+    # the odds of the level a hold is judged at, of each strike that has a hold to judge
+    beyond: dict[int, float] = {}
+    if spot is not None and model is not None and moves.sigma_to_close:
+        move = spot * moves.sigma_to_close
+        judged = [
+            i for i, k in enumerate(strikes) if whole[i][1] and amplifiers[k] and k not in runs_away
         ]
-        parts = family_points(
-            close,
-            {f: paths.touch(at) for f, paths, at, _ in runs},
-            {f: paired_error(m.touched(at), paths.touched(at)) for f, paths, at, m in runs},
-        )
-        near_runs = [(*run, by) for run in runs for by in (run[1].near_steps,) if by is not None]
-        near_parts = family_points(
-            near,
-            {f: paths.touch(at, by) for f, paths, at, _, by in near_runs},
-            {
-                f: paired_error(m.touched(at, by), paths.touched(at, by))
-                for f, paths, at, m, by in near_runs
-            },
-        )
+        far = [math.log(hold_beyond(strikes[i], spot, move) / spot) for i in judged]
+        beyond = dict(zip(judged, model.touches(far), strict=True))
+    out: dict[float, TouchScore] = {}
+    for i, strike in enumerate(strikes):
+        base, close, parts = whole[i]
+        near_base, near, near_parts = within[i]
+        hold = hold_why = None
+        why = near_why = seen.model_reason
+        if model is not None and levels is not None and model.near_steps is None:
+            near_why = moves.near_reason
         if close and strike in runs_away:
             # the dealers add at least all the market absorbs: a move through it meets nothing
             hold = 0.0
-        elif spot is not None and model is not None and close is not None:
-            hold, hold_why = _hold_if_touched(
-                strike, amplifiers[strike], close, (spot, moves, model)
-            )
+        elif close is not None:
+            hold, hold_why = _hold_if_touched(amplifiers[strike], close, beyond.get(i), moves)
         edge = None if close is None or base is None else close - base
         out[strike] = {
             "touch_close": close,
@@ -1935,6 +1957,11 @@ def hold_scores(
     standing dollars, the push or the live price is not known, with why.
     """
     carried = carry(through, spot)
+    # the plain odds of a touch of every strike, read in one pass of the market's paths
+    plain: dict[float, float] = {}
+    if priced is not None and spot is not None:
+        levels = [math.log(strike / spot) for strike in carried]
+        plain = dict(zip(carried, priced.touches(levels), strict=True))
     out: dict[float, HoldScore] = {}
     for strike, dollars in carried.items():
         if spot is None or dollars is None or push[0] is None:
@@ -1948,12 +1975,11 @@ def hold_scores(
             continue
         pushed = toward(strike, spot, push[0])
         score = 0.0 if dollars <= 0 else 100.0 * max(0.0, 1.0 - pushed / dollars)
-        odds = None if priced is None else priced.touch(math.log(strike / spot))
         out[strike] = {
             "hold_score": score,
             "hold_score_text": fixed_text(score, 0),
             "hold_score_reason": None,
-            "hold_score_hover": _hold_said(dollars, pushed, odds),
+            "hold_score_hover": _hold_said(dollars, pushed, plain.get(strike)),
         }
     return out
 

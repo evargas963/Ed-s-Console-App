@@ -186,6 +186,21 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   alone"). His words of 2026-12-26 stand: with no book or a side with no level the reading is not
   known, never even. Schwab's documents do not say which book a ticker gets: the rule is the
   record's.
+- 2026-12-28, the matrix's frame is one pass (measured on the live program, py-spy with `--gil`,
+  07:15 CT, four pages connected): Python's one interpreter lock was held 91% of the time, 29% of it
+  by the matrix's build, 23% by the levels' reprice, 17% by the stream's intake and 14% by the chain
+  sweep, and the matrix changed every 3.3 s at the median. His words (2026-12-24): "these numbers
+  and data need to be calculated in real time. there can be no delay." A frame made the model's runs
+  one after another (four to six) and read every strike's odds from each run's paths one strike at a
+  time. The runs are now stepped together and every strike is read in one pass of the paths
+  (`calc.read_model.simulate`, `calc.read_model.Paths.touched_each`; docs/SOURCES.md
+  numpy-vectorization); every number is the same to the last digit, and the recorded fixtures are
+  unchanged. Measured on SPY's two-day capture: one frame alone 0.32 s before and 0.25 s after,
+  beside two busy threads 1.38 s and 0.70 s. Ruled out with numbers: that each small array step
+  loses the lock (beside one busy thread the runs took 2.4 times their time alone, plain Python of
+  the same length 3.4 times); handing a whole reprice to another process (8.0 MB out and 4.8 MB
+  back: 0.32 s of the lock against 1.05 s saved). Left: the levels' reprice, 1.3 to 1.45 s for SPY
+  against the 1 s it is asked at, is the larger share.
 
 ## Recommendations, his to decide
 
