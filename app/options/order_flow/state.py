@@ -15,7 +15,7 @@ import threading
 from array import array
 from bisect import bisect_left, bisect_right
 from collections import defaultdict, deque
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import date
 from typing import Any
 
@@ -989,20 +989,35 @@ _rest_lock = threading.Lock()
 
 #: each leveraged fund as Schwab's newest /quotes answer for it reads (calc.leveraged_funds)
 _FUNDS: dict[str, Fund] = {}
+#: the listed funds that answer sent without a number for a field: Schwab's names of them
+_FUNDS_LACKING: dict[str, tuple[str, ...]] = {}
 #: the ET date Schwab answered them: a fund's shares and close are that day's
 _FUNDS_DAY: list[date] = []
 
 
-def push_funds(funds: Iterable[Fund], received: float) -> None:
+def push_funds(
+    funds: Iterable[Fund], lacking: Mapping[str, tuple[str, ...]], received: float
+) -> None:
     """Keep the leveraged funds of one /quotes answer, as Feed read them (chain_sweep).
 
     The answer received at `received` is the whole of what is held: a fund an earlier answer
-    sent and this one did not is dropped.
+    sent and this one did not is dropped. `lacking`: the funds it sent without a number for
+    a field, with Schwab's names of those fields.
     """
     with _rest_lock:
         _FUNDS.clear()
         _FUNDS.update({fund.symbol: fund for fund in funds})
+        _FUNDS_LACKING.clear()
+        _FUNDS_LACKING.update(lacking)
         _FUNDS_DAY[:] = [et_date(received)]
+
+
+def funds_lacking(symbols: Iterable[str], day: date) -> dict[str, tuple[str, ...]]:
+    """Return, of `symbols`, each fund Schwab sent on ET date `day` without a field: which."""
+    with _rest_lock:
+        if day not in _FUNDS_DAY:
+            return {}
+        return {s: _FUNDS_LACKING[s] for s in symbols if s in _FUNDS_LACKING}
 
 
 def funds_held(symbols: Iterable[str], day: date) -> list[Fund]:

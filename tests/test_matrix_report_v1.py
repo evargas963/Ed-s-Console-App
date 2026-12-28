@@ -75,7 +75,9 @@ from calc.matrix_report import (
     near_read,
     near_way_day,
     near_ways,
+    no_funds_calls,
     pressed_calls,
+    priced_squared_errors,
     quarterly,
     score,
     session_hours,
@@ -2557,6 +2559,46 @@ def test_a_call_is_graded_by_the_latest_trade_at_or_before_its_end_never_by_one_
     }
 
 
+def test_the_direction_is_judged_against_the_options_own_odds_of_the_same_calls():
+    """INDUCED: two calls of 60% up, the options' own odds 52% and 48%; one ended up, one down.
+
+    The model's squared errors are 0.16 and 0.36; the options' own are 0.48^2 and 0.48^2,
+    0.2304 each: the baseline of the same calls, in the words beside the model's error. A
+    call that holds no such odds (one kept before 2026-12-28) leaves the session with no
+    baseline sum, never one over some of its calls, and its words say the coin's 0.250. Several
+    sessions sum the baseline only when each with a graded call holds it.
+    """
+    base = cast("CallSheet", {**SHEETS[0], "LAST_PRICE": 700.0, "lean_near_up": 60.0})
+    first: CallSheet = {**base, "call_ts": _ms(10, 0, 1) / 1000.0, "lean_near_priced_up": 52.0}
+    second: CallSheet = {**base, "call_ts": _ms(10, 15, 1) / 1000.0, "lean_near_priced_up": 48.0}
+    trades = DayTrades((_ms(10, 14, 59), _ms(10, 29, 59)), (700.20, 699.90))
+    ways = near_ways([first, second], trades, OVER)
+    assert [way["ended"] for way in ways] == [ENDED_UP, ENDED_DOWN]
+    assert [way.get("lean_near_priced_up") for way in ways] == [52.0, 48.0]
+    assert priced_squared_errors(ways) == pytest.approx(2 * 0.48**2)
+    day = near_way_day(ways, 2)
+    assert day["ways_squared_error"] == pytest.approx(0.16 + 0.36)
+    assert day.get("ways_priced_squared_error") == pytest.approx(0.4608)
+    assert push_report_card._ways_words(day) == (
+        "2 calls said · 2 graded (100% of them) · 1 right · error 0.260 against 0.230 for the "
+        "options' own odds of the same calls"
+    )
+    # one call with no such odds: no baseline of the session, and the coin is what is said
+    old = near_ways([first, {**base, "call_ts": second["call_ts"]}], trades, OVER)
+    assert priced_squared_errors(old) is None
+    assert priced_squared_errors([]) is None
+    mixed = near_way_day(old, 2)
+    assert "ways_priced_squared_error" not in mixed
+    assert push_report_card._ways_words(mixed).endswith(
+        "error 0.260 against 0.250 for 50% said of the same calls"
+    )
+    # sessions summed: every one with a graded call must hold it; one with none graded need not
+    none_graded = near_way_day([], 1)
+    both = push_report_card._ways_summed([day, day, none_graded])
+    assert both.get("ways_priced_squared_error") == pytest.approx(2 * 0.4608)
+    assert "ways_priced_squared_error" not in push_report_card._ways_summed([day, mixed])
+
+
 def test_the_days_calls_are_graded_by_spys_own_trades_as_the_intake_holds_them():
     """SPY's trade messages of 2026-12-11 through the intake, then the day's calls graded.
 
@@ -2946,3 +2988,17 @@ def test_a_call_inside_the_final_15_minutes_is_kept_apart_and_waits_for_the_offi
     assert not closing_call(whole)
     assert near_read([whole], OVER) == [whole]
     assert closing_read([whole], OVER) == []
+    # a call the model made without the leveraged funds is graded with every call and,
+    # apart, with its own kind; one made with them, or kept before the field, is in no such group
+    alone: CallSheet = {
+        **whole,
+        "call_ts": _ms(10, 20, 1) / 1000.0,
+        "near_end_ts": _ms(10, 35, 1) / 1000.0,
+        "lean_without_said": "without funds",
+    }
+    assert no_funds_calls([whole, {**whole, "lean_without_said": None}, alone]) == [alone]
+    both = marked([whole, alone], BARS, OVER, trades)
+    assert both.near_ways_said == 2
+    assert both.no_funds_near["near_way_day"]["ways_said"] == 1
+    assert [way["call_ts"] for way in both.no_funds_near["near_ways"]] == [alone["call_ts"]]
+    assert marked([whole], BARS, OVER, trades).no_funds_near["near_way_day"]["ways_said"] == 0

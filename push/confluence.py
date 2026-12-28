@@ -17,6 +17,7 @@ from typing import Literal, NotRequired, TypedDict
 import live_market_plane as lmp
 from app.options.order_flow.state import (
     funds_held,
+    funds_lacking,
     look_back,
     newest_book,
     option_top,
@@ -1031,7 +1032,10 @@ def _funds_rebalance(
     listed = FUNDS.get(tk)
     if listed is None:  # no fund was asked of Schwab for it: none is held
         return rebalance(None, (), change, traded, left)
-    return rebalance(listed, funds_held(listed, et_date(now)), change, traded, left)
+    day = et_date(now)
+    return rebalance(
+        listed, funds_held(listed, day), change, traded, left, funds_lacking(listed, day)
+    )
 
 
 def fund_record(tk: str, day: DayMark, before: DayMark | None, now: datetime) -> None:

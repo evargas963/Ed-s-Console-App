@@ -1500,3 +1500,5 @@ stream_spine.WriterStatus,state,ours:stream_spine.CaptureWriter.status,"The writ
 stream_spine.WriterStatus,unrecorded,ours:stream_spine.CaptureWriter.status,How many messages a dead writer could not write
 stream_spine.WriterStatus,waiting,ours:stream_spine.CaptureWriter.status,How many messages the writer took to write again while the database refuses writes
 stream_spine.WriterStatus,word,ours:stream_spine._record_line,The header's Record in one word as its cell prints it
+push.confluence.Obligations,lean_priced_up,derived:calc.obligations.ahead,"The odds in percent that the price at the close is above the price now on the options' smile alone, no dealers, funds or push: what the options price, the baseline the model's direction is judged against; None while the price or the smile is not known"
+push.confluence.Obligations,lean_near_priced_up,derived:calc.obligations.ahead,The odds in percent that the price at the near window's end is above the price now on the options' smile alone: the baseline the model's near direction is judged against; None while the price or the smile is not known

@@ -214,7 +214,7 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
         # INDUCED: Schwab's /quotes answer of 2026-12-27 for AMZN's three leveraged funds, held as
         # this day's (the two days' captures hold no fund): AMZN's funds are then a trade worked
         # out, and SPY's ten are funds Schwab has not sent, named, its model run without them
-        ofls.push_funds(funds_sent(fixture_json(AMZN_FUNDS)), at)
+        ofls.push_funds(*funds_sent(fixture_json(AMZN_FUNDS)), at)
         for row in real.desk["book"]:
             pushed(
                 f"book.{tk}",
@@ -379,7 +379,7 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
         return panels
     finally:
         _clear(tk)
-        ofls.push_funds([], at)  # the funds held for this build alone: none for the next test
+        ofls.push_funds([], {}, at)  # the funds held for this build alone: none for the next test
         time_et.HELD.sessions = held
 
 

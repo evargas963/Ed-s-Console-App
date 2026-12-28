@@ -245,7 +245,7 @@ def test_a_sessions_mark_checks_the_funds_of_the_session_before():
         },
     )
     try:
-        ofls.push_funds(after, at.timestamp())
+        ofls.push_funds(after, {}, at.timestamp())
         day = _day("2026-12-24")
         server._fund_record(TK, day, at)
         owed = len(before) * 1_000_000.0 * 50.0 * 2 * 0.01
@@ -257,12 +257,12 @@ def test_a_sessions_mark_checks_the_funds_of_the_session_before():
         late = _day("2026-12-24")
         server._fund_record(TK, late, datetime(2026, 12, 25, 9, 0, tzinfo=ET))
         assert "fund_check" not in late and "fund_marks" not in late
-        ofls.push_funds(after[1:], at.timestamp())
+        ofls.push_funds(after[1:], {}, at.timestamp())
         part = _day("2026-12-24")
         server._fund_record(TK, part, at)
         assert "fund_check" not in part and "fund_marks" not in part
     finally:
-        ofls.push_funds([], at.timestamp())
+        ofls.push_funds([], {}, at.timestamp())
 
 
 def test_a_check_is_made_only_when_schwabs_hours_say_no_session_lies_between():

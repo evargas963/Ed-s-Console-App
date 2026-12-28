@@ -791,7 +791,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   and inverse funds, their quote and fundamental fields (`ChainSweep.fetch_funds`) → the bus: the
   answer as sent (`quotesanswer`) → the Recorder (`rest_quotes_raw`), and `fundquotes` → the
   console's store (`state.push_funds`) → `calc.leveraged_funds.rebalance` at the ticker's streamed
-  change on the day → the matrix's line of what must trade by the close.
+  change on the day → the matrix's line of what must trade by the close. A listed fund Schwab
+  answered for with no number for a field is no fund, and its reason names the field by Schwab's
+  name (feed.chain_sweep.funds_sent, state.funds_lacking); with any listed fund missing the trade is
+  not known, and the reason says what the funds Schwab did send alone work out to, counted nowhere
+  (calc.leveraged_funds.funds_not_sent).
 - **Market session.** The chain sweep asks `GET /markets` for today, the 7 days before it, the 7
   after it (the next regular close is read date by date, never a date taken for closed) and each
   chain expiry date within a year (`ChainSweep.fetch_markets`) → the bus (`markets.<date>`) → the
@@ -973,7 +977,14 @@ them".
   `calc.obligations.read`, experimental): the flow of the last minute, the share of it expected to
   repeat (today's measure after its Bayesian update from a prior of none) and today's price
   response; its change of the odds is served in points, recorded with the call, and graded as a
-  group of its own (`calc.matrix_report.pressed_calls`). The model is also run again without one
+  group of its own (`calc.matrix_report.pressed_calls`). A call the model made without the leveraged
+  funds keeps that with it (`CallSheet.lean_without_said`) and is graded with every call and, apart,
+  with its own kind (`calc.matrix_report.no_funds_calls`), so a record made with a family out is
+  never read as the whole model's. Each direction call also keeps the options' own odds of the same
+  direction, the same run on the smile alone (`Ahead.lean_priced_up`, `lean_near_priced_up`), and
+  the report card says the model's error beside that baseline's over the same graded calls
+  (`calc.matrix_report.priced_squared_errors`); a call kept before 2026-12-28 holds none, and a set
+  with such a call is said beside a coin's 0.250 as before. The model is also run again without one
   family at a time, on the same draws (`calc.obligations.read`, `Read.without_paths`): without
   today's realized variance (the prior's level), without the leveraged funds' trade (the dealers'
   drift alone), and without the dealers' positions (the smile alone, every strike of it whether or
