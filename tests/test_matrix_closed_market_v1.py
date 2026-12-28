@@ -21,6 +21,7 @@ import gzip
 import json
 import math
 import tempfile
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -28,12 +29,14 @@ import live_market_plane as lmp
 import server
 import time_et
 from calc.leveraged_funds import NOT_TRADED_TODAY
+from calc.matrix_report import CallSheet
 from calc.obligations import NEAR_CLOSED, NO_CLOSE_AHEAD
 from db import last_capture_per_day
 from live_price_rows import price_row
 from push import confluence as push_confluence
 from push import report_card as push_report_card
 from push.asked import PanelAsk
+from push.spot import resolve_spot
 from state import matrix_record_store
 from tests.capture_store import store_captures
 from tests.feed_live_helper import ROUND_SEC, daemon_status
@@ -70,7 +73,10 @@ def _feed_up(tk: str, at: datetime) -> None:
 
 
 def closed_market_panels(
-    folder: Path, *instants: datetime, call_at: datetime | None = None
+    folder: Path,
+    *instants: datetime,
+    call_at: datetime | None = None,
+    at_the_call: Callable[[str], None] | None = None,
 ) -> list[dict]:
     """Return the matrix panel and the price row the page's socket sends at each of `instants`.
 
@@ -78,7 +84,8 @@ def closed_market_panels(
     that Sunday takes it: Schwab's /markets answers, its quote, its price histories through the
     bar writer, and the stored close capture published at the first instant. `call_at`: an
     instant the matrix's call is made and held at before the panels are read (the record's
-    quarter-hour call, push.report_card.call_sheet); the caller lets it go.
+    quarter-hour call, push.report_card.call_sheet); the caller lets it go. `at_the_call`: what
+    a test reads of the ticker at that instant, with the set still held.
     """
     tk = server.ticker_storage_key(REAL["ticker"])
     db = folder / "ed_console.db"
@@ -106,6 +113,8 @@ def closed_market_panels(
             _feed_up(tk, call_at)  # a call is made only at a live price
             sheet = push_report_card.call_sheet(tk, call_at)
             assert sheet is not None
+            if at_the_call is not None:
+                at_the_call(tk)
             _feed_up(tk, instants[0])
             matrix_record_store.add_call(tk, time_et.et_date(call_at).isoformat(), sheet)
         return json.loads(
@@ -229,6 +238,41 @@ def test_before_the_days_first_regular_trade_the_change_on_the_day_is_not_known(
         assert owed["into_verdict_text"] == "one of the three is not known"
         # the header's price row keeps Schwab's field as sent, the last session's
         assert panel["price_row"]["REGULAR_MARKET_CHANGE_PERCENT"] == 0.254442
+
+
+def test_a_call_a_newer_answer_followed_keeps_no_next_expiry_and_is_else_the_same(tmp_path):
+    """The answer at Monday's open, made a call twice: as the newest sent, and as one followed.
+
+    Monday's expiry settles that day. The newest answer sent may be the last call a page reads
+    once the session is over, so the next expiry's strikes are kept with it (`next_expiry`): a
+    second whole matrix. An answer a newer one of its view followed is never that call
+    (push.report_card.answers_due): it keeps none, and the rest of it is the same call.
+    """
+    made: list[CallSheet | None] = []
+
+    def both(tk: str) -> None:
+        read = resolve_spot(tk, now=OPEN.timestamp())
+        answer = push_confluence.confluence_payload(
+            tk, None, OPEN, push_confluence.FIRST_VIEW_LOOKBACK, priced=read
+        )
+        of = push_report_card.call_session(tk, OPEN)
+        assert of is not None
+        made.extend(
+            push_report_card.call_of(tk, OPEN, answer, read, None, of[2], followed=followed)
+            for followed in (False, True)
+        )
+
+    tk = server.ticker_storage_key(REAL["ticker"])
+    try:
+        closed_market_panels(tmp_path, EVENING, call_at=OPEN, at_the_call=both)
+    finally:
+        with matrix_record_store._lock:
+            matrix_record_store._calls.pop(tk, None)
+    newest, followed = made
+    assert newest is not None and followed is not None
+    assert "next_expiry" in newest
+    assert "next_expiry" not in followed
+    assert followed == {k: v for k, v in newest.items() if k != "next_expiry"}
 
 
 def test_after_a_same_day_expiry_settles_the_next_expirys_strikes_stand_as_last_said(tmp_path):

@@ -1254,6 +1254,36 @@ def test_a_request_naming_another_host_reaches_no_route():
         assert client.get("/api/build").status_code == 200, own
 
 
+def test_the_panels_frames_have_one_thread_of_their_own_which_the_stop_lets_go():
+    """A panel's frame waits behind no pricing: the program builds them on a thread of their own.
+
+    INDUCED: a job holding the levels' pricing thread. A job of the panels' thread
+    (server.panel_frames, the lane capture.run gives the pages' server) runs meanwhile, on the
+    one thread of that name. Measured 2026-12-28 on the live program: in the pricing's queue a
+    matrix frame came every 8 to 15 s, behind pricings of 4 to 5 s.
+    """
+    held, release = threading.Event(), threading.Event()
+
+    def pricing() -> None:
+        held.set()
+        release.wait(60)
+
+    ahead = server.chain_pricing.submit(pricing)
+    try:
+        assert held.wait(60)
+        names = {
+            server.panel_frames.submit(lambda: threading.current_thread().name).result(60)
+            for _ in range(3)
+        }
+    finally:
+        release.set()
+        ahead.result(60)
+    assert names == {"panel-frames_0"}
+    assert "lane=server.panel_frames," in (
+        REPO / "app/market_data/schwab/streaming/capture.py"
+    ).read_text(encoding="utf-8")
+
+
 #: a program of its own whose levels pricing has one job running and three queued when its stop
 #: comes (server.stop_pricing, as capture.run calls it once the Recorder has ended); each job
 #: says when it runs, and the running one ends only after the stop

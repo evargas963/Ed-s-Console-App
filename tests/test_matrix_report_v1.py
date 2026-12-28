@@ -1441,6 +1441,51 @@ def test_a_forecast_changed_below_the_printed_digit_and_a_picked_expiry_are_each
         e2e_clear(tk)
 
 
+def test_the_newest_forecast_sent_waits_for_a_newer_one_before_its_call_is_made():
+    """SPY's 0DTE chain of 2026-10-07 at 12:32:07 ET: two forecasts sent, two seconds apart.
+
+    INDUCED: the second, at a last price a dollar higher. The first was followed by a newer
+    answer of its view: its call is made at once, as one no page reads once the session is over.
+    The second is the newest: a second later nothing is made of it; NEWEST_WAITS_SEC after it
+    was sent, at its session's close or at the program's stop it is made as the last (the call
+    that keeps the next expiry's strikes: tests/test_matrix_closed_market_v1.py). Both are the
+    calls they always were.
+    """
+    at = SPY_0DTE.now
+    moved = at + timedelta(seconds=2)
+    asked: PanelAsk = {"expirationDate": None, "lookback": "open", "centre": None}
+    push_report_card._said.clear()
+    try:
+        _publish_spy(at)
+        push_report_card.sent_matrix("SPY", at, asked)
+        higher = {
+            **SPY_QUOTE["content"],
+            "LAST_PRICE": SPY_QUOTE["content"]["LAST_PRICE"] + 1.0,
+            "TRADE_TIME_MILLIS": moved.timestamp() * 1000.0,
+        }
+        lmp.record_from_level_one_equity("SPY", higher, received_ts=moved.timestamp())
+        push_report_card.sent_matrix("SPY", moved, asked)
+        first, second = push_report_card.every_sent(0.0)
+        sent = [first, second]
+        soon = moved + timedelta(seconds=1)
+        assert push_report_card.answers_due(sent, soon, every=False) == ([first], [], [second])
+        waited = moved + timedelta(seconds=push_report_card.NEWEST_WAITS_SEC)
+        assert push_report_card.answers_due(sent, waited, every=False) == ([first], [second], [])
+        assert push_report_card.answers_due(sent, second[5], every=False) == ([first], [second], [])
+        assert push_report_card.answers_due(sent, soon, every=True) == ([first], [second], [])
+        calls = server._published([first], followed=True) + server._published([second])
+        assert [(tk, said[1]["call_ts"]) for tk, said, _sent, _first, _stored in calls] == [
+            ("SPY", at.timestamp()),
+            ("SPY", moved.timestamp()),
+        ]
+        assert calls[0] == server._published([first])[0]
+    finally:
+        push_report_card._said.clear()
+        with level_store._lock:
+            level_store._levels.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
+
+
 def test_a_forecast_no_one_took_before_the_stop_is_handed_to_the_recorder_once(recorded):
     """SPY's 0DTE chain of 2026-10-07 at 12:32:07 ET: two forecasts sent, then the stop.
 

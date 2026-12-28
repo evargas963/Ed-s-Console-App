@@ -266,8 +266,8 @@ class LiveUiServer:
         lane: Executor | None = None,
     ) -> None:
         self.heartbeat_fn = heartbeat_fn
-        #: where each panel's frame is built: the program's one queue of heavy work (the
-        #: levels' pricing queue, server.chain_pricing), or asyncio's own threads (None)
+        #: where each panel's frame is built: the program's one thread for them
+        #: (server.panel_frames), or asyncio's own threads (None)
         self.lane = lane
         #: the commit the program runs (server.RUNNING_COMMIT), set against each page's own
         self.running_commit = running_commit
@@ -447,16 +447,15 @@ class LiveUiServer:
     def _frame(self, name: str, ticker: str, params: PanelAsk) -> str:
         """Return panel `name`'s frame as the page reads it: its producer's body, as JSON text.
 
-        Its time is read as its turn begins, never when it was queued: a frame that waits behind
-        a pricing is built on the levels that pricing published, and a time older than they are
-        gave their age as less than none (the matrix read "-1s old", 2026-12-28).
+        Its time is read as its turn begins, never when it was queued: a frame that waits its
+        turn is built on the levels published meanwhile, and a time older than they are gave
+        their age as less than none (the matrix read "-1s old", 2026-12-28).
 
-        In the lane, off the loop: the program gives the levels' pricing queue, so a frame's
-        build and a pricing take turns and no panel is a busy thread of its own beside the loop
-        that takes Schwab's stream (measured 2026-12-28: beside the pricing, the sweep and a
-        panel's build the loop ran 99% busy and 10 to 16 s behind, and Schwab ended the
-        connection every few minutes). A producer that works a while never holds the beat, and
-        the frame's
+        In the lane, off the loop: the program gives the panels one thread of their own
+        (server.panel_frames), so the panels are one busy thread beside the loop that takes
+        Schwab's stream however many a page shows, and a frame waits behind no pricing (measured
+        2026-12-28: in the pricing's queue a matrix frame came every 8 to 15 s). A producer that
+        works a while never holds the beat, and the frame's
         JSON (a chain's runs to hundreds of kilobytes) is written there too, never on the loop
         that takes Schwab's stream (encoding there took about a fifth of the loop at the open). A
         producer that raises is this panel's failure alone, said in words

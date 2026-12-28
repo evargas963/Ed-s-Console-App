@@ -867,11 +867,11 @@ ENF-23.
   a time in the order asked, so Schwab is asked for a chain's contracts behind no pricing and a
   ticker's newest chain is ordered last. Enforced by: `tests/test_stream_reader_keeps_up_v1.py`,
   `tests/test_option_contract_rule_v1.py`.
-- **State and Push:** the event loop. Each panel's frame is built in the pricing thread's queue
-  (`live_ui.LiveUiServer._frame`, its `lane`), a build and a pricing taking turns, once for a change
-  and sent to every page that shows the panel of that ticker with those parameters (`_built`); a
-  symbol's price row is built once for a change and read by every page (`_row`). Enforced by:
-  `tests/test_live_ui_beat_after_close_v1.py`.
+- **State and Push:** the event loop. Each panel's frame is built on the panels' one thread
+  (`server.panel_frames`; `live_ui.LiveUiServer._frame`, its `lane`), one build at a time, once for
+  a change and sent to every page that shows the panel of that ticker with those parameters
+  (`_built`); a symbol's price row is built once for a change and read by every page (`_row`).
+  Enforced by: `tests/test_live_ui_beat_after_close_v1.py`.
 - **Recorder:** its own thread (`stream_spine.CaptureWriter`), so a slow disk never stalls the
   stream.
 
