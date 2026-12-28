@@ -148,6 +148,19 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   The push's word on the screen is "est.", no longer "experimental". Named, not measured: the prior
   that a flow does not repeat (variance 1 / 2,340, 180 pairs), the response read at its measure, and
   the push spread evenly over the window.
+- 2026-12-28, the into-the-close line's limits (model version 2026-12-28.3): guidelines v1.1, "Limit
+  short-gamma momentum to supported instruments and times", and his word of 2026-12-25 that the line
+  is the call for the last half hour as the paper measured it. The paper (Baltussen and others 2021,
+  read in full 2026-12-28) measured index futures, 17 of them stock indexes, and "focuses on
+  indices" where others study single stocks; its net gamma exposure is of S&P 500 index options, and
+  its table 7 (S&P 500 futures, 1996 to 2020) has the day's return to 30 minutes before the close
+  predict the last 30 minutes on days of negative gamma (slope 6.63, t 4.78, R-squared 3.58%) and
+  not on the others (0.82, t 1.03). So the line makes its call for a ticker that follows a stock
+  index alone (SPY, $SPX, QQQ, IWM: `instrument_identity.INDEX_FUTURE_OF`); for any other it says
+  its three readings and that no call is made. The stretch it is about, and the call the report card
+  grades, is the session's last 30 minutes (02:30 PM CT on a full day), where it was the last hour:
+  the graded call is the one said 30 minutes before the close, against the official close. The
+  model's version changes with the call's rule, so no session's grade mixes the two.
 - 2026-12-28, the stock book of one venue (found on the live page and in the record). Schwab sends
   the Nasdaq-listed tickers the Nasdaq book and no NYSE book: over every stock book the record holds
   of the regular sessions of 2026-12-23 and 12-24, QQQ, NVDA, META and TSLA have `NASDAQ_BOOK`

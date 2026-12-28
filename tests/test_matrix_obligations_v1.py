@@ -60,6 +60,7 @@ from calc.obligations import (
     DRIFT_UNKNOWN,
     GAMMA_MISSING,
     IMPACT_CONSTANT,
+    INTO_NOT_INDEX,
     LEAN_BALANCED,
     LEVERAGED_FUNDS,
     MOVE_PCT,
@@ -585,9 +586,21 @@ def test_what_the_net_by_the_close_leaves_out_is_said_beside_it_never_read_as_ze
     assert headline["by_close_text"] == f"Must buy $1.00M net by the close{both}"
 
 
+#: a ticker that follows a stock index: its index future, the closing dollars not held
+INDEXED = ("/ES", None)
+
+
 def test_into_the_close_the_three_point_one_way_only_under_short_gamma():
-    """Late-day continuation where the hedgers are short gamma (SOURCES.md baltussen-2021)."""
-    up = into_close(True, 0.52, (1.9e9, None))
+    """Late-day continuation where the hedgers are short gamma (SOURCES.md baltussen-2021).
+
+    Measured on stock index futures: a ticker that follows no index is given no call.
+    """
+    up = into_close(True, 0.52, (1.9e9, None), INDEXED)
+    # the same three readings of a ticker that follows no index: each is said, no call made
+    stock = into_close(True, 0.52, (1.9e9, None))
+    assert (stock["into_verdict_text"], stock["into_verdict_way"]) == (INTO_NOT_INDEX, None)
+    assert (stock["into_verdict_tone"], stock["into_funds_text"]) == ("", "$1.90B")
+    assert stock["into_regime_text"] == up["into_regime_text"]
     assert (up["into_regime_text"], up["REGULAR_MARKET_CHANGE_PERCENT"]) == ("Short gamma", 0.52)
     assert (up["REGULAR_MARKET_CHANGE_PERCENT_text"], up["into_day_tone"]) == ("+0.52%", "pos")
     assert (up["into_funds_said"], up["into_funds_text"]) == ("must buy", "$1.90B")
@@ -597,26 +610,26 @@ def test_into_the_close_the_three_point_one_way_only_under_short_gamma():
         "up into the close",
     )
     assert up["into_verdict_tone"] == "pos"
-    down = into_close(True, -0.3, (-2e8, None))
+    down = into_close(True, -0.3, (-2e8, None), INDEXED)
     assert (down["into_funds_said"], down["into_funds_text"]) == ("must sell", "$200.00M")
     # a trade worked out to exactly $0 names no side, and a trade not known says nothing
-    even = into_close(True, 0.0, (0.0, None))
+    even = into_close(True, 0.0, (0.0, None), INDEXED)
     assert (even["into_funds_said"], even["into_funds_text"]) == ("must trade", "$0")
     assert into_close(True, 0.0, (None, COVERAGE_UNKNOWN))["into_funds_said"] is None
     assert (down["into_verdict_way"], down["into_verdict_tone"]) == ("down into the close", "neg")
     # dealers who dampen moves work against a day and funds that agree
-    long_gamma = into_close(False, 0.52, (1.9e9, None))
+    long_gamma = into_close(False, 0.52, (1.9e9, None), INDEXED)
     assert long_gamma["into_regime_text"] == "Long gamma"
     assert long_gamma["into_verdict_text"] == "long gamma works against the other two"
     assert (long_gamma["into_verdict_way"], long_gamma["into_verdict_tone"]) == (None, "")
     # the day down and the funds buying: no agreement, no way said
-    split = into_close(True, -0.52, (1.9e9, None))
+    split = into_close(True, -0.52, (1.9e9, None), INDEXED)
     assert (split["into_verdict_text"], split["into_verdict_way"]) == (
         "the three do not agree",
         None,
     )
     # a reading not known is a dash with why, and agrees with none
-    unknown = into_close(None, None, (None, FUNDS_NOT_SENT))
+    unknown = into_close(None, None, (None, FUNDS_NOT_SENT), INDEXED)
     assert (unknown["into_regime_text"], unknown["REGULAR_MARKET_CHANGE_PERCENT_text"]) == (
         None,
         None,
@@ -627,7 +640,7 @@ def test_into_the_close_the_three_point_one_way_only_under_short_gamma():
         None,
     )
     # a day unchanged, 0 as Schwab sent it, points no way: 0 is a value, and no agreement
-    flat = into_close(True, 0.0, (1.9e9, None))
+    flat = into_close(True, 0.0, (1.9e9, None), INDEXED)
     assert (flat["REGULAR_MARKET_CHANGE_PERCENT_text"], flat["into_day_tone"]) == ("0.00%", "")
     assert flat["into_verdict_text"] == "the three do not agree"
 

@@ -394,7 +394,7 @@ push.confluence.MatrixAnswer,available,ours:push.confluence.confluence_payload,A
 push.confluence.MatrixAnswer,expirationDate,asked:expirationDate|derived:calc.terrain_engine.front_expiry,The expirationDate the matrix reads: the one the page chose; the front one still open with All Expirations
 push.confluence.MatrixAnswer,expirationDate_text,text:expirationDate,The expiry as the matrix's header names it: MM/DD/YYYY
 push.confluence.MatrixAnswer,expiry_said,ours:push.confluence.confluence_payload,"The expiry in the header's words: same-day expiry, or expiry and its date"
-push.confluence.MatrixAnswer,into_from_text,ours:push.confluence.confluence_payload,"The time the into-the-close line reads from, an hour before the next regular close, in Central Time, with its day when that is not today; None when the close is not known"
+push.confluence.MatrixAnswer,into_from_text,ours:push.confluence.confluence_payload,"The time the into-the-close line reads from, 30 minutes before the next regular close, in Central Time, with its day when that is not today; None when the close is not known"
 push.confluence.MatrixAnswer,last_values_text,ours:push.confluence._last_call,"With no regular session open and a call held: that the cells which stop with a session show that call's values, its time and its age, not live; None otherwise"
 push.confluence.MatrixAnswer,level_reads,derived:calc.level_read.step,"The READ at each listed strike the live price lies between, the nearer first, one when the price is at a strike; each its ReadLine"
 push.confluence.MatrixAnswer,level_reads_reason,ours:push.level_read.read_lines,"Why a strike beside the price has no READ line, in words: no live price is held, no trade of the ticker has come today, or the strike is at no half dollar of price; None when each has its line"
@@ -472,9 +472,9 @@ push.confluence.Obligations,into_funds_share_text,text:into_funds_share,The fund
 push.confluence.Obligations,into_funds_text,ours:calc.obligations.into_close,The dollars the leveraged funds must trade by the close as the line shows them; None when not known
 push.confluence.Obligations,into_funds_tone,ours:calc.obligations.into_close,"The tone of the leveraged funds' trade: pos to buy, neg to sell, empty at 0 or not known"
 push.confluence.Obligations,into_regime_text,ours:calc.obligations.into_close,The gamma regime in two words: Short gamma or Long gamma; None while it is not known
-push.confluence.Obligations,into_verdict_text,ours:calc.obligations.into_close,"What the regime, the day's change and the leveraged funds say together: all three point, they do not agree, long gamma works against the other two, or one is not known"
+push.confluence.Obligations,into_verdict_text,ours:calc.obligations.into_close,"What the regime, the day's change and the leveraged funds say together: all three point, they do not agree, long gamma works against the other two, or one is not known; for a ticker that follows no stock index, that no call is made (the study measured index futures alone)"
 push.confluence.Obligations,into_verdict_tone,ours:calc.obligations.into_close,"The tone of the way the three point when they agree: pos up, neg down; empty otherwise"
-push.confluence.Obligations,into_verdict_way,ours:calc.obligations.into_close,The way the three point when they agree: up into the close or down into the close; None otherwise
+push.confluence.Obligations,into_verdict_way,ours:calc.obligations.into_close,"The way the three point when they agree: up into the close or down into the close; None otherwise, and for a ticker that follows no stock index"
 push.confluence.Obligations,lean_down,derived:calc.obligations.ahead,"The odds, in percent, that the next regular close is below the price now (est.): 100 less lean_up; None when it is not known"
 push.confluence.Obligations,lean_down_text,text:lean_down,The odds of a close below the price as the page shows them: whole
 push.confluence.Obligations,lean_near_reason,ours:calc.obligations.ahead,Why the lean at 15 minutes is a dash; None when known

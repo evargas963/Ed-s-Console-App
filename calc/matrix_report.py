@@ -54,7 +54,7 @@ NEAR_SEC = NEAR_MINUTES * 60.0
 #: the session's last minutes the net by the close is said against, in seconds
 CLOSING_SEC = CLOSING_MINUTES * 60.0
 #: seconds before the close of the call the report shows strike by strike, and of the lean it
-#: judges (1:00 PM CT on a full day); the into-the-close line is judged one HOUR_SEC before it
+#: judges (1:00 PM CT on a full day); the into-the-close line is judged CLOSING_SEC before it
 BY_STRIKE_SEC = 2 * HOUR_SEC
 #: seconds after a window's end before it is judged: Schwab sends a minute's bar once it ends
 BAR_LAG_SEC = 120.0
@@ -1157,8 +1157,8 @@ def _lean_side(sheets: Sequence[CallSheet], hours: Hours) -> Sided:
 
 
 def _into_side(sheets: Sequence[CallSheet], hours: Hours) -> Sided:
-    """Return the into-the-close line's side said an hour before the close; None with none."""
-    sheet = sheet_at(sheets, hours.closed - HOUR_SEC)
+    """Return the into-the-close line's side said CLOSING_SEC before the close; None with none."""
+    sheet = sheet_at(sheets, hours.closed - CLOSING_SEC)
     side = None if sheet is None else sheet["into_verdict_way"]
     return sheet, None if side is None else side == INTO_UP
 
@@ -1186,7 +1186,7 @@ def lean_way(
 def into_way(
     sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours, close: float | None = None
 ) -> Way | None:
-    """Return the into-the-close line's side said an hour before the close against that hour.
+    """Return the into-the-close line's side said CLOSING_SEC before the close against them.
 
     None before the day is over, with no sheet then, or when the line took no side.
     """

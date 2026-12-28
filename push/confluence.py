@@ -84,6 +84,7 @@ from calc.matrix_report import (
 )
 from calc.micro_structure import Candle
 from calc.obligations import (
+    CLOSING_MINUTES,
     DRIFT_UNKNOWN,
     GAMMA_SIDES,
     NEAR_CLOSED,
@@ -1822,8 +1823,9 @@ def _span(scale: MapScale, low: float, high: float, said: str) -> MapSpan:
     return {"from_pct": start, "width_pct": width, "span_said": said}
 
 
-#: the seconds before the regular close the into-the-close line is about: the last hour
-INTO_CLOSE_SEC = 3600.0
+#: the seconds before the regular close the into-the-close line is about: the last half
+#: hour, the stretch the study measured (docs/SOURCES.md baltussen-2021)
+INTO_CLOSE_SEC = CLOSING_MINUTES * 60.0
 #: how far the ruler reaches each side of the live price, in moves left to the close: the
 #: expected range (one) and as much again past it, as the agreed page draws it (message 282)
 RULER_REACH_MOVES = 2.0

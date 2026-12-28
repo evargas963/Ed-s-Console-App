@@ -1127,7 +1127,7 @@ opening_straddle,"The at-the-money straddle at the open: the OPEN_PRICE Schwab's
 opening_straddle_said,"The opening straddle in words: its expiry and strike, its call's and its put's opening price",ours:calc.expected_move.day_move
 straddle_now,"The at-the-money straddle now: the MARK Schwab's stream sent of the call and the put at the strike nearest the live price, added; None until Schwab has sent both",derived:calc.expected_move.day_move
 expiry_said,"The matrix's expiry in the header's words: same-day expiry, or expiry and its date",ours:push.confluence.confluence_payload
-into_from_text,"The time the into-the-close line reads from, an hour before the next regular close, in Central Time, with its day when that is not today; None when the close is not known",ours:push.confluence.confluence_payload
+into_from_text,"The time the into-the-close line reads from, 30 minutes before the next regular close, in Central Time, with its day when that is not today; None when the close is not known",ours:push.confluence.confluence_payload
 to_close_text,"The time left to the next regular close in words, hours and minutes, the close named when it is not today's; None when the close is not known",ours:push.confluence.confluence_payload
 ruler,The expected move's bar to the next regular close: the live price's place and the expected range along one axis; None while the live price or the move left is not known,derived:push.confluence._ruler
 by_close_shares,"The net hedging flow to the close in shares of stock: the dollars that must trade by the close, net, over the live price; positive to buy; None when either is not known",derived:calc.obligations.shares_due
@@ -1141,9 +1141,9 @@ into_funds_share,"The leveraged funds' trade by the close in percent of the doll
 into_funds_text,The dollars the leveraged funds must trade by the close as the into-the-close line shows them; None when not known,ours:calc.obligations.into_close
 into_funds_tone,"The tone of the leveraged funds' trade: pos to buy, neg to sell, empty at 0 or not known",ours:calc.obligations.into_close
 into_regime_text,The gamma regime in two words: Short gamma or Long gamma; None while it is not known,ours:calc.obligations.into_close
-into_verdict_text,"What the regime, the day's change and the leveraged funds say together: all three point, they do not agree, long gamma works against the other two, or one is not known",ours:calc.obligations.into_close
+into_verdict_text,"What the regime, the day's change and the leveraged funds say together: all three point, they do not agree, long gamma works against the other two, or one is not known; for a ticker that follows no stock index, that no call is made (the study measured index futures alone)",ours:calc.obligations.into_close
 into_verdict_tone,"The tone of the way the three point when they agree: pos up, neg down; empty otherwise",ours:calc.obligations.into_close
-into_verdict_way,The way the three point when they agree: up into the close or down into the close; None otherwise,ours:calc.obligations.into_close
+into_verdict_way,"The way the three point when they agree: up into the close or down into the close; None otherwise, and for a ticker that follows no stock index",ours:calc.obligations.into_close
 price_response,"The price's move per share of net order flow in the last half hour, over the same over today (each the least-squares line through zero of every 10 seconds' move on their net flow): 1 its usual, above 1 the price moves more than usual for the flow; None when either is not known",derived:calc.quote_flow.quote_flow
 price_response_hover,"The response now and today's usual, each in cents per $1M of flow, in words; shown on hover; None when not known",ours:calc.quote_flow.quote_flow
 price_response_note,"Whether the price's response agrees with the gamma regime, in words; None when either is not known",ours:push.confluence._regime
@@ -1196,7 +1196,7 @@ move_after,"The move from the price a direction was called at to the session's v
 near_judged,"Each call of a touch within 15 minutes whose window has passed, against what happened",derived:calc.matrix_report.marked
 close_judged,"Each hourly call of a touch by the close, against what happened, once the session is over",derived:calc.matrix_report.marked
 touches_judged,"Each strike's first touch after a call of its hold, and whether it held, in time order",derived:calc.matrix_report.marked
-ways_pending,"The issued calls of a direction to the close, pending the official close: the lean two hours before the close, the into-the-close line an hour before it, and the net by the close half an hour before it",derived:calc.matrix_report.marked
+ways_pending,"The issued calls of a direction to the close, pending the official close: the lean two hours before the close, and the into-the-close line and the net by the close half an hour before it",derived:calc.matrix_report.marked
 near_sheets,"The call sheets whose 15-minute window has passed: those read for the touch within 15 minutes, those that said no odds among them",derived:calc.matrix_report.marked
 close_sheets,"The hourly call sheets read for the touch by the close once the session is over, those that said no odds among them",derived:calc.matrix_report.marked
 moved_ratio,"The move that happened over the move expected, over the day's hourly calls; None when not measured",derived:calc.matrix_report.tweaks

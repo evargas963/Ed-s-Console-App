@@ -37,7 +37,6 @@ from calc.matrix_report import (
     FIRST_TARGET,
     FIRST_UNTOLD,
     FIRST_WRONG,
-    HOUR_SEC,
     MEAN_ABS_MOVE,
     NEAR_SEC,
     NOTHING_MARKED,
@@ -815,7 +814,7 @@ def _no_more(_sheet: CallSheet, _said_up: bool) -> str | None:
 #: is read to, and what it says after its side (the lean its odds, the net its size)
 WAY_CALLS = (
     (WAY_LEAN, BY_STRIKE_SEC, "closed", _lean_said),
-    (WAY_INTO, HOUR_SEC, "last hour", _no_more),
+    (WAY_INTO, CLOSING_SEC, "last half hour", _no_more),
     (WAY_NET, CLOSING_SEC, "last half hour", _net_said),
 )
 
