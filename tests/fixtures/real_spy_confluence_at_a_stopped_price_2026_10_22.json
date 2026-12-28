@@ -155,7 +155,7 @@
     "flow_push": null,
     "flow_push_line": "adjustment unavailable",
     "flow_push_note": null,
-    "flow_push_reason": "no time of a regular session is ahead for the flow to push the price over",
+    "flow_push_reason": "the regular session is closed, so there is no time of it for the flow to push the price over",
     "flow_push_said": null,
     "flow_push_text": null,
     "gamma_regime_reason": null,

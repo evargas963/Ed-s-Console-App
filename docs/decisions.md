@@ -148,6 +148,12 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   The push's word on the screen is "est.", no longer "experimental". Named, not measured: the prior
   that a flow does not repeat (variance 1 / 2,340, 180 pairs), the response read at its measure, and
   the push spread evenly over the window.
+- 2026-12-28, the order flow's words outside a regular session: read on the live page at 04:41 CT,
+  before the open, the trust sentence said "order flow, not in this forecast: no time of a regular
+  session is ahead for the flow to push the price over", with the session four hours ahead. The
+  reason is the near window's: outside a regular session there is none. It now says "the regular
+  session is closed, so there is no time of it for the flow to push the price over", as the near
+  odds' own reason does.
 - 2026-12-28, the into-the-close line's limits (model version 2026-12-28.3): guidelines v1.1, "Limit
   short-gamma momentum to supported instruments and times", and his word of 2026-12-25 that the line
   is the call for the last half hour as the paper measured it. The paper (Baltussen and others 2021,
@@ -195,5 +201,12 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   of IWM's and 1% of QQQ's (within $1, three hours of 12-24), so the reading stands as it is. What
   rests at a strike is read when the price is there (the refill on every READ line). Recommended: no
   per-strike depth column.
+- 2026-12-28, the near window's picker (the notes' "Later" list: a pill of 1, 3, 5, 15, 30, 60
+  minutes or the day, setting the near odds' minutes; fixed at 15 since): not built. Each window is
+  a forecast of its own, with its own record and grade (guidelines v1.1: a change to the forecast
+  calculation starts a new forecast version). The 15-minute call has no graded session yet, and the
+  calculators, the push and the report card read one window (`calc.obligations.NEAR_MINUTES`: 57
+  uses, 35 of them the report card's). Recommended: keep 15 minutes until its record has been
+  graded; a picker then, each window recorded and graded on its own.
 - The GitHub sign-in's token scope: the narrowest that lets the agent push branches and open pull
   requests (his account setting).
