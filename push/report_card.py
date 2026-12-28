@@ -1076,7 +1076,7 @@ def _firsts_words(day: FirstDay) -> str:
 def _first_said(call: FirstCall) -> str:
     """Return one first-touch call with what graded it: the strike traded first and when."""
     target, wrong = strike_text(call["target_strike"]), strike_text(call["wrong_if_strike"])
-    at = call["first_touch_ts"]
+    touched = [ct_time(at) for at in (call["first_touch_ts"],) if at is not None]
     ended = {
         FIRST_TARGET: f"{target} traded first: right",
         FIRST_WRONG: f"{wrong} traded first: wrong",
@@ -1086,8 +1086,7 @@ def _first_said(call: FirstCall) -> str:
     return (
         f"{ct_time(call['call_ts'])}: said {target} before {wrong} "
         f"{fixed_text(call['target_odds'], 1)}% from {price_text(call['LAST_PRICE'])} → "
-        + ("" if at is None else f"{ct_time(at)}, ")
-        + ended
+        + ", ".join([*touched, ended])
     )
 
 
