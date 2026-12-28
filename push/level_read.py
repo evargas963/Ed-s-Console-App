@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import TypedDict
 
 from app.options.order_flow.state import level_reads, look_back, prints
+from calc.dealer_position import SideTrust, trusted_net
 from calc.l1_trade_observation import TradedAt, net_at_price
 from calc.level_read import (
     ABOVE,
@@ -33,7 +34,14 @@ from calc.level_read import (
     side_of,
     traded_through,
 )
-from calc.option_window import RECENT_MINUTES, LegTotals, leg_totals
+from calc.matrix_report import side_trust
+from calc.option_window import (
+    RECENT_MINUTES,
+    LegEstimate,
+    LegTotals,
+    leg_estimates,
+    leg_totals,
+)
 from calc.quote_flow import NOW_WINDOW_SEC, flow_said
 from numeric_contract import count_text, fixed_text, price_text, strike_text
 from option_contract import OptionContract
@@ -88,6 +96,9 @@ class ReadLine(TypedDict):
     #: customers bought, sold, and traded with no side (calc.option_window.leg_totals);
     #: None for a side not held over the window; and the two in words (_options)
     read_option_legs: list[list[float] | None]
+    #: the same sides' contracts with no side that were estimated bought, then sold, over
+    #: their volume step (calc.option_window.LegEstimate, est.); None as read_option_legs
+    read_option_legs_est: list[list[float] | None]
     read_options_text: str
     #: which way each reading leans, and whether they agree (_leans)
     read_leans_text: str
@@ -208,6 +219,14 @@ def _response(read: LevelNow, nets: tuple[TradedAt, TradedAt], now: float) -> st
     return ". ".join(said) + "."
 
 
+#: the sides' trust before any morning of the record has checked one: the published
+#: priors alone (calc.matrix_report.side_trust of no day)
+NO_MORNINGS = side_trust(())
+#: one side of a strike over RECENT_MINUTES (calc.option_window.leg_totals, leg_estimates);
+#: None: not held
+type Leg = tuple[LegTotals, LegEstimate] | None
+
+
 @dataclass(frozen=True)
 class Beside:
     """What the READ lines are said from beside the levels' own state; None: not held.
@@ -217,7 +236,10 @@ class Beside:
     quote's middle did over the last minute and what today's own response gives that
     minute's flow, dollars a share (calc.quote_flow.mid_move, usual_move);
     `read_contracts`: the chosen expiry's contracts, whose calls and puts at each strike
-    beside the price are read over RECENT_MINUTES (_legs).
+    beside the price are read over RECENT_MINUTES (_legs). `read_side_trust`: how far each
+    part of the signed option volume is counted (calc.matrix_report.side_trust): what the
+    record's mornings give a side a trade's own price gave and one estimated over a volume
+    step; with no morning told, the published priors (NO_MORNINGS).
     """
 
     read_price: float | None
@@ -225,6 +247,7 @@ class Beside:
     read_mid_move: float | None = None
     read_usual_move: float | None = None
     read_contracts: Sequence[OptionContract] = ()
+    read_side_trust: SideTrust = NO_MORNINGS
 
 
 MOVED = "Quote's middle"
@@ -276,22 +299,36 @@ def _answer(moved: float | None, usual: float | None) -> str:
     )
 
 
-def _leg_said(name: str, level: str, leg: LegTotals | None) -> str:
-    """Return one side of a strike over RECENT_MINUTES in words: bought, sold, side unknown."""
+def _leg_said(name: str, level: str, leg: Leg, trust: SideTrust) -> str:
+    """Return one side of a strike over RECENT_MINUTES in words: bought, sold, side unknown.
+
+    With contracts of no side, what their volume steps estimate of them is said after,
+    apart, with the share of its size the leans count it at (`trust`).
+    """
     if leg is None:
         return LEG_NOT_HELD.format(name, level, RECENT_MINUTES)
-    if not any(leg):
+    sided, estimated = leg
+    if not any(sided):
         return LEG_NOT_TRADED.format(name, level, RECENT_MINUTES)
-    bought, sold, unknown = (count_text(part) for part in leg)
-    return (
+    bought, sold, unknown = (count_text(part) for part in sided)
+    said = (
         f"{name} at {level}, last {RECENT_MINUTES} minutes: {bought} bought · {sold} sold · "
         f"{unknown} side unknown (est.)"
     )
+    if not sided[2]:
+        return said
+    if not any(estimated):
+        return f"{said}, none of them given a side by the quote over their volume step"
+    est_bought, est_sold = (count_text(part) for part in estimated)
+    return (
+        f"{said}, of them {est_bought} bought · {est_sold} sold by the quote over their "
+        f"volume step (est., counted at {fixed_text(100.0 * trust.estimated, 0)}%)"
+    )
 
 
-def _options(level: str, legs: tuple[LegTotals | None, ...]) -> str:
+def _options(level: str, legs: tuple[Leg, ...], trust: SideTrust) -> str:
     """Return a strike's calls and its puts over RECENT_MINUTES in words, each apart."""
-    said = [_leg_said(name, level, leg) for name, leg in zip(LEG_NAMES, legs, strict=True)]
+    said = [_leg_said(name, level, leg, trust) for name, leg in zip(LEG_NAMES, legs, strict=True)]
     return ". ".join(said) + "."
 
 
@@ -303,25 +340,28 @@ def _way(value: float | None) -> str:
 def _leans(
     nets: tuple[TradedAt, TradedAt],
     quoted: tuple[float | None, float | None],
-    legs: tuple[LegTotals | None, ...],
+    legs: tuple[Leg, ...],
+    trust: SideTrust,
 ) -> str:
     """Return which way each reading at a strike leans, and whether they agree (est.).
 
     The stock's trades at the strike and near it, bought less sold; the quote flow now and
     the quote's middle over the last minute (`quoted`); the calls, bought less sold; the
     puts, sold less bought (a put bought leans down). The customers' estimated side each: a
-    hedge reads as a bet does. Listed by way and never summed: two that lean opposite ways
-    are said to disagree.
+    hedge reads as a bet does. Each option side's bought less sold counts the sides a
+    trade's own price gave and those estimated over a volume step, each at its `trust`
+    (calc.dealer_position.trusted_net). Listed by way and never summed: two that lean
+    opposite ways are said to disagree.
     """
     known = [net for _seen, net in nets if net is not None]
-    calls, puts = legs
+    calls, puts = (None if leg is None else trusted_net(*leg, trust) for leg in legs)
     flow, moved = quoted
     ways = [
         ("stock trades", _way(sum(known) if known else None)),
         ("quote flow", _way(flow)),
         ("price", _way(moved)),
-        ("calls", _way(None if calls is None else calls[0] - calls[1])),
-        ("puts", _way(None if puts is None else puts[1] - puts[0])),
+        ("calls", _way(calls)),
+        ("puts", _way(None if puts is None else -puts)),
     ]
     groups = {
         way: [name for name, its in ways if its == way] for way in (UP, DOWN, EVEN, NOT_KNOWN)
@@ -340,21 +380,31 @@ def _leans(
 
 #: what was traded at a READ's level: the stock's trades at it and near it
 #: (calc.l1_trade_observation.net_at_price), and its calls' and puts' contracts (_legs)
-type TradedThere = tuple[tuple[TradedAt, TradedAt], tuple[LegTotals | None, ...]]
+type TradedThere = tuple[tuple[TradedAt, TradedAt], tuple[Leg, ...]]
 
 
 def _legs(
     contracts: Sequence[OptionContract], near: Sequence[float], now: float
-) -> dict[float, tuple[LegTotals | None, ...]]:
+) -> dict[float, tuple[Leg, ...]]:
     """Return each of the strikes `near` with its calls and puts over RECENT_MINUTES (est.).
 
-    The contracts bought, sold and of no side, from the live look-back over the whole
-    minutes before `now` (calc.option_window.leg_totals).
+    The contracts bought, sold and of no side, and of those with no side the contracts
+    estimated bought and sold, from the live look-back over the whole minutes before `now`
+    (calc.option_window.leg_totals, leg_estimates).
     """
     listed = [c for c in contracts if c.symbol and c.strikePrice in near]
     start = int(now // 60) - RECENT_MINUTES
     held = look_back([c.symbol for c in listed if c.symbol], et_date(now).isoformat(), start)
-    return {k: leg_totals([c for c in listed if c.strikePrice == k], held) for k in near}
+    at = {k: [c for c in listed if c.strikePrice == k] for k in near}
+    return {
+        k: tuple(
+            None if sided is None or estimated is None else (sided, estimated)
+            for sided, estimated in zip(
+                leg_totals(legs, held), leg_estimates(legs, held), strict=True
+            )
+        )
+        for k, legs in at.items()
+    }
 
 
 def _line(
@@ -387,9 +437,10 @@ def _line(
         "read_mid_move": beside.read_mid_move,
         "read_usual_move": beside.read_usual_move,
         "read_answer_text": _answer(beside.read_mid_move, beside.read_usual_move),
-        "read_option_legs": [None if leg is None else list(leg) for leg in legs],
-        "read_options_text": _options(level, legs),
-        "read_leans_text": _leans(nets, (flow, beside.read_mid_move), legs),
+        "read_option_legs": [None if leg is None else list(leg[0]) for leg in legs],
+        "read_option_legs_est": [None if leg is None else list(leg[1]) for leg in legs],
+        "read_options_text": _options(level, legs, beside.read_side_trust),
+        "read_leans_text": _leans(nets, (flow, beside.read_mid_move), legs, beside.read_side_trust),
         "read_since_text": None if last is None else f"since {ct_time(last.read_ts)}",
         "read_trigger_text": None if last is None else _trigger(last),
         "read_past": past,
@@ -425,8 +476,11 @@ def _rule(sized: Sequence[float], unquoted: bool) -> str:
             "why, and never whether it lasts. Beside them: what the quote's middle did over that "
             "time and what today's own response gives its quote flow; the strike's calls and "
             f"puts over the last {RECENT_MINUTES} minutes, the contracts customers bought, sold "
-            "and traded with no side (est.); and which way each leans (a call bought or a put "
-            "sold up, a call sold or a put bought down: a hedge reads as a bet does). A "
+            "and traded with no side (est.), and of those with no side the contracts their "
+            "volume steps estimate bought and sold, said apart; and which way each leans (a "
+            "call bought or a put sold up, a call sold or a put bought down: a hedge reads as a "
+            "bet does; an estimated side counts at the share of its size the mornings' checks "
+            "give it, nothing until they have). A "
             "candidate is evidence, never an entry.",
             *([NO_QUOTE] if unquoted else []),
         ]

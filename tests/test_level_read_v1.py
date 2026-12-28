@@ -34,6 +34,7 @@ from app.options.order_flow import state as live
 from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import OrderFlowState
 from calc.confluence_composite import SIDES
+from calc.dealer_position import SideTrust, trusted_net
 from calc.l1_trade_observation import KeptPrint, net_at_price
 from calc.level_read import (
     ABOVE,
@@ -69,11 +70,13 @@ from db import stored_rows
 from option_contract import read_chain
 from push import report_card as push_report_card
 from push.level_read import (
+    NO_MORNINGS,
     NO_PRICE,
     NO_QUOTE,
     NO_READ,
     OFF_GRID,
     Beside,
+    ReadLine,
     beside,
     read_lines,
 )
@@ -764,6 +767,7 @@ def test_the_matrix_says_the_read_of_the_strikes_beside_the_price_in_words():
         "response to that minute's quote flow: up 16.1¢ (est.): the price made 6% of it.",
         # the capture is the stock's alone: no option contract is held
         "read_option_legs": [None, None],
+        "read_option_legs_est": [None, None],
         "read_options_text": "Calls at 740: not held over the last 5 minutes. Puts at 740: "
         "not held over the last 5 minutes.",
         "read_leans_text": "Leans (est.), they agree. up: quote flow, price · not known: "
@@ -1156,8 +1160,9 @@ def test_a_strikes_calls_and_puts_are_said_apart_and_lean_with_the_rest():
     assert (near["read_level"], far["read_level"]) == (740.0, 739.0)
     assert (near["read_option_legs"], near["read_options_text"], near["read_leans_text"]) == (
         [[120.0, 80.0, 15.0], [40.0, 10.0, 0.0]],
-        "Calls at 740, last 5 minutes: 120 bought · 80 sold · 15 side unknown (est.). Puts at "
-        "740, last 5 minutes: 40 bought · 10 sold · 0 side unknown (est.).",
+        "Calls at 740, last 5 minutes: 120 bought · 80 sold · 15 side unknown (est.), none of "
+        "them given a side by the quote over their volume step. Puts at 740, last 5 minutes: 40 "
+        "bought · 10 sold · 0 side unknown (est.).",
         "Leans (est.), they disagree. up: quote flow, price, calls · down: puts · not known: "
         "stock trades.",
     )
@@ -1168,3 +1173,60 @@ def test_a_strikes_calls_and_puts_are_said_apart_and_lean_with_the_rest():
         "Leans (est.), they agree. up: quote flow, price · even: calls · not known: stock "
         "trades, puts.",
     )
+
+
+@pytest.mark.usefixtures("feed")
+def test_contracts_of_no_side_are_said_as_estimated_and_lean_at_the_trust_they_are_given():
+    """INDUCED option messages at 740: 10 calls sold by their trade, then a step of 60.
+
+    12:30 ET: 10 calls trade at the bid of 1.00: sold. 12:31 ET: the volume rises 60 and the
+    step's last trade is 5 at the ask of 1.10: bought; the other 55 have no side. Over that
+    step the ask's size fell from 60 to 20 at an unchanged 1.10: 40 contracts taken at the
+    ask are estimated bought, the other 15 stay unknown. The line says the estimate apart,
+    with the share the leans count it at. With no morning told that share is 0 and the
+    calls lean down, by 5 bought less 10 sold; at an INDUCED trust of 40% for a trade's own
+    side and 50% for an estimated one, 0.4 x -5 + 0.5 x 40 = +18: up; with no trust in
+    either part the calls' lean is not known, never even.
+    """
+    chain = read_chain(
+        fixture_json("real_spy_option_stream_two_strikes_2026_11_23.json")["chain_rows"]
+    )
+    call = next(c for c in chain if c.strikePrice == 721.0 and c.putCall == "CALL")
+    assert call.symbol
+    listed = [replace(call, strikePrice=740.0)]
+    live.clear_all_live_state()
+    at = _at(12, 34)
+    _live_lines(at, STRIKES)
+    bus = MessageBus()
+    opened = _option_item(call.symbol, _at(12, 28), 1000.0, None)
+    sold = _option_item(call.symbol, _at(12, 30), 1010.0, (1.0, 10.0))
+    taken = _option_item(call.symbol, _at(12, 31), 1070.0, (1.1, 5.0))
+    taken["content"]["ASK_SIZE"] = 20
+    for m in (opened, sold, taken):
+        record = on_the_bus(bus, "LEVELONE_OPTIONS", m["content"], m["ts_recv"], m["timestamp"])
+        apply_record(live._LIVE_STATE, "LEVELONE_OPTIONS", record)
+    steps = live.quote_steps("SPY")
+    moved, usual = mid_move(steps[0], at * 1000.0), usual_move(*steps, at * 1000.0)
+
+    def near(trust: SideTrust) -> ReadLine:
+        seen = Beside(739.925, 1.0, moved, usual, listed, trust)
+        return read_lines("SPY", STRIKES, seen, at)["level_reads"][0]
+
+    unchecked = near(NO_MORNINGS)
+    assert (NO_MORNINGS.estimated, NO_MORNINGS.measured > 0) == (0.0, True)
+    assert unchecked["read_level"] == 740.0
+    assert unchecked["read_option_legs"] == [[5.0, 10.0, 55.0], None]
+    assert unchecked["read_option_legs_est"] == [[40.0, 0.0], None]
+    assert unchecked["read_options_text"] == (
+        "Calls at 740, last 5 minutes: 5 bought · 10 sold · 55 side unknown (est.), of them 40 "
+        "bought · 0 sold by the quote over their volume step (est., counted at 0%). Puts at "
+        "740: not held over the last 5 minutes."
+    )
+    assert "down: calls" in unchecked["read_leans_text"]
+    checked = near(SideTrust(0.4, 0.5, 20, 20))
+    assert "counted at 50%" in checked["read_options_text"]
+    assert "calls" in checked["read_leans_text"].split("up: ")[1].split(" · ")[0]
+    assert trusted_net((5.0, 10.0, 55.0), (40.0, 0.0), SideTrust(0.4, 0.5, 20, 20)) == 18.0
+    untrusted = near(SideTrust(0.0, 0.0, 20, 20))
+    assert "calls" in untrusted["read_leans_text"].split("not known: ")[1]
+    assert trusted_net((5.0, 10.0, 55.0), (40.0, 0.0), SideTrust(0.0, 0.0, 20, 20)) is None

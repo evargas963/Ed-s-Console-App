@@ -893,8 +893,9 @@ def test_the_read_is_handed_the_calls_and_puts_of_the_strikes_beside_the_price()
     The recorded option stream applied as in production, then the matrix's own reader
     (push.level_read._legs) at the stock price the stream last carried, 720.19: the
     strikes it lies between. 721 has its call's and its put's contracts bought, sold and of
-    no side from 10:05 ET on, as worked out from the raw items (_worked_out); 720, whose
-    contracts the capture does not hold, has neither side, never a 0.
+    no side from 10:05 ET on, as worked out from the raw items (_worked_out), and beside
+    each the estimate of those with no side; 720, whose contracts the capture does not hold,
+    has neither side, never a 0.
     """
     now = datetime(2026, 11, 23, 10, 10, tzinfo=ET)
     spot = _underlying(None)
@@ -908,6 +909,7 @@ def test_the_read_is_handed_the_calls_and_puts_of_the_strikes_beside_the_price()
             record = on_the_bus(bus, "LEVELONE_OPTIONS", m["content"], m["ts_recv"], m["timestamp"])
             apply_record(live_state._LIVE_STATE, "LEVELONE_OPTIONS", record)
         got = level_read._legs(chain, beside([720.0, 721.0, 722.0, 723.0], spot), now.timestamp())
+        looks = live_state.look_back(FX["symbols"], DAY, int(now.timestamp() // 60) - 5)
     finally:
         live_state.clear_all_live_state()
     expected = _worked_out((now.timestamp() // 60 - 5) * 60.0)
@@ -915,5 +917,14 @@ def test_the_read_is_handed_the_calls_and_puts_of_the_strikes_beside_the_price()
     call = next(symbol_of(c) for c in legs if c.putCall == "CALL")
     put = next(symbol_of(c) for c in legs if c.putCall == "PUT")
     held = tuple(expected[symbol]["totals"][:3] for symbol in (call, put))
-    assert got == {720.0: (None, None), 721.0: held}
+    sided = {k: tuple(None if leg is None else leg[0] for leg in legs) for k, legs in got.items()}
+    assert sided == {720.0: (None, None), 721.0: held}
     assert sum(sum(leg) for leg in held) > 0, "not vacuous"
+    # beside each side, its contracts of no side as their volume steps estimate them (est.):
+    # the look-back's own EST_BOUGHT and EST_SOLD, never more than the side's unknown
+    estimated = [None if leg is None else leg[1] for leg in got[721.0]]
+    assert estimated == [
+        (looks[s].window_totals[EST_BOUGHT], looks[s].window_totals[EST_SOLD]) for s in (call, put)
+    ]
+    assert all(sum(est) <= leg[2] + 1e-9 for est, leg in zip(estimated, held, strict=True) if est)
+    assert sum(sum(est) for est in estimated if est) > 0, "not vacuous"
