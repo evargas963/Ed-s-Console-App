@@ -5,16 +5,14 @@ Operator 2026-12-25: "yes i want to be able to pull them up in the app." On Schw
 messages as the Recorder kept them across the daily break's end: SECURITY_STATUS Closed, Auction
 at 4:45 PM CT, Normal at 5:00 PM CT with the session's first trades, and the 1-minute bars of
 5:00 and 5:01 PM CT), through the real code: the stream's publisher, the bus, the daemon's intake,
-the plane and the price row. The daemon's beat is INDUCED: what it holds, and when.
+the plane and the price row. The daemon's beat is INDUCED: what it holds, and when. The row
+as the page's own socket sends it: tests/test_live_ui_daemon_to_browser_v1.py.
 """
 
 from __future__ import annotations
 
 import asyncio
-import json
 from datetime import datetime
-
-from websockets.asyncio.client import connect
 
 import live_market_plane as lmp
 import server
@@ -28,9 +26,8 @@ from state import bar_store
 from state.price_level_store import canonical_price_level_snapshot
 from stream_spine import LOG, HealthRegistry, MessageBus
 from tests import feed_live_helper
-from tests.feed_live_helper import ROUND_SEC, clock_from, daemon_status, on_the_bus
+from tests.feed_live_helper import ROUND_SEC, daemon_status, on_the_bus
 from tests.shared_helpers import et_ts, fixture_json
-from tests.test_live_push_channel_v1 import listener, page_socket_stats, serve_page_socket
 
 _SENT = fixture_json("real_es_futures_reopen_2026_12_28.json")
 #: /ES's LEVELONE_FUTURES messages, oldest first: the whole record, then each change
@@ -139,57 +136,6 @@ def test_a_futures_price_row_is_schwabs_record_live_by_schwabs_own_status_of_it(
     built = lmp.built_minutes(ES)[-1]  # the forming bar's own: the minute of the newest trade
     assert (built.bar_start_ts, built.CLOSE_PRICE) == (1798498920.0, 7479.5)
     assert time_et.HELD.first_trade == {}  # a future's trade begins no stock market's day
-
-
-def test_a_page_that_selects_a_future_is_sent_its_live_row_over_the_page_socket():
-    """Typed "/es", it is served under Schwab's "/ES": the stream, the bus, the daemon, the page.
-
-    The daemon follows the bus as the program runs it (capture.Daemon.follow_market) and the
-    page's own socket sends the row (live_ui), at 9 PM ET, the stock market's sessions over.
-    """
-    clock = clock_from(STOCKS_CLOSED)
-
-    def beat(now: float) -> lmp.Beat:  # INDUCED: Schwab's futures quotes hold /ES, socket open
-        return daemon_status(now, schwab_socket_open=True, held_symbols={"LEVELONE_FUTURES": [ES]})
-
-    async def go() -> dict:
-        sock, url = listener()
-        bus, stop = MessageBus(), asyncio.Event()
-        serving = asyncio.create_task(
-            serve_page_socket(stop, sock, {"heartbeat_fn": beat, "clock": clock})
-        )
-        daemon = capture.Daemon(bus, HealthRegistry(), [])
-        following = asyncio.create_task(daemon.follow_market(stop))
-        await page_socket_stats()
-        try:
-            async with connect(f"{url}/ws") as ws:
-                await ws.send(json.dumps({"op": "subscribe", "symbols": ["/es"]}))
-                publish = connection._publisher("LEVELONE_FUTURES", bus, HealthRegistry())
-                for m in QUOTES:
-                    publish({"timestamp": m["timestamp"], "content": [m["content"]]}, m["ts_recv"])
-                named: list[dict] = []
-                async with asyncio.timeout(5.0):
-                    while True:
-                        frame = json.loads(await ws.recv())
-                        rows = [r for r in frame.get("rows", []) if r["LAST_PRICE"] == 7479.5]
-                        if rows:
-                            return {"row": rows[0], "symbols": named}
-                        if frame["type"] == "symbols":
-                            named = frame["symbols"]
-        finally:
-            stop.set()
-            await asyncio.wait_for(asyncio.gather(serving, following, return_exceptions=True), 5)
-
-    sent = asyncio.run(go())
-    assert [(s["requested"], s["key"], s["display"]) for s in sent["symbols"]] == [("/es", ES, ES)]
-    row = sent["row"]
-    assert (row["ticker"], row["feed_live"], row["feed_label"], row["outage"]) == (
-        ES,
-        True,
-        lmp.LIVE,
-        None,
-    )
-    assert (row["BID_PRICE"], row["ASK_PRICE"], row["TOTAL_VOLUME"]) == (7479.25, 7479.75, 600)
 
 
 def test_a_future_schwab_is_not_delivering_says_so_in_the_futures_own_words():
