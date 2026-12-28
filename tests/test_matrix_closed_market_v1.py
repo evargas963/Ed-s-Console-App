@@ -97,6 +97,8 @@ def closed_market_panels(
             instants[0],
         )
         server._publish_levels(tk, captures=last_capture_per_day(db, tk, 2), now=instants[0])
+        for now in instants:  # the levels loop's count, which the matrix reads
+            server._count_holds([tk], now)
         asked: PanelAsk = {"expirationDate": None, "centre": None}
         if call_at is not None:
             # the page's first view asks for the look-back the call is made over
