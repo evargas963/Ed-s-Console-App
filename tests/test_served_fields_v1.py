@@ -1483,3 +1483,87 @@ def test_every_field_the_matrix_is_served_has_its_row_of_what_it_does():
         assert row["field"] and row["code"], row
     named = [(row["kind"], row["field"]) for row in others]
     assert len(named) == len(set(named)), "a Schwab field or a feature has two rows"
+
+
+#: a reference of docs/matrix_fields.csv to code: the file, then the name defined in it
+CODE_NAMED = re.compile(r"((?:\w+/)*[\w\-]+(?:\.spec)?\.(?:py|js))::([A-Za-z_$][\w$]*)")
+#: the same file followed by a line number: what an edit above it makes wrong
+CODE_LINE = re.compile(
+    r"[\w\-]+\.(?:py|js):\d"
+    r"|(?<!schwab_fields\.csv )\blines? \d{2,4}\b(?!\.)"
+    r"|\b(?:served|text|premium|[A-Z_]{4,}) at \d{3,4}\b(?!\.)"
+    r"|\)(?:, \d{3,4}){2,}"
+    r"|\(\d{2,4}-\d{2,4}\)"
+)
+#: a name a page script defines: a function, a variable, or a function-valued key
+JS_NAME = re.compile(
+    r"^\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)"
+    r"|^\s*(?:var|let|const)\s+([A-Za-z_$][\w$]*)\s*="
+    r"|^\s*([A-Za-z_$][\w$]*)\s*:\s*function",
+    re.MULTILINE,
+)
+#: a Schwab field's row of the field list, as the trace cites it
+SCHWAB_LINE = re.compile(r"docs/schwab_fields\.csv lines? (\d+)")
+
+
+def _names_defined(file: Path) -> set[str]:
+    """Return every name `file` defines: its functions, classes, and module-level names."""
+    source = file.read_text(encoding="utf-8")
+    if file.suffix == ".js":
+        return {name for found in JS_NAME.findall(source) for name in found if name}
+    tree = ast.parse(source)
+    names = {
+        node.name
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+    }
+    for node in tree.body:
+        targets: list[ast.expr] = []
+        if isinstance(node, ast.Assign):
+            targets = list(node.targets)
+        elif isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+        elif isinstance(node, ast.TypeAlias):
+            targets = [node.name]
+        names |= {target.id for target in targets if isinstance(target, ast.Name)}
+    return names
+
+
+def test_the_trace_names_code_by_its_name_never_by_a_line(tracked_files: list[str]):
+    """docs/matrix_fields.csv points at code as `file::name`, and the file defines that name.
+
+    A line number, after the file, as the words "line 218" or "text at 1266", or bare
+    after a name ("), 1947, 1959", "(188-244)"), is wrong after the next edit
+    above it: by 2026-12-27, three merges after the trace was written, 455 of the 957
+    references that named their function no longer pointed inside it. So none is written,
+    and a name that is renamed or removed fails
+    here. A file is named by its path or its last part, which exactly one tracked file
+    ends with. A Schwab field's row of docs/schwab_fields.csv is still cited by its line,
+    and that line holds a word of the field the row is about.
+    """
+    rows = dictionary_rows("matrix_fields.csv")
+    cells = [(row["field"], cell) for row in rows for cell in row.values()]
+    assert [cell for _field, cell in cells if CODE_LINE.search(cell)] == []
+    tracked = [p for p in tracked_files if p.endswith((".py", ".js"))]
+    cited = {found for _field, cell in cells for found in CODE_NAMED.findall(cell)}
+    assert len(cited) > 500
+    defined: dict[str, set[str]] = {}
+    lost: list[str] = []
+    for short, name in sorted(cited):
+        files = [p for p in tracked if p == short or p.endswith("/" + short)]
+        if len(files) != 1:
+            lost.append(f"{short}: {len(files)} files")
+            continue
+        if files[0] not in defined:
+            defined[files[0]] = _names_defined(ROOT / files[0])
+        if name not in defined[files[0]]:
+            lost.append(f"{short}::{name}")
+    assert lost == []
+    listed = (ROOT / "docs" / "schwab_fields.csv").read_text(encoding="utf-8").split("\n")
+    astray = [
+        (field, line)
+        for field, cell in cells
+        for line in SCHWAB_LINE.findall(cell)
+        if not any(word in listed[int(line) - 1] for word in re.findall(r"[A-Za-z_]{4,}", field))
+    ]
+    assert astray == []
