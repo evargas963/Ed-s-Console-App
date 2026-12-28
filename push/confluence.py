@@ -158,6 +158,8 @@ from calc.quote_flow import (
     mid_move,
     pressure_said,
     quote_flow,
+    refill_now,
+    refill_said,
     response_note,
     usual_move,
 )
@@ -839,6 +841,13 @@ class NearWindow(TypedDict):
     #: who is pressing with whether the price answers (calc.quote_flow.pressure_said)
     flow_mid_move: float | None
     pressure_said: str
+    #: of the shares removed from the best ask over the last minute, traded or cancelled,
+    #: the share added back, and the same at the best bid (calc.quote_flow.refill_now): 1 or
+    #: more, the side was refilled whole; each None with none removed or no quote change
+    #: sent; and both in words (refill_said), which the READ's answer line ends with
+    ask_refill: float | None
+    bid_refill: float | None
+    refill_said: str
     #: the adjustment the push makes, as the Direction card's line and its hover say it
     #: (_push_line): a push with its points, none expected, or not available, each its own
     flow_push_line: str
@@ -2023,6 +2032,7 @@ def confluence_payload(
     push_now = pressed["flow_push"]
     near_end, near_name = _near_window(span, now)
     mid_moved = mid_move(steps[0], now.timestamp() * 1000.0)
+    refill = refill_now(steps[0], now.timestamp() * 1000.0)
     # each part of the net alone, for the model run again without a family
     hedging, funds_due = push_parts(close, funds)
     moves = replace(
@@ -2090,6 +2100,9 @@ def confluence_payload(
             "near_window_text": near_name,
             "flow_mid_move": mid_moved,
             "pressure_said": pressure_said(resting["book_hit_dollars"], mid_moved),
+            "ask_refill": None if refill is None else refill.ask_refill,
+            "bid_refill": None if refill is None else refill.bid_refill,
+            "refill_said": refill_said(refill),
             "flow_push_line": push_line,
             "flow_push_note": push_note,
             **_regime(short_gamma, None if here is None else cells[here], flow),
@@ -2116,6 +2129,7 @@ def confluence_payload(
                 mid_moved,
                 usual_move(*steps, now.timestamp() * 1000.0),
                 published.priced_by_expiry[chosen],
+                refill_said(refill),
             ),
             now.timestamp(),
         ),
