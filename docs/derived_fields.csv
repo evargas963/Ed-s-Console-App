@@ -1487,3 +1487,24 @@ ask_added_now,"Over the last minute: the shares the changes of the best quote ad
 ask_removed_now,"Over the last minute: the shares the changes of the best quote removed from the best ask, traded or cancelled, which the best quote does not tell apart: the old size whole when the ask rose and the fall in size at the same price",derived:calc.quote_flow.refill_now
 bid_added_now,"Over the last minute: the shares the changes of the best quote added at the best bid: its whole new size when the bid rose and the rise in size at the same price (Cont, Kukanov and Stoikov)",derived:calc.quote_flow.refill_now
 bid_removed_now,"Over the last minute: the shares the changes of the best quote removed from the best bid, traded or cancelled, which the best quote does not tell apart: the old size whole when the bid fell and the fall in size at the same price",derived:calc.quote_flow.refill_now
+target_priced_odds,"The options' own odds, in percent, that the target strike is touched before the strike on the other side: the same count as target_odds over the paths on the options' smile alone (no dealers, funds or push), the baseline the call is judged against; None with no call or while that run has none",derived:calc.obligations.target
+first_touched,"Which of a first-touch call's two strikes the 1-minute bars show traded first after the call: target, wrong, neither (neither by the close: counted, never scored) or untold (both in one bar, the call's own minute, or a minute not held: counted, never scored)",derived:calc.matrix_report.first_calls
+first_touch_ts,"The start of the bar that traded at the strike touched first, in seconds since the epoch; None with none",derived:calc.matrix_report.first_calls
+first_calls,"Each first-touch call of a session's quarter-hour sheets the bars have answered, with which strike traded first",derived:calc.matrix_report.first_calls
+first_day,"A session's first-touch calls, summed: those said, those the bars tell, those right, their squared errors and the options' own, and those with neither strike traded or not told",derived:calc.matrix_report.first_day
+firsts_said,"How many first-touch calls a session's quarter-hour sheets said, one that still waits among them",derived:calc.matrix_report.firsts_said
+firsts_marked,How many of a session's first-touch calls the bars tell: the target or the other strike traded first,derived:calc.matrix_report.first_day
+firsts_right,"Of a session's told first-touch calls, those whose target strike traded first",derived:calc.matrix_report.first_day
+firsts_squared_error,"The squared errors of the odds said of a session's told first-touch calls, summed: 50% said of each gives 0.25 each",derived:calc.matrix_report.first_day
+firsts_priced_squared_error,"The options' own odds' squared errors summed over the session's told first-touch calls, the baseline of the same calls; absent unless every one of them holds those odds",derived:calc.matrix_report.first_day
+firsts_neither,"How many of a session's first-touch calls had neither strike traded by the close: counted, never scored",derived:calc.matrix_report.first_day
+firsts_untold,"How many of a session's first-touch calls the 1-minute bars cannot tell: counted, never scored",derived:calc.matrix_report.first_day
+read_beyond,"The price as far again beyond the quote's middle as the middle stood from the level when a held or failed READ formed, on the READ's side: the middle doubled less the level",derived:calc.level_read.followed
+read_followed,What the stock's trades did after a held or failed READ: went on (a trade beyond read_beyond before one back across the level) or came back (the level crossed first); None while neither has traded,derived:calc.level_read.followed
+read_followed_ms,"Schwab's time of the trade that told what followed a READ, in milliseconds since the epoch; None with none",derived:calc.level_read.followed
+read_followed_price,Schwab's price of the trade that told what followed a READ; None with none,derived:calc.level_read.followed
+reads_followed,"Each held or failed READ of a session with what the stock's trades did next, in the order they formed; absent in a session marked before 2026-12-28",derived:calc.level_read.followed
+reads_day,"A session's held and failed READs with what followed, summed under the READ's version that read them; absent in a session marked before 2026-12-28",derived:calc.level_read.reads_day
+reads_said,How many held or failed READs of a session formed with a quote's middle: those that can be followed,derived:calc.level_read.reads_day
+reads_went_on,"Of a session's held and failed READs, those after which the price went on before any trade back across the level",derived:calc.level_read.reads_day
+reads_came_back,"Of a session's held and failed READs, those after which a trade came back across the level first",derived:calc.level_read.reads_day

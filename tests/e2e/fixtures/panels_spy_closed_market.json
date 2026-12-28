@@ -118,6 +118,8 @@
       "target_strike_text": "709",
       "target_odds": 58.9375,
       "target_odds_text": "59",
+      "target_priced_odds": 58.75,
+      "target_priced_odds_text": "59",
       "wrong_if_strike": 707.0,
       "wrong_if_strike_text": "707",
       "target_said": "est.: the price is more likely to touch 709 before 707, 59%: of the simulated paths that touch either by the close, the share that touch it first, on the options' smile at every strike, the dealers' gamma at each, today's realized variance and the net hedging flow's drift. Wrong if 707 is touched first. Neither may be touched before the close.",

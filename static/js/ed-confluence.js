@@ -1058,6 +1058,7 @@
           esc(orDash(o.wrong_if_strike_text)) +
           "</b></div>" +
           pair(esc(o.target_strike_text) + " first", odds(o.target_odds_text)) +
+          pair("options' own odds", odds(o.target_priced_odds_text)) +
           pair("touch in " + esc(o.near_window_text), odds(row.touch_near_text)) +
           pair("holds if touched", odds(row.hold_if_touched_text))
         : '<div class="cms-dim">' +

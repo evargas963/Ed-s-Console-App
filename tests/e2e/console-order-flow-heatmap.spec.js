@@ -277,6 +277,9 @@ test("a ticker switch leaves nothing of the last ticker's book grid", async ({ p
     localStorage.setItem("ed_book_venue", "NASDAQ_BOOK");
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
+  // the chart is made by the first grid's own frame, which writes the caption: the probe below
+  // reads a chart, so the caption is waited on first (window.EdBookHeatmap.state is null before)
+  await expect(page.locator("#ofhBody .ofh-foot")).toHaveText(HEAT.window_said);
   const cells = () => page.evaluate(() => window.EdBookHeatmap.state().heatCells);
   await expect.poll(cells).toBe(HEAT.cells.length);
   await page.evaluate(() => window.EdShell.setTicker("QQQ"));

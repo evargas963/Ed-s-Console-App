@@ -1136,9 +1136,14 @@ def test_the_target_is_the_neighbour_strike_touched_first_and_the_other_proves_i
     said = got["target_said"]
     assert said is not None and f"touch 702 before 698, {got['target_odds']:.0f}%" in said
     assert "Wrong if 698 is touched first" in said
+    # the options' own odds of the same strike first: the smile alone, no amplifier, no drift
+    plain = _two_levels(up, down, 0.005, 0.0)
+    assert got["target_priced_odds"] == pytest.approx(plain, abs=PATHS_WITHIN)
+    assert got["target_priced_odds_text"] == f"{got['target_priced_odds']:.0f}"
     down_moves = _moves(EVEN, drift=-0.0004)
     fell = target(EVEN, 700.0, read(EVEN, 700.0, down_moves))
     assert (fell["target_strike"], fell["wrong_if_strike"]) == (698.0, 702.0)
+    assert fell["target_priced_odds"] == pytest.approx(100.0 - plain, abs=PATHS_WITHIN)
     assert fell["target_odds"] == pytest.approx(
         100.0 - _two_levels(up, down, 0.005 * 1.15, -0.0004), abs=PATHS_WITHIN
     )
@@ -1154,6 +1159,7 @@ def test_the_target_is_the_neighbour_strike_touched_first_and_the_other_proves_i
         assert unknown["target_reason"] == why
         assert unknown["target_strike"] is None and unknown["target_said"] is None
         assert unknown["target_odds_text"] is None and unknown["wrong_if_strike_text"] is None
+        assert unknown["target_priced_odds"] is None and unknown["target_priced_odds_text"] is None
 
 
 def test_levels_that_stand_score_the_close_and_have_no_next_fifteen_minutes():

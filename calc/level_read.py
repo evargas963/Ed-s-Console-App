@@ -22,6 +22,10 @@ The READ, the first that applies:
 A crossing ends 1. The order flow's sign alone changes nothing; pressure against the strict
 side while the middle is back at the level is reported with a held or failed READ.
 
+Graded forward (followed): after a held or failed READ, whether the stock's trades went on as
+far again from the level as the quote's middle stood from it, or came back across the level
+first. Equally far each way, so with nothing known each comes first half the time: a coin.
+
 Pure: each function takes its inputs and the observation's time; none reads a clock.
 """
 
@@ -29,10 +33,11 @@ from __future__ import annotations
 
 import math
 import statistics
+from bisect import bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
-from typing import NamedTuple
+from typing import NamedTuple, TypedDict
 
 from calc.quote_flow import NOW_WINDOW_SEC
 
@@ -155,6 +160,103 @@ class LevelNow:
     #: middle with no whole quote held: no retest can be judged
     read_tolerance: float
     read_mid: float | None
+
+
+#: what followed a held or failed READ, by the stock's own trades (followed): the price went
+#: on, as far again beyond the quote's middle as the middle stood from the level when the READ
+#: formed, or a trade came back across the level first
+WENT_ON, CAME_BACK = "went on", "came back"
+#: a trade is beyond a price by more than this: a quote's middle is a half cent, and its
+#: double less a level is not exact in binary
+BEYOND = 1e-9
+
+
+class ReadFollowed(TypedDict):
+    """A held or failed READ with what the stock's trades did next (followed), est.
+
+    `read_beyond`: the price as far again beyond `read_mid` as the middle stood from the
+    level, on the READ's side. `read_followed`: WENT_ON when a trade beyond it came before
+    one back across the level, CAME_BACK when the level was crossed first, None while
+    neither has traded. `read_followed_ms`, `read_followed_price`: Schwab's time and price of
+    that trade, None with none. Equally far each way from the middle: with nothing known of
+    the next move each comes first half the time, which is what the READ is graded against.
+    """
+
+    read_ts: float
+    read_level: float
+    read_state: str
+    read_side: str
+    read_opposed: bool
+    read_mid: float
+    read_beyond: float
+    read_followed: str | None
+    read_followed_ms: float | None
+    read_followed_price: float | None
+
+
+def followed(
+    change: ReadChange, trade_times_ms: Sequence[float], trade_prices: Sequence[float]
+) -> ReadFollowed | None:
+    """Return what the trades after a held or failed READ did; None for any other change.
+
+    `trade_times_ms`, `trade_prices`: the stock's trades of the day as Schwab timed them,
+    oldest first. Read from the first trade Schwab timed after the READ formed: the first
+    that is beyond `read_beyond` (WENT_ON) or across the level (CAME_BACK) tells it. None too
+    when the READ formed with no quote's middle: there is no distance to go on by.
+    """
+    mid = change.read_mid
+    if change.read_state not in (HELD, FAILED) or mid is None:
+        return None
+    sign = 1.0 if change.read_side == ABOVE else -1.0
+    beyond = 2.0 * mid - change.read_level
+    said: ReadFollowed = {
+        "read_ts": change.read_ts,
+        "read_level": change.read_level,
+        "read_state": change.read_state,
+        "read_side": change.read_side,
+        "read_opposed": change.read_opposed,
+        "read_mid": mid,
+        "read_beyond": beyond,
+        "read_followed": None,
+        "read_followed_ms": None,
+        "read_followed_price": None,
+    }
+    first = bisect_right(trade_times_ms, change.read_ts * 1000.0)
+    for at_ms, price in zip(trade_times_ms[first:], trade_prices[first:], strict=True):
+        on, back = sign * (price - beyond) > BEYOND, sign * (change.read_level - price) > BEYOND
+        if on or back:
+            return {
+                **said,
+                "read_followed": WENT_ON if on else CAME_BACK,
+                "read_followed_ms": at_ms,
+                "read_followed_price": price,
+            }
+    return said
+
+
+class ReadsDay(TypedDict):
+    """A session's held and failed READs with what followed, summed (reads_day).
+
+    `reads_said`: the READs that formed with a quote's middle; `reads_went_on`,
+    `reads_came_back`: those told each way; the rest are still open. `read_version`: the
+    rule's version that read them (READ_VERSION): sessions of another version are never
+    summed with these.
+    """
+
+    read_version: str
+    reads_said: int
+    reads_went_on: int
+    reads_came_back: int
+
+
+def reads_day(reads: Sequence[ReadFollowed]) -> ReadsDay:
+    """Return `reads` summed (ReadsDay), under the rule's version now."""
+    return {
+        "read_version": READ_VERSION,
+        "reads_said": len(reads),
+        "reads_went_on": sum(read["read_followed"] == WENT_ON for read in reads),
+        "reads_came_back": sum(read["read_followed"] == CAME_BACK for read in reads),
+    }
 
 
 def traded_through(read: LevelNow, now: float) -> bool:

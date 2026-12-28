@@ -984,8 +984,14 @@ them".
   direction, the same run on the smile alone (`Ahead.lean_priced_up`, `lean_near_priced_up`), and
   the report card says the model's error beside that baseline's over the same graded calls
   (`calc.matrix_report.priced_squared_errors`); a call kept before 2026-12-28 holds none, and a set
-  with such a call is said beside a coin's 0.250 as before. The model is also run again without one
-  family at a time, on the same draws (`calc.obligations.read`, `Read.without_paths`): without
+  with such a call is said beside a coin's 0.250 as before. The setup, which of the two strikes
+  beside the price's own trades first (`calc.obligations.target`), is kept with each call beside the
+  options' own odds of the same strike first (`Target.target_priced_odds`) and graded on the
+  1-minute bars from the call to the close (`calc.matrix_report.first_calls`): the first bar that
+  reached either strike tells it; the call's own minute, both strikes in one bar and a minute not
+  held are not told, and neither by the close is counted, never scored. The card says the session
+  and the record on two lines (`push.report_card._first_lines`). The model is also run again without
+  one family at a time, on the same draws (`calc.obligations.read`, `Read.without_paths`): without
   today's realized variance (the prior's level), without the leveraged funds' trade (the dealers'
   drift alone), and without the dealers' positions (the smile alone, every strike of it whether or
   not the dealers' gamma is known there, the funds' drift alone, the variance's level read again
@@ -1113,8 +1119,14 @@ them".
   already is (a unique index and SQLite's `INSERT OR IGNORE`); no live screen reads the table. Every
   crossing, window and change is timed by Schwab, the newer of its trade time and quote time
   (`calc.level_read.seen_at`, rule 8). A ticker with no best quote is read by its crossings alone,
-  and a strike at no half dollar of price has no READ; each says so. Enforced by:
-  `tests/test_level_read_v1.py`, `tests/e2e/console-confluence.spec.js`.
+  and a strike at no half dollar of price has no READ; each says so. Each held or failed READ is
+  graded forward by the stock's own trades after it (`calc.level_read.followed`): went on, a trade
+  beyond the quote's middle by as much again as the middle stood from the level, or came back, a
+  trade across the level first; equally far each way, so the count that went on is said beside a
+  fair coin's chance of it (the sign test). The report card says the session and the record of the
+  rule's version on two lines (`push.report_card._read_lines`), and the session's mark keeps each
+  READ with what followed (`DayMark.reads_followed`). Enforced by: `tests/test_level_read_v1.py`,
+  `tests/e2e/console-confluence.spec.js`.
 - **The matrix's required inputs** (operator 2026-12-26). The plain odds read the options' smile
   alone and stand whenever it is known. The model's odds, its lean, its first touch and its drift
   are withheld, each a dash, while an input the model requires is missing, and the reason names it:

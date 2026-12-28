@@ -34,6 +34,7 @@ import time_et
 from app.market_data.schwab.streaming import capture
 from app.options.order_flow.state import OrderFlowState
 from calc.expected_move import SESSION_SHUT
+from calc.level_read import CAME_BACK, FAILED, HELD, READ_VERSION, WENT_ON, ReadFollowed
 from calc.matrix_report import (
     ACT_FROM_DAYS,
     BAR_LAG_SEC,
@@ -44,6 +45,10 @@ from calc.matrix_report import (
     ENDED_TIED,
     ENDED_UNDETERMINED,
     ENDED_UP,
+    FIRST_NEITHER,
+    FIRST_TARGET,
+    FIRST_UNTOLD,
+    FIRST_WRONG,
     HOLDS_FROM,
     NEAR_SEC,
     NO_TRADES,
@@ -64,6 +69,10 @@ from calc.matrix_report import (
     closing_call,
     closing_read,
     day_mark,
+    first_calls,
+    first_day,
+    first_of_two,
+    firsts_said,
     hourly,
     into_way,
     judged_close,
@@ -3002,3 +3011,217 @@ def test_a_call_inside_the_final_15_minutes_is_kept_apart_and_waits_for_the_offi
     assert both.no_funds_near["near_way_day"]["ways_said"] == 1
     assert [way["call_ts"] for way in both.no_funds_near["near_ways"]] == [alone["call_ts"]]
     assert marked([whole], BARS, OVER, trades).no_funds_near["near_way_day"]["ways_said"] == 0
+
+
+def _beside(sheet: CallSheet) -> tuple[float, float]:
+    """Return the strikes beside the one nearest `sheet`'s price: (the upper, the lower)."""
+    strikes = sorted(strikes_of(sheet))
+    at = strikes.index(min(strikes, key=lambda k: abs(k - sheet["LAST_PRICE"])))
+    return strikes[at + 1], strikes[at - 1]
+
+
+def _setups(priced: float | None = 52.0) -> list[CallSheet]:
+    """INDUCED: the day's calls, each saying the strike above its price's own is touched first.
+
+    60% said of it against the strike below, the options' own odds `priced`: the capture's
+    calls were made before the first-touch call was kept with a call (2026-12-28).
+    """
+    return [
+        {
+            **sheet,
+            "target_strike": _beside(sheet)[0],
+            "wrong_if_strike": _beside(sheet)[1],
+            "target_odds": 60.0,
+            "target_priced_odds": priced,
+        }
+        for sheet in SHEETS
+    ]
+
+
+def test_the_setup_is_graded_by_which_of_its_two_strikes_the_bars_show_traded_first():
+    """SPY's 26 calls of 2026-12-11 on its own 1-minute bars: the upper strike first in 13.
+
+    By hand, each strike apart: the first raw bar from the call to the close whose high
+    reached the upper strike, and the first whose low reached the lower one; the earlier
+    tells the call. The 09:45 call (703.50, 704 before 702) is right at 09:50; the 10:15
+    call (703.9057, 705 before 703) is wrong at 10:16. 60% said of each: 13 x 0.16 + 13 x
+    0.36 = 6.76; the options' own 52%: 13 x 0.2304 + 13 x 0.2704 = 6.5104.
+    """
+    sheets = _setups()
+    calls = first_calls(sheets, BARS, OVER)
+    by_hand = []
+    for sheet in sheets:
+        upper, lower = _beside(sheet)
+        rose = _traded(upper, sheet["LAST_PRICE"], sheet["call_ts"], CLOSED)
+        fell = _traded(lower, sheet["LAST_PRICE"], sheet["call_ts"], CLOSED)
+        touched = [(at, first) for at, first in ((rose, FIRST_TARGET), (fell, FIRST_WRONG)) if at]
+        assert touched and rose != fell, "each call is told: not vacuous"
+        by_hand.append(min(touched)[::-1])
+    assert [(c["first_touched"], c["first_touch_ts"]) for c in calls] == by_hand
+    at = {datetime.fromtimestamp(c["call_ts"], ET).strftime("%H:%M"): c for c in calls}
+    assert (at["09:45"]["LAST_PRICE"], at["09:45"]["target_strike"]) == (703.5, 704.0)
+    assert at["09:45"]["first_touched"] == FIRST_TARGET
+    assert at["09:45"]["first_touch_ts"] == at["09:45"]["call_ts"] + 300.0
+    assert (at["10:15"]["target_strike"], at["10:15"]["wrong_if_strike"]) == (705.0, 703.0)
+    assert at["10:15"]["first_touched"] == FIRST_WRONG
+    assert at["10:15"]["first_touch_ts"] == at["10:15"]["call_ts"] + 60.0
+    day = first_day(calls, firsts_said(sheets))
+    assert day == {
+        "firsts_said": 26,
+        "firsts_marked": 26,
+        "firsts_right": 13,
+        "firsts_squared_error": pytest.approx(6.76),
+        "firsts_priced_squared_error": pytest.approx(6.5104),
+        "firsts_neither": 0,
+        "firsts_untold": 0,
+    }
+    # a call kept before the field said none: it is no call of the setup, and is not counted
+    assert first_calls(SHEETS, BARS, OVER) == [] and firsts_said(SHEETS) == 0
+    # one graded call with no options' own odds: no baseline of the session, never one over some
+    mixed = first_day([*calls[:1], {**calls[1], "target_priced_odds": None}], 2)
+    assert "firsts_priced_squared_error" not in mixed
+    done = marked(sheets, BARS, OVER, NO_TRADES)
+    assert (list(done.first_calls), done.firsts_said) == (calls, 26)
+    mark = day_mark(DATE, sheets, BARS, OVER, NO_TRADES)
+    assert mark is not None
+    assert (mark.get("first_day"), mark.get("first_calls")) == (day, calls)
+
+
+def test_a_setup_the_bars_cannot_tell_is_counted_and_one_still_open_waits():
+    """The 12:30 call (708.73: 710 before 708) on the day's bars: 710 traded first, at 13:10.
+
+    Not told, each on the same real bars: said 30 s into 10:30, whose own bar traded at 706
+    (the touch may lie before the call); both strikes inside one bar (INDUCED strikes: the
+    12:30 bar's own high and low); a minute before the touch not held (the 12:45 bar left
+    out). With strikes no bar reached (INDUCED: 720 and 690) neither traded by the close:
+    counted, never scored. Read at 12:50 with the bars to then, the call still waits: it is
+    said, and no grade is made of it.
+    """
+    sheets = {datetime.fromtimestamp(s["call_ts"], ET).strftime("%H:%M"): s for s in _setups()}
+    noon = sheets["12:30"]
+    strikes = (noon.get("target_strike"), noon.get("wrong_if_strike"))
+    assert (noon["LAST_PRICE"], strikes) == (708.73, (710.0, 708.0))
+    assert first_of_two(noon["call_ts"], (710.0, 708.0), BARS, OVER) == (
+        FIRST_TARGET,
+        noon["call_ts"] + 2400.0,
+    )
+    # the wrong strike named as the target is the same touch, read as wrong
+    assert first_of_two(noon["call_ts"], (708.0, 710.0), BARS, OVER) == (
+        FIRST_WRONG,
+        noon["call_ts"] + 2400.0,
+    )
+    half = sheets["10:30"]
+    assert first_of_two(half["call_ts"], (706.0, 704.0), BARS, OVER) == (
+        FIRST_TARGET,
+        half["call_ts"],
+    )
+    assert first_of_two(half["call_ts"] + 30.0, (706.0, 704.0), BARS, OVER) == (FIRST_UNTOLD, None)
+    own = next(bar for bar in BARS if bar.bar_start_ts == noon["call_ts"])
+    assert first_of_two(noon["call_ts"], (own.HIGH_PRICE, own.LOW_PRICE), BARS, OVER) == (
+        FIRST_UNTOLD,
+        None,
+    )
+    gap = [bar for bar in BARS if bar.bar_start_ts != noon["call_ts"] + 900.0]
+    assert first_of_two(noon["call_ts"], (710.0, 708.0), gap, OVER) == (FIRST_UNTOLD, None)
+    assert first_of_two(noon["call_ts"], (720.0, 690.0), BARS, OVER) == (FIRST_NEITHER, None)
+    # read at 12:50, 40 minutes before the touch: the call waits, and is one of those said
+    then = Hours(OPENED, CLOSED, noon["call_ts"] + 1200.0)
+    so_far = [bar for bar in BARS if bar.bar_start_ts < noon["call_ts"] + 1200.0]
+    assert first_of_two(noon["call_ts"], (710.0, 708.0), so_far, then) is None
+    assert first_calls([noon], so_far, then) == []
+    odd: list[CallSheet] = [
+        {**noon, "target_strike": 720.0, "wrong_if_strike": 690.0},
+        {**half, "call_ts": half["call_ts"] + 30.0},
+        noon,
+    ]
+    day = first_day(first_calls(odd, BARS, OVER), firsts_said(odd))
+    assert (day["firsts_said"], day["firsts_marked"], day["firsts_right"]) == (3, 1, 1)
+    assert (day["firsts_neither"], day["firsts_untold"]) == (1, 1)
+    assert push_report_card._firsts_words(day) == (
+        "3 calls said · 1 graded (33% of them) · 1 right · error 0.160 against 0.230 for the "
+        "options' own odds of the same calls · 1 with neither strike traded by the close "
+        "(counted, never scored) · 1 " + push_report_card.FIRST_UNTOLD_SAID
+    )
+    waiting = first_day(first_calls([noon], so_far, then), 1)
+    assert push_report_card._firsts_words(waiting) == (
+        "1 call said · none graded yet · 1 waiting for a touch"
+    )
+
+
+def test_the_card_says_the_setups_session_and_record_and_each_calls_touch_on_its_hover():
+    """INDUCED setups of 60% on the day's calls (_setups): the card's two lines after the rest.
+
+    The session: 26 said, 26 graded, 13 right, error 6.76 / 26 = 0.260 against 6.5104 / 26 =
+    0.250 for the options' own odds. Its hover has each call with the strike that traded
+    first and when. The record is the sessions marked under the model's version now, as one
+    (INDUCED: the same day's mark held as 2026-12-10's): 52 said, 26 right. A day whose calls
+    said no setup has neither line.
+    """
+    _hold_the_day(BARS, _setups())
+    at = datetime.fromtimestamp(CLOSED + 180.0, ET)
+    lines = push_report_card.report_card(TK, at)["way_tile"]["way_lines"]
+    name = "Setup: the target strike traded before the strike that proves it wrong"
+    session = (
+        "26 calls said · 26 graded (100% of them) · 13 right · error 0.260 against 0.250 for "
+        "the options' own odds of the same calls"
+    )
+    assert [line["way_said_text"] for line in lines[-2:]] == [
+        f"{name}, this session: {session}",
+        f"{name}, this model's record (1 session): {session}",
+    ]
+    hover = str(lines[-2]["way_hover"]).split("\n")
+    assert len(hover) == 26 and lines[-1]["way_hover"] is None
+    assert hover[1] == (
+        "08:45:00 CT: said 704 before 702 60.0% from 703.50 → 08:50:00 CT, 704 traded first: right"
+    )
+    assert hover[3] == (
+        "09:15:00 CT: said 705 before 703 60.0% from 703.91 → 09:16:00 CT, 703 traded first: wrong"
+    )
+    mark = day_mark(DATE, _setups(), BARS, OVER, NO_TRADES)
+    assert mark is not None
+    _hold_marked(mark, "2026-12-10")
+    record = push_report_card.report_card(TK, at)["way_tile"]["way_lines"][-1]
+    assert record["way_said_text"] == (
+        f"{name}, this model's record (2 sessions): 52 calls said · 52 graded (100% of them) · "
+        "26 right · error 0.260 against 0.250 for the options' own odds of the same calls"
+    )
+    ofls.clear_all_live_state()
+
+
+def test_a_sessions_mark_keeps_each_read_with_what_followed():
+    """INDUCED: a held READ that went on and a failed one that came back, as the day's.
+
+    The mark keeps each as handed, and their sum under the rule's version; a session with no
+    READ keeps none and a sum of none.
+    """
+    held: ReadFollowed = {
+        "read_ts": OPENED + 600.0,
+        "read_level": 704.0,
+        "read_state": HELD,
+        "read_side": "above",
+        "read_opposed": False,
+        "read_mid": 704.06,
+        "read_beyond": 704.12,
+        "read_followed": WENT_ON,
+        "read_followed_ms": (OPENED + 606.0) * 1000.0,
+        "read_followed_price": 704.13,
+    }
+    failed: ReadFollowed = {**held, "read_state": FAILED, "read_followed": CAME_BACK}
+    mark = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES, [held, failed])
+    assert mark is not None
+    assert mark.get("reads_followed") == [held, failed]
+    assert mark.get("reads_day") == {
+        "read_version": READ_VERSION,
+        "reads_said": 2,
+        "reads_went_on": 1,
+        "reads_came_back": 1,
+    }
+    none = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
+    assert none is not None
+    assert none.get("reads_followed") == []
+    assert none.get("reads_day") == {
+        "read_version": READ_VERSION,
+        "reads_said": 0,
+        "reads_went_on": 0,
+        "reads_came_back": 0,
+    }
