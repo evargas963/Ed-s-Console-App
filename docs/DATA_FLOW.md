@@ -1096,21 +1096,22 @@ them".
   trades of the last minute at the strike's own price and, apart, within T of it, with a trade
   across it (`calc.l1_trade_observation.net_at_price`, `calc.level_read.traded_through`: observed,
   never why); beside them what the quote's middle did over that minute against the move today's own
-  response gives the minute's quote flow (`calc.quote_flow.mid_move`, `usual_move`), then how much
-  of the shares that minute removed from the best ask and from the best bid, traded or cancelled,
-  was added back (`calc.quote_flow.refill_now`, each quote change's four parts the paper's:
-  `quote_step`; est., the ratio ours; a side refilled whole beside a price that did not answer is
-  that pressure absorbed), the strike's calls and its puts over the last five whole minutes, the
-  contracts bought, sold and of no side, each apart (`calc.option_window.leg_totals`, from the live
-  look-back; a side not held over the window says so), and which way each of these leans and whether
-  they agree, listed and never summed (a call bought or a put sold up; est.), kept with each answer
-  a page is sent (`matrix_calls.matrix_answer`); every change of the day is held and a start's
-  replay of the day's recorded messages makes them again (rule 6). Each change is also a row of the
-  record (`level_read_changes`, `CaptureWriter.level_read`), handed over by the console's reader as
-  its messages make it, with the rule's version (`calc.level_read.READ_VERSION`): what the screen
-  said of a level from then on, the failed candidate too. A change a replay finds again is the row
-  it already is (a unique index and SQLite's `INSERT OR IGNORE`); no live screen reads the table.
-  Every crossing, window and change is timed by Schwab, the newer of its trade time and quote time
+  response gives the minute's quote flow (`calc.quote_flow.mid_move`, `usual_move`), said once for
+  the ticker under the lines with how much of the shares that minute removed from the best ask and
+  from the best bid, traded or cancelled, was added back (`calc.quote_flow.refill_now`, each quote
+  change's four parts the paper's: `quote_step`; est., the ratio ours; a side refilled whole beside
+  a price that did not answer is that pressure absorbed), the strike's calls and its puts over the
+  last five whole minutes, the contracts bought, sold and of no side, each apart
+  (`calc.option_window.leg_totals`, from the live look-back; a side not held over the window says
+  so), and which way each of these leans and whether they agree, listed and never summed (a call
+  bought or a put sold up; est.), kept with each answer a page is sent
+  (`matrix_calls.matrix_answer`); every change of the day is held and a start's replay of the day's
+  recorded messages makes them again (rule 6). Each change is also a row of the record
+  (`level_read_changes`, `CaptureWriter.level_read`), handed over by the console's reader as its
+  messages make it, with the rule's version (`calc.level_read.READ_VERSION`): what the screen said
+  of a level from then on, the failed candidate too. A change a replay finds again is the row it
+  already is (a unique index and SQLite's `INSERT OR IGNORE`); no live screen reads the table. Every
+  crossing, window and change is timed by Schwab, the newer of its trade time and quote time
   (`calc.level_read.seen_at`, rule 8). A ticker with no best quote is read by its crossings alone,
   and a strike at no half dollar of price has no READ; each says so. Enforced by:
   `tests/test_level_read_v1.py`, `tests/e2e/console-confluence.spec.js`.

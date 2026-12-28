@@ -1990,6 +1990,7 @@
 
 .cms .cms-table .cms-lane {
   width: 1px;
+  min-width: 158px;
   background: var(--ed-bg);
 }
 
@@ -2098,4 +2099,225 @@
   padding: 24px;
   color: var(--ed-ink-3);
   text-align: center;
+}
+
+/* the READ's minute, once for the ticker: the answer's words, then each side's refill */
+.cms .cms-tape {
+  display: flex;
+  grid-column: 2 / -1;
+  gap: 8px;
+  align-items: center;
+  margin-top: 1px;
+  overflow: hidden;
+  color: var(--ed-ink);
+  white-space: nowrap;
+  border-top: 1px dotted var(--ed-edge-soft);
+}
+
+.cms .cms-tape-said {
+  margin-right: 10px;
+}
+
+.cms .cms-tape b {
+  margin-right: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cms .cms-refill {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 7px;
+  background: var(--ed-panel-3);
+  border-radius: 4px;
+}
+
+.cms .cms-refill i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--ed-accent);
+  border-radius: 4px;
+}
+
+.cms .cms-refill::after {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  width: 1px;
+  height: 11px;
+  background: var(--ed-ink);
+  content: "";
+}
+
+/* the legend's chip in the heading: the legend opens under it on hover or focus */
+.cms .cms-key {
+  position: relative;
+  margin-left: auto;
+  padding: 0 9px;
+  color: var(--ed-ink-3);
+  font-size: 11.5px;
+  line-height: 17px;
+  border: 1px solid var(--ed-edge);
+  border-radius: 9px;
+  cursor: help;
+}
+
+.cms .cms-key .cms-legend {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 5;
+  display: none;
+  width: 720px;
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  line-height: 1.5;
+  background: var(--ed-panel-2);
+  border: 1px solid var(--ed-edge-strong);
+  border-radius: 6px;
+}
+
+.cms .cms-key:hover .cms-legend,
+.cms .cms-key:focus .cms-legend {
+  display: flex;
+}
+
+/* a strike's row picks the band under the table; the band's strike is marked */
+.cms .cms-table tr.cms-strike {
+  cursor: pointer;
+}
+
+.cms .cms-table tr.cms-picked {
+  outline: 1px solid var(--ed-accent);
+  outline-offset: -1px;
+}
+
+/* the band under the table, one strike's: its setup, the families' points, the dealers' trades */
+.cms .cms-sb {
+  display: grid;
+  grid-template-columns: 78px 1fr 1.7fr 1.5fr 1fr;
+  gap: 0 16px;
+  align-items: start;
+  margin-top: 6px;
+  padding: 6px 10px 7px;
+  font-size: 12px;
+  line-height: 17px;
+  background: var(--ed-panel-2);
+  border: 1px solid var(--ed-accent);
+  border-radius: 6px;
+}
+
+.cms .cms-sb-id {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.cms .cms-sb-id b {
+  color: var(--ed-accent);
+  font-size: 22px;
+  line-height: 26px;
+}
+
+.cms .cms-sb section {
+  min-width: 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--ed-edge-strong);
+}
+
+.cms .cms-sb h4 {
+  margin: 0 0 3px;
+  color: var(--ed-ink);
+  font-weight: 650;
+  font-size: 12px;
+}
+
+.cms .cms-sb b {
+  color: var(--ed-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cms .cms-sb b.pos,
+.cms .cms-setup.pos {
+  color: var(--ed-pos-ink);
+}
+
+.cms .cms-sb b.neg,
+.cms .cms-setup.neg {
+  color: var(--ed-neg-ink);
+}
+
+.cms .cms-setup {
+  font-weight: 650;
+  font-size: 13.5px;
+}
+
+.cms .cms-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 18px;
+}
+
+.cms .cms-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 8px;
+}
+
+.cms .cms-fam {
+  display: grid;
+  grid-template-columns: 74px minmax(20px, 1fr) minmax(20px, 1fr) 38px 40px;
+  gap: 0;
+  align-items: center;
+}
+
+.cms .cms-fam b {
+  padding-left: 8px;
+}
+
+.cms .cms-half {
+  position: relative;
+  height: 7px;
+  background: var(--ed-panel-3);
+}
+
+.cms .cms-half.neg {
+  border-right: 1px solid var(--ed-ink-3);
+  border-radius: 4px 0 0 4px;
+}
+
+.cms .cms-half.pos {
+  border-radius: 0 4px 4px 0;
+}
+
+.cms .cms-half i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.cms .cms-half.neg i {
+  right: 0;
+  background: var(--ed-neg);
+}
+
+.cms .cms-half.pos i {
+  left: 0;
+  background: var(--ed-pos);
+}
+
+.cms .cms-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 5px;
+}
+
+.cms .cms-chips span {
+  padding: 0 8px;
+  color: var(--ed-ink-3);
+  font-size: 11.5px;
+  border: 1px dashed var(--ed-edge-strong);
+  border-radius: 9px;
+  cursor: help;
 }

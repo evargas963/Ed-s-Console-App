@@ -951,7 +951,6 @@ push.level_read.Beside,quote_flow,derived:calc.quote_flow.quote_flow,"The order 
 push.level_read.Beside,read_contracts,derived:server._price_chain_values,"The chosen expiry's contracts as priced, whose calls and puts at each strike beside the price the READ lines read over the last 5 whole minutes"
 push.level_read.Beside,read_mid_move,derived:calc.quote_flow.mid_move,"The change of the middle of the stock's best quote over the last minute, in dollars, as a READ line was said with it; None when not known"
 push.level_read.Beside,read_price,ours:push.confluence.confluence_payload,The live price the READ lines are said against; None when not held
-push.level_read.Beside,read_refill_text,ours:calc.quote_flow.refill_said,"The last minute's refill of the best ask and bid in words, as a READ line's answer ends with it (refill_said); None when not handed"
 push.level_read.Beside,read_usual_move,derived:calc.quote_flow.usual_move,"The move today's own response gives the quote flow of the last minute, in dollars a share, signed: the minute's net imbalance times the dollars of mid a share of imbalance has moved over today's whole 10-second intervals (the line through zero); None with no quote step in the minute or no interval yet today (est.)"
 push.strike_rows.ExpiryChoice,expirationDate,schwab:chains.callExpDateMap.*.expirationDate|schwab:chains.putExpDateMap.*.expirationDate,"The expirationDate the page chose, sent back as it was served, or None for no one expiry"
 server.FlowContract,contract,asked:contract,The contract the page selected; None for none

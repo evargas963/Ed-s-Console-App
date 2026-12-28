@@ -56,7 +56,8 @@ in `static/js/ed-draw.js`):
   the value's size against the largest shown in what it is compared with.
 - The number is always printed, in black or white, whichever reads better on its fill.
 - A 0 is drawn on the zero colour. A value not known is "-" on no fill.
-- A legend beside the table names both ends of the scale.
+- A legend names both ends of the scale: beside the table, or opened from a chip in its heading
+  where the page keeps to one screen.
 
 ## Marks
 

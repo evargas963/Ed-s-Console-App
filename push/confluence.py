@@ -844,7 +844,7 @@ class NearWindow(TypedDict):
     #: of the shares removed from the best ask over the last minute, traded or cancelled,
     #: the share added back, and the same at the best bid (calc.quote_flow.refill_now): 1 or
     #: more, the side was refilled whole; each None with none removed or no quote change
-    #: sent; and both in words (refill_said), which the READ's answer line ends with
+    #: sent; and both in words (refill_said), said once on the READ strip
     ask_refill: float | None
     bid_refill: float | None
     refill_said: str
@@ -2129,7 +2129,6 @@ def confluence_payload(
                 mid_moved,
                 usual_move(*steps, now.timestamp() * 1000.0),
                 published.priced_by_expiry[chosen],
-                refill_said(refill),
             ),
             now.timestamp(),
         ),

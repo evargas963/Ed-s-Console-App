@@ -68,6 +68,34 @@
     return x == null ? null : SHARE.format(x);
   }
 
+  var PERCENT = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 0 });
+
+  // a ratio as a whole percent, a part of a whole or more than it: "83%", "168%"
+  function percent(x) {
+    return x == null ? null : PERCENT.format(x);
+  }
+
+  var POINTS = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  });
+
+  // percentage points added or taken away, to a tenth, the sign shown: "+2.9", "-0.4"
+  function points(n) {
+    return n == null ? null : POINTS.format(n);
+  }
+
+  var TENTH = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+
+  // a size with no direction (a standard error), to a tenth: "0.3"
+  function tenth(n) {
+    return n == null ? null : TENTH.format(n);
+  }
+
   window.EdFormat = {
     clock: clock,
     day: day,
@@ -75,5 +103,8 @@
     price: price,
     flow: flow,
     share: share,
+    percent: percent,
+    points: points,
+    tenth: tenth,
   };
 })();
