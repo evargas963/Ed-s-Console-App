@@ -1185,16 +1185,14 @@ def _reads_words(day: ReadsDay) -> str:
 
 def _read_said(read: ReadFollowed) -> str:
     """Return one held or failed READ with what followed: the trade that told it and when."""
-    told = [
-        f"{price_text(price)} traded {ct_time(at_ms / 1000.0)}: {read['read_followed']}"
-        for price, at_ms in [(read["read_followed_price"], read["read_followed_ms"])]
-        if price is not None and at_ms is not None
-    ]
-    return (
+    said = (
         f"{ct_time(read['read_ts'])}: {strike_text(read['read_level'])} {read['read_state']}, "
         f"price {read['read_side']}, middle {price_text(read['read_mid'])} → "
-        + ", ".join(told or ["still open"])
     )
+    price, at_ms = read["read_followed_price"], read["read_followed_ms"]
+    if price is None or at_ms is None:
+        return said + "still open"
+    return said + f"{price_text(price)} traded {ct_time(at_ms / 1000.0)}: {read['read_followed']}"
 
 
 def _reads_summed(days: Sequence[ReadsDay]) -> ReadsDay:
