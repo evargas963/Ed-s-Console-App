@@ -82,9 +82,8 @@ def _objects(sent: Any) -> list[dict[str, Any]]:
         if isinstance(x, dict):
             found.append(x)
         elif isinstance(x, list):
-            for y in cast("list[Any]", x):
-                if isinstance(y, dict):
-                    found.append(y)
+            inner = cast("list[Any]", x)
+            found.extend(cast("dict[str, Any]", y) for y in inner if isinstance(y, dict))
     return found
 
 
