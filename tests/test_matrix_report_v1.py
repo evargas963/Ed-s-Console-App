@@ -3330,7 +3330,9 @@ def test_a_sessions_mark_grades_each_family_in_the_direction_and_in_both_touches
     assert {j.family_points["dealer_points"] for j in done.close_judged if j.family_points} == {2.0}
     mark = day_mark(DATE, late, BARS, OVER, trades)
     assert mark is not None
-    days = {(day["family_graded"], day["family_score"]): day for day in mark.get("family_days", [])}
+    kept = mark.get("family_days")
+    assert kept is not None
+    days = {(day["family_graded"], day["family_score"]): day for day in kept}
     assert set(days) == {(f, s) for f in FAMILIES for s in FAMILY_SCORES}
     way = days[DEALERS, FAMILY_WAY]
     assert way["family_calls"] == 25
@@ -3353,7 +3355,8 @@ def test_a_sessions_mark_grades_each_family_in_the_direction_and_in_both_touches
     # the day's calls as recorded, before the field: no family is graded, never a 0 error read
     plain = day_mark(DATE, SHEETS, BARS, OVER, trades)
     assert plain is not None
-    assert {day["family_calls"] for day in plain.get("family_days", [])} == {0}
+    bare = plain.get("family_days")
+    assert bare is not None and {day["family_calls"] for day in bare} == {0}
 
 
 @pytest.mark.usefixtures("feed")
