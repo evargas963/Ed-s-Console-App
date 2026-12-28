@@ -114,13 +114,19 @@ def test_customers_buying_takes_from_the_dealers_calls_and_adds_to_their_short_p
     # the same in its two parts, by how each contract's side was got: they sum to the whole
     measured, estimated = part_changes(chain, held)
     assert measured and estimated, "not vacuous: both parts hold a contract"
-    for c in chain:
-        totals = held[symbol_of(c)].window_totals
-        way = -1.0 if c.putCall == "CALL" else 1.0
-        assert measured.get(symbol_of(c), 0.0) == pytest.approx(way * (totals[0] - totals[1]))
-        assert estimated.get(symbol_of(c), 0.0) == pytest.approx(
-            way * (totals[EST_BOUGHT] - totals[EST_SOLD])
-        )
+    ways = {symbol_of(c): -1.0 if c.putCall == "CALL" else 1.0 for c in chain}
+    sums = {s: held[s].window_totals for s in ways}
+    # a contract whose part is even is not in that part
+    assert measured == pytest.approx(
+        {s: ways[s] * (t[0] - t[1]) for s, t in sums.items() if t[0] != t[1]}
+    )
+    assert estimated == pytest.approx(
+        {
+            s: ways[s] * (t[EST_BOUGHT] - t[EST_SOLD])
+            for s, t in sums.items()
+            if t[EST_BOUGHT] != t[EST_SOLD]
+        }
+    )
     whole = trusted_changes(measured, estimated, SideTrust(1.0, 1.0, 0, 0))
     assert whole == pytest.approx(got)
     # each part moves the position at its own trust: the measured sides at the published
