@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import sys
+import threading
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
@@ -23,10 +25,11 @@ from pathlib import Path
 import calibration.complete_chain_capture as cch
 import live_market_plane as lmp
 import server
+from app.market_data.schwab.streaming import capture
 from app.options.order_flow import streaming as ofs
 from db import last_capture_per_day
 from feed import chain_sweep as cs
-from option_contract import read_chain
+from option_contract import read_chain, read_contract
 from state import level_store
 from stream_spine import CaptureWriter
 from tests.capture_store import store_capture
@@ -206,3 +209,52 @@ def test_a_chain_after_its_window_keeps_the_close_price_never_a_later_print():
             level_store._levels.pop(TK, None)
     assert held is closed, "nothing published after the close"
     assert (held.snap.computed_spot, held.priced_at[2]) == (CRWD.spot, inside.timestamp())
+
+
+def test_the_programs_sweep_reads_a_delivered_chain_in_the_pricing_queue(tmp_path):
+    """CRWD's chain delivered by a sweep given the program's reader (capture.read_in_turn).
+
+    Every contract is read on the levels' pricing thread, in turn with the pricings and the
+    panels' frames, and none on the thread that delivers (the sweep's): a chain's reading is no
+    busy thread of its own beside the loop that takes Schwab's stream (2026-12-28). What is
+    published is what a read on the spot makes. Each call of option_contract.read_contract is
+    seen with Python's own monitoring (sys.monitoring), the code itself untouched.
+    """
+    at = CRWD.now.timestamp()
+    published = []
+    sweep = cs.ChainSweep(
+        tmp_path / "ed_console.db",
+        [TK],
+        lambda topic, msg: published.append((topic, msg)),
+        clock=lambda: at,
+        failures=CaptureWriter(tmp_path / "ed_console.db"),
+        streamed=lambda _symbol: None,
+        read=capture.read_in_turn,
+    )
+    chain = cs._Chain(
+        TK,
+        at,
+        underlying_by_expiry={EXPIRY: CRWD.spot},
+        contracts_by_expiry={EXPIRY: [dict(c) for c in CRWD.chain]},
+    )
+    mon = sys.monitoring
+    tool = next(i for i in range(6) if mon.get_tool(i) is None)
+    readers: list[str] = []
+    mon.use_tool_id(tool, "reader threads")
+    mon.register_callback(
+        tool,
+        mon.events.PY_START,
+        lambda _code, _offset: readers.append(threading.current_thread().name),
+    )
+    mon.set_local_events(tool, read_contract.__code__, mon.events.PY_START)
+    try:
+        sweep.deliver(chain)
+    finally:
+        mon.set_local_events(tool, read_contract.__code__, 0)
+        mon.free_tool_id(tool)
+        _forget()
+    assert len(readers) == len(CRWD.chain), "each contract read once"
+    assert set(readers) == {"chain-pricing_0"} != {threading.current_thread().name}
+    assert [c for _topic, msg in published for c in msg["contracts"]] == read_chain(
+        chain.contracts()
+    )
