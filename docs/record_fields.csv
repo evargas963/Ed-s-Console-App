@@ -207,6 +207,12 @@ calc.liquidity_value_engine.HoldCount,holds,derived:calc.liquidity_value_engine.
 calc.liquidity_value_engine.HoldCount,touches,derived:calc.liquidity_value_engine.hold_counts,The level type's touches at the horizon over the sessions counted
 calc.liquidity_value_engine.HoldCounts,counts_by_level,derived:calc.liquidity_value_engine.hold_counts,Each fixed level type's counts at each horizon
 calc.liquidity_value_engine.HoldCounts,sessions_counted,derived:calc.liquidity_value_engine.hold_counts,How many completed sessions were counted
+calc.liquidity_value_engine.HoldDay,hold_date,derived:calc.liquidity_value_engine.hold_days,The ET date of a session the hold counts count
+calc.liquidity_value_engine.HoldDay,levels_from,derived:calc.liquidity_value_engine.hold_days,When the oldest bar a counted session's levels read can begin: the prior session's regular open
+calc.liquidity_value_engine.HoldDay,month_swing,derived:calc.liquidity_value_engine.hold_days,The largest open-to-high or open-to-low move of a counted session of the same month: the random levels' range either side of the open
+calc.liquidity_value_engine.HoldDay,prior_candle,derived:calc.liquidity_value_engine.hold_days,The prior session's daily candle as Schwab sent it; None when none is held
+calc.liquidity_value_engine.HoldDay,regular_window,derived:calc.liquidity_value_engine.hold_days,A counted session's regular open and close as Schwab's /markets sent them; in ET
+calc.liquidity_value_engine.HoldDay,sessions_read,derived:calc.liquidity_value_engine.hold_days,Schwab's /markets answers of the dates of a counted session's bars; by ET date (YYYY-MM-DD)
 calc.liquidity_value_engine.HoldRates,baseline_rate,derived:calc.liquidity_value_engine.HoldCount.rates,The random levels' bounce frequency
 calc.liquidity_value_engine.HoldRates,excess_points,derived:calc.liquidity_value_engine.HoldCount.rates,"The level's frequency less the random levels', in points"
 calc.liquidity_value_engine.HoldRates,hold_rate,derived:calc.liquidity_value_engine.HoldCount.rates,The level type's bounce frequency

@@ -16,7 +16,7 @@ import math
 import struct
 from bisect import bisect_left
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from itertools import islice, pairwise
@@ -1379,6 +1379,119 @@ def touch_outcomes(rth: list[Bar], level: float, start: datetime, minutes: int) 
     return touches, holds
 
 
+@dataclass(frozen=True)
+class HoldDay:
+    """One counted session and all its counts read beside its bars (day_hold_counts).
+
+    `regular_window`: its regular open and close. `levels_from`: the oldest bar its levels read
+    (levels_start); its bars are those from there to its close. `prior_candle`: the prior
+    session's daily candle (prior_session). `month_swing`: the largest open-to-high or
+    open-to-low move of a counted session of its month, the random levels' range.
+    `sessions_read`: Schwab's /markets answers of the dates of its bars.
+    """
+
+    hold_date: date
+    regular_window: tuple[datetime, datetime]
+    levels_from: datetime
+    prior_candle: Candle | None
+    month_swing: float
+    sessions_read: dict[str, Session]
+
+
+def hold_days(
+    bars_norm: list[Bar], daily: list[Candle], now: datetime, sessions: Mapping[str, Session]
+) -> list[HoldDay]:
+    """Return each session counted at `now`, oldest first: the sessions whose close is past.
+
+    The newest HOLD_WINDOW_SESSIONS such sessions with regular-hours bars, fewer when fewer are
+    held. `bars_norm` are oldest first.
+    """
+    days = _closed_sessions(bars_norm, now, sessions)
+    moves: dict[tuple[int, int], list[float]] = {}
+    for d, (_hours, rth) in days.items():
+        o = rth[0]["open"]
+        moves.setdefault((d.year, d.month), []).append(
+            max(max(b["high"] for b in rth) - o, o - min(b["low"] for b in rth))
+        )
+    found: list[HoldDay] = []
+    for d, (hours, _rth) in days.items():
+        start = levels_start(daily, d, sessions)
+        first, last = start.date().isoformat(), d.isoformat()
+        found.append(
+            HoldDay(
+                d,
+                hours,
+                start,
+                prior_session(daily, d, sessions),
+                max(moves[(d.year, d.month)]),
+                {day: s for day, s in sessions.items() if first <= day <= last},
+            )
+        )
+    return found
+
+
+def day_bars(bars_norm: list[Bar], day: HoldDay) -> list[Bar]:
+    """Return the bars `day`'s counts read, of `bars_norm` oldest first: its start to its close."""
+    lo, hi = (
+        bisect_left(bars_norm, t, key=lambda b: b["_dt"])
+        for t in (day.levels_from, day.regular_window[1])
+    )
+    return bars_norm[lo:hi]
+
+
+def day_hold_counts(day: HoldDay, bars: list[Bar]) -> HoldCounts:
+    """Count one session's touches and holds of each level type, from its own bars (day_bars).
+
+    The session's levels are the one level producer's (build_price_level_snapshot) over those
+    bars, with Schwab's daily candle of the session before. The baseline: HOLD_BASELINE_LEVELS
+    levels evenly spaced over the session's open +- `day.month_swing`, by the same rules from the
+    level's own start: the open, or the opening range's end for its levels (Osler 2000: random
+    levels "hold" more than half the time, so a rate means something only beside them).
+    """
+    hours = day.regular_window
+    rth = bars[bisect_left(bars, hours[0], key=lambda b: b["_dt"]) :]
+    snap = build_price_level_snapshot(
+        day.hold_date, bars, prior=day.prior_candle, bar_source="", sessions=day.sessions_read
+    )
+    o = rth[0]["open"]
+    grid = [
+        o + day.month_swing * (2 * k + 1 - HOLD_BASELINE_LEVELS) / HOLD_BASELINE_LEVELS
+        for k in range(HOLD_BASELINE_LEVELS)
+    ]
+    after_range = hours[0] + timedelta(minutes=OPENING_RANGE_MINUTES)
+    opened = {lid: after_range if lid in _AFTER_OPENING_RANGE else hours[0] for lid in HOLD_LEVELS}
+    found = {lid: {m: HoldCount(0, 0, 0, 0) for m in HOLD_MINUTES} for lid in HOLD_LEVELS}
+    for m in HOLD_MINUTES:
+        base: dict[datetime, tuple[int, int]] = {}
+        for start in (hours[0], after_range):
+            outcomes = [touch_outcomes(rth, g, start, m) for g in grid]
+            base[start] = (sum(t for t, _h in outcomes), sum(h for _t, h in outcomes))
+        for lid in HOLD_LEVELS:
+            price = snap.price(lid)
+            if price is not None:
+                found[lid][m] = HoldCount(
+                    *touch_outcomes(rth, price, opened[lid], m), *base[opened[lid]]
+                )
+    return HoldCounts(1, found)
+
+
+def sum_hold_counts(days: Iterable[HoldCounts]) -> HoldCounts:
+    """Return the sessions' counts added up, and how many sessions they are."""
+    sessions_counted = 0
+    found = {lid: {m: [0, 0, 0, 0] for m in HOLD_MINUTES} for lid in HOLD_LEVELS}
+    for counted in days:
+        sessions_counted += counted.sessions_counted
+        for lid, by in counted.counts_by_level.items():
+            for m, c in by.items():
+                row = found[lid][m]
+                row[0] += c.touches
+                row[1] += c.holds
+                row[2] += c.baseline_touches
+                row[3] += c.baseline_holds
+    levels = {lid: {m: HoldCount(*found[lid][m]) for m in HOLD_MINUTES} for lid in HOLD_LEVELS}
+    return HoldCounts(sessions_counted, levels)
+
+
 def hold_counts(
     bars_norm: list[Bar],
     daily: list[Candle],
@@ -1388,55 +1501,34 @@ def hold_counts(
 ) -> HoldCounts:
     """Count each level type's touches and holds over the sessions whose close is past at `now`.
 
-    The newest HOLD_WINDOW_SESSIONS such sessions with regular-hours bars, fewer when fewer are
-    held, and how many they were (HoldCounts.sessions_counted). Each session's levels are
-    the one level producer's (build_price_level_snapshot) over the bars to that session's close,
-    with Schwab's daily candle of the session before. The baseline: HOLD_BASELINE_LEVELS levels
-    evenly spaced over the session's open +- the largest open-to-high or open-to-low move of a
-    session of the same month in the window, by the same rules from the level's own start: the
-    open, or the opening range's end for its levels (Osler 2000: random levels "hold" more than
-    half the time, so a rate means something only beside them).
+    The sessions hold_days counts, each counted from its own bars (day_hold_counts), and how
+    many they were (HoldCounts.sessions_counted).
     """
-    days = _closed_sessions(bars_norm, now, sessions)
-    moves: dict[tuple[int, int], list[float]] = {}
-    for d, (_hours, rth) in days.items():
-        o = rth[0]["open"]
-        moves.setdefault((d.year, d.month), []).append(
-            max(max(b["high"] for b in rth) - o, o - min(b["low"] for b in rth))
-        )
-    swing = {month: max(m) for month, m in moves.items()}
-    found = {lid: {m: [0, 0, 0, 0] for m in HOLD_MINUTES} for lid in HOLD_LEVELS}
-    for d, (hours, rth) in days.items():
-        snap = build_price_level_snapshot(
-            d,
-            [b for b in bars_norm if b["_dt"] < hours[1]],
-            prior=prior_session(daily, d, sessions),
-            bar_source="",
-            sessions=sessions,
-        )
-        o, half = rth[0]["open"], swing[(d.year, d.month)]
-        grid = [
-            o + half * (2 * k + 1 - HOLD_BASELINE_LEVELS) / HOLD_BASELINE_LEVELS
-            for k in range(HOLD_BASELINE_LEVELS)
-        ]
-        after_range = hours[0] + timedelta(minutes=OPENING_RANGE_MINUTES)
-        opened = {
-            lid: after_range if lid in _AFTER_OPENING_RANGE else hours[0] for lid in HOLD_LEVELS
-        }
-        for m in HOLD_MINUTES:
-            base: dict[datetime, tuple[int, int]] = {}
-            for start in (hours[0], after_range):
-                outcomes = [touch_outcomes(rth, g, start, m) for g in grid]
-                base[start] = (sum(t for t, _h in outcomes), sum(h for _t, h in outcomes))
-            for lid in HOLD_LEVELS:
-                price = snap.price(lid)
-                if price is not None:
-                    t, h = touch_outcomes(rth, price, opened[lid], m)
-                    base_t, base_h = base[opened[lid]]
-                    row = found[lid][m]
-                    row[:] = [row[0] + t, row[1] + h, row[2] + base_t, row[3] + base_h]
-    levels = {lid: {m: HoldCount(*found[lid][m]) for m in HOLD_MINUTES} for lid in HOLD_LEVELS}
-    return HoldCounts(len(days), levels)
+    ordered = sorted(bars_norm, key=lambda b: b["_dt"])
+    return sum_hold_counts(
+        day_hold_counts(day, day_bars(ordered, day))
+        for day in hold_days(ordered, daily, now, sessions)
+    )
+
+
+def hold_input(
+    candles: list[Candle], daily: list[Candle], now: datetime, sessions: Mapping[str, Session]
+) -> tuple[list[Candle], list[Candle], dict[str, Session]]:
+    """Return the hold counts' whole input at `now`, and nothing they do not read.
+
+    Their bars (hold_window), Schwab's daily candles dated before the newest counted session
+    (each session reads the candle of the one before it) and its /markets answers to that
+    session's date. A candle of a later date, the open session's own included, and an answer for
+    a later date are read by no count. `candles` and `daily` are oldest first.
+    """
+    window = hold_window(candles, daily, now, sessions)
+    if not window:
+        return [], [], {}
+    newest = et_date(window[-1].bar_start_ts)
+    midnight = datetime(newest.year, newest.month, newest.day, tzinfo=ET).timestamp()
+    before = daily[: bisect_left(daily, midnight, key=lambda c: c.bar_start_ts)]
+    last = newest.isoformat()
+    return window, before, {day: s for day, s in sessions.items() if day <= last}
 
 
 #: why today's regular session has not begun (regular_open)
@@ -1517,9 +1609,12 @@ def hold_window(
 def _closed_sessions(
     bars_norm: list[Bar], now: datetime, sessions: Mapping[str, Session]
 ) -> dict[date, tuple[tuple[datetime, datetime], list[Bar]]]:
-    """Return the newest HOLD_WINDOW_SESSIONS sessions closed at `now`: hours and regular bars."""
+    """Return the newest HOLD_WINDOW_SESSIONS sessions closed at `now`: hours and regular bars.
+
+    `bars_norm` are oldest first.
+    """
     rth_by_day: dict[date, list[Bar]] = {}
-    for b in sorted(bars_norm, key=lambda b: b["_dt"]):
+    for b in bars_norm:
         if _in_rth(sessions, b["_dt"]):
             rth_by_day.setdefault(b["_dt"].date(), []).append(b)
     closed = {d: r for d in rth_by_day if (r := _regular(sessions, d)) is not None and r[1] <= now}

@@ -480,14 +480,15 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   from the bars replaces it, the reconciliation; until then the hold rates, counted from bars that
   may be part of the record still read back, are "-" with why (`state.price_level_store.posted`,
   `push.liquidity.held_counts`). The levels loop counts them, once per input, on its own thread at a
-  start and after each session's close (`server._count_holds`, `push.liquidity.count_holds`); a page
-  reads the counts held and never counts: a count takes seconds. The lifecycle owner is the
-  producer: with no Recorder running a posting is logged, not made, and the next start shows the
-  levels once built; a row of a shape this program does not read (posted by an earlier one) is
-  logged and not held. Enforced by: `tests/test_posted_price_levels_v1.py`,
-  `tests/test_e2e_panels_two_day_v1.py`, `tests/test_data_path_snapshot_time_v1.py`,
-  `tests/e2e/console-gamma-levels.spec.js`, `tests/e2e/console-gamma-heatmap.spec.js`,
-  `tests/e2e/console-trade-desk.spec.js`.
+  start and after each session's close (`server._count_holds`, `push.liquidity.count_holds`); each
+  session is counted once and its counts kept, so a close counts that session alone
+  (`state.price_level_store.materialize_hold_counts`); a page reads the counts held and never
+  counts: a count takes seconds. The lifecycle owner is the producer: with no Recorder running a
+  posting is logged, not made, and the next start shows the levels once built; a row of a shape this
+  program does not read (posted by an earlier one) is logged and not held. Enforced by:
+  `tests/test_posted_price_levels_v1.py`, `tests/test_e2e_panels_two_day_v1.py`,
+  `tests/test_data_path_snapshot_time_v1.py`, `tests/e2e/console-gamma-levels.spec.js`,
+  `tests/e2e/console-gamma-heatmap.spec.js`, `tests/e2e/console-trade-desk.spec.js`.
 - **Option chain.** The chain sweep (`chain_sweep.ChainSweep`, on its own thread) asks each
   watchlist ticker's expiration chain with every chain, then `/chains` per expiry (`range=ALL`;
   Schwab's gateway, Apigee, refuses an answer over about 10 MB with 502 "Body buffer overflow",
