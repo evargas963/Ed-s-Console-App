@@ -13,7 +13,13 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from typing import NamedTuple, TypedDict
 
-from numeric_contract import count_noun_text, fixed_text, signed_dollars_text, signed_text
+from numeric_contract import (
+    count_noun_text,
+    count_text,
+    fixed_text,
+    signed_dollars_text,
+    signed_text,
+)
 from option_contract import StreamedTop
 
 #: the seconds of quote steps the imbalance now is read over
@@ -36,12 +42,24 @@ NO_USUAL_MOVE = "the price has not moved with the flow over today's 10-second in
 
 
 class QuoteStep(NamedTuple):
-    """One change of a stock's best quote: Schwab's time of it, its imbalance, the mid after it."""
+    """One change of a stock's best quote: Schwab's time of it, its four parts, the mid after.
+
+    The parts are the paper's (its section 2.1), in shares: what the change added at the
+    best bid and removed from it, and the same at the best ask. Removed is traded or
+    cancelled: the best quote does not tell the two apart (the paper's section 1.1).
+    """
 
     QUOTE_TIME_MILLIS: float
-    #: shares: positive, the bid gained or the ask lost (buyers press)
-    quote_imbalance: float
+    bid_added: float
+    bid_removed: float
+    ask_added: float
+    ask_removed: float
     mid: float
+
+    @property
+    def quote_imbalance(self) -> float:
+        """Return the step's imbalance, shares: positive, the bid gained or the ask lost."""
+        return self.bid_added - self.bid_removed - self.ask_added + self.ask_removed
 
 
 class FlowInterval(NamedTuple):
@@ -82,13 +100,16 @@ def quote_step(before: StreamedTop, top: StreamedTop) -> QuoteStep | None:
         or bid_size == ask_size == 0
     ):
         return None
-    imbalance = (
-        (bid >= was_bid) * bid_size
-        - (bid <= was_bid) * was_bid_size
-        - (ask <= was_ask) * ask_size
-        + (ask >= was_ask) * was_ask_size
+    bid_grew = (bid == was_bid) * (bid_size - was_bid_size)
+    ask_grew = (ask == was_ask) * (ask_size - was_ask_size)
+    return QuoteStep(
+        top.QUOTE_TIME_MILLIS,
+        float((bid > was_bid) * bid_size + max(bid_grew, 0)),
+        float((bid < was_bid) * was_bid_size + max(-bid_grew, 0)),
+        float((ask < was_ask) * ask_size + max(ask_grew, 0)),
+        float((ask > was_ask) * was_ask_size + max(-ask_grew, 0)),
+        middle(bid, ask),
     )
-    return QuoteStep(top.QUOTE_TIME_MILLIS, float(imbalance), middle(bid, ask))
 
 
 def interval_at(ms: float) -> int:
@@ -161,6 +182,71 @@ def imbalance_now(recent: Iterable[QuoteStep], now_ms: float) -> tuple[float, fl
     start = now_ms - NOW_WINDOW_SEC * 1000.0
     sizes = [s.quote_imbalance for s in recent if start < s.QUOTE_TIME_MILLIS <= now_ms]
     return (sum(sizes), sum(abs(size) for size in sizes)) if sizes else None
+
+
+class Refill(NamedTuple):
+    """A minute of a stock's best quote: the shares removed from each side, and added to it.
+
+    `ask_refill`, `bid_refill`: the shares added at that side over those removed from it
+    (refill_now); None with none removed. At 1 or more the side was refilled whole: the
+    trades into it were absorbed. Near 0 it was not: the side gave way.
+    """
+
+    ask_removed_now: float
+    ask_added_now: float
+    ask_refill: float | None
+    bid_removed_now: float
+    bid_added_now: float
+    bid_refill: float | None
+
+
+#: said of a minute in which Schwab sent no change of the best quote
+NO_REFILL = "Best bid and ask sizes: no change sent in the last minute."
+
+
+def refill_now(recent: Iterable[QuoteStep], now_ms: float) -> Refill | None:
+    """Return the refill of each side of the best quote over the NOW_WINDOW_SEC before `now_ms`.
+
+    Of the quote steps Schwab timed in it; None with none. Liquidity replenished after it
+    is consumed is the resiliency of a book (docs/SOURCES.md kempf-resiliency-2015,
+    degryse-resiliency-2005: the depth at the best quotes after an aggressive order); the
+    shares are the paper's own parts of each step (QuoteStep), summed.
+    """
+    start = now_ms - NOW_WINDOW_SEC * 1000.0
+    steps = [s for s in recent if start < s.QUOTE_TIME_MILLIS <= now_ms]
+    if not steps:
+        return None
+    ask_removed, ask_added = sum(s.ask_removed for s in steps), sum(s.ask_added for s in steps)
+    bid_removed, bid_added = sum(s.bid_removed for s in steps), sum(s.bid_added for s in steps)
+    return Refill(
+        ask_removed,
+        ask_added,
+        ask_added / ask_removed if ask_removed else None,
+        bid_removed,
+        bid_added,
+        bid_added / bid_removed if bid_removed else None,
+    )
+
+
+def _side_refill(name: str, removed: float, added: float, refill: float | None) -> str:
+    """Return one side's minute in words: the shares removed, added, and the share refilled."""
+    if refill is None:
+        return f"{name}: none removed, {count_text(added)} added"
+    return (
+        f"{name}: {count_text(removed)} removed, {count_text(added)} added "
+        f"({fixed_text(100.0 * refill, 0)}% refilled)"
+    )
+
+
+def refill_said(refill: Refill | None) -> str:
+    """Return a minute's refill of the best quote in words, the ask first; said so with none."""
+    if refill is None:
+        return NO_REFILL
+    ask = _side_refill(
+        "Best ask, shares", refill.ask_removed_now, refill.ask_added_now, refill.ask_refill
+    )
+    bid = _side_refill("Best bid", refill.bid_removed_now, refill.bid_added_now, refill.bid_refill)
+    return f"{ask}. {bid}. Removed is traded or cancelled, last minute (est.)."
 
 
 def flow_dollars(net: float, spot: float) -> float:
@@ -509,7 +595,7 @@ def pressure_said(hit_dollars: float | None, moved: float | None) -> str:
 
     `hit_dollars`: the trades' signed dollars a minute (bought positive); `moved`: mid_move.
     What was traded and what the quote did, each as observed: a price that did not advance
-    is said so, never why (a refilled offer is not seen without the book).
+    is said so, never why here (whether the offer was refilled is refill_said's).
     """
     who = (
         SIDE_UNKNOWN

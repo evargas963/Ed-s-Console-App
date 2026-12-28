@@ -33,6 +33,7 @@ from calc.quote_flow import (
     NO_INTERVALS,
     NO_PRICE,
     NO_QUOTES,
+    NO_REFILL,
     NO_USUAL_MOVE,
     NO_WINDOW,
     PRIOR_NOISE_PAIRS,
@@ -40,13 +41,17 @@ from calc.quote_flow import (
     PRIOR_VARIANCE,
     FlowInterval,
     QuoteStep,
+    Refill,
     flow_push,
     from_middle,
+    imbalance_now,
     interval_with,
     mid_move,
     pressure_said,
     quote_flow,
     quote_step,
+    refill_now,
+    refill_said,
     response_note,
     usual_move,
 )
@@ -109,6 +114,43 @@ def _by_the_paper() -> list[tuple[float, float, float]]:
     return out
 
 
+def refill_by_hand(messages: list[dict], at_ms: float, received: float) -> list[float]:
+    """Return [ask removed, ask added, bid removed, bid added] over the minute before `at_ms`.
+
+    By hand, from the messages received by `received`: the best quote held is each field's
+    newest, and each message that carries a field of it is read against the quote held
+    before. A side at the same price: a fall in its size is removed, a rise added. An ask
+    that rose, or a bid that fell: the old size is removed whole. An ask that fell, or a
+    bid that rose: the new size is added whole (the paper's section 2.1).
+    """
+    held: dict[str, float] = {}
+    sums = [0.0, 0.0, 0.0, 0.0]
+    for m in messages:
+        content = m["content"]
+        if m["ts_recv"] > received:
+            break
+        if not any(f in content for f in QUOTE_FIELDS):
+            continue
+        before = dict(held)
+        held.update({f: content[f] for f in (*SIDES, "QUOTE_TIME_MILLIS") if f in content})
+        timed = held.get("QUOTE_TIME_MILLIS")
+        if not all(f in before for f in SIDES) or timed is None:
+            continue
+        if not at_ms - 60_000.0 < timed <= at_ms:
+            continue
+        for side, first, gave_way in (("ASK", 0, 1.0), ("BID", 2, -1.0)):
+            price, size = held[f"{side}_PRICE"], held[f"{side}_SIZE"]
+            was_price, was_size = before[f"{side}_PRICE"], before[f"{side}_SIZE"]
+            if price == was_price:
+                sums[first] += max(was_size - size, 0.0)
+                sums[first + 1] += max(size - was_size, 0.0)
+            elif (price - was_price) * gave_way > 0:
+                sums[first] += was_size
+            else:
+                sums[first + 1] += size
+    return sums
+
+
 def _top(bid: float, bid_size: float, ask: float, ask_size: float) -> StreamedTop:
     """Return a best quote of the given sides, timed 1,000 ms."""
     return streamed_top(
@@ -125,13 +167,70 @@ def _top(bid: float, bid_size: float, ask: float, ask_size: float) -> StreamedTo
 def test_a_quote_change_is_the_papers_imbalance_by_hand():
     was = _top(10.00, 300, 10.02, 500)
     # the bid rises: its whole new size is added (+400); the ask holds its price: -700 + 500
-    assert quote_step(was, _top(10.01, 400, 10.02, 700)) == QuoteStep(1000, 200.0, 10.015)
+    rose = quote_step(was, _top(10.01, 400, 10.02, 700))
+    assert rose == QuoteStep(1000, 400.0, 0.0, 200.0, 0.0, 10.015)
+    assert rose is not None and rose.quote_imbalance == 200.0
     # the bid falls: the old size is taken whole (-300); the ask falls: its new size (-200)
-    assert quote_step(was, _top(9.99, 900, 10.01, 200)) == QuoteStep(1000, -500.0, 10.0)
+    fell = quote_step(was, _top(9.99, 900, 10.01, 200))
+    assert fell == QuoteStep(1000, 0.0, 300.0, 200.0, 0.0, 10.0)
+    assert fell is not None and fell.quote_imbalance == -500.0
     # both prices hold: the bid's change in size (+50) less the ask's (-100)
-    assert quote_step(was, _top(10.00, 350, 10.02, 400)) == QuoteStep(1000, 150.0, 10.01)
+    held = quote_step(was, _top(10.00, 350, 10.02, 400))
+    assert held == QuoteStep(1000, 50.0, 0.0, 0.0, 100.0, 10.01)
+    assert held is not None and held.quote_imbalance == 150.0
     # the ask rises: the old ask's size was taken (+500); the bid holds: no change
-    assert quote_step(was, _top(10.00, 300, 10.03, 800)) == QuoteStep(1000, 500.0, 10.015)
+    lifted = quote_step(was, _top(10.00, 300, 10.03, 800))
+    assert lifted == QuoteStep(1000, 0.0, 0.0, 0.0, 500.0, 10.015)
+    assert lifted is not None and lifted.quote_imbalance == 500.0
+
+
+def _step(ms: float, net: float, mid: float) -> QuoteStep:
+    """INDUCED: a step of `net` shares at the bid alone: buying added there, selling removed."""
+    return QuoteStep(ms, max(net, 0.0), max(-net, 0.0), 0.0, 0.0, mid)
+
+
+def test_a_minutes_refill_is_what_was_added_over_what_was_removed_each_side():
+    """Each side's refill is its shares added over its shares removed, by hand; none is None."""
+    # by hand, the paper's parts of four steps Schwab timed inside the minute (INDUCED
+    # sizes): the ask lost 500 then 300 and gained 600: 600 / 800 = 75% refilled; the bid
+    # lost nothing and gained 50
+    steps = [
+        QuoteStep(1_000.0, 0.0, 0.0, 0.0, 500.0, 10.015),
+        QuoteStep(2_000.0, 50.0, 0.0, 0.0, 300.0, 10.015),
+        QuoteStep(3_000.0, 0.0, 0.0, 600.0, 0.0, 10.015),
+        # timed after the instant: never read
+        QuoteStep(70_000.0, 0.0, 900.0, 0.0, 0.0, 10.0),
+    ]
+    got = refill_now(steps, 60_000.0)
+    assert got == Refill(800.0, 600.0, 0.75, 0.0, 50.0, None)
+    assert refill_said(got) == (
+        "Best ask, shares: 800 removed, 600 added (75% refilled). Best bid: none removed, "
+        "50 added. Removed is traded or cancelled, last minute (est.)."
+    )
+    # a minute later the last step alone is in the window: the bid lost 900 and got none back
+    later = refill_now(steps, 125_000.0)
+    assert later == Refill(0.0, 0.0, None, 900.0, 0.0, 0.0)
+    assert refill_said(later).startswith("Best ask, shares: none removed, 0 added. Best bid: 900")
+    # no quote change in the minute: not known, said so, never a zero
+    assert refill_now(steps, 300_000.0) is None
+    assert refill_said(None) == NO_REFILL
+    # the captured SPY quotes of 2026-12-11, the minute to 14:00:00 ET, worked out by hand
+    # (refill_by_hand): each side's shares, and with them the imbalance's own net
+    recent, _minutes = _replayed().quote_steps("SPY")
+    spy = refill_now(recent, NOW_MS)
+    sizes = imbalance_now(recent, NOW_MS)
+    assert spy is not None and sizes is not None
+    ask_removed, ask_added, bid_removed, bid_added = refill_by_hand(MESSAGES, NOW_MS, math.inf)
+    assert min(ask_removed, ask_added, bid_removed, bid_added) > 0
+    assert spy == Refill(
+        ask_removed,
+        ask_added,
+        ask_added / ask_removed,
+        bid_removed,
+        bid_added,
+        bid_added / bid_removed,
+    )
+    assert bid_added - bid_removed - ask_added + ask_removed == sizes[0]
 
 
 def test_a_quote_not_whole_makes_no_step():
@@ -153,7 +252,7 @@ def test_the_recorded_quotes_steps_are_the_papers_and_each_interval_is_their_net
     # the steps kept are those of the last two windows (120 s) before the newest
     newest = paper[-1][0]
     kept = [step for step in paper if step[0] >= newest - 120_000.0]
-    assert [tuple(s) for s in recent] == kept
+    assert [(s.QUOTE_TIME_MILLIS, s.quote_imbalance, s.mid) for s in recent] == kept
     # each 10 seconds: the net of its steps, from the mid the one before ended at to its last
     by_interval: dict[int, list[tuple[float, float, float]]] = {}
     for step in paper:
@@ -349,18 +448,18 @@ def test_buying_and_selling_that_cancel_do_not_blow_the_response_up():
         intervals.append(FlowInterval(i, net, mid, mid + net / 10_000.0))
         mid += net / 10_000.0
     now_ms = len(nets) * 10_000.0 - 1.0
-    recent = [QuoteStep(i.flow_interval * 10_000.0 + 1.0, i.net, i.last_mid) for i in intervals]
+    recent = [_step(i.flow_interval * 10_000.0 + 1.0, i.net, i.last_mid) for i in intervals]
     got = quote_flow(recent, intervals, 10.0, now_ms)
     assert got["price_response"] == pytest.approx(1.0, rel=1e-9)
 
 
 def test_an_interval_begins_at_the_mid_the_one_before_ended_at():
     # by hand: interval 12 holds two steps; 13's first begins where 12 ended
-    first = interval_with(None, QuoteStep(120_000, 100.0, 10.0))
+    first = interval_with(None, _step(120_000, 100.0, 10.0))
     assert first == FlowInterval(12, 100.0, 10.0, 10.0)
-    second = interval_with(first, QuoteStep(125_000, -40.0, 10.02))
+    second = interval_with(first, _step(125_000, -40.0, 10.02))
     assert second == FlowInterval(12, 60.0, 10.0, 10.02)
-    third = interval_with(second, QuoteStep(130_000, 25.0, 10.05))
+    third = interval_with(second, _step(130_000, 25.0, 10.05))
     assert third == FlowInterval(13, 25.0, 10.02, 10.05)
 
 
@@ -378,11 +477,11 @@ def test_an_imbalance_not_known_is_a_dash_with_why():
 
 def test_a_response_not_known_says_which_input_is_missing():
     # INDUCED: steps and minutes written here, each condition one Schwab has not sent on capture
-    steps = [QuoteStep(60_500, 100.0, 10.0), QuoteStep(61_000, -100.0, 10.01)]
+    steps = [_step(60_500, 100.0, 10.0), _step(61_000, -100.0, 10.01)]
     even = quote_flow(steps, [], 10.0, 62_000.0)
     assert (even["quote_flow"], even["quote_flow_text"]) == (0.0, "$0 even")
     assert (even["price_response"], even["price_response_reason"]) == (None, EVEN)
-    one = [QuoteStep(60_500, 100.0, 10.0)]
+    one = [_step(60_500, 100.0, 10.0)]
     # the only interval held is the instant's own, not whole
     own = [FlowInterval(6, 100.0, 10.0, 10.0)]
     assert quote_flow(one, own, 10.0, 62_000.0)["price_response_reason"] == NO_INTERVALS
@@ -414,7 +513,7 @@ def _two_intervals(scale: float = 1.0) -> tuple[list[QuoteStep], list[FlowInterv
         FlowInterval(0, 100.0 * scale, 10.0, 10.01),
         FlowInterval(1, 1.0 * scale, 10.01, 10.0101),
     ]
-    recent = [QuoteStep(5_000.0, 100.0 * scale, 10.01), QuoteStep(15_000.0, 1.0 * scale, 10.0101)]
+    recent = [_step(5_000.0, 100.0 * scale, 10.01), _step(15_000.0, 1.0 * scale, 10.0101)]
     return recent, intervals
 
 
@@ -424,7 +523,7 @@ def _chain(nets: list[float], scale: float = 1.0) -> tuple[list[QuoteStep], list
     for i, net in enumerate(nets):
         after = mid + 0.0001 * net
         intervals.append(FlowInterval(i, net * scale, mid, after))
-        recent.append(QuoteStep(i * 10_000.0 + 5_000.0, net * scale, after))
+        recent.append(_step(i * 10_000.0 + 5_000.0, net * scale, after))
         mid = after
     return recent, intervals
 
@@ -665,9 +764,9 @@ def test_the_pressure_now_is_said_as_observed_never_as_a_refilled_offer():
     assert mid_move(recent, 20_000.0) == pytest.approx(recent[1].mid - recent[0].mid, abs=1e-12)
     # the middle standing as the minute began is the one before it: 10.00 at -00:01:10, then
     # 10.02 inside, is up 2 cents; a quote that changed size inside it and not price is flat
-    stood = [QuoteStep(-70_000.0, 5.0, 10.0), QuoteStep(5_000.0, 5.0, 10.02)]
+    stood = [_step(-70_000.0, 5.0, 10.0), _step(5_000.0, 5.0, 10.02)]
     assert mid_move(stood, 20_000.0) == pytest.approx(0.02, abs=1e-12)
-    same = [QuoteStep(-70_000.0, 5.0, 10.0), QuoteStep(5_000.0, 5.0, 10.0)]
+    same = [_step(-70_000.0, 5.0, 10.0), _step(5_000.0, 5.0, 10.0)]
     assert mid_move(same, 20_000.0) == 0.0
     assert pressure_said(4_850_000.0, 0.0) == "buyers lifting the ask; price flat"
     assert pressure_said(4_850_000.0, 0.24) == (

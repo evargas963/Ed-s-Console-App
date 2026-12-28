@@ -59,7 +59,7 @@ from calc.level_read import (
     tolerance,
     traded_through,
 )
-from calc.quote_flow import mid_move, quote_flow, usual_move
+from calc.quote_flow import mid_move, quote_flow, refill_now, refill_said, usual_move
 from db import stored_rows
 from option_contract import read_chain
 from push.level_read import (
@@ -74,6 +74,7 @@ from push.level_read import (
 from stream_spine import LATEST, CaptureWriter, HealthRegistry, MessageBus
 from tests.feed_live_helper import apply_record, on_the_bus
 from tests.shared_helpers import fixture_json, until
+from tests.test_quote_flow_v1 import refill_by_hand
 from time_et import ET
 
 MESSAGES = fixture_json("real_spy_levelone_quotes_2026_12_24.json")["messages"]
@@ -529,7 +530,13 @@ def _live_lines(at: float, strikes: list[float]) -> dict:
         live.push_level_one("LEVELONE_EQUITIES", record)
     steps = live.quote_steps("SPY")
     flow = quote_flow(*steps, price, at * 1000.0)["quote_flow"]
-    seen = Beside(price, flow, mid_move(steps[0], at * 1000.0), usual_move(*steps, at * 1000.0))
+    seen = Beside(
+        price,
+        flow,
+        mid_move(steps[0], at * 1000.0),
+        usual_move(*steps, at * 1000.0),
+        read_refill_text=refill_said(refill_now(steps[0], at * 1000.0)),
+    )
     return dict(read_lines("SPY", strikes, seen, at))
 
 
@@ -598,8 +605,13 @@ def test_the_matrix_says_the_read_of_the_strikes_beside_the_price_in_words():
         # minute's net imbalance (tests/test_quote_flow_v1.py works that line out by hand)
         "read_mid_move": pytest.approx(0.01, abs=1e-9),
         "read_usual_move": pytest.approx(0.161, abs=5e-4),
+        # then the minute's refill of the best quote: test_three_moments works its shares
+        # out by hand from the capture
         "read_answer_text": "Quote's middle up 1.0¢ over the last minute. Today's usual "
-        "response to that minute's quote flow: up 16.1¢ (est.): the price made 6% of it.",
+        "response to that minute's quote flow: up 16.1¢ (est.): the price made 6% of it. "
+        "Best ask, shares: 10,360 removed, 8,560 added (83% refilled). Best bid: 9,600 "
+        "removed, 16,080 added (168% refilled). Removed is traded or cancelled, last "
+        "minute (est.).",
         # the capture is the stock's alone: no option contract is held
         "read_option_legs": [None, None],
         "read_options_text": "Calls at 740: not held over the last 5 minutes. Puts at 740: "
@@ -869,27 +881,41 @@ def test_three_moments_in_sequence_say_whether_the_price_answered_the_flow():
     the price fell 15.5¢: it moved against the flow, and the readings disagree. At 12:34:00
     the flow was bought again and the price rose 1.0¢ of a usual 16.1¢: buying that the
     price has barely answered. No call or put is held (the capture is the stock's alone),
-    and each line says so.
+    and each line says so. Each answer ends with the minute's refill of the best quote, its
+    shares worked out here by hand from the capture's own quotes
+    (tests.test_quote_flow_v1.refill_by_hand): at 12:34:00 the ask got back 83% of what
+    was removed from it and the bid 168%: the buying was mostly absorbed.
     """
+    refills = {
+        (12, 24, 30): ([4_960.0, 7_800.0, 15_360.0, 13_880.0], (157, 90)),
+        (12, 31, 21): ([11_280.0, 11_920.0, 4_560.0, 8_840.0], (106, 194)),
+        (12, 34, 0): ([10_360.0, 8_560.0, 9_600.0, 16_080.0], (83, 168)),
+    }
     want = {
         (12, 24, 30): (
             -0.08,
             "Quote's middle down 8.0¢ over the last minute. Today's usual response to that "
-            "minute's quote flow: down 9.1¢ (est.): the price made 88% of it.",
+            "minute's quote flow: down 9.1¢ (est.): the price made 88% of it. Best ask, "
+            "shares: 4,960 removed, 7,800 added (157% refilled). Best bid: 15,360 removed, "
+            "13,880 added (90% refilled). Removed is traded or cancelled, last minute (est.).",
             "Leans (est.), they agree. down: stock trades, quote flow, price · not known: "
             "calls, puts.",
         ),
         (12, 31, 21): (
             -0.155,
             "Quote's middle down 15.5¢ over the last minute. Today's usual response to that "
-            "minute's quote flow: up 6.9¢ (est.): the price moved against it.",
+            "minute's quote flow: up 6.9¢ (est.): the price moved against it. Best ask, "
+            "shares: 11,280 removed, 11,920 added (106% refilled). Best bid: 4,560 removed, "
+            "8,840 added (194% refilled). Removed is traded or cancelled, last minute (est.).",
             "Leans (est.), they disagree. up: quote flow · down: stock trades, price · not "
             "known: calls, puts.",
         ),
         (12, 34, 0): (
             0.01,
             "Quote's middle up 1.0¢ over the last minute. Today's usual response to that "
-            "minute's quote flow: up 16.1¢ (est.): the price made 6% of it.",
+            "minute's quote flow: up 16.1¢ (est.): the price made 6% of it. Best ask, "
+            "shares: 10,360 removed, 8,560 added (83% refilled). Best bid: 9,600 removed, "
+            "16,080 added (168% refilled). Removed is traded or cancelled, last minute (est.).",
             "Leans (est.), they agree. up: quote flow, price · not known: stock trades, "
             "calls, puts.",
         ),
@@ -904,6 +930,11 @@ def test_three_moments_in_sequence_say_whether_the_price_answered_the_flow():
         assert by_hand == pytest.approx(moved, abs=1e-9), clock
         assert line["read_mid_move"] == pytest.approx(by_hand, abs=1e-9), clock
         assert (line["read_answer_text"], line["read_leans_text"]) == (answer, leans), clock
+        shares, (ask_pct, bid_pct) = refills[clock]
+        if shares:
+            assert refill_by_hand(MESSAGES, at * 1000.0, at) == shares, clock
+            assert round(100 * shares[1] / shares[0]) == ask_pct, clock
+            assert round(100 * shares[3] / shares[2]) == bid_pct, clock
 
 
 def _option_item(symbol: str, at: float, volume: float, trade: tuple[float, float] | None) -> dict:

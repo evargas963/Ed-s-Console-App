@@ -78,7 +78,10 @@ class ReadLine(TypedDict):
     read_response_text: str
     #: what the quote's middle did over the last minute, and what today's own response
     #: gives that minute's quote flow, dollars a share (calc.quote_flow.mid_move,
-    #: usual_move); each None when not known; and the two in words (_answer)
+    #: usual_move); each None when not known; and the two in words (_answer), then how
+    #: much of what the minute removed from the best ask and bid was added back
+    #: (calc.quote_flow.refill_said): a price that did not answer beside an ask refilled
+    #: whole is buying absorbed
     read_mid_move: float | None
     read_usual_move: float | None
     read_answer_text: str
@@ -215,7 +218,9 @@ class Beside:
     quote's middle did over the last minute and what today's own response gives that
     minute's flow, dollars a share (calc.quote_flow.mid_move, usual_move);
     `read_contracts`: the chosen expiry's contracts, whose calls and puts at each strike
-    beside the price are read over RECENT_MINUTES (_legs).
+    beside the price are read over RECENT_MINUTES (_legs); `read_refill_text`: how much of
+    what was removed from the best ask and bid over the last minute was added back, in
+    words (calc.quote_flow.refill_said); None when not handed, and then not said.
     """
 
     read_price: float | None
@@ -223,6 +228,7 @@ class Beside:
     read_mid_move: float | None = None
     read_usual_move: float | None = None
     read_contracts: Sequence[OptionContract] = ()
+    read_refill_text: str | None = None
 
 
 MOVED = "Quote's middle"
@@ -384,7 +390,12 @@ def _line(
         "read_response_text": _response(read, nets, now),
         "read_mid_move": beside.read_mid_move,
         "read_usual_move": beside.read_usual_move,
-        "read_answer_text": _answer(beside.read_mid_move, beside.read_usual_move),
+        "read_answer_text": " ".join(
+            filter(
+                None,
+                [_answer(beside.read_mid_move, beside.read_usual_move), beside.read_refill_text],
+            )
+        ),
         "read_option_legs": [None if leg is None else list(leg) for leg in legs],
         "read_options_text": _options(level, legs),
         "read_leans_text": _leans(nets, (flow, beside.read_mid_move), legs),

@@ -118,6 +118,8 @@
       }
     ],
     "amplifier": null,
+    "ask_refill": null,
+    "bid_refill": null,
     "book_age_text": null,
     "book_ask_dollars": null,
     "book_bid_dollars": null,
@@ -284,6 +286,7 @@
     "realized_ratio_place": null,
     "realized_ratio_text": null,
     "realized_reason": "the newest regular session holds no minute traded",
+    "refill_said": "Best bid and ask sizes: no change sent in the last minute.",
     "runs_text": null,
     "squeeze_down": 0,
     "squeeze_hover": "est. Four conditions a side, one from each source. Down: dealers short gamma there not known, the stock's order flow that way not known, options there richer today not known, realized volatility above priced not known. Up: dealers short gamma there not known, the stock's order flow that way not known, options there richer today not known, realized volatility above priced not known. Conditions in place, not a certainty.",
