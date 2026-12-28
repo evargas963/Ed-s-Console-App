@@ -150,10 +150,19 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   the push spread evenly over the window.
 - 2026-12-28, the order flow's words outside a regular session: read on the live page at 04:41 CT,
   before the open, the trust sentence said "order flow, not in this forecast: no time of a regular
-  session is ahead for the flow to push the price over", with the session four hours ahead. The
-  reason is the near window's: outside a regular session there is none. It now says "the regular
+  session is ahead for the flow to push the price over", with the session 3 hours 49 minutes ahead.
+  The reason is the near window's: outside a regular session there is none. It now says "the regular
   session is closed, so there is no time of it for the flow to push the price over", as the near
   odds' own reason does.
+- 2026-12-28, the hold counts are the levels loop's (measured on the live program, py-spy, 06:04
+  CT): the first matrix frame of a ticker after a start took 13.8 s (QQQ; IWM 7.9 s, the SPX index
+  8.5 s, the VIX index 6.4 s), and a second view 1.6 to 1.9 s. Of the 13.8 s, 9 s was the count of
+  the ticker's level hold rates over every bar held, made inside the page's own request the first
+  time any page asked (`state.price_level_store.materialize_hold_counts`); the frame's clock was set
+  before the count, so its book read "-10s old". His words (2026-12-24): "these numbers and data
+  need to be calculated in real time. there can be no delay." The count is now made by the levels
+  loop on its own thread, at a start and after each session's close; a page reads the counts held
+  and, until they are made, says they are not counted yet.
 - 2026-12-28, the into-the-close line's limits (model version 2026-12-28.3): guidelines v1.1, "Limit
   short-gamma momentum to supported instruments and times", and his word of 2026-12-25 that the line
   is the call for the last half hour as the paper measured it. The paper (Baltussen and others 2021,

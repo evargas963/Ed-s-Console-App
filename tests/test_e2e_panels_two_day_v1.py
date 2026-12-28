@@ -254,6 +254,7 @@ def build_e2e_panels(real: RealSet, folder: Path) -> dict:
             ]
         server._publish_levels(tk, captures=captures, now=now)
         terrain = push_terrain.terrain(tk, at)
+        server._count_holds([tk], now)  # the levels loop's count, which the panels read
         liquidity = push_liquidity.liquidity_snapshot(tk, now)
         # the levels at each chart's timeframe (Right Now and the maps ask 1 minute)
         levels = {tf: push_levels.levels_payload(tk, tf, now) for tf in CHART_TFS}

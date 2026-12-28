@@ -65,6 +65,7 @@ def _snapshot(
         {"ticker": TK, "history_series": "1d", "pricehistory": {"candles": sent}}
     )
     srv._publish_price_levels(TK, at)
+    srv._count_holds([TK], at)  # the levels loop's count, which the panel reads
     body = push_liquidity.liquidity_snapshot(TK, at)
     assert "hold_rates" in body, body  # the price levels just published: the panel answers
     return body

@@ -41,7 +41,8 @@ _MATERIALIZE_LOCK = threading.Lock()
 _HOLD_COUNTS: dict[
     str, tuple[tuple[list[Candle], list[Candle], Mapping[str, Session]], HoldCounts]
 ] = {}
-#: the counts' own lock: a count takes seconds, and the levels' builds never wait on it
+#: the counts' own lock: a count takes seconds, and the levels' builds never wait on it;
+#: nor does a page, which reads the counts held without it (hold_counts_held)
 _HOLD_LOCK = threading.Lock()
 
 
@@ -119,6 +120,8 @@ def materialize_hold_counts(
 ) -> HoldCounts:
     """Count once per input; return the SAME counts while the input is the same.
 
+    The levels loop's (server._count_holds): a count takes seconds, so no page's request
+    makes one.
     The counts at `now` read only the bars of the newest closed sessions (hold_window), so they
     are counted from those: a new bar of the open session, or the bar store letting go of a bar
     older than them, is a read, never a recount. Those bars, the daily candles and the sessions
@@ -126,16 +129,39 @@ def materialize_hold_counts(
     session that closes adds its bars. The Candles are converted to bars only to count.
     """
     tk = ticker_storage_key(ticker)
-    held = sessions()  # one set of Schwab's /markets answers for the key and the count
-    window = hold_window(candles, daily, now, held)
-    key = (window, daily, held)
+    key = _hold_input(candles, daily, now)
     with _HOLD_LOCK:
         existing = _HOLD_COUNTS.get(tk)
         if existing is not None and existing[0] == key:
             return existing[1]
-        counts = hold_counts(bars_from_candles(window), daily, now, sessions=held)
+        counts = hold_counts(bars_from_candles(key[0]), daily, now, sessions=key[2])
         _HOLD_COUNTS[tk] = (key, counts)
         return counts
+
+
+def _hold_input(
+    candles: list[Candle], daily: list[Candle], now: datetime
+) -> tuple[list[Candle], list[Candle], Mapping[str, Session]]:
+    """Return the hold counts' whole input at `now`: their bars, daily candles and sessions."""
+    held = sessions()  # one set of Schwab's /markets answers for the key and the count
+    return hold_window(candles, daily, now, held), daily, held
+
+
+def hold_counts_held(
+    ticker: str,
+    candles: list[Candle],
+    *,
+    daily: list[Candle],
+    now: datetime,
+) -> HoldCounts | None:
+    """Return the counts held of this same input; None while they are not counted.
+
+    A read: it counts nothing and waits on no count (materialize_hold_counts makes them).
+    """
+    existing = _HOLD_COUNTS.get(ticker_storage_key(ticker))
+    if existing is None or existing[0] != _hold_input(candles, daily, now):
+        return None
+    return existing[1]
 
 
 def canonical_price_level_snapshot(ticker: str, now: datetime) -> PriceLevelSnapshot | None:

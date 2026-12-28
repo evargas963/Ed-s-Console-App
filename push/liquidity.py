@@ -34,6 +34,7 @@ from state import bar_store
 from state.level_store import PublishedLevels
 from state.price_level_store import (
     canonical_price_level_snapshot,
+    hold_counts_held,
     materialize_hold_counts,
     posted,
 )
@@ -181,16 +182,12 @@ def level_hold_text(by: Mapping[int, HoldCount]) -> str:
 
 
 def held_counts(tk: str, now: datetime) -> HoldCounts | None:
-    """Return the ticker's hold counts at `now`, over the bars it holds.
+    """Return the ticker's hold counts at `now` as counted of the bars it holds; else None.
 
-    calc.liquidity_value_engine.hold_counts over every 1-minute bar the bar writer holds and
-    Schwab's daily candles, counted once per input (state.price_level_store). None while the
-    session's price levels are the ones a start holds as posted (state.price_level_store.posted):
-    the bars held may be part of the record still being read back, and no count is made of part.
+    A page's read: it never counts (a count takes seconds; count_holds makes it). None while
+    the counts of the bars now held are not made: after a start, and after a session's close.
     """
-    if posted(tk, now):
-        return None
-    return materialize_hold_counts(
+    return hold_counts_held(
         tk,
         bar_store.bars_1m(tk, bar_store.BARS_KEPT),
         daily=bar_store.series(tk, "1d"),
@@ -198,10 +195,30 @@ def held_counts(tk: str, now: datetime) -> HoldCounts | None:
     )
 
 
+def count_holds(tk: str, now: datetime) -> bool:
+    """Count the ticker's holds at `now` when those held are not of its bars; True when counted.
+
+    calc.liquidity_value_engine.hold_counts over every 1-minute bar the bar writer holds and
+    Schwab's daily candles, counted once per input (state.price_level_store), by the levels
+    loop alone (server._count_holds). Not while the session's price levels are the ones a
+    start holds as posted (state.price_level_store.posted): the bars held may be part of the
+    record still being read back, and no count is made of part.
+    """
+    if posted(tk, now) or held_counts(tk, now) is not None:
+        return False
+    materialize_hold_counts(
+        tk,
+        bar_store.bars_1m(tk, bar_store.BARS_KEPT),
+        daily=bar_store.series(tk, "1d"),
+        now=now,
+    )
+    return True
+
+
 #: what the bounce frequencies' hover says while they are not counted (held_counts' None)
 NOT_COUNTED_NOTE = (
-    "Not counted yet: the console's start is reading back the recorded 1-minute bars they are "
-    "counted from."
+    "Not counted yet: the console counts them from the recorded 1-minute bars once its start "
+    "has read them back, and again after each session's close."
 )
 
 

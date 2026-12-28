@@ -1739,6 +1739,7 @@ def _terrain_loop(stop: threading.Event, status_every: float = STATUS_EVERY_SEC)
                 ready = _levels_ready(watchlist, stop)
             elif watchlist is not None:
                 _publish_missing_price_levels(watchlist, datetime.fromtimestamp(now, ET))
+                _count_holds(watchlist, datetime.fromtimestamp(now, ET))
             _keep_matrix_records(clock)
         except Exception as e:  # the status line says it failed, never silence
             log.warning("levels loop: %s: %s", type(e).__name__, e, exc_info=True)
@@ -1761,6 +1762,7 @@ def _levels_ready(watchlist: list[str], stop: threading.Event) -> bool:
         )
         started = datetime.fromtimestamp(time_et.now(), ET)
         _publish_missing_price_levels(watchlist, started)
+        _count_holds(watchlist, started)
     except Exception as e:  # logged; the loop's next status tries its start again
         log.warning(
             "levels loop: its start failed, tried again at the next status: %s: %s",
@@ -2817,6 +2819,19 @@ def _publish_missing_price_levels(tickers: Iterable[str], now: datetime) -> None
             _publish_price_levels(tk, now)
 
 
+def _count_holds(tickers: Iterable[str], now: datetime) -> None:
+    """Count each ticker's level holds not counted of the bars it holds, and tell its pages.
+
+    As at the console's start, or after a session's close, on the levels loop's thread: a
+    count takes seconds (measured 2026-12-28: 9 s of the 13.8 s a first matrix frame of QQQ
+    took), so no page's request makes one. A page reads them (push.liquidity.held_counts)
+    and says so while they are not counted.
+    """
+    for tk in tickers:
+        if push_liquidity.count_holds(tk, now):
+            live_ui.changed(app.state, tk, *HOLD_PANELS)
+
+
 #: every panel the page shows, sent by its socket for the page's selected ticker
 #: (live_ui.LiveUiServer): each kind's producer, given what it reads of what the page asked.
 #: Each is sent at once and again when its inputs change: CHAIN_PANELS on a new chain
@@ -2863,6 +2878,8 @@ FLOW_PANELS = ("book", "book_heatmap", "tape", "contract", "chain", "option_book
 #: position moved by them; operator 2026-12-24: "these numbers and data need to be calculated in
 #: real time. there can be no delay.")
 OPTION_PANELS = ("contract", "chain", "option_book", "confluence")
+#: the panels that say a level's hold rate (push.liquidity.held_counts)
+HOLD_PANELS = ("liquidity", "confluence")
 #: the panels computed from the ticker's live price (each level's distance and side, the spot
 #: they are measured from; today's gap and open; each zone's side of the price and the zones
 #: nearest it; the bar forming from its trades; the Desk's walls the price is through; the
