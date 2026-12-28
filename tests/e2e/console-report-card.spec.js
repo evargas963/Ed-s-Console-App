@@ -88,6 +88,11 @@ test("the card after the close draws every served score, strike and line", async
   expect(card.position_match_text).toBeNull();
   await expect(page.locator("#rcPosition")).toHaveText("-");
   await expect(page.locator("#rcPositionSaid")).toHaveText(card.position_match_said);
+  // each family, graded forward: no call of this record holds a family's points, so the panel
+  // has no line and says why, as served
+  expect(card.family_lines).toEqual([]);
+  await expect(page.locator("#rcFamiliesSaid")).toHaveText(card.family_rule_text);
+  await expect(page.locator("#rcFamilies .rc-sub")).toHaveCount(0);
   // said against happened: a dot a served group, at its served place, and the legend's two
   const dots = page.locator("#rcChart svg circle.rc-dot");
   await expect(dots).toHaveCount(card.chart_dots.length);
@@ -242,6 +247,24 @@ test("the direction at 15 minutes is drawn as served, each call's trade on its h
   // a line with no hover served has none
   expect(lines[4].way_hover).toBeNull();
   await expect(ways.nth(4)).not.toHaveAttribute("title");
+  // each family, graded forward (INDUCED: the dealers' points on each call's odds, +10): a
+  // served line a family that has a graded call, its sessions on the hover, under how it is read
+  const families = CARDS.direction.family_lines;
+  expect(families.map((line) => line.way_said_text)).toEqual([
+    "Dealer positions, direction at 15 minutes, this model's record (1 session): 25 graded " +
+      "calls · error 0.272 with it, 0.250 without it · lower with it on 0 of 1 session (a " +
+      "coin gives 0 or more 100% of the time)",
+    "Today's realized variance, direction at 15 minutes, this model's record (1 session): " +
+      "25 graded calls · error 0.272 with it, 0.272 without it · the same on 1",
+  ]);
+  const drawn = page.locator("#rcFamilies .rc-sub");
+  await expect(drawn).toHaveCount(2);
+  for (const [i, line] of families.entries()) {
+    await expect(drawn.nth(i)).toHaveText(line.way_said_text);
+    await expect(drawn.nth(i)).toHaveAttribute("title", line.way_hover);
+  }
+  await expect(page.locator("#rcFamiliesSaid")).toHaveText(CARDS.direction.family_rule_text);
+  expect(CARDS.direction.family_rule_text).toContain("lower is better");
   expect(errs).toEqual([]);
 });
 

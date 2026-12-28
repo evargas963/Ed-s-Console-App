@@ -1001,12 +1001,20 @@ them".
   call worked out again from a fuller store is the same call. Each family's points on a strike's
   odds of a touch and on the odds of up are the model's less that run's, served by family and in
   words and kept with each answer a page is sent; each is removed alone, so they need not add up,
-  and that is said with them. Each family's points carry their standard error, the two runs'
-  difference path by path on those draws (`calc.read_model.paired_error`), and beside them how far
-  the model trusted each (`calc.obligations.trust_said`): what today's minutes weigh in the
-  variance's level (`calc.read_model.variance_trust`), and the share of the funds' calculated trade
-  counted (`calc.matrix_report.fund_trust`, `calc.leveraged_funds.trusted_trade`): the mornings'
-  slope of what holding the multiple took, from the shares and close Schwab sends the next morning
+  and that is said with them. A strike's Touch cell names the family its run is without, with why
+  (the leveraged funds while their trade is not known). The points are kept with each call
+  (`CallSheet.lean_near_parts`, `StrikeCall.touch_near_parts`, `touch_close_parts`) and each family
+  is graded forward on them (`calc.matrix_report.family_day`): over the graded calls that hold its
+  points, the squared error of the odds said beside that of the odds without it (said less its
+  points), in the direction at 15 minutes, a touch within 15 minutes and a touch by the close; the
+  session's are kept with its mark (`DayMark.family_days`) and the card says the record, a line a
+  family a score, each session on its hover (`push.report_card._family_lines`). Each family's points
+  carry their standard error, the two runs' difference path by path on those draws
+  (`calc.read_model.paired_error`), and beside them how far the model trusted each
+  (`calc.obligations.trust_said`): what today's minutes weigh in the variance's level
+  (`calc.read_model.variance_trust`), and the share of the funds' calculated trade counted
+  (`calc.matrix_report.fund_trust`, `calc.leveraged_funds.trusted_trade`): the mornings' slope of
+  what holding the multiple took, from the shares and close Schwab sends the next morning
   (`calc.leveraged_funds.fund_check`, kept by `server._fund_record`), on what the rule said, beside
   the prior that the published rule is right, counted as 20 mornings; whole until a morning has
   checked it, which is said. The day's option trades move the dealers' positions at the trust of how

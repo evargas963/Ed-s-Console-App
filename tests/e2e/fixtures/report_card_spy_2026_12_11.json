@@ -238,7 +238,9 @@
       }
     ],
     "position_match_text": null,
-    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked"
+    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked",
+    "family_rule_text": "No graded call holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes.",
+    "family_lines": []
   },
   "so_far": {
     "ticker": "SPY",
@@ -550,7 +552,9 @@
       }
     ],
     "position_match_text": null,
-    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked"
+    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked",
+    "family_rule_text": "No graded call holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes.",
+    "family_lines": []
   },
   "after_close": {
     "ticker": "SPY",
@@ -1109,7 +1113,9 @@
       }
     ],
     "position_match_text": null,
-    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked"
+    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked",
+    "family_rule_text": "No graded call holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes.",
+    "family_lines": []
   },
   "record_of_twenty": {
     "ticker": "SPY",
@@ -1668,7 +1674,9 @@
       }
     ],
     "position_match_text": null,
-    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked"
+    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked",
+    "family_rule_text": "No graded call holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes.",
+    "family_lines": []
   },
   "direction": {
     "ticker": "SPY",
@@ -2194,6 +2202,25 @@
       }
     ],
     "position_match_text": null,
-    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked"
+    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked",
+    "family_rule_text": "Each family of the model against the same run without it, on the same calls and the same draws (est.): the error is the Brier score, lower is better, so a family earns its place where the error is lower with it. Graded forward, never fitted; a call holds a family's points from 2026-12-28.",
+    "family_lines": [
+      {
+        "way_said_text": "Dealer positions, direction at 15 minutes, this model's record (1 session): 25 graded calls \u00b7 error 0.272 with it, 0.250 without it \u00b7 lower with it on 0 of 1 session (a coin gives 0 or more 100% of the time)",
+        "way_move_text": null,
+        "way_move_tone": null,
+        "way_right_text": null,
+        "way_right_tone": null,
+        "way_hover": "Fri Dec 11: 25 calls \u00b7 error 0.272 with it, 0.250 without it"
+      },
+      {
+        "way_said_text": "Today's realized variance, direction at 15 minutes, this model's record (1 session): 25 graded calls \u00b7 error 0.272 with it, 0.272 without it \u00b7 the same on 1",
+        "way_move_text": null,
+        "way_move_tone": null,
+        "way_right_text": null,
+        "way_right_tone": null,
+        "way_hover": "Fri Dec 11: 25 calls \u00b7 error 0.272 with it, 0.272 without it"
+      }
+    ]
   }
 }

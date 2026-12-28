@@ -33,10 +33,15 @@ from calc.micro_structure import Candle
 from calc.obligations import (
     AMPLIFIER_SAID_TO,
     CLOSING_MINUTES,
+    DEALERS,
+    FAMILIES,
     HOUR_SEC,
     INTO_UP,
+    LEVERAGED_FUNDS,
     NEAR_MINUTES,
+    REALIZED,
     TRADE_AGED_SEC,
+    FamilyPoints,
 )
 from numeric_contract import count_noun_text
 
@@ -74,8 +79,13 @@ MEAN_ABS_MOVE = math.sqrt(2.0 / math.pi)
 SIGN_TEST_LEVEL = 0.05
 
 
-#: a pair of StrikeCall fields: the matrix's odds of a touch in a window, and the plain odds
-Odds = tuple[Literal["touch_near", "touch_close"], Literal["touch_near_baseline", "touch_baseline"]]
+#: the StrikeCall fields of one window: the matrix's odds of a touch in it, the plain odds,
+#: and each family's points on the matrix's
+Odds = tuple[
+    Literal["touch_near", "touch_close"],
+    Literal["touch_near_baseline", "touch_baseline"],
+    Literal["touch_near_parts", "touch_close_parts"],
+]
 
 
 class LastRow(TypedDict):
@@ -140,6 +150,11 @@ class StrikeCall(TypedDict):
     #: experimental: the odds within the near window on the run with the order flow's push
     #: (calc.obligations.touch_scores); a call before 2026-12-27 holds none
     touch_near_pressed: NotRequired[float | None]
+    #: each family's points on the two odds of a touch (calc.obligations.touch_scores): what
+    #: its forward grade is read from (family_days). Kept from 2026-12-28: an earlier call
+    #: holds none
+    touch_near_parts: NotRequired[FamilyPoints]
+    touch_close_parts: NotRequired[FamilyPoints]
     hold_if_touched: float | None
     hold_beyond: NotRequired[float | None]
     hold_read: int | None
@@ -213,6 +228,9 @@ class CallSheet(TypedDict):
     #: (calc.obligations.without_said); None when they were a family of it. Kept from
     #: 2026-12-28: an earlier call holds none
     lean_without_said: NotRequired[str | None]
+    #: each family's points on the near odds of up (calc.obligations.ahead): what its forward
+    #: grade is read from (family_days). Kept from 2026-12-28: an earlier call holds none
+    lean_near_parts: NotRequired[FamilyPoints]
     #: the strike the model said is touched first of the two beside the price's own, the one
     #: that proves it wrong, the odds said and the options' own odds of the same strike first
     #: (calc.obligations.target); each None when no such call was said. Kept from 2026-12-28:
@@ -261,7 +279,8 @@ class Judged:
     """One call of the odds of a touch against what happened.
 
     `said_odds`, `plain_odds`: the matrix's odds and the plain odds, in percent; `touch_ts`:
-    the start of the first bar that traded at the strike in the window, None when none did.
+    the start of the first bar that traded at the strike in the window, None when none did;
+    `family_points`: each family's points on the matrix's odds, None when the call held none.
     """
 
     call_ts: float
@@ -269,6 +288,7 @@ class Judged:
     said_odds: float
     plain_odds: float
     touch_ts: float | None
+    family_points: FamilyPoints | None = None
 
     @property
     def happened(self) -> bool:
@@ -299,8 +319,8 @@ def first_touch(strike: float, spot: float, bars: Iterable[Candle]) -> float | N
 
 
 #: the StrikeCall fields of the matrix's odds and of the plain odds: within NEAR_SEC, by the close
-NEAR_ODDS: Odds = ("touch_near", "touch_near_baseline")
-CLOSE_ODDS: Odds = ("touch_close", "touch_baseline")
+NEAR_ODDS: Odds = ("touch_near", "touch_near_baseline", "touch_near_parts")
+CLOSE_ODDS: Odds = ("touch_close", "touch_baseline", "touch_close_parts")
 
 
 def _edge_clear(strike: float, spot: float, bars: Sequence[Candle], minute: float) -> bool:
@@ -338,9 +358,9 @@ def _judged(
 ) -> tuple[list[Judged], int]:
     """Return (`sheet`'s calls of a touch before `end` judged on `bars`, those undetermined).
 
-    Each strike that said both odds. `odds`: the StrikeCall fields of the matrix's odds and of
-    the plain odds for that window. A call the bars cannot tell (window_touch) is counted,
-    never judged.
+    Each strike that said both odds. `odds`: the StrikeCall fields of the matrix's odds, of
+    the plain odds and of each family's points for that window. A call the bars cannot tell
+    (window_touch) is counted, never judged.
     """
     calls: list[StrikeCall] = sheet["strike_calls"]
     judged: list[Judged] = []
@@ -353,7 +373,9 @@ def _judged(
             call["strikePrice"], sheet["LAST_PRICE"], bars, (sheet["call_ts"], end)
         )
         if told:
-            judged.append(Judged(sheet["call_ts"], call["strikePrice"], said, plain, at))
+            judged.append(
+                Judged(sheet["call_ts"], call["strikePrice"], said, plain, at, call.get(odds[2]))
+            )
         else:
             unknown += 1
     return judged, unknown
@@ -488,13 +510,15 @@ class NearWay(TypedDict):
     at or before the end, Schwab's price and time of it (None with none held); `ended_age_sec`:
     how old that trade was at the end, a stale one's too. Kept with the session's mark as
     graded (DayMark). `lean_near_priced_up`: the options' own odds of the same call
-    (CallSheet), None when it held none; absent in a call graded before 2026-12-28.
+    (CallSheet), None when it held none; absent in a call graded before 2026-12-28, as are
+    `lean_near_parts`, each family's points on the odds said.
     """
 
     call_ts: float
     LAST_PRICE: float
     lean_near_up: float
     lean_near_priced_up: NotRequired[float | None]
+    lean_near_parts: NotRequired[FamilyPoints]
     ended: str
     ended_price: float | None
     ended_trade_ms: float | None
@@ -600,6 +624,8 @@ def _near_way(sheet: CallSheet, up: float, trades: DayTrades, closed: float) -> 
     }
     if "lean_near_priced_up" in sheet:
         said["lean_near_priced_up"] = sheet["lean_near_priced_up"]
+    if "lean_near_parts" in sheet:
+        said["lean_near_parts"] = sheet["lean_near_parts"]
     if not i:
         return said
     at_ms, price = trades.trade_times_ms[i - 1], trades.trade_prices[i - 1]
@@ -1294,6 +1320,10 @@ class DayMark(TypedDict):
     #: holds none
     reads_day: NotRequired[ReadsDay]
     reads_followed: NotRequired[list[ReadFollowed]]
+    #: each family's part in each score of the session's graded calls: the model with it
+    #: against the same run without it (family_days); a session marked before 2026-12-28
+    #: holds none
+    family_days: NotRequired[list[FamilyDay]]
 
 
 def session_version(sheets: Sequence[CallSheet]) -> str | None:
@@ -1457,6 +1487,88 @@ def near_group(
     }
 
 
+#: each family's field of a FamilyPoints
+FAMILY_POINTS: dict[str, Literal["dealer_points", "realized_points", "funds_points"]] = {
+    DEALERS: "dealer_points",
+    REALIZED: "realized_points",
+    LEVERAGED_FUNDS: "funds_points",
+}
+#: the scores each family is graded in (family_days): the direction at the near window's end,
+#: a touch within the near window, a touch by the close
+FAMILY_WAY = "direction at 15 minutes"
+FAMILY_NEAR = "touch within 15 minutes"
+FAMILY_CLOSE = "touch by the close"
+FAMILY_SCORES = (FAMILY_WAY, FAMILY_NEAR, FAMILY_CLOSE)
+#: one graded call as a family's grade reads it: the odds said, in percent; each family's
+#: points on them, None when the call held none; whether what was called happened
+FamilyCall = tuple[float, FamilyPoints | None, bool]
+
+
+class FamilyDay(TypedDict):
+    """One family's part in a session's graded calls of one score: with it against without it.
+
+    `family_graded`: DEALERS, REALIZED or LEVERAGED_FUNDS; `family_score`: one of FAMILY_SCORES;
+    `family_calls`: the graded calls that hold the family's points; `family_squared_error`:
+    the squared errors of the odds said over them, summed; `family_without_squared_error`:
+    those of the same run without the family (the odds said less its points), summed.
+    """
+
+    family_graded: str
+    family_score: str
+    family_calls: int
+    family_squared_error: float
+    family_without_squared_error: float
+
+
+def family_day(family: str, score: str, calls: Iterable[FamilyCall]) -> FamilyDay:
+    """Return `family`'s part in the graded `calls` of one `score` (FamilyDay).
+
+    A family's points on an odds are the model's less the same draws' without it
+    (calc.obligations.family_points), so the odds without it are the odds said less its
+    points: each is scored against what happened by the same squared error, over the same
+    calls. A call that holds no points of the family (none kept, or the family had no run)
+    is no call of its grade.
+    """
+    key = FAMILY_POINTS[family]
+    held = [
+        (said, said - own, happened)
+        for said, points, happened in calls
+        if points is not None
+        for own in (points[key],)
+        if own is not None
+    ]
+    return {
+        "family_graded": family,
+        "family_score": score,
+        "family_calls": len(held),
+        "family_squared_error": sum((said / 100.0 - happened) ** 2 for said, _, happened in held),
+        "family_without_squared_error": sum(
+            (without / 100.0 - happened) ** 2 for _, without, happened in held
+        ),
+    }
+
+
+def family_days(done: Marked) -> list[FamilyDay]:
+    """Return each family's part in each score of a session's graded calls (family_day).
+
+    The direction at the near window's end, of the calls a trade told up or down; a touch
+    within the near window and one by the close, of the calls the bars judged.
+    """
+    scores: tuple[tuple[str, list[FamilyCall]], ...] = (
+        (
+            FAMILY_WAY,
+            [
+                (way["lean_near_up"], way.get("lean_near_parts"), way["ended"] == ENDED_UP)
+                for way in done.near_ways
+                if way_judged(way)
+            ],
+        ),
+        (FAMILY_NEAR, [(j.said_odds, j.family_points, j.happened) for j in done.near_judged]),
+        (FAMILY_CLOSE, [(j.said_odds, j.family_points, j.happened) for j in done.close_judged]),
+    )
+    return [family_day(family, score, calls) for score, calls in scores for family in FAMILIES]
+
+
 def _strike_days(judged: Iterable[Judged]) -> list[StrikeDay]:
     """Return each strike's judged calls summed (StrikeDay), lowest strike first."""
     days: dict[float, StrikeDay] = {}
@@ -1514,6 +1626,7 @@ def day_mark(
         "first_calls": list(done.first_calls),
         "reads_day": reads_day(reads),
         "reads_followed": list(reads),
+        "family_days": family_days(done),
     }
 
 

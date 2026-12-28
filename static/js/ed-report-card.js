@@ -287,6 +287,19 @@
     );
   }
 
+  // each family of the model, graded forward: the model with it against the same run
+  // without it, a served line a family a score, each session of it on the line's hover
+  function families(d) {
+    return (
+      '<div class="rc-panel rc-families"><h2>Each family, graded forward</h2>' +
+      '<div class="rc-q" id="rcFamiliesSaid">' +
+      esc(d.family_rule_text) +
+      '</div><div class="rc-ways" id="rcFamilies">' +
+      d.family_lines.map(wayLine).join("") +
+      "</div></div>"
+    );
+  }
+
   var KEY =
     '<div class="rc-key"><span><i class="rc-bar rc-matrix"></i>the matrix</span>' +
     '<span><i class="rc-bar rc-plain"></i>the plain odds: no flow, no dealers</span>' +
@@ -324,6 +337,7 @@
       "</div>" +
       tweaks(d) +
       position(d) +
+      families(d) +
       KEY +
       "</div>";
   }

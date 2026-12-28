@@ -96,6 +96,12 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   beside each side's contracts bought, sold and of no side, what the volume steps estimate of those
   with no side, apart and marked est.; the leans count that estimate at the share of its size the
   mornings' checks give it (`calc.matrix_report.side_trust`), nothing until they have.
+- 2026-12-27, each family graded: his question, "how do we know what is important to us and what is
+  not, and how we should judge tthe road, which is see as the fields/features", and his order "you
+  finish the build out of what is left" (the queue shown to him: grades by family, and the family a
+  strike's Touch cell is without). Each family of the model is graded forward by the same calls with
+  it against without it (`calc.matrix_report.family_day`), the record on the report card; a strike's
+  Touch cell names the leveraged funds, with why, while its run is without them.
 
 ## Recommendations, his to decide
 

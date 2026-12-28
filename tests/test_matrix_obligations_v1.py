@@ -2085,6 +2085,13 @@ def test_each_family_is_the_model_less_the_same_draws_without_it():
     assert untrusted.endswith(f"leveraged funds, not in this forecast: {COVERAGE_UNKNOWN}.")
     # and the card says so beside the lean; a ticker no fund follows is missing nothing
     assert (leans["lean_without_said"], without["lean_without_said"]) == (None, "without funds")
+    # each strike's Touch cell names the family its points are without, with why; a run
+    # that has the funds names none
+    whole_cell = touch_scores(EVEN, 700.0, moves, seen)[702.0]["touch_parts_said"]
+    cell = touch_scores(EVEN, 700.0, apart, alone)[702.0]["touch_parts_said"]
+    assert whole_cell is not None and "not in this forecast" not in whole_cell
+    assert cell is not None and "leveraged funds " not in cell
+    assert cell.endswith(f" Leveraged funds, not in this forecast: {COVERAGE_UNKNOWN}.")
     vix = replace(moves, funds_out_reason=NO_FUND_FOLLOWS["$VIX"])
     quiet = ahead(700.0, vix, read(EVEN, 700.0, vix))
     assert quiet["lean_without_said"] is None and quiet["lean_parts"]["funds_points"] is None
