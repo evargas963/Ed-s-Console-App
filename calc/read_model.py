@@ -33,7 +33,7 @@ from numpy.typing import NDArray
 #: the version of this model, kept with every call it makes (calc.matrix_report.CallSheet):
 #: the date its math last changed, so the record's grades stay with the model that made the
 #: calls. The plain odds are this same run on the smile alone, of the same version
-MODEL_VERSION = "2026-12-28.1"
+MODEL_VERSION = "2026-12-28.2"
 #: the pairs of paths: each path and its mirror image (antithetic), 4,000 paths in all, a
 #: standard error of at most 0.8 points on odds of 50% (monte-carlo-standard-error)
 PAIRS = 2000
@@ -204,7 +204,7 @@ def simulate(
     heats: tuple[float, float],
     drift: float,
     near_share: float | None,
-    near_drift: float = 0.0,
+    near_drift: float | None = None,
     late: tuple[float, float] = (0.0, 1.0),
 ) -> Paths:
     """Return the Paths of a log price whose step depends on the level it is at.
@@ -220,7 +220,8 @@ def simulate(
     two ends. `near_share`: the near window's share of the horizon; its steps together last
     exactly that share and the rest share what is left, so the window ends on a step.
     `near_drift`: a push over the near window alone, a share of the price, spread evenly over
-    its time (the order flow's, calc.quote_flow.flow_push); with no near window none is made.
+    its time (the order flow's, calc.quote_flow.flow_push); with none known (None) or no near
+    window, none is made.
     `late`: (a push made in the horizon's last stretch alone, a share of the price; that
     stretch's share of the horizon), spread evenly over the stretch's time and made on top
     of `drift`: what trades only near the close moves no step before it.
@@ -239,7 +240,7 @@ def simulate(
     # a step wholly inside is its own span to the last digit
     inside = np.minimum(spans, np.clip(ends - (1.0 - late_share), 0.0, None))
     pushes = late_drift * inside / late_share
-    if near is not None:
+    if near is not None and near_drift is not None:
         pushes[:near] += near_drift * spans[:near] / float(spans[:near].sum())
     x = np.zeros(2 * PAIRS)
     near_ends = None

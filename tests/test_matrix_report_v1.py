@@ -46,6 +46,7 @@ from calc.matrix_report import (
     ENDED_UNDETERMINED,
     ENDED_UP,
     FAMILY_CLOSE,
+    FAMILY_CLOSING,
     FAMILY_NEAR,
     FAMILY_SCORES,
     FAMILY_WAY,
@@ -77,6 +78,7 @@ from calc.matrix_report import (
     closing_read,
     day_mark,
     family_day,
+    family_days,
     first_calls,
     first_day,
     first_of_two,
@@ -93,7 +95,6 @@ from calc.matrix_report import (
     near_way_day,
     near_ways,
     no_funds_calls,
-    pressed_calls,
     priced_squared_errors,
     quarterly,
     score,
@@ -122,6 +123,7 @@ from calc.obligations import (
     INTO_DOWN,
     INTO_UP,
     LEVERAGED_FUNDS,
+    ORDER_FLOW,
     REALIZED,
     TRADE_AGED_SEC,
     FamilyPoints,
@@ -2856,44 +2858,47 @@ def test_the_card_says_the_directions_session_and_record_and_each_calls_trade_on
 
 
 @pytest.mark.usefixtures("feed")
-def test_the_card_grades_the_pushed_forecast_on_lines_of_its_own_beside_the_models():
-    """INDUCED: each call's lean is 60 up, and with the order flow's push 40 up, beside it.
+def test_the_card_grades_the_order_flow_as_a_family_of_the_models_run():
+    """INDUCED: each call's lean is 60 up, the order flow's push +20 points of it (40 without).
 
-    The model's two lines stand as without a push: 25 graded, 11 right, error 0.272. The
-    pushed forecast is the same 26 calls graded by the same trades on two lines of its own
-    after them, never summed in: the other side of each, so 14 right, and its squared error
-    (11 x 0.36 + 14 x 0.16) / 25 = 0.248. No call was made inside the last 15 minutes, so
-    the lines of the time left to the close are not drawn.
+    The model's lines stand as they are: 25 graded, 11 right, error 0.272, and no line of a
+    forecast beside the model's is drawn. The order flow is graded as every family is, by
+    the same 25 calls with it against without it: without it each call said 40, so the
+    other side, and its squared error is (11 x 0.36 + 14 x 0.16) / 25 = 0.248 against 0.272
+    with it. The dealers and today's realized variance moved no odds: the same error.
     """
     late: list[CallSheet] = [
         {
             **s,
             "call_ts": s["call_ts"] + 30.0,
             "lean_near_up": 60.0,
-            "lean_near_pressed_up": 40.0,
-            "flow_push": -0.01,
+            "lean_near_parts": _points(0.0, (20.0, 0.5)),
+            "flow_push": 0.01,
         }
         for s in SHEETS
     ]
     _hold_the_day(BARS, late)
     _feed_the_trades(lambda record: ofls.push_level_one("LEVELONE_EQUITIES", record))
     at = datetime.fromtimestamp(CLOSED + 180.0, ET)
-    lines = push_report_card.report_card(TK, at)["way_tile"]["way_lines"]
-    assert len(lines) == 7
+    card = push_report_card.report_card(TK, at)
+    lines = card["way_tile"]["way_lines"]
+    assert len(lines) == 5
     assert lines[3]["way_said_text"] == (
         "Direction at 15 minutes, this session: 26 calls said · 25 graded (96% of them) · 11 "
         "right · error 0.272 against 0.250 for 50% said of the same calls · 1 " + UNSCORED_QUARTER
     )
-    pushed = (
-        "26 calls said · 25 graded (96% of them) · 14 right · error 0.248 against 0.250 for 50% "
-        "said of the same calls · 1 " + UNSCORED_QUARTER
-    )
-    name = "Direction at 15 minutes with the order flow's push (experimental)"
-    assert lines[5]["way_said_text"] == f"{name}, this session: {pushed}"
-    assert lines[6]["way_said_text"] == f"{name}, this model's record (1 session): {pushed}"
-    assert str(lines[5]["way_hover"]).split("\n")[0] == (
-        "08:30:30 CT: said down 60.0% from 702.84 → 702.65 traded 08:45:29 CT, 0.3 s before "
-        "the end: down"
+    assert not [line for line in lines if "order flow" in str(line["way_said_text"])]
+    same = "25 graded calls · error 0.272 with it, 0.272 without it · the same on 1"
+    assert [line["way_said_text"] for line in card["family_lines"]] == [
+        f"Dealer positions, direction at 15 minutes, this model's record (1 session): {same}",
+        "Today's realized variance, direction at 15 minutes, this model's record (1 session): "
+        + same,
+        "Order flow, direction at 15 minutes, this model's record (1 session): 25 graded calls "
+        "· error 0.272 with it, 0.248 without it · lower with it on 0 of 1 session (a coin "
+        "gives 0 or more 100% of the time)",
+    ]
+    assert card["family_lines"][2]["way_hover"] == (
+        "Fri Dec 11: 25 calls · error 0.272 with it, 0.248 without it"
     )
     ofls.clear_all_live_state()
 
@@ -3032,22 +3037,23 @@ def test_a_restart_holds_every_closing_minutes_first_call_again(tmp_path):
 def test_a_call_inside_the_final_15_minutes_is_kept_apart_and_waits_for_the_official_close():
     """INDUCED: a call at 15:55:22 ET from 700.00, 4m 38s to the close (guidelines v1.1).
 
-    Its near window is those 278 seconds and ends at the close. It said 60% up, and 70% up
-    with the order flow's push. The last trade before the close, 700.10 at 15:59:58, is kept
+    Its near window is those 278 seconds and ends at the close. It said 60% up, the order
+    flow's push +10 points of it. The last trade before the close, 700.10 at 15:59:58, is kept
     as the candidate; one after the close (699.00 at 16:00:03) is never read. It is no call
     of a whole 15 minutes (near_read holds none of it) and is read with its like once the
     close can be judged (closing_read). Its direction is the official close's to settle
     (guidelines v1.1), and which Schwab field that is has not been verified, so it is
-    pending and never scored by that trade (operator 2026-12-27); so is the pressure-
-    adjusted forecast, the same call with its own odds. A call with no adjusted forecast
-    makes none. A call of 15 whole minutes is not a closing call.
+    pending and never scored by that trade (operator 2026-12-27); so the order flow, a
+    family of its run, has no graded call of the direction to the close until the close
+    settles it: then 1, (0.60 - 1)^2 = 0.16 with it against (0.50 - 1)^2 = 0.25 without.
+    A call of 15 whole minutes is not a closing call.
     """
     called = _ms(15, 55, 22) / 1000.0
     base = cast("CallSheet", {**SHEETS[0], "call_ts": called, "LAST_PRICE": 700.0})
     sheet: CallSheet = {
         **base,
         "lean_near_up": 60.0,
-        "lean_near_pressed_up": 70.0,
+        "lean_near_parts": _points(0.0, (10.0, 0.5)),
         "near_seconds": CLOSED - called,
         "near_end_ts": CLOSED,
     }
@@ -3062,25 +3068,33 @@ def test_a_call_inside_the_final_15_minutes_is_kept_apart_and_waits_for_the_offi
     (way,) = near_ways([sheet], trades, OVER, closing_read)
     assert (way["ended"], way["ended_price"], way["ended_age_sec"]) == (ENDED_PENDING, 700.10, 2.0)
     assert not way_judged(way)
-    (pressed,) = pressed_calls([sheet])
-    assert (pressed["call_ts"], pressed["LAST_PRICE"], pressed.get("lean_near_up")) == (
-        called,
-        700.0,
-        70.0,
-    )
-    assert near_end(pressed) == CLOSED
-    (pressed_way,) = near_ways([pressed], trades, OVER, closing_read)
-    assert pressed_way["ended"] == ENDED_PENDING
-    assert not way_judged(pressed_way)
-    assert pressed_calls([{**base, "lean_near_up": 60.0}]) == []
+    assert way.get("lean_near_parts") == _points(0.0, (10.0, 0.5))
     # the session's mark keeps each group apart: the model's whole-window calls hold neither
     done = marked([sheet], BARS, OVER, trades)
     assert done.near_ways == [] and done.near_ways_said == 0
     assert done.closing_near["near_way_day"]["ways_said"] == 1
     assert done.closing_near["near_way_day"]["ways_marked"] == 0
     assert done.closing_near["near_way_day"]["ways_squared_error"] == 0
-    assert done.closing_pressed_near["near_way_day"]["ways_marked"] == 0
-    assert done.pressed_near["near_way_day"]["ways_said"] == 0
+    waiting = {
+        day["family_graded"]: day
+        for day in family_days(done)
+        if day["family_score"] == FAMILY_CLOSING
+    }
+    assert set(waiting) == set(FAMILIES)
+    assert waiting[ORDER_FLOW]["family_calls"] == 0
+    mark = day_mark(DATE, [sheet], BARS, OVER, trades)
+    assert mark is not None
+    settled_families = settled_day(mark, 700.44).get("family_days")
+    assert settled_families is not None
+    closed_up = {
+        day["family_graded"]: day
+        for day in settled_families
+        if day["family_score"] == FAMILY_CLOSING
+    }
+    assert closed_up[ORDER_FLOW]["family_calls"] == 1
+    assert closed_up[ORDER_FLOW]["family_squared_error"] == pytest.approx(0.16)
+    assert closed_up[ORDER_FLOW]["family_without_squared_error"] == pytest.approx(0.25)
+    assert closed_up[LEVERAGED_FUNDS]["family_calls"] == 0
     whole: CallSheet = {
         **base,
         "call_ts": _ms(10, 0, 1) / 1000.0,
@@ -3322,15 +3336,18 @@ def test_a_sessions_mark_keeps_each_read_with_what_followed():
 
 
 #: INDUCED: a call's family points, the dealers adding `dealers` points to the odds said,
-#: today's realized variance a measured 0, the leveraged funds no family of the run
-def _points(dealers: float) -> FamilyPoints:
+#: today's realized variance a measured 0, the leveraged funds no family of the run, and
+#: the order flow's (points, error) `flow`: no family of it while no push is known
+def _points(dealers: float, flow: tuple[float | None, float | None] = (None, None)) -> FamilyPoints:
     return {
         "dealer_points": dealers,
         "realized_points": 0.0,
         "funds_points": None,
+        "flow_points": flow[0],
         "dealer_points_error": 0.5,
         "realized_points_error": 0.0,
         "funds_points_error": None,
+        "flow_points_error": flow[1],
     }
 
 

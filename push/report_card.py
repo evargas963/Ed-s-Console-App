@@ -399,7 +399,6 @@ def _sheet(matrix: MatrixAnswer, spot: float, said_at: float) -> CallSheet:
         "lean_near_priced_up": owed["lean_near_priced_up"],
         "near_seconds": owed["near_seconds"],
         "near_end_ts": owed["near_end_ts"],
-        "lean_near_pressed_up": owed["lean_near_pressed_up"],
         "lean_without_said": owed["lean_without_said"],
         "lean_near_parts": owed["lean_near_parts"],
         "target_strike": owed["target_strike"],
@@ -442,7 +441,6 @@ def _strike_call(row: TaggedRow) -> StrikeCall:
         "touch_near": row["touch_near"],
         "touch_baseline": row["touch_baseline"],
         "touch_near_baseline": row["touch_near_baseline"],
-        "touch_near_pressed": row["touch_near_pressed"],
         "touch_near_parts": row["touch_near_parts"],
         "touch_close_parts": row["touch_close_parts"],
         "hold_if_touched": row["hold_if_touched"],
@@ -1060,17 +1058,7 @@ def _ways_summed(days: Sequence[NearWayDay]) -> NearWayDay:
 
 #: the near calls graded apart from the model's whole 15 minutes: each mark's field, its name
 NEAR_GROUPS: tuple[tuple[str, str, str], ...] = (
-    (
-        "pressed_near",
-        "Direction at 15 minutes with the order flow's push (experimental)",
-        UNREAD_QUARTER,
-    ),
     ("closing_near", "Direction to the close, called inside the last 15 minutes", UNREAD_CLOSING),
-    (
-        "closing_pressed_near",
-        "Direction to the close with the order flow's push (experimental)",
-        UNREAD_CLOSING,
-    ),
     ("no_funds_near", "Direction at 15 minutes, the model run without the funds", UNREAD_QUARTER),
 )
 
@@ -1078,12 +1066,8 @@ NEAR_GROUPS: tuple[tuple[str, str, str], ...] = (
 def _groups_apart(day: DayMark) -> dict[str, NearGroup]:
     """Return a mark's near groups graded apart, by field; a mark made before one holds none."""
     held: dict[str, NearGroup] = {}
-    if "pressed_near" in day and "closing_near" in day and "closing_pressed_near" in day:
-        held = {
-            "pressed_near": day["pressed_near"],
-            "closing_near": day["closing_near"],
-            "closing_pressed_near": day["closing_pressed_near"],
-        }
+    if "closing_near" in day:
+        held["closing_near"] = day["closing_near"]
     if "no_funds_near" in day:
         held["no_funds_near"] = day["no_funds_near"]
     return held
@@ -1153,9 +1137,7 @@ def _near_way_lines(
     )
     apart = [(day["call_et_date"], _groups_apart(day)) for day in days]
     now = {
-        "pressed_near": done.pressed_near,
         "closing_near": done.closing_near,
-        "closing_pressed_near": done.closing_pressed_near,
         "no_funds_near": done.no_funds_near,
     }
     for key, name, unread in NEAR_GROUPS:

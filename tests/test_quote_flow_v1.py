@@ -43,6 +43,7 @@ from calc.quote_flow import (
     QuoteStep,
     Refill,
     flow_push,
+    flow_trust_words,
     from_middle,
     imbalance_now,
     interval_with,
@@ -583,13 +584,29 @@ def test_buying_that_collapses_is_not_said_to_repeat_and_one_pair_barely_moves_t
     assert got["flow_push_text"] == "+0.0¢"
     assert got["flow_push_reason"] is None
     assert got["flow_push_said"] == (
-        "experimental: 0.0% of the flow now is expected to repeat each 10 seconds (measured "
+        "est.: 0.0% of the flow now is expected to repeat each 10 seconds (measured "
         "1.0% ±100.6 over 1 pair today, trusted 0.0% on that error against a prior of none), "
         "which adds +0.0¢"
     )
     said = got["flow_push_said"]
     assert said is not None
-    assert said.startswith("experimental: 0.0% of the flow now")
+    assert said.startswith("est.: 0.0% of the flow now")
+
+
+def test_how_far_the_order_flow_is_trusted_is_said_or_why_the_forecast_is_without_it():
+    """By hand: no quote change is held, so no push; then the audit's one pair of 10 seconds.
+
+    With no push the words say the order flow is not in the forecast, and why. With one,
+    the gain today's measure has against the prior of none: 1 / 2,367 of it, 0.0%.
+    """
+    none = flow_push([], [], 20_000.0, 900.0)
+    assert (none["flow_push"], none["flow_push_reason"]) == (None, NO_QUOTES)
+    assert flow_trust_words(none) == f"order flow, not in this forecast: {NO_QUOTES}"
+    recent, intervals = _two_intervals()
+    assert flow_trust_words(flow_push(recent, intervals, 20_000.0, 900.0)) == (
+        "order flow, today's measure of how much of a flow repeats trusted 0.0% against a "
+        "prior of none"
+    )
 
 
 def _ahead(nets: list[float]) -> tuple[float, float]:

@@ -267,6 +267,8 @@ test("where every input is held the model's odds draw: its shaded cells, the lea
         "%. " +
         row.touch_parts_said,
     );
+    // the 15 minutes' cell says the same families on its hover: the sentence holds both odds
+    await expect(cells.nth(col("Touch15 min"))).toHaveAttribute("title", row.touch_parts_said);
     // each family's points on this strike's odds, the model less the same draws without it
     expect(row.touch_parts_said).toMatch(
       /^Points from each family, .*dealer positions [+-]?\d+\.\d ±\d+\.\d · today's realized variance /,
@@ -331,6 +333,9 @@ test("where every input is held the model's odds draw: its shaded cells, the lea
   expect(told).toContain(o.lean_parts_said);
   // and how far the model trusted each family, in the served words
   expect(o.family_trust_said).toMatch(/of today weigh \d+% of the level now and \d+% of the day's/);
+  // the order flow is a family of the run only with a push: with none, the words say why
+  expect(o.family_trust_said).toContain("order flow, not in this forecast: " + o.flow_push_reason);
+  expect(o.lean_parts.flow_points).toBeNull();
   expect(told).toContain(o.family_trust_said);
   expect(told).toContain(o.target_said);
   expect(told).toContain("Push: net hedging flow " + o.drift_dollars_text + " a share.");

@@ -39,6 +39,7 @@ from calc.obligations import (
     INTO_UP,
     LEVERAGED_FUNDS,
     NEAR_MINUTES,
+    ORDER_FLOW,
     REALIZED,
     TRADE_AGED_SEC,
     FamilyPoints,
@@ -147,9 +148,6 @@ class StrikeCall(TypedDict):
     touch_near: float | None
     touch_baseline: float | None
     touch_near_baseline: float | None
-    #: experimental: the odds within the near window on the run with the order flow's push
-    #: (calc.obligations.touch_scores); a call before 2026-12-27 holds none
-    touch_near_pressed: NotRequired[float | None]
     #: each family's points on the two odds of a touch (calc.obligations.touch_scores): what
     #: its forward grade is read from (family_days). Kept from 2026-12-28: an earlier call
     #: holds none
@@ -213,12 +211,11 @@ class CallSheet(TypedDict):
     #: itself then). A call is its issue time and this endpoint: a later one is another call
     near_seconds: NotRequired[float | None]
     near_end_ts: NotRequired[float | None]
-    #: experimental, beside the model: the order flow's push in dollars a share
-    #: (calc.quote_flow.flow_push; 0 is calculated, None not available, with why) and the
-    #: odds of up at the near window's end on the run with it; None while no push is known
+    #: the order flow's push in dollars a share (calc.quote_flow.flow_push; 0 is
+    #: calculated, None not available, with why): the model's own over the near window from
+    #: model version 2026-12-28.2, run beside the model before it
     flow_push: NotRequired[float | None]
     flow_push_reason: NotRequired[str | None]
-    lean_near_pressed_up: NotRequired[float | None]
     #: the options' own odds of the same two directions, on the smile alone
     #: (calc.obligations.Ahead): the baseline each call is judged against. Kept from
     #: 2026-12-28: an earlier call holds none
@@ -437,25 +434,6 @@ def no_funds_calls(sheets: Iterable[CallSheet]) -> list[CallSheet]:
     in no such group.
     """
     return [sheet for sheet in sheets if sheet.get("lean_without_said") is not None]
-
-
-def pressed_calls(sheets: Iterable[CallSheet]) -> list[CallSheet]:
-    """Return the pressure-adjusted forecast of each sheet that made one, as a call of its own.
-
-    The same call (its time, price, endpoint and plain odds) with the odds of the run that
-    reads the order flow's push in the model's place, so the one grader grades both and the
-    two are compared call for call. Experimental: never summed with the model's.
-    """
-    out: list[CallSheet] = []
-    for sheet in sheets:
-        up = sheet.get("lean_near_pressed_up")
-        if up is None:
-            continue
-        calls: list[StrikeCall] = [
-            {**call, "touch_near": call.get("touch_near_pressed")} for call in sheet["strike_calls"]
-        ]
-        out.append({**sheet, "lean_near_up": up, "strike_calls": calls})
-    return out
 
 
 def minutely(sheets: Iterable[CallSheet]) -> list[CallSheet]:
@@ -1431,12 +1409,9 @@ class DayMark(TypedDict):
     near_way_day: NotRequired[NearWayDay]
     near_ways: NotRequired[list[NearWay]]
     #: graded apart, never summed with the model's whole-window calls; a session marked
-    #: before 2026-12-27 holds none. `pressed_near`: the pressure-adjusted forecast of each
-    #: whole-window call (pressed_calls), experimental; `closing_near`: the calls of the
-    #: time left to the close, one a minute; `closing_pressed_near`: their adjusted forecasts
-    pressed_near: NotRequired[NearGroup]
+    #: before 2026-12-27 holds none. `closing_near`: the calls of the time left to the
+    #: close, one a minute
     closing_near: NotRequired[NearGroup]
-    closing_pressed_near: NotRequired[NearGroup]
     #: the whole-window calls the model made without the leveraged funds (no_funds_calls),
     #: graded apart; a session marked before 2026-12-28 holds none
     no_funds_near: NotRequired[NearGroup]
@@ -1535,10 +1510,8 @@ class Marked:
     close_undetermined: int = 0
     near_ways: Sequence[NearWay] = ()
     near_ways_said: int = 0
-    #: the groups graded apart (DayMark.pressed_near, closing_near, closing_pressed_near)
-    pressed_near: NearGroup = field(default_factory=_no_group)
+    #: the groups graded apart (DayMark.closing_near, no_funds_near)
     closing_near: NearGroup = field(default_factory=_no_group)
-    closing_pressed_near: NearGroup = field(default_factory=_no_group)
     no_funds_near: NearGroup = field(default_factory=_no_group)
     first_calls: Sequence[FirstCall] = ()
     firsts_said: int = 0
@@ -1611,11 +1584,7 @@ def marked(
         close_undetermined=close_unknown,
         near_ways=[settled(way, official) for way in near_ways(sheets, trades, hours)],
         near_ways_said=sum(sheet.get("lean_near_up") is not None for sheet in whole),
-        pressed_near=settled_group(near_group(pressed_calls(whole), judging, near_read), official),
         closing_near=settled_group(near_group(closing, judging, closing_read), official),
-        closing_pressed_near=settled_group(
-            near_group(pressed_calls(closing), judging, closing_read), official
-        ),
         no_funds_near=settled_group(
             near_group(no_funds_calls(whole), judging, near_read), official
         ),
@@ -1656,17 +1625,22 @@ def near_group(
 
 
 #: each family's field of a FamilyPoints
-FAMILY_POINTS: dict[str, Literal["dealer_points", "realized_points", "funds_points"]] = {
+FAMILY_POINTS: dict[
+    str, Literal["dealer_points", "realized_points", "funds_points", "flow_points"]
+] = {
     DEALERS: "dealer_points",
     REALIZED: "realized_points",
     LEVERAGED_FUNDS: "funds_points",
+    ORDER_FLOW: "flow_points",
 }
 #: the scores each family is graded in (family_days): the direction at the near window's end,
-#: a touch within the near window, a touch by the close
+#: the direction to the close called inside the session's last NEAR_SEC, a touch within the
+#: near window, a touch by the close
 FAMILY_WAY = "direction at 15 minutes"
+FAMILY_CLOSING = "direction to the close, inside the last 15 minutes"
 FAMILY_NEAR = "touch within 15 minutes"
 FAMILY_CLOSE = "touch by the close"
-FAMILY_SCORES = (FAMILY_WAY, FAMILY_NEAR, FAMILY_CLOSE)
+FAMILY_SCORES = (FAMILY_WAY, FAMILY_CLOSING, FAMILY_NEAR, FAMILY_CLOSE)
 #: one graded call as a family's grade reads it: the odds said, in percent; each family's
 #: points on them, None when the call held none; whether what was called happened
 FamilyCall = tuple[float, FamilyPoints | None, bool]
@@ -1675,7 +1649,7 @@ FamilyCall = tuple[float, FamilyPoints | None, bool]
 class FamilyDay(TypedDict):
     """One family's part in a session's graded calls of one score: with it against without it.
 
-    `family_graded`: DEALERS, REALIZED or LEVERAGED_FUNDS; `family_score`: one of FAMILY_SCORES;
+    `family_graded`: one of calc.obligations.FAMILIES; `family_score`: one of FAMILY_SCORES;
     `family_calls`: the graded calls that hold the family's points; `family_squared_error`:
     the squared errors of the odds said over them, summed; `family_without_squared_error`:
     those of the same run without the family (the odds said less its points), summed.
@@ -1694,15 +1668,15 @@ def family_day(family: str, score: str, calls: Iterable[FamilyCall]) -> FamilyDa
     A family's points on an odds are the model's less the same draws' without it
     (calc.obligations.family_points), so the odds without it are the odds said less its
     points: each is scored against what happened by the same squared error, over the same
-    calls. A call that holds no points of the family (none kept, or the family had no run)
-    is no call of its grade.
+    calls. A call that holds no points of the family (none kept, the family had no run, or
+    the call was made before the family was one) is no call of its grade.
     """
     key = FAMILY_POINTS[family]
     held = [
         (said, said - own, happened)
         for said, points, happened in calls
         if points is not None
-        for own in (points[key],)
+        for own in (points.get(key),)
         if own is not None
     ]
     return {
@@ -1728,11 +1702,13 @@ def way_family_calls(ways: Iterable[NearWay]) -> list[FamilyCall]:
 def family_days(done: Marked) -> list[FamilyDay]:
     """Return each family's part in each score of a session's graded calls (family_day).
 
-    The direction at the near window's end, of the calls a trade told up or down; a touch
+    The direction at the near window's end and, of the calls made inside the session's
+    last NEAR_SEC, to the close, of the calls a trade told up or down; a touch
     within the near window and one by the close, of the calls the bars judged.
     """
     scores: tuple[tuple[str, list[FamilyCall]], ...] = (
         (FAMILY_WAY, way_family_calls(done.near_ways)),
+        (FAMILY_CLOSING, way_family_calls(done.closing_near["near_ways"])),
         (FAMILY_NEAR, [(j.said_odds, j.family_points, j.happened) for j in done.near_judged]),
         (FAMILY_CLOSE, [(j.said_odds, j.family_points, j.happened) for j in done.close_judged]),
     )
@@ -1788,9 +1764,7 @@ def day_mark(
         "model_version": session_version(sheets),
         "near_way_day": near_way_day(done.near_ways, done.near_ways_said),
         "near_ways": list(done.near_ways),
-        "pressed_near": done.pressed_near,
         "closing_near": done.closing_near,
-        "closing_pressed_near": done.closing_pressed_near,
         "no_funds_near": done.no_funds_near,
         "first_day": first_day(done.first_calls, done.firsts_said),
         "first_calls": list(done.first_calls),
@@ -1821,6 +1795,15 @@ def verified_close(
     return sent
 
 
+def _families_again(
+    rows: Sequence[FamilyDay], score: str, ways: Iterable[NearWay]
+) -> list[FamilyDay]:
+    """Return a mark's family `rows` with those of `score` read again over the settled `ways`."""
+    calls = way_family_calls(ways)
+    again = {family: family_day(family, score, calls) for family in FAMILIES}
+    return [again[row["family_graded"]] if row["family_score"] == score else row for row in rows]
+
+
 def settled_day(day: DayMark, close: float | None) -> DayMark:
     """Return a session's mark as its verified official `close` settles it; as kept with none.
 
@@ -1838,17 +1821,14 @@ def settled_day(day: DayMark, close: float | None) -> DayMark:
         out["near_ways"] = ways
         out["near_way_day"] = near_way_day(ways, day["near_way_day"]["ways_said"])
         if "family_days" in day:
-            again = {f: family_day(f, FAMILY_WAY, way_family_calls(ways)) for f in FAMILIES}
-            out["family_days"] = [
-                again[row["family_graded"]] if row["family_score"] == FAMILY_WAY else row
-                for row in day["family_days"]
-            ]
-    if "pressed_near" in day:
-        out["pressed_near"] = settled_group(day["pressed_near"], close)
+            out["family_days"] = _families_again(day["family_days"], FAMILY_WAY, ways)
     if "closing_near" in day:
-        out["closing_near"] = settled_group(day["closing_near"], close)
-    if "closing_pressed_near" in day:
-        out["closing_pressed_near"] = settled_group(day["closing_pressed_near"], close)
+        last = settled_group(day["closing_near"], close)
+        out["closing_near"] = last
+        if "family_days" in out:
+            out["family_days"] = _families_again(
+                out["family_days"], FAMILY_CLOSING, last["near_ways"]
+            )
     if "no_funds_near" in day:
         out["no_funds_near"] = settled_group(day["no_funds_near"], close)
     if "close_ways" in day:
