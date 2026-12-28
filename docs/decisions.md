@@ -82,6 +82,14 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   only when its average over at least 20 full days is outside its zone by more than chance, never
   for days in a row outside it. A day with a call missing stays in the record, marked partial, and
   is left out of the averages.
+- 2026-12-27, the matrix page: "do we have a lot of competing or duplicate data on the page?", "why
+  can't you put that thin band below the matrix", and of the picture of the page with each fact
+  once, "this is better but where is the entry and exit?" Each fact has one place on the page: the
+  strike touched first in the Lines column and the band, "without funds" in the heading, the READ's
+  minute once under its lines, where a move stalls or speeds up on the Gamma effect cell's hover,
+  the legend opened from a chip. Under the table a band shows one strike, the one the model's call
+  names or the one a row's click picks; entry and exit are that call said as a setup (the strike
+  touched first, the strike that proves it wrong, the odds), an estimate, never an order.
 
 ## Recommendations, his to decide
 

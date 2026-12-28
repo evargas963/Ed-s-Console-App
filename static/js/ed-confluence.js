@@ -3,7 +3,10 @@
    producer), drawn as one line at its place between the strikes (the drawing module places it).
    The page is the picture the operator agreed (matrix_redesign_mock_2026_12_24.html, 2026-12-26):
    a band of cards, then one heat table, a strike a row. Every heat cell is shaded by the one heat
-   rule (EdDraw.heatFill, docs/STYLE.md): against its column's served largest value. */
+   rule (EdDraw.heatFill, docs/STYLE.md): against its column's served largest value. Each fact
+   has one place (operator 2026-12-27): the ticker's numbers on the cards, the READ's minute once
+   on its strip, and under the table one band for one strike: the strike the model's call names,
+   or the one a click on a row picks. */
 (function () {
   "use strict";
 
@@ -14,6 +17,10 @@
   var centre = null;
   // the theme's heat colours, read once per drawing
   var heat = null;
+  // the strike a click picked for the band under the table (null: the model's own call's), and
+  // the matrix last drawn, drawn again when the pick changes
+  var picked = null;
+  var last = null;
 
   function state() {
     return window.EdShell.getState();
@@ -197,19 +204,10 @@
     );
   }
 
-  // Direction: the lean at the close as its heavier side and both sides' odds, the lean at the
-  // end of the next 15 minutes apart from it in the name's row, and the strike the price is
-  // more likely to touch first; the push and the size on the hover
+  // Direction: the lean at the close as its heavier side and both sides' odds, and the lean at
+  // the end of the next 15 minutes apart from it in the name's row; the strike the price is more
+  // likely to touch first is the Lines column's and the band's; the push and the size on the hover
   function directionCard(o) {
-    var call =
-      o.target_strike_text == null
-        ? null
-        : o.target_strike_text +
-          " before " +
-          o.wrong_if_strike_text +
-          " · " +
-          o.target_odds_text +
-          "%";
     return card(
       "cmDirection",
       '<small class="cms-aside' +
@@ -229,7 +227,6 @@
             '"></i><i class="neg" style="width:' +
             at(o.lean_down) +
             '"></i></div>',
-        small(joined([call, o.lean_without_said], " · ")),
       ],
       joined(
         [
@@ -459,15 +456,51 @@
     );
   }
 
+  // how much of what the minute removed from a side of the best quote was added back: its
+  // served share as a percent and as a bar whose mark is the whole (100%), full at twice it
+  function refilled(name, share) {
+    return (
+      '<span class="cms-dim">' +
+      name +
+      '</span><span class="cms-refill"><i style="width:' +
+      window.EdDraw.pct(window.EdDraw.barWidth(share, 2)) +
+      '"></i></span><b>' +
+      esc(orDash(window.EdFormat.percent(share))) +
+      "</b>"
+    );
+  }
+
+  // the READ's minute, once for the ticker: what the quote's middle did against today's usual
+  // response to the minute's flow (the first line's served words: the same on every line), and
+  // the refill of the best ask and bid; the refill's whole sentence on the hover
+  function tape(body) {
+    var o = body.obligations,
+      first = body.level_reads[0];
+    if (!first) return "";
+    return (
+      '<div class="cms-tape" id="cmTape"' +
+      hover(joined([first.read_answer_text, o.refill_said], " ")) +
+      '><span class="cms-tape-said">' +
+      esc(first.read_answer_text) +
+      "</span>" +
+      refilled("best ask refilled", o.ask_refill) +
+      refilled("best bid refilled", o.bid_refill) +
+      '<span class="cms-dim">of the shares the minute removed, traded or cancelled (est.)</span></div>'
+    );
+  }
+
   // the READ: what the stock has done at the strikes beside its price, the nearer first, a
   // column each: its label, its words and since when; on one line which way each reading
-  // leans and whether they agree, then the price's answer to the flow, the strike's calls
-  // and puts, who traded at the strike over the last minute, where the price is and the
-  // quote pressure now; what changed it; what it said before. Every word is served, the rule on the strip's
-  // hover, and a line too long for its column whole on its own hover
+  // leans and whether they agree, then the strike's calls and puts, who traded at the strike
+  // over the last minute, where the price is and the quote pressure now; then what changed it
+  // and what it said before. Under them, once, the minute's answer and refill (tape). Every
+  // word is served, the rule on the strip's hover, and a line too long for its column whole
+  // on its own hover
   function readStrip(body) {
     var lines = body.level_reads.map(function (r) {
       var now = joined([r.read_where_text, r.read_pressure_text], " · ");
+      var rest = joined([r.read_options_text, r.read_response_text, now], " ");
+      var before = joined([r.read_trigger_text, r.read_past_text], " · ");
       return (
         '<div class="cms-read-line"><div><span class="cms-pill' +
         toned(r.read_candidate ? "cms-near" : "") +
@@ -479,23 +512,17 @@
         esc(orDash(r.read_since_text)) +
         "</span></div>" +
         "<div" +
-        hover(
-          joined(
-            [r.read_leans_text, r.read_answer_text, r.read_options_text, r.read_response_text, now],
-            " ",
-          ),
-        ) +
+        hover(joined([r.read_leans_text, rest], " ")) +
         ">" +
         esc(r.read_leans_text) +
         '<span class="cms-dim"> ' +
-        esc(joined([r.read_answer_text, r.read_options_text, r.read_response_text, now], " ")) +
+        esc(rest) +
         "</span></div>" +
-        [r.read_trigger_text, r.read_past_text]
-          .map(function (words) {
-            return '<div class="cms-dim"' + hover(words) + ">" + esc(orDash(words)) + "</div>";
-          })
-          .join("") +
-        "</div>"
+        '<div class="cms-dim"' +
+        hover(before) +
+        ">" +
+        esc(orDash(before)) +
+        "</div></div>"
       );
     });
     return (
@@ -508,17 +535,20 @@
         ? '<span class="cms-dim">' + esc(body.level_reads_reason) + "</span>"
         : "") +
       lines.join("") +
+      tape(body) +
       "</div>"
     );
   }
 
   // the page's heading: the ticker with the header's own price, and what the matrix reads
   function head(body) {
+    var o = body.obligations;
     var meta = [
       body.available ? body.status_text : body.reason,
       body.expiry_said,
       body.to_close_text,
       body.last_values_text,
+      o && o.lean_without_said && "forecast " + o.lean_without_said,
     ]
       .concat(body.notes)
       .filter(Boolean);
@@ -528,11 +558,14 @@
       ' Confluence</h1><span class="cms-px" data-live-price></span><span class="cms-meta" ' +
       'id="cmMeta">' +
       esc(meta.join(" · ")) +
+      '</span><span class="cms-key" id="cmKey" tabindex="0">colours and marks' +
+      LEGEND +
       "</span></div>"
     );
   }
 
-  // what the shades and the marks say: the one heat rule, as the picture's legend
+  // what the shades and the marks say: the one heat rule, as the picture's legend; opened from
+  // its chip in the heading (hover or focus), so it takes no row of the page
   var LEGEND =
     '<div class="cms-legend" id="cmLegend"><span>Size, no direction: ' +
     '<i class="cms-sw size1"></i><i class="cms-sw size3"></i><i class="cms-sw size5"></i></span>' +
@@ -552,11 +585,9 @@
   function tableHead(o, nearHead) {
     return (
       '<thead><tr class="cms-g">' +
-      '<th class="cms-lane" title="The price, the expected move\'s bounds and the day\'s range, each a pill at its own height; and where a move stalls or speeds up.">Lines</th>' +
+      '<th class="cms-lane" title="The price, the expected move\'s bounds and the day\'s range, each a pill at its own height.">Lines</th>' +
       '<th colspan="2">Strike</th>' +
-      '<th colspan="4" title="Forecasts: where the price may go. One model: the odds the options price at every strike, a Bayes level from the minutes traded today, simulated paths. Graded by the report card.">Ahead' +
-      (o && o.lean_without_said ? "<small>model " + esc(o.lean_without_said) + "</small>" : "") +
-      "</th>" +
+      '<th colspan="4" title="Forecasts: where the price may go. One model: the odds the options price at every strike, a Bayes level from the minutes traded today, simulated paths. Graded by the report card.">Ahead</th>' +
       '<th colspan="4"' +
       hover(o && o.option_flow_reason) +
       ">Dealer hedging " +
@@ -689,6 +720,8 @@
           row.amplifier_reason ||
           joined(
             [
+              row.path_said && row.path_said + ".",
+              row.path_hover,
               row.hold_read_text && "Read: " + row.hold_read_text + ".",
               row.to_get_through_text &&
                 "To get through: " + row.to_get_through_text + " of stock.",
@@ -820,8 +853,8 @@
     ].join("");
   }
 
-  // a strike's lane: the call at the strike the price is more likely to touch first, and where
-  // a move stalls or speeds up; every word served
+  // a strike's lane: the call at the strike the price is more likely to touch first; every
+  // word served
   function lane(row, o) {
     var first =
       o.target_strike != null && row.strikePrice === o.target_strike
@@ -837,14 +870,7 @@
           esc(o.target_odds_text) +
           "%</span>"
         : "";
-    var path = row.path_said
-      ? '<span class="cms-call cms-path"' +
-        hover(row.path_hover) +
-        ">" +
-        esc(row.path_said) +
-        "</span>"
-      : "";
-    return '<td class="cms-lane cms-l">' + first + path + "</td>";
+    return '<td class="cms-lane cms-l">' + first + "</td>";
   }
 
   // one strike's row, every cell served
@@ -855,7 +881,9 @@
       })
       .join("");
     return (
-      '<tr class="cms-strike" data-p="' +
+      '<tr class="cms-strike' +
+      toned(Number(row.strikePrice) === bandStrike(body) ? "cms-picked" : "") +
+      '" tabindex="0" data-p="' +
       Number(row.strikePrice) +
       '">' +
       lane(row, body.obligations) +
@@ -951,12 +979,173 @@
     );
   }
 
+  // the strike the band under the table is about: the one a click picked while it is among
+  // the rows, else the one the model's call names; null with neither
+  function bandStrike(body) {
+    var o = body.obligations;
+    var shown = body.rows.some(function (row) {
+      return Number(row.strikePrice) === picked;
+    });
+    return shown ? picked : o && o.target_strike != null ? Number(o.target_strike) : null;
+  }
+
+  // one family's points on a strike's odds: left of the middle it took away, right it added,
+  // a half full at POINTS_FULL; then the points and their standard error. Not known: "-"
+  var POINTS_FULL = 20;
+  function familyPoints(name, points, error) {
+    var width = window.EdDraw.pct(window.EdDraw.barWidth(points, POINTS_FULL));
+    return (
+      '<div class="cms-fam"><span class="cms-dim">' +
+      name +
+      '</span><span class="cms-half neg"><i style="width:' +
+      window.EdDraw.bySign(points, "0", width, "0") +
+      '"></i></span><span class="cms-half pos"><i style="width:' +
+      window.EdDraw.bySign(points, width, "0", "0") +
+      '"></i></span><b class="' +
+      side(points) +
+      '">' +
+      esc(orDash(window.EdFormat.points(points))) +
+      '</b><span class="cms-dim">' +
+      (error == null ? "" : "± " + esc(window.EdFormat.tenth(error))) +
+      "</span></div>"
+    );
+  }
+  function familyBox(name, parts) {
+    return (
+      '<div><div class="cms-dim">' +
+      name +
+      "</div>" +
+      familyPoints("dealers", parts.dealer_points, parts.dealer_points_error) +
+      familyPoints("realized vol", parts.realized_points, parts.realized_points_error) +
+      familyPoints("funds", parts.funds_points, parts.funds_points_error) +
+      "</div>"
+    );
+  }
+  // served odds, a number's text, with its percent sign; not known stays not known
+  function odds(text) {
+    return text == null ? null : text + "%";
+  }
+  function pair(name, text) {
+    return (
+      '<div class="cms-pair"><span class="cms-dim">' +
+      name +
+      "</span><b>" +
+      esc(orDash(text)) +
+      "</b></div>"
+    );
+  }
+
+  // the setup, the model's own call said as one: the strike the price is more likely to touch
+  // first, the strike that proves it wrong, the odds of that order, the odds it is touched in
+  // the near window and by the close, and how often it then holds. At another strike: where
+  // the call is. With no call: why. An estimate, graded by the report card; never an order
+  function setupBox(row, o) {
+    var here = o.target_strike != null && Number(o.target_strike) === Number(row.strikePrice);
+    return (
+      '<section id="cmSetup"' +
+      hover(o.target_said || o.target_reason) +
+      "><h4>Setup " +
+      TAGS.est +
+      "</h4>" +
+      (here
+        ? '<div class="cms-setup ' +
+          side(row.price_side) +
+          '">' +
+          window.EdDraw.bySign(row.price_side, "▲", "▼", "") +
+          " toward " +
+          esc(o.target_strike_text) +
+          '</div><div class="cms-pair"><span class="cms-dim">wrong at</span><b>' +
+          esc(orDash(o.wrong_if_strike_text)) +
+          "</b></div>" +
+          pair(esc(o.target_strike_text) + " first", odds(o.target_odds_text)) +
+          pair("touch in " + esc(o.near_window_text), odds(row.touch_near_text)) +
+          pair("holds if touched", odds(row.hold_if_touched_text))
+        : '<div class="cms-dim">' +
+          esc(
+            o.target_strike_text == null
+              ? orDash(o.target_reason)
+              : "the model's call is at " + o.target_strike_text + ", not here",
+          ) +
+          "</div>") +
+      "</section>"
+    );
+  }
+
+  // what a strike's row does not know, a chip each, its served reason on the hover
+  var UNKNOWN = [
+    ["touch by close", "touch_reason"],
+    ["touch 15 min", "touch_near_reason"],
+    ["gamma effect", "amplifier_reason"],
+    ["hold score", "hold_score_reason"],
+    ["volume", "volume_reason"],
+    ["signed volume", "bought_sold_reason"],
+    ["order imbalance", "order_imbalance_reason"],
+    ["volatility change", "iv_change_reason"],
+    ["skew change", "skew_change_reason"],
+    ["volume pace", "pace_reason"],
+  ];
+  function unknownBox(row) {
+    var chips = UNKNOWN.filter(function (u) {
+      return row[u[1]];
+    }).map(function (u) {
+      return "<span" + hover(row[u[1]]) + ">" + u[0] + "</span>";
+    });
+    return (
+      '<section id="cmUnknown"><h4>Not known here</h4><div class="cms-chips">' +
+      (chips.length ? chips.join("") : '<span class="cms-dim">nothing</span>') +
+      "</div></section>"
+    );
+  }
+
+  // the band under the table, one strike's: its setup, what moved the model's odds off the
+  // options' (each family's points, est.), the dealers' trades behind it, and what is not
+  // known there. Only what the strike's row does not already show; every value served
+  function strikeBand(body) {
+    var o = body.obligations,
+      at = o ? bandStrike(body) : null;
+    var row = body.rows.filter(function (r) {
+      return Number(r.strikePrice) === at;
+    })[0];
+    if (!row) return "";
+    return (
+      '<div class="cms-sb" id="cmStrike"><div class="cms-sb-id"><b>' +
+      esc(row.strikePrice_text) +
+      '</b><span class="cms-dim">' +
+      esc(orDash(row.distance_text)) +
+      " pts</span></div>" +
+      setupBox(row, o) +
+      '<section id="cmFamilies"' +
+      hover(row.touch_parts_said) +
+      "><h4>What moved the model's odds off the options' " +
+      TAGS.est +
+      '</h4><div class="cms-two">' +
+      (row.touch_close_parts
+        ? familyBox("touch by the close, points", row.touch_close_parts)
+        : "") +
+      (row.touch_near_parts
+        ? familyBox("touch in " + esc(o.near_window_text) + ", points", row.touch_near_parts)
+        : "") +
+      "</div></section>" +
+      '<section id="cmBehind"><h4>Dealers\' trades behind this strike ' +
+      TAGS.est +
+      '</h4><div class="cms-two"><div>' +
+      pair("to push through", row.to_get_through_text) +
+      pair("hedge per 0.1%", row.dealer_hedge_text) +
+      pair("if volatility falls 1 pt", row.vanna_trade_text) +
+      "</div><div>" +
+      pair("delta decay by close", row.decay_to_close_text) +
+      pair("expiry unwind", row.expiry_unwind_text) +
+      "</div></div></section>" +
+      unknownBox(row) +
+      "</div>"
+    );
+  }
+
   // the table: the strikes highest first, the lines among them (placed by placeLine), the key
   // levels past them at its two ends; with no row, why
   function table(body, rows) {
     if (!rows.length) return '<div class="cms-none">' + esc(orDash(body.reason)) + "</div>";
     return (
-      LEGEND +
       '<div class="cms-scroll"><table class="cms-table" id="cmFrame">' +
       tableHead(body.obligations, body.touch_near_head_text) +
       '<tbody class="cms-rows" id="cmRows">' +
@@ -968,7 +1157,8 @@
         .join("") +
       edge(body.levels_below, "▼ below the shown strikes:") +
       (body.obligations ? lines(body.obligations) : "") +
-      "</tbody></table></div>"
+      "</tbody></table></div>" +
+      strikeBand(body)
     );
   }
 
@@ -977,6 +1167,7 @@
     var box = document.getElementById("cmBody");
     if (!box) return;
     var rows = Array.isArray(body.rows) ? body.rows : [];
+    last = body;
     heat = window.EdShell.heatColors();
     box.innerHTML =
       '<div class="cms">' +
@@ -991,16 +1182,30 @@
     placeQuote();
   }
 
+  // a strike's row picked, by a click or by Enter on it: the band under the table is that
+  // strike's; picked again, the band is the model's own call's again
+  function pick(e) {
+    var tr = e.target.closest ? e.target.closest("#cmRows tr.cms-strike") : null;
+    if (!tr || !last || (e.type === "keydown" && e.key !== "Enter")) return;
+    var strike = Number(tr.getAttribute("data-p"));
+    picked = picked === strike ? null : strike;
+    draw(last);
+  }
+  document.addEventListener("click", pick);
+  document.addEventListener("keydown", pick);
+
   // the view opened again keeps its rows where they were (the program centres them on the price
   // once it has left them)
   document.addEventListener("ed:view", load);
   // a new expiry chosen is a new matrix: its own strikes, around the price
   document.addEventListener("ed:expiry", function () {
     centre = null;
+    picked = null;
     load();
   });
   document.addEventListener("ed:ticker", function () {
     centre = null;
+    picked = null;
     quote = null;
     var box = document.getElementById("cmBody");
     if (box) window.EdShell.placeholder(box, "-"); // the last ticker's matrix is not this one's

@@ -302,9 +302,16 @@ test("where every input is held the model's odds draw: its shaded cells, the lea
       o.lean_near_up.toFixed(2) +
       "%.",
   );
-  await expect(direction.locator(".cms-n")).toHaveText(
-    o.target_strike_text + " before " + o.wrong_if_strike_text + " · " + o.target_odds_text + "%",
+  // the strike touched first has one place, the Lines column and the band under the table
+  // (operator 2026-12-27): the card says it no more, and the band's setup says it whole
+  await expect(direction.locator(".cms-n")).toHaveCount(0);
+  const setup = page.locator("#cmSetup");
+  await expect(setup.locator(".cms-setup")).toHaveText("▼ toward " + o.target_strike_text);
+  await expect(setup.locator(".cms-pair").nth(0)).toHaveText("wrong at" + o.wrong_if_strike_text);
+  await expect(setup.locator(".cms-pair").nth(1)).toHaveText(
+    o.target_strike_text + " first" + o.target_odds_text + "%",
   );
+  await expect(setup).toHaveAttribute("title", o.target_said);
   // after the Agreement pills, the pressure on the stock now and what the order flow's push
   // changes, as served: this capture holds no quote change in the minute, so the adjustment is
   // not available and says so, never a 0 (the three states: push/confluence.py _push_line)
@@ -388,8 +395,15 @@ test("the band: eight cards of one short height over the strikes, on one screen,
   const { errs } = await openAgreedPage(page);
   const body = SPY_PANELS.confluence;
   await expect(page.locator("#cmBody h1")).toHaveText(body.ticker + " Confluence");
+  // the forecast's missing family is said here, once (operator 2026-12-27)
   await expect(page.locator("#cmMeta")).toHaveText(
-    [body.status_text, body.expiry_said, body.to_close_text, ...body.notes].join(" · "),
+    [
+      body.status_text,
+      body.expiry_said,
+      body.to_close_text,
+      "forecast " + body.obligations.lean_without_said,
+      ...body.notes,
+    ].join(" · "),
   );
   const cards = page.locator("#cmBand .cms-card");
   await expect(cards).toHaveCount(CARDS.length);
@@ -459,13 +473,16 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
     "+37¢",
   ]);
   expect(o.lean_without_said).toBe("without funds");
-  // and over the Ahead columns, whose odds are the same run's
-  await expect(page.locator("#cmBody thead tr.cms-g th").nth(2)).toHaveText(
-    "Aheadmodel without funds",
-  );
+  // said once, in the page's heading, for the card and the Ahead columns alike (operator
+  // 2026-12-27: each fact has one place)
+  await expect(page.locator("#cmBody thead tr.cms-g th").nth(2)).toHaveText("Ahead");
+  await expect(page.locator("#cmMeta")).toContainText(" · forecast without funds");
   await expect(direction.locator(".cms-v")).toHaveText("▲ Up 61% to close");
   await expect(direction.locator(".cms-split")).toHaveCount(1);
-  await expect(direction.locator(".cms-n")).toHaveText("758 before 756 · 54% · without funds");
+  await expect(direction.locator(".cms-n")).toHaveCount(0);
+  await expect(page.locator("#cmSetup .cms-setup")).toHaveText("▲ toward 758");
+  await expect(page.locator("#cmSetup .cms-pair").nth(0)).toHaveText("wrong at756");
+  await expect(page.locator("#cmSetup .cms-pair").nth(1)).toHaveText("758 first54%");
   await expect(page.locator("#cmNearLean")).toHaveText("15 min ▲ Up 52%");
   expect([o.lean_near_said, o.lean_near_up, o.lean_near_reason]).toEqual(["▲ Up 52%", 52, null]);
   // the lean is of the close; the lean at the end of the next 15 minutes stands apart from
@@ -604,19 +621,22 @@ test("the lines of the ladder: the expected move's bounds, the day's high and lo
   expect([o.target_strike, o.target_odds_text]).toEqual([758, "54"]);
   expect([typeof o.target_said, o.target_reason]).toEqual(["string", null]);
   await expect(page.locator("#cmCall")).toHaveCount(1);
-  await expect(page.locator("#cmRows .cms-call:not(.cms-path)")).toHaveCount(1);
+  await expect(page.locator("#cmRows .cms-call")).toHaveCount(1);
   await expect(page.locator("#cmCall")).toHaveAttribute("title", o.target_said);
   const marked = body.rows.filter((row) => row.path_said);
   expect(marked.map((row) => [row.strikePrice, row.path_said])).toEqual([
     [760, "stalls: long gamma"],
     [754, "speeds up: short gamma"],
   ]);
+  // where a move stalls or speeds up is the Gamma effect cell's own words, on its hover
+  // (operator 2026-12-27: the column says it by number and colour; no second pill)
   for (const row of marked) {
-    const path = page.locator(STRIKES + '[data-p="' + row.strikePrice + '"] .cms-path');
-    await expect(path).toHaveText(row.path_said);
-    await expect(path).toHaveAttribute("title", row.path_hover);
+    const cell = page.locator(STRIKES + '[data-p="' + row.strikePrice + '"] td').nth(6);
+    await expect(cell).toHaveText(row.amplifier_text);
+    const told = await cell.getAttribute("title");
+    expect(told).toContain(row.path_said + ". " + row.path_hover);
   }
-  await expect(page.locator(".cms-path")).toHaveCount(marked.length);
+  await expect(page.locator(".cms-path")).toHaveCount(0);
   // the key levels past the strikes shown, in the program's words
   expect(body.levels_above.length).toBe(1);
   await expect(page.locator("#cmRows tr.cms-edge")).toHaveText(
@@ -1003,10 +1023,25 @@ test("the READ leads the page: each strike beside the price, what it did, where 
   // the nearer strike, then 739; each its label, its words and since when; then which way each
   // reading leans, the price's answer to the flow, its calls and puts, who traded at the
   // strike over the last minute, the price against the strike and the pressure now; then what changed it; then what it said before
-  now = { ...body, ...READS.contested };
+  // INDUCED: the minute's refill beside them, the recorded minute's own shares worked out by
+  // hand in tests/test_level_read_v1.py (ask 8,560 added of 10,360 removed, bid 16,080 of
+  // 9,600): the panel's capture is another day's and holds no quote change
+  const refill = { ask_refill: 8560 / 10360, bid_refill: 16080 / 9600 };
+  now = { ...body, ...READS.contested, obligations: { ...body.obligations, ...refill } };
   sock.changed("confluence");
   const lines = strip.locator(".cms-read-line");
   await expect(lines).toHaveCount(2);
+  // the minute's answer is the ticker's, the same on every line: said once, under the lines,
+  // with each side's refill as its percent and its bar (the mark is the whole, 100%)
+  const tape = page.locator("#cmTape");
+  const answer = READS.contested.level_reads[0].read_answer_text;
+  expect(READS.contested.level_reads.map((r) => r.read_answer_text)).toEqual([answer, answer]);
+  await expect(tape.locator("> span").first()).toHaveText(answer);
+  await expect(tape).toHaveAttribute("title", answer + " " + body.obligations.refill_said);
+  await expect(tape.locator("b")).toHaveText(["83%", "168%"]);
+  expect(await along(tape.locator(".cms-refill i").nth(0), "width")).toBeCloseTo(41.3, 0);
+  expect(await along(tape.locator(".cms-refill i").nth(1), "width")).toBeCloseTo(83.8, 0);
+  expect(await tape.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   for (const [k, r] of READS.contested.level_reads.entries()) {
     const rows = lines.nth(k).locator("> div");
     await expect(rows.nth(0).locator(".cms-pill")).toHaveText(r.read_label);
@@ -1016,7 +1051,7 @@ test("the READ leads the page: each strike beside the price, what it did, where 
     // which way each reading leans first, then the price's answer to the flow, the strike's
     // calls and puts, who traded at the strike over the last minute, and the price and
     // pressure now, each as served
-    const rest = [r.read_answer_text, r.read_options_text, r.read_response_text, now].join(" ");
+    const rest = [r.read_options_text, r.read_response_text, now].join(" ");
     const road = [r.read_leans_text, rest].join(" ");
     await expect(rows.nth(1)).toHaveText(road);
     await expect(rows.nth(1)).toHaveAttribute("title", road);
@@ -1027,8 +1062,11 @@ test("the READ leads the page: each strike beside the price, what it did, where 
     expect(r.read_response_text).toMatch(
       /^(At \d+: (net .+ \(est\.\)|side unknown)|No observed trade at \d+)\. Within \d+\.\d+: /,
     );
-    await expect(rows.nth(2)).toHaveText(r.read_trigger_text);
-    await expect(rows.nth(3)).toHaveText(r.read_past_text);
+    await expect(rows.nth(2)).toHaveText(r.read_trigger_text + " · " + r.read_past_text);
+    await expect(rows.nth(2)).toHaveAttribute(
+      "title",
+      r.read_trigger_text + " · " + r.read_past_text,
+    );
     // the line he acts on is never cut: the label, the READ and since when
     expect(await rows.nth(0).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
@@ -1087,4 +1125,105 @@ test("the funds' trade is said with its share of the index future's normal close
   await expect
     .poll(() => page.locator("#cmHedge").getAttribute("title"))
     .toContain("leveraged funds must buy $2.59B (" + said + ")");
+});
+
+// operator 2026-12-27: "why can't you put that thin band below the matrix", and of the page
+// with each fact once and the band under the table, "this is better"; entry and exit are the
+// model's own call said as a setup. Real data: SPY's panel of 2026-11-12
+test("under the table, one strike's band: the setup, each family's points, the dealers' trades, what is not known; a row's click picks its strike", async ({
+  page,
+}) => {
+  const { errs } = await openAgreedPage(page);
+  const body = SPY_PANELS.confluence,
+    o = body.obligations;
+  const at = (strike) => body.rows.find((row) => row.strikePrice === strike);
+  const band = page.locator("#cmStrike");
+  // with no row picked the band is the strike the model's call names, and its row is marked
+  expect([o.target_strike, o.wrong_if_strike_text, o.target_odds_text]).toEqual([758, "756", "54"]);
+  let row = at(758);
+  await expect(band.locator(".cms-sb-id b")).toHaveText("758");
+  await expect(band.locator(".cms-sb-id .cms-dim")).toHaveText(row.distance_text + " pts");
+  await expect(page.locator("#cmRows tr.cms-picked")).toHaveAttribute("data-p", "758");
+  // the setup: the model's call whole, each value served; an estimate, the call's own words on
+  // the hover
+  const setup = band.locator("#cmSetup");
+  await expect(setup.locator("h4")).toHaveText("Setup EST.");
+  await expect(setup.locator(".cms-setup")).toHaveClass(/pos/);
+  await expect(setup.locator(".cms-pair")).toHaveText([
+    "wrong at756",
+    "758 first54%",
+    "touch in " + o.near_window_text + row.touch_near_text + "%",
+    "holds if touched" + row.hold_if_touched_text + "%",
+  ]);
+  expect([row.touch_near_text, row.hold_if_touched_text]).toEqual(["53", "15"]);
+  // each family's points on the strike's odds, to a tenth, with its standard error; the
+  // leveraged funds, not known in this capture, are "-", never 0
+  const families = band.locator("#cmFamilies");
+  await expect(families).toHaveAttribute("title", row.touch_parts_said);
+  expect(row.touch_close_parts).toMatchObject({ dealer_points: 2.875, funds_points: null });
+  await expect(families.locator(".cms-fam b")).toHaveText([
+    "+2.9",
+    "+0.7",
+    "-",
+    "+0.7",
+    "+15.9",
+    "-",
+  ]);
+  await expect(families.locator(".cms-fam").nth(0)).toHaveText("dealers+2.9± 0.3");
+  await expect(families.locator(".cms-fam").nth(2)).toHaveText("funds-");
+  // a bar from the middle: points added draw right of it, their size against 20 points
+  expect(await along(families.locator(".cms-half.pos i").nth(0), "width")).toBeCloseTo(14.4, 0);
+  expect(await along(families.locator(".cms-half.neg i").nth(0), "width")).toBeCloseTo(0, 0);
+  expect(await along(families.locator(".cms-half.pos i").nth(4), "width")).toBeCloseTo(79.3, 0);
+  // the dealers' trades behind the strike, each as served
+  await expect(band.locator("#cmBehind .cms-pair b")).toHaveText([
+    row.to_get_through_text,
+    row.dealer_hedge_text,
+    row.vanna_trade_text,
+    row.decay_to_close_text,
+    row.expiry_unwind_text,
+  ]);
+  // what the row does not know, a chip each with its served reason
+  const chips = band.locator("#cmUnknown .cms-chips span");
+  await expect(chips).toHaveText([
+    "hold score",
+    "volume",
+    "signed volume",
+    "order imbalance",
+    "volatility change",
+    "skew change",
+    "volume pace",
+  ]);
+  await expect(chips.nth(0)).toHaveAttribute("title", row.hold_score_reason);
+  await expect(chips.nth(6)).toHaveAttribute("title", row.pace_reason);
+  // a row's click picks its strike: the band is that strike's, the table does not move, and
+  // the setup says where the call is
+  const before = await page.locator(STRIKES + '[data-p="752"]').boundingBox();
+  await page
+    .locator(STRIKES + '[data-p="756"] td')
+    .nth(2)
+    .click();
+  row = at(756);
+  await expect(band.locator(".cms-sb-id b")).toHaveText("756");
+  await expect(page.locator("#cmRows tr.cms-picked")).toHaveAttribute("data-p", "756");
+  await expect(setup.locator(".cms-setup")).toHaveCount(0);
+  await expect(setup).toContainText("the model's call is at 758, not here");
+  await expect(band.locator("#cmBehind .cms-pair b").first()).toHaveText(row.to_get_through_text);
+  expect(await page.locator(STRIKES + '[data-p="752"]').boundingBox()).toEqual(before);
+  // picked again, the band is the model's own call's again; Enter on a row picks it too
+  await page
+    .locator(STRIKES + '[data-p="756"] td')
+    .nth(2)
+    .click();
+  await expect(band.locator(".cms-sb-id b")).toHaveText("758");
+  await page.locator(STRIKES + '[data-p="754"]').press("Enter");
+  await expect(band.locator(".cms-sb-id b")).toHaveText("754");
+  // the legend takes no row: it opens from its chip in the heading
+  await expect(page.locator("#cmLegend")).toBeHidden();
+  await page.locator("#cmKey").hover();
+  await expect(page.locator("#cmLegend")).toBeVisible();
+  // the whole page, the band too, is on the one screen
+  const box = await band.boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(1080);
+  expect(errs).toEqual([]);
 });
