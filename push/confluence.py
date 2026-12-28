@@ -50,7 +50,9 @@ from calc.dealer_position import (
     charm_change,
     gamma_at_spot_change,
     moved_rows,
-    position_changes,
+    part_changes,
+    trust_words,
+    trusted_changes,
     vanna_change,
 )
 from calc.expected_move import SESSION_SHUT, DayMove, Straddle, day_move, straddle
@@ -60,11 +62,13 @@ from calc.liquidity_value_engine import regular_open, visits
 from calc.math_exposure_core import schwab_iv_to_sigma
 from calc.math_levels import expiry_gamma, unpriced_note
 from calc.matrix_report import (
+    ACT_FROM_DAYS,
     CallSheet,
     Grade,
     LastRow,
     NextExpiryCall,
     StrikeCall,
+    side_trust,
     strike_grades,
 )
 from calc.micro_structure import Candle
@@ -1912,7 +1916,9 @@ def confluence_payload(
     # the day as the stream held them, over every open expiry (calc.dealer_position)
     chain = [c for e in listed for c in published.priced_by_expiry[e["expirationDate"]]]
     held = traded_today([c.symbol for c in chain if c.symbol], today.isoformat())
-    changes = position_changes(chain, held)
+    # each part of the day's signed volume at the trust the record's mornings give it
+    trust = side_trust(matrix_record_store.days(tk))
+    changes = trusted_changes(*part_changes(chain, held), trust)
     at = Valuation(priced_at, valued_at, sessions(), option_close_product(tk))
     stored, left_out = _matrix(tk, published, (changes, at), chosen, now, begun)
     fetched = published.computed_ts_utc
@@ -1981,6 +1987,7 @@ def confluence_payload(
         drift_hedging=_day_drift(hedging, (priced_move, live_spot), usual, span),
         drift_funds=_day_drift(funds_due, (priced_move, live_spot), usual, span),
         funds_out_reason=funds_out(funds),
+        dealers_trust_said=trust_words(trust, ACT_FROM_DAYS),
     )
     # the one run every odds of the matrix is read from (calc.obligations.read)
     seen = read({k: row["amplifier"] for k, row in cells.items()}, live_spot, moves)

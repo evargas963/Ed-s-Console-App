@@ -17,11 +17,17 @@ import pytest
 import server
 from app.options.order_flow import state as live_state
 from calc.dealer_position import (
+    MEASURED_RIGHT_PCT,
+    SideTrust,
     Valuation,
     charm_change,
     gamma_at_spot_change,
     moved_rows,
+    part_changes,
     position_changes,
+    side_gain,
+    trust_words,
+    trusted_changes,
     vanna_change,
 )
 from calc.math_exposure_core import book_net_gex, compute_exposures_by_strike
@@ -105,6 +111,48 @@ def test_customers_buying_takes_from_the_dealers_calls_and_adds_to_their_short_p
         bought = totals[0] - totals[1] + totals[EST_BOUGHT] - totals[EST_SOLD]
         assert got[symbol_of(c)] == pytest.approx(-bought if c.putCall == "CALL" else bought)
     assert position_changes(chain, {}) == {}, "no trade held: the open interest stands"
+    # the same in its two parts, by how each contract's side was got: they sum to the whole
+    measured, estimated = part_changes(chain, held)
+    assert measured and estimated, "not vacuous: both parts hold a contract"
+    for c in chain:
+        totals = held[symbol_of(c)].window_totals
+        way = -1.0 if c.putCall == "CALL" else 1.0
+        assert measured.get(symbol_of(c), 0.0) == pytest.approx(way * (totals[0] - totals[1]))
+        assert estimated.get(symbol_of(c), 0.0) == pytest.approx(
+            way * (totals[EST_BOUGHT] - totals[EST_SOLD])
+        )
+    whole = trusted_changes(measured, estimated, SideTrust(1.0, 1.0, 0, 0))
+    assert whole == pytest.approx(got)
+    # each part moves the position at its own trust: the measured sides at the published
+    # share right alone, the estimated at nothing until a morning has checked them
+    prior = SideTrust(side_gain([], MEASURED_RIGHT_PCT, 20), side_gain([], 50.0, 20), 0, 0)
+    assert (prior.measured, prior.estimated) == (pytest.approx(0.446), 0.0)
+    trusted = trusted_changes(measured, estimated, prior)
+    assert trusted == pytest.approx({s: 0.446 * v for s, v in measured.items()})
+    assert trusted_changes(measured, estimated, SideTrust(0.0, 0.0, 0, 0)) == {}
+
+
+def test_a_sides_trust_is_twice_its_share_right_less_one_and_the_mornings_move_it():
+    """INDUCED mornings: the gain 2p - 1 on the prior and each morning's share matched."""
+    # a coin moves nothing, a side always right counts whole, the published 72.30% at 44.6%
+    assert side_gain([], 50.0, 20) == 0.0
+    assert side_gain([], 100.0, 20) == 1.0
+    assert side_gain([], MEASURED_RIGHT_PCT, 20) == pytest.approx(0.446)
+    # twenty mornings at 60% beside the prior's twenty at 50%: p 55%, the gain 10%
+    assert side_gain([60.0] * 20, 50.0, 20) == pytest.approx(0.10)
+    # mornings that find the rule wrong lower it, to nothing and never under: no side is turned
+    assert side_gain([50.0] * 20, MEASURED_RIGHT_PCT, 20) == pytest.approx(0.223)
+    assert side_gain([20.0] * 20, MEASURED_RIGHT_PCT, 20) == 0.0
+    # one morning barely moves twenty mornings of prior
+    assert side_gain([100.0], 50.0, 20) == pytest.approx(2.0 * (50.0 * 20 + 100.0) / 2100.0 - 1.0)
+    said = trust_words(SideTrust(0.446, 0.0, 3, 2), 20)
+    assert said == (
+        "dealer positions, today's option trades move them at 45% of their size where the "
+        "trade's own price gave the side and 0% where the side was estimated over a volume "
+        "step (2p - 1 at a share right p: 72.30% published and a coin, each counted as 20 "
+        "mornings, with 3 and 2 of our own mornings checked); that dealers are long the "
+        "calls and short the puts open this morning is an assumption taken whole"
+    )
 
 
 def test_the_matrix_moves_with_the_days_trades():

@@ -42,7 +42,12 @@ from app.options.order_flow.streaming import (
     streamed_bars,
     watchlist_request,
 )
-from calc.dealer_position import position_changes, position_check, position_marks
+from calc.dealer_position import (
+    part_changes,
+    position_changes,
+    position_check,
+    position_marks,
+)
 from calc.liquidity_value_engine import (
     PriceLevelSnapshot,
     levels_start,
@@ -2267,6 +2272,16 @@ def _position_record(tk: str, day: DayMark, now: datetime) -> None:
         and _no_session_between(before[-1]["call_et_date"], call_et_date)
     ):
         day["position_check"] = position_check(before[-1]["position_marks"], chain)
+    # each part of the day's signed volume alone, marked and checked the same way: what sets
+    # the part's trust (calc.matrix_report.side_trust)
+    measured, estimated = part_changes(chain, traded)
+    day["measured_marks"] = position_marks(chain, measured)
+    day["estimated_marks"] = position_marks(chain, estimated)
+    if before and _no_session_between(before[-1]["call_et_date"], call_et_date):
+        if "measured_marks" in before[-1]:
+            day["measured_check"] = position_check(before[-1]["measured_marks"], chain)
+        if "estimated_marks" in before[-1]:
+            day["estimated_check"] = position_check(before[-1]["estimated_marks"], chain)
 
 
 def _mark_matrix_day(tk: str, now: datetime) -> None:

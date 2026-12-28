@@ -19,7 +19,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal, NotRequired, TypedDict
 
-from calc.dealer_position import PositionCheck, PositionMark
+from calc.dealer_position import (
+    ESTIMATED_RIGHT_PCT,
+    MEASURED_RIGHT_PCT,
+    PositionCheck,
+    PositionMark,
+    SideTrust,
+    side_gain,
+)
 from calc.micro_structure import Candle
 from calc.obligations import (
     AMPLIFIER_SAID_TO,
@@ -1068,6 +1075,13 @@ class DayMark(TypedDict):
     #: 2026-12-26, or on a later date than its own, holds neither
     position_marks: NotRequired[list[PositionMark]]
     position_check: NotRequired[PositionCheck]
+    #: the same marks and check of each part of the day's signed volume alone: the sides a
+    #: trade's own price gave, and the sides estimated over a volume step; a session marked
+    #: before 2026-12-28 holds none. What sets each part's trust (side_trust)
+    measured_marks: NotRequired[list[PositionMark]]
+    measured_check: NotRequired[PositionCheck]
+    estimated_marks: NotRequired[list[PositionMark]]
+    estimated_check: NotRequired[PositionCheck]
 
 
 def session_version(sheets: Sequence[CallSheet]) -> str | None:
@@ -1295,6 +1309,34 @@ def position_match(days: Iterable[DayMark]) -> PositionMatch:
         len(read),
         _share(sum(c["strikes_matched"] for c in read), sum(c["strikes_checked"] for c in read)),
         mean_limits(shares),
+    )
+
+
+def _matched_pcts(checks: Iterable[PositionCheck]) -> list[float]:
+    """Return each morning's share of strikes matched, in percent; one that checked none: out."""
+    return [
+        100.0 * check["strikes_matched"] / check["strikes_checked"]
+        for check in checks
+        if check["strikes_checked"]
+    ]
+
+
+def side_trust(days: Iterable[DayMark]) -> SideTrust:
+    """Return how far each part of today's signed option volume moves the dealers' position.
+
+    Each part's gain (calc.dealer_position.side_gain) on its published prior, counted as
+    ACT_FROM_DAYS mornings, the record's own count before a mean is acted on, and the mornings
+    of `days` that checked a strike of that part alone. Forward only: a morning checks the
+    session before against open interest Schwab had not sent when the estimate was made.
+    """
+    marked = list(days)
+    measured = _matched_pcts(d["measured_check"] for d in marked if "measured_check" in d)
+    estimated = _matched_pcts(d["estimated_check"] for d in marked if "estimated_check" in d)
+    return SideTrust(
+        side_gain(measured, MEASURED_RIGHT_PCT, ACT_FROM_DAYS),
+        side_gain(estimated, ESTIMATED_RIGHT_PCT, ACT_FROM_DAYS),
+        len(measured),
+        len(estimated),
     )
 
 

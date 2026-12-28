@@ -13,7 +13,7 @@ Pure: every function takes its inputs and `now` (AGENTS.md rule 11).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import TypedDict
@@ -24,6 +24,7 @@ from numpy.typing import NDArray
 from calc.math_exposure_core import bs_charm_array, bs_vanna_array, expiry_years
 from calc.math_levels import ProfileRow, profile_row
 from calc.option_window import EST_BOUGHT, EST_SOLD, LookBack
+from numeric_contract import count_noun_text, fixed_text
 from option_contract import OptionContract
 from time_et import Session
 
@@ -48,6 +49,99 @@ def position_changes(
         if bought != 0:
             out[c.symbol] = -bought if c.putCall == "CALL" else bought
     return out
+
+
+#: the share of option trades whose customer side the rules of
+#: calc.option_window.customer_side get right, in percent (docs/SOURCES.md grauer-2026): what
+#: is believed of a side a trade's own price and size gave, before a morning has checked it
+MEASURED_RIGHT_PCT = 72.30
+#: the same of a side estimated over a volume step (calc.option_window.step_totals): no
+#: accuracy of it on options is published, so a coin until the mornings say
+ESTIMATED_RIGHT_PCT = 50.0
+
+
+@dataclass(frozen=True)
+class SideTrust:
+    """How far each part of the day's signed option volume moves the dealers' position (est.).
+
+    `measured`: the contracts whose side a trade's own price and size gave against the quote
+    in force; `estimated`: those whose side was estimated over their volume step. Each a gain
+    of 0 to 1 (side_gain). `measured_mornings`, `estimated_mornings`: the mornings of the
+    record that checked a strike of that part.
+    """
+
+    measured: float
+    estimated: float
+    measured_mornings: int
+    estimated_mornings: int
+
+
+def side_gain(matched_pcts: Sequence[float], prior_pct: float, prior_mornings: int) -> float:
+    """Return how far a side that is right `p` of the time moves a position: 2p - 1, 0 to 1.
+
+    The expected true side given the side assigned: a side right half the time says nothing
+    (0), one always right counts whole (1); the same shrinkage as prior variance over prior
+    variance plus error variance, for a side of +1 or -1 misread 1 - p of the time
+    (docs/SOURCES.md grammig-theissen-2003). `p` is the mean of the prior, `prior_pct` counted
+    as `prior_mornings` mornings, and `matched_pcts`, each morning's share of strikes whose
+    estimated and real changes had one sign (position_check). A rule the mornings find wrong
+    more often than right moves nothing: its side is not turned over.
+    """
+    share = (prior_pct * prior_mornings + sum(matched_pcts)) / (prior_mornings + len(matched_pcts))
+    return min(1.0, max(0.0, 2.0 * share / 100.0 - 1.0))
+
+
+def part_changes(
+    contracts: Iterable[OptionContract], held: Mapping[str, LookBack]
+) -> tuple[dict[str, float], dict[str, float]]:
+    """Return position_changes in its two parts: (the measured sides', the estimated sides').
+
+    Each by contract, on the convention's own side, a contract whose part is even left out.
+    """
+    measured: dict[str, float] = {}
+    estimated: dict[str, float] = {}
+    for c in contracts:
+        if c.symbol is None or c.symbol not in held or c.putCall is None:
+            continue
+        totals = held[c.symbol].window_totals
+        way = -1.0 if c.putCall == "CALL" else 1.0
+        for part, bought in (
+            (measured, totals[0] - totals[1]),
+            (estimated, totals[EST_BOUGHT] - totals[EST_SOLD]),
+        ):
+            if bought != 0:
+                part[c.symbol] = way * bought
+    return measured, estimated
+
+
+def trusted_changes(
+    measured: Mapping[str, float], estimated: Mapping[str, float], trust: SideTrust
+) -> dict[str, float]:
+    """Return, by contract, what the day's trades add to the dealers' side at their trust.
+
+    Each part of part_changes at its gain (SideTrust), summed; a contract whose sum is 0 is
+    not in the answer: its open interest stands.
+    """
+    out: dict[str, float] = {}
+    for part, gain in ((measured, trust.measured), (estimated, trust.estimated)):
+        for symbol, change in part.items():
+            out[symbol] = out.get(symbol, 0.0) + gain * change
+    return {symbol: change for symbol, change in out.items() if change != 0}
+
+
+def trust_words(trust: SideTrust, prior_mornings: int) -> str:
+    """Return how far today's option trades move the dealers' position, in words (est.)."""
+    return (
+        "dealer positions, today's option trades move them at "
+        f"{fixed_text(100.0 * trust.measured, 0)}% of their size where the trade's own price "
+        f"gave the side and {fixed_text(100.0 * trust.estimated, 0)}% where the side was "
+        "estimated over a volume step (2p - 1 at a share right p: "
+        f"{fixed_text(MEASURED_RIGHT_PCT, 2)}% published and a coin, each counted as "
+        f"{count_noun_text(prior_mornings, 'morning', 'mornings')}, with "
+        f"{trust.measured_mornings} and {trust.estimated_mornings} of our own mornings "
+        "checked); that dealers are long the calls and short the puts open this morning is "
+        "an assumption taken whole"
+    )
 
 
 class PositionMark(TypedDict):

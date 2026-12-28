@@ -640,6 +640,13 @@ def drift_to_close(
     return math.copysign(IMPACT_CONSTANT * day_sigma * math.sqrt(shares / day_volume), push)
 
 
+#: how the dealers' positions are trusted while no trade of the day's moves them: said whole
+DEALERS_WHOLE = (
+    "dealer positions, not measured: that dealers hold the other side of each contract is an "
+    "assumption taken whole"
+)
+
+
 @dataclass(frozen=True)
 class Moves:
     """What the price can do over a Horizon: the Read's inputs, each a share of the price.
@@ -679,6 +686,10 @@ class Moves:
     drift_funds: float | None = None
     #: why the leveraged funds are no family of this run (funds_out); None when they are
     funds_out_reason: str | None = None
+    #: how far the dealers' positions are trusted, in words: the assumption of the open
+    #: interest's side, and once the day's trades move them, each part's gain
+    #: (calc.dealer_position.trust_words)
+    dealers_trust_said: str = DEALERS_WHOLE
 
 
 class Ahead(TypedDict):
@@ -831,17 +842,19 @@ def without_said(seen: Read, no_funds: str | None) -> str | None:
     return WITHOUT_FUNDS if unknown and seen.model_paths is not None else None
 
 
-def trust_said(seen: Read, no_funds: str | None) -> str | None:
+def trust_said(seen: Read, dealers: str, no_funds: str | None) -> str | None:
     """Return how far the model trusted each family, in words; None with no model.
 
+    `dealers`: how far the dealers' positions are trusted (Moves.dealers_trust_said);
     `no_funds`: why the leveraged funds are no family of this run (funds_out), said in place
     of how they were trusted.
 
     Today's realized variance is the one family whose weight today's evidence sets
     (calc.read_model.variance_trust): what the session's minutes weigh in the level now and
-    in the day's, the rest the prior that the options priced the move right. The dealers'
-    positions and the leveraged funds' trade enter whole: no evidence of today's weighs
-    them, and that is said, never a number in its place.
+    in the day's, the rest the prior that the options priced the move right. The day's
+    option trades move the dealers' positions at the gain of how each got its side
+    (calc.dealer_position.side_gain); the open interest's side and the leveraged funds' trade
+    enter whole: no evidence weighs them, and that is said, never a number in its place.
     """
     if seen.model_paths is None:
         return None
@@ -850,9 +863,8 @@ def trust_said(seen: Read, no_funds: str | None) -> str | None:
         "How far the model trusted each (est.): today's realized variance, "
         f"{count_noun_text(seen.variance_minutes, 'minute', 'minutes')} of today weigh "
         f"{fixed_text(100.0 * now, 0)}% of the level now and {fixed_text(100.0 * day, 0)}% of "
-        "the day's, the rest the prior that the options priced the move right; dealer "
-        "positions, not measured: that dealers hold the other side of each contract is an "
-        f"assumption taken whole; leveraged funds, {_funds_trust(no_funds)}"
+        "the day's, the rest the prior that the options priced the move right; "
+        f"{dealers}; leveraged funds, {_funds_trust(no_funds)}"
     )
 
 
@@ -945,7 +957,7 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "lean_parts": parts,
         "lean_near_parts": near_parts,
         "lean_parts_said": parts_said(parts, near_parts),
-        "family_trust_said": trust_said(seen, moves.funds_out_reason),
+        "family_trust_said": trust_said(seen, moves.dealers_trust_said, moves.funds_out_reason),
         "lean_without_said": without_said(seen, moves.funds_out_reason),
         "lean_near_pressed_up": pressed_near,
         "lean_near_pressed_points": near_points,

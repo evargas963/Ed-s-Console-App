@@ -984,9 +984,16 @@ them".
   up, and that is said with them. Each family's points carry their standard error, the two runs'
   difference path by path on those draws (`calc.read_model.paired_error`), and beside them how far
   the model trusted each (`calc.obligations.trust_said`): what today's minutes weigh in the
-  variance's level (`calc.read_model.variance_trust`), the dealers' positions and the funds' trade
-  entering whole, which is said. The order flow's share repeated is trusted by its own measured
-  error (`calc.quote_flow.flow_push`): the gain is the prior's variance over that plus the
+  variance's level (`calc.read_model.variance_trust`), and the funds' trade entering whole, which is
+  said. The day's option trades move the dealers' positions at the trust of how each got its side
+  (`calc.matrix_report.side_trust`, `calc.dealer_position.trusted_changes`): a side right a share p
+  of the time counts at 2p - 1 of its size, the sides a trade's own price gave beginning at the
+  published 72.30% right and the sides estimated over a volume step at a coin (so at nothing), each
+  prior counted as 20 mornings and moved by every morning's check of that part alone against
+  Schwab's next open interest (`server._position_record` keeps each part's marks and check in the
+  session's mark); that dealers are long the calls and short the puts open in the morning stays an
+  assumption taken whole, and both are said. The order flow's share repeated is trusted by its own
+  measured error (`calc.quote_flow.flow_push`): the gain is the prior's variance over that plus the
   measure's, today's residuals pooled with a prior that a flow is unexplained by the one before it
   (180 pairs' weight, provisional), so a short run that fits exactly keeps the uncertainty of its
   few pairs and the noisier of two long measures weighs less. A call is graded only on what happened
