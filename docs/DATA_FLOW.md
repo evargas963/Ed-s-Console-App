@@ -1103,11 +1103,14 @@ them".
   by the close says the funds are left out beside it (`calc.obligations.left_out_by_close`), a fund
   Schwab has not sent is named (`calc.leveraged_funds.funds_not_sent`), and the model keeps the
   forecast the other families support: it runs on the dealers' hedging alone, the funds have no
-  points (never 0.0), and the Direction card's hover says they are not in the forecast and why
-  (`calc.obligations.funds_out`, `calc.obligations.trust_said`). The call's record keeps the reason
-  among its inputs missing (`push.report_card.INPUT_REASONS`). The realized level reads no drift and
-  stands. Among the Agreement readings the stock book's age is said beside it, and it points no way
-  while it is not whole, Schwab sent it no time, a venue's book is not live by the one live rule
+  points (never 0.0), the Direction card and the Ahead columns' head say "without funds"
+  (`calc.obligations.without_said`), and the Direction card's hover says they are not in the
+  forecast and why; a trade worked out to exactly $0 names no side ("must trade"), and the trust
+  words say the $0 of funds at rest is the rule's (`calc.obligations.funds_out`,
+  `calc.obligations.trust_said`). The call's record keeps the reason among its inputs missing
+  (`push.report_card.INPUT_REASONS`). The realized level reads no drift and stands. Among the
+  Agreement readings the stock book's age is said beside it, and it points no way while it is not
+  whole, Schwab sent it no time, a venue's book is not live by the one live rule
   (`live_market_plane.outage`: no age cutoff of ours), or a quote may be counted in both books
   (`push.confluence._book_vote`). With no regular session open the Touch 15 min column says "Last
   session" over its name (`push.confluence.LAST_SESSION`). Enforced by:

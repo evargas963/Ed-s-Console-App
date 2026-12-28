@@ -19,9 +19,11 @@ from dataclasses import dataclass
 #: matrix shows. Schwab names no fund's index, so the list is ours, from the issuers' product
 #: lists (ProShares, Direxion, MAX exchange-traded notes; read 2026-12-25, when Schwab's
 #: fundLeverageFactor matched the issuer's multiple for every one); a symbol counts only once
-#: Schwab has sent its leverage, shares and close (Fund). AMZN's two are Schwab's own answer
-#: (/quotes, 2026-12-27: AMZU fundLeverageFactor 200.0, AMZD -100.0); no issuer's list was
-#: read for it, so the list is the funds counted, not every fund there may be
+#: Schwab has sent its leverage, shares and close (Fund). AMZN's three are Schwab's own
+#: answer (/quotes, 2026-12-27: fundLeverageFactor AMZU 200.0, AMZZ 200.0, AMZD -100.0; AMZZ
+#: named by its issuer's page, GraniteShares, read by the outside audit that day); Schwab's
+#: instrument search names no fund's stock, so the list is the funds counted, not a proof
+#: that there is no other
 _SP500 = ("UPRO", "SPXL", "SSO", "SH", "SDS", "SPXU", "SPXS", "SPUU", "SPDN", "SPYU")
 FUNDS: Mapping[str, tuple[str, ...]] = {
     "SPY": _SP500,
@@ -30,7 +32,7 @@ FUNDS: Mapping[str, tuple[str, ...]] = {
     "IWM": ("TNA", "UWM", "TZA", "TWM", "URTY", "SRTY", "RWM"),
     "TSLA": ("TSLL", "TSLQ"),
     "NVDA": ("NVDL", "NVDS"),
-    "AMZN": ("AMZU", "AMZD"),
+    "AMZN": ("AMZU", "AMZZ", "AMZD"),
 }
 #: the tickers checked and found to have no daily leveraged or inverse fund of their own, each
 #: with why: a fund of VIX futures follows the futures, whose day's return Schwab's change of
