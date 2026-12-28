@@ -15,8 +15,10 @@ import pytest
 
 import server
 import time_et
+from app.options.order_flow import state as ofls
 from calc.dealer_position import PositionMark, position_check, position_marks
-from calc.matrix_report import DayMark, position_match, side_trust
+from calc.leveraged_funds import FUNDS, Fund, fund_marks
+from calc.matrix_report import DayMark, fund_trust, position_match, side_trust
 from option_contract import read_chain
 from push import report_card
 from state import matrix_record_store
@@ -197,14 +199,70 @@ def test_a_sessions_mark_keeps_its_marks_and_checks_the_session_before():
     publish_capture(
         TK, _SENT["morning_after"]["contracts"], at.timestamp(), 690.0, "2026-12-24", at
     )
-    assert matrix_record_store.add_day(TK, {**_day("2026-12-23"), "position_marks": _marks()})
+    # INDUCED: the session before kept its two parts apart, the measured sides' the marks of
+    # the whole and the estimated sides' one strike (700, said up; its open interest rose)
+    estimated = position_marks(BEFORE, {"SPY   261231C00700000": 60.0})
+    assert matrix_record_store.add_day(
+        TK,
+        {
+            **_day("2026-12-23"),
+            "position_marks": _marks(),
+            "measured_marks": _marks(),
+            "estimated_marks": estimated,
+        },
+    )
     day = _day("2026-12-24")
     server._position_record(TK, day, at)
     assert day.get("position_marks") == []
     assert day.get("position_check") == {"strikes_checked": 3, "strikes_matched": 2}
+    # each part is marked and checked alone, the same way
+    assert (day.get("measured_marks"), day.get("estimated_marks")) == ([], [])
+    assert day.get("measured_check") == {"strikes_checked": 3, "strikes_matched": 2}
+    assert day.get("estimated_check") == {"strikes_checked": 1, "strikes_matched": 1}
     late = _day("2026-12-24")
     server._position_record(TK, late, datetime(2026, 12, 25, 9, 0, tzinfo=ET))
     assert "position_marks" not in late and "position_check" not in late
+    assert "measured_marks" not in late and "estimated_check" not in late
+
+
+def test_a_sessions_mark_checks_the_funds_of_the_session_before():
+    """INDUCED funds: SPY's listed funds of 2026-12-23 against those held on 2026-12-24.
+
+    Each fund held with the shares it had and its close moved by its multiple of the day's
+    1%: no money in or out, so the trade the rule worked out is the one the check finds. A
+    mark made on a later date than the session's own keeps nothing, and neither does one
+    while a listed fund is not held.
+    """
+    at = datetime(2026, 12, 24, 13, 5, tzinfo=ET)
+    before = [Fund(s, 200.0, 1_000_000.0, 50.0) for s in FUNDS[TK]]
+    after = [Fund(f.symbol, 200.0, 1_000_000.0, 50.0 * 1.02) for f in before]
+    assert matrix_record_store.add_day(
+        TK,
+        {
+            **_day("2026-12-23"),
+            "fund_marks": fund_marks(before),
+            "REGULAR_MARKET_CHANGE_PERCENT": 1.0,
+        },
+    )
+    try:
+        ofls.push_funds(after, at.timestamp())
+        day = _day("2026-12-24")
+        server._fund_record(TK, day, at)
+        owed = len(before) * 1_000_000.0 * 50.0 * 2 * 0.01
+        assert day.get("fund_check") == {
+            "calculated_trade": pytest.approx(owed),
+            "actual_trade": pytest.approx(owed),
+        }
+        assert fund_trust([day]).mornings == 1
+        late = _day("2026-12-24")
+        server._fund_record(TK, late, datetime(2026, 12, 25, 9, 0, tzinfo=ET))
+        assert "fund_check" not in late and "fund_marks" not in late
+        ofls.push_funds(after[1:], at.timestamp())
+        part = _day("2026-12-24")
+        server._fund_record(TK, part, at)
+        assert "fund_check" not in part and "fund_marks" not in part
+    finally:
+        ofls.push_funds([], at.timestamp())
 
 
 def test_a_check_is_made_only_when_schwabs_hours_say_no_session_lies_between():

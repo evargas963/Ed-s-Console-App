@@ -88,7 +88,9 @@ def session_bars(
     """Return the regular-hours bars of the newest ABSORB_SESSIONS sessions begun by `now`.
 
     `candles` are oldest first, as the bar store holds them; `sessions` are Schwab's /markets
-    answers by ET date. A session's bars are found by its open and close, as Schwab sent them.
+    answers by ET date. A session's bars are found by its open and close, as Schwab sent them,
+    and none begun after `now` is read: a call worked out again from a fuller store reads the
+    bars it read when it was made.
     """
     begun = sorted(
         (s.regular_hours[0][0], s.regular_hours[-1][1])
@@ -99,7 +101,7 @@ def session_bars(
     for opened, closed in begun[-ABSORB_SESSIONS:]:
         lo, hi = (
             bisect_left(candles, t.timestamp(), key=lambda c: c.bar_start_ts)
-            for t in (opened, closed)
+            for t in (opened, min(closed, now))
         )
         bars.extend(candles[lo:hi])
     return bars
@@ -647,6 +649,14 @@ DEALERS_WHOLE = (
 )
 
 
+#: how the leveraged funds' trade is trusted while nothing weighs it: said whole
+FUNDS_WHOLE = (
+    "not measured: their trade worked out from Schwab's fields as sent for the funds "
+    "listed here, or $0 while they are at rest (no regular trade yet today, or the "
+    "session over), taken whole; a fund not in the list is not counted."
+)
+
+
 @dataclass(frozen=True)
 class Moves:
     """What the price can do over a Horizon: the Read's inputs, each a share of the price.
@@ -690,6 +700,9 @@ class Moves:
     #: interest's side, and once the day's trades move them, each part's gain
     #: (calc.dealer_position.trust_words)
     dealers_trust_said: str = DEALERS_WHOLE
+    #: how far the leveraged funds' trade is counted, in words
+    #: (calc.leveraged_funds.funds_trust_words)
+    funds_trust_said: str = FUNDS_WHOLE
 
 
 class Ahead(TypedDict):
@@ -842,12 +855,12 @@ def without_said(seen: Read, no_funds: str | None) -> str | None:
     return WITHOUT_FUNDS if unknown and seen.model_paths is not None else None
 
 
-def trust_said(seen: Read, dealers: str, no_funds: str | None) -> str | None:
+def trust_said(seen: Read, dealers: str, funds: tuple[str, str | None]) -> str | None:
     """Return how far the model trusted each family, in words; None with no model.
 
     `dealers`: how far the dealers' positions are trusted (Moves.dealers_trust_said);
-    `no_funds`: why the leveraged funds are no family of this run (funds_out), said in place
-    of how they were trusted.
+    `funds`: (how far the leveraged funds' trade is counted, Moves.funds_trust_said; why
+    they are no family of this run, funds_out, said in its place).
 
     Today's realized variance is the one family whose weight today's evidence sets
     (calc.read_model.variance_trust): what the session's minutes weigh in the level now and
@@ -864,19 +877,15 @@ def trust_said(seen: Read, dealers: str, no_funds: str | None) -> str | None:
         f"{count_noun_text(seen.variance_minutes, 'minute', 'minutes')} of today weigh "
         f"{fixed_text(100.0 * now, 0)}% of the level now and {fixed_text(100.0 * day, 0)}% of "
         "the day's, the rest the prior that the options priced the move right; "
-        f"{dealers}; leveraged funds, {_funds_trust(no_funds)}"
+        f"{dealers}; leveraged funds, {_funds_trust(*funds)}"
     )
 
 
-def _funds_trust(no_funds: str | None) -> str:
-    """Return how the leveraged funds stand in the run, in words: taken whole, or why out."""
+def _funds_trust(counted: str, no_funds: str | None) -> str:
+    """Return how the leveraged funds stand in the run, in words: how counted, or why out."""
     if no_funds is not None:
         return f"not in this forecast: {no_funds}."
-    return (
-        "not measured: their trade worked out from Schwab's fields as sent for the funds "
-        "listed here, or $0 while they are at rest (no regular trade yet today, or the "
-        "session over), taken whole; a fund not in the list is not counted."
-    )
+    return counted
 
 
 def lean_down(lean_up: float) -> float:
@@ -957,7 +966,9 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "lean_parts": parts,
         "lean_near_parts": near_parts,
         "lean_parts_said": parts_said(parts, near_parts),
-        "family_trust_said": trust_said(seen, moves.dealers_trust_said, moves.funds_out_reason),
+        "family_trust_said": trust_said(
+            seen, moves.dealers_trust_said, (moves.funds_trust_said, moves.funds_out_reason)
+        ),
         "lean_without_said": without_said(seen, moves.funds_out_reason),
         "lean_near_pressed_up": pressed_near,
         "lean_near_pressed_points": near_points,
@@ -1341,14 +1352,18 @@ def _without(
     shaped: Sequence[tuple[float, float, float, float]],
     moves: Moves,
     model: tuple[float, tuple[float, float]],
+    priced: tuple[Sequence[float], Sequence[float]],
 ) -> dict[str, Paths]:
     """Return the model's paths again without each family, one at a time, on the same draws.
 
     `shaped`: the model's knots, each (strike, level, the smile's deviation times the
-    amplifier, the smile's alone); `model`: the model's drift and its variance levels.
+    amplifier, the smile's alone); `model`: the model's drift and its variance levels;
+    `priced`: every level of the smile and its deviation, the market's own knots.
     Without today's realized variance the levels are the prior's 1. Without the funds the
     drift is the
-    dealers' hedging alone. Without the dealers the knots are the smile's alone, the drift
+    dealers' hedging alone. Without the dealers the knots are the smile's alone, every
+    strike of it (`priced`, moves.smile: a strike the dealers' gamma is not known at is a knot
+    of this run all the same, so the run reads nothing of the dealers' data), the drift
     the funds' alone, and the variance's level read again against that smile: what the
     dealers did to the move is then in the level, so the source and what follows from it go
     together. A family whose drift is not known has no run, nor have the funds while they
@@ -1364,10 +1379,9 @@ def _without(
             levels, stretched, heats, moves.drift_hedging, moves.near_share
         )
     if moves.drift_funds is not None and moves.horizon_minutes is not None:
-        smile = [sigma for _, _, _, sigma in shaped]
-        knots = [k for k, _, _, _ in shaped]
+        knots, smile = moves.smile
         level = heat(variance_ratios(moves.session_prices, knots, smile, moves.horizon_minutes))
-        out[DEALERS] = simulate(levels, smile, level, moves.drift_funds, moves.near_share)
+        out[DEALERS] = simulate(priced[0], smile, level, moves.drift_funds, moves.near_share)
     return out
 
 
@@ -1429,7 +1443,7 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
         None,
         heats,
         pressed,
-        _without(shaped, moves, (moves.drift, heats)),
+        _without(shaped, moves, (moves.drift, heats), (levels, sigmas)),
         len(ratios),
     )
 

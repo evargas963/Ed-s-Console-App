@@ -57,7 +57,14 @@ from calc.dealer_position import (
 )
 from calc.expected_move import SESSION_SHUT, DayMove, Straddle, day_move, straddle
 from calc.l1_trade_observation import KeptPrint, net_signed_size
-from calc.leveraged_funds import FUNDS, NO_FUND_FOLLOWS, rebalance
+from calc.leveraged_funds import (
+    FUNDS,
+    NO_FUND_FOLLOWS,
+    Fund,
+    funds_trust_words,
+    rebalance,
+    trusted_trade,
+)
 from calc.liquidity_value_engine import regular_open, visits
 from calc.math_exposure_core import schwab_iv_to_sigma
 from calc.math_levels import expiry_gamma, unpriced_note
@@ -68,6 +75,7 @@ from calc.matrix_report import (
     LastRow,
     NextExpiryCall,
     StrikeCall,
+    fund_trust,
     side_trust,
     strike_grades,
 )
@@ -1024,6 +1032,17 @@ def _funds_rebalance(
     return rebalance(listed, funds_held(listed, et_date(now)), change, traded, left)
 
 
+def funds_marked(tk: str, now: datetime) -> list[Fund] | None:
+    """Return every listed fund of `tk` as Schwab sent it today; None unless all are held."""
+    listed = FUNDS.get(tk)
+    if listed is None:
+        return None
+    held = funds_held(listed, et_date(now))
+    if len(held) != len(listed):
+        return None
+    return held
+
+
 def _future_close(tk: str, now: datetime) -> tuple[str | None, float | None]:
     """Return `tk`'s index future and the dollars it normally trades in a session's last minutes.
 
@@ -1948,8 +1967,13 @@ def confluence_payload(
         _whole_book(published.snap, strikes),
     )
     traded = _traded_today(tk, now)
-    funds = _funds_rebalance(
-        tk, price_row(tk, now.timestamp())["REGULAR_MARKET_CHANGE_PERCENT"], traded, now
+    # the funds' calculated trade, counted at the trust the record's mornings give it
+    funds_trust = fund_trust(matrix_record_store.days(tk))
+    funds = trusted_trade(
+        _funds_rebalance(
+            tk, price_row(tk, now.timestamp())["REGULAR_MARKET_CHANGE_PERCENT"], traded, now
+        ),
+        funds_trust,
     )
     owed = summary(cells, live_spot, close, closing, option_flow(chain, held), funds)
     resting = _at_the_price(tk, live_spot, now)
@@ -1988,6 +2012,7 @@ def confluence_payload(
         drift_funds=_day_drift(funds_due, (priced_move, live_spot), usual, span),
         funds_out_reason=funds_out(funds),
         dealers_trust_said=trust_words(trust, ACT_FROM_DAYS),
+        funds_trust_said=funds_trust_words(funds_trust, ACT_FROM_DAYS),
     )
     # the one run every odds of the matrix is read from (calc.obligations.read)
     seen = read({k: row["amplifier"] for k, row in cells.items()}, live_spot, moves)

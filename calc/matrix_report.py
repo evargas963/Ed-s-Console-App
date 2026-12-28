@@ -27,6 +27,7 @@ from calc.dealer_position import (
     SideTrust,
     side_gain,
 )
+from calc.leveraged_funds import FundCheck, FundMark, FundTrust, fund_gain
 from calc.micro_structure import Candle
 from calc.obligations import (
     AMPLIFIER_SAID_TO,
@@ -1082,6 +1083,13 @@ class DayMark(TypedDict):
     measured_check: NotRequired[PositionCheck]
     estimated_marks: NotRequired[list[PositionMark]]
     estimated_check: NotRequired[PositionCheck]
+    #: the ticker's leveraged funds as Schwab sent them that day and the session's change on
+    #: the day in percent, kept for the next morning's check, and the check of the session
+    #: before (calc.leveraged_funds.fund_check); a session marked before 2026-12-28, or of a
+    #: ticker whose funds were not all held, holds none. What sets the funds' trust
+    fund_marks: NotRequired[list[FundMark]]
+    REGULAR_MARKET_CHANGE_PERCENT: NotRequired[float]
+    fund_check: NotRequired[FundCheck]
 
 
 def session_version(sheets: Sequence[CallSheet]) -> str | None:
@@ -1338,6 +1346,16 @@ def side_trust(days: Iterable[DayMark]) -> SideTrust:
         len(measured),
         len(estimated),
     )
+
+
+def fund_trust(days: Iterable[DayMark]) -> FundTrust:
+    """Return how far the leveraged funds' calculated trade is counted (fund_gain).
+
+    On the mornings of `days` that checked it, the prior counted as ACT_FROM_DAYS mornings.
+    Forward only: a morning checks the session before against shares and a close Schwab had
+    not sent when the trade was worked out.
+    """
+    return fund_gain([d["fund_check"] for d in days if "fund_check" in d], ACT_FROM_DAYS)
 
 
 def standing(scores_beat: int, scores_judged: int) -> int | None:
