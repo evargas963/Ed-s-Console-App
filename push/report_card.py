@@ -1322,20 +1322,20 @@ def _family_lines(
         (day, kept[0] if kept else family_days(done)) for day in (shown,) if day is not None
     ]
     lines: list[WayLine] = []
-    for score in FAMILY_SCORES:
+    for graded_in in FAMILY_SCORES:
         for family in FAMILIES:
             graded = [
                 (call_et_date, day)
                 for call_et_date, its in sessions
                 for day in its
-                if (day["family_graded"], day["family_score"]) == (family, score)
+                if (day["family_graded"], day["family_score"]) == (family, graded_in)
                 and day["family_calls"]
             ]
             if not graded:
                 continue
             name = f"{FAMILY_SAID[family][:1].upper()}{FAMILY_SAID[family][1:]}"
             line = _way_line(
-                f"{name}, {score}, this model's record "
+                f"{name}, {graded_in}, this model's record "
                 f"({count_noun_text(len(graded), 'session', 'sessions')}): "
                 + _family_words([day for _, day in graded])
             )

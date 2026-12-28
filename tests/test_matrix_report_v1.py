@@ -3336,11 +3336,11 @@ def test_a_sessions_mark_grades_each_family_in_the_direction_and_in_both_touches
     assert way["family_calls"] == 25
     assert way["family_squared_error"] == pytest.approx(6.80, abs=1e-9)
     assert way["family_without_squared_error"] == pytest.approx(6.25, abs=1e-9)
-    for score, judged, points in (
+    for graded_in, judged, points in (
         (FAMILY_NEAR, done.near_judged, 4.0),
         (FAMILY_CLOSE, done.close_judged, 2.0),
     ):
-        day = days[DEALERS, score]
+        day = days[DEALERS, graded_in]
         assert day["family_calls"] == len(judged) > 0
         assert day["family_squared_error"] == pytest.approx(
             sum(j.error(j.said_odds) for j in judged), abs=1e-9
@@ -3349,7 +3349,7 @@ def test_a_sessions_mark_grades_each_family_in_the_direction_and_in_both_touches
             sum(j.error(j.said_odds - points) for j in judged), abs=1e-9
         )
         assert day["family_squared_error"] != day["family_without_squared_error"]
-        assert days[LEVERAGED_FUNDS, score]["family_calls"] == 0
+        assert days[LEVERAGED_FUNDS, graded_in]["family_calls"] == 0
     # the day's calls as recorded, before the field: no family is graded, never a 0 error read
     plain = day_mark(DATE, SHEETS, BARS, OVER, trades)
     assert plain is not None
