@@ -2395,7 +2395,7 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
         "Lean, this model's record (1 session): 1 call said · 1 pending the official close"
     )
     assert lean_record["way_hover"] == (
-        "Fri Dec 11: said up from 709.39 → official close not verified: pending"
+        "Fri Dec 11: said up from 709.39: the official close is not verified, pending"
     )
     assert said_into == {
         "way_said_text": "Into the close at 02:00 PM CT: took no side",

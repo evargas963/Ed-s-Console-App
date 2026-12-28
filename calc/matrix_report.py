@@ -1153,15 +1153,15 @@ Sided = tuple[CallSheet | None, bool | None]
 Against = tuple[Sequence[Candle], Hours, float | None]
 
 
-def _way(said: Sided, against: Against) -> Way | None:
-    """Return an issued call of a direction, with the move that settles it or may.
+def _way(sheet: CallSheet | None, said_up: bool | None, against: Against) -> Way | None:
+    """Return `sheet`'s issued call of a direction, with the move that settles it or may.
 
-    None before the day is over, with no sheet, or when the call took no side. With the
+    None before the day is over, with no sheet, or when the call took no side (`said_up`
+    None). With the
     session's official close verified the move is to it and settles the call; until then it
     is to the session's last bar, a candidate, and an issued call is returned with no bar
     held too: it waits for the official close all the same.
     """
-    sheet, said_up = said
     bars, hours, close = against
     if sheet is None or said_up is None or not hours.day_over:
         return None
@@ -1202,7 +1202,7 @@ def lean_way(
 
     None before the day is over, with no sheet then, or while its lean is not known or even.
     """
-    return _way(_lean_side(sheets, hours), (bars, hours, close))
+    return _way(*_lean_side(sheets, hours), (bars, hours, close))
 
 
 def into_way(
@@ -1212,7 +1212,7 @@ def into_way(
 
     None before the day is over, with no sheet then, or when the line took no side.
     """
-    return _way(_into_side(sheets, hours), (bars, hours, close))
+    return _way(*_into_side(sheets, hours), (bars, hours, close))
 
 
 def close_way(
@@ -1223,11 +1223,21 @@ def close_way(
     Up when the net is to buy, down when it is to sell. None before the day is over, with no
     sheet then, or when the net is not known or exactly 0 (nothing must trade: no side).
     """
-    return _way(_net_side(sheets, hours), (bars, hours, close))
+    return _way(*_net_side(sheets, hours), (bars, hours, close))
 
 
 #: each call of a direction to the close: its name and what reads its sheet and its side
 WAY_SIDES = ((WAY_LEAN, _lean_side), (WAY_INTO, _into_side), (WAY_NET, _net_side))
+
+
+def _kept_way(way_call: str, sheet: CallSheet, said_up: bool) -> CloseWay:
+    """Return `sheet`'s issued call of a direction to the close as a session's mark keeps it."""
+    return {
+        "way_call": way_call,
+        "call_ts": sheet["call_ts"],
+        "LAST_PRICE": sheet["LAST_PRICE"],
+        "said_up": said_up,
+    }
 
 
 def close_ways(sheets: Sequence[CallSheet], hours: Hours) -> list[CloseWay]:
@@ -1240,12 +1250,7 @@ def close_ways(sheets: Sequence[CallSheet], hours: Hours) -> list[CloseWay]:
     if not hours.day_over:
         return []
     return [
-        {
-            "way_call": way_call,
-            "call_ts": sheet["call_ts"],
-            "LAST_PRICE": sheet["LAST_PRICE"],
-            "said_up": said_up,
-        }
+        _kept_way(way_call, sheet, said_up)
         for way_call, side in WAY_SIDES
         for sheet, said_up in (side(sheets, hours),)
         if sheet is not None and said_up is not None
@@ -1586,7 +1591,7 @@ def marked(
     """
     if hours is None:
         return NOTHING_MARKED
-    ways = [_way(side(sheets, hours), (bars, hours, official)) for _name, side in WAY_SIDES]
+    ways = [_way(*side(sheets, hours), (bars, hours, official)) for _name, side in WAY_SIDES]
     barred = from_the_open(bars, hours)
     each_hour = hourly(sheets, hours) if barred and hours.day_over else []
     closing = minutely(sheet for sheet in sheets if closing_call(sheet))

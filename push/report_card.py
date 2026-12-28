@@ -871,13 +871,17 @@ def _close_way_stands(call: CloseWay, close: float | None, now: float) -> str:
 
 
 def _close_way_said(call: CloseWay, close: float | None, stands: str) -> str:
-    """Return one session's call of a direction to the close with what settled it, in words."""
+    """Return one session's call of a direction to the close with what settled it, in words.
+
+    With no close verified it says so and where the call `stands`: pending, or undetermined.
+    """
     side = "up" if call["said_up"] else "down"
-    ended = "not verified" if close is None else price_text(close)
-    return (
-        f"{day_text(et_date(call['call_ts']))}: said {side} from "
-        f"{price_text(call['LAST_PRICE'])} → official close {ended}: {stands}"
+    said = (
+        f"{day_text(et_date(call['call_ts']))}: said {side} from {price_text(call['LAST_PRICE'])}"
     )
+    if close is None:
+        return f"{said}: the official close is not verified, {stands}"
+    return f"{said} → official close {price_text(close)}: {stands}"
 
 
 def _close_way_lines(days: Sequence[DayMark], now: float) -> list[WayLine]:
