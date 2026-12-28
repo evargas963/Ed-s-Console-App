@@ -37,9 +37,16 @@ from calc.leveraged_funds import (
     NO_FUND_FOLLOWS,
     NOT_TRADED_TODAY,
     Fund,
+    FundCheck,
+    FundTrust,
+    fund_check,
+    fund_gain,
+    fund_marks,
     fund_symbols,
     funds_not_sent,
+    funds_trust_words,
     rebalance,
+    trusted_trade,
 )
 from calc.leveraged_funds import SESSION_OVER as FUNDS_SESSION_OVER
 from calc.micro_structure import Candle
@@ -250,10 +257,21 @@ def _regular(c: dict) -> bool:
     )
 
 
+def _by_noon(c: dict) -> bool:
+    """Whether Schwab's regular-session bar (_regular) began before NOON."""
+    return _regular(c) and c["datetime"] / 1000 < NOON.timestamp()
+
+
 def test_the_bars_read_are_the_regular_sessions_begun_by_now():
-    """Every regular-hours bar of the sessions held (five, under the twenty read), no other."""
+    """Every regular-hours bar of the sessions held (five, under the twenty read), no other.
+
+    None begun after now: the capture holds the rest of 2026-10-06, and a call made at NOON
+    read none of it (the accepted guideline, version 1.1: only what was held when the call
+    was made).
+    """
     bars = session_bars(_candles(), sessions(), NOON)
-    want = [c["datetime"] / 1000 for c in _sent() if _regular(c)]
+    want = [c["datetime"] / 1000 for c in _sent() if _by_noon(c)]
+    assert len(want) < len([c for c in _sent() if _regular(c)]), "the capture runs past NOON"
     assert [b.bar_start_ts for b in bars] == want
     days = {et_date(datetime.fromtimestamp(t, ET)).isoformat() for t in want}
     assert days == {"2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06"}
@@ -341,7 +359,7 @@ def test_the_markets_dollars_per_move_are_its_sessions_dollars_over_their_ranges
     the minutes' ranges were the move). The minutes' ranges sum to several times the sessions':
     on them the market reads a fraction of what moves the price.
     """
-    sent = [c for c in _sent() if _regular(c) and c["volume"] is not None]
+    sent = [c for c in _sent() if _by_noon(c) and c["volume"] is not None]
     last = sent[-1]["close"]
     strikes = [float(round(last) + i) for i in range(-5, 6)] + [float(round(last) + 80)]
     got = absorption(session_bars(_candles(), sessions(), NOON), strikes)
@@ -1404,6 +1422,52 @@ def test_the_leveraged_funds_trade_by_the_close_is_schwabs_fields_at_the_days_ch
     tqqq = sent["TQQQ"]
     assert held[0] == Fund("TQQQ", 300.0, 604_050_000, 44.38)
     assert tqqq["fundamental"]["fundLeverageFactor"] == held[0].fundLeverageFactor
+    # the morning check of TQQQ's trade on a day its index rose 1% (INDUCED mornings)
+    marks = fund_marks([held[0]])
+    assert marks == [
+        {
+            "symbol": "TQQQ",
+            "fundLeverageFactor": 300.0,
+            "sharesOutstanding": 604_050_000,
+            "closePrice": 44.38,
+        }
+    ]
+    began = 604_050_000 * 44.38
+    # no money in or out: the same shares at a close 3% up, and the rule is borne out whole
+    same = fund_check(marks, 1.0, [Fund("TQQQ", 300.0, 604_050_000, 44.38 * 1.03)])
+    assert same is not None
+    assert same["calculated_trade"] == pytest.approx(began * 6 * 0.01)
+    assert same["actual_trade"] == pytest.approx(same["calculated_trade"])
+    # 1% of its shares redeemed that day: three times that money less to buy
+    out = fund_check(marks, 1.0, [Fund("TQQQ", 300.0, 604_050_000 * 0.99, 44.38 * 1.03)])
+    assert out is not None
+    assert out["actual_trade"] == pytest.approx(out["calculated_trade"] - 3 * 0.01 * began * 1.03)
+    # a marked fund Schwab did not send the next morning: a part sum checks nothing
+    assert fund_check(marks, 1.0, [by_symbol["SQQQ"]]) is None
+    # the trust: whole with no morning; the mornings' slope beside the prior's twenty
+    assert fund_gain([], 20) == FundTrust(1.0, 0)
+    assert fund_gain([same], 20) == FundTrust(1.0, 1)
+    half: FundCheck = {"calculated_trade": 100.0, "actual_trade": 50.0}
+    halved = fund_gain([half] * 20, 20)
+    assert (halved.gain, halved.mornings) == (pytest.approx(0.75), 20)
+    # never past whole, never turned over; a morning the rule said $0 checks nothing
+    over: FundCheck = {"calculated_trade": 100.0, "actual_trade": 300.0}
+    against: FundCheck = {"calculated_trade": 100.0, "actual_trade": -300.0}
+    none: FundCheck = {"calculated_trade": 0.0, "actual_trade": 40.0}
+    assert fund_gain([over] * 20, 20).gain == 1.0
+    assert fund_gain([against] * 20, 20).gain == pytest.approx(0.5)
+    assert fund_gain([none], 20) == FundTrust(1.0, 0)
+    # the trade counted at its trust; one not known stays not known, never a number
+    assert trusted_trade((1_000.0, None), FundTrust(0.75, 20)) == (750.0, None)
+    assert trusted_trade((None, COVERAGE_UNKNOWN), FundTrust(0.75, 20)) == (None, COVERAGE_UNKNOWN)
+    assert funds_trust_words(FundTrust(0.75, 20), 20) == (
+        "counted at 75% of the trade worked out from Schwab's fields as sent for the funds "
+        "listed here (the published rule counted as 20 mornings, with 20 of our own mornings "
+        "checked against the funds' shares and close the next morning; money moving in and "
+        "out of the funds is published to cut the trade by up to 74% on large-move days), or "
+        "$0 while they are at rest (no regular trade yet today, or the session over); a fund "
+        "not in the list is not counted."
+    )
     # an inverse fund buys on an up day too: -3 squared less -3 is 12
     sqqq = by_symbol["SQQQ"]
     assets = sqqq.sharesOutstanding * sqqq.closePrice
@@ -1928,6 +1992,19 @@ def test_each_family_is_the_model_less_the_same_draws_without_it():
     plain = read(dict.fromkeys(EVEN, 1.0), 700.0, moves).model_paths
     assert plain is not None
     assert np.array_equal(seen.without_paths[DEALERS].path_ends, plain.path_ends)
+    # a strike the dealers' gamma is not known at (INDUCED) is no knot of the model, and the
+    # run without the dealers reads nothing of that: the same paths, the whole smile
+    # (INDUCED smile: 702 priced apart from its neighbours, so a run that lost it would differ)
+    strikes = sorted(EVEN)
+    skewed = replace(moves, smile=(strikes, [0.008 if k == 702.0 else 0.005 for k in strikes]))
+    whole = read(EVEN, 700.0, skewed)
+    gap: dict[float, float | None] = {**EVEN, 702.0: None}
+    holed = read(gap, 700.0, skewed)
+    assert whole.model_paths is not None and holed.model_paths is not None
+    assert not np.array_equal(holed.model_paths.path_ends, whole.model_paths.path_ends)
+    assert np.array_equal(
+        holed.without_paths[DEALERS].path_ends, whole.without_paths[DEALERS].path_ends
+    )
     leans = ahead(700.0, moves, seen)
     assert leans["lean_parts"]["realized_points"] == 0.0
     assert (

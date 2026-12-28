@@ -2344,9 +2344,12 @@ def test_the_funds_trade_alone_not_known_withholds_none_of_the_models_odds(name,
         # every input held: the funds are a family, their points a difference worked out
         assert None not in funds and owed["into_funds_reason"] is None
         assert trust.endswith(
-            "leveraged funds, not measured: their trade worked out from Schwab's fields as "
-            "sent for the funds listed here, or $0 while they are at rest (no regular trade "
-            "yet today, or the session over), taken whole; a fund not in the list is not counted."
+            "leveraged funds, counted at 100% of the trade worked out from Schwab's fields as "
+            "sent for the funds listed here (the published rule counted as 20 mornings, with 0 "
+            "of our own mornings checked against the funds' shares and close the next morning; "
+            "money moving in and out of the funds is published to cut the trade by up to 74% "
+            "on large-move days), or $0 while they are at rest (no regular trade yet today, "
+            "or the session over); a fund not in the list is not counted."
         )
         assert "leveraged funds" in owed["lean_parts_said"]
         # each strike with dollars standing has its Hold score, against the whole push

@@ -42,7 +42,12 @@ from app.options.order_flow.streaming import (
     streamed_bars,
     watchlist_request,
 )
-from calc.dealer_position import position_changes, position_check, position_marks
+from calc.dealer_position import (
+    part_changes,
+    position_changes,
+    position_check,
+    position_marks,
+)
 from calc.liquidity_value_engine import (
     PriceLevelSnapshot,
     levels_start,
@@ -127,7 +132,7 @@ from push import surface as push_surface
 from push import tape as push_tape
 from push import terrain as push_terrain
 from push.asked import tf_asked
-from push.confluence import MatrixAnswer
+from push.confluence import MatrixAnswer, fund_record
 from push.spot import SPOT_SOURCE_NONE, SPOT_SOURCE_PLANE, resolve_spot
 from push.verdict import (
     terrain_cache_get,
@@ -2250,8 +2255,9 @@ def _position_record(tk: str, day: DayMark, now: datetime) -> None:
     longer held and its open interest has moved. `position_marks`: each strike the day's trades
     moved, with that morning's open interest, for the next morning's check. `position_check`:
     the marks of the session before, when Schwab's hours say no session lies between, against
-    this session's open
-    interest (calc.dealer_position.position_check).
+    this session's open interest (calc.dealer_position.position_check). `measured_marks`,
+    `estimated_marks`, `measured_check`, `estimated_check`: the same of each part of the day's
+    signed volume alone (calc.dealer_position.part_changes), what sets that part's trust.
     """
     published = published_levels(tk)
     call_et_date = day["call_et_date"]
@@ -2267,6 +2273,33 @@ def _position_record(tk: str, day: DayMark, now: datetime) -> None:
         and _no_session_between(before[-1]["call_et_date"], call_et_date)
     ):
         day["position_check"] = position_check(before[-1]["position_marks"], chain)
+    # each part of the day's signed volume alone, marked and checked the same way: what sets
+    # the part's trust (calc.matrix_report.side_trust)
+    measured, estimated = part_changes(chain, traded)
+    day["measured_marks"] = position_marks(chain, measured)
+    day["estimated_marks"] = position_marks(chain, estimated)
+    if before and _no_session_between(before[-1]["call_et_date"], call_et_date):
+        if "measured_marks" in before[-1]:
+            day["measured_check"] = position_check(before[-1]["measured_marks"], chain)
+        if "estimated_marks" in before[-1]:
+            day["estimated_check"] = position_check(before[-1]["estimated_marks"], chain)
+
+
+def _fund_record(tk: str, day: DayMark, now: datetime) -> None:
+    """Keep in a session's mark `day` what it records of the ticker's leveraged funds.
+
+    Only on the session's own ET date (push.confluence.fund_record): the check of the
+    session before, when Schwab's hours say no session lies between, and today's funds with
+    Schwab's change on the day, for the next morning's check.
+    """
+    call_et_date = day["call_et_date"]
+    if time_et.et_date(now).isoformat() != call_et_date:
+        return
+    before = matrix_record_store.days(tk)
+    if before and _no_session_between(before[-1]["call_et_date"], call_et_date):
+        fund_record(tk, day, before[-1], now)
+    else:
+        fund_record(tk, day, None, now)
 
 
 def _mark_matrix_day(tk: str, now: datetime) -> None:
@@ -2322,6 +2355,7 @@ def _day_due(tk: str, now: datetime) -> tuple[float, DayMark] | None:
     if day is None:
         return None
     _position_record(tk, day, now)
+    _fund_record(tk, day, now)
     return now.timestamp(), day
 
 

@@ -12,8 +12,11 @@ fund's assets are its shares at that close (est.).
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import TypedDict
+
+from numeric_contract import count_noun_text, fixed_text
 
 #: the daily leveraged and inverse funds on each ticker's index or stock, by the ticker the
 #: matrix shows. Schwab names no fund's index, so the list is ours, from the issuers' product
@@ -93,6 +96,123 @@ def owed(fund: Fund, moved: float) -> float:
     """
     leverage = fund.fundLeverageFactor / 100.0
     return fund.sharesOutstanding * fund.closePrice * (leverage**2 - leverage) * moved
+
+
+class FundMark(TypedDict):
+    """One fund as a session's mark keeps it for the next morning's check, as Schwab sent it."""
+
+    symbol: str
+    fundLeverageFactor: float
+    sharesOutstanding: float
+    closePrice: float
+
+
+class FundCheck(TypedDict):
+    """A morning's check of the funds' trade of the session before, in dollars (est.).
+
+    `calculated_trade`: what the rule said they owed at that session's change on the day
+    (owed, summed); `actual_trade`: what holding their multiple took, from the shares and
+    close Schwab sent the next morning (fund_check).
+    """
+
+    calculated_trade: float
+    actual_trade: float
+
+
+@dataclass(frozen=True)
+class FundTrust:
+    """How far the funds' calculated trade is counted (est.).
+
+    `gain`: the share of it counted, 0 to 1; `mornings`: the mornings of the record that
+    checked it.
+    """
+
+    gain: float
+    mornings: int
+
+
+def fund_marks(funds: Iterable[Fund]) -> list[FundMark]:
+    """Return each of `funds` as a session's mark keeps it, Schwab's fields as sent."""
+    return [
+        {
+            "symbol": f.symbol,
+            "fundLeverageFactor": f.fundLeverageFactor,
+            "sharesOutstanding": f.sharesOutstanding,
+            "closePrice": f.closePrice,
+        }
+        for f in funds
+    ]
+
+
+def fund_check(
+    marks: Sequence[FundMark], change_percent: float, after: Iterable[Fund]
+) -> FundCheck | None:
+    """Return the check of a session's `marks` against the funds Schwab sent the next morning.
+
+    A fund of leverage m that began the session with assets A (its shares x its prior close)
+    ends it, the index having returned r, holding m x A x (1 + r) of exposure; the next
+    morning Schwab sends its shares and that session's close, so its assets then, money in
+    and out included, and the exposure it needs is m x those. What it traded is the
+    difference; with no money in or out that is the rule's own A x (m^2 - m) x r, and the
+    money in or out is what the rule does not see (docs/SOURCES.md ivanov-lenkey-2014).
+    `change_percent`: the session's change on the day of the ticker, in percent. None when a
+    marked fund is not among `after`: a part sum checks nothing.
+    """
+    sent = {f.symbol: f for f in after}
+    if any(mark["symbol"] not in sent for mark in marks):
+        return None
+    moved = change_percent / 100.0
+    calculated = 0.0
+    actual = 0.0
+    for mark in marks:
+        leverage = mark["fundLeverageFactor"] / 100.0
+        began = mark["sharesOutstanding"] * mark["closePrice"]
+        now = sent[mark["symbol"]]
+        calculated += began * (leverage**2 - leverage) * moved
+        actual += leverage * (now.sharesOutstanding * now.closePrice - began * (1.0 + moved))
+    return {"calculated_trade": calculated, "actual_trade": actual}
+
+
+def fund_gain(checks: Sequence[FundCheck], prior_mornings: int) -> FundTrust:
+    """Return how far the calculated trade is counted, from the mornings that checked it.
+
+    The share of the calculated trade the actual one bore out: the mornings' least-squares
+    slope of actual on calculated through nothing, held to 0 to 1 (the rule is never counted
+    past whole nor turned over), beside the prior that the published rule is right (1),
+    counted as `prior_mornings` mornings. A morning whose calculated trade was $0 checks
+    nothing. With no morning the prior stands: the trade is counted whole, and that is said.
+    """
+    told = [c for c in checks if c["calculated_trade"] != 0]
+    if not told:
+        return FundTrust(1.0, 0)
+    slope = sum(c["actual_trade"] * c["calculated_trade"] for c in told) / sum(
+        c["calculated_trade"] ** 2 for c in told
+    )
+    borne = min(1.0, max(0.0, slope))
+    return FundTrust((prior_mornings + len(told) * borne) / (prior_mornings + len(told)), len(told))
+
+
+def trusted_trade(
+    funds: tuple[float | None, str | None], trust: FundTrust
+) -> tuple[float | None, str | None]:
+    """Return the funds' trade (rebalance) counted at its trust; one not known stays so."""
+    due, reason = funds
+    if due is None:
+        return funds
+    return trust.gain * due, reason
+
+
+def funds_trust_words(trust: FundTrust, prior_mornings: int) -> str:
+    """Return how far the funds' calculated trade is counted, in words (est.)."""
+    return (
+        f"counted at {fixed_text(100.0 * trust.gain, 0)}% of the trade worked out from "
+        "Schwab's fields as sent for the funds listed here (the published rule counted as "
+        f"{count_noun_text(prior_mornings, 'morning', 'mornings')}, with {trust.mornings} of "
+        "our own mornings checked against the funds' shares and close the next morning; money "
+        "moving in and out of the funds is published to cut the trade by up to 74% on "
+        "large-move days), or $0 while they are at rest (no regular trade yet today, or the "
+        "session over); a fund not in the list is not counted."
+    )
 
 
 def rebalance(
