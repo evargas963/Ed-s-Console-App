@@ -19,7 +19,7 @@ import json
 import math
 import tempfile
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import cast
@@ -60,6 +60,7 @@ from calc.matrix_report import (
     NO_TRADES,
     SIGN_TEST_LEVEL,
     CallSheet,
+    CloseWay,
     DayMark,
     DayTrades,
     Hours,
@@ -72,7 +73,6 @@ from calc.matrix_report import (
     calibration,
     calls_due,
     close_outcome,
-    close_way,
     close_ways,
     closed_right,
     closing_call,
@@ -85,10 +85,9 @@ from calc.matrix_report import (
     first_of_two,
     firsts_said,
     hourly,
-    into_way,
     judged_close,
     judged_near,
-    lean_way,
+    lean_errors,
     marked,
     mean_limits,
     near_end,
@@ -215,6 +214,15 @@ _E2E = Path(__file__).resolve().parent / "e2e" / "fixtures" / "report_card_spy_2
 OFFICIAL = 705.37
 #: Schwab's time of that next morning's CLOSE_PRICE, 03:29:02 ET of 2026-12-12, in seconds
 CLOSE_SENT = datetime(2026, 12, 12, 3, 29, 2, tzinfo=ET).timestamp()
+
+
+def _way_said_at(
+    sheets: Sequence[CallSheet], at: float, bars: Sequence[Candle] = BARS
+) -> Way | None:
+    """Return the call of a direction to the close the product issued at `at` (marked)."""
+    ways = [w for w in marked(sheets, bars, OVER, NO_TRADES).ways_pending if w.call_ts == at]
+    assert len(ways) <= 1
+    return ways[0] if ways else None
 
 
 def _hold_marked(day: DayMark, call_et_date: str, made: int = len(SHEETS)) -> None:
@@ -588,7 +596,7 @@ def test_a_direction_is_right_when_the_price_closed_on_the_side_said():
     """
     last = LAST
     at_two = next(s for s in SHEETS if s["call_ts"] >= CLOSED - 2 * 3600.0)
-    lean = lean_way(SHEETS, BARS, OVER)
+    lean = _way_said_at(SHEETS, at_two["call_ts"])
     if at_two["lean_up"] is None or at_two["lean_up"] == HOLDS_FROM:
         assert lean is None  # no side was said
     else:
@@ -605,14 +613,15 @@ def test_a_direction_is_right_when_the_price_closed_on_the_side_said():
         said: list[CallSheet] = [
             {**s, "into_verdict_way": side} if s is at_half else s for s in SHEETS
         ]
-        way = into_way(said, BARS, OVER)
+        way = _way_said_at(said, at_half["call_ts"])
         assert way is not None
         assert (way.call_ts, way.said_up) == (at_half["call_ts"], up)
         assert way.move_after == pytest.approx(moved, abs=1e-12)
         assert way in marked(said, BARS, OVER, NO_TRADES).ways_pending
     none: list[CallSheet] = [{**s, "into_verdict_way": None} if s is at_half else s for s in SHEETS]
-    assert into_way(none, BARS, OVER) is None
-    assert into_way(SHEETS, BARS, EARLY) is None  # before the close no direction is judged
+    assert _way_said_at(none, at_half["call_ts"]) is None
+    # before the close no direction is judged
+    assert marked(SHEETS, BARS, EARLY, NO_TRADES).ways_pending == []
 
 
 def test_the_session_is_marked_once_it_is_over_and_its_bars_are_held():
@@ -2312,21 +2321,22 @@ def test_the_net_by_the_close_is_judged_against_the_last_half_hour():
     """
     at_half = next(s for s in SHEETS if s["call_ts"] >= CLOSED - 1800.0)
     assert "by_close" not in at_half
-    assert close_way(SHEETS, BARS, OVER) is None
+    assert _way_said_at(SHEETS, at_half["call_ts"]) is None
     moved = LAST - at_half["LAST_PRICE"]
     assert moved != 0
     for net, up in ((1.2e9, True), (-1.2e9, False)):
         said: list[CallSheet] = [
             {**s, "by_close": net, "by_close_share": 25.4} if s is at_half else s for s in SHEETS
         ]
-        way = close_way(said, BARS, OVER)
+        way = _way_said_at(said, at_half["call_ts"])
         assert way is not None
         assert (way.call_ts, way.said_up) == (at_half["call_ts"], up)
         assert way.move_after == pytest.approx(moved, abs=1e-12)
         # with no bar of the session held the call is issued all the same, and pending
-        assert close_way(said, (), OVER) == Way(at_half["call_ts"], up, None)
+        assert _way_said_at(said, at_half["call_ts"], ()) == Way(at_half["call_ts"], up, None)
         assert way in marked(said, BARS, OVER, NO_TRADES).ways_pending
-        assert close_way(said, BARS, EARLY) is None  # before the close no direction is judged
+        # before the close no direction is judged
+        assert marked(said, BARS, EARLY, NO_TRADES).ways_pending == []
         _hold_the_day(BARS, said)
         card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
         line = card["way_tile"]["way_lines"][2]
@@ -2341,7 +2351,7 @@ def test_the_net_by_the_close_is_judged_against_the_last_half_hour():
         )
     for net in (0.0, None):
         none: list[CallSheet] = [{**s, "by_close": net} if s is at_half else s for s in SHEETS]
-        assert close_way(none, BARS, OVER) is None
+        assert _way_said_at(none, at_half["call_ts"]) is None
 
 
 def test_an_issued_call_to_the_close_stays_pending_on_the_card_with_no_bar_held():
@@ -2497,9 +2507,9 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
     assert none["near_tile"]["tile_calls_text"] == "0 calls"
     assert so_far["close_tile"]["tile_calls_text"] == "0 calls"
     # the direction tile names each call: the lean as judged, the other two as taking no side
-    lean = lean_way(SHEETS, BARS, OVER)
-    assert lean is not None
-    assert into_way(SHEETS, BARS, OVER) is None
+    ways = marked(SHEETS, BARS, OVER, NO_TRADES).ways_pending
+    assert len(ways) == 1
+    assert ways[0].call_ts < CLOSED - CLOSING_SEC  # the lean's: no call of the last half hour
     said_lean, said_into, _said_net, lean_record = done["way_tile"]["way_lines"]
     assert said_lean["way_said_text"].startswith("Lean at 01:00 PM CT: ")
     assert said_lean["way_right_text"] == "pending"
@@ -2508,7 +2518,8 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
         "Lean, this model's record (1 session): 1 call said · 1 pending the official close"
     )
     assert lean_record["way_hover"] == (
-        "Fri Dec 11: said up from 709.39: the official close is not verified, pending"
+        "Fri Dec 11: said up from 709.39 (the lean 52% up): the official close is not verified, "
+        "pending"
     )
     assert said_into == {
         "way_said_text": "Into the close at 02:30 PM CT: took no side",
@@ -3704,11 +3715,44 @@ def test_a_sessions_mark_keeps_its_calls_to_the_close_and_the_close_settles_the_
     """
     mark = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
     assert mark is not None
-    lean = lean_way(SHEETS, BARS, OVER)
-    assert lean is not None and lean.close_verified is False
-    assert mark.get("close_ways") == [
-        {"way_call": "Lean", "call_ts": lean.call_ts, "LAST_PRICE": 709.39, "said_up": True}
-    ]
+    (lean,) = marked(SHEETS, BARS, OVER, NO_TRADES).ways_pending
+    assert lean.close_verified is False
+    said = next(s for s in SHEETS if s["call_ts"] == lean.call_ts)["lean_up"]
+    assert said is not None and said == pytest.approx(51.94293523876765, abs=1e-9)
+    kept: CloseWay = {
+        "way_call": "Lean",
+        "call_ts": lean.call_ts,
+        "LAST_PRICE": 709.39,
+        "said_up": True,
+        "lean_up": said,
+        "lean_priced_up": None,
+    }
+    assert mark.get("close_ways") == [kept]
+    # the lean's odds graded by the verified close, 1 up and 0 down: it said up and was wrong
+    # (OFFICIAL is under its price), so down; the capture's sheets were recorded before a
+    # call held the options' own odds, so no baseline is theirs
+    assert lean_errors([(kept, False)]) == (1, pytest.approx((said / 100.0) ** 2), None)
+    # INDUCED: the options' own odds said as 45 up on the same call; wrong, then right
+    priced: CloseWay = {**kept, "lean_priced_up": 45.0}
+    assert lean_errors([(priced, False), (priced, True)]) == (
+        2,
+        pytest.approx((said / 100.0) ** 2 + (said / 100.0 - 1.0) ** 2),
+        pytest.approx(0.45**2 + 0.55**2),
+    )
+    # one call of the two holds no such odds: a sum over some is not the baseline of all
+    assert lean_errors([(priced, False), (kept, False)])[::2] == (2, None)
+    # a lean that said down and was wrong closed up
+    assert lean_errors([({**kept, "said_up": False}, False)])[1] == pytest.approx(
+        (said / 100.0 - 1.0) ** 2
+    )
+    # a mark made before the odds were kept grades none
+    before: CloseWay = {
+        "way_call": "Lean",
+        "call_ts": lean.call_ts,
+        "LAST_PRICE": 709.39,
+        "said_up": True,
+    }
+    assert lean_errors([(before, False)]) == (0, 0, None)
     assert close_ways(SHEETS, EARLY) == []  # before the close no call to it is issued
     assert settled_day(mark, None) is mark
     assert settled_day(mark, OFFICIAL)["tweaks"]["lean_right"] is False
@@ -3717,7 +3761,7 @@ def test_a_sessions_mark_keeps_its_calls_to_the_close_and_the_close_settles_the_
     assert settled_day(mark, OFFICIAL).get("CLOSE_PRICE") == OFFICIAL
     assert mark["tweaks"]["lean_right"] is None and "CLOSE_PRICE" not in mark
     # the session's own line is settled by the same close: the move to it, never the last bar
-    settled_lean = lean_way(SHEETS, BARS, OVER, OFFICIAL)
+    (settled_lean,) = marked(SHEETS, BARS, OVER, NO_TRADES, OFFICIAL).ways_pending
     assert settled_lean == Way(lean.call_ts, True, OFFICIAL - 709.39, True)
 
 
@@ -3782,13 +3826,16 @@ def test_the_card_settles_the_calls_to_the_close_once_schwab_sends_the_sessions_
     assert tile["way_lines"][3] == {
         "way_said_text": (
             "Lean, this model's record (1 session): 1 call said · 1 graded · 0 right (a coin "
-            "gives 0 or more 100% of the time)"
+            "gives 0 or more 100% of the time) · error 0.270 against 0.250 for 50% said of the "
+            "same calls"
         ),
         "way_move_text": None,
         "way_move_tone": None,
         "way_right_text": None,
         "way_right_tone": None,
-        "way_hover": "Fri Dec 11: said up from 709.39 → official close 705.37: wrong",
+        "way_hover": (
+            "Fri Dec 11: said up from 709.39 (the lean 52% up) → official close 705.37: wrong"
+        ),
     }
     session = tile["way_lines"][4]
     assert session["way_said_text"] == (

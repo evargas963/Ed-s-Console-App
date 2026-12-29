@@ -310,6 +310,10 @@ test("where every input is held the model's odds draw: its shaded cells, the lea
       o.lean_up.toFixed(2) +
       "% · 15 minutes " +
       o.lean_near_up.toFixed(2) +
+      "%. The options' own odds of the same: to close " +
+      o.lean_priced_up.toFixed(2) +
+      "% · 15 minutes " +
+      o.lean_near_priced_up.toFixed(2) +
       "%.",
   );
   // the strike touched first has one place, the Lines column and the band under the table

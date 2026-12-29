@@ -304,10 +304,12 @@ test("a call to the close is drawn settled once the official close is served", a
   // its record over the marked sessions, each session with its official close on the hover
   expect(record.way_said_text).toBe(
     "Lean, this model's record (1 session): 1 call said · 1 graded · 0 right (a coin gives 0 " +
-      "or more 100% of the time)",
+      "or more 100% of the time) · error 0.270 against 0.250 for 50% said of the same calls",
   );
   await expect(ways.nth(3)).toHaveText(record.way_said_text);
-  expect(record.way_hover).toBe("Fri Dec 11: said up from 709.39 → official close 705.37: wrong");
+  expect(record.way_hover).toBe(
+    "Fri Dec 11: said up from 709.39 (the lean 52% up) → official close 705.37: wrong",
+  );
   await expect(ways.nth(3)).toHaveAttribute("title", record.way_hover);
   // the call of 15 minutes that ended at the close is graded by it: every call is graded
   expect(session.way_said_text).toContain("26 calls said · 26 graded (100% of them)");

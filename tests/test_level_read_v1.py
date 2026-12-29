@@ -58,7 +58,6 @@ from calc.level_read import (
     followed,
     fresh,
     levels_within,
-    read_of,
     reads_day,
     settled,
     step,
@@ -271,7 +270,10 @@ def test_the_read_of_740_changes_when_the_price_does_what_the_rule_names_and_onl
         if c.read_trigger == WINDOW_PASSED
     )
     # the READ now, 12:46 ET: below 740 and not tested since the contest's window passed
-    assert (read_of(now.read_now, END), now.read_now.read_strict) == (NOT_TESTED, BELOW)
+    assert (now.read_now.read_last_said, now.read_now.read_strict) == (
+        (NOT_TESTED, BELOW, False),
+        BELOW,
+    )
 
 
 def _followed_by_hand(state: OrderFlowState) -> list[tuple[str, float, str, str, float | None]]:
@@ -550,8 +552,8 @@ def test_a_read_is_of_todays_trades_and_of_a_level_on_the_grid():
     assert state.level_reads("QQQ", [LEVEL], END) == []
     # a level the price never came near is on its side of it, not tested, with no change
     (far,) = state.level_reads("SPY", [700.0], END)
-    assert (read_of(far.read_now, END), far.read_now.read_strict, far.read_now.read_phase) == (
-        NOT_TESTED,
+    assert (far.read_now.read_last_said, far.read_now.read_strict, far.read_now.read_phase) == (
+        (NOT_TESTED, ABOVE, False),
         ABOVE,
         AWAY,
     )
@@ -620,7 +622,7 @@ def test_a_retest_that_leaves_again_is_held_and_one_after_a_cross_back_is_failed
         )
         assert said == []
         assert (jumped.read_phase, jumped.read_verdict) == (AWAY, None)
-        assert (read_of(jumped, 30.0), jumped.read_strict) == (NOT_TESTED, side)
+        assert (jumped.read_last_said, jumped.read_strict) == ((NOT_TESTED, side, False), side)
         # seen inside the band on the way, on either side of the level, it is a return
         for inside in (740.01, 739.99):
             back, said = _run(
