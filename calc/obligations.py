@@ -863,6 +863,9 @@ class Ahead(TypedDict):
     #: while the price or the smile is not known
     lean_priced_up: float | None
     lean_near_priced_up: float | None
+    #: the options' own odds to the close in words, the model's beside them on the
+    #: Direction card ("options' own odds ▲ Up 54%"); None with them not known
+    lean_priced_said: str | None
     lean_near_way: int | None
     lean_near_said: str | None
     lean_near_reason: str | None
@@ -905,6 +908,8 @@ TRADE_AGED_SEC = 30.0
 LEAN_SIDES = {1: "▲ Up", -1: "▼ Down"}
 #: what a lean says when its percent, whole, is 50: no side is shown heavier
 LEAN_BALANCED = "~50% · balanced"
+#: whose odds the Direction card says under the model's: the options' smile alone
+OPTIONS_OWN = "options' own odds"
 
 
 def _lean_said(up: float | None) -> tuple[int | None, str | None]:
@@ -1066,6 +1071,8 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
     """
     sigma, drift = moves.sigma_to_close, moves.drift
     up = None if seen.model_paths is None else seen.model_paths.above()
+    priced_up = None if seen.priced_paths is None else seen.priced_paths.above()
+    _, priced_said = _lean_said(priced_up)
     near_up = None if seen.model_paths is None else seen.model_paths.above_near()
     runs = [
         (f, paths, m) for f, paths in seen.without_paths.items() for m in (seen.model_paths,) if m
@@ -1111,7 +1118,8 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "lean_said": said,
         "lean_finer_said": _lean_finer(up, near_up),
         "lean_near_up": near_up,
-        "lean_priced_up": None if seen.priced_paths is None else seen.priced_paths.above(),
+        "lean_priced_up": priced_up,
+        "lean_priced_said": (None if priced_said is None else f"{OPTIONS_OWN} {priced_said}"),
         "lean_near_priced_up": (
             None if seen.priced_paths is None else seen.priced_paths.above_near()
         ),

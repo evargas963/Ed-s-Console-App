@@ -185,6 +185,10 @@
       "</div>"
     );
   }
+  // a mark where a served percent stands along a bar; not known is not drawn
+  function markAt(value) {
+    return value == null ? "" : '<i class="cms-mark" style="left:' + at(value) + '"></i>';
+  }
   // a track with a served fill (where it starts and how wide, in percent) and a mark; either
   // not known is not drawn
   function track(fill, mark) {
@@ -199,12 +203,13 @@
           at(fill.width) +
           '"></i>'
         : "") +
-      (mark == null ? "" : '<i class="cms-mark" style="left:' + at(mark) + '"></i>') +
+      markAt(mark) +
       "</div>"
     );
   }
 
-  // Direction: the lean at the close as its heavier side and both sides' odds, and the lean at
+  // Direction: the lean at the close as its heavier side and both sides' odds, the options' own
+  // odds of the same close as a mark on them and in words under them, and the lean at
   // the end of the next 15 minutes apart from it in the name's row; the strike the price is more
   // likely to touch first is the Lines column's and the band's; the push and the size on the hover
   function directionCard(o) {
@@ -221,12 +226,15 @@
       [
         value(o.lean_said == null ? null : o.lean_said + " to close", side(o.lean_way)),
         o.lean_up == null
-          ? track(null, null)
+          ? track(null, o.lean_priced_up)
           : '<div class="cms-split"><i class="pos" style="width:' +
             at(o.lean_up) +
             '"></i><i class="neg" style="width:' +
             at(o.lean_down) +
-            '"></i></div>',
+            '"></i>' +
+            markAt(o.lean_priced_up) +
+            "</div>",
+        small(o.lean_priced_said),
       ],
       joined(
         [
@@ -1019,6 +1027,7 @@
       familyPoints("dealers", parts.dealer_points, parts.dealer_points_error) +
       familyPoints("realized vol", parts.realized_points, parts.realized_points_error) +
       familyPoints("funds", parts.funds_points, parts.funds_points_error) +
+      familyPoints("order flow", parts.flow_points, parts.flow_points_error) +
       "</div>"
     );
   }

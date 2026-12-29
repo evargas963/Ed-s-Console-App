@@ -283,6 +283,14 @@ test("where every input is held the model's odds draw: its shaded cells, the lea
   await expect(direction.locator(".cms-v")).toHaveClass(/pos/);
   expect(await along(direction.locator(".cms-split .pos"), "width")).toBeCloseTo(o.lean_up, 0);
   expect(await along(direction.locator(".cms-split .neg"), "width")).toBeCloseTo(o.lean_down, 0);
+  // the options' own odds of the same close, the smile alone: a mark on the bar where they
+  // stand and the words under it, the baseline the model's odds are read against
+  expect(o.lean_priced_up).toBeCloseTo(50.75, 9);
+  expect(o.lean_priced_said).toBe("options' own odds ▲ Up 51%");
+  expect(await along(direction.locator(".cms-split .cms-mark"), "left")).toBeCloseTo(
+    o.lean_priced_up,
+    0,
+  );
   // apart from it, in the name's row, the lean at the end of the next 15 minutes: the same
   // paths counted there, its own odds and never the close's (operator 2026-12-26)
   // its odds are over 50 and show as 50%, whole: no side is named and none is coloured, never
@@ -305,8 +313,9 @@ test("where every input is held the model's odds draw: its shaded cells, the lea
       "%.",
   );
   // the strike touched first has one place, the Lines column and the band under the table
-  // (operator 2026-12-27): the card says it no more, and the band's setup says it whole
-  await expect(direction.locator(".cms-n")).toHaveCount(0);
+  // (operator 2026-12-27): the card says it no more, and the band's setup says it whole;
+  // the card's one small line is the options' own odds
+  await expect(direction.locator(".cms-n")).toHaveText([o.lean_priced_said]);
   const setup = page.locator("#cmSetup");
   await expect(setup.locator(".cms-setup")).toHaveText("▼ toward " + o.target_strike_text);
   await expect(setup.locator(".cms-pair").nth(0)).toHaveText("wrong at" + o.wrong_if_strike_text);
@@ -492,7 +501,8 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   await expect(page.locator("#cmMeta")).toContainText(" · forecast without funds");
   await expect(direction.locator(".cms-v")).toHaveText("▲ Up 62% to close");
   await expect(direction.locator(".cms-split")).toHaveCount(1);
-  await expect(direction.locator(".cms-n")).toHaveCount(0);
+  // the card's one small line is the options' own odds, never "without funds" again
+  await expect(direction.locator(".cms-n")).toHaveText(["options' own odds ▲ Up 54%"]);
   await expect(page.locator("#cmSetup .cms-setup")).toHaveText("▲ toward 758");
   await expect(page.locator("#cmSetup .cms-pair").nth(0)).toHaveText("wrong at756");
   await expect(page.locator("#cmSetup .cms-pair").nth(1)).toHaveText("758 first54%");
@@ -1179,20 +1189,25 @@ test("under the table, one strike's band: the setup, each family's points, the d
     dealer_points: 2.7750000000000057,
     funds_points: null,
   });
+  // the order flow's points too, a fourth family: "-" in this capture, which holds no push
+  expect(row.touch_close_parts.flow_points).toBeNull();
   await expect(families.locator(".cms-fam b")).toHaveText([
     "+2.8",
     "+0.7",
     "-",
+    "-",
     "+0.6",
     "+15.9",
+    "-",
     "-",
   ]);
   await expect(families.locator(".cms-fam").nth(0)).toHaveText("dealers+2.8± 0.3");
   await expect(families.locator(".cms-fam").nth(2)).toHaveText("funds-");
+  await expect(families.locator(".cms-fam").nth(3)).toHaveText("order flow-");
   // a bar from the middle: points added draw right of it, their size against 20 points
   expect(await along(families.locator(".cms-half.pos i").nth(0), "width")).toBeCloseTo(13.9, 0);
   expect(await along(families.locator(".cms-half.neg i").nth(0), "width")).toBeCloseTo(0, 0);
-  expect(await along(families.locator(".cms-half.pos i").nth(4), "width")).toBeCloseTo(79.3, 0);
+  expect(await along(families.locator(".cms-half.pos i").nth(5), "width")).toBeCloseTo(79.3, 0);
   // the dealers' trades behind the strike, each as served
   await expect(band.locator("#cmBehind .cms-pair b")).toHaveText([
     row.to_get_through_text,
