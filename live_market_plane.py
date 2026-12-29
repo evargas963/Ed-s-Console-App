@@ -183,41 +183,24 @@ def quote_service(ticker: str) -> str:
 def record_from_level_one_equity(ticker: str, item: dict[str, Any], *, received_ts: float) -> bool:
     """Publish a symbol's price row from one version of its Schwab LEVELONE_EQUITIES record.
 
-    Returns True when a plane row was (re)published (_published). A stock's last trade Schwab
-    streamed, on the exchange Schwab names, is told to the session's clock: the day's first one
-    starts its pre-market (session_label); an index's value is no trade.
+    Returns True when a plane row was (re)published (_record). A stock's last trade, on the
+    exchange Schwab names, is a stock trade; an index's value is no trade.
     """
-    row = _published(ticker, item, received_ts)
-    if row is None:
-        return False
-    traded = row.TRADE_TIME_MILLIS
-    if traded is not None and item.get("EXCHANGE_NAME") not in (None, INDEX_EXCHANGE):
-        record_trade(datetime.fromtimestamp(traded / 1000.0, ET))
-    _tell(row.ticker)
-    return True
+    stock = item.get("EXCHANGE_NAME") not in (None, INDEX_EXCHANGE)
+    return _record(ticker, item, received_ts, stock_trade=stock)
 
 
 def record_from_level_one_future(future: str, item: dict[str, Any], *, received_ts: float) -> bool:
     """Publish a future's price row from one version of its Schwab LEVELONE_FUTURES record.
 
-    Returns True when a plane row was (re)published (_published). A future's trade is no stock
-    trade: it starts no pre-market (a future trades from 6 PM ET, its EXCHANGE_NAME "XCME").
+    Returns True when a plane row was (re)published (_record). A future's trade is no stock
+    trade (a future trades from 6 PM ET, its EXCHANGE_NAME "XCME").
     """
-    row = _published(future, item, received_ts)
-    if row is None:
-        return False
-    _tell(row.ticker)
-    return True
+    return _record(future, item, received_ts, stock_trade=False)
 
 
-def _tell(ticker: str) -> None:
-    """Tell each row listener that `ticker`'s row was published."""
-    for fn in _row_listeners:
-        fn(ticker)
-
-
-def _published(ticker: str, item: dict[str, Any], received_ts: float) -> QuoteRow | None:
-    """Hold a symbol's price row from one version of its LEVELONE record; None: nothing held.
+def _record(ticker: str, item: dict[str, Any], received_ts: float, *, stock_trade: bool) -> bool:
+    """Publish a symbol's price row from one version of its LEVELONE record; True when published.
 
     `item` is the record whole: each field Schwab has sent of the symbol, the last one sent
     (stream_spine.MessageBus merges each message's fields into it, since Schwab sends changes
@@ -226,22 +209,28 @@ def _published(ticker: str, item: dict[str, Any], received_ts: float) -> QuoteRo
     of the last LAST_PRICE message, never of the bid/ask tick arriving now.
 
     `received_ts`: the capture daemon's own receive time for this version -- what every
-    freshness check judges.
+    freshness check judges. `stock_trade`: the record's last trade is a stock's, which is told
+    to the session's clock: the day's first one starts its pre-market (session_label).
     """
     t = ticker_storage_key(ticker)  # the plane's key
     if not t:
-        return None
+        return False
     sent = _sent(item)
     if not sent:  # no field the plane reads, an empty message's none among them
-        return None
+        return False
     held = {name: v for name, v in sent.items() if v is not None}
     out = _plane_row(t, held, float(received_ts))
+    traded = out.TRADE_TIME_MILLIS
     with _lock:
         _by_ticker[t] = out
-        built = next_built(_built.get(t), out.LAST_PRICE, out.TRADE_TIME_MILLIS)
+        built = next_built(_built.get(t), out.LAST_PRICE, traded)
         if built is not None:
             _built[t] = built
-    return out
+    if stock_trade and traded is not None:
+        record_trade(datetime.fromtimestamp(traded / 1000.0, ET))
+    for fn in _row_listeners:
+        fn(t)
+    return True
 
 
 def _plane_row(t: str, snapshot: dict[str, float | str], rts: float) -> QuoteRow:
