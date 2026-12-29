@@ -21,11 +21,15 @@ from datetime import date, datetime, timedelta
 from statistics import median
 from typing import TypedDict
 
+import numpy as np
+
 from calc.leveraged_funds import FUNDS_AT_REST, FUNDS_OWE_NOTHING
+from calc.math_exposure_core import bsm_delta_array, schwab_iv_to_sigma, schwab_percent
 from calc.micro_structure import Candle
 from calc.option_window import OptionFlow
 from calc.read_model import (
     NOTHING_LATE,
+    NOTHING_TIMED,
     STEPS,
     Paths,
     Run,
@@ -191,21 +195,86 @@ def expiry_unwind(
     for c in listed:
         if c.strikePrice is None or c.putCall is None:
             continue
-        call = c.putCall == "CALL"
-        held = out[c.strikePrice]
-        if held is None or c.DELTA is None or c.openInterest is None or c.multiplier is None:
-            out[c.strikePrice] = None
-            continue
-        in_the_money = spot > c.strikePrice if call else spot < c.strikePrice
-        ends_at = (1.0 if call else -1.0) if in_the_money else 0.0
-        side = 1.0 if call else -1.0
-        # a contract no trade of the day moved is in no change: its open interest stands
-        open_now = c.openInterest
-        if c.symbol is not None and c.symbol in changes:
-            open_now += changes[c.symbol]
-        change = side * open_now * c.multiplier * (ends_at - c.DELTA)
-        out[c.strikePrice] = held - change * spot
+        held, one = out[c.strikePrice], contract_unwind(c, spot, changes)
+        out[c.strikePrice] = None if held is None or one is None else held + one[0]
     return out
+
+
+def contract_unwind(
+    c: OptionContract, spot: float, changes: Mapping[str, float]
+) -> tuple[float, float] | None:
+    """Return (the dollars the dealers trade by this contract's settlement, the delta it ends at).
+
+    expiry_unwind's terms of one contract: positive, they buy. None where its strike, side,
+    DELTA, open interest or multiplier was not sent.
+    """
+    if c.strikePrice is None or c.putCall is None:
+        return None
+    if c.DELTA is None or c.openInterest is None or c.multiplier is None:
+        return None
+    call = c.putCall == "CALL"
+    in_the_money = spot > c.strikePrice if call else spot < c.strikePrice
+    ends_at = (1.0 if call else -1.0) if in_the_money else 0.0
+    side = 1.0 if call else -1.0
+    # a contract no trade of the day moved is in no change: its open interest stands
+    open_now = c.openInterest
+    if c.symbol is not None and c.symbol in changes:
+        open_now += changes[c.symbol]
+    return -side * open_now * c.multiplier * (ends_at - c.DELTA) * spot, ends_at
+
+
+#: the times of a Horizon the unwind's schedule is said at, each a share of it: closer
+#: together toward the close, where a contract's delta runs to its end (est., ours; the
+#: model's odds on these 13 and on 97 even ones are the same to a hundredth of a point,
+#: at a sixth of the time, measured on SPY's captured same-day chain)
+SCHEDULE_TIMES = tuple(1.0 - (1.0 - i / 12.0) ** 2 for i in range(13))
+
+
+def unwind_by_time(
+    books: Sequence[Iterable[OptionContract]],
+    spot: float | None,
+    changes: Mapping[str, float],
+    days: float | None,
+) -> tuple[Sequence[float], Sequence[float]]:
+    """Return (times of the Horizon, the dollars of the settling expiries' unwind traded by each).
+
+    `books`, `spot`, `changes`: unwind_settling's; `days`: the Horizon's calendar days. The
+    price standing still, a contract's delta runs from where it is to where it ends as its time
+    runs out, and the dealers trade its unwind (contract_unwind) as it runs: by a time, the
+    share of its dollars that the Black-Scholes-Merton delta
+    (calc.math_exposure_core.bsm_delta_array, on Schwab's VOLATILITY, interestRate and
+    dividendYield as sent) has run of its own way to that end, the time left the Horizon's
+    (expiry_unwind: an expiry that settles at the close), and all of them at the close.
+    A contract no such delta prices, or one already at its end, trades evenly over the time,
+    as every contract was taken to before. Est., ours: the hedge is taken as kept at each
+    instant, as the delta hedges' time decay is rebalanced (docs/SOURCES.md
+    golez-jackwerth-2012). A contract whose dollars are not known adds
+    nothing. With no price, no close ahead or nothing that settles, nothing is traded.
+    """
+    rows: list[tuple[float, ...]] = []
+    for c in (c for book in books for c in book):
+        one, sigma = contract_unwind(c, spot, changes) if spot is not None else None, np.nan
+        if one is None or c.strikePrice is None:
+            continue
+        rate, dividend = np.nan, np.nan
+        if (known := schwab_iv_to_sigma(c.VOLATILITY)) is not None:
+            sigma = known
+        if c.interestRate is not None and c.dividendYield is not None:
+            rate, dividend = schwab_percent(c.interestRate), schwab_percent(c.dividendYield)
+        sign = 1.0 if c.putCall == "CALL" else -1.0
+        rows.append((*one, c.strikePrice, sigma, sign, rate, dividend))
+    if spot is None or days is None or not rows:
+        return NOTHING_TIMED
+    times = np.array(SCHEDULE_TIMES[:-1])
+    dollars, ends_at, *priced_by = np.array(rows, float).T
+    shape = (len(rows), len(times))
+    left = np.broadcast_to((1.0 - times) * days / 365.0, shape)
+    each = [np.broadcast_to(v[:, None], shape) for v in priced_by]
+    delta = bsm_delta_array(spot, each[0], left, *each[1:])
+    with np.errstate(all="ignore"):
+        ran = (delta - delta[:, :1]) / (ends_at - delta[:, 0])[:, None]
+    traded = dollars @ np.where(np.isfinite(ran), ran, times)
+    return SCHEDULE_TIMES, (*traded.tolist(), float(dollars.sum()))
 
 
 def side_text(dollars: float | None) -> str | None:
@@ -274,12 +343,14 @@ class ByTheClose:
     why it has no strike at all, else None; `unwind`: by strike, the unwind of the expiries that
     settle on its day (unwind_settling), and `unwind_reason` why it has no strike at all, else
     None. With no close ahead neither has a strike, and each reason is NO_CLOSE_AHEAD.
+    `unwind_by_time`: when that unwind trades, the price standing still (unwind_by_time).
     """
 
     decay: Mapping[float, float | None]
     decay_reason: str | None
     unwind: Mapping[float, float | None]
     unwind_reason: str | None
+    unwind_by_time: tuple[Sequence[float], Sequence[float]] = NOTHING_TIMED
 
 
 def next_close(sessions: Mapping[str, Session], at: datetime) -> datetime | None:
@@ -732,6 +803,10 @@ class Moves:
     drift_late: float | None = None
     #: why the leveraged funds are no family of this run (funds_out); None when they are
     funds_out_reason: str | None = None
+    #: when the settling expiries' unwind trades: (times of the Horizon, the share of the
+    #: dealers' hedging dollars it has traded by each) (unwind_share_by_time); the rest of
+    #: the hedging is spread evenly over the time
+    unwind_share_by_time: tuple[Sequence[float], Sequence[float]] = NOTHING_TIMED
     #: how far the dealers' positions are trusted, in words: the assumption of the open
     #: interest's side, and once the day's trades move them, each part's gain
     #: (calc.dealer_position.trust_words)
@@ -921,7 +996,9 @@ def trust_said(
 
 #: when the dealers' hedging moves the price in the model (est., ours): said with the push
 HEDGING_TRADES = (
-    "When it trades in the model (est.): the dealers' hedging evenly over the time left"
+    "When it trades in the model (est.): the dealers' unwind of the expiries that settle at "
+    "the close as each contract's delta runs to its end, the rest of their hedging evenly "
+    "over the time left"
 )
 #: and when the leveraged funds' trade does, while they are a family of the run
 FUNDS_TRADE = f", the leveraged funds' trade in the session's last {CLOSING_MINUTES} minutes"
@@ -932,9 +1009,10 @@ PROGRESS_UNKNOWN = "; how much has already traded is not known."
 def drift_when_said(moves: Moves) -> str | None:
     """Return when each part of the push moves the price in the model, in words; None with none.
 
-    The dealers' hedging is spread over the whole time left and the leveraged funds' trade
-    over the session's last CLOSING_MINUTES (_late); the funds are named only while they
-    are a family of the run.
+    The dealers' unwind of the settling expiries is made on its own schedule
+    (unwind_by_time), the rest of their hedging spread over the whole time left, and the
+    leveraged funds' trade over the session's last CLOSING_MINUTES (_late); the funds are
+    named only while they are a family of the run.
     """
     if moves.drift is None:
         return None
@@ -1430,24 +1508,38 @@ def _without(
     are no family of the model's (Moves.funds_out_reason): the model is then already the run
     without them, and a difference of 0.0 would read as their trade worked out to nothing.
     The same holds of the order flow while no push is known (Moves.near_drift).
-    The funds' trade is made in the Horizon's last stretch in every run that has it (_late).
+    The funds' trade is made in the Horizon's last stretch in every run that has it (_late),
+    and the dealers' hedging on its own times in every run that has it (_hedging).
     """
     levels = [level for _, level, _, _ in shaped]
     stretched = [sigma for _, _, sigma, _ in shaped]
     drift, heats = model
     late = _late(moves)
     pushed = moves.near_drift
-    even = drift - late[0]
-    out = {REALIZED: Run(levels, stretched, (1.0, 1.0), even, pushed, late)}
+    even, timed = _hedging(moves, drift - late[0])
+    out = {REALIZED: Run(levels, stretched, (1.0, 1.0), even, pushed, late, timed)}
     if pushed is not None:
-        out[ORDER_FLOW] = Run(levels, stretched, heats, even, late_push=late)
+        out[ORDER_FLOW] = Run(levels, stretched, heats, even, late_push=late, timed_push=timed)
     if moves.drift_hedging is not None and moves.funds_out_reason is None:
-        out[LEVERAGED_FUNDS] = Run(levels, stretched, heats, moves.drift_hedging, pushed)
+        alone, alone_timed = _hedging(moves, moves.drift_hedging)
+        out[LEVERAGED_FUNDS] = Run(levels, stretched, heats, alone, pushed, timed_push=alone_timed)
     if moves.drift_funds is not None and moves.horizon_minutes is not None:
         knots, smile = moves.smile
         level = heat(variance_ratios(moves.session_prices, knots, smile, moves.horizon_minutes))
         out[DEALERS] = Run(priced[0], smile, level, 0.0, pushed, (moves.drift_funds, late[1]))
     return out
+
+
+def _hedging(moves: Moves, drift: float) -> tuple[float, tuple[Sequence[float], Sequence[float]]]:
+    """Return the dealers' hedging `drift` as a run makes it: (the part spread evenly, the rest).
+
+    The rest is the settling expiries' unwind, made on its own times
+    (Moves.unwind_share_by_time: its share of the hedging's dollars traded by each); every
+    dollar of the hedging moves the price as much, so a part's share of the dollars is its
+    share of the drift.
+    """
+    times, shares = moves.unwind_share_by_time
+    return drift * (1.0 - shares[-1]), (times, [drift * share for share in shares])
 
 
 def _late(moves: Moves) -> tuple[float, float]:
@@ -1511,14 +1603,10 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
         priced = simulate([market], moves.near_share)[0]
         return Read(priced, None, None, moves.drift_reason, heats)
     late = _late(moves)
+    even, timed = _hedging(moves, moves.drift - late[0])
     # the model reads the order flow's push over the near window when one is known
     model = Run(
-        [level for _, level, _, _ in shaped],
-        stretched,
-        heats,
-        moves.drift - late[0],
-        moves.near_drift,
-        late,
+        [level for _, level, _, _ in shaped], stretched, heats, even, moves.near_drift, late, timed
     )
     without = _without(shaped, moves, (moves.drift, heats), (levels, sigmas))
     priced, run, *others = simulate([market, model, *without.values()], moves.near_share)
@@ -2189,6 +2277,20 @@ def _hedging_due(close: ByTheClose) -> list[float]:
 def due_by_close(close: ByTheClose, funds: tuple[float | None, str | None]) -> list[float]:
     """Return every amount that must trade by the close: each strike's, and the funds'."""
     return [*_hedging_due(close), *(v for v in funds[:1] if v is not None)]
+
+
+def unwind_share_by_time(close: ByTheClose) -> tuple[Sequence[float], Sequence[float]]:
+    """Return when the settling expiries' unwind trades, as a share of the hedging's dollars.
+
+    (times of the Horizon, the share of everything the dealers' hedging must trade by the
+    close (push_parts) that the unwind has traded by each): ByTheClose.unwind_by_time over
+    those dollars. A hedging that nets to nothing moves nothing, at any time.
+    """
+    times, traded = close.unwind_by_time
+    whole = sum(_hedging_due(close))
+    if not whole:
+        return NOTHING_TIMED
+    return times, [dollars / whole for dollars in traded]
 
 
 def push_parts(close: ByTheClose, funds: tuple[float | None, str | None]) -> tuple[float, float]:

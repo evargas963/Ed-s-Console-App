@@ -49,6 +49,7 @@ from calc.leveraged_funds import (
     trusted_trade,
 )
 from calc.leveraged_funds import SESSION_OVER as FUNDS_SESSION_OVER
+from calc.math_exposure_core import bsm_gamma_delta
 from calc.micro_structure import Candle
 from calc.obligations import (
     ABSORB_SESSIONS,
@@ -80,6 +81,7 @@ from calc.obligations import (
     ORDER_FLOW,
     REALIZED,
     RUNS_AWAY,
+    SCHEDULE_TIMES,
     Absorption,
     ByTheClose,
     Horizon,
@@ -90,6 +92,7 @@ from calc.obligations import (
     amplifier_reach,
     carry,
     closing_dollars,
+    contract_unwind,
     days_to_close,
     delta_decay,
     drift_to_close,
@@ -116,18 +119,21 @@ from calc.obligations import (
     summary,
     target,
     touch_scores,
+    unwind_by_time,
     unwind_settling,
+    unwind_share_by_time,
     usual_day_volume,
 )
 from calc.option_window import OptionFlow
-from calc.read_model import PAIRS, heat, paired_error, variance_trust
+from calc.read_model import NOTHING_TIMED, PAIRS, heat, paired_error, variance_trust
 from feed.chain_sweep import ChainSweep, funds_sent
 from numeric_contract import dollars_text, signed_dollars_text, signed_text
+from option_contract import OptionContract
 from push import confluence as push_confluence
 from state import bar_store
 from stream_spine import CaptureWriter
 from tests.feed_live_helper import daemon_bars, newest_bars, price_history
-from tests.real_chains import SPY_0DTE, spy_0dte_book
+from tests.real_chains import SPY_0DTE, spy_0dte_book, strike_of
 from tests.schwab_rest_standin import LocalSchwab
 from tests.shared_helpers import fixture_json
 from time_et import ET, et_date, sessions
@@ -1320,6 +1326,121 @@ def test_a_same_day_expirys_unwind_is_each_contracts_delta_to_where_it_ends():
     assert unwind_settling([contracts], None, {}) == ({}, NO_PRICE)
 
 
+#: SPY_0DTE's time left to its close, 12:32:07 to 16:00 ET, in calendar days
+SPY_0DTE_DAYS = (3.0 * 3600.0 + 27.0 * 60.0 + 53.0) / 86_400.0
+
+
+def test_a_same_day_expirys_unwind_trades_as_each_contracts_delta_runs_to_its_end():
+    """SPY's same-day chain: when its unwind trades, the price standing still, by hand.
+
+    By a time, a contract has traded its dollars (contract_unwind) times the share of its way
+    its delta has run: the Black-Scholes-Merton delta (bsm_gamma_delta, on Schwab's
+    volatility, interest rate and dividend yield as sent) with the time then left, less the
+    one with the time left now, over the way from that one to where it ends. Nothing at the
+    start, all of it at the close: the strikes' unwind summed. The call nearest the price
+    trades late, less than half its dollars by half the time. INDUCED: a contract with no
+    volatility trades evenly, and one with no delta adds nothing. With no price, no close
+    ahead or nothing settling, nothing is traded.
+    """
+    contracts, spot = spy_0dte_book()
+    times, traded = unwind_by_time([contracts], spot, {}, SPY_0DTE_DAYS)
+    assert times == SCHEDULE_TIMES
+    assert (times[0], times[-1], traded[0]) == (0.0, 1.0, 0.0)
+    by_strike = expiry_unwind(contracts, spot, {})
+    assert traded[-1] == pytest.approx(sum(v for v in by_strike.values() if v is not None))
+
+    def ran(c: OptionContract, at: float) -> float:
+        """Return the share of its way `c`'s delta has run by the time `at`."""
+        one = contract_unwind(c, spot, {})
+        assert one is not None and c.strikePrice is not None and c.VOLATILITY is not None
+        assert c.interestRate is not None and c.dividendYield is not None
+        sign = 1 if c.putCall == "CALL" else -1
+        terms = (c.VOLATILITY / 100.0, sign, c.interestRate / 100.0, c.dividendYield / 100.0)
+        left = (1.0 - at) * SPY_0DTE_DAYS / 365.0
+        now = bsm_gamma_delta(spot, c.strikePrice, SPY_0DTE_DAYS / 365.0, *terms)[1]
+        then = bsm_gamma_delta(spot, c.strikePrice, left, *terms)[1]
+        return (then - now) / (one[1] - now)
+
+    for i in (1, 6, 11):
+        want = 0.0
+        for c in contracts:
+            one = contract_unwind(c, spot, {})
+            assert one is not None
+            want += one[0] * ran(c, times[i])
+        assert traded[i] == pytest.approx(want, rel=1e-9)
+    nearest = min(
+        (c for c in contracts if c.putCall == "CALL"), key=lambda c: abs(strike_of(c) - spot)
+    )
+    alone = unwind_by_time([[nearest]], spot, {}, SPY_0DTE_DAYS)[1]
+    assert float(np.interp(0.5, times, alone)) / alone[-1] < 0.5
+    blind = unwind_by_time([[replace(nearest, VOLATILITY=None)]], spot, {}, SPY_0DTE_DAYS)[1]
+    assert blind == pytest.approx([alone[-1] * at for at in times])
+    less = [replace(nearest, DELTA=None), *(c for c in contracts if c is not nearest)]
+    assert unwind_by_time([less], spot, {}, SPY_0DTE_DAYS)[1][-1] == pytest.approx(
+        traded[-1] - alone[-1]
+    )
+    for nothing in (
+        unwind_by_time([], spot, {}, SPY_0DTE_DAYS),
+        unwind_by_time([contracts], None, {}, SPY_0DTE_DAYS),
+        unwind_by_time([contracts], spot, {}, None),
+    ):
+        assert nothing == NOTHING_TIMED
+
+
+def test_the_unwinds_share_of_the_hedging_is_its_dollars_over_all_the_hedgings():
+    """SPY's same-day unwind beside a later expiry's decay (INDUCED: 5 delta-shares a day).
+
+    By each time the unwind has traded its dollars over everything the dealers' hedging
+    must trade by the close (push_parts), so at the close its share is 1 less the decay's.
+    With nothing settling the unwind's share is 0 at every time, and a hedging that nets
+    to nothing has no schedule.
+    """
+    contracts, spot = spy_0dte_book()
+    strike = min(expiry_unwind(contracts, spot, {}), key=lambda k: abs(k - spot))
+    decay, why = delta_decay([{strike: 5.0}], spot, 0.1)
+    timed = unwind_by_time([contracts], spot, {}, SPY_0DTE_DAYS)
+    close = ByTheClose(decay, why, *unwind_settling([contracts], spot, {}), timed)
+    whole = push_parts(close, (None, None))[0]
+    times, shares = unwind_share_by_time(close)
+    assert times == timed[0]
+    assert shares == pytest.approx([dollars / whole for dollars in timed[1]])
+    assert shares[-1] == pytest.approx(1.0 - (-5.0 * 0.1 * spot) / whole)
+    only_decay = ByTheClose(decay, why, {}, NONE_SETTLES)
+    assert unwind_share_by_time(only_decay) == ((0.0, 1.0), [0.0, 0.0])
+    against = ByTheClose({strike: -timed[1][-1]}, None, {strike: timed[1][-1]}, None, timed)
+    assert unwind_share_by_time(against) == NOTHING_TIMED
+
+
+def test_the_dealers_unwind_moves_the_price_when_it_trades():
+    """INDUCED: a hedging drift that is all a settling expiry's unwind, 300 minutes ahead.
+
+    Traded in the last tenth of the time (nothing by 0.9 of it, all of it by the close), it
+    moves no step before: at the near window's end, the first eighth, the model's paths are
+    the paths of no drift, to the last digit, and at the close they end where the same drift
+    spread evenly ends them. The run without the leveraged funds reads the same times. Half
+    of the hedging an unwind that trades evenly is the even drift itself.
+    """
+    drift = 0.0008
+    even_moves = replace(
+        _moves(EVEN, drift=drift), drift_hedging=drift, drift_funds=0.0, drift_late=0.0
+    )
+    last_tenth = ((0.0, 0.9, 1.0), (0.0, 0.0, 1.0))
+    late = read(EVEN, 700.0, replace(even_moves, unwind_share_by_time=last_tenth))
+    even = read(EVEN, 700.0, even_moves)
+    still = read(EVEN, 700.0, _moves(EVEN, drift=0.0)).model_paths
+    assert late.model_paths is not None and even.model_paths is not None and still is not None
+    assert late.model_paths.path_ends == pytest.approx(even.model_paths.path_ends, abs=1e-12)
+    assert late.model_paths.near_ends is not None and still.near_ends is not None
+    assert np.array_equal(late.model_paths.near_ends, still.near_ends)
+    no_funds = late.without_paths[LEVERAGED_FUNDS]
+    assert no_funds.near_ends is not None
+    assert np.array_equal(no_funds.near_ends, still.near_ends)
+    half = replace(even_moves, unwind_share_by_time=((0.0, 1.0), (0.0, 0.5)))
+    halved = read(EVEN, 700.0, half).model_paths
+    assert halved is not None
+    assert halved.path_highs == pytest.approx(even.model_paths.path_highs, abs=1e-12)
+
+
 def test_a_strike_with_a_delta_not_sent_has_no_unwind_and_says_why():
     """INDUCED: one contract's DELTA taken away (Schwab's -999 reads as not sent)."""
     contracts, spot = spy_0dte_book()
@@ -2251,16 +2372,19 @@ def test_the_funds_trade_moves_the_price_in_the_sessions_last_minutes_alone():
     # the even drift by the near window's end, by hand: Φ(0.0008 x √0.125 / 0.00575) = 52.0%
     assert near_even is not None and near_even > 50.0
     assert near_even == pytest.approx(52.0, abs=PATHS_WITHIN)
+    hedging_said = (
+        "When it trades in the model (est.): the dealers' unwind of the expiries that settle "
+        "at the close as each contract's delta runs to its end, the rest of their hedging "
+        "evenly over the time left"
+    )
     both = (
-        "When it trades in the model (est.): the dealers' hedging evenly over the time left, "
-        "the leveraged funds' trade in the session's last 30 minutes; how much has already "
-        "traded is not known."
+        f"{hedging_said}, the leveraged funds' trade in the session's last 30 minutes; how "
+        "much has already traded is not known."
     )
     assert ahead(700.0, funds, late)["drift_when_said"] == both
     out = replace(funds, funds_out_reason=COVERAGE_UNKNOWN)
     assert ahead(700.0, out, read(EVEN, 700.0, out))["drift_when_said"] == (
-        "When it trades in the model (est.): the dealers' hedging evenly over the time left; "
-        "how much has already traded is not known."
+        f"{hedging_said}; how much has already traded is not known."
     )
     unknown = _moves(EVEN, drift=None, drift_reason=DRIFT_UNKNOWN)
     assert ahead(700.0, unknown, read(EVEN, 700.0, unknown))["drift_when_said"] is None

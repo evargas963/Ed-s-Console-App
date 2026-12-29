@@ -139,7 +139,9 @@ from calc.obligations import (
     summary,
     target,
     touch_scores,
+    unwind_by_time,
     unwind_settling,
+    unwind_share_by_time,
     usual_day_volume,
 )
 from calc.obligations import peaks as obligation_peaks
@@ -1034,10 +1036,10 @@ def _by_the_close(
         charm_change((c for e in later for c in published.priced_by_expiry[e]), changes, at)
     )
     decay, decay_reason = delta_decay(charms, spot, span.horizon_days)
-    unwind, unwind_reason = unwind_settling(
-        [published.priced_by_expiry[e] for e in settling], spot, changes
-    )
-    return ByTheClose(decay, decay_reason, unwind, unwind_reason)
+    books = [published.priced_by_expiry[e] for e in settling]
+    unwind, unwind_reason = unwind_settling(books, spot, changes)
+    timed = unwind_by_time(books, spot, changes, span.horizon_days)
+    return ByTheClose(decay, decay_reason, unwind, unwind_reason, timed)
 
 
 def _traded_today(tk: str, now: datetime) -> bool:
@@ -2086,6 +2088,7 @@ def confluence_payload(
         moves,
         near_drift=None if push_now is None or live_spot is None else push_now / live_spot,
         funds_out_reason=funds_out(funds),
+        unwind_share_by_time=unwind_share_by_time(close),
         dealers_trust_said=trust_words(trust, ACT_FROM_DAYS),
         funds_trust_said=funds_trust_words(funds_trust, ACT_FROM_DAYS),
         flow_trust_said=flow_trust_words(pushed),

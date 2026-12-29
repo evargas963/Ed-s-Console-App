@@ -17,6 +17,7 @@ import pytest
 from calc.read_model import (
     DISCOUNT,
     NOTHING_LATE,
+    NOTHING_TIMED,
     PAIRS,
     PRIOR_MINUTES,
     STEPS,
@@ -45,9 +46,11 @@ def simulate(
     near_share: float | None,
     near_drift: float | None = None,
     late: tuple[float, float] = NOTHING_LATE,
+    timed: tuple[Sequence[float], Sequence[float]] = NOTHING_TIMED,
 ) -> Paths:
     """Return the Paths of one run made alone (calc.read_model.simulate of that one run)."""
-    return simulate_runs([Run(levels, sigmas, heats, drift, near_drift, late)], near_share)[0]
+    run = Run(levels, sigmas, heats, drift, near_drift, late, timed)
+    return simulate_runs([run], near_share)[0]
 
 
 def _spy_smile() -> tuple[list[float], list[float], float]:
@@ -304,6 +307,46 @@ def test_a_push_made_in_the_last_stretch_moves_no_step_before_it():
     assert both.path_ends == pytest.approx(even.path_ends, abs=1e-12)
 
 
+def test_a_push_made_on_its_own_times_is_made_between_them():
+    """A push on a schedule is made as the line between two of its times is crossed (INDUCED).
+
+    With one volatility at every level a step's size does not depend on where the path is. A
+    schedule that makes nothing until nine tenths of the horizon and all of the push by its
+    end is the push made in the last tenth (late_push): the same paths to 1e-12, and until
+    that tenth begins the paths of no push to the last digit. A schedule that is one straight
+    line is the push spread evenly. It is made on top of the drift: half of the push even and
+    half on a schedule that makes a quarter of it by half the time ends where the whole
+    does, and at the near window's end (the first eighth) has made 0.5 x 0.125 + 0.125 x 0.25
+    of it, 3/32: where the paths of an even drift three quarters as large are by then.
+    """
+    levels, sigma, drift = [-0.05, 0.05], 0.005, 0.004
+    flat = (levels, [sigma, sigma], (1.0, 1.0))
+    even = simulate(*flat, drift, 0.125)
+    still = simulate(*flat, 0.0, 0.125)
+    late = simulate(*flat, 0.0, 0.125, late=(drift, 0.1))
+    timed = simulate(*flat, 0.0, 0.125, timed=((0.0, 0.9, 1.0), (0.0, 0.0, drift)))
+    assert timed.path_ends == pytest.approx(late.path_ends, abs=1e-12)
+    assert timed.path_highs == pytest.approx(late.path_highs, abs=1e-12)
+    assert np.array_equal(timed.path_highs[85], still.path_highs[85])
+    assert timed.near_ends is not None and still.near_ends is not None
+    assert np.array_equal(timed.near_ends, still.near_ends)
+    line = simulate(*flat, 0.0, 0.125, timed=((0.0, 1.0), (0.0, drift)))
+    assert line.path_highs == pytest.approx(even.path_highs, abs=1e-12)
+    both = simulate(
+        *flat, drift / 2.0, 0.125, timed=((0.0, 0.5, 1.0), (0.0, drift / 8.0, drift / 2.0))
+    )
+    assert both.path_ends == pytest.approx(even.path_ends, abs=1e-12)
+    smaller = simulate(*flat, 0.75 * drift, 0.125)
+    assert both.near_ends is not None and smaller.near_ends is not None
+    assert both.near_ends == pytest.approx(smaller.near_ends, abs=1e-12)
+    none = simulate(*flat, drift, 0.125, timed=NOTHING_TIMED)
+    assert np.array_equal(none.path_ends, even.path_ends)
+    # beside an unlike run it is the run made alone, to the last digit
+    last_tenth = ((0.0, 0.9, 1.0), (0.0, 0.0, drift))
+    beside = simulate_runs([Run(*flat, drift), Run(*flat, 0.0, timed_push=last_tenth)], 0.125)[1]
+    assert np.array_equal(beside.path_highs, timed.path_highs)
+
+
 def test_runs_stepped_together_and_strikes_read_together_are_each_the_one_made_alone():
     """A frame's runs are one pass of the steps and its strikes one pass of the paths.
 
@@ -333,6 +376,7 @@ def test_runs_stepped_together_and_strikes_read_together_are_each_the_one_made_a
             0.125,
             run.near_push,
             run.late_push,
+            run.timed_push,
         )
         assert paths.near_steps == alone.near_steps == 12
         assert alone.near_ends is not None

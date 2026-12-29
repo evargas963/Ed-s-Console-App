@@ -33,7 +33,7 @@ from numpy.typing import NDArray
 #: the version of this model, kept with every call it makes (calc.matrix_report.CallSheet):
 #: the date its math last changed, so the record's grades stay with the model that made the
 #: calls. The plain odds are this same run on the smile alone, of the same version
-MODEL_VERSION = "2026-12-28.3"
+MODEL_VERSION = "2026-12-28.4"
 #: the pairs of paths: each path and its mirror image (antithetic), 4,000 paths in all, a
 #: standard error of at most 0.8 points on odds of 50% (monte-carlo-standard-error)
 PAIRS = 2000
@@ -224,6 +224,8 @@ def paired_error(model: NDArray[np.bool_], without: NDArray[np.bool_]) -> float:
 
 #: no part of a run's drift is made late: all of it is spread over the whole horizon
 NOTHING_LATE = (0.0, 1.0)
+#: no part of a run's drift is made on a schedule of its own
+NOTHING_TIMED: tuple[Sequence[float], Sequence[float]] = ((0.0, 1.0), (0.0, 0.0))
 
 
 @dataclass(frozen=True)
@@ -233,7 +235,8 @@ class Run:
     `knot_levels`, `knot_sigmas`: its knots and the deviation at each; `variance_scales`: its
     variance's level now and over the day; `even_drift`: its push over the horizon;
     `near_push`: its push over the near window alone (None: none); `late_push`: its push made
-    in the horizon's last stretch, and that stretch's share of the horizon.
+    in the horizon's last stretch, and that stretch's share of the horizon; `timed_push`: its
+    push made on a schedule of its own, the times and what is made by each.
     """
 
     knot_levels: Sequence[float]
@@ -242,6 +245,7 @@ class Run:
     even_drift: float
     near_push: float | None = None
     late_push: tuple[float, float] = NOTHING_LATE
+    timed_push: tuple[Sequence[float], Sequence[float]] = NOTHING_TIMED
 
 
 def simulate(runs: Sequence[Run], near_share: float | None) -> list[Paths]:
@@ -267,6 +271,9 @@ def simulate(runs: Sequence[Run], near_share: float | None) -> list[Paths]:
     `late_push`: (a push made in the horizon's last stretch alone, a share of the price; that
     stretch's share of the horizon), spread evenly over the stretch's time and made on top
     of `even_drift`: what trades only near the close moves no step before it.
+    `timed_push`: (times of the horizon, a share of it each, ascending from 0 to 1; the push
+    made by each, a share of the price), made on top of the others: a step makes what the
+    line between two times makes from its start to its end.
     """
     near = None
     spans = np.full(STEPS, 1.0 / STEPS)
@@ -276,6 +283,7 @@ def simulate(runs: Sequence[Run], near_share: float | None) -> list[Paths]:
         near = max(1, min(STEPS - 1, round(near_share * STEPS)))
         spans[:near], spans[near:] = near_share / near, (1.0 - near_share) / (STEPS - near)
     ends = np.cumsum(spans)
+    edges = np.concatenate(([0.0], ends))
     # a row for each run: each step's variance level, and its push beyond the even drift
     scales, pushes = np.empty((len(runs), STEPS)), np.empty((len(runs), STEPS))
     for i, run in enumerate(runs):
@@ -286,6 +294,7 @@ def simulate(runs: Sequence[Run], near_share: float | None) -> list[Paths]:
         # horizon: a step wholly inside is its own span to the last digit
         inside = np.minimum(spans, np.clip(ends - (1.0 - late_share), 0.0, None))
         pushes[i] = late_drift * inside / late_share
+        pushes[i] += np.diff(np.interp(edges, *run.timed_push))
         if near is not None:
             scales[i, :near] = now
         if near is not None and run.near_push is not None:
