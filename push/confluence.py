@@ -9,9 +9,16 @@ live price.
 from __future__ import annotations
 
 import math
+import multiprocessing
+import os
+import threading
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, replace
 from datetime import date, datetime
+from multiprocessing.connection import wait
+from multiprocessing.process import BaseProcess
 from typing import Literal, NotRequired, TypedDict
 
 import live_market_plane as lmp
@@ -99,10 +106,10 @@ from calc.obligations import (
     HoldScore,
     Horizon,
     IntoClose,
+    Modelled,
     Moves,
     ObligationCells,
     PathMark,
-    Read,
     RealizedMove,
     Shares,
     Squeeze,
@@ -110,7 +117,6 @@ from calc.obligations import (
     Target,
     TouchScore,
     absorption,
-    ahead,
     amplifier_reach,
     closing_dollars,
     days_to_close,
@@ -119,15 +125,14 @@ from calc.obligations import (
     drift_to_close,
     funds_out,
     hedging_offset,
-    hold_scores,
     horizon,
     into_close,
     left_out_by_close,
+    modelled,
     net_push,
     obligation_cells,
     path_marks,
     push_parts,
-    read,
     realized_move,
     realized_volatility,
     session_bars,
@@ -138,8 +143,6 @@ from calc.obligations import (
     story,
     strikes_out_said,
     summary,
-    target,
-    touch_scores,
     unwind_by_time,
     unwind_settling,
     unwind_share_by_time,
@@ -1123,24 +1126,17 @@ def _scored(
         Mapping[float, BookCells], Mapping[float, QuoteCells], Mapping[float, WholeBookCells]
     ],
     spot: float | None,
-    push: tuple[float | None, str | None],
-    ahead_of: tuple[Moves, Read],
+    told: Modelled,
 ) -> dict[float, ScoredCells]:
     """Return each strike's cells with its scores and its option `books`: resting and quoted.
 
-    The Hold score is in dollars of stock (calc.obligations.hold_scores): the dollars to carry
-    the live price `spot` through the strike against `push`, what must trade by the close.
-    The touch score is the odds of the price touching the strike over `ahead_of`'s Moves, read
-    from its Read's paths, and of the strike holding once touched
-    (calc.obligations.touch_scores).
+    The scores are the model's (`told`, calc.obligations.modelled). The Hold score is in
+    dollars of stock (calc.obligations.hold_scores): the dollars to carry the live price
+    `spot` through the strike against what must trade by the close. The touch score is the
+    odds of the price touching the strike, read from the Read's paths, and of the strike
+    holding once touched (calc.obligations.touch_scores).
     """
-    moves, seen = ahead_of
-    through = {k: row["to_get_through"] for k, row in cells.items()}
-    scores = hold_scores(through, spot, push, seen.priced_paths)
-    runs_away = {k for k, v in through.items() if v is not None and v <= 0}
-    touches = touch_scores(
-        {k: row["amplifier"] for k, row in cells.items()}, spot, moves, seen, runs_away
-    )
+    scores, touches = told.hold_scores, told.touch_scores
     resting, quoted, whole = books
     marks = path_marks({k: amplifier_reach(row) for k, row in cells.items()}, spot)
     return {
@@ -1156,6 +1152,75 @@ def _scored(
         for k in cells
     }
 
+
+def _end_after(program: BaseProcess) -> None:
+    """End the model process at once when the process `program` has ended: its one thread's job.
+
+    A pool's process holds its own end of the jobs' queue, so the program's end closes
+    nothing it waits on: a program ended at once (capture.end) or killed left it running,
+    holding the .venv's interpreter (measured 2026-12-29).
+    """
+    wait([program.sentinel])
+    os._exit(0)
+
+
+def _watch() -> None:
+    """Start the model process's watch of the process that started it, the program's."""
+    program = multiprocessing.parent_process()
+    threading.Thread(target=_end_after, args=(program,), daemon=True).start()
+
+
+class ModelProcess:
+    """The model's own process: one Read simulated and every odds read from it, a job a time.
+
+    The job is calc.obligations.modelled, alone on a core beside no thread of the program.
+    On a thread here its array math let go of the interpreter at every step and waited a
+    turn behind each busy thread to take it back (measured 2026-12-29: the simulation
+    0.23 s alone and 60 s beside two busy threads, 0.6 s in a process; at the open a matrix
+    frame took 8 s, the model 85% of it, and a ticker's first frame 16 to 20 s). The process
+    is the standard library's (ProcessPoolExecutor, started fresh: the `spawn` method on
+    every system); it starts at the first job, loads the program's modules once (4.5 s
+    measured), and ends with the program (_end_after).
+    """
+
+    def __init__(self) -> None:
+        """Hold the pool the jobs run in; its process starts at the first."""
+        self._pool = self._started()
+
+    @staticmethod
+    def _started() -> ProcessPoolExecutor:
+        return ProcessPoolExecutor(1, multiprocessing.get_context("spawn"), initializer=_watch)
+
+    def warm(self) -> None:
+        """Start the process ahead of the first job, so no frame waits for its start."""
+        self._pool.submit(os.getpid)
+
+    def run(
+        self,
+        cells: Mapping[float, tuple[float | None, float | None]],
+        strikes: Sequence[float],
+        spot: float | None,
+        moves: Moves,
+        push: tuple[float | None, str | None],
+    ) -> Modelled:
+        """Return calc.obligations.modelled of these, run in the process.
+
+        A process that ended before it answered (killed, out of memory) fails this job, the
+        panel saying so in words (live_ui._frame); the next job starts a new one.
+        """
+        try:
+            return self._pool.submit(modelled, cells, strikes, spot, moves, push).result()
+        except BrokenProcessPool:
+            self._pool = self._started()
+            raise
+
+    def stop(self) -> None:
+        """End the process at the program's stop: the job running ends, none waits."""
+        self._pool.shutdown(wait=False, cancel_futures=True)
+
+
+#: the one model process of the program (ModelProcess)
+MODEL = ModelProcess()
 
 #: a row's pairs (call, put) and amounts the page shades against the largest among the rows shown
 LEG_PEAKS = ("oi_legs", "volume_legs", "vol_oi_legs", "quoted_net_legs", "bought_sold_legs")
@@ -2062,9 +2127,16 @@ def confluence_payload(
         funds_trust_said=funds_trust_words(funds_trust, ACT_FROM_DAYS),
         flow_trust_said=flow_trust_words(pushed),
     )
-    # the one run every odds of the matrix is read from (calc.obligations.read)
-    seen = read({k: row["amplifier"] for k, row in cells.items()}, live_spot, moves)
-    leans = ahead(live_spot, moves, seen)
+    # the one run every odds of the matrix is read from, in the model's own process; a part
+    # of the push is no push a strike holds against: no Hold score, and why names it
+    told = MODEL.run(
+        {k: (row["amplifier"], row["to_get_through"]) for k, row in cells.items()},
+        strikes,
+        live_spot,
+        moves,
+        (None, f"{HOLD_PARTIAL}{unpriced}") if unpriced else push,
+    )
+    leans = told.leans
     moved = realized_move(live_spot, *_realized(own_bars, now))
     last = _last_call(tk, span, now, (chosen, lookback))
     push_line, push_note = _push_line(pushed, near_name, leans)
@@ -2073,14 +2145,7 @@ def confluence_payload(
     tagged = _tags(
         levels,
         rows,
-        # a part of the push is no push a strike holds against: no Hold score, and why names it
-        _scored(
-            cells,
-            books,
-            live_spot,
-            (None, f"{HOLD_PARTIAL}{unpriced}") if unpriced else push,
-            (moves, seen),
-        ),
+        _scored(cells, books, live_spot, told),
         strike_grades(
             matrix_record_store.days(tk), (row["strikePrice"] for row in rows), MODEL_VERSION
         ),
@@ -2090,7 +2155,7 @@ def confluence_payload(
             **owed,
             **resting,
             **leans,
-            **target(strikes, live_spot, seen),
+            **told.first_touch,
             **moved,
             **_standing_day(
                 _day_move(tk, published, moved["realized_move"], live_spot, now),
@@ -2131,7 +2196,7 @@ def confluence_payload(
                 ),
                 live_spot,
                 flow["quote_flow"],
-                seen,
+                told.variance_levels,
             ),
             "agree": _agreement(owed, resting, unpriced),
             "story_text": story(cells, near, live_spot, owed["by_close"]),
