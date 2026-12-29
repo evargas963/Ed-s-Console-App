@@ -607,7 +607,10 @@
       );
       c.querySelector(".tdm-hero").innerHTML =
         q && q.TOTAL_VOLUME_text != null
-          ? esc(q.TOTAL_VOLUME_text) + " <small>shares, Schwab TOTAL_VOLUME</small>"
+          ? esc(q.TOTAL_VOLUME_text) +
+            " <small>" +
+            esc(q.TOTAL_VOLUME_unit) +
+            ", Schwab TOTAL_VOLUME</small>"
           : "";
       // Schwab's trade time stands when the feed is down; OFFLINE is the card's state, and the
       // outage stays beside the time instead of replacing it.
