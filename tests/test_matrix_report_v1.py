@@ -135,6 +135,7 @@ from push import confluence as push_confluence
 from push import report_card as push_report_card
 from push.asked import PanelAsk
 from push.spot import resolve_spot
+from push.verdict import LEVELS_STALE, terrain_cache_get
 from state import bar_store, level_store, matrix_record_store
 from stream_spine import (
     CAPTURE_STORED,
@@ -1313,6 +1314,10 @@ def test_a_forecast_changed_below_the_printed_digit_and_a_picked_expiry_are_each
     done = max(c.sent_at for c in captures[0].capture_contracts if c.sent_at is not None)
     now = datetime.fromtimestamp(max(captures[0].chain_began_ts, done), ET)
     at = now.replace(hour=14, minute=0, second=0, microsecond=0)
+    # INDUCED: the daemon's round reported as long as the chain is old when the page is sent
+    # it, so the levels are live then (a matrix said on a chain that is not is no call:
+    # push.report_card.call_session); no number of the matrix reads the round
+    round_sec = (at - now).total_seconds()
     held = time_et.HELD.sessions
     time_et.HELD.sessions = {}
     e2e_clear(tk)
@@ -1335,7 +1340,7 @@ def test_a_forecast_changed_below_the_printed_digit_and_a_picked_expiry_are_each
                     "LEVELONE_EQUITIES": [tk],
                     **{venue: [tk] for venue in E2E_AMZN.venues},
                 },
-                chain_round_sec=ROUND_SEC,
+                chain_round_sec=round_sec,
             )
         )
         # the bar writer's own entry: Schwab's price histories, then the day's streamed bars
@@ -1378,7 +1383,7 @@ def test_a_forecast_changed_below_the_printed_digit_and_a_picked_expiry_are_each
                 at.timestamp() + 4.0,
                 schwab_socket_open=True,
                 held_symbols={"LEVELONE_EQUITIES": [tk]},
-                chain_round_sec=ROUND_SEC,
+                chain_round_sec=round_sec,
             )
         )
         again = _sent_to_a_page(at + timedelta(seconds=4), tk=tk)
@@ -1766,6 +1771,44 @@ def test_while_the_price_is_not_live_no_call_is_made_until_it_is(recorded, down)
         with level_store._lock:
             level_store._levels.pop("SPY", None)
         lmp._by_ticker.pop("SPY", None)
+
+
+def test_while_the_levels_are_not_live_no_call_is_made_until_they_are(recorded):
+    """A matrix said on a chain that is not live is shown, and is no forecast to grade.
+
+    As on 2026-12-29 after the 11:52 AM CT start: the matrix stood on the last close's chain
+    until the first chain came, and what it said then was recorded as calls and graded beside
+    the ones made on the day's own chain. INDUCED: SPY's price live and its chain 16 minutes
+    old, past two of the daemon's rounds: the levels' one verdict is STALE. The quarter hour's
+    status makes no call and a page sent the matrix records none; the chain delivered a minute
+    later, that quarter hour's call is made.
+    """
+    at = SPY_0DTE.now
+    late = at + timedelta(minutes=16)
+    try:
+        _status_with_spy(at)
+        lmp.record_feed_heartbeat(
+            daemon_status(
+                late.timestamp(),
+                schwab_socket_open=True,
+                held_symbols={"LEVELONE_EQUITIES": ["SPY"]},
+                chain_round_sec=ROUND_SEC,
+            )
+        )
+        assert ofs.price_state("SPY", late.timestamp())[0] == lmp.LIVE
+        assert terrain_cache_get("SPY", late.timestamp())[1]["levels_state"] == LEVELS_STALE
+        server._keep_matrix_records(late.timestamp)
+        assert push_report_card.call_sheet("SPY", late) is None
+        _sent_to_a_page(late)  # the page is sent the matrix all the same
+        assert [row[0] for row in _calls_stored(recorded)] == [at.timestamp()]
+        back = late + timedelta(minutes=1)
+        _status_with_spy(back)
+        assert [row[0] for row in _calls_stored(recorded)] == [at.timestamp(), back.timestamp()]
+    finally:
+        with level_store._lock:
+            level_store._levels.pop("SPY", None)
+        lmp._by_ticker.pop("SPY", None)
+        push_report_card._said.clear()
 
 
 def _schwab_sent(item: dict[str, float], sent_ts: float) -> None:
