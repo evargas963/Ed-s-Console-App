@@ -36,7 +36,7 @@ from numpy.typing import NDArray
 #: the version of this model, kept with every call it makes (calc.matrix_report.CallSheet):
 #: the date its math last changed, so the record's grades stay with the model that made the
 #: calls. The plain odds are this same run on the smile alone, of the same version
-MODEL_VERSION = "2026-12-29.3"
+MODEL_VERSION = "2026-12-29.4"
 #: the pairs of paths: each path and its mirror image (antithetic), 4,000 paths in all, a
 #: standard error of at most 0.8 points on odds of 50% (monte-carlo-standard-error)
 PAIRS = 2000

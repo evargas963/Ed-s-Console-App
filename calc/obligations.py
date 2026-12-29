@@ -589,7 +589,11 @@ EDGE_MARKED = 7.0
 HOLD_MOVES = 0.25
 
 DRIFT_UNKNOWN = "the stock's usual day volume or its expected move for the day is not known"
-AMPLIFIER_AT_PRICE = "the amplifier at the price is not known, or is ×10 or more: no bound"
+AMPLIFIER_AT_PRICE = "the amplifier at the price is ×10 or more, or has no bound"
+#: why the dealers are no family of a run whose drift is known (Read.dealers_out_reason)
+AMPLIFIER_UNKNOWN = "the amplifier at the price is not known"
+#: a run without the dealers, in the words the Direction card shows after "forecast without"
+DEALERS_OUT = "the dealers' positions"
 AMPLIFIER_HERE = "the amplifier at this strike is not known"
 NEAR_CLOSED = f"the regular session is closed: there is no next {NEAR_MINUTES} minutes"
 NO_TOUCH = "the odds of the price touching this strike are 0"
@@ -1101,18 +1105,26 @@ def _lean_finer(
     return " ".join(said) if said else None
 
 
+#: what the model's own variance of a minute is made of, said on the Realized vol card:
+#: with the dealers a family of the run, and on a run without them
+SMILE_AND_GAMMA = "the options' smile and the dealers' gamma"
+SMILE_ALONE = "the options' smile alone, the dealers not in this forecast"
+
+
 def _realized_ratio(seen: Read, usual_said: str) -> tuple[float | None, str | None]:
     """Return today's realized volatility over the model's own now, and both levels in words.
 
     `usual_said`: what each minute's share of the variance is read from
-    (VarianceClock.usual_said).
+    (VarianceClock.usual_said). The model's own is the smile's alone on a run without the
+    dealers (Read.dealers_out_reason), and the words say which.
     """
     if seen.variance_levels is None:
         return None, None
     now, day = (math.sqrt(level) for level in seen.variance_levels)
+    own = SMILE_AND_GAMMA if seen.dealers_out_reason is None else SMILE_ALONE
     return now, (
         "The volatility of the minutes traded today over the volatility the model had for "
-        f"them (the options' smile and the dealers' gamma, {usual_said}): now "
+        f"them ({own}, {usual_said}): now "
         f"×{fixed_text(now, 2)}, the "
         f"newest minutes counting most; over the day so far ×{fixed_text(day, 2)}. est."
     )
@@ -1137,10 +1149,18 @@ def without_said(seen: Read, no_funds: str | None, strikes_out: str | None) -> s
     their trade is not known: a ticker no fund follows is missing nothing. `strikes_out`:
     the strike trades by the close that could not be priced (Moves.strikes_out_said): the
     run is on the priced strikes' hedging, a forecast on what is known with what is missing
-    named (operator 2026-12-29). No model says nothing.
+    named (operator 2026-12-29); so is a run without the dealers (Read.dealers_out_reason),
+    which reads none of those trades. No model says nothing.
     """
     funds = no_funds is not None and no_funds not in FUNDS_OWE_NOTHING
-    out = [part for part in ("funds" if funds else None, strikes_out) if part is not None]
+    # the strike trades are the dealers': a run without the dealers reads none of them
+    dealers = seen.dealers_out_reason is not None
+    parts = (
+        DEALERS_OUT if dealers else None,
+        "funds" if funds else None,
+        None if dealers else strikes_out,
+    )
+    out = [part for part in parts if part is not None]
     if seen.model_paths is None or not out:
         return None
     return f"without {' and '.join(out)}"
@@ -1151,7 +1171,8 @@ def trust_said(
 ) -> str | None:
     """Return how far the model trusted each family, in words; None with no model.
 
-    `measured`: how far the dealers' positions are trusted (Moves.dealers_trust_said), then
+    `measured`: how far the dealers' positions are trusted (Moves.dealers_trust_said; why
+    they are no family of this run in its place, Read.dealers_out_reason), then
     how far the order flow's push is, or why the forecast is without it
     (Moves.flow_trust_said; left out where no flow was read);
     `funds`: (how far the leveraged funds' trade is counted, Moves.funds_trust_said; why
@@ -1167,7 +1188,10 @@ def trust_said(
     if seen.model_paths is None:
         return None
     now, day = variance_trust(seen.variance_minutes)
-    said = "; ".join(words for words in measured if words is not None)
+    dealers, flow = measured
+    if seen.dealers_out_reason is not None:
+        dealers = f"dealer positions, not in this forecast: {seen.dealers_out_reason}"
+    said = "; ".join(words for words in (dealers, flow) if words is not None)
     return (
         "How far the model trusted each (est.): today's realized variance, "
         f"{count_noun_text(seen.variance_minutes, 'minute', 'minutes')} of today weigh "
@@ -1193,16 +1217,17 @@ FUNDS_TRADE = f", the leveraged funds' trade in the session's last {CLOSING_MINU
 PROGRESS_UNKNOWN = "; how much has already traded is not known."
 
 
-def drift_when_said(moves: Moves) -> str | None:
+def drift_when_said(moves: Moves, seen: Read) -> str | None:
     """Return when each part of the push moves the price in the model, in words; None with none.
 
     The dealers' unwind of the settling expiries is made on its own schedule
     (unwind_by_time), the rest of their hedging spread over the whole time left, and the
     leveraged funds' trade over the session's last CLOSING_MINUTES (_late). The unwind is
     named only while some of the hedging is timed by it (Moves.unwind_share_by_time), and
-    the funds only while they are a family of the run.
+    the funds only while they are a family of the run. None on a run without the dealers
+    (`seen`, Read.dealers_out_reason): no hedging of theirs trades in it.
     """
-    if moves.drift is None:
+    if moves.drift is None or seen.dealers_out_reason is not None:
         return None
     in_run = moves.drift_late is not None and moves.funds_out_reason is None
     funds = FUNDS_TRADE if in_run else ""
@@ -1285,7 +1310,7 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "lean_reason": seen.model_reason,
         "drift_dollars": pushed,
         "drift_dollars_text": None if pushed is None else f"{signed_text(100.0 * pushed, 0)}¢",
-        "drift_when_said": drift_when_said(moves),
+        "drift_when_said": drift_when_said(moves, seen),
         "move_left": left,
         "move_left_text": fixed_text(left, 2),
         "lean_way": way,
@@ -1678,8 +1703,8 @@ class Read:
     model_paths: Paths | None
     model_reason: str | None
     #: the variance of the session's minutes against the model's own, at its Bayes level
-    #: (calc.read_model.heat): (now, over the day so far); None while the smile or the
-    #: amplifier at the price is not known (held with no drift: it reads none)
+    #: (calc.read_model.heat): (now, over the day so far); None with no model. On a run
+    #: without the dealers (dealers_out_reason) the model's own is the smile's alone
     variance_levels: tuple[float, float] | None = None
     #: the model's paths again without one family at a time, by family (FAMILIES): the same
     #: price, levels and draws, so each differs from the model by that family and what
@@ -1687,6 +1712,10 @@ class Read:
     without_paths: Mapping[str, Paths] = field(default_factory=dict[str, Paths])
     #: how many of the session's minutes the variance's levels read (variance_ratios)
     variance_minutes: int = 0
+    #: why the dealers are no family of this run (_dealers_out): their amplifier at the
+    #: price or the drift of their hedging is not known, and the model is the run without
+    #: them; None when they are one
+    dealers_out_reason: str | None = None
 
 
 def _without(
@@ -1712,9 +1741,7 @@ def _without(
     The funds' trade is made in the Horizon's last stretch in every run that has it (_late),
     and the dealers' hedging on its own times in every run that has it (_hedging).
     """
-    out = {REALIZED: replace(model, variance_scales=(1.0, 1.0))}
-    if model.near_push is not None:
-        out[ORDER_FLOW] = replace(model, near_push=None)
+    out = _without_measured(model)
     if moves.drift_hedging is not None and moves.funds_out_reason is None:
         alone, timed = _hedging(moves, moves.drift_hedging)
         out[LEVERAGED_FUNDS] = replace(
@@ -1726,8 +1753,36 @@ def _without(
             variance_ratios(moves.session_prices, knots, smile, _clock(moves).minute_shares)
         )
         late = (moves.drift_funds, model.late_push[1])
-        out[DEALERS] = Run(priced[0], smile, level, 0.0, model.near_push, late)
+        out[DEALERS] = _dealers_out(moves, priced, level, late)
     return out
+
+
+def _without_measured(model: Run) -> dict[str, Run]:
+    """Return `model` again without each family it measures itself, on the same draws.
+
+    Without today's realized variance the levels are the prior's 1; without the order
+    flow no push is made over the near window, while one is known.
+    """
+    out = {REALIZED: replace(model, variance_scales=(1.0, 1.0))}
+    if model.near_push is not None:
+        out[ORDER_FLOW] = replace(model, near_push=None)
+    return out
+
+
+def _dealers_out(
+    moves: Moves,
+    priced: tuple[Sequence[float], Sequence[float]],
+    level: tuple[float, float],
+    late: tuple[float, float],
+) -> Run:
+    """Return the run that reads nothing of the dealers: the smile's own knots, no hedging.
+
+    `priced`: every level of the smile and its deviation; `level`: the variance's Bayes
+    level read against that smile, so what the dealers did to the move is in the level;
+    `late`: the leveraged funds' trade, made in the Horizon's last stretch. The order
+    flow's push is the model's own (Moves.near_drift).
+    """
+    return Run(priced[0], priced[1], level, 0.0, moves.near_drift, late)
 
 
 def _hedging(moves: Moves, drift: float) -> tuple[float, tuple[Sequence[float], Sequence[float]]]:
@@ -1757,7 +1812,12 @@ def _late(moves: Moves) -> tuple[float, float]:
     return funds, min(1.0, CLOSING_MINUTES / minutes)
 
 
-def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves) -> Read:
+def read(
+    amplifiers: Mapping[float, float | None],
+    spot: float | None,
+    moves: Moves,
+    runs_away: Collection[float] = (),
+) -> Read:
     """Return the Read of `spot` over `moves`: the one run every odds of the matrix is read from.
 
     Its runs (the market's, the model's, the model's without each family) are stepped together,
@@ -1767,15 +1827,20 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
     there), with `moves.drift`, the leveraged funds' part of it made in the Horizon's last
     stretch (_late), and over the near window the order flow's push (`moves.near_drift`)
     when one is known; a strike whose amplifier is not known or is AMPLIFIER_SAID_TO
-    or more is no knot of it, and the path reads the line between its neighbours. Its variance
+    or more is no knot of it, and the path reads the line between its neighbours. While the
+    drift or the amplifier at the price is not known the model is the run without the
+    dealers (_dealers_out), and says so (Read.dealers_out_reason): what is missing limits
+    only what needs it (guidelines v1.1). Its variance
     is at the Bayes level of the session's minutes (calc.read_model.heat): each minute of
     `moves.session_prices` against the variance this same model has for a minute of its time of
     day at the price it began at (variance_ratios, _clock), so what the
     dealers did to the move is counted once, in the amplifier, and the level says only what
     the smile and the dealers did not; the steps of the next NEAR_MINUTES read the level now,
-    which is every step once the close is inside them. No model, with why, while the drift
-    or the amplifier at the price is not known, or that amplifier is AMPLIFIER_SAID_TO or
-    more: a move stretched ten times or more reads every strike as certain.
+    which is every step once the close is inside them. No model, with why, while the
+    amplifier at the price is AMPLIFIER_SAID_TO or more, or has no bound (`runs_away`: the
+    strikes where the dealers add at least all the market absorbs): a move stretched ten
+    times or more reads every strike as certain, and a run without the dealers would say
+    the opposite of what is known of them.
     """
     (strikes, sigmas), clock = moves.smile, _clock(moves)
     if spot is None or moves.horizon_minutes is None or len(strikes) < 2:
@@ -1791,31 +1856,37 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
         for level, sigma, k in zip(levels, sigmas, strikes, strict=True)
         if k in bounded
     ]
-    if stretch is None or stretch >= AMPLIFIER_SAID_TO or not shaped:
-        why = moves.drift_reason if moves.drift is None else AMPLIFIER_AT_PRICE
+    if at_price in runs_away or (stretch is not None and stretch >= AMPLIFIER_SAID_TO):
         priced = simulate([market], moves.near_share, clock.variance_by_time)[0]
-        return Read(priced, None, None, why)
-    stretched = [sigma for _, _, sigma, _ in shaped]
-    knots = [k for k, _, _, _ in shaped]
-    ratios = variance_ratios(moves.session_prices, knots, stretched, clock.minute_shares)
-    heats = heat(ratios)
-    if moves.drift is None:
-        # the variance's level reads the smile, the dealers and the minutes, never the drift
-        priced = simulate([market], moves.near_share, clock.variance_by_time)[0]
-        return Read(priced, None, None, moves.drift_reason, heats)
+        return Read(priced, None, None, AMPLIFIER_AT_PRICE)
     late = _late(moves)
-    even, timed = _hedging(moves, moves.drift - late[0])
-    # the model reads the order flow's push over the near window when one is known
-    model = Run(
-        [level for _, level, _, _ in shaped], stretched, heats, even, moves.near_drift, late, timed
-    )
-    without = _without(model, moves, (levels, sigmas))
+    if moves.drift is None or stretch is None or not shaped:
+        out = AMPLIFIER_UNKNOWN if moves.drift is not None else moves.drift_reason
+        ratios = variance_ratios(moves.session_prices, strikes, sigmas, clock.minute_shares)
+        model = _dealers_out(moves, (levels, sigmas), heat(ratios), late)
+        without = _without_measured(model)
+    else:
+        out = None
+        knots = [k for k, _, _, _ in shaped]
+        stretched = [sigma for _, _, sigma, _ in shaped]
+        ratios = variance_ratios(moves.session_prices, knots, stretched, clock.minute_shares)
+        even, timed = _hedging(moves, moves.drift - late[0])
+        # the model reads the order flow's push over the near window when one is known
+        model = Run(
+            [level for _, level, _, _ in shaped],
+            stretched,
+            heat(ratios),
+            even,
+            moves.near_drift,
+            late,
+            timed,
+        )
+        without = _without(model, moves, (levels, sigmas))
     priced, run, *others = simulate(
         [market, model, *without.values()], moves.near_share, clock.variance_by_time
     )
-    return Read(
-        priced, None, run, None, heats, dict(zip(without, others, strict=True)), len(ratios)
-    )
+    families = dict(zip(without, others, strict=True))
+    return Read(priced, None, run, None, model.variance_scales, families, len(ratios), out)
 
 
 #: the amplifier from which a move is said to speed up, est., ours (the agreed picture)
@@ -2136,8 +2207,9 @@ def touch_scores(
     flow's drift, the order flow's push over the near window); by the close, and within
     NEAR_MINUTES (none, with the Horizon's reason,
     while it has no such whole window). The edge is the score less the baseline, in points. The odds
-    that a touched strike holds are _hold_if_touched's. None, with why, while there is no
-    model (read).
+    that a touched strike holds are _hold_if_touched's, and None with why on a run without
+    the dealers (Read.dealers_out_reason): a hold is theirs at the strike. None, with why,
+    while there is no model (read).
     """
     model = seen.model_paths
     strikes = sorted(amplifiers)
@@ -2147,7 +2219,8 @@ def touch_scores(
     within = _touch_odds(seen, levels, len(strikes), near=True)
     # the odds of the level a hold is judged at, of each strike that has a hold to judge
     beyond: dict[int, float] = {}
-    if spot is not None and model is not None and moves.sigma_to_close:
+    dealers = seen.dealers_out_reason is None
+    if spot is not None and model is not None and dealers and moves.sigma_to_close:
         move = spot * moves.sigma_to_close
         judged = [
             i for i, k in enumerate(strikes) if whole[i][1] and amplifiers[k] and k not in runs_away
@@ -2162,7 +2235,10 @@ def touch_scores(
         why = near_why = seen.model_reason
         if model is not None and levels is not None and model.near_steps is None:
             near_why = moves.near_reason
-        if close and strike in runs_away:
+        if seen.dealers_out_reason is not None:
+            # a hold is the dealers' at the strike: a run without them says none
+            hold_why = seen.dealers_out_reason
+        elif close and strike in runs_away:
             # the dealers add at least all the market absorbs: a move through it meets nothing
             hold = 0.0
         elif close is not None:
@@ -2310,8 +2386,8 @@ def modelled(
     """
     amplifiers = {k: amplifier for k, (amplifier, _) in cells.items()}
     through = {k: dollars for k, (_, dollars) in cells.items()}
-    seen = read(amplifiers, spot, moves)
     runs_away = {k for k, v in through.items() if v is not None and v <= 0}
+    seen = read(amplifiers, spot, moves, runs_away)
     return Modelled(
         ahead(spot, moves, seen),
         target(strikes, spot, seen),
