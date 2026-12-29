@@ -176,6 +176,13 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   grades, is the session's last 30 minutes (02:30 PM CT on a full day), where it was the last hour:
   the graded call is the one said 30 minutes before the close, against the official close. The
   model's version changes with the call's rule, so no session's grade mixes the two.
+- 2026-12-29, the report card's two lines that never filled (the operator: "they need to be built
+  and wired. include anything that is built but not wired as well."). The tweak list's Dealer
+  position line said its estimate was not built; it is, and each morning checks it against Schwab's
+  next open interest, so the line reads that check, the share of strikes matched, in the zone agreed
+  for it (60% and up). The Direction tile's count was always a dash; it now counts the calls by the
+  close the verified official close has settled, right of settled, a pending call in no count, and
+  how they stand stays on its hover.
 - 2026-12-28, the Liquidity card's title is the program's (`push.book` `book_title`): AGENTS.md rule
   4, the page draws and computes nothing. Pull request 1867 had the page pick the title from the
   book's state, so a stock whose book had not yet arrived read "SPY" where it is "SPY shares" (found
