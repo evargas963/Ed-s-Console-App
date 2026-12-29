@@ -611,6 +611,58 @@ def test_the_stops_statistics_refused_by_a_lock_held_elsewhere_lose_no_message(t
         )
 
 
+def test_what_is_handed_in_behind_the_stop_is_written_with_no_analysis_of_every_table(tmp_path):
+    """A connection opened for what came behind the stop is not long-lived: it analyses nothing.
+
+    The mix's first 5 equity quotes are a new database's first batch, and the connection's
+    analysis of every table counts them. Its 152 quotes follow, written and never read, so the
+    count SQLite holds is stale: the stop's own statistics are of the tables a connection read,
+    and leave it. INDUCED CONDITIONS: another connection holds the write lock while one more
+    quote is handed over and the stop asked, and a failure to keep is handed in behind the stop,
+    as the console's threads hand in what they made meanwhile (at production's stop of 2026-12-29
+    11:49 CT the connection opened for those analysed every table again, 29 s of a 33 s stop).
+    The lock let go, everything is written, and the count is still the 5: no table was analysed
+    for the stop.
+    """
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(db, timeout_sec=30.0)
+
+    async def go() -> int:
+        bus, stop = MessageBus(), asyncio.Event()
+        sub = bus.subscribe("", policy=LOG)
+        task = asyncio.create_task(writer.run(sub, stop=stop))
+        sent = _publish_mix(bus, {"LEVELONE_EQUITIES"}, limit=5)
+        await until(lambda: _stat(db) == ["5 1"], state=writer.status)
+        sent += _publish_mix(bus, {"LEVELONE_EQUITIES"})
+        await until(lambda: writer.status()["rows_written"] >= sent, state=writer.status)
+        holder = sqlite3.connect(db, isolation_level=None, check_same_thread=False)
+        try:
+            holder.execute("BEGIN IMMEDIATE")
+            sent += _publish_mix(bus, {"LEVELONE_EQUITIES"}, limit=1)
+            # the quote is in the writer's round, which waits on the lock
+            await until(
+                lambda: sub.queue.empty() and writer.status()["queue_depth"] == 0,
+                state=writer.status,
+            )
+            stop.set()
+            # the stop is queued, and the failure behind it
+            await until(lambda: writer.status()["queue_depth"] == 1, state=writer.status)
+            writer.keep_failure("induced", {"ticker": "SPY"}, ValueError("induced"), 0.0)
+            holder.execute("COMMIT")
+        finally:
+            holder.close()
+        await task
+        return sent
+
+    sent = asyncio.run(go())
+    status = writer.status()
+
+    assert status["state"] == WRITER_STOPPED and status["unrecorded"] == 0, status
+    assert sent == 158 and _rows(db, "SELECT COUNT(*) FROM stream_quotes_raw") == [(sent,)]
+    assert _rows(db, "SELECT refused_topic FROM stream_write_failures") == [("induced",)]
+    assert _stat(db) == ["5 1"], "every table was analysed again at the stop"
+
+
 def test_every_message_a_round_has_taken_counts_as_held_until_it_is_written(tmp_path):
     """The mix's 152 equity quotes are queued while another connection holds the write lock.
 

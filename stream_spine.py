@@ -3227,7 +3227,10 @@ class CaptureWriter:
                 refused = None
                 try:
                     if conn is None:
-                        conn, analyzed = writer_connection(self.db_path, self.timeout_sec), False
+                        # one opened once the stop is asked writes what was handed in behind
+                        # the stop and closes: it is not long-lived, and analyses no table
+                        conn = writer_connection(self.db_path, self.timeout_sec)
+                        analyzed = self._stop_asked.is_set()
                     self._store_round(conn)
                     if self._batch and (
                         holding
