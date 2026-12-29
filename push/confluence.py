@@ -147,6 +147,7 @@ from calc.obligations import (
     unwind_settling,
     unwind_share_by_time,
     usual_day_volume,
+    usual_variance_shares,
 )
 from calc.obligations import peaks as obligation_peaks
 from calc.option_book import leg, strike_resting
@@ -2123,6 +2124,7 @@ def confluence_payload(
         funds_out_reason=funds_out(funds),
         strikes_out_said=strikes_out_said(close),
         unwind_share_by_time=unwind_share_by_time(close),
+        usual_variance_shares=usual_variance_shares(own_bars, sessions(), now),
         dealers_trust_said=trust_words(trust, ACT_FROM_DAYS),
         funds_trust_said=funds_trust_words(funds_trust, ACT_FROM_DAYS),
         flow_trust_said=flow_trust_words(pushed),

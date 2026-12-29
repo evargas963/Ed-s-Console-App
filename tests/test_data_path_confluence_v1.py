@@ -2344,7 +2344,8 @@ def test_the_funds_trade_alone_not_known_withholds_none_of_the_models_odds(name,
         if heavier == "50"
         else f"{'▲ Up' if owed['lean_near_way'] > 0 else '▼ Down'} {heavier}%"
     )
-    # a half rounds away from zero (docs/STYLE.md): 2,461 of 4,000 paths is 61.525, said 61.53
+    # a half rounds away from zero (docs/STYLE.md): AMZN's 2,101 of 4,000 paths is 52.525, said
+    # 52.53
     assert owed["lean_finer_said"] == (
         f"Odds of up, to two decimals: to close {fixed_text(owed['lean_up'], 2)}% · 15 minutes "
         f"{fixed_text(owed['lean_near_up'], 2)}%. The options' own odds of the same: to close "
