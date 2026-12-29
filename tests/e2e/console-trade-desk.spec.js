@@ -665,6 +665,26 @@ test("Desk: a price push that stops reads OFFLINE on the map, not its last row's
   await expect(page.locator("#tdmCardFlow")).not.toContainText("OFFLINE");
 });
 
+test("Desk: the session volume says the unit the price row serves, shares or contracts", async ({
+  page,
+}) => {
+  // the daemon's own row for SPY's real messages in regular hours
+  // (tests/test_order_flow_book_payload_v1.py): a stock's unit is "shares"
+  const ROWS = require(path.join(__dirname, "fixtures", "price_rows_live.json"));
+  await intercept(page);
+  const sock = await deskSocket(page, [ROWS.SPY]);
+  await openView(page, "trade-desk", "desk");
+  await expect(page.locator("#tdmCardFlow .tdm-hero")).toHaveText(
+    ROWS.SPY.TOTAL_VOLUME_text + " shares, Schwab TOTAL_VOLUME",
+  );
+  // INDUCED: that row with the unit the producer serves of a future
+  // (tests/test_served_fields_v1.py holds /ES's own row): the page draws the served word
+  sock.quotes([Object.assign({}, ROWS.SPY, { TOTAL_VOLUME_unit: "contracts" })]);
+  await expect(page.locator("#tdmCardFlow .tdm-hero")).toHaveText(
+    ROWS.SPY.TOTAL_VOLUME_text + " contracts, Schwab TOTAL_VOLUME",
+  );
+});
+
 test("Desk: the first ticker chosen on it reads WAITING, its panels not sent yet, and no error", async ({
   page,
 }) => {

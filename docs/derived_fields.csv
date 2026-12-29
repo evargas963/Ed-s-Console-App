@@ -10,6 +10,7 @@ MARK_text,Schwab's mark price as the screen shows it,text:MARK
 NET_CHANGE_PERCENT_text,"Schwab's change of the last price from the prior close, extended hours included, as the screen shows it, signed",text:NET_CHANGE_PERCENT
 REGULAR_MARKET_CHANGE_PERCENT_text,"Schwab's change of the regular session from the prior close as the screen shows it, signed",text:REGULAR_MARKET_CHANGE_PERCENT
 TOTAL_VOLUME_text,"Schwab's TOTAL_VOLUME as the screen shows it: a quote's volume of the day, a book level's size",text:TOTAL_VOLUME
+TOTAL_VOLUME_unit,"What a symbol's volume and sizes count, in Schwab's word: contracts for a future, shares for a stock",ours:live_price_rows.price_row
 VOLATILITY_text,Schwab's implied volatility of an option as the screen shows it,text:VOLATILITY
 abbrev,The level's tag: its short name,ours:push.confluence._confluence_markers
 absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known,derived:calc.math_exposure_core.pick_absolute_gamma_strike

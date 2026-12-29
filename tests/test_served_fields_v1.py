@@ -99,6 +99,7 @@ PRICE_ROW = "live_price_rows.PriceRow"
 LEG = "push.chain.ChainLeg"
 PANEL = "push.contract.ContractPanel"
 EQUITY = "schwab:streaming.LevelOneEquity."
+FUTURES = "schwab:streaming.LevelOneFutures."
 #: /chains' two maps of contracts, each with the side its contracts are
 SIDES = {"schwab:chains.callExpDateMap.*.": "CALL", "schwab:chains.putExpDateMap.*.": "PUT"}
 #: Schwab's other answers for a contract: its /quotes answer, its LEVELONE_OPTIONS record and its
@@ -419,6 +420,17 @@ def _schwabs(schwab: str, sent: float) -> float | None:
     return sent
 
 
+def _price_row_ties(service: str) -> dict[str, str]:
+    """Return the price row's fields that are a field of `service` as sent: field -> its name."""
+    return {
+        r["field"]: origin.removeprefix(service)
+        for r in _rows()
+        if r["record"] == PRICE_ROW
+        for origin in origins(r["source"])
+        if origin.startswith(service)
+    }
+
+
 def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
     """Each `schwab:` field of the price row is served equal to Schwab's own field.
 
@@ -427,11 +439,7 @@ def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
     message the symbol's row is built by the program's own code, and every field the message
     carries is served as sent (_schwabs); each tied field is met with a value at least once.
     """
-    tied = {
-        r["field"]: r["source"].removeprefix(EQUITY)
-        for r in _rows()
-        if r["record"] == PRICE_ROW and r["source"].startswith(EQUITY)
-    }
+    tied = _price_row_ties(EQUITY)
     assert tied, "the price row names no Schwab field"
     sent = json.loads(
         (ROOT / "tests" / "fixtures" / "real_day_change_2026_12_03_05.json").read_text(
@@ -461,6 +469,50 @@ def test_the_price_rows_schwab_fields_are_served_as_schwab_sent_them() -> None:
     finally:
         for message in sent:
             lmp._by_ticker.pop(message["content"]["key"], None)
+        mark_feed_down()
+    assert proven == set(tied), sorted(set(tied) - proven)
+
+
+def test_a_futures_price_row_serves_schwabs_futures_fields_as_sent_in_contracts() -> None:
+    """Each LEVELONE_FUTURES field of the price row is served equal to Schwab's own field.
+
+    Real data (tests/fixtures/real_es_futures_reopen_2026_12_28.json): /ES's LEVELONE_FUTURES
+    messages of 2026-12-28, each as Schwab sent it, merged as the bus merges a symbol's record.
+    After each the row is built by the program's own code: every tied field the record holds
+    is served as sent, each met with a value at least once, and its volume's unit is Schwab's
+    word for a future's TOTAL_VOLUME, "contracts" (docs/SOURCES.md
+    schwab-streamer-guide-portal); a stock's is "shares".
+    """
+    tied = _price_row_ties(FUTURES)
+    assert tied, "the price row names no field of a future"
+    sent = json.loads(
+        (ROOT / "tests" / "fixtures" / "real_es_futures_reopen_2026_12_28.json").read_text(
+            encoding="utf-8"
+        )
+    )["level_one_futures"]
+    held: dict[str, float] = {}
+    proven: set[str] = set()
+    try:
+        for message in sent:
+            held.update(message["content"])
+            at = message["ts_recv"]
+            lmp.record_feed_heartbeat(
+                daemon_status(
+                    at, schwab_socket_open=True, held_symbols={"LEVELONE_FUTURES": ["/ES"]}
+                )
+            )
+            lmp.record_from_level_one_future("/ES", dict(held), received_ts=at)
+            row = live_price_rows.price_row("/ES", at)
+            assert row["TOTAL_VOLUME_unit"] == "contracts"
+            for field, schwab in tied.items():
+                if schwab in held:
+                    assert row[field] == _schwabs(schwab, held[schwab]), (field, schwab)
+                    if row[field] is not None:
+                        proven.add(field)
+        last = sent[-1]["ts_recv"]
+        assert live_price_rows.price_row("SPY", last)["TOTAL_VOLUME_unit"] == "shares"
+    finally:
+        lmp._by_ticker.pop("/ES", None)
         mark_feed_down()
     assert proven == set(tied), sorted(set(tied) - proven)
 

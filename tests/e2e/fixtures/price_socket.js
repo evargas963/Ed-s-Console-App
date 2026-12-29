@@ -14,7 +14,8 @@ function served(s) {
 }
 // STAND-IN for live_price_rows.price_row: its trade_said and trade_age_text as the producer makes
 // them from the row's trade time, an age only beside a trade time (none when Schwab sent no trade
-// time) (tests/test_live_ui_daemon_to_browser_v1.py holds the producer's own)
+// time), and the unit its volume counts, a future's contracts and a stock's shares
+// (tests/test_live_ui_daemon_to_browser_v1.py holds the producer's own)
 function priceRow(ticker, spot, extra = {}) {
   const row = Object.assign(
     {
@@ -31,6 +32,8 @@ function priceRow(ticker, spot, extra = {}) {
   if (!("trade_age_text" in row)) row.trade_age_text = traded ? "1s" : null;
   if (!("trade_said" in row))
     row.trade_said = traded ? "last trade " + row.TRADE_TIME_MILLIS_text : "no trade sent";
+  if (!("TOTAL_VOLUME_unit" in row))
+    row.TOTAL_VOLUME_unit = String(ticker).startsWith("/") ? "contracts" : "shares";
   return row;
 }
 // The selected ticker's expiry list as the program sends it after the subscribe's `symbols` frame
