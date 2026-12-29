@@ -1549,7 +1549,7 @@ def _late(moves: Moves) -> tuple[float, float]:
     their share of the Horizon's minutes and 1 once the close is inside them: a fund trades
     near the close to hold its multiple (docs/SOURCES.md cheng-madhavan-2009), so its trade
     moves no step before them. Nothing while the funds are no family of the run or their
-    part is not known: the dealers' hedging is spread over the whole time.
+    part is not known: no part of the drift is the funds' to make late.
     """
     funds, minutes = moves.drift_late, moves.horizon_minutes
     if funds is None or minutes is None or moves.funds_out_reason is not None:
