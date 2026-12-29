@@ -654,8 +654,9 @@ def _starting(repo: Path) -> bool:
     return any(
         p.info["cwd"]
         and os.path.normcase(os.path.realpath(p.info["cwd"])) == os.path.normcase(here)
-        and any("capture_main" in word for word in p.info["cmdline"] or [])
-        for p in psutil.process_iter(["cwd", "cmdline"], ad_value=None)
+        and any("capture_main" in word for word in p.info["cmdline"])
+        # a process this user may not read answers with no folder and no words: not this program
+        for p in psutil.process_iter(["cwd", "cmdline"], ad_value=())
     )
 
 
