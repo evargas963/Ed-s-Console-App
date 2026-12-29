@@ -119,6 +119,7 @@ from push.confluence import (
     first_view,
 )
 from push.spot import resolve_spot
+from push.verdict import terrain_cache_get
 from state import bar_store, matrix_record_store
 from time_et import (
     ct_dated,
@@ -187,8 +188,9 @@ def call_sheet(tk: str, now: datetime, commit: str | None = None) -> CallSheet |
 
     The front expiry's matrix as the page's first view is served it (confluence_payload with
     no expiry picked, its rows around the price, its Bought − sold from the open), at the
-    price it reads (resolve_spot). None while no matrix or no live price is held (price_state,
-    the one live rule: the last price stands through an outage): nothing was said.
+    price it reads (resolve_spot). None while no matrix, no live price (price_state, the one
+    live rule: the last price stands through an outage) or no live levels are held
+    (call_session): nothing was said.
     """
     of = call_session(tk, now)
     if of is None:
@@ -224,7 +226,8 @@ def sent_matrix(tk: str, now: datetime, params: PanelAsk) -> MatrixAnswer | Matr
     (push.confluence.first_view: the front expiry) for the report card and a picked expiry
     beside it. One answer sent to two pages, or sent again, issues nothing new and writes
     nothing (guideline v1.1, operator 2026-12-26). Outside the regular session, or while the
-    price is not live, an answer is no call (call_session), as the quarter hour's is none.
+    price or the levels are not live, an answer is no call (call_session), as the quarter
+    hour's is none.
     The page is never held for the Recorder, and no answer is dropped for it: each waits
     until the record's thread takes it, as the Recorder holds a message it cannot write yet.
     """
@@ -347,9 +350,13 @@ def call_session(tk: str, now: datetime) -> tuple[str, datetime, datetime] | Non
 
     The one rule of when the matrix's answer is a call, for a page's and the quarter hour's:
     inside the regular session Schwab answered for the day (time_et.session), while the price
-    is live (price_state, the one live rule). None otherwise: nothing is said as a call.
+    is live (price_state, the one live rule) and the levels are (terrain_staleness, their one
+    verdict: a matrix said on the last close's chain, as in the day's first round and after
+    a start, or on an overdue one, is shown and is no forecast to grade). None otherwise:
+    nothing is said as a call.
     """
-    if price_state(tk, now.timestamp())[0] != LIVE:
+    at = now.timestamp()
+    if price_state(tk, at)[0] != LIVE or terrain_cache_get(tk, at)[1]["levels_state"] != LIVE:
         return None
     return regular_session(now)
 

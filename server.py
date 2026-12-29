@@ -1988,10 +1988,10 @@ def _keep_matrix_record(tk: str, clock: Callable[[], float]) -> None:
     The session held is marked before a call of a newer one takes its place. In the regular
     session Schwab answered for the ET date then, the first status of each quarter hour from
     the open is a call: what the matrix says then (push.report_card.call_sheet), held once the
-    Recorder has committed it (_committed). With nothing said then (no matrix or no live
-    price) the next status of the quarter hour makes the call. `clock` is read for the mark,
-    and again as the call is made: the call's time is the instant its price is read, whatever
-    the mark and the Recorder's answer took.
+    Recorder has committed it (_committed). With nothing said then (no matrix, no live price
+    or no live levels) the next status of the quarter hour makes the call. `clock` is read for
+    the mark, and again as the call is made: the call's time is the instant its price is read,
+    whatever the mark and the Recorder's answer took.
     """
     _hold_call(tk, lambda: None)  # a call the Recorder had not answered stored
     _mark_matrix_day(tk, datetime.fromtimestamp(clock(), ET))
