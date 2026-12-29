@@ -3210,7 +3210,10 @@ class CaptureWriter:
         so a database refusing writes is refused by its messages first, and the start never
         waits on it); then the tables it read, each time a keep ends (once a day) and in the
         stop's last round. Each runs where a write does, so the database refusing it is a refusal
-        like any other: the connection closed, nothing held by it, the writer going on.
+        like any other: the connection closed, nothing held by it, the writer going on. A
+        connection opened once the stop is asked is not long-lived: the loop run again for what
+        was handed in behind the stop (_thread), or the try after a refusal then. It analyses
+        no table as it opens (at production's stop of 2026-12-29 that analysis was 29 s of 33).
         """
         conn, analyzed = None, False
         try:
@@ -3227,7 +3230,8 @@ class CaptureWriter:
                 refused = None
                 try:
                     if conn is None:
-                        conn, analyzed = writer_connection(self.db_path, self.timeout_sec), False
+                        conn = writer_connection(self.db_path, self.timeout_sec)
+                        analyzed = self._stop_asked.is_set()
                     self._store_round(conn)
                     if self._batch and (
                         holding
