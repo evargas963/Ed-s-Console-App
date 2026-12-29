@@ -1463,16 +1463,23 @@ def ticker_selected(tk: str) -> None:
 
 #: prices every ticker's levels, off the event loop, one at a time
 chain_pricing = ThreadPoolExecutor(max_workers=1, thread_name_prefix="chain-pricing")
+#: builds every panel's frame, off the event loop, one at a time, behind no pricing (measured
+#: 2026-12-28: in the pricing's queue a matrix frame waited 8 to 15 s for its turn behind
+#: pricings of 4 to 5 s; the stream's reader kept up beside three busy threads at twice the
+#: 2026-12-24 open's rate)
+panel_frames = ThreadPoolExecutor(max_workers=1, thread_name_prefix="panel-frames")
 
 
 def stop_pricing() -> None:
-    """End the levels' pricing at the program's stop, once its Recorder has ended.
+    """End the levels' pricing and the panels' frames at the program's stop.
 
-    The pricing running ends; each still queued is cancelled. A pool never shut down runs every
-    job queued before the interpreter exits (concurrent.futures.thread), and after the Recorder
-    has ended one records nothing and no page shows it, so a backlog only held the stop.
+    Once its Recorder has ended. The job running ends; each still queued is cancelled. A pool
+    never shut down runs every job queued before the interpreter exits
+    (concurrent.futures.thread), and after the Recorder has ended one records nothing and no
+    page shows it, so a backlog only held the stop.
     """
     chain_pricing.shutdown(wait=False, cancel_futures=True)
+    panel_frames.shutdown(wait=False, cancel_futures=True)
 
 
 #: what waits to be priced for a ticker: a chain the daemon DELIVERED, the ticker's STORED
@@ -2061,7 +2068,10 @@ type _Published = tuple[str, tuple[str, CallSheet], MatrixAnswer, bool, StoredFi
 def _keep_published(stop: threading.Event) -> None:
     """Record each forecast a page was sent, in the order sent, until `stop` (its own thread).
 
-    Every forecast that waits is handed to the Recorder before any is waited for, so one
+    The newest answer sent of a ticker's view waits for a newer one before its call is made
+    (push.report_card.answers_due): until one is said NEWEST_WAITS_SEC after it, or none is
+    sent for that long. Every forecast that waits is handed to the Recorder before any is
+    waited for, so one
     commit of its takes them all: handed one at a time, each waited for a commit of its own
     (CaptureWriter's batch, 0.25 s), four a second at most, and 800 sent in 105 s were 107 s
     behind (measured 2026-12-27). Those the Recorder has not committed stay waiting
@@ -2074,27 +2084,40 @@ def _keep_published(stop: threading.Event) -> None:
     (stop_terrain_loop waits for this thread).
     """
     tried = 0
+    newest: list[push_report_card.Sent] = []
     while not stop.is_set():
         held = _published_waiting[:]
-        waiting = held + _published(push_report_card.every_sent(0.0 if held else 1.0))
+        taken = push_report_card.every_sent(
+            0.0 if held else push_report_card.NEWEST_WAITS_SEC if newest else 1.0
+        )
+        followed, last, newest = push_report_card.answers_due(
+            newest + taken, every=not held and not taken
+        )
+        waiting = held + _published(followed, followed=True) + _published(last)
         _published_waiting[:] = _hold_published(_handed(waiting))
         tried = tried + 1 if len(_published_waiting) == len(waiting) and waiting else 0
         if tried and stop.wait(RECORD_WAITS_SEC[min(tried, len(RECORD_WAITS_SEC)) - 1]):
             break
+    followed, last, _none = push_report_card.answers_due(
+        newest + push_report_card.every_sent(0.0), every=True
+    )
     _published_waiting[:] = _handed(
-        _published_waiting[:] + _published(push_report_card.every_sent(0.0))
+        _published_waiting[:] + _published(followed, followed=True) + _published(last)
     )
 
 
-def _published(sent: list[push_report_card.Sent]) -> list[_Published]:
+def _published(sent: list[push_report_card.Sent], *, followed: bool = False) -> list[_Published]:
     """Return the calls the answers `sent` to a page are, each as issued, none handed yet.
 
+    `followed`: each was followed by a newer answer of its view (push.report_card.answers_due).
     A failure is that call's alone, logged; the next is still recorded.
     """
     calls: list[_Published] = []
     for tk, now, answer, read, first_view, closes in sent:
         try:
-            sheet = push_report_card.call_of(tk, now, answer, read, RUNNING_COMMIT, closes)
+            sheet = push_report_card.call_of(
+                tk, now, answer, read, RUNNING_COMMIT, closes, followed=followed
+            )
         except Exception as e:  # logged; the next forecast is still recorded
             log.warning("matrix call of %s not recorded: %s", tk, e, exc_info=True)
             push_report_card.not_recorded(tk, "its record failed")

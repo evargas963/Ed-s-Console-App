@@ -380,8 +380,8 @@ def test_a_panel_is_built_once_for_every_page_that_shows_it():
 def test_each_panels_frame_is_built_in_the_lane_given_one_build_at_a_time():
     """INDUCED: two pages, one on a panel of SPY and one on it of QQQ, each build taking 0.2 s.
 
-    A frame is built in the lane the server is given (the program gives the levels' pricing
-    queue, server.chain_pricing), never on a thread a panel: both builds are on the lane's one
+    A frame is built in the lane the server is given (the program gives the panels' one
+    thread, server.panel_frames), never on a thread a panel: both builds are on the lane's one
     thread and neither runs while the other does. On threads of their own both ran at once,
     each a busy thread beside the loop that takes Schwab's stream (2026-12-28).
     """

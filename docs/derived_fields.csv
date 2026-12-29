@@ -1288,7 +1288,7 @@ matched_pct,"The share of the strikes the mornings checked whose estimated and r
 match_limits,"The 95% confidence limits of the mornings' mean share matched, in percent; None under 20 mornings",derived:calc.matrix_report.position_match
 position_match_text,The dealer position's morning checks as the report card shows them: the share of strikes matched; None with no morning checked,ours:push.report_card._position_said
 position_match_said,"What stands under the share matched: what chance gives, the range once 20 mornings are held and the mornings counted; or why no morning is checked yet",ours:push.report_card._position_said
-next_expiry,"The strikes of the expiry after a call's own, said at the same instant and kept when the call's expiry settles that day: once the session is over the page reads this expiry, and its strikes' last values are these",ours:push.report_card.call_sheet
+next_expiry,"The strikes of the expiry after a call's own, said at the same instant and kept when the call's expiry settles that day and no newer answer of its view followed it: once the session is over the page reads this expiry, and its strikes' last values are these",ours:push.report_card.call_sheet
 last_row,"A strike's cells that stop with the session, as a call said them: they stand as last values while no regular session is open",ours:push.report_card.call_sheet
 last_values_text,"With no regular session open and a call held: that the cells which stop with a session show that call's values, its time and its age, not live; None otherwise",ours:push.confluence._last_call
 touch_near_head_text,"Said over the Touch 15 min column while no regular session is open and its cells are the last call's: Last session; None otherwise",ours:push.confluence._last_call

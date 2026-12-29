@@ -190,7 +190,7 @@ def call_sheet(tk: str, now: datetime, commit: str | None = None) -> CallSheet |
         return None
     read = resolve_spot(tk, now=now.timestamp())
     answer = confluence_payload(tk, None, now, FIRST_VIEW_LOOKBACK, priced=read)
-    return call_of(tk, now, answer, read, commit, of[2])
+    return call_of(tk, now, answer, read, commit, of[2], followed=False)
 
 
 log = logging.getLogger(__name__)
@@ -237,6 +237,40 @@ def sent_matrix(tk: str, now: datetime, params: PanelAsk) -> MatrixAnswer | Matr
         _sent.append((tk, now, answer, read, first_view(tk, now, params), of[2]))
         _arrived.notify()
     return answer
+
+
+#: how long the newest answer sent of a ticker's view waits for a newer one before its call is
+#: made as one that may be its session's last (answers_due)
+NEWEST_WAITS_SEC = 5.0
+
+
+def answers_due(sent: list[Sent], *, every: bool) -> tuple[list[Sent], list[Sent], list[Sent]]:
+    """Split the answers `sent`, oldest first: those followed, the last, and those that wait.
+
+    An answer a newer one of its ticker and view follows is no session's last call: its call is
+    made at once (the first list). The newest of its ticker and view may be the last a page
+    reads once the session is over, and call_of keeps the next expiry's strikes with that one, a
+    second whole matrix (all the record's thread did, 152 of its 152 samples, measured
+    2026-12-28). So the newest waits for a newer answer (the third list) and is made as the last
+    (the second) once any answer was said NEWEST_WAITS_SEC after it, or with `every`: none was
+    sent for that long (after a session's close none is), or the program stops.
+    """
+    newest = {(tk, first_view): at for at, (tk, _n, _a, _r, first_view, _c) in enumerate(sent)}
+    said_last = max((said for _tk, said, *_rest in sent), default=None)
+    followed: list[Sent] = []
+    last: list[Sent] = []
+    waits: list[Sent] = []
+    for at, answer in enumerate(sent):
+        tk, said, _answer, _read, first_view, _closes = answer
+        if newest[(tk, first_view)] != at:
+            followed.append(answer)
+        elif every or (
+            said_last is not None and (said_last - said).total_seconds() >= NEWEST_WAITS_SEC
+        ):
+            last.append(answer)
+        else:
+            waits.append(answer)
+    return followed, last, waits
 
 
 def every_sent(wait_sec: float) -> list[Sent]:
@@ -337,6 +371,8 @@ def call_of(
     read: tuple[float | None, str, float | None],
     commit: str | None,
     closes: datetime,
+    *,
+    followed: bool,
 ) -> CallSheet | None:
     """Return the call `answer` is: the matrix of its expiry said at `now` at the price `read`.
 
@@ -344,8 +380,10 @@ def call_of(
     hour's (call_sheet): the record holds the answer itself, never a second run of it.
     `closes`: the close of the session the answer was a call of when it was said
     (call_session, asked once, then: the record's thread makes the call of an answer after
-    newer prices have arrived, and what was issued stays a call). None when the answer is
-    none.
+    newer prices have arrived, and what was issued stays a call). `followed`: a newer answer
+    of its view was sent after it, so it is not the last call a page reads once the session is
+    over, and the next expiry's strikes are not kept with it (answers_due). None when the answer
+    is none.
     """
     spot, _source, traded = read
     if answer["available"] is False or spot is None:
@@ -361,7 +399,7 @@ def call_of(
     # an expiry that settles today is not the one the page reads once the session is over: the
     # next one's strikes are kept beside it, so their last values stand then
     later = expiry_after(tk, sheet["expirationDate"])
-    if later is None or expiration_day(sheet["expirationDate"]) != et_date(now):
+    if followed or later is None or expiration_day(sheet["expirationDate"]) != et_date(now):
         return sheet
     after = confluence_payload(tk, later, now, FIRST_VIEW_LOOKBACK, priced=read)
     if after["available"] is False:
