@@ -186,9 +186,13 @@ def d1_vt[Num: (float, NDArray[np.float64])](
     return (log(spot / strike) + drift) / vt, vt
 
 
-#: prices evaluated per numpy block in bsm_gamma_sums: a block of a 13,000-contract chain fits
-#: the processor's cache (8 measured fastest of 4, 8, 16, 32 and 64 on SPY's whole chain)
-_GAMMA_BLOCK = 8
+#: the elements (prices x contracts) of a block of bsm_gamma_sums, 32 MB an array. Each array
+#: call lets go of the interpreter's lock and waits behind every busy thread to take it again,
+#: so the sums are made in the fewest blocks memory takes. Measured 2026-12-29 beside one busy
+#: thread: 13,000 contracts at 1,000 prices, 22,652 ms in blocks of 8 prices, 1,438 ms in
+#: blocks of these elements (alone 579 and 872 ms); of 1, 2, 4 and 8 million, the largest that
+#: is not slower alone on a 30,000-contract chain
+GAMMA_BLOCK_ELEMENTS = 4_000_000
 
 
 def bsm_gamma_sums(
@@ -203,13 +207,15 @@ def bsm_gamma_sums(
 
     gamma = norm_pdf(d1) / (S * vt), d1 and vt as d1_vt gives them (`carry` = r - q), operation
     for operation, so every value is theirs to the last bit, evaluated over a block of prices
-    in place. A contract's own terms (drift_vt) are computed once, not once per block; the
-    block's arrays are reused, not made again at each step.
+    in place, a block as many prices as GAMMA_BLOCK_ELEMENTS holds of these contracts. A
+    contract's own terms (drift_vt) are computed once, not once per block; a block's arrays
+    are reused, not made again at each step.
     """
     drift, vt = drift_vt(t_years, sigma, carry, np.sqrt)
     out: list[float] = []
-    for start in range(0, len(prices), _GAMMA_BLOCK):
-        s = prices[start : start + _GAMMA_BLOCK, None]
+    block = max(1, GAMMA_BLOCK_ELEMENTS // max(1, len(strike)))
+    for start in range(0, len(prices), block):
+        s = prices[start : start + block, None]
         d1 = s / strike
         np.log(d1, out=d1)
         d1 += drift
