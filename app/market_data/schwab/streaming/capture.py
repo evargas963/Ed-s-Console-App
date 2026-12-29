@@ -37,6 +37,7 @@ import asyncio
 import atexit
 import bisect
 import contextlib
+import ctypes
 import gc
 import json
 import logging
@@ -1080,6 +1081,38 @@ def set_collector() -> None:
     )
 
 
+#: the timer the program asks Windows for, in milliseconds: the finest timeBeginPeriod takes
+TIMER_MS = 1
+
+
+def set_timer() -> None:
+    """Ask Windows for a 1 ms timer for this program, so a timed wait ends when it is due.
+
+    A thread that wants the interpreter waits Python's switch interval (5 ms), then asks the
+    thread that holds it to let go; Windows ends a timed wait on its timer's next tick, and a
+    process that asked for nothing finer has the default's, 15.6 ms (docs/SOURCES.md:
+    cpython-gil-timed-wait, windows-timer-resolution). So every wait for the interpreter, at
+    each array step, each hand-over between threads and each answer from a socket, took a tick
+    here (measured 2026-12-29 beside one busy thread and beside three: one array sum 15.6 and
+    62.5 ms at the median as started, 0.2 and 16.8 ms with the timer asked; a matrix frame of
+    SPY's captured day 0.39 and 0.86 s, then 0.33 and 0.51 s; the stream's reader no further
+    behind at twice the 2026-12-24 open's rate beside three pricing threads, 0.25 to 0.28 s
+    either way). The request is this process's alone and ends with it (since Windows 10, version
+    2004, it "no longer affects global timer resolution"); an interpreter that ends the ordinary
+    way gives it back first, as Microsoft asks. Another system keeps its waits to the
+    millisecond by itself and is asked nothing. The log's line says which.
+    """
+    if sys.platform != "win32":
+        log.info("timer: this system's own")
+        return
+    winmm = ctypes.WinDLL("winmm")
+    if winmm.timeBeginPeriod(TIMER_MS):  # TIMERR_NOCANDO: finer than this system gives
+        log.warning("timer: Windows refused %d ms ticks: a timed wait ends on its own", TIMER_MS)
+        return
+    atexit.register(winmm.timeEndPeriod, TIMER_MS)
+    log.info("timer: Windows gives this program %d ms ticks", TIMER_MS)
+
+
 FEED_STATUS_EVERY_SEC = 60.0
 
 
@@ -1691,6 +1724,7 @@ def main() -> int:
         return EXIT_REFUSED
     window = _start_log()
     set_collector()  # before the program holds anything large
+    set_timer()
     request = StopRequest()  # before the lock: a program the lock names can always be asked
     try:
         fd, lock = acquire_owner_lock()

@@ -194,6 +194,22 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   read: httpx2 holds no answer in a cycle through its stream, as httpx did (`docs/SOURCES.md`
   httpx-bound-stream). Enforced by: `tests/test_full_collection_after_close_v1.py`; the answers,
   `tests/test_data_path_rest_one_connection_v1.py`.
+- Its timed waits end when they are due. A thread that wants the interpreter waits Python's switch
+  interval, 5 ms, before it asks the thread that holds it to let go, and Windows ends a timed wait
+  on its timer's next tick, 15.6 ms for a process that asked for nothing finer (`docs/SOURCES.md`
+  cpython-gil-timed-wait, windows-timer-resolution): each wait for the interpreter, at an array
+  step, a hand-over between threads or an answer from a socket, took a tick. Owner: the program's
+  start (`capture.set_timer`, called by `capture.main`) asks Windows for 1 ms ticks for this process
+  (`capture.TIMER_MS`), and its log line says so; another system is asked nothing. Measured
+  2026-12-29 on this computer, beside one busy thread and beside three: of 1 ms waits, 33 ended in
+  half a second as a process starts and 328 to 339 once it asked; one array sum took 15.6 and 62.5
+  ms (median) as started, 0.2 and 16.8 ms asked; a matrix frame of SPY's captured day 0.39 and 0.86
+  s, then 0.33 and 0.51 s; and the stream's reader at twice the 2026-12-24 open's rate beside three
+  pricing threads was 0.25 to 0.28 s behind either way. When it fails: Windows refuses the request
+  and the log line says so, and waits end on the default tick. Not known: whether Windows 11 keeps
+  the finer timer while the program's window is minimized (Microsoft: then it "does not guarantee a
+  higher resolution" to a process that owns a window). Enforced by:
+  `tests/test_full_collection_after_close_v1.py`.
 - Two parts in one process: the daemon part (Schwab, the bus, the Recorder) and the console part
   (pricing and the page's panels), which reads the daemon's bus in memory
   (`order_flow.streaming._bus_loop`). A crash of either ends both, and the window restarts the
