@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 import time_et
-from calc.math_exposure_core import bsm_gamma_sums, d1_vt, norm_pdf
+from calc.math_exposure_core import GAMMA_BLOCK_ELEMENTS, bsm_gamma_sums, d1_vt, norm_pdf
 from calc.math_levels import (
     _gamma_profile_totals,
     compute_gamma_profile,
@@ -146,6 +146,23 @@ def test_a_contracts_gamma_in_the_block_sums_is_the_one_formulas_to_the_last_bit
         assert bsm_gamma_sums(prices, strike, t_years, sigma, carry, alone) == want, row
         above_zero += sum(g > 0 for g in want)
     assert above_zero > len(rows), "the chain's gammas are numbers above 0, not all 0"
+
+
+def test_the_sums_of_a_chain_past_one_block_are_each_prices_own_to_the_last_bit() -> None:
+    """A chain too large for one block is summed in several; each price's sum is its own.
+
+    INDUCED: TSLA's whole chain 180 times over, 35,280 contracts at its 119 strikes, is past
+    GAMMA_BLOCK_ELEMENTS, so the sums are made in two blocks. Each is the sum made for that
+    price alone.
+    """
+    rows = np.tile(np.asarray(_tsla_priced(), dtype=float), (180, 1))
+    prices = np.unique(rows[:, 0])
+    assert len(prices) * len(rows) > GAMMA_BLOCK_ELEMENTS > len(rows)
+    strike, oi, t_years, sigma, rate, dividend = (rows[:, i] for i in (0, 1, 3, 4, 6, 7))
+    got = bsm_gamma_sums(prices, strike, t_years, sigma, rate - dividend, oi)
+    for i in (0, len(prices) // 2, len(prices) - 1):
+        alone = bsm_gamma_sums(prices[i : i + 1], strike, t_years, sigma, rate - dividend, oi)
+        assert got[i : i + 1] == alone
 
 
 def test_the_curve_reaches_as_far_as_the_chain_does() -> None:
