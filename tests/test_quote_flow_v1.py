@@ -431,7 +431,9 @@ def test_the_stocks_records_kept_are_whole_as_the_program_that_never_stopped():
                 apply_record(state, "LEVELONE_EQUITIES", record)
     for state in states:
         state.read_changes_due()
-    whole, restored = (json.loads(state.stocks_kept() or "null") for state in states)
+    kept_now = [state.stocks_kept() for state in states]
+    assert kept_now[0] is not None and kept_now[1] is not None
+    whole, restored = json.loads(kept_now[0]), json.loads(kept_now[1])
     assert whole == restored
     _topic, _seed, top, flow, reads, trades = whole["stocks"]["SPY"]
     assert top and len(flow[2]) >= 20 and reads[1] and len(trades[1]) > 100
