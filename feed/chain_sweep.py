@@ -160,6 +160,12 @@ def asked_again_if_refused(
     return resp
 
 
+#: what Schwab's /chains answer says of itself that makes it no chain to price, by Schwab's
+#: name of each: its values delayed, or contracts left out. Both false in each of the 1,923
+#: answers of an hour of 2026-12-29; an answer marked so is refused, and the last chain stands
+#: with its age and why (AGENTS.md rule 5)
+CHAIN_MARKS = {"isDelayed": "delayed", "isChainTruncated": "truncated"}
+
 #: how a chain is read: Schwab's contracts as sent -> each as its record
 type ChainRead = Callable[[list[dict[str, Any]]], list[OptionContract]]
 
@@ -880,6 +886,11 @@ class ChainSweep:
                         [chain], f"chain for {expiry} returned HTTP {resp.status_code}"
                     )
                 payload = resp.json()
+                marked = [said for mark, said in CHAIN_MARKS.items() if payload.get(mark) is True]
+                if marked:
+                    return self.fail(
+                        [chain], f"Schwab marks the chain for {expiry} {' and '.join(marked)}"
+                    )
                 self._optioned.add(ticker)
                 chain.underlying_by_expiry[expiry.isoformat()] = schwab_number(
                     payload.get("underlyingPrice")

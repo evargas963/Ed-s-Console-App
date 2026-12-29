@@ -401,7 +401,9 @@ class LocalSchwab:
     n quotes requests have arrived, and 503 after 5 seconds without them; `quotes_body`: while
     set, the quotes endpoint answers 200 with these bytes as its body;
     `refuse_chain`: tickers whose next chain request is answered 502; `throttle_chain`: tickers
-    whose next chain request is answered 429; `withheld`: symbols the
+    whose next chain request is answered 429; `mark_chain`: ticker -> the top-level field its
+    next chain answer carries true (INDUCED: Schwab has sent isDelayed and isChainTruncated
+    false in every answer recorded); `withheld`: symbols the
     quotes answer leaves out; `quotes_together`: while set, a quotes request, a watchlist
     check too, is answered only once that many are waiting together (a barrier), and 503 after 5
     seconds alone;
@@ -457,6 +459,7 @@ class LocalSchwab:
         self.quotes_body: bytes | None = None
         self.refuse_chain: set[str] = set()
         self.throttle_chain: set[str] = set()
+        self.mark_chain: dict[str, str] = {}
         self.withheld: set[str] = set()
         self.quotes_together: threading.Barrier | None = None
         self.chains_together: threading.Barrier | None = None
@@ -499,6 +502,8 @@ class LocalSchwab:
             except threading.BrokenBarrierError:
                 return 503, {}
         payload = chain_payload(query["symbol"])
+        if query["symbol"] in self.mark_chain:
+            payload[self.mark_chain.pop(query["symbol"])] = True
         for ct in (*self.invalid, *self.unnamed) if query["symbol"] == "SPY" else ():
             side = "callExpDateMap" if ct["putCall"] == "CALL" else "putExpDateMap"
             payload[side].setdefault(
