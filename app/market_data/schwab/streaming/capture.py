@@ -1282,7 +1282,7 @@ def replay_quotes(db_path: str | Path, started: float, clock: Callable[[], float
         cut, records = restore_stock_records(decode_text_blob(stored))
         since = math.nextafter(cut, math.inf)  # the quotes received after the cut
         for topic, version in records:  # each record as of the cut, before its messages
-            bus.current[held_key("LEVELONE_EQUITIES", version["key"])] = (topic, version)
+            bus.current[held_key("LEVELONE_EQUITIES", topic_key(topic))] = (topic, version)
         log.info("quote steps: the stocks' records restored to %s", ct_label(cut))
     replayed = 0
     for ts_recv, key, content, timestamp in db.each_stored_block(

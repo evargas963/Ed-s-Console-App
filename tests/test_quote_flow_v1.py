@@ -422,7 +422,7 @@ def test_the_stocks_records_kept_are_whole_as_the_program_that_never_stopped():
             assert kept is not None
             _cut, records = begun.restore_stocks(kept)
             for topic, version in records:
-                buses[1].current[held_key("LEVELONE_EQUITIES", version["key"])] = (topic, version)
+                buses[1].current[held_key("LEVELONE_EQUITIES", "SPY")] = (topic, version)
         for state, bus in zip(states, buses, strict=True):
             if state is never or m["ts_recv"] >= halfway:
                 record = on_the_bus(
