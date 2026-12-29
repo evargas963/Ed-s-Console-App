@@ -28,7 +28,7 @@ from calc.order_flow import (
     compute_book_microstructure,
     readout_card,
 )
-from instrument_identity import ticker_storage_key
+from instrument_identity import is_future, is_index, ticker_storage_key
 from live_price_rows import price_row
 from option_contract import StreamedTop
 from push.asked import PanelAsk, venue_asked
@@ -99,6 +99,9 @@ class BookPanel(BookMicrostructure, BookTimes):
     book_feed_label: str
     #: the book's state and its time as every as-of mark says them (verdict.state_said)
     book_said: str
+    #: the Liquidity card's title: a stock's shares; a future or an index, which has no
+    #: shares to name, its ticker alone
+    book_title: str
     ticker: str
     venue: str
     no_book_text: str | None
@@ -191,6 +194,7 @@ def order_flow_microstructure(ticker: str, venue: str, now: float) -> BookPanel:
         "top_feed_label": top_label,
         "book_feed_label": book_label,
         "book_said": state_said(book_label, times["BOOK_TIME_text"]),
+        "book_title": t if is_future(t) or is_index(t) else f"{t} shares",
         "ticker": t,
         "venue": venue,
         "no_book_text": (
