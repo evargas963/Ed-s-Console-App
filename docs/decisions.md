@@ -209,6 +209,32 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   change; the forecast's version stays. The four calculators nothing called are deleted
   (`calc.level_read.read_of`, `calc.matrix_report.lean_way`, `into_way`, `close_way`): their tests
   read the product's own path (`calc.matrix_report.marked`).
+- 2026-12-29, an unknown dealers' part no longer withholds the model (model version 2026-12-29.4;
+  the operator: "i think that the matrix is wildly off because you are not using all the field you
+  have not figured out the proper weightinig system and i'm also thinking the same thing about the
+  bayes and mc number as well", and guidelines v1.1, accepted by him 2026-12-26: "A missing
+  component limits only the results that require it. Keep the known subtotal, the name of the
+  missing component, the available baseline, and any conditional forecast with its assumptions
+  visible."). This replaces the rule that withheld every model number while the drift of the
+  dealers' hedging or the amplifier at the price was not known. Measured on the day's record
+  (`matrix_calls`, read 2026-12-29 through 1:35 PM CT): $VIX had 35 recorded calls and the model was
+  withheld in all 35, each with "lean_reason: the stock's usual day volume or its expected move for
+  the day is not known", beside the options' own odds, so none of its calls could be graded; SPY had
+  945 calls, QQQ 3,821, IWM 313 and $SPX 544, the model withheld in 0 of them. While the drift or
+  the amplifier at the price is not known (no traded dollars, or the gamma there not priced) the
+  model now runs without the dealers (`calc.obligations._dealers_out`): the smile's own knots with
+  no amplifier, no hedging drift, the variance's Bayes level read against that smile, the order
+  flow's push over the near window when one is known, and the leveraged funds' trade late when it is
+  a part known. It says so: the heading reads "forecast without the dealers' positions", the trust
+  words say the dealer positions are not in this forecast and why (`Read.dealers_out_reason`: the
+  drift's own reason, or "the amplifier at the price is not known"), and the families it is run
+  again without are today's realized variance and, with a push, the order flow alone. A strike's
+  odds of a hold stay withheld on such a run, with that reason: a hold is the dealers' at the
+  strike. An amplifier at the price of ×10 or more still withholds the model, and one with no bound
+  (the dealers add at least all the market absorbs there) withholds it with the ×10 case ("the
+  amplifier at the price is ×10 or more, or has no bound"): a run without the dealers would say the
+  opposite of what is known of them. No price and no smile withhold it as before. Such a call is
+  graded with every call and, apart, with the calls made with a part out.
 - 2026-12-29, a strike's trade that cannot be priced no longer withholds the model (model version
   2026-12-29.1; the operator: "they need to be built and wired", and guidelines v1.1, accepted by
   him 2026-12-26: "A missing component limits only the results that require it. Keep the known

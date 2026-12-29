@@ -59,6 +59,7 @@ from calc.obligations import (
     ABSORB_SESSIONS,
     AMPLIFIER_AT_PRICE,
     AMPLIFIER_HERE,
+    AMPLIFIER_UNKNOWN,
     AT_ITS_END,
     CARRY_UNKNOWN,
     DEALERS,
@@ -89,6 +90,7 @@ from calc.obligations import (
     REALIZED,
     RUNS_AWAY,
     SCHEDULE_TIMES,
+    SMILE_ALONE,
     Absorption,
     ByTheClose,
     Horizon,
@@ -845,6 +847,8 @@ def _moves(
 PATHS_WITHIN = 2.0
 AMPLIFIERS = {697.0: 1.3, 698.0: 1.0, 700.0: 1.15, 702.0: 0.8, 703.0: 1.0, 704.0: None}
 MOVES = _moves(AMPLIFIERS)
+#: the same with SPY's amplifier at the price of its capture of 2026-11-12: no bound
+WILD = {**AMPLIFIERS, 700.0: 46.693951500677834}
 #: INDUCED: the session has time left and the expiry's at-the-money volatility is not known
 NO_MOVE = Moves(
     None, None, NO_CLOSE_AHEAD, 0.125, NO_IMPLIED_MOVE, ([], []), NO_IMPLIED_MOVE, (), None, None
@@ -1134,24 +1138,46 @@ def test_a_strike_that_cannot_be_touched_has_no_hold_whatever_its_amplifier():
 
 
 def test_a_touch_score_with_an_unknown_input_is_a_dash_with_why_and_keeps_its_baseline():
-    """Each input not known: no score, the reason its own, and the market's odds still stand."""
+    """Each input not known: no score, the reason its own, and the market's odds still stand.
+
+    The dealers' part not known (the drift, or the amplifier at the price) withholds only
+    what needs it (docs/decisions.md, 2026-12-29, model version 2026-12-29.4): the score is
+    the run's without the dealers, here the market's own, and a hold has none, with why.
+    """
     no_drift = _moves(AMPLIFIERS, drift=None, drift_reason=NO_CLOSE_AHEAD)
     row = _scores(AMPLIFIERS, 700.0, no_drift)[702.0]
-    assert (row["touch_close"], row["touch_near"], row["hold_if_touched"]) == (None, None, None)
-    assert row["touch_reason"] == NO_CLOSE_AHEAD
-    assert row["touch_baseline"] == pytest.approx(56.826146431530475, abs=PATHS_WITHIN)
-    assert row["touch_edge"] is None
+    assert (row["touch_close"], row["touch_near"]) == (
+        row["touch_baseline"],
+        row["touch_near_baseline"],
+    )
+    assert row["touch_close"] == pytest.approx(56.826146431530475, abs=PATHS_WITHIN)
+    assert (row["touch_reason"], row["touch_edge"]) == (None, 0.0)
+    assert (row["hold_if_touched"], row["hold_if_touched_reason"]) == (None, NO_CLOSE_AHEAD)
     assert _scores(AMPLIFIERS, None, MOVES)[702.0]["touch_reason"] == NO_PRICE
     # no move to the close: no score and no baseline, and the reason is the move's own
     still = _scores(AMPLIFIERS, 700.0, NO_MOVE)[702.0]
     assert (still["touch_close"], still["touch_baseline"]) == (None, None)
     assert (still["touch_reason"], still["hold_if_touched_reason"]) == (NO_IMPLIED_MOVE,) * 2
-    # the amplifier at the price is not known: the strike nearest 703.6 is 704
-    assert _scores(AMPLIFIERS, 703.6, MOVES)[702.0]["touch_reason"] == AMPLIFIER_AT_PRICE
+    # the amplifier at the price is not known (the strike nearest 703.6 is 704): the run is
+    # without the dealers, and the hold says why it has none
+    blind = _scores(AMPLIFIERS, 703.6, MOVES)[702.0]
+    assert (blind["touch_close"], blind["touch_reason"]) == (blind["touch_baseline"], None)
+    assert (blind["hold_if_touched"], blind["hold_if_touched_reason"]) == (None, AMPLIFIER_UNKNOWN)
     # an amplifier of 10 or more at the price has no bound: SPY's capture of 2026-11-12 holds 46.7
     # at the price, which would read every strike as certain
-    wild = _scores({**AMPLIFIERS, 700.0: 46.693951500677834}, 700.0, MOVES)[702.0]
+    wild = _scores(WILD, 700.0, MOVES)[702.0]
     assert (wild["touch_close"], wild["touch_reason"]) == (None, AMPLIFIER_AT_PRICE)
+    assert (wild["touch_near"], wild["hold_if_touched"], wild["touch_edge"]) == (None,) * 3
+    # INDUCED: the dealers add at least all the market absorbs at the price (no amplifier,
+    # the strike runs away): no model, never the run without the dealers
+    away = read({**AMPLIFIERS, 700.0: None}, 700.0, MOVES, {700.0})
+    assert (away.model_paths, away.model_reason) == (None, AMPLIFIER_AT_PRICE)
+    assert away.priced_paths is not None and away.dealers_out_reason is None
+    # the same strike with its amplifier not known alone: the run without the dealers
+    unknown_here = read({**AMPLIFIERS, 700.0: None}, 700.0, MOVES)
+    assert unknown_here.model_paths is not None
+    assert unknown_here.dealers_out_reason == AMPLIFIER_UNKNOWN
+    assert ahead(700.0, MOVES, unknown_here)["drift_when_said"] is None
     assert wild["touch_baseline"] == pytest.approx(56.826146431530475, abs=PATHS_WITHIN)
     # a strike whose own amplifier is not known has no odds of a hold, and says why
     unknown = _scores({**AMPLIFIERS, 702.0: None}, 700.0, MOVES)[702.0]
@@ -1256,7 +1282,7 @@ def test_the_target_is_the_neighbour_strike_touched_first_and_the_other_proves_i
     for unknown, why in (
         (target(AMPLIFIERS, None, read(AMPLIFIERS, None, MOVES)), NO_PRICE),
         (target(AMPLIFIERS, 700.0, read(AMPLIFIERS, 700.0, NO_MOVE)), NO_IMPLIED_MOVE),
-        (target(AMPLIFIERS, 703.6, read(AMPLIFIERS, 703.6, MOVES)), AMPLIFIER_AT_PRICE),
+        (target(WILD, 700.0, read(WILD, 700.0, MOVES)), AMPLIFIER_AT_PRICE),
         (target(pair, 700.0, read(pair, 700.0, _moves(pair))), NO_STRIKE_BESIDE),
     ):
         assert unknown["target_reason"] == why
@@ -1312,10 +1338,16 @@ def test_the_close_leans_with_the_drift_and_says_its_move_left_in_dollars():
     assert got["move_left"] == pytest.approx(3.5, abs=1e-12)
     # no drift: the price leans neither way
     assert _ahead(even, 700.0, _moves(even, drift=0.0))["lean_up"] == 50.0
-    # not known says why and is never a number; the move left stands without the drift
+    # the drift not known is never a number: the lean is the run's without the dealers, here
+    # the options' own, and says what it is without; the move left stands without the drift
     no_drift = _ahead(even, 700.0, _moves(even, drift=None, drift_reason=NO_CLOSE_AHEAD))
-    assert (no_drift["lean_up"], no_drift["lean_down"], no_drift["drift_dollars"]) == (None,) * 3
-    assert (no_drift["lean_reason"], no_drift["move_left_text"]) == (NO_CLOSE_AHEAD, "3.50")
+    assert (no_drift["lean_up"], no_drift["drift_dollars"]) == (no_drift["lean_priced_up"], None)
+    assert (no_drift["lean_reason"], no_drift["move_left_text"]) == (None, "3.50")
+    assert no_drift["lean_without_said"] == "without the dealers' positions"
+    hover = no_drift["realized_ratio_hover"]
+    assert hover is not None and f"({SMILE_ALONE}, " in hover
+    said = no_drift["family_trust_said"]
+    assert said is not None and f"dealer positions, not in this forecast: {NO_CLOSE_AHEAD}" in said
     assert _ahead(even, None, _moves(even))["lean_reason"] == NO_PRICE
     closed = Moves(
         None,
@@ -2221,9 +2253,9 @@ def test_the_lean_at_15_minutes_reads_the_paths_at_that_windows_end_with_its_own
     assert shut["lean_up"] is not None
     assert [shut[k] for k in ("lean_near_up", "lean_near_way", "lean_near_said")] == [None] * 3
     assert shut["lean_near_reason"] == NEAR_CLOSED
-    none = _ahead(even, 700.0, _moves(even, drift=None, drift_reason="the push is not known"))
+    none = _ahead(even, None, _moves(even))
     assert (none["lean_near_up"], none["lean_near_reason"]) == (None, none["lean_reason"])
-    assert none["lean_reason"] is not None
+    assert none["lean_reason"] == NO_PRICE
 
 
 def test_the_order_flows_push_is_the_models_own_and_the_order_flow_a_family_of_its_run():
@@ -2453,7 +2485,8 @@ def test_a_family_whose_drift_is_not_known_has_no_points_and_no_model_has_none()
 
     With neither part's drift known the funds and the dealers have no run: they are in no
     points and in no words, never a 0; today's realized variance, which reads no drift, has
-    its run. With no model (the drift not known) there is no run and nothing is said.
+    its run. With the drift not known the run is without the dealers, and the dealers have
+    no points of it. With no model (no price) there is no run and nothing is said.
     """
     moves = _moves(EVEN)
     seen = read(EVEN, 700.0, moves)
@@ -2467,12 +2500,16 @@ def test_a_family_whose_drift_is_not_known_has_no_points_and_no_model_has_none()
     said = leans["lean_parts_said"]
     assert said is not None and "leveraged funds" not in said and "dealer" not in said
     unknown = _moves(EVEN, drift=None, drift_reason=DRIFT_UNKNOWN)
-    blind = read(EVEN, 700.0, unknown)
+    out = read(EVEN, 700.0, unknown)
+    assert out.model_paths is not None and set(out.without_paths) == {REALIZED}
+    assert (out.model_reason, out.dealers_out_reason) == (None, DRIFT_UNKNOWN)
+    assert ahead(700.0, unknown, out)["lean_parts"] == leans["lean_parts"]
+    blind = read(EVEN, None, unknown)
     assert blind.model_paths is None and blind.without_paths == {}
-    none = ahead(700.0, unknown, blind)
+    none = ahead(None, unknown, blind)
     assert (none["lean_parts"], none["lean_near_parts"]) == (NO_POINTS, NO_POINTS)
     assert (none["lean_parts_said"], none["family_trust_said"]) == (None, None)
-    score = touch_scores(EVEN, 700.0, unknown, blind)[702.0]
+    score = touch_scores(EVEN, None, unknown, blind)[702.0]
     assert (score["touch_close_parts"], score["touch_parts_said"]) == (NO_POINTS, None)
 
 
@@ -2579,6 +2616,7 @@ def _model_processes() -> list[psutil.Process]:
 
 
 def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
+    """One job of the model's process returns every reading, the same as the run made here."""
     moves = _moves(EVEN)
     # dollars to get through each strike; 702 has no bound (0): it runs away
     through = dict.fromkeys(EVEN, 2.0e9) | {702.0: 0.0}
@@ -2611,6 +2649,7 @@ def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
 
 
 def test_the_model_process_ends_with_a_program_that_ends_at_once(tmp_path):
+    """The model's process ends when its program ends at once, no stop asked of it."""
     # INDUCED: a program that runs one job, writes its model process's pid, and ends at once
     # (os._exit, as capture.end does): no stop is asked of the process
     code = (
