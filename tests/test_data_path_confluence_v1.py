@@ -2640,8 +2640,10 @@ def test_every_dollar_that_must_trade_moves_the_price_as_much_and_the_funds_part
     funds' part a quarter of it. The funds selling $1 billion instead: the law of the $4
     billion that trade, taken over the $2 billion net, half of it, and less than the law of
     that net alone; the funds' part is minus a quarter. Each part alone, which a run without
-    a family reads, is the law of its own dollars. Nothing to trade moves nothing, and with
-    no push the model has no drift and no part of one.
+    a family reads, is the law of its own dollars. A hedging of $9 million left of $2,400
+    million that trade against each other at times of their own (hedging_offset) is priced
+    at the rate of the $2,409 million that trade, not of the $9 million. Nothing to trade
+    moves nothing, and with no push the model has no drift and no part of one.
     """
     open_at, spot = SPY_0DTE.now, SPY_0DTE.spot
     in_session = obligations.horizon(sessions(), open_at, open_at)
@@ -2651,9 +2653,10 @@ def test_every_dollar_that_must_trade_moves_the_price_as_much_and_the_funds_part
         size = 0.15 * math.sqrt(8.0 / math.pi) * day_move * math.sqrt(abs(dollars) / spot / 80e6)
         return math.copysign(size, dollars)
 
-    def moves(parts: tuple[float, float] | None) -> obligations.Moves:
+    def moves(parts: tuple[float, float] | None, offset: float = 0.0) -> obligations.Moves:
         why = None if parts is not None else obligations.NOTHING_BY_CLOSE
-        return push_confluence._moves(20.0, spot, (parts, why), 80e6, in_session, ([], []))
+        shape = ([], [])
+        return push_confluence._moves(20.0, spot, (parts, why), 80e6, in_session, shape, offset)
 
     same = moves((3.0e9, 1.0e9))
     assert same.drift == pytest.approx(law(4.0e9), rel=1e-12)
@@ -2665,6 +2668,10 @@ def test_every_dollar_that_must_trade_moves_the_price_as_much_and_the_funds_part
     assert against.drift_hedging == pytest.approx(law(3.0e9), rel=1e-12)
     assert against.drift_funds == pytest.approx(law(-1.0e9), rel=1e-12)
     assert against.drift_reason is None
+    opposed = moves((9.0e6, 0.0), 2.4e9)
+    assert opposed.drift == pytest.approx(law(2.409e9) * 9.0 / 2409.0, rel=1e-12)
+    assert opposed.drift_hedging == pytest.approx(law(2.409e9) * 9.0 / 2409.0, rel=1e-12)
+    assert opposed.drift is not None and opposed.drift < law(9.0e6) / 10.0
     still = moves((0.0, 0.0))
     assert (still.drift, still.drift_late, still.drift_reason) == (0.0, 0.0, None)
     none = moves(None)

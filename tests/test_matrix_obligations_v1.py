@@ -55,6 +55,7 @@ from calc.obligations import (
     ABSORB_SESSIONS,
     AMPLIFIER_AT_PRICE,
     AMPLIFIER_HERE,
+    AT_ITS_END,
     CARRY_UNKNOWN,
     DEALERS,
     DELTA_MISSING,
@@ -95,9 +96,11 @@ from calc.obligations import (
     contract_unwind,
     days_to_close,
     delta_decay,
+    drift_parts,
     drift_to_close,
     expiry_unwind,
     funds_out,
+    hedging_offset,
     hold_scores,
     horizon,
     into_close,
@@ -1409,6 +1412,66 @@ def test_the_unwinds_share_of_the_hedging_is_its_dollars_over_all_the_hedgings()
     assert unwind_share_by_time(only_decay) == ((0.0, 1.0), [0.0, 0.0])
     against = ByTheClose({strike: -timed[1][-1]}, None, {strike: timed[1][-1]}, None, timed)
     assert unwind_share_by_time(against) == NOTHING_TIMED
+
+
+def test_a_contract_within_rounding_of_its_end_trades_evenly():
+    """INDUCED on SPY's same-day chain: a call whose formula delta is its end to the last digit.
+
+    The 783 call at a volatility of 5% and no dividend, the price at 776.61: the
+    Black-Scholes-Merton delta is 1.1e-16, a float's rounding from the 0 it ends at, while
+    Schwab's DELTA (INDUCED: 0.97) leaves dollars to unwind. The share of a way that small
+    is a ratio of two roundings and no measure, so the contract is at its end and trades
+    evenly over the time, as one no delta prices does.
+    """
+    contracts, spot = spy_0dte_book()
+    call = next(c for c in contracts if c.putCall == "CALL" and c.strikePrice == 783.0)
+    near = replace(call, VOLATILITY=5.0, dividendYield=0.0, DELTA=0.97)
+    one = contract_unwind(near, spot, {})
+    assert one is not None and one[0] != 0 and near.interestRate is not None
+    terms = (0.05, 1, near.interestRate / 100.0, 0.0)
+    now = bsm_gamma_delta(spot, 783.0, SPY_0DTE_DAYS / 365.0, *terms)[1]
+    assert 0.0 < abs(one[1] - now) < AT_ITS_END
+    times, traded = unwind_by_time([[near]], spot, {}, SPY_0DTE_DAYS)
+    assert traded == pytest.approx([one[0] * at for at in times])
+
+
+def test_an_unwind_and_a_decay_that_nearly_cancel_move_the_price_at_the_rate_of_all_that_trades():
+    """INDUCED: an unwind of +$1,209M against a decay of -$1,200M, a net of $9M by the close.
+
+    The decay trades evenly and the unwind on its own times (a third by half the time, two
+    thirds by nine tenths), so the two are not one order of their $9M: the $2,400M that trade
+    against each other (hedging_offset) are in the order's size, and every dollar moves the
+    price at the rate of the $2,409M that trade (drift_parts; docs/SOURCES.md zarinelli-2015).
+    The price pushed by each time is that rate on the dollars traded by then, and never more
+    than the law says of all of it. Priced at the rate of the net alone, the price pushed at
+    nine tenths of the time was 30 times the drift by the close. On one side, or with nothing
+    settling, nothing trades against anything.
+    """
+    unwind, decay = 1.209e9, -1.2e9
+    spot, day_move, volume = 757.0, 0.0142, 60e6
+    by = ((0.0, 0.5, 0.9, 1.0), (0.0, 0.33 * unwind, 0.67 * unwind, unwind))
+    close = ByTheClose({700.0: decay}, None, {757.0: unwind}, None, by)
+    assert hedging_offset(close) == pytest.approx(2.4e9)
+    assert hedging_offset(ByTheClose({700.0: 8.0e8}, None, {757.0: unwind}, None, by)) == 0.0
+    assert hedging_offset(ByTheClose({700.0: decay}, None, {}, NONE_SETTLES)) == 0.0
+    whole = drift_parts((2.409e9, 0.0), spot, day_move, volume)
+    parts = drift_parts((unwind + decay, 0.0), spot, day_move, volume, hedging_offset(close))
+    assert whole is not None and parts is not None
+    rate, drift = whole[0] / 2.409e9, parts[0]
+    assert drift == pytest.approx(rate * 9.0e6, rel=1e-12)
+    moves = replace(
+        _moves(EVEN, drift=drift),
+        drift_hedging=drift,
+        drift_funds=0.0,
+        drift_late=0.0,
+        unwind_share_by_time=unwind_share_by_time(close),
+    )
+    even, (times, timed) = obligations._hedging(moves, drift)
+    pushed = [even * at + made for at, made in zip(times, timed, strict=True)]
+    traded = [decay * at + dollars for at, dollars in zip(*by, strict=True)]
+    assert pushed == pytest.approx([rate * dollars for dollars in traded], rel=1e-9)
+    assert max(abs(push) for push in pushed) < whole[0]
+    assert pushed[-1] == pytest.approx(drift, rel=1e-9)
 
 
 def test_the_dealers_unwind_moves_the_price_when_it_trades():

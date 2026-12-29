@@ -118,6 +118,7 @@ from calc.obligations import (
     drift_parts,
     drift_to_close,
     funds_out,
+    hedging_offset,
     hold_scores,
     horizon,
     into_close,
@@ -1314,6 +1315,7 @@ def _moves(
     day_volume: float | None,
     span: Horizon,
     shape: tuple[list[OptionContract], list[float]],
+    offset: float = 0.0,
 ) -> Moves:
     """Return what the price can do over the levels' Horizon `span` (calc.obligations.Moves).
 
@@ -1322,7 +1324,8 @@ def _moves(
     close in its two parts (the dealers' hedging, the leveraged funds' trade:
     calc.obligations.push_parts; None, with why, while the model has no push), against the
     stock's usual day volume `day_volume` (calc.obligations.drift_parts), and the drift of
-    each part alone, which a run without a family reads; the smile of `shape`'s contracts
+    each part alone, which a run without a family reads, the hedging's at the rate of all of
+    it that trades (`offset`: calc.obligations.hedging_offset); the smile of `shape`'s contracts
     (the expiry's, _smile) over the same days and the open session's prices by the minute
     (_session_open), which the model's Bayes level is read from. With no move to
     the close, why: no close is ahead, or one is and the volatility gives none; the smile then
@@ -1333,8 +1336,11 @@ def _moves(
     parts, no_push = push
     hedging = funds = shared = None
     if parts is not None:
-        hedging, funds = (_day_drift(part, (atm_iv_pct, spot), day_volume, span) for part in parts)
-        shared = drift_parts(parts, spot, _session_move(atm_iv_pct, span), day_volume)
+        day_move = _session_move(atm_iv_pct, span)
+        funds = _day_drift(parts[1], (atm_iv_pct, spot), day_volume, span)
+        alone = drift_parts((parts[0], 0.0), spot, day_move, day_volume, offset)
+        hedging = None if alone is None else alone[0]
+        shared = drift_parts(parts, spot, day_move, day_volume, offset)
     drift, late = (None, None) if shared is None else shared
     sigma = implied_move(atm_iv_pct, None if left is None else left / 365.0)
     why = None if sigma else NO_CLOSE_AHEAD if left is None else NO_IMPLIED_MOVE
@@ -2075,6 +2081,7 @@ def confluence_payload(
         usual,
         span,
         (published.priced_by_expiry[chosen], _session_open(own_bars, now)),
+        hedging_offset(close),
     )
     # the stock's order flow first: its push over the near window is the model's own
     steps = quote_steps(tk)
