@@ -831,8 +831,10 @@
       view = S.liqView;
     c.classList.toggle("liq-composite", key === "COMPOSITE");
     // the stock's own book, never an option's: its ticker's shares (the exchange is the lit
-    // venue button beside it); the title's place fits no more on the 1920×950 Desk
-    $("tdmLiqTitle").textContent = orDash(m && m.ticker) + " shares";
+    // venue button beside it); the title's place fits no more on the 1920×950 Desk. A symbol
+    // with no book (a future, an index) has no shares to name: its ticker alone
+    $("tdmLiqTitle").textContent =
+      orDash(m && m.ticker) + (m && m.book_status === "no_book" ? "" : " shares");
     c.querySelector("[data-liqvenue]").classList.toggle("on", key === "COMPOSITE");
     var depth = liqDepth(view);
     var body = c.querySelector(".liq-body"),
