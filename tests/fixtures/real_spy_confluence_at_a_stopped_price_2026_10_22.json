@@ -201,6 +201,7 @@
       "realized_points_error": null
     },
     "lean_parts_said": null,
+    "lean_priced_said": null,
     "lean_priced_up": null,
     "lean_reason": "the expiry's at-the-money volatility gives no move to the close",
     "lean_said": null,

@@ -1757,6 +1757,7 @@
 }
 
 .cms .cms-split {
+  position: relative;
   display: flex;
   height: 10px;
   overflow: hidden;
