@@ -19,6 +19,7 @@ feed health, and the database writer.
 from __future__ import annotations
 
 import asyncio
+import base64
 import itertools
 import json
 import logging
@@ -41,7 +42,12 @@ from calc.order_flow import Book, Exchanges, Json, Level
 from calibration.complete_chain_capture import CAPTURE_BASIS, CaptureExpiry, CaptureMessage
 from db_authority import resolve_stream_db_path
 from instrument_identity import ticker_storage_key
-from json_blob_codec import decode_text_blob, encode_json_blob, encode_text_blob
+from json_blob_codec import (
+    decode_text_blob,
+    encode_headed_blob,
+    encode_json_blob,
+    encode_text_blob,
+)
 from numeric_contract import count_text, fixed_text, schwab_count, schwab_number, schwab_time_ms
 from option_contract import (
     GREEK_FIELDS,
@@ -1603,13 +1609,24 @@ def _posted_levels_row(m: PostedLevelsMessage) -> tuple[str, str, float, bytes]:
     )
 
 
+def look_back_changes_blob(changes: dict[str, Any]) -> bytes:
+    """Return a checkpoint's changes as stored: its `values` as their bytes under the rest.
+
+    The message carries the arrays' bytes as base64 text, so it is held, spilled and kept
+    as any message is (_spill_record); stored, they are the bytes themselves, which a start
+    reads in bulk (state.OrderFlowState.restore).
+    """
+    head = {k: v for k, v in changes.items() if k != "values"}
+    return encode_headed_blob(head, base64.b64decode(changes["values"]))
+
+
 def _look_back_row(m: LookBackCheckpoint) -> tuple[float, str, float | None, bytes, bytes]:
     """Return a look-back checkpoint as its lookback_checkpoints row."""
     return (
         m["cut_ts"],
         m["cut_et_date"],
         m["previous_cut_ts"],
-        encode_json_blob(m["look_back_changes"], default=None),
+        look_back_changes_blob(m["look_back_changes"]),
         encode_json_blob(m["look_back_seeds"], default=None),
     )
 

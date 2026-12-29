@@ -235,6 +235,27 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   amplifier at the price is ×10 or more, or has no bound"): a run without the dealers would say the
   opposite of what is known of them. No price and no smile withhold it as before. Such a call is
   graded with every call and, apart, with the calls made with a part out.
+- 2026-12-29, a matrix said on a chain that is not live is no call (model version 2026-12-29.3; the
+  operator: "this the heart of the matrix", and guidelines v1.1, accepted by him 2026-12-26:
+  "Compare model and baseline on identical eligible calls."). The record graded forecasts the matrix
+  made on the last close's chain; the page shows such a matrix as before, with the verdict in its
+  heading, and the record no longer counts it a forecast (`push/report_card.py`). With it, a /chains
+  answer Schwab itself marks delayed or cut short is refused, never priced as a live, whole chain
+  (`feed/chain_sweep.py`). Eligibility changed, so the report card grades the version apart (pull
+  request 1882).
+- 2026-12-29, each minute carries its time of day's usual share of the variance (model version
+  2026-12-29.2; the operator: "i think that the matrix is wildly off ... i'm also thinking the same
+  thing about the bayes and mc number as well"). A past minute's squared return was judged against
+  the Horizon's variance divided evenly by its minutes, and each step of a path carried an even
+  share; a session does not trade so. Schwab's recorded 1-minute bars, 35 and 36 whole sessions
+  (2026-11-04 to 12-28) each of SPY, QQQ, IWM and $SPX: the first 30 minutes make 21.5 to 24.0% of a
+  session's variance (an even share is 7.7%). Seen on the live page, IWM, 09:46 CT: "REALIZED VOL
+  1.6× priced" on an ordinary morning, the model's touch odds at 268 at 41% against the options' own
+  25%. The model now reads each minute against its quarter hour's usual share over the newest 20
+  closed sessions as long as today's (`calc.obligations.usual_variance_shares`, `variance_clock`),
+  and each step of a path carries the share its time of day makes; the total variance to the close
+  is unchanged. A control on sessions the measure never saw read a level of 1.00 to 1.10 where the
+  even split read 1.51 to 1.80 (pull request 1879).
 - 2026-12-29, a strike's trade that cannot be priced no longer withholds the model (model version
   2026-12-29.1; the operator: "they need to be built and wired", and guidelines v1.1, accepted by
   him 2026-12-26: "A missing component limits only the results that require it. Keep the known

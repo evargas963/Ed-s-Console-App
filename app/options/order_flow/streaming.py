@@ -512,10 +512,10 @@ def _apply(topic: str, msg: Any) -> None:
 def _restore(restore: Restore) -> None:
     """Run each of the daemon's replays in turn, each service's versions held taken after its own.
 
-    So a stock's quote steps are whole once its replay ends, never waiting on the option
-    contracts'. A replay that fails is logged with its traceback, and its service's records begin
-    with the versions held (OrderFlowState.take_held): what it restored, or replayed, before it
-    failed is not known to be whole, and a wrong total is worse than none.
+    So the option contracts' look-back, restored in seconds, is whole once its own ends, never
+    waiting on the stocks' replay. A replay that fails is logged with its traceback, and its
+    service's records begin with the versions held (OrderFlowState.take_held): what it restored,
+    or replayed, before it failed is not known to be whole, and a wrong total is worse than none.
     """
     for service, replay in restore:
         try:
