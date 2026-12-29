@@ -32,6 +32,8 @@ from dataclasses import replace
 from datetime import datetime
 from urllib.parse import urlencode
 
+import pytest
+
 import app.options.order_flow.state as ofls
 import app.options.order_flow.streaming as ofs
 from app.market_data.schwab.streaming import capture
@@ -703,6 +705,41 @@ def test_outside_the_option_session_every_watchlist_ticker_is_fetched_once_and_a
         "chain for 2026-10-09 returned HTTP 502"
     ]
     assert idle, "the close values stand: nothing more is asked for until the next session"
+
+
+@pytest.mark.parametrize(
+    ("mark", "said"), [("isDelayed", "delayed"), ("isChainTruncated", "truncated")]
+)
+def test_a_chain_schwab_marks_delayed_or_truncated_is_refused_and_the_next_is_taken(
+    tmp_path, mark, said
+):
+    """Schwab's own word that a /chains answer is delayed, or cut short, is read: no chain.
+
+    INDUCED: TSLA's chain answer carries `mark` true, which Schwab has sent false in every
+    answer recorded, on a Saturday (each ticker fetched once, a failed one again). The
+    answer is recorded as sent and the ticker published as failed with Schwab's mark named,
+    so the last chain stands with its age and why; TSLA is asked again, and that answer,
+    unmarked, is its chain.
+    """
+    schwab = LocalSchwab()
+    schwab.mark_chain = {"TSLA": mark}
+    _daemon, sweep, client, published = _setup(tmp_path, schwab, et_ts("2026-10-03 12:00"))
+    stop = threading.Event()
+    try:
+        for _ in range(10):
+            if not sweep.step(client, stop):
+                break
+    finally:
+        schwab.close()
+    chains = [(q["symbol"], q["fromDate"]) for q in schwab.asked(CHAIN)]
+    assert chains == [("SPY", "2026-11-20"), ("TSLA", "2026-10-09"), ("TSLA", "2026-10-09")]
+    assert [(t, m["failed"]) for t, m in published if "failed" in m] == [
+        ("chain.TSLA", f"Schwab marks the chain for 2026-10-09 {said}")
+    ]
+    answers = [m for t, m in published if t == "chainanswer.TSLA"]
+    assert [json.loads(m["chains"]).get(mark) for m in answers] == [True, None]
+    delivered = {m["ticker"] for t, m in published if t.startswith("chain.") and "failed" not in m}
+    assert delivered == {"SPY", "TSLA"}
 
 
 def test_a_held_contracts_record_ends_with_its_connection(tmp_path):
