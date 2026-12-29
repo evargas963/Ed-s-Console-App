@@ -573,7 +573,7 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   await expect(move.locator(".cms-v")).toHaveText(
     "± " + o.move_left_text + " · 15 min ± " + o.move_near_text,
   );
-  expect([o.move_left_text, o.move_near_text]).toEqual(["4.24", "0.91"]);
+  expect([o.move_left_text, o.move_near_text]).toEqual(["4.24", "1.34"]);
   expect(await along(move.locator(".cms-fill"), "left")).toBeCloseTo(r.expected_range.from_pct, 0);
   expect(await along(move.locator(".cms-fill"), "width")).toBeCloseTo(
     r.expected_range.width_pct,

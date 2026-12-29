@@ -92,6 +92,30 @@ def test_a_flat_smile_has_its_own_volatility_at_every_level_and_a_skew_is_double
     assert kept == [698.0, 700.0, 702.0]
 
 
+def test_a_step_carries_the_variance_its_time_of_day_makes():
+    """INDUCED: the first half of the horizon's time makes 0.8 of its variance; a flat smile.
+
+    The reflection principle, as the flat smile's own test reads it: by the near window's end,
+    half the time, the odds of a touch are 2 x (1 - Φ(d / (s √0.8))), and 2 x (1 - Φ(d / (s
+    √0.5))) with every minute the same; by the close both are 2 x (1 - Φ(d / s)). The clock
+    moves when the variance is made, never how much.
+    """
+    sigma, d = 0.01, 0.006
+    run = Run([-0.05, 0.05], [sigma, sigma], (1.0, 1.0), 0.0, None, NOTHING_LATE, NOTHING_TIMED)
+    front = simulate_runs([run], 0.5, ((0.0, 0.5, 1.0), (0.0, 0.8, 1.0)))[0]
+    even = simulate_runs([run], 0.5)[0]
+
+    def odds(variance_share: float) -> float:
+        return 200.0 * (1.0 - NormalDist().cdf(d / (sigma * math.sqrt(variance_share))))
+
+    assert front.near_steps == even.near_steps == STEPS // 2
+    assert front.touch(d, STEPS // 2) == pytest.approx(odds(0.8), abs=PATHS_WITHIN)
+    assert even.touch(d, STEPS // 2) == pytest.approx(odds(0.5), abs=PATHS_WITHIN)
+    assert front.touch(d) == pytest.approx(odds(1.0), abs=PATHS_WITHIN)
+    assert even.touch(d) == pytest.approx(odds(1.0), abs=PATHS_WITHIN)
+    assert odds(0.8) - odds(0.5) > 10.0
+
+
 def test_schwabs_captured_smile_is_the_harmonic_mean_of_its_local_volatility():
     """SPY's same-day smile of 2026-11-12: every strike with a volatility of Schwab's counts.
 

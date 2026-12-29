@@ -112,7 +112,7 @@
       "realized_ratio": 1.0,
       "realized_ratio_text": "prior \u00b7 no minute yet",
       "realized_ratio_place": 50.0,
-      "realized_ratio_hover": "The volatility of the minutes traded today over the volatility the model had for them (the options' smile and the dealers' gamma): now \u00d71.00, the newest minutes counting most; over the day so far \u00d71.00. est.",
+      "realized_ratio_hover": "The volatility of the minutes traded today over the volatility the model had for them (the options' smile and the dealers' gamma, every minute of the time to the close counted the same: no regular session is open, or no earlier one as long as today's is held): now \u00d71.00, the newest minutes counting most; over the day so far \u00d71.00. est.",
       "target_strike": 709.0,
       "target_strike_text": "709",
       "target_odds": 58.9375,

@@ -789,7 +789,7 @@ NO_SESSION_CLOCK = VarianceClock((), EVEN_VARIANCE, EVEN_SAID)
 
 
 def variance_clock(
-    usual: tuple[list[float], int] | None, horizon_minutes: float | None, prices_held: int
+    usual: tuple[Sequence[float], int] | None, horizon_minutes: float | None, prices_held: int
 ) -> VarianceClock:
     """Return the VarianceClock of a Horizon `horizon_minutes` long that ends at a session's close.
 
@@ -800,26 +800,30 @@ def variance_clock(
     the minute it begins in counted for the part of it left, and each minute, traded or
     ahead, makes its usual share over that. With no usual (None), a Horizon that reaches
     back past the session's open (none is open), or minutes left that usually make nothing,
-    every minute makes the same (EVEN_SAID).
+    every minute makes the same (EVEN_SAID); with no Horizon, NO_SESSION_CLOCK. The session's
+    bars are taken as its minutes in order (Schwab sent 390 a session for SPY, QQQ and IWM on
+    105 of 107 sessions recorded to 2026-12-28).
     """
+    if horizon_minutes is None:
+        return NO_SESSION_CLOCK
     held = max(0, prices_held - 1)
-    shares, read_from = ([], 0) if usual is None else usual
-    begun = None if horizon_minutes is None else len(shares) - horizon_minutes
-    if horizon_minutes is None or begun is None or begun < 0:
-        each = [] if not horizon_minutes else [1.0 / horizon_minutes] * held
-        return VarianceClock(each, EVEN_VARIANCE, EVEN_SAID)
+    even = VarianceClock([1.0 / horizon_minutes] * held, EVEN_VARIANCE, EVEN_SAID)
+    shares, read_from = usual or ((), 0)
+    begun = len(shares) - horizon_minutes
+    if begun < 0:
+        return even
     first = min(int(begun), len(shares) - 1)
     ahead_of = [shares[first] * (first + 1 - begun), *shares[first + 1 :]]
     left = sum(ahead_of)
     if left <= 0:
-        return VarianceClock([1.0 / horizon_minutes] * held, EVEN_VARIANCE, EVEN_SAID)
+        return even
     times = [0.0, *((m - begun) / horizon_minutes for m in range(first + 1, len(shares) + 1))]
     made = [0.0, *(float(v) for v in np.cumsum(ahead_of) / left)]
     return VarianceClock(
         [shares[min(m, len(shares) - 1)] / left for m in range(held)],
         (times, made),
-        "each minute at its time of day's usual share of the session's variance, read from "
-        f"the newest {count_noun_text(read_from, 'session', 'sessions')} as long",
+        "each minute at its time of day's usual share of a session's variance, read from the "
+        f"newest {count_noun_text(read_from, 'session', 'sessions')} of today's length",
     )
 
 
@@ -911,8 +915,9 @@ class Moves:
     VOLATILITY at every strike, times the root of the years left), fewer than two with
     `smile_reason`; `session_prices`: the price at each minute's end of the regular session open
     now (session_prices), empty with none open, `horizon_minutes`: the Horizon's length
-    in minutes, and `variance_clock`: what each time of day makes of the Horizon's variance
-    (variance_clock): what the variance's Bayes level is read from (read).
+    in minutes, and `usual_variance_shares`: what each minute of a session as long usually
+    makes of its variance (usual_variance_shares): what the variance's Bayes level is read
+    from (read, _clock).
     """
 
     sigma_to_close: float | None
@@ -950,9 +955,9 @@ class Moves:
     #: dealers' hedging dollars it has traded by each) (unwind_share_by_time); the rest of
     #: the hedging is spread evenly over the time
     unwind_share_by_time: tuple[Sequence[float], Sequence[float]] = NOTHING_TIMED
-    #: what each time of day makes of the Horizon's variance (variance_clock); with no
-    #: session open, every minute the same
-    variance_clock: VarianceClock = NO_SESSION_CLOCK
+    #: what each minute of a session as long as today's usually makes of its variance, and
+    #: the sessions read (usual_variance_shares); with none read, every minute the same
+    usual_variance_shares: tuple[Sequence[float], int] | None = None
     #: how far the dealers' positions are trusted, in words: the assumption of the open
     #: interest's side, and once the day's trades move them, each part's gain
     #: (calc.dealer_position.trust_words)
@@ -963,6 +968,13 @@ class Moves:
     #: how far the order flow's push is trusted, or why the forecast is without it, in words
     #: (calc.quote_flow.flow_trust_words); None where no flow was read (a test's bare Moves)
     flow_trust_said: str | None = None
+
+
+def _clock(moves: Moves) -> VarianceClock:
+    """Return the VarianceClock of `moves`' Horizon and the session open in it (variance_clock)."""
+    return variance_clock(
+        moves.usual_variance_shares, moves.horizon_minutes, len(moves.session_prices)
+    )
 
 
 class Ahead(TypedDict):
@@ -1255,13 +1267,14 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
     low = None if spot is None or left is None else spot - left
     high = None if spot is None or left is None else spot + left
     # the near window's move is its share of the variance to the close, at its time of day
+    clock = _clock(moves)
     near_made = (
         None
         if moves.near_share is None
-        else float(np.interp(moves.near_share, *moves.variance_clock.variance_by_time))
+        else float(np.interp(moves.near_share, *clock.variance_by_time))
     )
     near = None if left is None or near_made is None else left * math.sqrt(near_made)
-    ratio, ratio_said = _realized_ratio(seen, moves.variance_clock.usual_said)
+    ratio, ratio_said = _realized_ratio(seen, clock.usual_said)
     # with no minute traded yet the level is the prior alone: said, never read as measured
     prior = len(moves.session_prices) < 2
     return {
@@ -1710,7 +1723,7 @@ def _without(
     if moves.drift_funds is not None and moves.horizon_minutes is not None:
         knots, smile = moves.smile
         level = heat(
-            variance_ratios(moves.session_prices, knots, smile, moves.variance_clock.minute_shares)
+            variance_ratios(moves.session_prices, knots, smile, _clock(moves).minute_shares)
         )
         late = (moves.drift_funds, model.late_push[1])
         out[DEALERS] = Run(priced[0], smile, level, 0.0, model.near_push, late)
@@ -1757,14 +1770,14 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
     or more is no knot of it, and the path reads the line between its neighbours. Its variance
     is at the Bayes level of the session's minutes (calc.read_model.heat): each minute of
     `moves.session_prices` against the variance this same model has for a minute of its time of
-    day at the price it began at (variance_ratios, `moves.variance_clock`), so what the
+    day at the price it began at (variance_ratios, _clock), so what the
     dealers did to the move is counted once, in the amplifier, and the level says only what
     the smile and the dealers did not; the steps of the next NEAR_MINUTES read the level now,
     which is every step once the close is inside them. No model, with why, while the drift
     or the amplifier at the price is not known, or that amplifier is AMPLIFIER_SAID_TO or
     more: a move stretched ten times or more reads every strike as certain.
     """
-    (strikes, sigmas), clock = moves.smile, moves.variance_clock
+    (strikes, sigmas), clock = moves.smile, _clock(moves)
     if spot is None or moves.horizon_minutes is None or len(strikes) < 2:
         why = NO_PRICE if spot is None else moves.smile_reason
         return Read(None, why, None, why)

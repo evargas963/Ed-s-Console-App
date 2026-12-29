@@ -1295,9 +1295,12 @@ def test_a_forecast_changed_below_the_printed_digit_and_a_picked_expiry_are_each
 
     INDUCED: the instants, from 14:00:00 ET of 2026-11-12 with nothing received since the
     capture. The answer sent to a second page at one instant is one forecast: one row. A
-    second later every strike's odds are the same and the dollars that must trade by the
-    close are not: a forecast, a row. Four seconds on the time left alone moves one strike's
-    odds by less than the page prints (each printed odds the same): another forecast, a row,
+    second later the dollars that must trade by the close have moved, and two strikes' odds
+    by one path of the 4,000, less than the page prints (each printed odds the same): a
+    forecast, a row. Four seconds on three strikes' odds have moved, one by a printed digit
+    (each second of the day carries its time of day's variance, so the next 15 minutes' odds
+    move as the window does: docs/SOURCES.md zhang-intraday-realized-volatility): another
+    forecast, a row,
     the odds in it the ones sent at full precision (guideline v1.1; the outside audit of
     2026-12-27: "a distinct published probability survives rounding"). The next expiry picked
     is a forecast of its own: a row of matrix_view_calls, as sent, and none of the report
@@ -1357,14 +1360,19 @@ def test_a_forecast_changed_below_the_printed_digit_and_a_picked_expiry_are_each
         first = _sent_to_a_page(at, tk=tk)
         _sent_to_a_page(at, tk=tk)  # a second page, the same instant
         assert len(_calls_stored(recorded)) == 1
-        # a second later every strike's odds are the same and a driver is not: a forecast
+        # a second later a driver has moved, and two strikes' odds by less than is printed
         driver = _sent_to_a_page(at + timedelta(seconds=1), tk=tk)
-        assert _as_sent(driver) == _as_sent(first)
+        assert _printed(driver) == _printed(first)
+        sooner = zip(_as_sent(first), _as_sent(driver), strict=True)
+        assert [(was, now) for was, now in sooner if was != now] == [
+            ((270.0, 74.425, 42.45, 73.525), (270.0, 74.45, 42.475, 73.525)),
+            ((267.5, 24.05, 0.725, 23.375), (267.5, 24.05, 0.725, 23.35)),
+        ]
         assert driver["obligations"]["by_close"] != first["obligations"]["by_close"]
         rows = _calls_stored(recorded)
         assert [row[0] for row in rows] == [at.timestamp(), at.timestamp() + 1.0]
         assert decode_json_blob(rows[1][3])["by_close"] == driver["obligations"]["by_close"]
-        # four seconds on, strike 267.5's odds by the close are 48.55, from 48.575: both print 49%
+        # four seconds on, strike 270's odds within 15 minutes are 42.5, from 42.45: 43% from 42%
         lmp.record_feed_heartbeat(
             daemon_status(
                 at.timestamp() + 4.0,
@@ -1374,9 +1382,16 @@ def test_a_forecast_changed_below_the_printed_digit_and_a_picked_expiry_are_each
             )
         )
         again = _sent_to_a_page(at + timedelta(seconds=4), tk=tk)
-        assert [_printed(a) for a in (first, again)] == [_printed(first)] * 2
         moved = [(was, now) for was, now in zip(_as_sent(first), _as_sent(again)) if was != now]
-        assert moved == [((267.5, 48.575, 21.35, 23.0), (267.5, 48.55, 21.35, 23.0))]
+        assert moved == [
+            ((272.5, 5.6, 0.0, 5.3), (272.5, 5.6, 0.0, 5.325)),
+            ((270.0, 74.425, 42.45, 73.525), (270.0, 74.425, 42.5, 73.525)),
+            ((267.5, 24.05, 0.725, 23.375), (267.5, 24.05, 0.725, 23.35)),
+        ]
+        reprinted = zip(_printed(first), _printed(again), strict=True)
+        assert [(was, now) for was, now in reprinted if was != now] == [
+            (("74", "42", "74"), ("74", "43", "74"))
+        ]
         rows = _calls_stored(recorded)
         assert [row[0] - at.timestamp() for row in rows] == [0.0, 1.0, 4.0]
         assert _as_recorded(decode_json_blob(rows[2][3])) == _as_sent(again)

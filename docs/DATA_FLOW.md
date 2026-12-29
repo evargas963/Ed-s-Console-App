@@ -665,10 +665,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `calc.obligations.touch_scores`, every odds read from one run of the read's model,
   `calc.obligations.read`: the price simulated to the close on the expiry's smile, Schwab's
   volatility at every strike, `push.confluence._smile`, with the dealers' gamma at each strike a
-  path crosses, the Bayes level of the session's own minutes and the net hedging flow's drift (the
-  dealers' unwind of the expiries that settle at the close made as each contract's delta runs to its
-  end, `calc.obligations.unwind_by_time`, the rest of their part evenly over the time left, the
-  leveraged funds' part in the session's last 30 minutes: `calc.obligations.drift_parts`,
+  path crosses, the Bayes level of the session's own minutes, each minute and step at its time of
+  day's usual share of the variance (`calc.obligations.variance_clock`), and the net hedging flow's
+  drift (the dealers' unwind of the expiries that settle at the close made as each contract's delta
+  runs to its end, `calc.obligations.unwind_by_time`, the rest of their part evenly over the time
+  left, the leveraged funds' part in the session's last 30 minutes: `calc.obligations.drift_parts`,
   `calc.obligations.drift_when_said`), `calc.read_model`; the first view's table is the strike, this
   score, why, and its key levels, every other column past it, operator, message 282), the dollars to
   get through each strike and its read, the dealers' trade there, what the market trades for a move,

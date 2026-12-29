@@ -64,6 +64,7 @@ from calc.obligations import (
     DEALERS,
     DELTA_MISSING,
     DRIFT_UNKNOWN,
+    EVEN_SAID,
     GAMMA_MISSING,
     IMPACT_CONSTANT,
     INTO_NOT_INDEX,
@@ -76,6 +77,7 @@ from calc.obligations import (
     NO_IMPLIED_MOVE,
     NO_MULTIPLIER,
     NO_PRICE,
+    NO_SESSION_CLOCK,
     NO_SIDED_TRADE,
     NO_SMILE,
     NO_STRIKE_BESIDE,
@@ -93,6 +95,7 @@ from calc.obligations import (
     Modelled,
     Moves,
     Read,
+    VarianceClock,
     absorption,
     ahead,
     amplifier_reach,
@@ -133,9 +136,18 @@ from calc.obligations import (
     unwind_settling,
     unwind_share_by_time,
     usual_day_volume,
+    usual_variance_shares,
+    variance_clock,
 )
 from calc.option_window import OptionFlow
-from calc.read_model import NOTHING_TIMED, PAIRS, heat, paired_error, variance_trust
+from calc.read_model import (
+    EVEN_VARIANCE,
+    NOTHING_TIMED,
+    PAIRS,
+    heat,
+    paired_error,
+    variance_trust,
+)
 from feed.chain_sweep import ChainSweep, funds_sent
 from numeric_contract import dollars_text, signed_dollars_text, signed_text
 from option_contract import OptionContract
@@ -309,6 +321,65 @@ def test_the_usual_day_volume_is_the_mean_of_the_closed_sessions_captured_bars()
     assert usual_day_volume([], sessions(), NOON) is None
     assert session_days(sessions(), NOON) == pytest.approx(6.5 / 24.0, abs=1e-12)
     assert session_days({}, NOON) is None
+
+
+def test_a_time_of_days_usual_variance_is_the_closed_sessions_mean_share():
+    """SPY's captured bars: what each quarter hour made of its session's variance, four sessions.
+
+    docs/SOURCES.md zhang-intraday-realized-volatility, equation 10 (the average of the same
+    time of day over the last sessions), by hand: each closed session's squared one-minute log
+    returns summed by quarter hour over the session's sum, the mean of the four, a quarter
+    hour's share spread evenly over its 15 minutes. Today's own session is left out.
+    """
+    by_day: dict[str, list[dict]] = {}
+    for c in _sent():
+        day = et_date(datetime.fromtimestamp(c["datetime"] / 1000, ET)).isoformat()
+        if _regular(c) and day != "2026-10-06":
+            by_day.setdefault(day, []).append(c)
+    assert sorted(by_day) == ["2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05"]
+    want = [0.0] * 26
+    for day, bars in by_day.items():
+        opened = sessions()[day].regular_hours[0][0].timestamp()
+        prices = [bars[0]["open"]] + [c["close"] for c in bars]
+        made = [0.0] * 26
+        for c, a, b in zip(bars, prices[:-1], prices[1:], strict=True):
+            made[int((c["datetime"] / 1000 - opened) // 900)] += math.log(b / a) ** 2
+        want = [w + m / sum(made) / 4 for w, m in zip(want, made, strict=True)]
+    held = usual_variance_shares(_candles(), sessions(), NOON)
+    assert held is not None
+    shares, read_from = held
+    assert read_from == 4
+    assert shares == pytest.approx([want[m // 15] / 15 for m in range(390)], rel=1e-12)
+    assert sum(shares) == pytest.approx(1.0, abs=1e-12)
+    # the open's quarter hour makes more of a session than a quarter hour of its middle
+    assert shares[0] > 2.0 * shares[195]
+    assert usual_variance_shares([], sessions(), NOON) is None
+    assert usual_variance_shares(_candles(), {}, NOON) is None
+
+
+def test_the_variance_clock_gives_each_minute_its_usual_share_of_what_is_left():
+    """INDUCED: a session of 4 minutes that usually make 40, 30, 20 and 10% of its variance.
+
+    With 2.5 minutes to the close the Horizon begins 1.5 minutes in: what is left usually
+    makes half of the second minute, 0.15, and 0.2 and 0.1, 0.45 in all. The minute already
+    traded stands at its own 0.4 over that; the Horizon's variance is made 0.15 / 0.45 by the
+    end of its first half minute (a fifth of its time), 0.35 / 0.45 by three fifths, all by
+    the close.
+    """
+    usual = ([0.4, 0.3, 0.2, 0.1], 20)
+    clock = variance_clock(usual, 2.5, 2)
+    assert clock.minute_shares == pytest.approx([0.4 / 0.45], rel=1e-12)
+    times, made = clock.variance_by_time
+    assert times == pytest.approx([0.0, 0.2, 0.6, 1.0], rel=1e-12)
+    assert made == pytest.approx([0.0, 0.15 / 0.45, 0.35 / 0.45, 1.0], rel=1e-12)
+    assert "the newest 20 sessions of today's length" in clock.usual_said
+    # no usual session read, or a Horizon that begins before the session opens: every minute
+    # of the Horizon the same, and said so
+    assert variance_clock(None, 2.5, 3) == VarianceClock([0.4, 0.4], EVEN_VARIANCE, EVEN_SAID)
+    assert variance_clock(usual, 5.0, 1) == VarianceClock([], EVEN_VARIANCE, EVEN_SAID)
+    # minutes left that usually make nothing
+    assert variance_clock(([1.0, 0.0], 3), 1.0, 2).variance_by_time == EVEN_VARIANCE
+    assert variance_clock(usual, None, 3) == NO_SESSION_CLOCK
 
 
 def test_the_realized_volatility_is_the_root_of_todays_squared_minute_returns():
