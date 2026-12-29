@@ -215,6 +215,13 @@ test("a line outside its zone over twenty full days reads Act, in the served wor
     await expect(cells.nth(6).locator(".rc-chip")).toHaveClass(/\bneg\b/);
     await expect(cells.nth(7)).toHaveText(line.todo_text);
   }
+  // the dealer position's line reads the mornings' checks, and the box above it their sum
+  const dealer = card.tweak_lines.findIndex((line) => line.tweak_part === "Dealer position");
+  const checked = page.locator("#rcTweaks tr").nth(dealer).locator("td");
+  expect(card.tweak_lines[dealer].record_text).toBe("65%");
+  await expect(checked.nth(6)).toHaveText("OK");
+  await expect(checked.nth(7)).toHaveText("Nothing.");
+  await expect(page.locator("#rcPosition")).toHaveText("65% of strikes matched");
   // the newest twenty days drawn, the partial one outlined and saying why
   await expect(page.locator("#rcDays i.pos, #rcDays i.neg, #rcDays i.part")).toHaveCount(
     card.record_days.filter((day) => day.day_tone !== null).length,
@@ -278,7 +285,10 @@ test("a call to the close is drawn settled once the official close is served", a
   const { errs } = await openCard(page, { card: "settled" });
   const tile = CARDS.settled.way_tile;
   const drawn = page.locator(".rc-tiles .rc-panel").nth(3);
-  // the tile's reason, on its value's hover: the calls to the close are settled, and by what
+  // the tile counts the calls the official close settled, and its reason stays on the
+  // count's hover: the calls to the close are settled, and by what
+  await expect(drawn.locator(".rc-big")).toHaveText("0 of 1 right");
+  await expect(drawn.locator(".rc-big")).toHaveClass(/\bneg\b/);
   await expect(drawn.locator(".rc-big")).toHaveAttribute("title", tile.tile_reason);
   expect(tile.tile_reason).toContain("settled by the session's official close");
   const ways = drawn.locator(".rc-ways .rc-sub");
