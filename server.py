@@ -133,7 +133,7 @@ from push import surface as push_surface
 from push import tape as push_tape
 from push import terrain as push_terrain
 from push.asked import tf_asked
-from push.confluence import MatrixAnswer, fund_record
+from push.confluence import MODEL, MatrixAnswer, fund_record
 from push.spot import SPOT_SOURCE_NONE, SPOT_SOURCE_PLANE, resolve_spot
 from push.verdict import (
     terrain_cache_get,
@@ -477,8 +477,10 @@ async def _app_lifespan(_app: FastAPI) -> AsyncGenerator[None]:
 
     The live feed from the capture daemon (the only Schwab client): every streamed equity quote
     and option greeks/OI/volume quote -> _on_stream_tick, which reprices a viewed ticker; every
-    chain the daemon fetched -> _on_chain, which prices it.
+    chain the daemon fetched -> _on_chain, which prices it. The model's process starts with it
+    (push.confluence.ModelProcess), ahead of the first matrix a page asks for.
     """
+    MODEL.warm()
     start_order_flow_stream(**FEED_CALLBACKS)
     yield
     # the program's one stop (capture.run) ends the pages with everything else
@@ -1471,7 +1473,7 @@ panel_frames = ThreadPoolExecutor(max_workers=1, thread_name_prefix="panel-frame
 
 
 def stop_pricing() -> None:
-    """End the levels' pricing and the panels' frames at the program's stop.
+    """End the levels' pricing, the panels' frames and the model's process at the program's stop.
 
     Once its Recorder has ended. The job running ends; each still queued is cancelled. A pool
     never shut down runs every job queued before the interpreter exits
@@ -1480,6 +1482,7 @@ def stop_pricing() -> None:
     """
     chain_pricing.shutdown(wait=False, cancel_futures=True)
     panel_frames.shutdown(wait=False, cancel_futures=True)
+    MODEL.stop()
 
 
 #: what waits to be priced for a ticker: a chain the daemon DELIVERED, the ticker's STORED

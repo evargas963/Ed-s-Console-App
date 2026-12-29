@@ -15,9 +15,10 @@ rules for every change are `AGENTS.md`. Every requirement here names what enforc
 
 The five parts are `AGENTS.md` "The shape". The facts that hold for every value:
 
-- One program, one process, one port (§3.1). It holds the one Schwab streamer connection (Schwab
-  allows one per user) and the one Schwab client (`capture.OneSchwabClient`), built once and kept
-  for the program's life. Enforced by: `tests/test_schwab_client_import_boundary.py`.
+- One program, one port (§3.1): one process, and beside it the model's own, which only calculates
+  (`push.confluence.ModelProcess`). It holds the one Schwab streamer connection (Schwab allows one
+  per user) and the one Schwab client (`capture.OneSchwabClient`), built once and kept for the
+  program's life. Enforced by: `tests/test_schwab_client_import_boundary.py`.
 - One owner of the Schwab token: the client's session (`schwab_client.OneRefreshSession`) refreshes
   it one request at a time and writes it under the token file's lock
   (`schwab_client.token_file_lock`). Once Schwab refuses a refresh, every request raises
@@ -878,7 +879,11 @@ ENF-23.
   (`server.panel_frames`; `live_ui.LiveUiServer._frame`, its `lane`), one build at a time, once for
   a change and sent to every page that shows the panel of that ticker with those parameters
   (`_built`); a symbol's price row is built once for a change and read by every page (`_row`).
-  Enforced by: `tests/test_live_ui_beat_after_close_v1.py`.
+  Enforced by: `tests/test_live_ui_beat_after_close_v1.py`. The matrix's model (the paths simulated,
+  every odds read from them: `calc.obligations.modelled`) is one job in a process of its own
+  (`push.confluence.ModelProcess`), so its array math waits behind no thread of the program; the
+  process starts with the program and ends with it. Enforced by:
+  `tests/test_matrix_obligations_v1.py`.
 - **Recorder:** its own thread (`stream_spine.CaptureWriter`), so a slow disk never stalls the
   stream.
 
