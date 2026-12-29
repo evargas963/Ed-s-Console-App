@@ -1772,16 +1772,16 @@ def squeeze(
     readings: tuple[Mapping[float, float | None], Mapping[float, float | None]],
     spot: float | None,
     flow: float | None,
-    seen: Read,
+    variance_levels: tuple[float, float] | None,
 ) -> Squeeze:
     """Return the gamma squeeze conditions in place below and above the price `spot`, est.
 
     Four a side, one from each source, never blended: the dealers are short gamma at the
     first strike that way (its amplifier over 1); the stock's order flow imbalance `flow`
     presses that way; the options there are getting richer today (the strike's skew change
-    over 0); and today's realized variance is over the model's own (`seen`'s Bayes level
-    now over 1), the same on both sides. `readings`: each strike's amplifier (amplifier_reach)
-    and skew change.
+    over 0); and today's realized variance is over the model's own (`variance_levels`, the
+    Read's: its Bayes level now over 1), the same on both sides. `readings`: each strike's
+    amplifier (amplifier_reach) and skew change.
     A condition not known is not counted in place: the words count those in place of those
     known ("down 1 of 2 known"), and the hover says each.
     Conditions in place, never a certainty.
@@ -1789,7 +1789,7 @@ def squeeze(
     held = sorted(readings[0])
     below = None if spot is None else next((k for k in reversed(held) if k < spot), None)
     above = None if spot is None else next((k for k in held if k > spot), None)
-    hot = None if seen.variance_levels is None else seen.variance_levels[0] > 1.0
+    hot = None if variance_levels is None else variance_levels[0] > 1.0
     sides = {
         "down": _squeeze_side(below, readings, None if flow is None else -flow, hot),
         "up": _squeeze_side(above, readings, flow, hot),
@@ -2114,6 +2114,52 @@ def hold_scores(
             "hold_score_hover": _hold_said(dollars, pushed, plain.get(strike)),
         }
     return out
+
+
+@dataclass(frozen=True)
+class Modelled:
+    """Every reading of one Read's paths (modelled), est.: all the matrix shows of the model.
+
+    `leans`: where the price is likely to be at the close (ahead); `first_touch`: the strike
+    touched first (target); `hold_scores`, `touch_scores`: each strike's, by the calculator
+    of that name; `variance_levels`: the Read's own (squeeze reads it).
+    """
+
+    leans: Ahead
+    first_touch: Target
+    hold_scores: dict[float, HoldScore]
+    touch_scores: dict[float, TouchScore]
+    variance_levels: tuple[float, float] | None
+
+
+def modelled(
+    cells: Mapping[float, tuple[float | None, float | None]],
+    strikes: Sequence[float],
+    spot: float | None,
+    moves: Moves,
+    push: tuple[float | None, str | None],
+) -> Modelled:
+    """Return every reading of the one Read of `spot` over `moves`, as one job.
+
+    The paths are simulated (read) and every odds counted from them here, so the job can
+    run in a process of its own and only its readings, a few numbers and words a strike,
+    leave it; the paths, about 30 MB of them, never do. `cells`: each strike's (amplifier,
+    dollars to get through) (obligation_cells); `strikes`: the expiry's, the first one
+    touched read among them (target); `push`: what must trade by the close (hold_scores).
+    A strike whose dollars to get through are 0 or under has no bound: it runs away
+    (touch_scores).
+    """
+    amplifiers = {k: amplifier for k, (amplifier, _) in cells.items()}
+    through = {k: dollars for k, (_, dollars) in cells.items()}
+    seen = read(amplifiers, spot, moves)
+    runs_away = {k for k, v in through.items() if v is not None and v <= 0}
+    return Modelled(
+        ahead(spot, moves, seen),
+        target(strikes, spot, seen),
+        hold_scores(through, spot, push, seen.priced_paths),
+        touch_scores(amplifiers, spot, moves, seen, runs_away),
+        seen.variance_levels,
+    )
 
 
 def _decay(strike: float, close: ByTheClose) -> tuple[float | None, str | None]:

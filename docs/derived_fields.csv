@@ -1533,3 +1533,7 @@ month_swing,The largest open-to-high or open-to-low move of a counted session of
 prior_candle,The prior session's daily candle as Schwab sent it; None when none is held,derived:calc.liquidity_value_engine.hold_days
 regular_window,A counted session's regular open and close as Schwab's /markets sent them; in ET,derived:calc.liquidity_value_engine.hold_days
 sessions_read,Schwab's /markets answers of the dates of a counted session's bars; by ET date (YYYY-MM-DD),derived:calc.liquidity_value_engine.hold_days
+first_touch,"The strike of the two beside the price that is touched first, its odds and the strike that proves it wrong, read from the model's one run (est.)",derived:calc.obligations.target
+hold_scores,"Each strike's Hold score: the share of the dollars standing at it that what must trade by the close does not cover, the options' own odds of a touch said beside it",derived:calc.obligations.hold_scores
+leans,"Where the price is likely to be at the close and at the next 15 minutes, every cell of the Direction card, read from the model's one run (est.)",derived:calc.obligations.ahead
+touch_scores,"Each strike's odds of a touch by the close and within the near window, the options' own beside them, and of the strike holding once touched, read from the model's one run (est.)",derived:calc.obligations.touch_scores

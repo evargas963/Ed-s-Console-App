@@ -14,8 +14,11 @@ from __future__ import annotations
 import json
 import math
 import statistics
+import subprocess
+import sys
 import threading
 from collections.abc import Iterable, Mapping
+from concurrent.futures.process import BrokenProcessPool
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -23,6 +26,7 @@ from statistics import NormalDist
 from typing import Any
 
 import numpy as np
+import psutil
 import pytest
 
 from app.market_data.schwab.streaming.live_push import is_forwarded
@@ -86,6 +90,7 @@ from calc.obligations import (
     Absorption,
     ByTheClose,
     Horizon,
+    Modelled,
     Moves,
     Read,
     absorption,
@@ -105,6 +110,7 @@ from calc.obligations import (
     horizon,
     into_close,
     left_out_by_close,
+    modelled,
     net_push,
     next_close,
     obligation_cells,
@@ -530,7 +536,7 @@ def test_negative_gamma_trades_with_a_move_and_the_strike_runs():
         None,
     ]
     no_model = read({700.0: 1.0}, None, NO_MOVE)
-    assert squeeze((reach, {}), 700.4, None, no_model)["squeeze_up"] == 1
+    assert squeeze((reach, {}), 700.4, None, no_model.variance_levels)["squeeze_up"] == 1
     unknown = obligation_cells(701.0, 700.4, (None, None), ABSORBED, NOTHING)
     assert (unknown["amplifier"], unknown["amplifier_lean"]) == (None, None)
     assert more["hold_read_text"] == "Runs"
@@ -2079,7 +2085,7 @@ def test_the_squeeze_counts_the_conditions_in_place_on_each_side_and_never_one_n
     richer = {699.0: 0.4, 701.0: -0.2}
     # selling presses the stock (an imbalance of -0.3) and the day is hot: below the price all
     # four are in place; above it only the day's volatility is
-    got = squeeze((amplifiers, richer), 700.0, -0.3, hot)
+    got = squeeze((amplifiers, richer), 700.0, -0.3, hot.variance_levels)
     assert (got["squeeze_down"], got["squeeze_up"]) == (4, 1)
     assert got["squeeze_said"] == "down 4 of 4 known · up 1 of 4 known"
     assert got["squeeze_marked"] is True
@@ -2093,18 +2099,20 @@ def test_the_squeeze_counts_the_conditions_in_place_on_each_side_and_never_one_n
     )
     # the order flow and the skew not known, the day as the model had it: one in place below,
     # none above, nothing marked, each unknown said
-    cool = squeeze((amplifiers, {699.0: None, 701.0: None}), 700.0, None, seen)
+    cool = squeeze((amplifiers, {699.0: None, 701.0: None}), 700.0, None, seen.variance_levels)
     assert (cool["squeeze_down"], cool["squeeze_up"], cool["squeeze_marked"]) == (1, 0, False)
     assert cool["squeeze_said"] == "down 1 of 2 known · up 0 of 2 known"
     assert "the stock's order flow that way not known" in cool["squeeze_hover"]
     assert "options there richer today not known" in cool["squeeze_hover"]
     # two of four is not marked; three is
-    two = squeeze((amplifiers, {699.0: None, 701.0: None}), 700.0, -0.3, seen)
+    two = squeeze((amplifiers, {699.0: None, 701.0: None}), 700.0, -0.3, seen.variance_levels)
     assert (two["squeeze_down"], two["squeeze_marked"]) == (2, False)
-    three = squeeze((amplifiers, {699.0: None, 701.0: None}), 700.0, -0.3, hot)
+    three = squeeze((amplifiers, {699.0: None, 701.0: None}), 700.0, -0.3, hot.variance_levels)
     assert (three["squeeze_down"], three["squeeze_marked"]) == (3, True)
     # no price: no strike is beside it, and no model: nothing is in place on either side
-    blind = squeeze((amplifiers, richer), None, None, read(even, None, _moves(even)))
+    blind = squeeze(
+        (amplifiers, richer), None, None, read(even, None, _moves(even)).variance_levels
+    )
     assert (blind["squeeze_down"], blind["squeeze_up"], blind["squeeze_marked"]) == (0, 0, False)
 
 
@@ -2489,3 +2497,77 @@ def test_the_funds_trade_moves_the_price_in_the_sessions_last_minutes_alone():
     )
     unknown = _moves(EVEN, drift=None, drift_reason=DRIFT_UNKNOWN)
     assert ahead(700.0, unknown, read(EVEN, 700.0, unknown))["drift_when_said"] is None
+
+
+def _model_processes() -> list[psutil.Process]:
+    """Return this process's children a pool started (multiprocessing's spawn_main).
+
+    Beside them Linux runs multiprocessing's resource tracker, another child.
+    """
+    return [c for c in psutil.Process().children() if "spawn_main" in " ".join(c.cmdline())]
+
+
+def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
+    moves = _moves(EVEN)
+    # dollars to get through each strike; 702 has no bound (0): it runs away
+    through = dict.fromkeys(EVEN, 2.0e9) | {702.0: 0.0}
+    cells = {k: (EVEN[k], through[k]) for k in EVEN}
+    strikes, push = sorted(EVEN), (4.0e8, None)
+    seen = read(EVEN, 700.0, moves)
+    whole = modelled(cells, strikes, 700.0, moves, push)
+    assert whole == Modelled(
+        ahead(700.0, moves, seen),
+        target(strikes, 700.0, seen),
+        hold_scores(through, 700.0, push, seen.priced_paths),
+        touch_scores(EVEN, 700.0, moves, seen, {702.0}),
+        seen.variance_levels,
+    )
+    assert whole.touch_scores[702.0]["hold_if_touched"] == 0.0
+    # in a process of its own (the program's path): the same draws, every reading the same
+    before = {child.pid for child in _model_processes()}
+    model = push_confluence.ModelProcess()
+    try:
+        assert model.run(cells, strikes, 700.0, moves, push) == whole
+        # INDUCED: the process is killed. The job asked of it fails by name, the next has a
+        # new process and the same readings
+        (worker,) = [c for c in _model_processes() if c.pid not in before]
+        worker.kill()
+        with pytest.raises(BrokenProcessPool):
+            model.run(cells, strikes, 700.0, moves, push)
+        assert model.run(cells, strikes, 700.0, moves, push) == whole
+    finally:
+        model.stop()
+
+
+def test_the_model_process_ends_with_a_program_that_ends_at_once(tmp_path):
+    # INDUCED: a program that runs one job, writes its model process's pid, and ends at once
+    # (os._exit, as capture.end does): no stop is asked of the process
+    code = (
+        "import os, sys, psutil\n"
+        "from calc.obligations import NO_CLOSE_AHEAD, NO_IMPLIED_MOVE, Moves\n"
+        "from push.confluence import MODEL\n"
+        "if __name__ == '__main__':\n"
+        "    none = Moves(None, None, NO_CLOSE_AHEAD, 0.125, NO_IMPLIED_MOVE, ([], []),"
+        " NO_IMPLIED_MOVE, (), None, None)\n"
+        "    MODEL.run({}, [], None, none, (None, None))\n"
+        "    (worker,) = [c for c in psutil.Process().children()"
+        " if 'spawn_main' in ' '.join(c.cmdline())]\n"
+        "    open(sys.argv[1], 'w').write(str(worker.pid))\n"
+        "    os._exit(0)\n"
+    )
+    said = tmp_path / "pid"
+    root = Path(__file__).resolve().parent.parent
+    subprocess.run(  # noqa: S603
+        [sys.executable, "-c", code, str(said)],
+        cwd=root,
+        check=True,
+        timeout=120,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    worker = int(said.read_text())
+    # its process, while it still runs, is waited for; one left running is ended here
+    left = psutil.wait_procs([p for p in psutil.process_iter() if p.pid == worker], 10)[1]
+    for process in left:
+        process.kill()
+    assert not left
