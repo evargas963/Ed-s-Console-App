@@ -221,8 +221,11 @@ def test_a_clean_stop_ends_the_process_once_everything_is_written(tmp_path):
     site.mkdir()
     teardown = tmp_path / "teardown.txt"
     (site / "sitecustomize.py").write_text(
-        "import atexit\nimport pathlib\n"
-        f"atexit.register(pathlib.Path({str(teardown)!r}).write_text, 'the interpreter ended')\n",
+        "import atexit\nimport sys\n\n\n"
+        "def torn_down():\n"
+        f"    with open({str(teardown)!r}, 'a', encoding='utf-8') as told:\n"
+        "        told.write(' '.join(sys.orig_argv) + '\\n')\n\n\n"
+        "atexit.register(torn_down)\n",
         encoding="utf-8",
     )
     program, lines = start({**program_env(tmp_path), "PYTHONPATH": str(site)})
@@ -247,7 +250,10 @@ def test_a_clean_stop_ends_the_process_once_everything_is_written(tmp_path):
         "SELECT DISTINCT feed_service FROM stream_feed_status",
     )
     assert sorted(feed_service for (feed_service,) in recorded) == sorted(SERVICES)
-    assert not teardown.exists(), "the interpreter tore down what the program held, after its end"
+    assert not teardown.exists(), (
+        "an interpreter tore down what it held, after the program's end, the process of: "
+        + teardown.read_text(encoding="utf-8")
+    )
 
 
 def test_the_console_says_what_it_waits_for_and_for_how_long(tmp_path):
