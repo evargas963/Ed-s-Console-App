@@ -1131,6 +1131,47 @@ def test_a_page_that_drops_and_returns_gets_its_panels_again():
     asyncio.run(_serve_panels(body))
 
 
+def _hold_levels(held: threading.Event, release: threading.Event) -> None:
+    """Hold the levels' lock from `held` until `release`, 5 s at most (INDUCED)."""
+    with level_store._lock:
+        held.set()
+        release.wait(5)
+
+
+@pytest.mark.usefixtures("no_levels")
+def test_a_page_that_left_a_ticker_is_sent_no_more_panels_of_it():
+    """A switch made while a panel is built: the ticker left sends nothing more.
+
+    INDUCED: the levels' lock held while the page's first panel of CRWD is built, as the
+    pricing thread holds it while it publishes; the page picks MRVL meanwhile. Before, the
+    page was sent CRWD's panel in flight, and its next panel of CRWD was built and sent
+    ahead of MRVL's (measured 2026-12-29 on the live program: a matrix frame about 2 s).
+    """
+    _publish(CRWD)
+    _publish(MRVL)
+    release = threading.Event()
+
+    async def body(url):
+        async with connect(url) as ws:
+            held = threading.Event()
+            holder = asyncio.create_task(asyncio.to_thread(_hold_levels, held, release))
+            await asyncio.to_thread(held.wait, 5)
+            await _select(ws, A, {"charm": ALL, "vanna": ALL})
+            await _next(ws, "feed")  # a beat later the page's first panel is being built
+            await _select(ws, B, {"charm": ALL})
+            release.set()
+            await holder
+            frames = await _frames_until(ws, lambda m: (m["type"], m["ticker"]) == ("charm", B))
+            panels = [(m["type"], m["ticker"]) for m in frames if m["type"] in ("charm", "vanna")]
+            assert panels == [("charm", B)]
+            assert frames[-1]["rows"] == _published_rows(B, "charm")
+
+    try:
+        asyncio.run(_serve_panels(body))
+    finally:
+        release.set()
+
+
 @pytest.mark.usefixtures("no_levels")
 def test_a_producer_held_on_the_levels_lock_does_not_stall_the_beat():
     """The beat keeps going while a panel's producer waits; the panel arrives after.
@@ -1141,15 +1182,10 @@ def test_a_producer_held_on_the_levels_lock_does_not_stall_the_beat():
     _publish(CRWD)
     release = threading.Event()
 
-    def hold(held: threading.Event) -> None:
-        with level_store._lock:
-            held.set()
-            release.wait(5)
-
     async def body(url):
         async with connect(url) as ws:
             held = threading.Event()
-            holder = asyncio.create_task(asyncio.to_thread(hold, held))
+            holder = asyncio.create_task(asyncio.to_thread(_hold_levels, held, release))
             await asyncio.to_thread(held.wait, 5)
             await ws.send(
                 json.dumps(

@@ -247,6 +247,11 @@ class _Built:
     panel_frame: asyncio.Future[str]
 
 
+def _shows(c: _Client, ticker: str, name: str, params: PanelAsk) -> bool:
+    """Return whether page `c` shows panel `name` of `ticker` as asked with `params`."""
+    return c.view is not None and c.view[0] == ticker and c.view[1].get(name) == params
+
+
 class LiveUiServer:
     #: the event loop it serves on (serve_live_ui), where a producer's change is marked (changed),
     #: and the thread that loop runs on
@@ -402,7 +407,14 @@ class LiveUiServer:
         return self.rows[symbol]
 
     async def _pump_panels(self, c: _Client) -> None:
-        """Send page `c` each panel marked changed: the one frame built for every page (_built)."""
+        """Send page `c` each panel marked changed: the one frame built for every page (_built).
+
+        A panel the page no longer shows as it was marked (another ticker picked, or
+        the panel asked with other parameters, while an earlier panel was built) is
+        neither built nor sent: its subscribe marked what the page shows now (_read),
+        and each frame built for the ticker it left held the lane ahead of the one it
+        waits for (measured 2026-12-29: a matrix frame about 2 s).
+        """
         while True:
             await c.panel_wake.wait()
             c.panel_wake.clear()
@@ -412,7 +424,11 @@ class LiveUiServer:
                 continue
             ticker, shown = c.view
             for name in sorted(kinds & shown.keys()):
-                await self._send_text(c, await self._built(name, ticker, shown[name], marked))
+                if not _shows(c, ticker, name, shown[name]):
+                    continue
+                frame = await self._built(name, ticker, shown[name], marked)
+                if _shows(c, ticker, name, shown[name]):
+                    await self._send_text(c, frame)
 
     async def _built(self, name: str, ticker: str, params: PanelAsk, marked: int) -> str:
         """Return panel `name`'s frame holding every change marked by `marked`, built once.
