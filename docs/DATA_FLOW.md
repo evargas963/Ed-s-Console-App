@@ -975,8 +975,9 @@ them".
   left out of the averages and of the days ahead and behind. The tweak list asks for action only
   when the mean of at least 20 full days is outside its zone by more than chance (the mean's 95%
   limits, `docs/SOURCES.md` nist-mean-confidence-limits); it proposes, and a constant changes only
-  on the operator's yes. Enforced by: `tests/test_matrix_report_v1.py`,
-  `tests/e2e/console-report-card.spec.js`.
+  on the operator's yes. Its dealer-position line reads each morning's check of the session before
+  against Schwab's next open interest (`calc.matrix_report.position_match`). Enforced by:
+  `tests/test_matrix_report_v1.py`, `tests/e2e/console-report-card.spec.js`.
 - **The matrix's record** (operator 2026-12-26). A call is recorded once, as issued: the price is
   read once (`push.spot.resolve_spot`) and the matrix said at that same read, kept with Schwab's
   time of that trade (`TRADE_TIME_MILLIS`), the instant of the call, the seconds to the session's
@@ -1108,20 +1109,21 @@ them".
   `close_way`): each issued one is kept with its session's mark as said
   (`calc.matrix_report.close_ways`) and shown with its move to the session's last bar as a
   candidate, right or wrong by nothing (`push.report_card._pending_line`), until the verified close
-  gives its move and its verdict (`push.report_card._closed_line`); its record over the marked
-  sessions is a line of its own, with the chance a coin does as well
-  (`push.report_card._close_way_lines`), and it is in none of the day's scores; one that took no
-  side says so. A grade of a direction reads the issued calls, the session's clock and the trades,
-  never a bar: it is made with the session's bars held or not (`calc.matrix_report.marked`), while
-  the touches and the odds of a touch wait for bars held from the open. Each graded call is kept
-  with the session's mark, with the trade's price, Schwab's time of it and its age at the instant;
-  the report card says the session and the record under the model's version now: the calls said,
-  those graded and their share, those right, and their Brier score beside the 0.250 that 50% said of
-  the same calls scores (`push.report_card._near_way_lines`). A session marked on a later day than
-  its own holds none of its trades: every call of it is missing, and says so. The model's
-  assumptions are the starting estimate, graded forward, never fitted. Enforced by:
-  `tests/test_read_model_v1.py`, `tests/test_matrix_obligations_v1.py`,
-  `tests/test_matrix_report_v1.py`, `tests/e2e/console-confluence.spec.js`.
+  gives its move and its verdict (`push.report_card._closed_line`), which the Direction tile then
+  counts, right of settled (`push.report_card._way_tile`); its record over the marked sessions is a
+  line of its own, with the chance a coin does as well (`push.report_card._close_way_lines`), and it
+  is in none of the day's scores; one that took no side says so. A grade of a direction reads the
+  issued calls, the session's clock and the trades, never a bar: it is made with the session's bars
+  held or not (`calc.matrix_report.marked`), while the touches and the odds of a touch wait for bars
+  held from the open. Each graded call is kept with the session's mark, with the trade's price,
+  Schwab's time of it and its age at the instant; the report card says the session and the record
+  under the model's version now: the calls said, those graded and their share, those right, and
+  their Brier score beside the 0.250 that 50% said of the same calls scores
+  (`push.report_card._near_way_lines`). A session marked on a later day than its own holds none of
+  its trades: every call of it is missing, and says so. The model's assumptions are the starting
+  estimate, graded forward, never fitted. Enforced by: `tests/test_read_model_v1.py`,
+  `tests/test_matrix_obligations_v1.py`, `tests/test_matrix_report_v1.py`,
+  `tests/e2e/console-confluence.spec.js`.
 - **The READ at a strike** (operator 2026-12-26). What the stock's own trades and best quote have
   done at the strikes beside the price, live: every LEVELONE_EQUITIES message, as the intake takes
   it and before any page asks, steps the half-dollar levels within reach of the price

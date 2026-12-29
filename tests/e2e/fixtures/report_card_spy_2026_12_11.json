@@ -204,7 +204,7 @@
         "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Hold if touched",
@@ -518,7 +518,7 @@
         "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Hold if touched",
@@ -1087,7 +1087,7 @@
         "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Hold if touched",
@@ -1649,14 +1649,14 @@
         "zone_from_pct": 60.0,
         "zone_width_pct": 40.0,
         "middle_at_pct": 50.0,
-        "today_at_pct": null,
-        "record_at_pct": null,
-        "today_text": null,
-        "record_text": null,
-        "full_days_text": null,
-        "tweak_status": null,
-        "tweak_tone": null,
-        "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
+        "today_at_pct": 65.0,
+        "record_at_pct": 65.0,
+        "today_text": "65%",
+        "record_text": "65%",
+        "full_days_text": "20",
+        "tweak_status": "OK",
+        "tweak_tone": "pos",
+        "todo_text": "Nothing."
       },
       {
         "tweak_part": "Hold if touched",
@@ -1689,8 +1689,8 @@
         "todo_text": "No full day has measured it yet."
       }
     ],
-    "position_match_text": null,
-    "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked",
+    "position_match_text": "65% of strikes matched",
+    "position_match_said": "chance alone gives 50% \u00b7 range 65% to 65% \u00b7 21 mornings",
     "family_rule_text": "No graded call holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes.",
     "family_lines": []
   },
@@ -2184,7 +2184,7 @@
         "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Hold if touched",
@@ -2279,8 +2279,8 @@
     "way_tile": {
       "tile_title": "Direction",
       "tile_calls_text": "the lean, the into-the-close line, and the net by the close",
-      "tile_value_text": null,
-      "tile_tone": null,
+      "tile_value_text": "0 of 1 right",
+      "tile_tone": "neg",
       "tile_reason": "settled by the session's official close: Schwab's closing price of the session, sent the next morning and equal to the session's last regular trade",
       "way_lines": [
         {
@@ -2737,7 +2737,7 @@
         "full_days_text": null,
         "tweak_status": null,
         "tweak_tone": null,
-        "todo_text": "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
+        "todo_text": "No full day has measured it yet."
       },
       {
         "tweak_part": "Hold if touched",

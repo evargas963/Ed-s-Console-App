@@ -2096,7 +2096,8 @@ def cards() -> dict:
     `none`: no call recorded; `so_far`: SPY's 2026-12-11 at 13:15 ET, with the calls and bars
     the program holds by then; `after_close`: the whole session marked after its close
     (server._mark_matrix_day), the record's first day; `record_of_twenty`: INDUCED, that
-    marked day held as twenty full days, its touches called right on every other one, and as a
+    marked day held as twenty full days, its touches called right on every other one, each
+    with a morning check of the dealer position that matched 13 strikes of 20, and as a
     partial day before the newest, as no such record is captured yet, so the page's Watch and Act
     lines and its partial square are drawn; `direction`: INDUCED, the session's calls made 30
     seconds past each quarter hour with a lean at 15 minutes of 60 up, as no call with one is
@@ -2120,7 +2121,12 @@ def cards() -> dict:
         finally:
             ofs.bind_daemon(None)
     out["after_close"] = push_report_card.report_card(TK, at)
-    (day,) = matrix_record_store.days(TK)
+    (marked_day,) = matrix_record_store.days(TK)
+    # INDUCED: each morning's check of the dealer position matched 13 strikes of 20
+    day: DayMark = {
+        **marked_day,
+        "position_check": {"strikes_checked": 20, "strikes_matched": 13},
+    }
     with matrix_record_store._lock:
         matrix_record_store._days.clear()
     for n in range(20, 0, -1):
@@ -2529,10 +2535,12 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
         assert at is None or said == "yes, " + time_et.ct_dated(at, at)
         assert line["record_grade_text"] == "Proving"
         assert line["record_grade_reason"].startswith(("1 session marked: ", "0 sessions marked: "))
-    # the estimate the dealer-position line would test is not built: a dash that says so
+    # the dealer-position line tests the morning's check of the estimate against Schwab's
+    # next open interest: the record's first day has no session before it to check, so a
+    # dash that says no day has measured it
     dealer = next(t for t in done["tweak_lines"] if t["tweak_part"] == "Dealer position")
     assert (dealer["today_text"], dealer["tweak_status"], dealer["tweak_tone"]) == (None,) * 3
-    assert dealer["todo_text"] == push_report_card.NO_ESTIMATE
+    assert dealer["todo_text"] == push_report_card.NOT_MEASURED
 
 
 def test_a_line_outside_its_zone_over_twenty_full_days_asks_for_action_and_changes_nothing():
@@ -2552,6 +2560,10 @@ def test_a_line_outside_its_zone_over_twenty_full_days_asks_for_action_and_chang
             assert line["tweak_status"] == "Act"
             assert line["todo_text"].endswith("A constant changes only on the operator's yes.")
     assert {line["tweak_status"] for line in lines} >= {None, "Act", "Watch"}
+    # the dealer position's line reads each morning's check: 13 of 20 strikes, inside its zone
+    dealer = next(line for line in lines if line["tweak_part"] == "Dealer position")
+    assert (dealer["today_text"], dealer["record_text"]) == ("65%", "65%")
+    assert (dealer["tweak_status"], dealer["tweak_tone"]) == ("OK", "pos")
 
 
 WAS = f"{IMPACT_CONSTANT:.2f}"
@@ -3738,6 +3750,8 @@ def test_the_card_settles_the_calls_to_the_close_once_schwab_sends_the_sessions_
     _hold_marked(mark, DATE)
     morning = datetime.fromtimestamp(CLOSE_SENT + 60.0, ET)
     pending = push_report_card.report_card(TK, morning)["way_tile"]
+    # a pending call is counted in nothing: the tile says no count, and why on its hover
+    assert (pending["tile_value_text"], pending["tile_tone"]) == (None, None)
     assert pending["tile_reason"] == push_report_card.WAY_PENDING
     assert pending["way_lines"][0]["way_right_text"] == "pending"
     assert pending["way_lines"][3]["way_said_text"] == (
@@ -3754,6 +3768,8 @@ def test_the_card_settles_the_calls_to_the_close_once_schwab_sends_the_sessions_
     _schwab_sent({"CLOSE_PRICE": OFFICIAL}, CLOSE_SENT)
     assert push_report_card.official_closes(TK, matrix_record_store.days(TK)) == {DATE: OFFICIAL}
     tile = push_report_card.report_card(TK, morning)["way_tile"]
+    # the tile counts the calls the official close settled: the lean alone took a side, wrong
+    assert (tile["tile_value_text"], tile["tile_tone"]) == ("0 of 1 right", "neg")
     assert tile["tile_reason"] == push_report_card.WAY_SETTLED
     lean = tile["way_lines"][0]
     assert lean["way_said_text"] == "Lean at 01:00 PM CT: up 52 → closed"

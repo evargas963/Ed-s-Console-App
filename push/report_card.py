@@ -131,9 +131,6 @@ NOT_OVER = "judged once its window has passed"
 NOTHING_JUDGED = "the session is over, and it held nothing this score judges"
 NO_BARS = "the 1-minute bars of this session are not held from its open: no touch or hold is judged"
 NO_SESSION = "Schwab's hours for the session of these calls are not held"
-NO_ESTIMATE = (
-    "The estimate of the option volume Schwab shows no trade for is not built: nothing to test."
-)
 #: what a tweak line with an input says to do while no full day holds its number
 NOT_MEASURED = "No full day has measured it yet."
 #: the verdict's lead for each standing of the session against the plain odds
@@ -1502,9 +1499,10 @@ def _way_tile(
     when they are not. Once it is over each call has its line. The direction at 15 minutes has its
     own lines as its calls' windows pass (_near_way_lines, from `record`), and the setup
     its own as its strikes trade (_first_lines); `reads`: the READ's own lines, last
-    (_read_lines). The tile counts none right: an issued call by the close is pending the
-    official close (WAY_PENDING) until it is verified, then settled by it (WAY_SETTLED), and
-    its record over the sessions has its own lines (_close_way_lines).
+    (_read_lines). The tile counts the calls by the close the verified official close has
+    settled (WAY_SETTLED), a tie among none of them; until then each is pending (WAY_PENDING)
+    and none is counted. How they stand stays on the count's hover, and their record over the
+    sessions has its own lines (_close_way_lines).
     """
     hours, why = read
     ways = done.ways_pending
@@ -1514,9 +1512,16 @@ def _way_tile(
         if hours is None or not hours.day_over
         else _way_lines(ways, sheets, hours.closed, record[2])
     )
+    settled = [
+        closed_right(way.said_up, way.move_after)
+        for way in ways
+        if way.close_verified and way.move_after is not None
+    ]
+    said, tone = _rights([right for right in settled if right is not None])
     stands = WAY_SETTLED if any(way.close_verified for way in ways) else WAY_PENDING
     return {
-        **_tile("Direction", calls, None, None, stands if ways else why),
+        **_tile("Direction", calls, said, tone, why),
+        "tile_reason": stands if ways else why,
         "way_lines": lines
         + _close_way_lines(record[0], record[2])
         + _near_way_lines(done, record)
@@ -1707,7 +1712,8 @@ def _record_days(
 #: over the move expected, drawn on the same scale around MEAN_ABS_MOVE, where a right one reads on
 #: average; one that is a percent
 RATIO, MOVE, SHARE = (0.4, 1.6, 1.0), (0.4, 1.6, MEAN_ABS_MOVE), (0.0, 100.0, 50.0)
-#: a tested number's name in a day's record (calc.matrix_report.Tweaks)
+#: a tested number's name in a day's record (calc.matrix_report.Tweaks), or the share of
+#: strikes its morning check of the dealer position matched (position_match)
 type Tested = Literal[
     "moved_ratio",
     "stretch_ratio",
@@ -1715,11 +1721,11 @@ type Tested = Literal[
     "lean_right",
     "hold_right_pct",
     "first_hour_pct",
+    "position_matched_pct",
 ]
 #: each line of the tweak list: the part of the method, the test in words, the day's value it
-#: reads (None: no input for it yet), its scale and its green zone, as the agreed report draws
-#: them (operator, message 282)
-TWEAKS: tuple[tuple[str, str, Tested | None, tuple[float, float, float], float, float], ...] = (
+#: reads, its scale and its green zone, as the agreed report draws them (operator, message 282)
+TWEAKS: tuple[tuple[str, str, Tested, tuple[float, float, float], float, float], ...] = (
     (
         "Expected move",
         "the move that happened ÷ the move expected",
@@ -1755,7 +1761,7 @@ TWEAKS: tuple[tuple[str, str, Tested | None, tuple[float, float, float], float, 
     (
         "Dealer position",
         "strikes where the estimate agreed with the next day's change in open interest",
-        None,
+        "position_matched_pct",
         SHARE,
         60.0,
         100.0,
@@ -1772,21 +1778,24 @@ TWEAKS: tuple[tuple[str, str, Tested | None, tuple[float, float, float], float, 
 )
 
 
-def _measured(day: DayMark, key: Tested | None) -> float | None:
+def _measured(day: DayMark, key: Tested) -> float | None:
     """Return the day's value of the tested number `key` as a number; None when not measured.
 
     Whether the lean was right is 100 or 0, a share of one day. A session the record kept before
     a number was measured holds none of it: before 2026-12-15 the drift was a ratio of the sums
-    (`drift_ratio`), not the slope, and is no value of this line.
+    (`drift_ratio`), not the slope, and is no value of this line. The dealer position's is
+    the day's own morning check, of the session before it.
     """
-    value = None if key is None else day["tweaks"].get(key)
+    if key == "position_matched_pct":
+        return position_match([day]).matched_pct
+    value = day["tweaks"].get(key)
     if isinstance(value, bool):
         return 100.0 if value else 0.0
     return value if isinstance(value, float) else None
 
 
 def _todo(
-    key: Tested | None, values: Sequence[float], zone_low: float, zone_high: float
+    key: Tested, values: Sequence[float], zone_low: float, zone_high: float
 ) -> tuple[str | None, str | None, str]:
     """Return a tweak line's (status, its tone, what to do) from its full days' `values`.
 
@@ -1798,7 +1807,7 @@ def _todo(
     """
     record, limits = mean(values), mean_limits(values)
     if record is None:
-        return None, None, NO_ESTIMATE if key is None else NOT_MEASURED
+        return None, None, NOT_MEASURED
     if limits is None:
         return (
             "Proving",
