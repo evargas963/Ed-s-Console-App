@@ -116,7 +116,7 @@ from feed.schwab_client import (
     not_answered,
     safe_get_quotes,
 )
-from instrument_identity import INDEX_FUTURES, ticker_storage_key
+from instrument_identity import INDEX_FUTURES, is_future, ticker_storage_key
 from json_blob_codec import decode_json_blob
 from option_contract import GREEK_FIELDS, OptionContract, read_chain
 from state import capture_store, futures_store, news_store
@@ -156,9 +156,6 @@ EQUITY_SERVICES = ("LEVELONE_EQUITIES", "CHART_EQUITY", "NEWS_HEADLINE", "NYSE_B
 #: the market context every page asks for (live_push.MARKET_CONTEXT) is streamed on these,
 #: whatever the watchlist holds
 MARKET_CONTEXT_SERVICES = ("LEVELONE_EQUITIES", "CHART_EQUITY", "NEWS_HEADLINE")
-#: each index future (instrument_identity.INDEX_FUTURES) is streamed on these, whatever the
-#: watchlist holds
-FUTURES_SERVICES = ("LEVELONE_FUTURES", "CHART_FUTURES")
 
 
 # ---------------------------------------------------------------------------- the watchlist
@@ -167,7 +164,7 @@ FUTURES_SERVICES = ("LEVELONE_FUTURES", "CHART_FUTURES")
 WATCHLIST_TOPIC = "watchlist"
 WATCHLIST_SRC = "daemon_watchlist"
 #: what a watchlist record says happened
-ADDED, REMOVED, INVALID, NOT_ANSWERED, NOT_CHECKED, ON_LIST, NOT_ON_LIST = (
+ADDED, REMOVED, INVALID, NOT_ANSWERED, NOT_CHECKED, ON_LIST, NOT_ON_LIST, A_FUTURE = (
     "added",
     "removed",
     "invalid",
@@ -175,6 +172,7 @@ ADDED, REMOVED, INVALID, NOT_ANSWERED, NOT_CHECKED, ON_LIST, NOT_ON_LIST = (
     "not checked",
     "already on the list",
     "not on the list",
+    "a future",
 )
 #: the sentence the screen shows for each (`answer`: Schwab's /quotes answer to the check as
 #: sent, or why no check was made; `status`: that answer's HTTP status)
@@ -186,6 +184,10 @@ WATCHLIST_TEXT = {
     NOT_CHECKED: "{ticker} is not added: it was not checked with Schwab ({quotes})",
     ON_LIST: "{ticker} is already on the watchlist",
     NOT_ON_LIST: "{ticker} is not on the watchlist",
+    A_FUTURE: (
+        "{ticker} is not added: the watchlist holds stocks and indexes, whose option chains it "
+        "asks for; a future is shown by typing its symbol"
+    ),
 }
 
 
@@ -525,7 +527,7 @@ class Daemon:
             out[svc] = tuple(dict.fromkeys([*self.watchlist, *MARKET_CONTEXT]))
         for svc in lmp.OPTION_SERVICES:
             out[svc] = self.option_order
-        for svc in FUTURES_SERVICES:
+        for svc in lmp.FUTURES_SERVICES:
             out[svc] = INDEX_FUTURES
         return out
 
@@ -722,8 +724,13 @@ class Daemon:
             news_changed(server.app.state)
 
     async def _took_future(self, future: str, msg: VerbatimMessage) -> None:
-        """Take one index future's current record on the bus: its multiplier is held."""
+        """Take one index future's current record on the bus: its multiplier and its price row.
+
+        The row is the plane's, as a stock's is (_took_quote): a page that selects the future
+        is pushed it. No option rule reads it: a future has no chain here.
+        """
         futures_store.take(future, msg["content"])
+        lmp.record_from_level_one_future(future, msg["content"], received_ts=msg["ts_recv"])
 
     async def follow_market(self, stop: asyncio.Event) -> None:
         """Follow the market until `stop`, or a follower's end.
@@ -731,7 +738,7 @@ class Daemon:
         Each equity quote goes into the plane, whose rows the browsers and the option rule read
         (_took_quote), each ticker's newest whole chain into the option rule (_took_chain), and
         every news message into the header's news line (_took_news), and each index future's
-        record into its multiplier (_took_future).
+        record into its multiplier and the plane (_took_future).
         """
 
         async def follow(prefix: str, take: Callable[[str, Any], Awaitable[None]]) -> None:
@@ -782,7 +789,9 @@ class Daemon:
 
         The request is {"op": "watchlist", "action", "ticker", "id"}, answered with the
         watchlist record (watchlist_message), which the writer stores and the console receives.
-        An added ticker is checked first with one /quotes request (check_ticker), sent again
+        A future is not added (A_FUTURE): the list's tickers are asked for on the stock services
+        and by the chain sweep. An added ticker is checked first with one /quotes request
+        (check_ticker), sent again
         while Schwab refuses or fails it (AGENTS.md rule 3's waits), and added only when Schwab
         quotes it; an answer that is still no answer (NOT_ANSWERED) is said with its status, never
         as Schwab's word that it does not quote the ticker. On the list, Schwab is asked for it at
@@ -815,6 +824,9 @@ class Daemon:
         else:
             if ticker in self.watchlist:
                 told(ON_LIST)
+                return
+            if is_future(ticker):  # every watchlist ticker is asked for on the stock services
+                told(A_FUTURE)
                 return
             try:
                 client = self.schwab_client()

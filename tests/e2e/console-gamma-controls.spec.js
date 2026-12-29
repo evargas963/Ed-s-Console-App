@@ -258,6 +258,25 @@ test.describe("ticker / expiry / measure controls", () => {
     expect(watchlist).toEqual(["SPY", "AMZN", "IWM", "PLTR"]); // added through the console
   });
 
+  // operator 2026-12-25: "yes i want to be able to pull them up in the app." A future is typed as
+  // Schwab names it, with a leading "/"; the page checks the form alone, and the watchlist, which
+  // takes no future (the program's answer), never changes
+  test("a future is typed as Schwab names it: /es switches the workspace to /ES", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#symInput")).toHaveValue("SPY");
+    const rowsBefore = await page.locator(".wl-row").count();
+    await typeSymbol(page, "/es");
+    await expect(page.locator("#symInput")).toHaveValue("/ES"); // the control reflects the ONE state
+    await expect(page.locator("#hSym")).toHaveText("/ES"); // header
+    await expect(page.locator("#mvTicker")).toHaveText("/ES"); // Gamma panel
+    expect(await page.evaluate(() => window.EdShell.getState().ticker)).toBe("/ES");
+    await expect(page.locator(".wl-row")).toHaveCount(rowsBefore);
+    await typeSymbol(page, "//"); // not a symbol's form: the control keeps the instrument
+    await expect(page.locator("#symInput")).toHaveValue("/ES");
+  });
+
   // Step 4 (operator 2026-10-07): a ticker Schwab does not quote (named in errors.invalidSymbols) is
   // shown as invalid with Schwab's answer and not added; a removal is the daemon's, its list the answer.
   test("an invalid ticker is shown as invalid and not added; a removal leaves the served list", async ({
