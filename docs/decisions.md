@@ -207,7 +207,11 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   ran without the leveraged funds, and says what it is without ("without 7 of 250 strike trades");
   such a call is graded with every call and, apart, with the calls made with a part out. A strike's
   Hold score, a share of the whole push, stays withheld. How far the strikes out would move the odds
-  is not known and not said.
+  is not known and not said. The group graded apart is stored as `part_out_near`; the 2026-12-28
+  mark keeps its own under the name it was stored with, `no_funds_near`, unchanged in the record. No
+  card line reads it: the report card grades only the marks of the current model version and counts
+  that day among the days of an earlier version (`push/report_card.py` `report_card`), as after
+  every change of version.
 - 2026-12-28, the rate when the unwind and the decay trade against each other (model version
   2026-12-28.5): a fault of version 2026-12-28.4, found by the code review of the same night and in
   production from 9:24 PM CT, the market closed, until this version. The unwind is made on its own

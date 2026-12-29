@@ -2310,7 +2310,7 @@ def test_the_expected_moves_bar_is_served_at_its_place(name, panel):
         # no drift is no model: the reason says which input stopped it (docs/DATA_FLOW.md The
         # matrix's required inputs)
         assert owed["drift_dollars_text"] is None
-        assert owed["lean_reason"] is not None
+        assert owed["lean_up"] is None and owed["lean_reason"]
 
 
 @pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])
