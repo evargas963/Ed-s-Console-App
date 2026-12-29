@@ -1286,21 +1286,6 @@ def _session_open(bars: list[Candle], now: datetime) -> list[float]:
     return [] if held is None or now >= held[1] else held[0]
 
 
-def _day_drift(
-    push: float | None,
-    priced: tuple[float | None, float | None],
-    day_volume: float | None,
-    span: Horizon,
-) -> float | None:
-    """Return the drift of `push`, dollars that must trade by `span`'s close (drift_to_close).
-
-    `priced`: the at-the-money volatility and the price; the move is that volatility's over
-    the close's whole session, against the stock's usual day volume `day_volume`.
-    """
-    atm_iv_pct, spot = priced
-    return drift_to_close(push, spot, _session_move(atm_iv_pct, span), day_volume)
-
-
 def _session_move(atm_iv_pct: float | None, span: Horizon) -> float | None:
     """Return the move `atm_iv_pct` implies over the whole session of `span`'s close, a share."""
     shut = span.horizon_close
@@ -1315,7 +1300,7 @@ def _moves(
     day_volume: float | None,
     span: Horizon,
     shape: tuple[list[OptionContract], list[float]],
-    offset: float = 0.0,
+    offset: float,
 ) -> Moves:
     """Return what the price can do over the levels' Horizon `span` (calc.obligations.Moves).
 
@@ -1337,7 +1322,7 @@ def _moves(
     hedging = funds = shared = None
     if parts is not None:
         day_move = _session_move(atm_iv_pct, span)
-        funds = _day_drift(parts[1], (atm_iv_pct, spot), day_volume, span)
+        funds = drift_to_close(parts[1], spot, day_move, day_volume)
         alone = drift_parts((parts[0], 0.0), spot, day_move, day_volume, offset)
         hedging = None if alone is None else alone[0]
         shared = drift_parts(parts, spot, day_move, day_volume, offset)

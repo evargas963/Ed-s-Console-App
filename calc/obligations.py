@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 from bisect import bisect_left
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from statistics import median
 from typing import TypedDict
@@ -24,7 +24,8 @@ from typing import TypedDict
 import numpy as np
 
 from calc.leveraged_funds import FUNDS_AT_REST, FUNDS_OWE_NOTHING
-from calc.math_exposure_core import bsm_delta_array, schwab_iv_to_sigma, schwab_percent
+from calc.math_exposure_core import bsm_delta_array
+from calc.math_levels import profile_row
 from calc.micro_structure import Candle
 from calc.option_window import OptionFlow
 from calc.read_model import (
@@ -231,6 +232,8 @@ SCHEDULE_TIMES = tuple(1.0 - (1.0 - i / 12.0) ** 2 for i in range(13))
 #: a delta this near where it ends is at its end: the way left is the float's own rounding,
 #: and a share of it is no measure (est., ours: a billionth of a delta)
 AT_ITS_END = 1e-9
+#: the formula's inputs of a contract it cannot price: no delta, so it trades evenly
+NOT_PRICED = (math.nan,) * 5
 
 
 def unwind_by_time(
@@ -254,19 +257,19 @@ def unwind_by_time(
     golez-jackwerth-2012). A contract whose dollars are not known adds
     nothing. With no price, no close ahead or nothing that settles, nothing is traded.
     """
+    if spot is None or days is None:
+        return NOTHING_TIMED
     rows: list[tuple[float, ...]] = []
     for c in (c for book in books for c in book):
-        one, sigma = contract_unwind(c, spot, changes) if spot is not None else None, np.nan
-        if one is None or c.strikePrice is None:
+        one = contract_unwind(c, spot, changes)
+        if one is None:
             continue
-        rate, dividend = np.nan, np.nan
-        if (known := schwab_iv_to_sigma(c.VOLATILITY)) is not None:
-            sigma = known
-        if c.interestRate is not None and c.dividendYield is not None:
-            rate, dividend = schwab_percent(c.interestRate), schwab_percent(c.dividendYield)
-        sign = 1.0 if c.putCall == "CALL" else -1.0
-        rows.append((*one, c.strikePrice, sigma, sign, rate, dividend))
-    if spot is None or days is None or not rows:
+        # the formula's inputs as every profile takes them; a contract it cannot price has none
+        priced = profile_row(c, days / 365.0, 1.0)
+        rows.append(
+            (*one, *((priced[0], *priced[4:]) if isinstance(priced, tuple) else NOT_PRICED))
+        )
+    if not rows:
         return NOTHING_TIMED
     times = np.array(SCHEDULE_TIMES[:-1])
     dollars, ends_at, *priced_by = np.array(rows, float).T
@@ -1500,15 +1503,11 @@ class Read:
 
 
 def _without(
-    shaped: Sequence[tuple[float, float, float, float]],
-    moves: Moves,
-    model: tuple[float, tuple[float, float]],
-    priced: tuple[Sequence[float], Sequence[float]],
+    model: Run, moves: Moves, priced: tuple[Sequence[float], Sequence[float]]
 ) -> dict[str, Run]:
     """Return the model's run again without each family, one at a time, on the same draws.
 
-    `shaped`: the model's knots, each (strike, level, the smile's deviation times the
-    amplifier, the smile's alone); `model`: the model's drift and its variance levels;
+    `model`: the model's own run, each run here that run with one family's part taken out;
     `priced`: every level of the smile and its deviation, the market's own knots.
     Without today's realized variance the levels are the prior's 1. Without the funds the
     drift is the
@@ -1526,22 +1525,19 @@ def _without(
     The funds' trade is made in the Horizon's last stretch in every run that has it (_late),
     and the dealers' hedging on its own times in every run that has it (_hedging).
     """
-    levels = [level for _, level, _, _ in shaped]
-    stretched = [sigma for _, _, sigma, _ in shaped]
-    drift, heats = model
-    late = _late(moves)
-    pushed = moves.near_drift
-    even, timed = _hedging(moves, drift - late[0])
-    out = {REALIZED: Run(levels, stretched, (1.0, 1.0), even, pushed, late, timed)}
-    if pushed is not None:
-        out[ORDER_FLOW] = Run(levels, stretched, heats, even, late_push=late, timed_push=timed)
+    out = {REALIZED: replace(model, variance_scales=(1.0, 1.0))}
+    if model.near_push is not None:
+        out[ORDER_FLOW] = replace(model, near_push=None)
     if moves.drift_hedging is not None and moves.funds_out_reason is None:
-        alone, alone_timed = _hedging(moves, moves.drift_hedging)
-        out[LEVERAGED_FUNDS] = Run(levels, stretched, heats, alone, pushed, timed_push=alone_timed)
+        alone, timed = _hedging(moves, moves.drift_hedging)
+        out[LEVERAGED_FUNDS] = replace(
+            model, even_drift=alone, late_push=NOTHING_LATE, timed_push=timed
+        )
     if moves.drift_funds is not None and moves.horizon_minutes is not None:
         knots, smile = moves.smile
         level = heat(variance_ratios(moves.session_prices, knots, smile, moves.horizon_minutes))
-        out[DEALERS] = Run(priced[0], smile, level, 0.0, pushed, (moves.drift_funds, late[1]))
+        late = (moves.drift_funds, model.late_push[1])
+        out[DEALERS] = Run(priced[0], smile, level, 0.0, model.near_push, late)
     return out
 
 
@@ -1623,7 +1619,7 @@ def read(amplifiers: Mapping[float, float | None], spot: float | None, moves: Mo
     model = Run(
         [level for _, level, _, _ in shaped], stretched, heats, even, moves.near_drift, late, timed
     )
-    without = _without(shaped, moves, (moves.drift, heats), (levels, sigmas))
+    without = _without(model, moves, (levels, sigmas))
     priced, run, *others = simulate([market, model, *without.values()], moves.near_share)
     return Read(
         priced, None, run, None, heats, dict(zip(without, others, strict=True)), len(ratios)
