@@ -269,7 +269,9 @@ def test_the_reader_keeps_up_while_spys_whole_chain_is_read_and_priced(tmp_path)
     arrive. Production (2026-11-09) ran the read, the order and the stamp on the event loop that
     reads Schwab's stream, and the reader fell up to 17.97 s behind Schwab. Here none of that
     work runs on the loop's thread: each of its functions is watched with Python's own
-    monitoring (sys.monitoring), which names the thread every call runs on. (How far behind
+    monitoring (sys.monitoring), which names the thread every call runs on. The levels' own
+    calculation (compute_terrain) runs on no thread of this process at all: it is a job of
+    the levels' process (server.LEVELS; operator 2026-12-29, the lag). (How far behind
     Schwab the reader falls is no measure of it: the reader also takes turns at the interpreter
     lock with the pricing thread, by the computer's speed -- Linux CI 0.37 s against a 0.33 s
     read.)
@@ -343,7 +345,7 @@ def test_the_reader_keeps_up_while_spys_whole_chain_is_read_and_priced(tmp_path)
             )
             # the beats that restamp it: every piece of the work has run
             await until(
-                lambda: {name for name, _thread in calls} == set(work),
+                lambda: {name for name, _thread in calls} == set(work) - {elsewhere},
                 30,
                 lambda: sorted({name for name, _thread in calls}),
             )
@@ -368,6 +370,8 @@ def test_the_reader_keeps_up_while_spys_whole_chain_is_read_and_priced(tmp_path)
             server._stamp_gamma_surface_cell_stream_state,
         )
     }
+    #: watched as the rest is, and called by no thread here: the levels' process calculates it
+    elsewhere = terrain_engine.compute_terrain.__name__
     by_code = {code: name for name, code in work.items()}
     mon = sys.monitoring
     tool = next(i for i in range(6) if mon.get_tool(i) is None)
@@ -394,7 +398,9 @@ def test_the_reader_keeps_up_while_spys_whole_chain_is_read_and_priced(tmp_path)
     wanted = daemon.wanted()["LEVELONE_OPTIONS"]
     assert wanted == daemon.option_order and len(set(wanted)) > 3000, len(wanted)
     assert len(behind) > 100, "the reader was sampled throughout"
-    assert set(work) == {name for name, _thread in calls}, "every piece of the work ran"
+    assert set(work) - {elsewhere} == {name for name, _thread in calls}, (
+        "every piece of the work ran, the levels' calculation in no thread of this process"
+    )
     assert not sorted({name for name, thread in calls if thread == loop_thread[0]}), (
         "ran on the event loop's thread"
     )

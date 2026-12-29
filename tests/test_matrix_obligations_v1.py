@@ -2634,16 +2634,16 @@ def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
     assert whole.touch_scores[702.0]["hold_if_touched"] == 0.0
     # in a process of its own (the program's path): the same draws, every reading the same
     before = {child.pid for child in _model_processes()}
-    model = push_confluence.ModelProcess()
+    model = push_confluence.CalcProcess()
     try:
-        assert model.run(cells, strikes, 700.0, moves, push) == whole
+        assert model.run(modelled, cells, strikes, 700.0, moves, push) == whole
         # INDUCED: the process is killed. The job asked of it fails by name, the next has a
         # new process and the same readings
         (worker,) = [c for c in _model_processes() if c.pid not in before]
         worker.kill()
         with pytest.raises(BrokenProcessPool):
-            model.run(cells, strikes, 700.0, moves, push)
-        assert model.run(cells, strikes, 700.0, moves, push) == whole
+            model.run(modelled, cells, strikes, 700.0, moves, push)
+        assert model.run(modelled, cells, strikes, 700.0, moves, push) == whole
     finally:
         model.stop()
 
@@ -2654,12 +2654,12 @@ def test_the_model_process_ends_with_a_program_that_ends_at_once(tmp_path):
     # (os._exit, as capture.end does): no stop is asked of the process
     code = (
         "import os, sys, psutil\n"
-        "from calc.obligations import NO_CLOSE_AHEAD, NO_IMPLIED_MOVE, Moves\n"
+        "from calc.obligations import NO_CLOSE_AHEAD, NO_IMPLIED_MOVE, Moves, modelled\n"
         "from push.confluence import MODEL\n"
         "if __name__ == '__main__':\n"
         "    none = Moves(None, None, NO_CLOSE_AHEAD, 0.125, NO_IMPLIED_MOVE, ([], []),"
         " NO_IMPLIED_MOVE, (), None, None)\n"
-        "    MODEL.run({}, [], None, none, (None, None))\n"
+        "    MODEL.run(modelled, {}, [], None, none, (None, None))\n"
         "    (worker,) = [c for c in psutil.Process().children()"
         " if 'spawn_main' in ' '.join(c.cmdline())]\n"
         "    open(sys.argv[1], 'w').write(str(worker.pid))\n"

@@ -133,7 +133,7 @@ from push import surface as push_surface
 from push import tape as push_tape
 from push import terrain as push_terrain
 from push.asked import tf_asked
-from push.confluence import MODEL, MatrixAnswer, fund_record
+from push.confluence import MODEL, CalcProcess, MatrixAnswer, fund_record
 from push.spot import SPOT_SOURCE_NONE, SPOT_SOURCE_PLANE, resolve_spot
 from push.verdict import (
     terrain_cache_get,
@@ -478,9 +478,11 @@ async def _app_lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     The live feed from the capture daemon (the only Schwab client): every streamed equity quote
     and option greeks/OI/volume quote -> _on_stream_tick, which reprices a viewed ticker; every
     chain the daemon fetched -> _on_chain, which prices it. The model's process starts with it
-    (push.confluence.ModelProcess), ahead of the first matrix a page asks for.
+    (push.confluence.CalcProcess), ahead of the first matrix a page asks for, and the
+    levels' (LEVELS), ahead of the first chain priced.
     """
     MODEL.warm()
+    LEVELS.warm()
     start_order_flow_stream(**FEED_CALLBACKS)
     yield
     # the program's one stop (capture.run) ends the pages with everything else
@@ -1156,7 +1158,7 @@ def _publish_levels(
     # the ticker's contracts are the ones Schwab listed in its newest chain
     listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts_by_symbol
     p = _price_chain_values(tk, chain, listed, closed is None, kept, now)
-    snap = compute_terrain(tk, p.priced, spot, now=valued_at, sessions=sessions())
+    snap = LEVELS.run(compute_terrain, tk, p.priced, spot, now=valued_at, sessions=sessions())
     captures_key, prior = _prior(tk, previous, kept, captures, fetched_ts)
     surface, surface_symbols = None, frozenset[str]()
     if spot is not None and snap.exposure_books:
@@ -1463,6 +1465,9 @@ def ticker_selected(tk: str) -> None:
     _wait_to_price(tk, REPRICE)
 
 
+#: the levels' own process (push.confluence.CalcProcess): each chain's terrain is computed
+#: there, one job a time, asked on the one pricing thread, which waits for it
+LEVELS = CalcProcess()
 #: prices every ticker's levels, off the event loop, one at a time
 chain_pricing = ThreadPoolExecutor(max_workers=1, thread_name_prefix="chain-pricing")
 #: builds every panel's frame, off the event loop, one at a time, behind no pricing (measured
@@ -1473,7 +1478,7 @@ panel_frames = ThreadPoolExecutor(max_workers=1, thread_name_prefix="panel-frame
 
 
 def stop_pricing() -> None:
-    """End the levels' pricing, the panels' frames and the model's process at the program's stop.
+    """End the levels' pricing, the panels' frames and both processes at the program's stop.
 
     Once its Recorder has ended. The job running ends; each still queued is cancelled. A pool
     never shut down runs every job queued before the interpreter exits
@@ -1483,6 +1488,7 @@ def stop_pricing() -> None:
     chain_pricing.shutdown(wait=False, cancel_futures=True)
     panel_frames.shutdown(wait=False, cancel_futures=True)
     MODEL.stop()
+    LEVELS.stop()
 
 
 #: what waits to be priced for a ticker: a chain the daemon DELIVERED, the ticker's STORED
@@ -2447,7 +2453,8 @@ def _prior_day(tk: str, prior: StoredCapture) -> TerrainSnapshot | None:
     """
     if prior.chain_spot is None:
         return None
-    return compute_terrain(
+    return LEVELS.run(
+        compute_terrain,
         tk,
         prior.capture_contracts,
         prior.chain_spot,

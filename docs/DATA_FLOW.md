@@ -15,10 +15,11 @@ rules for every change are `AGENTS.md`. Every requirement here names what enforc
 
 The five parts are `AGENTS.md` "The shape". The facts that hold for every value:
 
-- One program, one port (§3.1): one process, and beside it the model's own, which only calculates
-  (`push.confluence.ModelProcess`). It holds the one Schwab streamer connection (Schwab allows one
-  per user) and the one Schwab client (`capture.OneSchwabClient`), built once and kept for the
-  program's life. Enforced by: `tests/test_schwab_client_import_boundary.py`.
+- One program, one port (§3.1): one process, and beside it the model's own and the levels' own,
+  which only calculate (`push.confluence.CalcProcess`: `MODEL`, `server.LEVELS`). It holds the one
+  Schwab streamer connection (Schwab allows one per user) and the one Schwab client
+  (`capture.OneSchwabClient`), built once and kept for the program's life. Enforced by:
+  `tests/test_schwab_client_import_boundary.py`.
 - One owner of the Schwab token: the client's session (`schwab_client.OneRefreshSession`) refreshes
   it one request at a time and writes it under the token file's lock
   (`schwab_client.token_file_lock`). Once Schwab refuses a refresh, every request raises
@@ -871,20 +872,22 @@ ENF-23.
 - **Calculators:** never the event loop, so the loop always reads Schwab's next frame. One pricing
   thread (`server.chain_pricing`): the levels, each price's level crosses, and at each of the
   daemon's beats the crosses the Recorder answered late and the heatmap's restamp
-  (`server.restamp_off_the_loop`). One ordering thread (`capture.chain_ordering`): a chain's layout
-  and its order for the option rule (`capture.strike_ladders`, `capture.shown_first`), one chain at
-  a time in the order asked, so Schwab is asked for a chain's contracts behind no pricing and a
-  ticker's newest chain is ordered last. Enforced by: `tests/test_stream_reader_keeps_up_v1.py`,
-  `tests/test_option_contract_rule_v1.py`.
+  (`server.restamp_off_the_loop`). The levels' own calculation (`compute_terrain`) is one job a time
+  in a process of its own (`server.LEVELS`), which the pricing thread waits for, so it takes the
+  interpreter from no thread of the program. One ordering thread (`capture.chain_ordering`): a
+  chain's layout and its order for the option rule (`capture.strike_ladders`,
+  `capture.shown_first`), one chain at a time in the order asked, so Schwab is asked for a chain's
+  contracts behind no pricing and a ticker's newest chain is ordered last. Enforced by:
+  `tests/test_stream_reader_keeps_up_v1.py`, `tests/test_option_contract_rule_v1.py`.
 - **State and Push:** the event loop. Each panel's frame is built on the panels' one thread
   (`server.panel_frames`; `live_ui.LiveUiServer._frame`, its `lane`), one build at a time, once for
   a change and sent to every page that shows the panel of that ticker with those parameters
   (`_built`); a symbol's price row is built once for a change and read by every page (`_row`).
   Enforced by: `tests/test_live_ui_beat_after_close_v1.py`. The matrix's model (the paths simulated,
   every odds read from them: `calc.obligations.modelled`) is one job in a process of its own
-  (`push.confluence.ModelProcess`), so its array math waits behind no thread of the program; the
-  process starts with the program and ends with it. Enforced by:
-  `tests/test_matrix_obligations_v1.py`.
+  (`push.confluence.CalcProcess`, `MODEL`), so its array math waits behind no thread of the program;
+  each such process starts with the program and ends with it. Enforced by:
+  `tests/test_matrix_obligations_v1.py`, `tests/test_terrain_one_calculation_v1.py`.
 - **Recorder:** its own thread (`stream_spine.CaptureWriter`), so a slow disk never stalls the
   stream.
 
