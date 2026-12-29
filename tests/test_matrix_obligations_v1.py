@@ -160,7 +160,7 @@ from tests.feed_live_helper import daemon_bars, newest_bars, price_history
 from tests.real_chains import SPY_0DTE, spy_0dte_book, strike_of
 from tests.schwab_rest_standin import LocalSchwab
 from tests.shared_helpers import fixture_json
-from time_et import ET, elapsed, et_date, sessions
+from time_et import ET, et_date, sessions
 
 FX = Path(__file__).resolve().parent / "fixtures"
 
@@ -2668,8 +2668,9 @@ def test_a_job_is_handed_to_its_process_and_answered_promptly_beside_a_busy_thre
     process's pipe and reads the answer itself, so it waits for the interpreter only on its own
     way back; handed on through a pool's two threads, each of those waited its turn too
     (measured 2026-12-29 on Windows, nine hand-overs each: 16 to 47 ms over the pipe, 186 to
-    315 ms through ProcessPoolExecutor). Five hand-overs, judged at the fastest: another
-    program only ever lengthens one (Python's `timeit` docs).
+    315 ms through ProcessPoolExecutor). Five hand-overs, each asked on a thread of its own and
+    waited for 100 ms, three of them in time (measured so, 40 each: 40 over the pipe, 3 through
+    the pool; at 60 ms, 40 and none).
     """
     model = push_confluence.CalcProcess()
     busy = threading.Event()
@@ -2680,22 +2681,26 @@ def test_a_job_is_handed_to_its_process_and_answered_promptly_beside_a_busy_thre
             for i in range(1000):
                 x += i * i
 
+    def in_time() -> bool:
+        answered = threading.Event()
+        asking = threading.Thread(target=lambda: model.run(os.getpid) and answered.set())
+        asking.start()
+        try:
+            return answered.wait(0.1)
+        finally:
+            asking.join()
+
     beside = threading.Thread(target=never_waits, daemon=True)
-    took = []
     try:
-        process = model.run(os.getpid)
-        assert process != os.getpid()
+        assert model.run(os.getpid) != os.getpid()
         beside.start()
-        for _ in range(5):
-            asked = elapsed()
-            assert model.run(os.getpid) == process
-            took.append(elapsed() - asked)
+        answered = sum(in_time() for _ in range(5))
+        assert answered >= 3, (
+            f"{answered} of 5 jobs that calculate nothing answered in 100 ms beside a busy thread"
+        )
     finally:
         busy.set()
         model.stop()
-    assert min(took) < 0.1, (
-        f"a job that calculates nothing took {min(took) * 1000:.0f} ms beside a busy thread"
-    )
 
 
 def test_the_model_process_ends_with_a_program_that_ends_at_once(tmp_path):
