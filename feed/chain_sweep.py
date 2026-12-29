@@ -747,8 +747,9 @@ class ChainSweep:
         not asked again. One removed from the watchlist since the rotation began is not asked
         for; the other queued quotes asked for whenever a full request's worth is waiting and
         the rest at the end; the tickers delivered. Its time is the round's (`round_sec`) only
-        when it asked for every watchlist ticker: the console judges a ticker's chain overdue by
-        the round, and a round of a few tickers is shorter than the watchlist's. Before each
+        when it asked for every watchlist ticker's chain, none passed over as no longer due:
+        the console judges a ticker's chain overdue by the round, and a round of a few tickers
+        is shorter than the watchlist's. Before each
         ticker, the Recorder's answers for the held captures (publish_held): a round after the
         close takes minutes, and a capture the Recorder commits during it reaches the console
         then.
@@ -757,6 +758,7 @@ class ChainSweep:
         if self.began is None:
             self.began = started
         self._delivered = set()
+        sought: set[str] = set()
         last = None
         for ticker in tickers:
             self.publish_held()
@@ -771,11 +773,12 @@ class ChainSweep:
                     due = {t: candles.pop(t) for t in mine if t in candles}
                     self.candles(schwab_client, due, stop)
                 self.fetch_chain(schwab_client, asked, stop)
+                sought.add(asked)
                 last = asked
                 self.send_quotes(schwab_client, stop, part_full=asked in shown)
         self.send_quotes(schwab_client, stop, part_full=True)
         took = self.clock() - started
-        if set(self.watchlist) <= set(tickers):
+        if set(self.watchlist) <= sought:
             self.round_sec = took
         log.info(
             "chain rotation: %d of %d tickers delivered in %.0f s",
