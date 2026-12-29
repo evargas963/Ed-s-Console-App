@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import threading
+from array import array
 from collections.abc import Callable
 from datetime import datetime
 from itertools import groupby
@@ -25,12 +26,12 @@ from itertools import groupby
 from app.market_data.schwab.streaming import capture
 from app.options.order_flow import state as live
 from app.options.order_flow import streaming as ofs
-from app.options.order_flow.state import OrderFlowState
+from app.options.order_flow.state import NEWEST_WIDTH, OrderFlowState
 from calc.confluence_composite import build_matrix, pressure, side_volatility
 from calc.math_exposure_core import compute_exposures_by_strike
 from calc.option_window import TOTALS, LookBack, strike_look_back
 from db import each_stored_block, stored_rows
-from json_blob_codec import decode_json_blob, encode_json_blob
+from json_blob_codec import decode_headed_blob, decode_json_blob, encode_json_blob
 from option_contract import read_chain
 from stream_spine import (
     LATEST,
@@ -40,6 +41,7 @@ from stream_spine import (
     LookBackCheckpoint,
     MessageBus,
     held_key,
+    look_back_changes_blob,
 )
 from tests.feed_live_helper import apply_record, on_the_bus
 from tests.shared_helpers import fixture_json, until
@@ -339,7 +341,7 @@ def test_each_et_days_checkpoints_are_a_chain_of_their_own(caplog):
     day = [c for c in checkpoints if c["cut_et_date"] == "2026-11-24"]
     assert [c["previous_cut_ts"] for c in day] == [None] + [c["cut_ts"] for c in day[:-1]]
     rows = [
-        (c["cut_ts"], c["previous_cut_ts"], encode_json_blob(c["look_back_changes"], default=None))
+        (c["cut_ts"], c["previous_cut_ts"], look_back_changes_blob(c["look_back_changes"]))
         for c in day
     ]
     with caplog.at_level(logging.WARNING):
@@ -351,9 +353,10 @@ def test_each_et_days_checkpoints_are_a_chain_of_their_own(caplog):
 def test_a_checkpoint_written_in_another_form_is_passed_over(caplog):
     """INDUCED: the day's first checkpoints written by the program before this one.
 
-    Its seeds named the item's key `symbol` and Schwab's time `schwab_ts` (main at 3e75a1638), so
-    no record begins from them: a start passes them over and says so. The checkpoints the run after
-    it wrote add to none of them (its start restored none), and the newest of those is restored.
+    It kept each contract's own lists, as JSON alone (main at 0977f7192: `records` and `marks`
+    by contract), which this program does not read: a start passes them over and says so. The
+    checkpoints the run after it wrote add to none of them (its start restored none), and the
+    newest of those is restored.
     """
     bus, state = MessageBus(), OrderFlowState()
     state.current = bus.current
@@ -368,16 +371,13 @@ def test_a_checkpoint_written_in_another_form_is_passed_over(caplog):
             checkpoints.append(checkpoint)
     before = [
         {
-            **c["look_back_changes"],
-            "seeds": {
-                sym: {
-                    "symbol" if k == "key" else "schwab_ts" if k == "timestamp" else k: v
-                    for k, v in seed.items()
-                }
-                for sym, seed in c["look_back_seeds"].items()
+            "records": {
+                sym: [day, [], [], [], [[]] * len(TOTALS), 0, None, None, [0.0] * len(TOTALS)]
+                for sym, day in zip(changes["symbols"], changes["days"], strict=True)
             },
+            "marks": dict.fromkeys(changes["symbols"]),
         }
-        for c in checkpoints[:4]
+        for changes in (c["look_back_changes"] for c in checkpoints[:4])
     ]
     rows = [
         (c["cut_ts"], c["previous_cut_ts"], encode_json_blob(changes, default=None))
@@ -387,7 +387,7 @@ def test_a_checkpoint_written_in_another_form_is_passed_over(caplog):
         assert OrderFlowState().restore(rows, DAY) is None
     assert "4 checkpoints of 2026-11-23 passed over" in caplog.text
     after = [
-        (c["cut_ts"], c["previous_cut_ts"], encode_json_blob(c["look_back_changes"], default=None))
+        (c["cut_ts"], c["previous_cut_ts"], look_back_changes_blob(c["look_back_changes"]))
         for c in checkpoints
     ]
     after[4] = (after[4][0], None, after[4][2])  # its run's first: it restored none
@@ -398,7 +398,11 @@ def test_a_checkpoint_written_in_another_form_is_passed_over(caplog):
 def test_a_checkpoints_seeds_are_kept_apart_and_a_start_reads_only_those_it_replays(tmp_path):
     """Each checkpoint's row holds its changes, and its seeds in a column of their own.
 
-    A start reads every row's changes and the seeds of only the contracts its replay reaches
+    The changes are stored as their arrays' own bytes under a line that names the contracts
+    (stream_spine.look_back_changes_blob), 8 bytes a value: a count of kept minutes and a newest
+    minute a contract, its row of newest values, and for each kept minute the minute and each
+    value in force at its start; so a start reads a day of them in bulk. A start reads every
+    row's changes and the seeds of only the contracts its replay reaches
     (capture.restore_look_back): the program that restarts is the never-stopped program's all
     the same.
     """
@@ -410,62 +414,16 @@ def test_a_checkpoints_seeds_are_kept_apart_and_a_start_reads_only_those_it_repl
         "SELECT look_back_changes, look_back_seeds FROM lookback_checkpoints",
     )
     assert len(rows) == 7
-    for changes, seeds in rows:
-        changes, seeds = decode_json_blob(changes), decode_json_blob(seeds)
-        assert "seeds" not in changes and seeds.keys() == changes["records"].keys()
+    for stored, seeds in rows:
+        headed = decode_headed_blob(stored)
+        assert headed is not None
+        changes, values = headed
+        assert list(decode_json_blob(seeds)) == changes["symbols"]
+        contracts = len(changes["symbols"])
+        minutes = sum(array("q", bytes(values[: 8 * contracts])))
+        assert len(values) == 8 * (contracts * (2 + NEWEST_WIDTH) + minutes * (3 + len(TOTALS)))
     _whole, restarted = _the_program(db, whole + AFTER, started=STOP)
     _same_as_never_stopped(restarted, BEFORE, whole + AFTER)
-
-
-def test_a_day_of_checkpoints_of_both_forms_restores_each_contracts_newest_seed():
-    """INDUCED: some of the day's checkpoints written before the seeds had a column of their own.
-
-    Each of those holds its seeds in its changes; the others in their own column. Of the two, the
-    restore keeps each contract's seed from the newest checkpoint it changed in: read there from
-    one of the first form, or named by its cut for one of the second, whose column the start
-    reads. The first four of the first form and the rest of the second (the day this program
-    began), then the first four of the second and the rest of the first.
-    """
-    bus, state = MessageBus(), OrderFlowState()
-    state.current = bus.current
-    reader = bus.subscribe("", policy=LATEST)
-    checkpoints: list[LookBackCheckpoint] = []
-    for frame in _frames(BEFORE):
-        for m in frame:
-            on_the_bus(bus, SVC, m["content"], m["ts_recv"], m["timestamp"])
-        for record in reader.taken(len(reader.changed)):
-            apply_record(state, SVC, record)
-        if (checkpoint := state.checkpoint()) is not None:
-            checkpoints.append(checkpoint)
-
-    def first_form(c: LookBackCheckpoint) -> tuple:
-        changes = {**c["look_back_changes"], "seeds": c["look_back_seeds"]}
-        return c["cut_ts"], c["previous_cut_ts"], encode_json_blob(changes, default=None)
-
-    def second_form(c: LookBackCheckpoint) -> tuple:
-        return (
-            c["cut_ts"],
-            c["previous_cut_ts"],
-            encode_json_blob(c["look_back_changes"], default=None),
-        )
-
-    newest = {sym: c for c in checkpoints for sym in c["look_back_seeds"]}
-    assert len(newest) == 4 and all(c is checkpoints[-1] for c in newest.values())
-    for early, late, last_in_column in (
-        (first_form, second_form, True),
-        (second_form, first_form, False),
-    ):
-        rows = [early(c) for c in checkpoints[:4]] + [late(c) for c in checkpoints[4:]]
-        restored = OrderFlowState().restore(rows, DAY)
-        assert restored is not None
-        cut, seeds, seeded_at = restored
-        assert cut == checkpoints[-1]["cut_ts"]
-        if last_in_column:
-            assert seeds == {} and seeded_at == dict.fromkeys(newest, cut)
-        else:
-            # as read back: a stamp is a list once stored (stream_spine.LookBackSeed)
-            stored = encode_json_blob(checkpoints[-1]["look_back_seeds"], default=None)
-            assert seeded_at == {} and seeds == decode_json_blob(stored)
 
 
 def test_a_checkpoint_with_another_count_of_running_totals_is_passed_over(caplog):
@@ -489,19 +447,9 @@ def test_a_checkpoint_with_another_count_of_running_totals_is_passed_over(caplog
     assert checkpoints
     rows = []
     for c in checkpoints:
-        records = c["look_back_changes"]["records"]
-        assert all(
-            len(kept[-1]) == len(TOTALS) and len(kept[4]) == len(TOTALS)
-            for kept in records.values()
-        )
-        before = {
-            **c["look_back_changes"],
-            "records": {
-                sym: [*kept[:4], kept[4][:5], *kept[5:8], kept[8][:5]]
-                for sym, kept in records.items()
-            },
-        }
-        rows.append((c["cut_ts"], c["previous_cut_ts"], encode_json_blob(before, default=None)))
+        assert c["look_back_changes"]["totals"] == len(TOTALS)
+        before = {**c["look_back_changes"], "totals": 5}
+        rows.append((c["cut_ts"], c["previous_cut_ts"], look_back_changes_blob(before)))
     with caplog.at_level(logging.WARNING):
         assert OrderFlowState().restore(rows, DAY) is None
     assert f"{len(rows)} checkpoints of 2026-11-23 passed over" in caplog.text

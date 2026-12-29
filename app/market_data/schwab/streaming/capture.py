@@ -1190,7 +1190,7 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     if restored is None:
         log.info("look-back: no checkpoint of %s: its records begin with this run", day)
         return
-    cut, seeds, seeded_at = restored
+    cut, seeded_at = restored
     bus = MessageBus()
     reader = bus.subscribe("", policy=LATEST)  # before the seeds: they are no message
     begun: set[str] = set()
@@ -1207,7 +1207,7 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     ):
         if key not in begun:  # its record begun from its seed, before its first message
             begun.add(key)
-            seed = _seed(db_path, day, key, seeds, seeded_at, stored_seeds)
+            seed = _seed(db_path, day, key, seeded_at, stored_seeds)
             if seed is not None:
                 bus.current[held_key("LEVELONE_OPTIONS", key)] = (f"optquote.{key}", seeded(seed))
         kind, msg = bus_message("LEVELONE_OPTIONS", key, json.loads(content), timestamp, ts_recv)
@@ -1228,19 +1228,17 @@ def _seed(
     db_path: str | Path,
     day: str,
     key: str,
-    seeds: dict[str, LookBackSeed],
     seeded_at: dict[str, float],
     stored_seeds: dict[float, dict[str, LookBackSeed]],
 ) -> LookBackSeed | None:
     """Return contract `key`'s seed as of the restored cut (state.OrderFlowState.restore).
 
-    One the restore read from a checkpoint's changes (`seeds`), or from the seeds column of the
-    checkpoint it last changed in (`seeded_at`), read once a checkpoint and kept in
-    `stored_seeds`. None for a contract no checkpoint restored holds: its record begins with its
-    first message replayed.
+    From the seeds column of the checkpoint it last changed in (`seeded_at`), read once a
+    checkpoint and kept in `stored_seeds`. None for a contract no checkpoint restored holds:
+    its record begins with its first message replayed.
     """
     if key not in seeded_at:
-        return seeds.get(key)
+        return None
     at = seeded_at[key]
     if at not in stored_seeds:
         ((stored,),) = db.stored_rows(
@@ -1297,8 +1295,8 @@ async def serve_console(
     """Serve the console's pages and routes (server.app) and the page's socket until `stop`.
 
     The page's socket is on `sock`. They read the daemon's one bus (console_feed.bind_daemon):
-    one program, one copy of every value, its stocks' quote steps and its look-back records
-    restored from the record as its reader starts, in turn (replay_quotes, restore_look_back, of
+    one program, one copy of every value, its look-back records and its stocks' quote steps
+    restored from the record as its reader starts, in turn (restore_look_back, replay_quotes, of
     the messages before this run's start, taken before any of this run's), and the look-back
     checkpointed to it (the Recorder's CaptureWriter.checkpoint). The program's services beside
     the pages start before them and stop after them (server.start_services, stop_services): this,
@@ -1309,8 +1307,8 @@ async def serve_console(
     console_feed.bind_daemon(
         daemon,
         restore=(
-            ("LEVELONE_EQUITIES", partial(replay_quotes, writer.db_path, started, daemon.clock)),
             ("LEVELONE_OPTIONS", partial(restore_look_back, writer.db_path, started, daemon.clock)),
+            ("LEVELONE_EQUITIES", partial(replay_quotes, writer.db_path, started, daemon.clock)),
         ),
         on_checkpoint=writer.checkpoint,
         on_read_change=writer.level_read,

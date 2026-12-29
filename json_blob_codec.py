@@ -42,3 +42,24 @@ def decode_json_blob(value: bytes | str) -> Any:
     if isinstance(value, bytes) and value[:2] == _GZIP_MAGIC:
         value = gzip.decompress(value)
     return json.loads(value)
+
+
+def encode_headed_blob(head: Any, body: bytes) -> bytes:
+    """`head` as one line of JSON, then `body` as it is, gzip-compressed; `mtime=0` as above.
+
+    For a record of numbers in bulk (lookback_checkpoints.look_back_changes): its arrays' own
+    bytes, read back with no text to decode.
+    """
+    raw = json.dumps(head).encode("utf-8") + b"\n" + body
+    return gzip.compress(raw, compresslevel=_COMPRESSLEVEL, mtime=0)
+
+
+def decode_headed_blob(value: bytes) -> tuple[Any, memoryview] | None:
+    """Return the head and the body encode_headed_blob was given; None for a value with no head.
+
+    JSON on one line holds no line break, so a value written as JSON alone (encode_json_blob)
+    has no head line and is None.
+    """
+    raw = gzip.decompress(value)
+    end = raw.find(b"\n")
+    return None if end < 0 else (json.loads(raw[:end]), memoryview(raw)[end + 1 :])
