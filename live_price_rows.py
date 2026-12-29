@@ -1,6 +1,7 @@
 """THE displayed price row -- one producer for every price the operator sees.
 
-Built only from live_market_plane (the per-field Schwab LEVELONE_EQUITIES state) and its live
+Built only from live_market_plane (the per-field state of Schwab's LEVELONE_EQUITIES, or of
+its LEVELONE_FUTURES for a future: live_market_plane.quote_service) and its live
 rule (live_state). Imported by the capture daemon, which pushes these rows straight to
 the browser (app/market_data/schwab/streaming/live_ui.py) and orders and records its option
 contracts at their price (`spot`, capture.Daemon's option rule), and by the console, whose
@@ -112,7 +113,7 @@ def price_row(ticker: str, now: float) -> PriceRow:
     and `outage`; the fields stay (docs/DATA_FLOW.md §2 D5).
     """
     tk = ticker_storage_key(ticker)
-    label, outage = lmp.live_state(tk, "LEVELONE_EQUITIES", now)
+    label, outage = lmp.live_state(tk, lmp.quote_service(tk), now)
     row = lmp.get_quote(tk)
     traded = row.TRADE_TIME_MILLIS
     quoted = row.QUOTE_TIME_MILLIS

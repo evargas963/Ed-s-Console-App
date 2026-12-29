@@ -204,7 +204,7 @@ def test_the_daemon_subscribes_once_and_each_of_schwabs_answers_reaches_its_own_
                 for svc in ("LEVELONE_EQUITIES", "CHART_EQUITY", "NEWS_HEADLINE")
             ],
             *[(svc, "SUBS", ["SPY", "TSLA"]) for svc in ("NYSE_BOOK", "NASDAQ_BOOK")],
-            *[(svc, "SUBS", sorted(capture.INDEX_FUTURES)) for svc in capture.FUTURES_SERVICES],
+            *[(svc, "SUBS", sorted(capture.INDEX_FUTURES)) for svc in lmp.FUTURES_SERVICES],
             ("LEVELONE_OPTIONS", "SUBS", symbols),
             ("OPTIONS_BOOK", "SUBS", symbols),
             ("LEVELONE_OPTIONS", "SUBS", sorted(order[:2])),  # within the limit Schwab stated
@@ -716,7 +716,7 @@ def test_an_answer_schwab_sent_at_once_but_read_late_keeps_the_connection(tmp_pa
     """
     schwab = _Schwab(tmp_path, limits={}, data={}, lag=READER_LAG_SEC)
     daemon = capture.Daemon(MessageBus(), HealthRegistry(), ["SPY"])
-    asked = (*EQUITY, *capture.FUTURES_SERVICES)  # with no option contract: one request each
+    asked = (*EQUITY, *lmp.FUTURES_SERVICES)  # with no option contract: one request each
 
     async def go():
         stop = asyncio.Event()
