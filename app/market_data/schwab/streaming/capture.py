@@ -41,6 +41,7 @@ import gc
 import json
 import logging
 import logging.handlers
+import math
 import os
 import queue
 import signal
@@ -87,6 +88,7 @@ from app.market_data.schwab.streaming.program_lock import (
 from app.options.order_flow import streaming as console_feed
 from app.options.order_flow.state import (
     restore_look_back_records,
+    restore_stock_records,
     take_look_back,
     take_recorded_quote,
 )
@@ -117,7 +119,7 @@ from feed.schwab_client import (
     safe_get_quotes,
 )
 from instrument_identity import INDEX_FUTURES, is_future, ticker_storage_key
-from json_blob_codec import decode_json_blob
+from json_blob_codec import decode_json_blob, decode_text_blob
 from option_contract import GREEK_FIELDS, OptionContract, read_chain
 from state import capture_store, futures_store, news_store
 from stream_spine import (
@@ -1256,7 +1258,10 @@ def replay_quotes(db_path: str | Path, started: float, clock: Callable[[], float
     """Take the ET day's recorded LEVELONE_EQUITIES messages before `started` into the quote steps.
 
     At a start (AGENTS.md rule 6), so a price's response is read against the day's minutes, not
-    this run's. From the day's midnight in ET, each put on a bus of its own as the stream put it
+    this run's. The stocks' records begin from the newest the day's look-back checkpoints kept
+    whole (state.OrderFlowState.stocks_kept, one every STOCKS_KEPT_SEC), each stock's record on
+    the bus as of that cut, and the messages received after the cut are replayed; with none
+    kept, the day's from its midnight in ET. Each is put on a bus of its own as the stream put it
     (feed.connection.bus_message), so each stock's record is whole as it was live, and its
     version taken into the quote steps alone (state.take_recorded_quote): no print, never
     recorded again. This run's own versions wait meanwhile, and are taken after
@@ -1264,9 +1269,21 @@ def replay_quotes(db_path: str | Path, started: float, clock: Callable[[], float
     """
     began = clock()
     day = et_date(started)
-    midnight = datetime(day.year, day.month, day.day, tzinfo=ET).timestamp()
+    since = datetime(day.year, day.month, day.day, tzinfo=ET).timestamp()
     bus = MessageBus()
     reader = bus.subscribe("", policy=LATEST)
+    for (stored,) in db.stored_rows(
+        db_path,
+        "lookback_checkpoints",
+        "SELECT look_back_stocks FROM lookback_checkpoints WHERE cut_et_date = ? "
+        "AND look_back_stocks IS NOT NULL ORDER BY cut_ts DESC LIMIT 1",
+        day.isoformat(),
+    ):
+        cut, records = restore_stock_records(decode_text_blob(stored))
+        since = math.nextafter(cut, math.inf)  # the quotes received after the cut
+        for topic, version in records:  # each record as of the cut, before its messages
+            bus.current[held_key("LEVELONE_EQUITIES", topic_key(topic))] = (topic, version)
+        log.info("quote steps: the stocks' records restored to %s", ct_label(cut))
     replayed = 0
     for ts_recv, key, content, timestamp in db.each_stored_block(
         db_path,
@@ -1274,7 +1291,7 @@ def replay_quotes(db_path: str | Path, started: float, clock: Callable[[], float
         "SELECT json_group_array(json_array(ts_recv, key, content, timestamp)) FROM ("
         "SELECT ts_recv, key, content, timestamp FROM stream_quotes_raw "
         "WHERE ts_recv >= ? AND ts_recv < ? ORDER BY ts_recv, rowid)",
-        (midnight, started),
+        (since, started),
         QUOTE_BLOCK_SEC,
     ):
         kind, msg = bus_message("LEVELONE_EQUITIES", key, json.loads(content), timestamp, ts_recv)

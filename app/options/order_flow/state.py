@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import itertools
+import json
 import logging
 import math
 import threading
@@ -18,6 +19,7 @@ from array import array
 from bisect import bisect_left, bisect_right
 from collections import defaultdict, deque
 from collections.abc import Iterable, Mapping
+from dataclasses import astuple
 from datetime import date
 from typing import Any
 
@@ -101,11 +103,17 @@ from stream_spine import (
     look_back_seed,
     quotes_at_trade,
     read_book,
+    seeded,
     streamed_record,
     topic_key,
+    whole_seed,
 )
 from time_et import et_date
 
+#: the seconds between the stocks' state kept whole with a look-back checkpoint
+#: (OrderFlowState.checkpoint): a start replays that long of their recorded quotes at most,
+#: and those of the time the program was stopped
+STOCKS_KEPT_SEC = 300.0
 # Limits to prevent unbounded growth
 MAX_TAPE_PRINTS = 500
 #: the fields a contract's look-back record takes: a message bringing neither only marks its minute
@@ -380,6 +388,19 @@ class _QuoteFlow:
         self.recent: deque[QuoteStep] = deque()
         self.intervals: list[FlowInterval] = []
 
+    def kept(self) -> list[Any]:
+        """Return the day's quote steps as a checkpoint keeps them (restored)."""
+        return [self.day, list(self.recent), self.intervals]
+
+    @classmethod
+    def restored(cls, kept: list[Any]) -> _QuoteFlow:
+        """Return the quote steps a checkpoint kept (kept)."""
+        day, recent, intervals = kept
+        flow = cls(day)
+        flow.recent.extend(QuoteStep(*step) for step in recent)
+        flow.intervals = [FlowInterval(*interval) for interval in intervals]
+        return flow
+
     def take(self, step: QuoteStep) -> None:
         """Keep `step`: with the recent ones, those two windows older dropped, in its interval."""
         self.recent.append(step)
@@ -415,6 +436,34 @@ class _LevelReads:
         self.levels: dict[int, LevelRead] = {}
         self.contested: set[int] = set()
         self.changes: list[ReadChange] = []
+
+    def kept(self) -> list[Any]:
+        """Return the day's levels and their READs as a checkpoint keeps them (restored)."""
+        return [
+            self.day,
+            list(self.steps),
+            self.price,
+            self.mid,
+            self.tolerance,
+            self.quoted,
+            self.levels,
+            [astuple(change) for change in self.changes],
+        ]
+
+    @classmethod
+    def restored(cls, kept: list[Any]) -> _LevelReads:
+        """Return the levels a checkpoint kept (kept), each contested one watched again."""
+        day, steps, price, mid, tolerance, quoted, levels, changes = kept
+        reads = cls(day)
+        reads.steps.extend((start, last) for start, last in steps)
+        reads.price, reads.mid, reads.tolerance, reads.quoted = price, mid, tolerance, quoted
+        reads.changes = [ReadChange(*change) for change in changes]
+        for count, (strict, crossed, phase, verdict, now, opposed, said) in levels.items():
+            state = LevelRead(
+                strict, tuple(crossed), phase, verdict, now, opposed, said and tuple(said)
+            )
+            reads._keep(int(count), state, ())
+        return reads
 
     def _state(self, count: int, price: float | None) -> LevelRead:
         """Return the state of grid level `count`: held, or fresh on its side of `price`."""
@@ -516,6 +565,22 @@ class _DayTrades:
         self.times_ms = array("d")
         self.prices = array("d")
 
+    def kept(self) -> list[Any]:
+        """Return the day's trades as a checkpoint keeps them (restored): the arrays' bytes."""
+        return [self.day, *(base64.b64encode(a.tobytes()).decode() for a in self._arrays())]
+
+    def _arrays(self) -> tuple[array[float], array[float]]:
+        """Return the trades' times and prices, the two arrays a checkpoint keeps."""
+        return self.times_ms, self.prices
+
+    @classmethod
+    def restored(cls, kept: list[Any]) -> _DayTrades:
+        """Return the trades a checkpoint kept (kept)."""
+        trades = cls(kept[0])
+        for held, stored in zip(trades._arrays(), kept[1:], strict=True):
+            held.frombytes(base64.b64decode(stored))
+        return trades
+
     def take(self, trade: TradePrint, at_ms: float) -> None:
         """Keep `trade`, timed `at_ms`, in its place; a trade held already is not kept again."""
         i = bisect_right(self.times_ms, at_ms)
@@ -545,6 +610,12 @@ class OrderFlowState:
         #: (read_changes_due)
         self._read_changes: list[LevelReadChangeMessage] = []
         self._day_trades: dict[str, _DayTrades] = {}
+        #: each stock's version of its record taken last; whether the stocks' records are the
+        #: day's (a start's replay made them so and each version held through it is taken,
+        #: take_held: from then one thread alone takes them); the cut they were last kept at
+        self._stock_taken: dict[str, LevelOneRecord] = {}
+        self._stocks_whole = False
+        self._stocks_kept_at: float | None = None
         #: each option contract's look-back record of the market day (_Record), from its first
         #: LEVELONE_OPTIONS message of the day, through the program's restarts (restore)
         self._records: dict[str, _Record] = {}
@@ -677,6 +748,7 @@ class OrderFlowState:
         """
         self._take_quote(sym, record)
         self._take_read(sym, record)
+        self._stock_taken[sym] = record
 
     def _take_read(self, sym: str, record: LevelOneRecord) -> None:
         """Take a version of a stock's record into its price levels' READs (_LevelReads.take).
@@ -904,13 +976,77 @@ class OrderFlowState:
                 prev = None
             self._checkpointed = cut
             self._changed.clear()
+            stocks = None
+            if self._stocks_kept_at is None or (
+                cut // STOCKS_KEPT_SEC != self._stocks_kept_at // STOCKS_KEPT_SEC
+            ):
+                stocks = self.stocks_kept()
+                if stocks is not None:
+                    self._stocks_kept_at = cut
         return {
             "cut_ts": cut,
             "cut_et_date": day,
             "previous_cut_ts": prev,
             "look_back_changes": changes,
             "look_back_seeds": seeds,
+            "look_back_stocks": stocks,
         }
+
+    def stocks_kept(self) -> str | None:
+        """Return the stocks' records of the day, whole, as JSON text; None when not the day's.
+
+        Each stock a version was taken of: its topic, the version taken last and the one its
+        best quote last changed in, each whole (stream_spine.whole_seed), and its quote
+        steps, READs and trades as they stand (their `kept`); and the cut, the newest receive
+        time among the versions taken, after which a start replays the quotes recorded
+        (capture.replay_quotes): its caller has applied every message published
+        (checkpoint), and a frame's items, received at one time, are published in one turn
+        (feed.connection._publisher). None until a start's replay has made the records the
+        day's and each version held through it is taken (take_held): a part of a day is
+        never kept as the day. None while a READ's change waits for the Recorder
+        (read_changes_due): a start that begins from here finds no change again, so each
+        one it holds is with the Recorder before it.
+        """
+        with self._lock:
+            if not self._stocks_whole or self._read_changes or not self._stock_taken:
+                return None
+            stocks = {
+                sym: [
+                    topic,
+                    whole_seed(version),
+                    whole_seed(self._tops[sym][0]) if sym in self._tops else None,
+                    self._quote_flow[sym].kept() if sym in self._quote_flow else None,
+                    self._reads[sym].kept() if sym in self._reads else None,
+                    self._day_trades[sym].kept() if sym in self._day_trades else None,
+                ]
+                for sym, (topic, version) in self._stock_taken.items()
+            }
+            cut = max(version["ts_recv"] for _topic, version in self._stock_taken.values())
+            return json.dumps({"cut": cut, "stocks": stocks})
+
+    def restore_stocks(self, kept: str) -> tuple[float, list[LevelOneRecord]]:
+        """Begin the stocks' quote steps, READs and trades from a checkpoint's (stocks_kept).
+
+        Returns its cut and each stock's record as of it, which a start's replay of the
+        quotes recorded since merges into (capture.replay_quotes).
+        """
+        whole = json.loads(kept)
+        records: list[LevelOneRecord] = []
+        with self._lock:
+            for sym, (topic, seed, top, flow, reads, trades) in whole["stocks"].items():
+                record = (topic, seeded(seed))
+                records.append(record)
+                self._stock_taken[sym] = record
+                if top is not None:
+                    quoted = (topic, seeded(top))
+                    self._tops[sym] = (quoted[1], streamed_record(quoted).top_of_book)
+                if flow is not None:
+                    self._quote_flow[sym] = _QuoteFlow.restored(flow)
+                if reads is not None:
+                    self._reads[sym] = _LevelReads.restored(reads)
+                if trades is not None:
+                    self._day_trades[sym] = _DayTrades.restored(trades)
+        return whole["cut"], records
 
     def restore(
         self, checkpoints: Iterable[tuple[float, float | None, bytes]], day: str
@@ -996,6 +1132,7 @@ class OrderFlowState:
                 self._changed.clear()
                 self._cut = self._checkpointed = None
             if not restored and service == "LEVELONE_EQUITIES":
+                self._stock_taken.clear()
                 self._tops.clear()
                 self._quote_flow.clear()
                 self._reads.clear()
@@ -1005,6 +1142,9 @@ class OrderFlowState:
                 held = self._held[service]
                 if not held:
                     del self._held[service]
+                    if service == "LEVELONE_EQUITIES":
+                        # the stocks' records are the day's from here: kept with a checkpoint
+                        self._stocks_whole = restored
                     return
                 self._held[service] = []
             for sym, record, trade in held:
@@ -1075,6 +1215,9 @@ class OrderFlowState:
         self._reads.clear()
         self._read_changes.clear()
         self._day_trades.clear()
+        self._stock_taken.clear()
+        self._stocks_whole = False
+        self._stocks_kept_at = None
         self._records.clear()
         self._versions.clear()
         self._changed.clear()
@@ -1198,6 +1341,11 @@ def restore_look_back_records(
 ) -> tuple[float, dict[str, float]] | None:
     """Rebuild the live look-back records from `day`'s checkpoints (OrderFlowState.restore)."""
     return _LIVE_STATE.restore(checkpoints, day)
+
+
+def restore_stock_records(kept: str) -> tuple[float, list[LevelOneRecord]]:
+    """Begin the live stocks' records from a checkpoint's (OrderFlowState.restore_stocks)."""
+    return _LIVE_STATE.restore_stocks(kept)
 
 
 def take_look_back(record: LevelOneRecord) -> None:

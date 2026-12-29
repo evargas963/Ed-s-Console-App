@@ -739,20 +739,29 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `take_held`), so none is merged into a newer one behind the restore; until then the look-back
   shows "-". Measured on 2026-12-01's first hour (2,104 contracts, 4.7 million messages): a
   checkpoint 0.27 MB stored, 65 ms of the reader's time (at most 244 ms) a minute. After it, the
-  same start replays the ET day's LEVELONE_EQUITIES messages the Recorder kept before it into the
-  stocks' quote steps alone (`capture.replay_quotes`, `OrderFlowState.take_recorded_quote`), so the
-  price response the matrix's Now panel reads against the day's minutes (`calc.quote_flow`) is the
-  day's, not the run's (operator 2026-12-14); the stocks' own versions wait for that replay alone,
-  and are taken when it ends. The options' restore runs first because it is the one read back in
-  seconds (operator 2026-12-29: "the look back should be a few seconds"). Measured on 2026-12-29's
-  record, read only, beside the live program (936 checkpoints, 121 MB stored, 11,002 contracts, 1.64
-  million kept minutes): kept as each contract's own lists in JSON and added one by one, the
-  checkpoints took 81 to 91 s of the restore's own work, and that day's four starts logged 147 to
-  280 s for them beside the program's busy threads, after 124 to 189 s of the stock replay (126 to
-  151 thousand quotes, each taken through the READ's own steps); kept as columns and read in bulk,
-  the same records, every value of all 11,002, are restored in 7.3 to 7.6 s, 3 s of it unpacking, in
-  the same 121 MB. SQLite commits each checkpoint whole or not at all, so one a crash cut short is
-  not there: the one before it is read, and a minute more replayed (`docs/SOURCES.md`
+  same start brings back the stocks' quote steps, READs and trades of the day. Every
+  `STOCKS_KEPT_SEC` (300 s) a checkpoint keeps them whole in `look_back_stocks`
+  (`OrderFlowState.stocks_kept`), only from a program whose own start made them the day's, with no
+  version held and no READ's change waiting for the Recorder; a start begins from the newest of its
+  ET day (`OrderFlowState.restore_stocks`) and replays the LEVELONE_EQUITIES messages the Recorder
+  kept after its cut through the one intake (`capture.replay_quotes`,
+  `OrderFlowState.take_recorded_quote`), and with none kept the day's from its midnight in ET.
+  Measured on 2026-12-29's record, read only (168,668 quotes): the records taken to a cut 5 minutes
+  before a start were kept in 74 to 111 ms, 0.99 MB stored, and the start from them was whole in
+  0.14 to 0.23 s (619 quotes replayed), every value of the six stocks the same as the program that
+  took the whole day; the day's replay from midnight took 54 to 189 s in that day's five starts. So
+  the price response the matrix's Now panel reads against the day's minutes (`calc.quote_flow`) is
+  the day's, not the run's (operator 2026-12-14); the stocks' own versions wait for that replay
+  alone, and are taken when it ends. The options' restore runs first because it is the one read back
+  in seconds (operator 2026-12-29: "the look back should be a few seconds"). Measured on
+  2026-12-29's record, read only, beside the live program (936 checkpoints, 121 MB stored, 11,002
+  contracts, 1.64 million kept minutes): kept as each contract's own lists in JSON and added one by
+  one, the checkpoints took 81 to 91 s of the restore's own work, and that day's four starts logged
+  147 to 280 s for them beside the program's busy threads, after 124 to 189 s of the stock replay
+  (126 to 151 thousand quotes, each taken through the READ's own steps); kept as columns and read in
+  bulk, the same records, every value of all 11,002, are restored in 7.3 to 7.6 s, 3 s of it
+  unpacking, in the same 121 MB. SQLite commits each checkpoint whole or not at all, so one a crash
+  cut short is not there: the one before it is read, and a minute more replayed (`docs/SOURCES.md`
   sqlite-atomic-commit); with no checkpoint of the day, or a restore that fails, the records begin
   with the start. Each ET day's checkpoints are a chain of their own, each adding to the one before;
   one that adds to a checkpoint not in the record (a row the database refused, kept in
