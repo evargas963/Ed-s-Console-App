@@ -36,7 +36,7 @@ from calc.confluence_composite import (
     under_strike,
     window_rows,
 )
-from calc.leveraged_funds import COVERAGE_UNKNOWN, FUNDS, funds_not_sent
+from calc.leveraged_funds import FUNDS, funds_not_sent
 from calc.math_exposure_core import bucket_metric, compute_exposures_by_strike
 from calc.math_levels import (
     compute_charm_by_strike,
@@ -102,6 +102,7 @@ from tests.shared_helpers import (
     rail_levels,
     signed,
 )
+from tests.test_e2e_panels_two_day_v1 import SPY, build_e2e_panels
 from tests.test_order_flow_book_payload_v1 import _same
 from tests.test_served_numbers_v1 import screen_text
 from time_et import (
@@ -2306,10 +2307,10 @@ def test_the_expected_moves_bar_is_served_at_its_place(name, panel):
     if owed["drift_dollars"] is not None:
         assert owed["drift_dollars_text"] == f"{100.0 * owed['drift_dollars']:+.0f}¢"
     else:
-        # a net whose hedging is a part sum is no drift of the model's (operator 2026-12-26,
-        # docs/DATA_FLOW.md The matrix's record)
+        # no drift is no model: the reason says which input stopped it (docs/DATA_FLOW.md The
+        # matrix's required inputs)
         assert owed["drift_dollars_text"] is None
-        assert owed["lean_reason"].startswith(push_confluence.PUSH_PARTIAL)
+        assert owed["lean_reason"] is not None
 
 
 @pytest.mark.parametrize("name", ["panels_spy_two_day.json", "panels_amzn_two_day.json"])
@@ -2322,8 +2323,8 @@ def test_the_funds_trade_alone_not_known_withholds_none_of_the_models_odds(name,
     says the funds are not in the forecast, with why; they have no points, never 0.0 (operator
     2026-12-27: the forecasts the remaining evidence supports are kept, a trade not known is
     never a zero). AMZN's three funds are held (INDUCED: Schwab's answer of 2026-12-27 as this
-    day's): its net is whole and the funds are a family with their own points. What is
-    withheld is a net whose hedging is itself a part sum (model_pushes, below).
+    day's): its net is whole and the funds are a family with their own points. A strike's
+    trade not priced withholds none of the odds either (below).
     """
     body, _every = _panel_and_levels(name, panel)
     owed, rows = body["obligations"], body["rows"]
@@ -2390,33 +2391,58 @@ def test_the_funds_trade_alone_not_known_withholds_none_of_the_models_odds(name,
     assert all(row["to_get_through"] is not None for row in rows)
 
 
-def test_a_strikes_trade_not_priced_withholds_the_models_push_and_the_funds_alone_do_not():
-    """INDUCED amounts: what the model's odds and the Hold score read of the net by the close.
+def test_a_strikes_trade_not_priced_withholds_the_hold_score_and_none_of_the_models_odds(
+    tmp_path,
+):
+    """SPY's two-day capture, INDUCED: one contract expiring today never sent its delta.
 
-    The whole net; the dealers' hedging alone while the funds' trade is not known (their
-    coverage not checked, or a fund not sent); and nothing while a strike's trade is not
-    priced, each reason naming what is left out (operator 2026-12-26: withheld when a
-    required input is missing; 2026-12-27: the funds alone withhold nothing).
+    That strike's unwind by the close cannot be priced. The net keeps the subtotal that is
+    known and says the strike trade left out; the model runs on the priced strikes' hedging
+    and says what it is without, the leveraged funds too (Schwab had not sent them); a
+    strike's Hold score, a share of the whole push, is withheld with why (operator 2026-12-29;
+    guidelines v1.1: "A missing component limits only the results that require it").
     """
-    whole = obligations.ByTheClose({700.0: 1e6, 705.0: -2e6}, None, {700.0: 5e5}, None)
-    holes = obligations.ByTheClose({700.0: 1e6, 705.0: None}, None, {700.0: None}, None)
-    hedging = (1e6 - 2e6 + 5e5, None)
-    assert push_confluence.model_pushes(whole, (3e6, None)) == ((3e6 + hedging[0], None),) * 2
-    funds_out = ", left out: the leveraged funds (not known)"
-    for unknown in (COVERAGE_UNKNOWN, funds_not_sent(["AMZU"])):
-        assert push_confluence.model_pushes(whole, (None, unknown)) == (
-            hedging,
-            (None, f"{push_confluence.HOLD_PARTIAL}{funds_out}"),
-        )
-    strikes = ", left out: 2 strike trades (not priced)"
-    assert push_confluence.model_pushes(holes, (3e6, None)) == (
-        (None, f"{push_confluence.PUSH_PARTIAL}{strikes}"),
-        (None, f"{push_confluence.HOLD_PARTIAL}{strikes}"),
+    whole = json.loads(SPY.panels.read_text(encoding="utf-8"))["confluence"]
+    # the expiry as a capture's row names it: its day
+    expiry, strike = whole["expirationDate"][:10], whole["rows"][5]["strikePrice"]
+    newest = max(SPY.captures, key=lambda capture: capture["ts_utc"])
+
+    def as_sent(contract: dict) -> dict:
+        ours = (contract["strikePrice"], contract["putCall"]) == (strike, "CALL")
+        return {k: v for k, v in contract.items() if not (ours and k == "delta")}
+
+    # in neither day's capture: a field not sent keeps the last value Schwab sent of it
+    induced = [
+        {
+            **capture,
+            "rows": [
+                row
+                if row["expiry"] != expiry
+                else {**row, "contracts": [as_sent(c) for c in row["contracts"]]}
+                for row in capture["rows"]
+            ],
+        }
+        for capture in SPY.captures
+    ]
+    body = build_e2e_panels(replace(SPY, captures=induced), tmp_path)["confluence"]
+    owed, was = body["obligations"], whole["obligations"]
+    # a strike trade: each strike of the expiry settling today (its unwind) and each strike of
+    # the later expiries (their delta decay)
+    listed = [(row["expiry"], c["strikePrice"]) for row in newest["rows"] for c in row["contracts"]]
+    trades = len({k for e, k in listed if e == expiry}) + len({k for e, k in listed if e > expiry})
+    left_out = ", left out: 1 strike trades (not priced) and the leveraged funds (not known)"
+    assert owed["by_close_shares_text"].endswith(left_out)
+    # the subtotal is the whole net less the one strike's unwind, never withheld for it
+    assert owed["by_close"] is not None and owed["by_close"] != was["by_close"]
+    assert (was["lean_without_said"], owed["lean_without_said"]) == (
+        "without funds",
+        f"without funds and 1 of {trades} strike trades",
     )
-    both = f"{strikes} and the leveraged funds (not known)"
-    assert push_confluence.model_pushes(holes, (None, COVERAGE_UNKNOWN)) == (
-        (None, f"{push_confluence.PUSH_PARTIAL}{both}"),
-        (None, f"{push_confluence.HOLD_PARTIAL}{both}"),
+    assert owed["lean_up"] is not None and owed["lean_reason"] is None
+    assert all(row["touch_close"] is not None for row in body["rows"])
+    assert all(
+        row["hold_score_reason"] == f"{push_confluence.HOLD_PARTIAL}{left_out}"
+        for row in body["rows"]
     )
 
 

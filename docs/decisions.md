@@ -189,6 +189,18 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   on the Direction card's bar and the words under it (`lean_priced_said`), so the model's odds are
   read beside the baseline they are judged against (guidelines v1.1, premise 7: "the comparable
   options-implied baseline"). No odds change; the forecast's version stays.
+- 2026-12-29, a strike's trade that cannot be priced no longer withholds the model (model version
+  2026-12-29.1; the operator: "they need to be built and wired", and guidelines v1.1, accepted by
+  him 2026-12-26: "A missing component limits only the results that require it. Keep the known
+  subtotal, the name of the missing component, the available baseline, and any conditional forecast
+  with its assumptions visible."). This replaces the rule of 2026-12-26 that withheld every model
+  number while one strike's trade by the close was not priced: on 2026-12-28 that left $SPX with no
+  model forecast on all 26 of its calls, for 6 to 9 strike trades, beside a known subtotal (the
+  day's record, `matrix_calls`). The model now runs on the priced strikes' hedging, as it already
+  ran without the leveraged funds, and says what it is without ("without 7 of 250 strike trades");
+  such a call is graded with every call and, apart, with the calls made with a part out. A strike's
+  Hold score, a share of the whole push, stays withheld. How far the strikes out would move the odds
+  is not known and not said.
 - 2026-12-28, the rate when the unwind and the decay trade against each other (model version
   2026-12-28.5): a fault of version 2026-12-28.4, found by the code review of the same night and in
   production from 9:24 PM CT, the market closed, until this version. The unwind is made on its own

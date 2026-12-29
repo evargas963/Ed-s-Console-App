@@ -815,6 +815,10 @@ class Moves:
     drift_late: float | None = None
     #: why the leveraged funds are no family of this run (funds_out); None when they are
     funds_out_reason: str | None = None
+    #: the strike trades by the close that could not be priced, of all, in words
+    #: (strikes_out_said): the dealers' hedging the drift reads is then the priced strikes'
+    #: alone, and the run says so; None with every one priced
+    strikes_out_said: str | None = None
     #: when the settling expiries' unwind trades: (times of the Horizon, the share of the
     #: dealers' hedging dollars it has traded by each) (unwind_share_by_time); the rest of
     #: the hedging is spread evenly over the time
@@ -880,8 +884,8 @@ class Ahead(TypedDict):
     #: None with no model
     family_trust_said: str | None
     #: what the forecast runs without, said on the Direction card beside the lean
-    #: (WITHOUT_FUNDS) while the leveraged funds' trade is not known; None while they are in
-    #: it, no fund follows the ticker, or there is no model
+    #: (without_said): the leveraged funds while their trade is not known, and the strike
+    #: trades by the close that could not be priced; None with neither out, or no model
     lean_without_said: str | None
     #: the price less and plus the move left: the expected move's low and high bounds
     move_low: float | None
@@ -965,19 +969,20 @@ def funds_out(funds: tuple[float | None, str | None]) -> str | None:
     return None if funds[0] is not None or funds[1] in FUNDS_AT_REST else funds[1]
 
 
-#: said beside the lean while the model runs without the leveraged funds' trade, not known
-WITHOUT_FUNDS = "without funds"
-
-
-def without_said(seen: Read, no_funds: str | None) -> str | None:
+def without_said(seen: Read, no_funds: str | None, strikes_out: str | None) -> str | None:
     """Return what the forecast runs without, in the words the Direction card shows; else None.
 
-    `no_funds`: why the leveraged funds are no family of this run (funds_out). Said while
-    their trade is not known; a ticker no fund follows is missing nothing, and no model says
-    nothing.
+    `no_funds`: why the leveraged funds are no family of this run (funds_out), said while
+    their trade is not known: a ticker no fund follows is missing nothing. `strikes_out`:
+    the strike trades by the close that could not be priced (Moves.strikes_out_said): the
+    run is on the priced strikes' hedging, a forecast on what is known with what is missing
+    named (operator 2026-12-29). No model says nothing.
     """
-    unknown = no_funds is not None and no_funds not in FUNDS_OWE_NOTHING
-    return WITHOUT_FUNDS if unknown and seen.model_paths is not None else None
+    funds = no_funds is not None and no_funds not in FUNDS_OWE_NOTHING
+    out = [part for part in ("funds" if funds else None, strikes_out) if part is not None]
+    if seen.model_paths is None or not out:
+        return None
+    return f"without {' and '.join(out)}"
 
 
 def trust_said(
@@ -1134,7 +1139,7 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
             (moves.dealers_trust_said, moves.flow_trust_said),
             (moves.funds_trust_said, moves.funds_out_reason),
         ),
-        "lean_without_said": without_said(seen, moves.funds_out_reason),
+        "lean_without_said": without_said(seen, moves.funds_out_reason, moves.strikes_out_said),
         "move_low": low,
         "move_low_text": price_text(low),
         "move_high": high,
@@ -1165,6 +1170,13 @@ class Shares(TypedDict):
 def strikes_not_priced(close: ByTheClose) -> int:
     """Return how many strikes' trades by the close could not be priced."""
     return sum(v is None for v in (*close.decay.values(), *close.unwind.values()))
+
+
+def strikes_out_said(close: ByTheClose) -> str | None:
+    """Return the strike trades by the close not priced, of all of them, in words; else None."""
+    out = strikes_not_priced(close)
+    whole = len(close.decay) + len(close.unwind)
+    return f"{out} of {whole} strike trades" if out else None
 
 
 def left_out_by_close(close: ByTheClose, funds: tuple[float | None, str | None]) -> str:
