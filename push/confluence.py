@@ -1171,17 +1171,26 @@ def _watch() -> None:
     threading.Thread(target=_end_after, args=(program,), daemon=True).start()
 
 
-class ModelProcess:
-    """The model's own process: one Read simulated and every odds read from it, a job a time.
+class CalcProcess:
+    """A calculation's own process: one pure job a time, beside no thread of the program.
 
-    The job is calc.obligations.modelled, alone on a core beside no thread of the program.
-    On a thread here its array math let go of the interpreter at every step and waited a
-    turn behind each busy thread to take it back (measured 2026-12-29: the simulation
+    The program has two: the model's (MODEL: calc.obligations.modelled, one Read simulated and
+    every odds read from it) and the levels' (server.LEVELS: calc.terrain_engine.compute_terrain,
+    a ticker's chain priced). The process is the standard library's (ProcessPoolExecutor, started
+    fresh: the `spawn` method on every system); it starts at the first job, loads the program's
+    modules once (4.5 s measured), and ends with the program (_end_after).
+
+    Why the model's: on a thread here its array math let go of the interpreter at every step and
+    waited a turn behind each busy thread to take it back (measured 2026-12-29: the simulation
     0.23 s alone and 60 s beside two busy threads, 0.6 s in a process; at the open a matrix
-    frame took 8 s, the model 85% of it, and a ticker's first frame 16 to 20 s). The process
-    is the standard library's (ProcessPoolExecutor, started fresh: the `spawn` method on
-    every system); it starts at the first job, loads the program's modules once (4.5 s
-    measured), and ends with the program (_end_after).
+    frame took 8 s, the model 85% of it, and a ticker's first frame 16 to 20 s).
+
+    Why the levels': the pricing thread, the panels' lane and the loop that takes Schwab's
+    stream each waited for the interpreter about half the time they could run (measured
+    2026-12-29, 2:05 PM CT: the interpreter held 88% of the time; the pricing thread holding it
+    37% and able to run 89%, the lane 20% and 48%, the loop 16% and 62%), and compute_terrain
+    was 74% of the pricing thread's work. SPY's 13,346 contracts: 1,990 ms of the interpreter
+    on the thread, 528 ms to hand them to a process and take its answer.
     """
 
     def __init__(self) -> None:
@@ -1193,24 +1202,18 @@ class ModelProcess:
         return ProcessPoolExecutor(1, multiprocessing.get_context("spawn"), initializer=_watch)
 
     def warm(self) -> None:
-        """Start the process ahead of the first job, so no frame waits for its start."""
+        """Start the process ahead of the first job, so no job waits for its start."""
         self._pool.submit(os.getpid)
 
-    def run(
-        self,
-        cells: Mapping[float, tuple[float | None, float | None]],
-        strikes: Sequence[float],
-        spot: float | None,
-        moves: Moves,
-        push: tuple[float | None, str | None],
-    ) -> Modelled:
-        """Return calc.obligations.modelled of these, run in the process.
+    def run[**P, T](self, job: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> T:
+        """Return `job` of these, run in the process.
 
-        A process that ended before it answered (killed, out of memory) fails this job, the
-        panel saying so in words (live_ui._frame); the next job starts a new one.
+        A process that ended before it answered (killed, out of memory) fails this job,
+        by name: the panel says so in words (live_ui._frame), a pricing is logged and
+        the next one prices (server._price_chain); the next job starts a new process.
         """
         try:
-            return self._pool.submit(modelled, cells, strikes, spot, moves, push).result()
+            return self._pool.submit(job, *args, **kwargs).result()
         except BrokenProcessPool:
             self._pool = self._started()
             raise
@@ -1220,8 +1223,8 @@ class ModelProcess:
         self._pool.shutdown(wait=False, cancel_futures=True)
 
 
-#: the one model process of the program (ModelProcess)
-MODEL = ModelProcess()
+#: the one model process of the program (CalcProcess)
+MODEL = CalcProcess()
 
 #: a row's pairs (call, put) and amounts the page shades against the largest among the rows shown
 LEG_PEAKS = ("oi_legs", "volume_legs", "vol_oi_legs", "quoted_net_legs", "bought_sold_legs")
@@ -2132,6 +2135,7 @@ def confluence_payload(
     # the one run every odds of the matrix is read from, in the model's own process; a part
     # of the push is no push a strike holds against: no Hold score, and why names it
     told = MODEL.run(
+        modelled,
         {k: (row["amplifier"], row["to_get_through"]) for k, row in cells.items()},
         strikes,
         live_spot,

@@ -15,10 +15,12 @@ import math
 from datetime import datetime
 from pathlib import Path
 
+import server
 import time_et
 from calc import math_exposure_core, terrain_engine
 from calc.terrain_engine import compute_terrain
 from option_contract import OptionContract, read_chain
+from state import level_store
 from tests.call_count import calls
 from tests.real_chains import CRWD, MRVL, TSLA
 from tests.terrain_digest import canonical, real_terrains
@@ -366,3 +368,30 @@ def test_each_value_is_computed_once_and_nothing_unread_is_computed():
     several = [e for e in dated if sum(1 for x, _dte in snap.exposure_books if x == e) > 1]
     assert counts["merge_exposure_books"] == 3 + len(several), counts
     assert not DELETED & set(snap.to_dict()), "no unread value served"
+
+
+def test_the_program_calculates_the_levels_in_their_own_process_with_the_same_values():
+    """The levels' producer calculates a chain's levels in the levels' process: no call here.
+
+    CRWD's real chain published by the program's producer (server._publish_levels) at its
+    capture: compute_terrain is called by no thread of this process (counted with
+    sys.monitoring), and the levels published are, field for field, those calculated here.
+    """
+    chain = read_chain(CRWD.chain)
+    at = CRWD.now.timestamp()
+    served: list[terrain_engine.TerrainSnapshot | None] = []
+    try:
+        made = calls(
+            {"compute_terrain": compute_terrain.__code__},
+            lambda: served.append(
+                server._publish_levels(
+                    CRWD.ticker, chain, at, chain_spot=(CRWD.spot, at), now=CRWD.now
+                )
+            ),
+        )
+    finally:
+        with level_store._lock:
+            level_store._levels.pop(CRWD.ticker, None)
+    assert made == {"compute_terrain": 0}
+    here = compute_terrain(CRWD.ticker, chain, CRWD.spot, now=CRWD.now, sessions=time_et.sessions())
+    assert canonical(served[0]) == canonical(here)
