@@ -121,13 +121,18 @@ def test_each_minute_is_measured_against_the_variance_the_model_has_where_it_beg
     strike that strike's. A strike where the model has no variance is no observation.
     """
     prices = [700.0, 700.0 * math.exp(0.001), 705.0, 705.0 * math.exp(-0.001), 720.0, 720.0]
-    got = variance_ratios(prices, [700.0, 710.0], [0.01, 0.02], 100.0)
+    got = variance_ratios(prices, [700.0, 710.0], [0.01, 0.02], [1.0 / 100.0] * 5)
     assert len(got) == 5
     assert got[0] == pytest.approx(0.001**2 / (0.01**2 / 100.0), rel=1e-9)
     assert got[2] == pytest.approx(0.001**2 / (0.015**2 / 100.0), rel=1e-9)
     assert got[4] == 0.0
-    assert variance_ratios([700.0], [700.0, 710.0], [0.01, 0.02], 100.0) == []
-    assert variance_ratios(prices[:2], [700.0, 710.0], [0.0, 0.0], 100.0) == []
+    assert variance_ratios([700.0], [700.0, 710.0], [0.01, 0.02], []) == []
+    assert variance_ratios(prices[:2], [700.0, 710.0], [0.0, 0.0], [1.0 / 100.0]) == []
+    # a minute of a time of day that makes four times the share has four times the variance
+    shares = [4.0 / 100.0, *[1.0 / 100.0] * 4]
+    timed = variance_ratios(prices, [700.0, 710.0], [0.01, 0.02], shares)
+    assert timed[0] == pytest.approx(got[0] / 4.0, rel=1e-9)
+    assert timed[1:] == got[1:]
 
 
 def test_the_bayes_level_is_the_prior_and_the_minutes_weighted_by_their_counts():

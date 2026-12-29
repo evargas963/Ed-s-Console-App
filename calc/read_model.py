@@ -7,12 +7,15 @@ Three steps, each from a published method (docs/SOURCES.md):
    it at a short maturity: 1 / local(k) = d/dk (k / implied(k)), k = ln(strike / price)
    (local-volatility-short-maturity). In and out of the money strikes all count.
 2. Bayes. The priced variance is the prior; each minute the stock has traded today is one
-   observation of how the realized variance compares with it; the posterior is their
+   observation of how the realized variance compares with it, a minute against the share
+   of the variance its time of day usually makes (the open's minutes make several times
+   the midday's: zhang-intraday-realized-volatility); the posterior is their
    precision-weighted mean (conjugate-normal-variance), once over the whole session (the level
    of the day) and once with older minutes discounted (the level now, variance-discounting).
 3. Monte Carlo. Paths of the log price step from the price now to the horizon, each step's size
    the local volatility at the level the path is at, times what the dealers' gamma does there,
-   times the Bayes level; the high and the low between two steps are drawn from the Brownian
+   times the Bayes level, over the share of the horizon's variance its time of day
+   usually makes; the high and the low between two steps are drawn from the Brownian
    bridge, so a touch between steps is not missed (brownian-bridge-barrier). The odds of a
    touch, of a close above, and of which level comes first are counts over the same paths.
 
@@ -33,7 +36,7 @@ from numpy.typing import NDArray
 #: the version of this model, kept with every call it makes (calc.matrix_report.CallSheet):
 #: the date its math last changed, so the record's grades stay with the model that made the
 #: calls. The plain odds are this same run on the smile alone, of the same version
-MODEL_VERSION = "2026-12-29.1"
+MODEL_VERSION = "2026-12-29.2"
 #: the pairs of paths: each path and its mirror image (antithetic), 4,000 paths in all, a
 #: standard error of at most 0.8 points on odds of 50% (monte-carlo-standard-error)
 PAIRS = 2000
@@ -79,22 +82,27 @@ def local_volatility(
 
 
 def variance_ratios(
-    prices: Sequence[float], strikes: Sequence[float], sigmas: Sequence[float], minutes: float
+    prices: Sequence[float],
+    strikes: Sequence[float],
+    sigmas: Sequence[float],
+    shares: Sequence[float],
 ) -> list[float]:
     """Return each minute's squared log return over the variance the model has for that minute.
 
     `prices`: the price at each minute's end, before them the first minute's start; `strikes`,
     ascending, and `sigmas`: at each strike the standard deviation the model's log price has
-    over `minutes` minutes were the price there (a run's `knot_sigmas`, simulate); a
-    minute's variance is that of the price it began at, read on the line between two strikes
-    and beyond the last as at the last, over `minutes`. A minute the model gives no variance (a
-    strike where the dealers meet the whole move) is no observation. Fewer than two prices give
-    none.
+    over the whole horizon were the price there (a run's `knot_sigmas`, simulate);
+    `shares`: of each minute, what a minute of its time of day makes of the horizon's
+    variance, a share of it (calc.obligations.variance_clock). A minute's variance is that
+    of the price it began at, read on the line between two strikes and beyond the last as
+    at the last, times its share. A minute the model gives no variance (a strike where the
+    dealers meet the whole move, a time of day nothing usually trades in) is no
+    observation. Fewer than two prices give none.
     """
     if len(prices) < 2:
         return []
     held = np.asarray(prices, dtype=np.float64)
-    variance = np.interp(held[:-1], strikes, sigmas) ** 2 / minutes
+    variance = np.interp(held[:-1], strikes, sigmas) ** 2 * np.asarray(shares, np.float64)
     moved = np.diff(np.log(held)) ** 2
     return [float(r) for r in moved[variance > 0] / variance[variance > 0]]
 
@@ -224,6 +232,9 @@ def paired_error(model: NDArray[np.bool_], without: NDArray[np.bool_]) -> float:
 
 #: no part of a run's drift is made late: all of it is spread over the whole horizon
 NOTHING_LATE = (0.0, 1.0)
+#: every part of a horizon makes its share of the time of the variance: no time of day is
+#: known (times of the horizon, the share of its variance made by each)
+EVEN_VARIANCE: tuple[Sequence[float], Sequence[float]] = ((0.0, 1.0), (0.0, 1.0))
 #: no part of a run's drift is made on a schedule of its own
 NOTHING_TIMED: tuple[Sequence[float], Sequence[float]] = ((0.0, 1.0), (0.0, 0.0))
 
@@ -248,7 +259,11 @@ class Run:
     timed_push: tuple[Sequence[float], Sequence[float]] = NOTHING_TIMED
 
 
-def simulate(runs: Sequence[Run], near_share: float | None) -> list[Paths]:
+def simulate(
+    runs: Sequence[Run],
+    near_share: float | None,
+    variance_by_time: tuple[Sequence[float], Sequence[float]] = EVEN_VARIANCE,
+) -> list[Paths]:
     """Return each run's Paths of a log price whose step depends on the level it is at.
 
     The runs step together, each on its own inputs and all on the same draws, so a frame's
@@ -274,6 +289,11 @@ def simulate(runs: Sequence[Run], near_share: float | None) -> list[Paths]:
     `timed_push`: (times of the horizon, a share of it each, ascending from 0 to 1; the push
     made by each, a share of the price), made on top of the others: a step makes what the
     line between two times makes from its start to its end.
+    `variance_by_time`, of every run: (times of the horizon, a share of it each, ascending
+    from 0 to 1; the share of the horizon's variance made by each): a step's variance is
+    the horizon's times what the line between two times makes from its start to its end,
+    so the minutes that usually move most carry most (calc.obligations.variance_clock).
+    A push is spread over the clock's time all the same.
     """
     near = None
     spans = np.full(STEPS, 1.0 / STEPS)
@@ -284,6 +304,7 @@ def simulate(runs: Sequence[Run], near_share: float | None) -> list[Paths]:
         spans[:near], spans[near:] = near_share / near, (1.0 - near_share) / (STEPS - near)
     ends = np.cumsum(spans)
     edges = np.concatenate(([0.0], ends))
+    made = np.diff(np.interp(edges, *variance_by_time))
     # a row for each run: each step's variance level, and its push beyond the even drift
     scales, pushes = np.empty((len(runs), STEPS)), np.empty((len(runs), STEPS))
     for i, run in enumerate(runs):
@@ -311,7 +332,7 @@ def simulate(runs: Sequence[Run], near_share: float | None) -> list[Paths]:
     for step in range(STEPS):
         for i, (levels, sigmas) in enumerate(knots):
             local[i] = np.interp(x[i], levels, sigmas)
-        variance = local**2 * (scales[:, step] * spans[step])[:, None]
+        variance = local**2 * (scales[:, step] * made[step])[:, None]
         pushed = (drifts * spans[step])[:, None]
         after = x + pushed + pushes[:, step, None] + np.sqrt(variance) * _DRAWS[step]
         gap = (x - after) ** 2

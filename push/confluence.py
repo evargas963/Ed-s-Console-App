@@ -116,6 +116,7 @@ from calc.obligations import (
     Summary,
     Target,
     TouchScore,
+    VarianceClock,
     absorption,
     amplifier_reach,
     closing_dollars,
@@ -147,6 +148,8 @@ from calc.obligations import (
     unwind_settling,
     unwind_share_by_time,
     usual_day_volume,
+    usual_variance_shares,
+    variance_clock,
 )
 from calc.obligations import peaks as obligation_peaks
 from calc.option_book import leg, strike_resting
@@ -1351,6 +1354,24 @@ def _session_open(bars: list[Candle], now: datetime) -> list[float]:
     return [] if held is None or now >= held[1] else held[0]
 
 
+def _session_clock(
+    bars: list[Candle], now: datetime, span: Horizon
+) -> tuple[list[float], VarianceClock]:
+    """Return the open session's prices by the minute and the VarianceClock of `span`.
+
+    (_session_open of the ticker's own `bars`; calc.obligations.variance_clock of what each
+    minute of a session as long as today's usually makes of its variance, read from the
+    same bars: usual_variance_shares.) Outside a regular session there is no usual to
+    read, and every minute to the close counts the same.
+    """
+    session = _session_open(bars, now)
+    trading = span.near_seconds is not None
+    usual = usual_variance_shares(bars, sessions(), now) if trading else None
+    left = span.horizon_days
+    minutes = None if left is None else left * MINUTES_A_DAY
+    return session, variance_clock(usual, minutes, len(session))
+
+
 def _session_move(atm_iv_pct: float | None, span: Horizon) -> float | None:
     """Return the move `atm_iv_pct` implies over the whole session of `span`'s close, a share."""
     shut = span.horizon_close
@@ -1364,7 +1385,7 @@ def _moves(
     push: tuple[tuple[float, float] | None, str | None],
     day_volume: float | None,
     span: Horizon,
-    shape: tuple[list[OptionContract], list[float]],
+    shape: tuple[list[OptionContract], tuple[list[float], VarianceClock]],
     offset: float,
 ) -> Moves:
     """Return what the price can do over the levels' Horizon `span` (calc.obligations.Moves).
@@ -1377,11 +1398,12 @@ def _moves(
     each part alone, which a run without a family reads, the hedging's at the rate of all of
     it that trades (`offset`: calc.obligations.hedging_offset); the smile of `shape`'s contracts
     (the expiry's, _smile) over the same days and the open session's prices by the minute
-    (_session_open), which the model's Bayes level is read from. With no move to
+    with the clock of its variance (_session_clock), which the model's Bayes level is read
+    from. With no move to
     the close, why: no close is ahead, or one is and the volatility gives none; the smile then
     has none either.
     """
-    contracts, session = shape
+    contracts, (session, clock) = shape
     left = span.horizon_days
     parts, no_push = push
     hedging = funds = shared = None
@@ -1405,6 +1427,7 @@ def _moves(
         smile_reason=why if why is not None or len(smile[0]) >= 2 else NO_SMILE,
         session_prices=session,
         horizon_minutes=None if left is None else left * MINUTES_A_DAY,
+        variance_clock=clock,
         near_reason=span.near_reason,
         drift_hedging=hedging,
         drift_funds=funds,
@@ -2106,7 +2129,7 @@ def confluence_payload(
         (None if push[0] is None else push_parts(close, funds), push[1]),
         usual,
         span,
-        (published.priced_by_expiry[chosen], _session_open(own_bars, now)),
+        (published.priced_by_expiry[chosen], _session_clock(own_bars, now, span)),
         hedging_offset(close),
     )
     # the stock's order flow first: its push over the near window is the model's own
