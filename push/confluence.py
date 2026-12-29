@@ -1158,14 +1158,12 @@ def _serve(jobs: Connection) -> None:
 
     Each is (the job, its arguments), answered (what it returned, None), or (None, what it
     raised) with its traceback logged here. The program's end, however it ends, closes its end
-    of the pipe: the read finds it closed and the process ends, so none is left running, holding
-    the .venv's interpreter (measured 2026-12-29 of a pool's process, which waited on).
+    of the pipe: the read fails on it (EOFError) and the process ends with it, so none is left
+    running, holding the .venv's interpreter (measured 2026-12-29 of a pool's process, which
+    waited on).
     """
     while True:
-        try:
-            job, args, kwargs = jobs.recv()
-        except EOFError:
-            return
+        job, args, kwargs = jobs.recv()
         try:
             answer = (job(*args, **kwargs), None)
         except Exception as failed:  # the program's thread raises it (CalcProcess.run)
