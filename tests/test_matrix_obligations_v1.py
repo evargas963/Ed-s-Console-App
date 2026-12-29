@@ -1923,8 +1923,9 @@ def test_the_expected_moves_bounds_its_next_15_minutes_and_the_leans_words():
     assert (flat["lean_way"], flat["lean_said"]) == (0, LEAN_BALANCED)
     # under the model's odds the card says the options' own, the smile alone: no push moves
     # them, so with the push up they stay at the flat run's, said the same way as a lean
-    assert got["lean_priced_up"] == flat["lean_priced_up"] == pytest.approx(50.0, abs=1.0)
-    assert got["lean_priced_up"] < got["lean_up"]
+    priced = got["lean_priced_up"]
+    assert priced == flat["lean_priced_up"] == pytest.approx(50.0, abs=1.0)
+    assert priced is not None and priced < got["lean_up"]
     assert got["lean_priced_said"] == f"options' own odds {LEAN_BALANCED}"
     assert _ahead(even, None, _moves(even))["lean_priced_said"] is None
     # the side is of the percent as shown: odds that round to 50 name none, whichever side of
