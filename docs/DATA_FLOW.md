@@ -665,47 +665,49 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `calc.obligations.read`: the price simulated to the close on the expiry's smile, Schwab's
   volatility at every strike, `push.confluence._smile`, with the dealers' gamma at each strike a
   path crosses, the Bayes level of the session's own minutes and the net hedging flow's drift (the
-  dealers' part made evenly over the time left, the leveraged funds' part in the session's last 30
-  minutes: `calc.obligations.drift_parts`, `calc.obligations.drift_when_said`), `calc.read_model`;
-  the first view's table is the strike, this score, why, and its key levels, every other column past
-  it, operator, message 282), the dollars to get through each strike and its read, the dealers'
-  trade there, what the market trades for a move, the amplifier, the delta decay to the close, the
-  settling expiry's unwind and the vanna trade; over the headline, the net by the close, the
-  pressure score and the ledger (`calc.obligations.summary`); the close is the next regular close
-  (`calc.obligations.horizon`): in a regular session today's, from now; with the market closed the
-  next session's, from the levels' own valuation, named in the heading, the 15-minute odds a dash
-  (operator 2026-12-13); over the table, Now beside Ahead, to the close, with the close's lean and
-  the move left (`calc.obligations.ahead`), the strike the price is more likely to touch first of
-  the two beside its own, with its odds and the strike that proves it wrong
-  (`calc.obligations.target`, est.), the expected range's place along its bar
-  (`calc.confluence_composite.map_scale`, `push.confluence._ruler`), and each amplifier's shade
-  (`calc.obligations.obligation_cells`); the page is the picture the operator agreed 2026-12-26: a
-  band of eight short cards over one heat table, a strike a row, every cell shaded by one rule
-  against its column's largest value among the strikes shown (the peaks served with the rows,
-  `push.confluence._shown_peaks`; the shade drawn by `EdDraw.heatFill`), with where a move stalls or
-  speeds up (`calc.obligations.path_marks`) and the gamma squeeze conditions in place on each side
-  (`calc.obligations.squeeze`); under the band, which way each of four independent readings points
-  with its dollars, none weighted (`push.confluence._agreement`: what must trade by the close,
-  Schwab's stock trades of the last minute, the day's option flow, and the dollars resting to buy
-  less to sell on Schwab's stock books, `calc.order_flow.resting_dollars`). Every View draws this
-  one page (operator 2026-12-14). The dealers' gamma, vanna, decay, unwind and regime here are the
-  morning's open interest moved by the day's option trades, est. (`calc.dealer_position`), so the
-  regime can differ from the levels screens', which read the open interest alone; the whole matrix
-  is sent again with each of the ticker's price rows (`server.PRICED_PANELS`; operator 2026-12-24)
-  and with each quote, trade and book of its option contracts (`server.OPTION_PANELS`). Each strike
-  also carries what the option stream last sent of its contracts: the quoted size, net
-  (`calc.option_window.quoted_net`: every exchange's size at the best prices from the contract's
-  option book in force, `book_in_force`, else the one quote's BID_SIZE less ASK_SIZE, the call's and
-  the put's), and the trade Schwab timed newest (`calc.option_window.newest_trade`), read as the
-  customer's side, est., and served aged once Schwab's time of it is more than 30 seconds old
-  (`calc.obligations.TRADE_AGED_SEC`, the operator's limit, 2026-12-26: the page draws it amber and
-  unshaded); its volume over open interest and its contracts bought less sold with the calls and the
-  puts apart; the change in its skew over the look-back (`calc.confluence_composite.skew_change`);
-  and its net gamma over every expiry, the levels' own per-strike number
-  (`push.confluence._whole_book`). Enforced by: `tests/test_matrix_now_cells_v1.py`,
-  `tests/test_data_path_confluence_v1.py`, `tests/test_dealer_position_v1.py`,
-  `tests/test_matrix_look_back_v1.py`, `tests/test_matrix_obligations_v1.py`,
-  `tests/test_matrix_closed_market_v1.py`, `tests/e2e/console-confluence.spec.js`.
+  dealers' unwind of the expiries that settle at the close made as each contract's delta runs to its
+  end, `calc.obligations.unwind_by_time`, the rest of their part evenly over the time left, the
+  leveraged funds' part in the session's last 30 minutes: `calc.obligations.drift_parts`,
+  `calc.obligations.drift_when_said`), `calc.read_model`; the first view's table is the strike, this
+  score, why, and its key levels, every other column past it, operator, message 282), the dollars to
+  get through each strike and its read, the dealers' trade there, what the market trades for a move,
+  the amplifier, the delta decay to the close, the settling expiry's unwind and the vanna trade;
+  over the headline, the net by the close, the pressure score and the ledger
+  (`calc.obligations.summary`); the close is the next regular close (`calc.obligations.horizon`): in
+  a regular session today's, from now; with the market closed the next session's, from the levels'
+  own valuation, named in the heading, the 15-minute odds a dash (operator 2026-12-13); over the
+  table, Now beside Ahead, to the close, with the close's lean and the move left
+  (`calc.obligations.ahead`), the strike the price is more likely to touch first of the two beside
+  its own, with its odds and the strike that proves it wrong (`calc.obligations.target`, est.), the
+  expected range's place along its bar (`calc.confluence_composite.map_scale`,
+  `push.confluence._ruler`), and each amplifier's shade (`calc.obligations.obligation_cells`); the
+  page is the picture the operator agreed 2026-12-26: a band of eight short cards over one heat
+  table, a strike a row, every cell shaded by one rule against its column's largest value among the
+  strikes shown (the peaks served with the rows, `push.confluence._shown_peaks`; the shade drawn by
+  `EdDraw.heatFill`), with where a move stalls or speeds up (`calc.obligations.path_marks`) and the
+  gamma squeeze conditions in place on each side (`calc.obligations.squeeze`); under the band, which
+  way each of four independent readings points with its dollars, none weighted
+  (`push.confluence._agreement`: what must trade by the close, Schwab's stock trades of the last
+  minute, the day's option flow, and the dollars resting to buy less to sell on Schwab's stock
+  books, `calc.order_flow.resting_dollars`). Every View draws this one page (operator 2026-12-14).
+  The dealers' gamma, vanna, decay, unwind and regime here are the morning's open interest moved by
+  the day's option trades, est. (`calc.dealer_position`), so the regime can differ from the levels
+  screens', which read the open interest alone; the whole matrix is sent again with each of the
+  ticker's price rows (`server.PRICED_PANELS`; operator 2026-12-24) and with each quote, trade and
+  book of its option contracts (`server.OPTION_PANELS`). Each strike also carries what the option
+  stream last sent of its contracts: the quoted size, net (`calc.option_window.quoted_net`: every
+  exchange's size at the best prices from the contract's option book in force, `book_in_force`, else
+  the one quote's BID_SIZE less ASK_SIZE, the call's and the put's), and the trade Schwab timed
+  newest (`calc.option_window.newest_trade`), read as the customer's side, est., and served aged
+  once Schwab's time of it is more than 30 seconds old (`calc.obligations.TRADE_AGED_SEC`, the
+  operator's limit, 2026-12-26: the page draws it amber and unshaded); its volume over open interest
+  and its contracts bought less sold with the calls and the puts apart; the change in its skew over
+  the look-back (`calc.confluence_composite.skew_change`); and its net gamma over every expiry, the
+  levels' own per-strike number (`push.confluence._whole_book`). Enforced by:
+  `tests/test_matrix_now_cells_v1.py`, `tests/test_data_path_confluence_v1.py`,
+  `tests/test_dealer_position_v1.py`, `tests/test_matrix_look_back_v1.py`,
+  `tests/test_matrix_obligations_v1.py`, `tests/test_matrix_closed_market_v1.py`,
+  `tests/e2e/console-confluence.spec.js`.
 - **The option look-back record.** LEVELONE_OPTIONS → the bus → the console's intake →
   `OrderFlowState._take_record`: for each contract, at the first message of each minute by Schwab's
   time (the minute Schwab sent it, never the one it reached us; operator, message 584), its volume,

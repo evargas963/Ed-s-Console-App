@@ -13,7 +13,9 @@ from __future__ import annotations
 import math
 from datetime import datetime
 
-from calc.math_exposure_core import bsm_gamma_delta
+import numpy as np
+
+from calc.math_exposure_core import bsm_delta_array, bsm_gamma_delta
 from tests.real_chains import MRVL
 
 #: Hull's worked option: price, strike, years to expiry, volatility, rate, dividend yield
@@ -24,6 +26,26 @@ def test_the_worked_options_delta_and_gamma_are_the_textbooks():
     gamma, delta = bsm_gamma_delta(S, K, T, SIGMA, 1, R, Q)
     assert round(delta, 3) == 0.522
     assert round(gamma, 3) == 0.066
+
+
+def test_the_delta_on_arrays_is_the_textbooks_and_the_one_contracts():
+    """Hull's worked option as a call and as a put, at its 20 weeks and at 2 and 10 of them.
+
+    bsm_delta_array's delta of each is the text's 0.522 for the call at 20 weeks and
+    bsm_gamma_delta's of the same contract to the last digit; one with no volatility known
+    (INDUCED: NaN) has none.
+    """
+    weeks = np.array([[20.0, 2.0, 10.0]] * 3) / 52.0
+    sign = np.array([[1.0] * 3, [-1.0] * 3, [1.0] * 3])
+    sigma = np.array([[SIGMA] * 3, [SIGMA] * 3, [np.nan] * 3])
+    each = np.full((3, 3), 1.0)
+    got = bsm_delta_array(S, K * each, weeks, sigma, sign, R * each, Q * each)
+    assert round(float(got[0, 0]), 3) == 0.522
+    for row in (0, 1):
+        for column in range(3):
+            one = bsm_gamma_delta(S, K, float(weeks[row, column]), SIGMA, int(sign[row, 0]), R, Q)
+            assert got[row, column] == one[1]
+    assert np.isnan(got[2]).all()
 
 
 def test_a_puts_delta_is_the_calls_less_one_and_its_gamma_the_calls():

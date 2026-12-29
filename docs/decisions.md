@@ -176,6 +176,24 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   grades, is the session's last 30 minutes (02:30 PM CT on a full day), where it was the last hour:
   the graded call is the one said 30 minutes before the close, against the official close. The
   model's version changes with the call's rule, so no session's grade mixes the two.
+- 2026-12-28, when the dealers' unwind trades (model version 2026-12-28.4): guidelines v1.1, "Apply
+  closing flows according to the estimated obligation still outstanding and its timing. Show when
+  execution progress is unknown."; his order "you finish the build out of what is left" (the queue
+  shown to him names the dealers' expiry unwind timed by each strike's delta convergence). In the
+  model's run the unwind of the expiries that settle at the close is made as each contract's delta
+  runs to where it ends, the price standing still (`calc.obligations.unwind_by_time`: the
+  Black-Scholes-Merton delta on Schwab's volatility, rate and dividend yield as sent, at 13 times of
+  the Horizon; docs/SOURCES.md golez-jackwerth-2012 for the rebalancing of the hedges' time decay);
+  the later expiries' decay stays even and the funds' trade in the last 30 minutes. The dollars and
+  the drift by the close are what they were; only when the unwind's part is made changes. Measured
+  first, the most the timing can do: all the hedging made in the last 5% of the time moves SPY's
+  touch odds by up to 2.1 points. Measured as built, on SPY's captured same-day session (2026-11-12,
+  5 h 28 min left; the unwind 60% of the hedging's dollars, a third of it traded in the last tenth
+  of the time): up by the close 61.45% to 61.53%, up in the next 15 minutes 52.00% to 51.90%, and of
+  the strikes the page shows a touch's odds by at most 0.48 of a point; AMZN's session, with nothing
+  settling, is unchanged to the digit, its words too: the words beside the push name the unwind only
+  while one is timed. Named, not measured: the price standing still, the hedge kept at each instant,
+  one rate for every dollar.
 - 2026-12-28, the stock book of one venue (found on the live page and in the record). Schwab sends
   the Nasdaq-listed tickers the Nasdaq book and no NYSE book: over every stock book the record holds
   of the regular sessions of 2026-12-23 and 12-24, QQQ, NVDA, META and TSLA have `NASDAQ_BOOK`
