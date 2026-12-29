@@ -3728,18 +3728,23 @@ def test_a_sessions_mark_keeps_its_calls_to_the_close_and_the_close_settles_the_
         "lean_priced_up": None,
     }
     assert mark.get("close_ways") == [kept]
-    # the lean's odds graded by the verified close, 1 up and 0 down; the capture's sheets were
-    # recorded before a call held the options' own odds, so no baseline is theirs
-    assert lean_errors([(kept, OFFICIAL)]) == (1, pytest.approx((said / 100.0) ** 2), None)
-    # INDUCED: the options' own odds said as 45 up on the same call; closed down, then up
+    # the lean's odds graded by the verified close, 1 up and 0 down: it said up and was wrong
+    # (OFFICIAL is under its price), so down; the capture's sheets were recorded before a
+    # call held the options' own odds, so no baseline is theirs
+    assert lean_errors([(kept, False)]) == (1, pytest.approx((said / 100.0) ** 2), None)
+    # INDUCED: the options' own odds said as 45 up on the same call; wrong, then right
     priced: CloseWay = {**kept, "lean_priced_up": 45.0}
-    assert lean_errors([(priced, OFFICIAL), (priced, 709.40)]) == (
+    assert lean_errors([(priced, False), (priced, True)]) == (
         2,
         pytest.approx((said / 100.0) ** 2 + (said / 100.0 - 1.0) ** 2),
         pytest.approx(0.45**2 + 0.55**2),
     )
     # one call of the two holds no such odds: a sum over some is not the baseline of all
-    assert lean_errors([(priced, OFFICIAL), (kept, OFFICIAL)])[::2] == (2, None)
+    assert lean_errors([(priced, False), (kept, False)])[::2] == (2, None)
+    # a lean that said down and was wrong closed up
+    assert lean_errors([({**kept, "said_up": False}, False)])[1] == pytest.approx(
+        (said / 100.0 - 1.0) ** 2
+    )
     # a mark made before the odds were kept grades none
     before: CloseWay = {
         "way_call": "Lean",
@@ -3747,7 +3752,7 @@ def test_a_sessions_mark_keeps_its_calls_to_the_close_and_the_close_settles_the_
         "LAST_PRICE": 709.39,
         "said_up": True,
     }
-    assert lean_errors([(before, OFFICIAL)]) == (0, 0, None)
+    assert lean_errors([(before, False)]) == (0, 0, None)
     assert close_ways(SHEETS, EARLY) == []  # before the close no call to it is issued
     assert settled_day(mark, None) is mark
     assert settled_day(mark, OFFICIAL)["tweaks"]["lean_right"] is False

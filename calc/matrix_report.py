@@ -1230,18 +1230,19 @@ def lean_right(calls: Iterable[CloseWay], close: float) -> bool | None:
     return rights[0] if rights else None
 
 
-def lean_errors(told: Iterable[tuple[CloseWay, float]]) -> tuple[int, float, float | None]:
+def lean_errors(told: Iterable[tuple[CloseWay, bool]]) -> tuple[int, float, float | None]:
     """Return the lean's odds graded: (calls, their squared errors, the options' own).
 
-    `told`: each session's lean with the verified official close that told it up or down.
+    `told`: each session's lean with whether its verified official close told it right
+    (closed_right), so up when it said up and was right, or said down and was wrong.
     Of those whose mark kept the odds said (CloseWay.lean_up): the odds of up against what
     happened, 1 up and 0 down, squared and summed; and the same of the options' own odds
     of the same calls, None unless every one of them holds those: a sum over some of the
     calls is not the baseline of all of them (priced_squared_errors).
     """
     kept = [
-        (call["lean_up"], call.get("lean_priced_up"), close > call["LAST_PRICE"])
-        for call, close in told
+        (call["lean_up"], call.get("lean_priced_up"), call["said_up"] is right)
+        for call, right in told
         if "lean_up" in call
     ]
     priced = [(own, up) for _said, own, up in kept if own is not None]

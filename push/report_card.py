@@ -965,9 +965,9 @@ def _close_way_lines(days: Sequence[DayMark], now: float) -> list[WayLine]:
                 f"more {chance}% of the time)"
             )
         kept, squared, priced = lean_errors(
-            (call, close)
-            for call, close, stands in stood
-            if close is not None and stands in ("right", "wrong")
+            (call, stands == "right")
+            for call, _close, stands in stood
+            if stands in ("right", "wrong")
         )
         if kept:
             of = "" if kept == told else f", of the {kept} whose odds the mark kept"
