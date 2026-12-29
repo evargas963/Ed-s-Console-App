@@ -221,9 +221,9 @@ class CallSheet(TypedDict):
     #: 2026-12-28: an earlier call holds none
     lean_priced_up: NotRequired[float | None]
     lean_near_priced_up: NotRequired[float | None]
-    #: "without funds" when the model ran without the leveraged funds, their trade not known
-    #: (calc.obligations.without_said); None when they were a family of it. Kept from
-    #: 2026-12-28: an earlier call holds none
+    #: what the model ran without (calc.obligations.without_said): the leveraged funds, their
+    #: trade not known, or strike trades by the close not priced; None with neither out. Kept
+    #: from 2026-12-28: an earlier call holds none
     lean_without_said: NotRequired[str | None]
     #: each family's points on the near odds of up (calc.obligations.ahead): what its forward
     #: grade is read from (family_days). Kept from 2026-12-28: an earlier call holds none
@@ -426,12 +426,13 @@ def judged_near(
     return [j for judged, _ in told for j in judged], sum(unknown for _, unknown in told)
 
 
-def no_funds_calls(sheets: Iterable[CallSheet]) -> list[CallSheet]:
-    """Return the sheets whose model ran without the leveraged funds (lean_without_said).
+def part_out_calls(sheets: Iterable[CallSheet]) -> list[CallSheet]:
+    """Return the sheets whose model ran with a part of the net out (lean_without_said).
 
-    Graded as a group of their own beside every call, so a record of the model with a family
-    out is never read as the whole model's. A call kept before the field holds none and is
-    in no such group.
+    The leveraged funds' trade not known, or strike trades by the close not priced. Graded as
+    a group of their own beside every call, so a record of the model with a part out is never
+    read as the whole model's. A call kept before the field holds none and is in no such
+    group.
     """
     return [sheet for sheet in sheets if sheet.get("lean_without_said") is not None]
 
@@ -1412,9 +1413,9 @@ class DayMark(TypedDict):
     #: before 2026-12-27 holds none. `closing_near`: the calls of the time left to the
     #: close, one a minute
     closing_near: NotRequired[NearGroup]
-    #: the whole-window calls the model made without the leveraged funds (no_funds_calls),
-    #: graded apart; a session marked before 2026-12-28 holds none
-    no_funds_near: NotRequired[NearGroup]
+    #: the whole-window calls the model made with a part of the net out (part_out_calls),
+    #: graded apart; a session marked before 2026-12-29 holds none
+    part_out_near: NotRequired[NearGroup]
     #: the strikes the day's trades moved, kept for the next morning's check, and the check
     #: of the session before against this session's open interest; a session marked before
     #: 2026-12-26, or on a later date than its own, holds neither
@@ -1510,9 +1511,9 @@ class Marked:
     close_undetermined: int = 0
     near_ways: Sequence[NearWay] = ()
     near_ways_said: int = 0
-    #: the groups graded apart (DayMark.closing_near, no_funds_near)
+    #: the groups graded apart (DayMark.closing_near, part_out_near)
     closing_near: NearGroup = field(default_factory=_no_group)
-    no_funds_near: NearGroup = field(default_factory=_no_group)
+    part_out_near: NearGroup = field(default_factory=_no_group)
     first_calls: Sequence[FirstCall] = ()
     firsts_said: int = 0
 
@@ -1585,8 +1586,8 @@ def marked(
         near_ways=[settled(way, official) for way in near_ways(sheets, trades, hours)],
         near_ways_said=sum(sheet.get("lean_near_up") is not None for sheet in whole),
         closing_near=settled_group(near_group(closing, judging, closing_read), official),
-        no_funds_near=settled_group(
-            near_group(no_funds_calls(whole), judging, near_read), official
+        part_out_near=settled_group(
+            near_group(part_out_calls(whole), judging, near_read), official
         ),
         first_calls=first_calls(sheets, bars, hours) if barred else (),
         firsts_said=firsts_said(sheets),
@@ -1765,7 +1766,7 @@ def day_mark(
         "near_way_day": near_way_day(done.near_ways, done.near_ways_said),
         "near_ways": list(done.near_ways),
         "closing_near": done.closing_near,
-        "no_funds_near": done.no_funds_near,
+        "part_out_near": done.part_out_near,
         "first_day": first_day(done.first_calls, done.firsts_said),
         "first_calls": list(done.first_calls),
         "reads_day": reads_day(reads),
@@ -1829,8 +1830,8 @@ def settled_day(day: DayMark, close: float | None) -> DayMark:
             out["family_days"] = _families_again(
                 out["family_days"], FAMILY_CLOSING, last["near_ways"]
             )
-    if "no_funds_near" in day:
-        out["no_funds_near"] = settled_group(day["no_funds_near"], close)
+    if "part_out_near" in day:
+        out["part_out_near"] = settled_group(day["part_out_near"], close)
     if "close_ways" in day:
         out["tweaks"] = {**day["tweaks"], "lean_right": lean_right(day["close_ways"], close)}
     return out

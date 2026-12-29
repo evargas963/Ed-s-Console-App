@@ -136,7 +136,7 @@ from calc.obligations import (
     shares_due,
     squeeze,
     story,
-    strikes_not_priced,
+    strikes_out_said,
     summary,
     target,
     touch_scores,
@@ -1347,38 +1347,15 @@ def _moves(
     )
 
 
-#: why the model says no odds while a strike's trade by the close is not priced: the
-#: dealers' hedging it reads is then a part sum (operator 2026-12-26: withheld when a required
-#: input is missing). The leveraged funds' trade alone not known withholds nothing (operator
-#: 2026-12-27: the forecasts the remaining evidence supports are kept): the model runs on the
-#: dealers' hedging alone and says the funds are not in it (calc.obligations.funds_out)
-PUSH_PARTIAL = "the net hedging flow to the close is a part sum: the model's odds are withheld"
-#: why a strike has no Hold score then: the score is the share of the standing dollars the
-#: whole push does not cover, and a part of the push is not the push
+#: why a strike has no Hold score while a part of the net by the close is left out, a strike's
+#: trade not priced or the leveraged funds' not known: the score is the share of the standing
+#: dollars the whole push does not cover, and a part of the push is not the push. The model's
+#: odds are not withheld for it: they run on the parts that are known and say what is out
+#: (calc.obligations.without_said; operator 2026-12-27: the forecasts the remaining evidence
+#: supports are kept; 2026-12-29)
 HOLD_PARTIAL = "the net hedging flow to the close is a part sum: no Hold score is said against it"
 #: said over the Touch 15 min column while no session is open and its cells are the last call's
 LAST_SESSION = "Last session"
-
-
-def model_pushes(
-    close: ByTheClose, funds: tuple[float | None, str | None]
-) -> tuple[tuple[float | None, str | None], tuple[float | None, str | None]]:
-    """Return the push the model's odds read, and the one a strike's Hold score is said against.
-
-    Each (dollars, why none). The model reads the net by the close of the parts that are
-    known (net_push): the whole net, or the dealers' hedging alone while the leveraged funds'
-    trade is not known, which the model says of itself (calc.obligations.funds_out); with a
-    strike's trade not priced the hedging is itself a part sum and the model has no push
-    (PUSH_PARTIAL). The Hold score is a share of the whole push and carries no such word of
-    its own: with anything left out, the funds too, it is not said (HOLD_PARTIAL). Each
-    reason names what is left out.
-    """
-    left_out = left_out_by_close(close, funds)
-    push = net_push(close, funds)
-    hold = (None, f"{HOLD_PARTIAL}{left_out}") if left_out else push
-    if strikes_not_priced(close):
-        return (None, f"{PUSH_PARTIAL}{left_out}"), hold
-    return push, hold
 
 
 @dataclass(frozen=True)
@@ -2049,7 +2026,6 @@ def confluence_payload(
     resting = _at_the_price(tk, live_spot, now)
     push = net_push(close, funds)
     unpriced = left_out_by_close(close, funds)
-    model_push, hold_push = model_pushes(close, funds)
     usual = _usual_volume(candles, stood, live_spot, now)
     # an expiry that settles before that close prices no move to it
     open_then = span.horizon_close is not None and expiration_day(chosen) >= et_date(
@@ -2062,7 +2038,7 @@ def confluence_payload(
     moves = _moves(
         priced_move,
         live_spot,
-        (None if model_push[0] is None else push_parts(close, funds), model_push[1]),
+        (None if push[0] is None else push_parts(close, funds), push[1]),
         usual,
         span,
         (published.priced_by_expiry[chosen], _session_open(own_bars, now)),
@@ -2080,6 +2056,7 @@ def confluence_payload(
         moves,
         near_drift=None if push_now is None or live_spot is None else push_now / live_spot,
         funds_out_reason=funds_out(funds),
+        strikes_out_said=strikes_out_said(close),
         unwind_share_by_time=unwind_share_by_time(close),
         dealers_trust_said=trust_words(trust, ACT_FROM_DAYS),
         funds_trust_said=funds_trust_words(funds_trust, ACT_FROM_DAYS),
@@ -2096,12 +2073,12 @@ def confluence_payload(
     tagged = _tags(
         levels,
         rows,
-        # nor is it a push a strike holds against: no Hold score, and why names the part
+        # a part of the push is no push a strike holds against: no Hold score, and why names it
         _scored(
             cells,
             books,
             live_spot,
-            hold_push,
+            (None, f"{HOLD_PARTIAL}{unpriced}") if unpriced else push,
             (moves, seen),
         ),
         strike_grades(

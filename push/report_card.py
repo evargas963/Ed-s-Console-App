@@ -1093,7 +1093,7 @@ def _ways_summed(days: Sequence[NearWayDay]) -> NearWayDay:
 #: the near calls graded apart from the model's whole 15 minutes: each mark's field, its name
 NEAR_GROUPS: tuple[tuple[str, str, str], ...] = (
     ("closing_near", "Direction to the close, called inside the last 15 minutes", UNREAD_CLOSING),
-    ("no_funds_near", "Direction at 15 minutes, the model run without the funds", UNREAD_QUARTER),
+    ("part_out_near", "Direction at 15 minutes, the model run with a part out", UNREAD_QUARTER),
 )
 
 
@@ -1102,8 +1102,8 @@ def _groups_apart(day: DayMark) -> dict[str, NearGroup]:
     held: dict[str, NearGroup] = {}
     if "closing_near" in day:
         held["closing_near"] = day["closing_near"]
-    if "no_funds_near" in day:
-        held["no_funds_near"] = day["no_funds_near"]
+    if "part_out_near" in day:
+        held["part_out_near"] = day["part_out_near"]
     return held
 
 
@@ -1172,7 +1172,7 @@ def _near_way_lines(
     apart = [(day["call_et_date"], _groups_apart(day)) for day in days]
     now = {
         "closing_near": done.closing_near,
-        "no_funds_near": done.no_funds_near,
+        "part_out_near": done.part_out_near,
     }
     for key, name, unread in NEAR_GROUPS:
         groups = [(call_et_date, held[key]) for call_et_date, held in apart if key in held]

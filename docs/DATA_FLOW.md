@@ -995,12 +995,13 @@ them".
   after its Bayesian update from a prior of none) and today's price response; the order flow is a
   family of the run, its points on each odds the model less the same draws without the push,
   recorded with the call and graded forward with it against without it
-  (`calc.matrix_report.family_days`). A call the model made without the leveraged funds keeps that
-  with it (`CallSheet.lean_without_said`) and is graded with every call and, apart, with its own
-  kind (`calc.matrix_report.no_funds_calls`), so a record made with a family out is never read as
-  the whole model's. Each direction call also keeps the options' own odds of the same direction, the
-  same run on the smile alone (`Ahead.lean_priced_up`, `lean_near_priced_up`), and the report card
-  says the model's error beside that baseline's over the same graded calls
+  (`calc.matrix_report.family_days`). A call the model made with a part of the net out (the
+  leveraged funds' trade not known, or strike trades by the close not priced) keeps that with it
+  (`CallSheet.lean_without_said`) and is graded with every call and, apart, with its own kind
+  (`calc.matrix_report.part_out_calls`), so a record made with a part out is never read as the whole
+  model's. Each direction call also keeps the options' own odds of the same direction, the same run
+  on the smile alone (`Ahead.lean_priced_up`, `lean_near_priced_up`), and the report card says the
+  model's error beside that baseline's over the same graded calls
   (`calc.matrix_report.priced_squared_errors`); a call kept before 2026-12-28 holds none, and a set
   with such a call is said beside a coin's 0.250 as before. The setup, which of the two strikes
   beside the price's own trades first (`calc.obligations.target`), is kept with each call beside the
@@ -1169,14 +1170,19 @@ them".
   rule's version on two lines (`push.report_card._read_lines`), and the session's mark keeps each
   READ with what followed (`DayMark.reads_followed`). Enforced by: `tests/test_level_read_v1.py`,
   `tests/e2e/console-confluence.spec.js`.
-- **The matrix's required inputs** (operator 2026-12-26). The plain odds read the options' smile
-  alone and stand whenever it is known. The model's odds, its lean, its first touch and its drift
-  are withheld, each a dash, while an input the model requires is missing, and the reason names it:
-  the net by the close when a strike's trade is not priced (the dealers' hedging is then a part sum:
-  `push.confluence.model_pushes`, `push.confluence.PUSH_PARTIAL`), the drift, or the amplifier at
-  the price (`calc.obligations.read`); a part that owes nothing is a known 0 and is in the sum. A
-  strike's Hold score, the share of its standing dollars the whole push does not cover, is withheld
-  while any part of the net is left out, the leveraged funds' too, its reason naming the part
+- **The matrix's required inputs** (operator 2026-12-26, 2026-12-29). The plain odds read the
+  options' smile alone and stand whenever it is known. The model's odds, its lean, its first touch
+  and its drift are withheld, each a dash, while an input the model requires is missing, and the
+  reason names it: the drift, or the amplifier at the price (`calc.obligations.read`); a part that
+  owes nothing is a known 0 and is in the sum. A strike's trade by the close that cannot be priced
+  withholds only what needs the whole net (operator 2026-12-29; guidelines v1.1: "A missing
+  component limits only the results that require it"): the model runs on the priced strikes'
+  hedging, the Direction card and the Ahead columns' head say how many strike trades it is without
+  (`calc.obligations.strikes_out_said`, `calc.obligations.without_said`), the net by the close says
+  them left out beside its known subtotal (`calc.obligations.left_out_by_close`), and the call is
+  graded with every call and, apart, with the calls made with a part out. A strike's Hold score, the
+  share of its standing dollars the whole push does not cover, is withheld while any part of the net
+  is left out, the leveraged funds' too, its reason naming the part
   (`push.confluence.HOLD_PARTIAL`); what reads no push stands.
 - **The leveraged funds' coverage** (operator 2026-12-27). A ticker's funds are one of three things
   (`calc.leveraged_funds`): listed (`FUNDS`), checked and none (`NO_FUND_FOLLOWS`: the VIX index,

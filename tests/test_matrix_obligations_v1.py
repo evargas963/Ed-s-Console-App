@@ -119,6 +119,7 @@ from calc.obligations import (
     side_text,
     squeeze,
     story,
+    strikes_out_said,
     summary,
     target,
     touch_scores,
@@ -593,6 +594,8 @@ def test_what_the_net_by_the_close_leaves_out_is_said_beside_it_never_read_as_ze
         {}, 702.4, holes, 4e9, OptionFlow(None, 0.0, 0.0, 0.0, 0.0), (None, NO_CHANGE)
     )
     assert headline["by_close_text"] == f"Must buy $1.00M net by the close{both}"
+    # the model, run on the priced strikes, is told how many of them all are out
+    assert (strikes_out_said(whole), strikes_out_said(holes)) == (None, "2 of 3 strike trades")
 
 
 #: a ticker that follows a stock index: its index future, the closing dollars not held
@@ -2319,6 +2322,14 @@ def test_each_family_is_the_model_less_the_same_draws_without_it():
     assert untrusted.endswith(f"leveraged funds, not in this forecast: {COVERAGE_UNKNOWN}.")
     # and the card says so beside the lean; a ticker no fund follows is missing nothing
     assert (leans["lean_without_said"], without["lean_without_said"]) == (None, "without funds")
+    # strike trades by the close not priced are said the same way, alone and with the funds
+    gapped, both = (
+        replace(run, strikes_out_said="2 of 30 strike trades") for run in (moves, apart)
+    )
+    assert ahead(700.0, gapped, seen)["lean_without_said"] == "without 2 of 30 strike trades"
+    assert ahead(700.0, both, alone)["lean_without_said"] == (
+        "without funds and 2 of 30 strike trades"
+    )
     # each strike's Touch cell names the family its points are without, with why; a run
     # that has the funds names none
     whole_cell = touch_scores(EVEN, 700.0, moves, seen)[702.0]["touch_parts_said"]

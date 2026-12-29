@@ -95,7 +95,7 @@ from calc.matrix_report import (
     near_read,
     near_way_day,
     near_ways,
-    no_funds_calls,
+    part_out_calls,
     priced_squared_errors,
     quarterly,
     score,
@@ -3230,12 +3230,12 @@ def test_a_call_inside_the_final_15_minutes_is_kept_apart_and_waits_for_the_offi
         "near_end_ts": _ms(10, 35, 1) / 1000.0,
         "lean_without_said": "without funds",
     }
-    assert no_funds_calls([whole, {**whole, "lean_without_said": None}, alone]) == [alone]
+    assert part_out_calls([whole, {**whole, "lean_without_said": None}, alone]) == [alone]
     both = marked([whole, alone], BARS, OVER, trades)
     assert both.near_ways_said == 2
-    assert both.no_funds_near["near_way_day"]["ways_said"] == 1
-    assert [way["call_ts"] for way in both.no_funds_near["near_ways"]] == [alone["call_ts"]]
-    assert marked([whole], BARS, OVER, trades).no_funds_near["near_way_day"]["ways_said"] == 0
+    assert both.part_out_near["near_way_day"]["ways_said"] == 1
+    assert [way["call_ts"] for way in both.part_out_near["near_ways"]] == [alone["call_ts"]]
+    assert marked([whole], BARS, OVER, trades).part_out_near["near_way_day"]["ways_said"] == 0
 
 
 def _beside(sheet: CallSheet) -> tuple[float, float]:
