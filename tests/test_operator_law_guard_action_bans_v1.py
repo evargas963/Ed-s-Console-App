@@ -22,7 +22,13 @@ import yaml
 
 import time_et
 from tests.shared_helpers import serving_health
-from tools.operator_law_guard import SECTIONS, bash_violations, body_faults
+from tools.operator_law_guard import (
+    SECTIONS,
+    _tests_beside_a_start,
+    bash_violations,
+    body_faults,
+)
+from tools.shell_parse import read
 
 pytestmark = pytest.mark.rail
 
@@ -407,6 +413,55 @@ def test_a_folder_is_not_cleared_while_a_process_runs_from_it(tmp_path):
         _unlink(link)
     for cmd in clears:
         assert bash_violations(cmd) == [], cmd
+
+
+def test_a_test_run_is_refused_while_the_program_is_starting(tmp_path):
+    """INDUCED: a checkout with a day's log and a process standing in for its program.
+
+    The lines are the program's own of 2026-12-29's 16:48 CT start. From the start's first line
+    until both restores are said, a pytest run is refused, as the program's module and as the
+    venv's pytest.exe; another command is not, nor a test run once both lines are in the log, nor
+    one beside a start whose program has ended. A day's log with no start in it is a start done.
+    """
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    (logs / "stream_capture.2026-12-28.log").write_text(
+        "2026-12-28 07:00:00.000 garbage collection: thresholds 2000, 10, 2147483647\n",
+        encoding="utf-8",
+    )
+    log = logs / "stream_capture.2026-12-29.log"
+    earlier = (
+        "2026-12-29 15:59:00.000 garbage collection: thresholds 2000, 10, 2147483647\n"
+        "2026-12-29 15:59:57.233 look-back: no checkpoint of 2026-12-29\n"
+        "2026-12-29 16:00:51.953 quote steps: 168607 of the day's stock quotes replayed\n"
+    )
+    started = (
+        earlier + "2026-12-29 16:48:24.823 garbage collection: thresholds 2000, 10, 2147483647\n"
+    )
+    look_back = started + "2026-12-29 16:49:06.361 look-back: 2026-12-29's records restored\n"
+    restored = look_back + "2026-12-29 16:50:20.980 quote steps: 170988 replayed, in 70.2 s\n"
+    tests = [read(c) for c in ("python -m pytest -q tests", ".venv/Scripts/pytest.exe -n 3 tests")]
+    other = read("git status")
+
+    def refused(statements) -> bool:
+        return bool(_tests_beside_a_start(statements, tmp_path))
+
+    program = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(120)", "capture_main"], cwd=tmp_path
+    )
+    try:
+        for text in (started, look_back):
+            log.write_text(text, encoding="utf-8")
+            assert all(refused(run) for run in tests), text
+            assert not refused(other)
+        for text in (restored, "2026-12-29 00:00:01.000 a line of a day begun with no start\n"):
+            log.write_text(text, encoding="utf-8")
+            assert not any(refused(run) for run in tests), text
+        log.write_text(started, encoding="utf-8")
+    finally:
+        program.kill()
+        program.wait()
+    assert not any(refused(run) for run in tests), "its program has ended"
 
 
 FOLDER = "changes the shell's folder"

@@ -22,6 +22,11 @@ nothing runs are data.
     empties what it points to), and while a process runs from the folder or through a link to it
     (Windows refuses to delete a running program, so the clear stops halfway). Each is named. A
     clear started inside a script file is not seen.
+  * TESTS BESIDE A START. A pytest run is refused while the program run from this checkout is
+    starting: from its start's first log line until its log says both restores are done
+    ("look-back:" and "quote steps:"). A test run then takes the processor and the `.venv` from
+    the start (the agent's 77 test files beside the start of 2026-12-29 14:11 CT; the stream
+    dropped at 14:13).
   * PYTHON FROM STDIN. On Windows an empty heredoc or </dev/null looks like a console to
     `python -`, and Python 3.13's REPL retries forever on the invalid handle. A python that reads
     its program from stdin (`-`, or no script, -c or -m) is refused wherever it runs; a script file
@@ -624,6 +629,52 @@ def _clear_faults(statements: list[Statement]) -> list[str]:
     return out
 
 
+#: the first line a start writes to the day's log (capture.set_collector), and the two that say
+#: its records are restored (capture.restore_look_back, capture.replay_quotes)
+_STARTED = "garbage collection: thresholds"
+_RESTORED = ("look-back: ", "quote steps: ")
+
+
+def _starting(repo: Path) -> bool:
+    """Whether the program run from `repo` has started and not yet restored its records.
+
+    A process runs it from there (its folder is `repo`), and the newest day's log, after its
+    newest start's first line, lacks one of the two lines that say a restore is done. A log with
+    no start in it (the start was on an earlier day) is a start long done.
+    """
+    logs = sorted((repo / "logs").glob("stream_capture.[0-9]*.log"))
+    if not logs:
+        return False
+    _before, started, since = (
+        logs[-1].read_text(encoding="utf-8", errors="replace").rpartition(_STARTED)
+    )
+    if not started or all(line in since for line in _RESTORED):
+        return False
+    here = os.path.realpath(repo)
+    return any(
+        p.info["cwd"]
+        and os.path.normcase(os.path.realpath(p.info["cwd"])) == os.path.normcase(here)
+        and any("capture_main" in word for word in p.info["cmdline"] or [])
+        for p in psutil.process_iter(["cwd", "cmdline"], ad_value=None)
+    )
+
+
+def _tests_beside_a_start(statements: list[Statement], repo: Path) -> list[str]:
+    """Return why a test run in `statements` may not start yet: `repo`'s program is starting."""
+    runs_tests = any(
+        Path(word).name.lower().removesuffix(".exe") == "pytest"
+        for st in statements
+        for word in st.words
+    )
+    if not (runs_tests and _starting(repo)):
+        return []
+    return [
+        "ACTION BLOCKED: this runs tests while the program is starting: its log has no "
+        '"look-back:" and "quote steps:" line since its start yet. A test run beside a start '
+        "takes the processor and the .venv from it. Run it once both lines are in the log."
+    ]
+
+
 def bash_violations(cmd: str, powershell: bool = False) -> list[str]:
     """Return every host-wide ban that fires on `cmd` (a PowerShell command when `powershell`).
 
@@ -640,6 +691,7 @@ def bash_violations(cmd: str, powershell: bool = False) -> list[str]:
             f"without: {'; '.join(described)}."
         )
     out += _clear_faults(statements)
+    out += _tests_beside_a_start(statements, REPO)
     sed = [w for st in statements for w in _sed_writes(st)]
     if sed:
         out.append(

@@ -29,7 +29,9 @@ both stopped, Ed runs `icacls <file> /remove:d evarg`, moves it with its `-wal` 
    difference (exit 1) makes this a deploy of new pins (below).
 3. Stop it: `.venv/Scripts/python.exe launch.py stop` in the production checkout; show its output.
 4. Start it from outside this session, so an app restart cannot end it:
-   `explorer.exe start_ed_console.cmd` in the production checkout.
+   `explorer.exe start_ed_console.cmd` in the production checkout. No test is run until the start's
+   log says both restores are done ("look-back:" and "quote steps:"): a test run beside a start
+   takes the processor and the `.venv` from it, and `tools/operator_law_guard.py` refuses one.
 5. Confirm it came back and runs the merge commit: one program (`Get-CimInstance Win32_Process` with
    `capture_main` in the command line: the venv's launcher and its interpreter child), the ports it
    holds (`program_lock.program_ports()`), `curl -s http://127.0.0.1:8000/api/health` (its
