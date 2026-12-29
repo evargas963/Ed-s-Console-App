@@ -514,8 +514,9 @@ test.describe("Desk: the Liquidity card draws the served order-imbalance readout
     );
     await expect(card(page).locator(".tdm-src")).toContainText("no book for this symbol right now");
     await expect(card(page).locator(".liq-body")).not.toContainText("%");
-    // no book, so no shares to name: the title is the ticker alone (a future, an index)
-    await expect(page.locator("#tdmLiqTitle")).toHaveText(READOUT_NO_BOOK.ticker);
+    // the title is the program's (push.book book_title): a stock's shares, its book held or not
+    await expect(page.locator("#tdmLiqTitle")).toHaveText(READOUT_NO_BOOK.book_title);
+    expect(READOUT_NO_BOOK.book_title).toBe("SPY shares");
     // the header's BOOK pill says the book's state in the program's word, and why on hover
     // (push.book state_word, no_book_text)
     expect(READOUT_NO_BOOK.state_word).toBe("NO BOOK");

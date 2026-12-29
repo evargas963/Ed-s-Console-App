@@ -176,6 +176,12 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   grades, is the session's last 30 minutes (02:30 PM CT on a full day), where it was the last hour:
   the graded call is the one said 30 minutes before the close, against the official close. The
   model's version changes with the call's rule, so no session's grade mixes the two.
+- 2026-12-28, the Liquidity card's title is the program's (`push.book` `book_title`): AGENTS.md rule
+  4, the page draws and computes nothing. Pull request 1867 had the page pick the title from the
+  book's state, so a stock whose book had not yet arrived read "SPY" where it is "SPY shares" (found
+  by the /simplify review the same night). The program says a stock's shares and a future's or an
+  index's ticker alone, by the instrument (`instrument_identity.is_future`, `is_index`), whatever
+  book is held.
 - 2026-12-28, the rate when the unwind and the decay trade against each other (model version
   2026-12-28.5): a fault of version 2026-12-28.4, found by the code review of the same night and in
   production from 9:24 PM CT, the market closed, until this version. The unwind is made on its own

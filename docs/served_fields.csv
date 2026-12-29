@@ -259,6 +259,7 @@ push.book.BookPanel,bids_none_said,ours:push.book.order_flow_microstructure,What
 push.book.BookPanel,book_age_text,derived:time_et.age_text,The age of the book's time at the panel's instant as the screen shows it; None with no book time
 push.book.BookPanel,book_feed_label,derived:live_market_plane.live_state,The state of the venue's book on its own Schwab service: LIVE or OFFLINE or NOT LIVE
 push.book.BookPanel,book_said,ours:push.verdict.state_said,The book's state and its time as every as-of mark says them
+push.book.BookPanel,book_title,ours:push.book.order_flow_microstructure,"The Liquidity card's title: a stock's ticker and the word shares; a future's or an index's ticker alone, which has no shares to name"
 push.book.BookPanel,BOOK_TIME_text,schwab:streaming.Book.BOOK_TIME,Schwab's time of the venue's newest book message as the screen shows it; in Central Time; None with no book held
 push.book.BookPanel,book_when_age_text,derived:push.book.book_times,The book's time with its age as the screen shows them; either alone when the other is missing; None with neither
 push.book.BookPanel,classification,ours:calc.order_flow.compute_book_microstructure,Each served book field's kind by its name: NATIVE (Schwab's as sent) or DERIVED (computed)

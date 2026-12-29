@@ -57,6 +57,11 @@ def is_future(key: str) -> bool:
     return key.startswith("/")
 
 
+def is_index(key: str) -> bool:
+    """Tell whether storage key `key` names an index: Schwab names one with a leading "$"."""
+    return key.startswith("$")
+
+
 def display_symbol(key: str) -> str:
     """Return how the screen names the instrument whose storage key is `key` ("$SPX" -> "SPX").
 
