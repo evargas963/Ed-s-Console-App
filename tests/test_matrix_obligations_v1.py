@@ -1418,7 +1418,8 @@ def test_the_dealers_unwind_moves_the_price_when_it_trades():
     moves no step before: at the near window's end, the first eighth, the model's paths are
     the paths of no drift, to the last digit, and at the close they end where the same drift
     spread evenly ends them. The run without the leveraged funds reads the same times. Half
-    of the hedging an unwind that trades evenly is the even drift itself.
+    of the hedging an unwind that trades evenly is the even drift itself. The words beside
+    the push name the unwind only while some of the hedging is timed by it.
     """
     drift = 0.0008
     even_moves = replace(
@@ -1439,6 +1440,20 @@ def test_the_dealers_unwind_moves_the_price_when_it_trades():
     halved = read(EVEN, 700.0, half).model_paths
     assert halved is not None
     assert halved.path_highs == pytest.approx(even.model_paths.path_highs, abs=1e-12)
+    timed = replace(even_moves, unwind_share_by_time=last_tenth)
+    funds_said = (
+        ", the leveraged funds' trade in the session's last 30 minutes; how much has "
+        "already traded is not known."
+    )
+    assert ahead(700.0, timed, late)["drift_when_said"] == (
+        "When it trades in the model (est.): the dealers' unwind of the expiries that settle "
+        "at the close as each contract's delta runs to its end, the rest of their hedging "
+        f"evenly over the time left{funds_said}"
+    )
+    assert ahead(700.0, even_moves, even)["drift_when_said"] == (
+        f"When it trades in the model (est.): the dealers' hedging evenly over the time left"
+        f"{funds_said}"
+    )
 
 
 def test_a_strike_with_a_delta_not_sent_has_no_unwind_and_says_why():
@@ -2372,19 +2387,16 @@ def test_the_funds_trade_moves_the_price_in_the_sessions_last_minutes_alone():
     # the even drift by the near window's end, by hand: Φ(0.0008 x √0.125 / 0.00575) = 52.0%
     assert near_even is not None and near_even > 50.0
     assert near_even == pytest.approx(52.0, abs=PATHS_WITHIN)
-    hedging_said = (
-        "When it trades in the model (est.): the dealers' unwind of the expiries that settle "
-        "at the close as each contract's delta runs to its end, the rest of their hedging "
-        "evenly over the time left"
-    )
     both = (
-        f"{hedging_said}, the leveraged funds' trade in the session's last 30 minutes; how "
-        "much has already traded is not known."
+        "When it trades in the model (est.): the dealers' hedging evenly over the time left, "
+        "the leveraged funds' trade in the session's last 30 minutes; how much has already "
+        "traded is not known."
     )
     assert ahead(700.0, funds, late)["drift_when_said"] == both
     out = replace(funds, funds_out_reason=COVERAGE_UNKNOWN)
     assert ahead(700.0, out, read(EVEN, 700.0, out))["drift_when_said"] == (
-        f"{hedging_said}; how much has already traded is not known."
+        "When it trades in the model (est.): the dealers' hedging evenly over the time left; "
+        "how much has already traded is not known."
     )
     unknown = _moves(EVEN, drift=None, drift_reason=DRIFT_UNKNOWN)
     assert ahead(700.0, unknown, read(EVEN, 700.0, unknown))["drift_when_said"] is None

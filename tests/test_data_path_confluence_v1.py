@@ -47,7 +47,13 @@ from calc.math_levels import (
 from calc.quote_flow import NO_QUOTES
 from calc.terrain_engine import compute_terrain
 from calibration.complete_chain_capture import CAPTURE_BASIS
-from numeric_contract import dollars_text, price_text, signed_count_text, strike_text
+from numeric_contract import (
+    dollars_text,
+    fixed_text,
+    price_text,
+    signed_count_text,
+    strike_text,
+)
 from option_contract import read_chain, sent_at
 from push import chain as push_chain
 from push import confluence as push_confluence
@@ -2337,9 +2343,10 @@ def test_the_funds_trade_alone_not_known_withholds_none_of_the_models_odds(name,
         if heavier == "50"
         else f"{'▲ Up' if owed['lean_near_way'] > 0 else '▼ Down'} {heavier}%"
     )
+    # a half rounds away from zero (docs/STYLE.md): 2,461 of 4,000 paths is 61.525, said 61.53
     assert owed["lean_finer_said"] == (
-        f"Odds of up, to two decimals: to close {owed['lean_up']:.2f}% · 15 minutes "
-        f"{owed['lean_near_up']:.2f}%."
+        f"Odds of up, to two decimals: to close {fixed_text(owed['lean_up'], 2)}% · 15 minutes "
+        f"{fixed_text(owed['lean_near_up'], 2)}%."
     )
     assert all(
         (row["hold_score"] is None) is (row["hold_score_reason"] is not None) for row in rows

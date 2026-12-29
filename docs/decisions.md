@@ -189,10 +189,11 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   first, the most the timing can do: all the hedging made in the last 5% of the time moves SPY's
   touch odds by up to 2.1 points. Measured as built, on SPY's captured same-day session (2026-11-12,
   5 h 28 min left; the unwind 60% of the hedging's dollars, a third of it traded in the last tenth
-  of the time): up by the close 61.45% to 61.52%, up in the next 15 minutes 52.00% to 51.90%, and of
+  of the time): up by the close 61.45% to 61.53%, up in the next 15 minutes 52.00% to 51.90%, and of
   the strikes the page shows a touch's odds by at most 0.48 of a point; AMZN's session, with nothing
-  settling, is unchanged to the digit. The words beside the push say when each part trades. Named,
-  not measured: the price standing still, the hedge kept at each instant, one rate for every dollar.
+  settling, is unchanged to the digit, its words too: the words beside the push name the unwind only
+  while one is timed. Named, not measured: the price standing still, the hedge kept at each instant,
+  one rate for every dollar.
 - 2026-12-28, the stock book of one venue (found on the live page and in the record). Schwab sends
   the Nasdaq-listed tickers the Nasdaq book and no NYSE book: over every stock book the record holds
   of the regular sessions of 2026-12-23 and 12-24, QQQ, NVDA, META and TSLA have `NASDAQ_BOOK`

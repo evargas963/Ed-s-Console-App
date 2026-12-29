@@ -996,6 +996,10 @@ def trust_said(
 
 #: when the dealers' hedging moves the price in the model (est., ours): said with the push
 HEDGING_TRADES = (
+    "When it trades in the model (est.): the dealers' hedging evenly over the time left"
+)
+#: the same while an expiry that settles at the close has its unwind timed (unwind_by_time)
+UNWIND_TRADES = (
     "When it trades in the model (est.): the dealers' unwind of the expiries that settle at "
     "the close as each contract's delta runs to its end, the rest of their hedging evenly "
     "over the time left"
@@ -1011,14 +1015,16 @@ def drift_when_said(moves: Moves) -> str | None:
 
     The dealers' unwind of the settling expiries is made on its own schedule
     (unwind_by_time), the rest of their hedging spread over the whole time left, and the
-    leveraged funds' trade over the session's last CLOSING_MINUTES (_late); the funds are
-    named only while they are a family of the run.
+    leveraged funds' trade over the session's last CLOSING_MINUTES (_late). The unwind is
+    named only while some of the hedging is timed by it (Moves.unwind_share_by_time), and
+    the funds only while they are a family of the run.
     """
     if moves.drift is None:
         return None
     in_run = moves.drift_late is not None and moves.funds_out_reason is None
     funds = FUNDS_TRADE if in_run else ""
-    return f"{HEDGING_TRADES}{funds}{PROGRESS_UNKNOWN}"
+    dealers = UNWIND_TRADES if any(moves.unwind_share_by_time[1]) else HEDGING_TRADES
+    return f"{dealers}{funds}{PROGRESS_UNKNOWN}"
 
 
 def _funds_trust(counted: str, no_funds: str | None) -> str:
