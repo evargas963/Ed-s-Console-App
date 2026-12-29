@@ -424,6 +424,7 @@ location_said,Where the price sits among the zones as one sentence: the zone it 
 log_config,"uvicorn's setting of that name: None, the program's own logging kept",ours:app.market_data.schwab.streaming.capture.serve_console
 look_back_changes,Each option contract changed since the previous look-back checkpoint: its look-back record and newest values,ours:app.options.order_flow.state.OrderFlowState.checkpoint
 look_back_seeds,Each option contract changed since the previous look-back checkpoint: the version of its record it last took,ours:app.options.order_flow.state.OrderFlowState.checkpoint
+look_back_stocks,"Each stock's quote steps, READs and trades of the day and the versions of its record last taken, whole, as a look-back checkpoint keeps them every 5 minutes",ours:app.options.order_flow.state.OrderFlowState.stocks_kept
 lookback,"The look-back: as the page chose it, by its choice_key; as served, its Lookback",asked:lookback
 lost,How many messages neither the database nor a spill file took,ours:stream_spine.CaptureWriter.status
 lost_first_ts,Our clock when the earliest lost message was received; in seconds since the epoch; None when the disk refused none,clock:received

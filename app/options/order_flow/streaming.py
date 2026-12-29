@@ -549,10 +549,11 @@ async def _bus_loop(bus: MessageBus) -> None:
     The daemon's replays of the day's record (Feed.restore) run beside it, on a thread, once it
     has subscribed (_restore): every record is applied meanwhile, and each version handed to the
     quote steps or the look-back is held, in order, and taken after the messages its service's
-    replay takes, which came before it (OrderFlowState.hold). Each turn that leaves nothing
-    waiting has applied every message published, so the look-back's checkpoint is taken then
-    (OrderFlowState.checkpoint, once a minute) and handed to the Recorder. Each turn hands it
-    the changes of a READ the turn's messages made (OrderFlowState.read_changes_due).
+    replay takes, which came before it (OrderFlowState.hold). Each turn hands the Recorder
+    the changes of a READ the turn's messages made (OrderFlowState.read_changes_due). Each
+    turn that leaves nothing waiting has applied every message published, so the look-back's
+    checkpoint is taken then (OrderFlowState.checkpoint, once a minute) and handed to the
+    Recorder after them: the stocks' records it keeps hold no change it was not handed.
     """
     sub = bus.subscribe("", policy=LATEST)
     record: dict[str, Any] | list[dict[str, Any]]
@@ -572,13 +573,13 @@ async def _bus_loop(bus: MessageBus) -> None:
                         _apply(topic, msg)
                 if isinstance(record, list):
                     await asyncio.sleep(0)
+            if FEED.on_read_change is not None:
+                for change in read_changes_due():
+                    FEED.on_read_change(change)
             if not sub.changed and FEED.on_checkpoint is not None:
                 checkpoint = look_back_checkpoint()
                 if checkpoint is not None:
                     FEED.on_checkpoint(checkpoint)
-            if FEED.on_read_change is not None:
-                for change in read_changes_due():
-                    FEED.on_read_change(change)
             await asyncio.sleep(0)
     finally:
         bus.unsubscribe(sub)

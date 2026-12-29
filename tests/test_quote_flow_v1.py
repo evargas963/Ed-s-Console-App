@@ -18,6 +18,8 @@ by the definition above, or by hand. A condition Schwab has not sent is INDUCED,
 from __future__ import annotations
 
 import asyncio
+import json
+import logging
 import math
 from collections import defaultdict
 from datetime import datetime
@@ -302,7 +304,41 @@ def _taken(messages: list[dict]) -> OrderFlowState:
     return state
 
 
-def _restarted(db, restored: bool) -> tuple[list[dict], tuple[list, list]]:
+def _kept_at(db, kept_at: float) -> None:
+    """Record in `db` the stocks' records a program whole to `kept_at` keeps with a checkpoint.
+
+    INDUCED: the program took the day's messages received to `kept_at` and its checkpoint of
+    then changed no option contract's record; the row is written as the Recorder writes it.
+    """
+    whole = OrderFlowState()
+    whole.hold()
+    bus = MessageBus()
+    for m in (m for m in MESSAGES if m["ts_recv"] <= kept_at):
+        record = on_the_bus(bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"], m["timestamp"])
+        whole.take_recorded_quote(record)
+    assert whole.stocks_kept() is None, "none kept while the start's own versions are held"
+    whole.take_held("LEVELONE_EQUITIES", restored=True)
+    whole.read_changes_due()  # each change handed to the Recorder
+    stocks = whole.stocks_kept()
+    assert stocks is not None and json.loads(stocks)["cut"] == max(
+        m["ts_recv"] for m in MESSAGES if m["ts_recv"] <= kept_at
+    )
+    # a writer whose thread is not running writes it here, committed (CaptureWriter._take)
+    CaptureWriter(db, batch_rows=1, batch_sec=0.01).checkpoint(
+        {
+            "cut_ts": kept_at,
+            "cut_et_date": "2026-12-11",
+            "previous_cut_ts": None,
+            "look_back_changes": {"symbols": [], "days": [], "totals": 12, "values": ""},
+            "look_back_seeds": {},
+            "look_back_stocks": stocks,
+        }
+    )
+
+
+def _restarted(
+    db, restored: bool, kept_at: float | None = None
+) -> tuple[list[dict], tuple[list, list]]:
     """Run the program to STOP, recording, then start it again on `db`; return its quote steps.
 
     INDUCED: at the new connection Schwab's whole record of SPY (a subscription's first message),
@@ -311,6 +347,8 @@ def _restarted(db, restored: bool) -> tuple[list[dict], tuple[list, list]]:
     (take_held, `restored` or not). Returns the new connection's messages, and the steps.
     """
     old = _recorded(db, [m for m in MESSAGES if m["ts_recv"] < STOP])
+    if kept_at is not None:
+        _kept_at(db, kept_at)
     held = old.current[held_key("LEVELONE_EQUITIES", "SPY")][1]
     newest = max(stamp[0] for stamp in held["field_ts"].values())
     whole = {"content": dict(held["content"]), "ts_recv": STOP, "timestamp": newest + 1}
@@ -344,6 +382,72 @@ def test_a_start_reads_the_days_minutes_as_the_program_that_never_stopped(tmp_pa
     assert restarted == never.quote_steps("SPY")
     first = int(_by_the_paper()[0][0] // 10_000)
     assert restarted[1][0].flow_interval == first < int(STOP // 10) - 6, "the day's, not the run's"
+
+
+def test_a_start_begins_from_the_stocks_records_kept_and_replays_the_quotes_since(tmp_path, caplog):
+    """A restart halfway, the stocks' records kept a minute before the stop.
+
+    The start begins from them and replays only the quotes received since: its quote steps
+    and its whole record of the stock (READs, trades, the versions) are those of the start
+    that replays the day from its midnight.
+    """
+    kept_at = STOP - 60.0
+    since = sum(kept_at < m["ts_recv"] < STOP for m in MESSAGES)
+    assert 0 < since < sum(m["ts_recv"] <= kept_at for m in MESSAGES)
+    with caplog.at_level(logging.INFO, logger=capture.log.name):
+        _new, from_kept = _restarted(tmp_path / "kept.db", restored=True, kept_at=kept_at)
+    assert f"quote steps: {since} of the day's stock quotes replayed" in caplog.text
+    _new, from_midnight = _restarted(tmp_path / "ed.db", restored=True)
+    assert from_kept == from_midnight
+
+
+def test_the_stocks_records_kept_are_whole_as_the_program_that_never_stopped():
+    """What a start begins from, then takes, is every value of the program that never stopped.
+
+    The quote steps, each level's READ and its changes, the day's trades and the versions
+    taken (OrderFlowState.stocks_kept), restored halfway (restore_stocks) and the rest of
+    the capture taken after, against the capture taken whole.
+    """
+    halfway = STOP
+    states = [OrderFlowState(), OrderFlowState()]
+    buses = [MessageBus(), MessageBus()]
+    for state in states:
+        state.hold()
+        state.take_held("LEVELONE_EQUITIES", restored=True)
+    never, begun = states
+    for m in MESSAGES:
+        if m["ts_recv"] >= halfway and begun.stocks_kept() is None:
+            never.read_changes_due()
+            kept = never.stocks_kept()
+            assert kept is not None
+            _cut, records = begun.restore_stocks(kept)
+            for topic, version in records:
+                buses[1].current[held_key("LEVELONE_EQUITIES", version["key"])] = (topic, version)
+        for state, bus in zip(states, buses, strict=True):
+            if state is never or m["ts_recv"] >= halfway:
+                record = on_the_bus(
+                    bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"], m["timestamp"]
+                )
+                apply_record(state, "LEVELONE_EQUITIES", record)
+    for state in states:
+        state.read_changes_due()
+    whole, restored = (json.loads(state.stocks_kept() or "null") for state in states)
+    assert whole == restored
+    _topic, _seed, top, flow, reads, trades = whole["stocks"]["SPY"]
+    assert top and len(flow[2]) >= 20 and reads[1] and len(trades[1]) > 100
+
+
+def test_a_program_whose_stocks_replay_failed_keeps_none_of_their_records():
+    """INDUCED: the restore failed. A part of a day is never kept as the day."""
+    state = OrderFlowState()
+    state.hold()
+    state.take_held("LEVELONE_EQUITIES", restored=False)
+    bus = MessageBus()
+    for m in MESSAGES:
+        record = on_the_bus(bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"], m["timestamp"])
+        apply_record(state, "LEVELONE_EQUITIES", record)
+    state.read_changes_due()
+    assert state.quote_steps("SPY")[1] and state.stocks_kept() is None
 
 
 def test_a_start_whose_restore_failed_reads_its_own_minutes_alone(tmp_path):

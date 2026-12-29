@@ -195,6 +195,7 @@ def _recorded(bus, writer: CaptureWriter) -> None:
                 "previous_cut_ts": None,
                 "look_back_changes": {"symbols": [], "days": [], "totals": 12, "values": ""},
                 "look_back_seeds": {},
+                "look_back_stocks": None,
             }
         )
     for when in ("2026-09-30 15:00", "2026-10-07 15:00"):
