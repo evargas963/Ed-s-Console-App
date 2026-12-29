@@ -619,10 +619,12 @@ def test_what_is_handed_in_behind_the_stop_is_written_with_no_analysis_of_every_
     count SQLite holds is stale: the stop's own statistics are of the tables a connection read,
     and leave it. INDUCED CONDITIONS: another connection holds the write lock while one more
     quote is handed over and the stop asked, and a failure to keep is handed in behind the stop,
-    as the console's threads hand in what they made meanwhile (at production's stop of 2026-12-29
-    11:49 CT the connection opened for those analysed every table again, 29 s of a 33 s stop).
-    The lock let go, everything is written, and the count is still the 5: no table was analysed
-    for the stop.
+    as the console's threads hand in what they made meanwhile. The lock let go, the loop writes
+    the quote, takes the stop and ends, its connection closed; the failure is still queued, so
+    the thread runs the loop again (CaptureWriter._thread), on a new connection, whose first
+    commit was followed by the analysis of every table (at production's stop of 2026-12-29
+    11:49 CT, 29 s of a 33 s stop): the count then read 158. Everything is written, and the
+    count is still the 5: no table was analysed for the stop.
     """
     db = tmp_path / "stream_capture.db"
     writer = CaptureWriter(db, timeout_sec=30.0)
