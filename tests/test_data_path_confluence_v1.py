@@ -2592,9 +2592,9 @@ def test_with_no_move_left_no_ruler_is_served_and_the_lean_says_why():
     in_session = obligations.horizon(sessions(), open_at, open_at)
     # no contract and no minute of a session: the smile and its Bayes level are not this test's
     bare = ([], [])
-    known = push_confluence._moves(20.0, spot, nothing, None, in_session, bare)
+    known = push_confluence._moves(20.0, spot, nothing, None, in_session, bare, 0.0)
     assert known.sigma_to_close is not None and known.sigma_reason is None
-    unknown = push_confluence._moves(None, spot, nothing, None, in_session, bare)
+    unknown = push_confluence._moves(None, spot, nothing, None, in_session, bare, 0.0)
     assert (unknown.sigma_to_close, unknown.sigma_reason) == (None, obligations.NO_IMPLIED_MOVE)
     seen = obligations.read({}, spot, unknown)
     assert obligations.ahead(spot, unknown, seen)["lean_reason"] == obligations.NO_IMPLIED_MOVE
@@ -2602,14 +2602,14 @@ def test_with_no_move_left_no_ruler_is_served_and_the_lean_says_why():
     # whole day to the next session's close, and no next 15 minutes
     evening = open_at + timedelta(hours=6)
     stood = push_confluence._moves(
-        20.0, spot, nothing, None, obligations.horizon(sessions(), open_at, evening), bare
+        20.0, spot, nothing, None, obligations.horizon(sessions(), open_at, evening), bare, 0.0
     )
     assert (stood.sigma_reason, stood.near_share) == (None, None)
     assert stood.sigma_to_close == pytest.approx(0.20 * math.sqrt(1.0 / 365.0), rel=1e-12)
     # INDUCED: no /markets answer held: no close is ahead, which is why, whatever the volatility
     for iv in (20.0, None):
         shut = push_confluence._moves(
-            iv, spot, nothing, None, obligations.horizon({}, open_at, evening), bare
+            iv, spot, nothing, None, obligations.horizon({}, open_at, evening), bare, 0.0
         )
         assert (shut.sigma_to_close, shut.sigma_reason) == (None, obligations.NO_CLOSE_AHEAD)
 
