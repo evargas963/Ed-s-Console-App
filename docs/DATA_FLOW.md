@@ -1001,8 +1001,8 @@ them".
   after its Bayesian update from a prior of none) and today's price response; the order flow is a
   family of the run, its points on each odds the model less the same draws without the push,
   recorded with the call and graded forward with it against without it
-  (`calc.matrix_report.family_days`). A call the model made with a part of the net out (the
-  leveraged funds' trade not known, or strike trades by the close not priced) keeps that with it
+  (`calc.matrix_report.family_days`). A call the model made with a part out (the dealers' positions,
+  the leveraged funds' trade not known, or strike trades by the close not priced) keeps that with it
   (`CallSheet.lean_without_said`) and is graded with every call and, apart, with its own kind
   (`calc.matrix_report.part_out_calls`), so a record made with a part out is never read as the whole
   model's. Each direction call also keeps the options' own odds of the same direction, the same run
@@ -1178,9 +1178,16 @@ them".
   READ with what followed (`DayMark.reads_followed`). Enforced by: `tests/test_level_read_v1.py`,
   `tests/e2e/console-confluence.spec.js`.
 - **The matrix's required inputs** (operator 2026-12-26, 2026-12-29). The plain odds read the
-  options' smile alone and stand whenever it is known. The model's odds, its lean, its first touch
-  and its drift are withheld, each a dash, while an input the model requires is missing, and the
-  reason names it: the drift, or the amplifier at the price (`calc.obligations.read`); a part that
+  options' smile alone and stand whenever it is known. The model's odds, its lean and its first
+  touch are withheld, each a dash, only with no price, no smile, or an amplifier at the price of ×10
+  or more or with no bound (the dealers add at least all the market absorbs), and the reason names
+  it (`calc.obligations.read`). While the drift of the dealers' hedging or the amplifier at the
+  price is not known the model runs without the dealers (operator 2026-12-29,
+  `calc.obligations._dealers_out`): the smile's own knots, no hedging drift, the variance's level
+  read against that smile, the order flow's push when one is known; the Direction card and the Ahead
+  columns' head say "without the dealers' positions", the trust words say why
+  (`Read.dealers_out_reason`), a strike's odds of a hold alone are withheld with that reason, and
+  the call is graded with every call and, apart, with the calls made with a part out. A part that
   owes nothing is a known 0 and is in the sum. A strike's trade by the close that cannot be priced
   withholds only what needs the whole net (operator 2026-12-29; guidelines v1.1: "A missing
   component limits only the results that require it"): the model runs on the priced strikes'
