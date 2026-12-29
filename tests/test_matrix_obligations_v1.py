@@ -1939,13 +1939,21 @@ def test_the_expected_moves_bounds_its_next_15_minutes_and_the_leans_words():
     assert obligations._lean_said(49.4) == (-1, "▼ Down 51%")
     assert obligations._lean_said(None) == (None, None)
     # the odds as computed stay on the card's hover, to two decimals
-    assert obligations._lean_finer(50.426, 49.974) == (
+    assert obligations._lean_finer((50.426, 49.974), (None, None)) == (
         "Odds of up, to two decimals: to close 50.43% · 15 minutes 49.97%."
     )
-    assert obligations._lean_finer(50.426, None) == "Odds of up, to two decimals: to close 50.43%."
-    assert obligations._lean_finer(None, None) is None
+    # the options' own odds of the same two beside them; with no model they are said alone
+    assert obligations._lean_finer((50.426, None), (51.005, 50.2)) == (
+        "Odds of up, to two decimals: to close 50.43%. "
+        "The options' own odds of the same: to close 51.01% · 15 minutes 50.20%."
+    )
+    assert obligations._lean_finer((None, None), (51.005, None)) == (
+        "The options' own odds of the same: to close 51.01%."
+    )
+    assert obligations._lean_finer((None, None), (None, None)) is None
     assert flat["lean_finer_said"] == (
-        "Odds of up, to two decimals: to close 50.00% · 15 minutes 50.00%."
+        "Odds of up, to two decimals: to close 50.00% · 15 minutes 50.00%. "
+        "The options' own odds of the same: to close 50.00% · 15 minutes 50.00%."
     )
     # outside a regular session there is no next 15 minutes; with no move, no bound: never 0
     shut = _ahead(even, 700.0, _moves(even, near_share=None))

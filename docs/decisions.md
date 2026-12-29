@@ -196,6 +196,19 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   on the Direction card's bar and the words under it (`lean_priced_said`), so the model's odds are
   read beside the baseline they are judged against (guidelines v1.1, premise 7: "the comparable
   options-implied baseline"). No odds change; the forecast's version stays.
+- 2026-12-29, the lean's odds to the close are graded beside the options' own (the operator: "they
+  need to be built and wired. include anything that is built but not wired as well"; guidelines
+  v1.1, premise 8: "Compare model and baseline on identical eligible calls."). The options' own odds
+  of the direction to the close were served and recorded with every call and read by no grade. A
+  session's mark now keeps the lean with the odds it said and the options' own of the same call
+  (`CloseWay.lean_up`, `lean_priced_up`), and the lean's record line of the report card says the
+  squared error of each over the same calls once an official close is verified
+  (`calc.matrix_report.lean_errors`); a mark made before this keeps no odds and grades none, and the
+  line then says how many of its graded calls kept theirs. The Direction card's hover says the
+  options' own odds at 15 minutes and at the close beside the model's (`lean_finer_said`). No odds
+  change; the forecast's version stays. The four calculators nothing called are deleted
+  (`calc.level_read.read_of`, `calc.matrix_report.lean_way`, `into_way`, `close_way`): their tests
+  read the product's own path (`calc.matrix_report.marked`).
 - 2026-12-29, a strike's trade that cannot be priced no longer withholds the model (model version
   2026-12-29.1; the operator: "they need to be built and wired", and guidelines v1.1, accepted by
   him 2026-12-26: "A missing component limits only the results that require it. Keep the known

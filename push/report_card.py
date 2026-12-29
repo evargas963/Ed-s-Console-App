@@ -69,6 +69,7 @@ from calc.matrix_report import (
     first_day,
     from_the_open,
     lapsed_ways,
+    lean_errors,
     marked,
     mean,
     mean_limits,
@@ -88,7 +89,14 @@ from calc.matrix_report import (
     verified_close,
 )
 from calc.micro_structure import Candle
-from calc.obligations import FAMILIES, FAMILY_SAID, IMPACT_CONSTANT, TRADE_AGED_SEC, lean_down
+from calc.obligations import (
+    FAMILIES,
+    FAMILY_SAID,
+    IMPACT_CONSTANT,
+    OPTIONS_OWN,
+    TRADE_AGED_SEC,
+    lean_down,
+)
 from calc.read_model import MODEL_VERSION
 from instrument_identity import ticker_storage_key
 from live_market_plane import LIVE, get_quote
@@ -908,9 +916,19 @@ def _close_way_said(call: CloseWay, close: float | None, stands: str) -> str:
     With no close verified it says so and where the call `stands`: pending, or undetermined.
     """
     side = "up" if call["said_up"] else "down"
+    odds = [
+        f"{said} {fixed_text(up, 0)}% up"
+        for said, up in (
+            ("the lean", call.get("lean_up")),
+            (OPTIONS_OWN, call.get("lean_priced_up")),
+        )
+        if up is not None
+    ]
     said = (
         f"{day_text(et_date(call['call_ts']))}: said {side} from {price_text(call['LAST_PRICE'])}"
     )
+    if odds:
+        said += f" ({', '.join(odds)})"
     if close is None:
         return f"{said}: the official close is not verified, {stands}"
     return f"{said} → official close {price_text(close)}: {stands}"
@@ -946,6 +964,14 @@ def _close_way_lines(days: Sequence[DayMark], now: float) -> list[WayLine]:
                 f"{told} graded · {count['right']} right (a coin gives {count['right']} or "
                 f"more {chance}% of the time)"
             )
+        kept, squared, priced = lean_errors(
+            (call, close)
+            for call, close, stands in stood
+            if close is not None and stands in ("right", "wrong")
+        )
+        if kept:
+            of = "" if kept == told else f", of the {kept} whose odds the mark kept"
+            said.append(_error_said(squared, priced, kept) + of)
         said += [
             f"{count[key]} {what}"
             for key, what in (
@@ -1003,6 +1029,21 @@ UNREAD_CLOSING = (
 )
 
 
+def _error_said(squared: float, priced: float | None, graded: int) -> str:
+    """Return the Brier score of `graded` calls beside the baseline's on the same calls.
+
+    `squared`, `priced`: the calls' squared errors summed, and the options' own odds' of
+    the same calls; with none (None) the baseline is what 50% said of each scores,
+    COIN_BRIER.
+    """
+    beside = (
+        f"{fixed_text(COIN_BRIER, 3)} for 50% said of the same calls"
+        if priced is None
+        else f"{fixed_text(priced / graded, 3)} for the options' own odds of the same calls"
+    )
+    return f"error {fixed_text(squared / graded, 3)} against {beside}"
+
+
 def _ways_words(day: NearWayDay, unread: str = UNREAD_QUARTER, lapsed: int = 0) -> str:
     """Return a NearWayDay in words: said, graded with its coverage, right, error, the rest.
 
@@ -1028,13 +1069,7 @@ def _ways_words(day: NearWayDay, unread: str = UNREAD_QUARTER, lapsed: int = 0) 
         [
             f"{graded} graded ({fixed_text(100.0 * graded / said, 0)}% of them)",
             f"{day['ways_right']} right",
-            f"error {fixed_text(day['ways_squared_error'] / graded, 3)} against "
-            + (
-                f"{fixed_text(day['ways_priced_squared_error'] / graded, 3)} for the options' "
-                "own odds of the same calls"
-                if "ways_priced_squared_error" in day
-                else f"{fixed_text(COIN_BRIER, 3)} for 50% said of the same calls"
-            ),
+            _error_said(day["ways_squared_error"], day.get("ways_priced_squared_error"), graded),
         ]
         if graded
         else ["none graded yet"]
@@ -1209,12 +1244,8 @@ def _firsts_words(day: FirstDay) -> str:
         [
             f"{graded} graded ({fixed_text(100.0 * graded / said, 0)}% of them)",
             f"{day['firsts_right']} right",
-            f"error {fixed_text(day['firsts_squared_error'] / graded, 3)} against "
-            + (
-                f"{fixed_text(day['firsts_priced_squared_error'] / graded, 3)} for the options' "
-                "own odds of the same calls"
-                if "firsts_priced_squared_error" in day
-                else f"{fixed_text(COIN_BRIER, 3)} for 50% said of the same calls"
+            _error_said(
+                day["firsts_squared_error"], day.get("firsts_priced_squared_error"), graded
             ),
         ]
         if graded

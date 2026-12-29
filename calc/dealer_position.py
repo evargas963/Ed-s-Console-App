@@ -159,10 +159,12 @@ def trust_words(trust: SideTrust, prior_mornings: int) -> str:
 
 
 class PositionMark(TypedDict):
-    """One strike of an expiry at a session's close: what the day's trades were estimated to add
-    to the dealers' side of it (`position_change`, contracts, est.), and the open interest of
-    its contracts that morning (`strike_open_interest`: Schwab's openInterest summed). Kept to
-    be checked against the next morning's open interest (position_check).
+    """One strike of an expiry at a session's close, kept for the next morning's check.
+
+    What the day's trades were estimated to add to the dealers' side of it
+    (`position_change`, contracts, est.), and the open interest of its contracts that
+    morning (`strike_open_interest`: Schwab's openInterest summed), to be checked against
+    the next morning's open interest (position_check).
     """
 
     expirationDate: str
@@ -172,9 +174,10 @@ class PositionMark(TypedDict):
 
 
 class PositionCheck(TypedDict):
-    """A morning's check of the session before: of its strikes whose estimated change and real
-    change in open interest were both not 0 (`strikes_checked`), those of one sign
-    (`strikes_matched`).
+    """A morning's check of the session before, by its strikes.
+
+    Of its strikes whose estimated change and real change in open interest were both not 0
+    (`strikes_checked`), those of one sign (`strikes_matched`).
     """
 
     strikes_checked: int

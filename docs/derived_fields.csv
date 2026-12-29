@@ -1348,7 +1348,7 @@ price_response_aged,"Whether the price response shown is the last call's value, 
 lean_near_up,"The odds, in percent, that the price 15 minutes from now is above the price now (est.): the share of touch_close's paths that are above it at the end of the next 15 minutes; None with no model or outside a regular session (inside its last 15 minutes the window is the time left to the close)",derived:calc.obligations.ahead
 lean_near_way,"The side of the lean at 15 minutes as the screen says it: 1 up, -1 down, 0 when its percent, whole, is 50; None with no lean",derived:calc.obligations.ahead
 lean_near_said,"The lean at 15 minutes as the Direction card says it: up or down with its arrow and the percent, whole; balanced, with no arrow, when that percent is 50",ours:calc.obligations.ahead
-lean_finer_said,"The odds of up at the close and at 15 minutes to two decimals, in words: what the card's whole percents round away; None with neither known",ours:calc.obligations.ahead
+lean_finer_said,"The odds of up at the close and at 15 minutes to two decimals, in words: the model's, what the card's whole percents round away, then the options' own of the same two; None with none known",ours:calc.obligations.ahead
 lean_near_reason,Why the lean at 15 minutes is a dash; None when known,ours:calc.obligations.ahead
 near_ends,"Each simulated path's log price at the end of the next 15 minutes, from 0 at the price now (est.); None outside a regular session",derived:calc.read_model.simulate
 near_ways,"Each call of the direction at 15 minutes whose window has passed, against where the price was then",derived:calc.matrix_report.near_ways

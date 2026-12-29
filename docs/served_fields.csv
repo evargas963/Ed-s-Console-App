@@ -422,7 +422,7 @@ push.confluence.MatrixUnavailable,reason,ours:push.confluence.confluence_payload
 push.confluence.MatrixUnavailable,ticker,asked:ticker,The ticker the page selected
 push.confluence.Obligations,by_close_share_short_text,text:by_close_share,"The net's share of the normal closing dollars as the header's card says it: by close, the percent, of the last 30 minutes"
 push.confluence.Obligations,by_close_short_text,text:by_close_shares,"The net hedging flow as the header's card says it: its shares, signed and compact, and its dollars"
-push.confluence.Obligations,lean_finer_said,ours:calc.obligations.ahead,"The odds of up at the close and at 15 minutes to two decimals, in words: what the card's whole percents round away; None with neither known"
+push.confluence.Obligations,lean_finer_said,ours:calc.obligations.ahead,"The odds of up at the close and at 15 minutes to two decimals, in words: the model's, what the card's whole percents round away, then the options' own of the same two; None with none known"
 push.confluence.Obligations,lean_said,text:lean_up,"The lean's side and its odds as the header's card says them: up or down with its arrow and the percent, whole; balanced, with no arrow, when that percent is 50"
 push.confluence.Obligations,lean_way,derived:calc.obligations.ahead,"The side of the lean at the close as the screen says it: 1 up, -1 down, 0 when its percent, whole, is 50; None with no lean"
 push.confluence.Obligations,move_high,derived:calc.obligations.ahead,The expected move's high bound: the live price plus the move left to the next regular close; None when either is not known

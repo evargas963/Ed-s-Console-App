@@ -932,17 +932,31 @@ def _lean_said(up: float | None) -> tuple[int | None, str | None]:
     return way, f"{LEAN_SIDES[way]} {shown}%"
 
 
-def _lean_finer(up: float | None, near_up: float | None) -> str | None:
+def _lean_finer(
+    model: tuple[float | None, float | None], priced: tuple[float | None, float | None]
+) -> str | None:
     """Return the odds of up at the close and at 15 minutes to two decimals, in words.
 
-    What the card's whole percents round away; None with neither known.
+    `model`: the model's two, what the card's whole percents round away; `priced`: the
+    options' own of the same two (the smile alone), the baseline each is judged against.
+    A part not known is left out; None with none known.
     """
-    known = [
-        f"{name} {fixed_text(odds, 2)}%"
-        for name, odds in (("to close", up), ("15 minutes", near_up))
-        if odds is not None
+    said = [
+        f"{lead}: {' · '.join(known)}."
+        for lead, odds in (
+            ("Odds of up, to two decimals", model),
+            (f"The {OPTIONS_OWN} of the same", priced),
+        )
+        for known in (
+            [
+                f"{name} {fixed_text(up, 2)}%"
+                for name, up in zip(("to close", "15 minutes"), odds, strict=True)
+                if up is not None
+            ],
+        )
+        if known
     ]
-    return f"Odds of up, to two decimals: {' · '.join(known)}." if known else None
+    return " ".join(said) if said else None
 
 
 def _realized_ratio(seen: Read) -> tuple[float | None, str | None]:
@@ -1077,6 +1091,7 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
     sigma, drift = moves.sigma_to_close, moves.drift
     up = None if seen.model_paths is None else seen.model_paths.above()
     priced_up = None if seen.priced_paths is None else seen.priced_paths.above()
+    near_priced_up = None if seen.priced_paths is None else seen.priced_paths.above_near()
     _, priced_said = _lean_said(priced_up)
     near_up = None if seen.model_paths is None else seen.model_paths.above_near()
     runs = [
@@ -1121,13 +1136,11 @@ def ahead(spot: float | None, moves: Moves, seen: Read) -> Ahead:
         "move_left_text": fixed_text(left, 2),
         "lean_way": way,
         "lean_said": said,
-        "lean_finer_said": _lean_finer(up, near_up),
+        "lean_finer_said": _lean_finer((up, near_up), (priced_up, near_priced_up)),
         "lean_near_up": near_up,
         "lean_priced_up": priced_up,
         "lean_priced_said": (None if priced_said is None else f"{OPTIONS_OWN} {priced_said}"),
-        "lean_near_priced_up": (
-            None if seen.priced_paths is None else seen.priced_paths.above_near()
-        ),
+        "lean_near_priced_up": near_priced_up,
         "lean_near_way": near_way,
         "lean_near_said": near_said,
         "lean_near_reason": seen.model_reason or moves.near_reason,

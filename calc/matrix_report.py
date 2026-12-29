@@ -1109,13 +1109,18 @@ class CloseWay(TypedDict):
 
     `way_call`: WAY_LEAN, WAY_INTO or WAY_NET; `LAST_PRICE`: Schwab's, the price the call was
     said at; `said_up`: the side it took. What the verified official close settles, whenever
-    it comes (closed_right).
+    it comes (closed_right). `lean_up`, `lean_priced_up`: the odds of up the lean said, in
+    percent, and the options' own of the same call (CallSheet; None when it held none),
+    kept with the lean, the one call of the three that says odds (lean_errors grades
+    them); absent in a mark made before 2026-12-29.
     """
 
     way_call: str
     call_ts: float
     LAST_PRICE: float
     said_up: bool
+    lean_up: NotRequired[float]
+    lean_priced_up: NotRequired[float | None]
 
 
 def _last_price(bars: Sequence[Candle], hours: Hours) -> float | None:
@@ -1174,49 +1179,25 @@ def _net_side(sheets: Sequence[CallSheet], hours: Hours) -> Sided:
     return sheet, None if net is None or net == 0 else net > 0
 
 
-def lean_way(
-    sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours, close: float | None = None
-) -> Way | None:
-    """Return the lean said BY_STRIKE_SEC before the close against the move to the close.
-
-    None before the day is over, with no sheet then, or while its lean is not known or even.
-    """
-    return _way(*_lean_side(sheets, hours), (bars, hours, close))
-
-
-def into_way(
-    sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours, close: float | None = None
-) -> Way | None:
-    """Return the into-the-close line's side said CLOSING_SEC before the close against them.
-
-    None before the day is over, with no sheet then, or when the line took no side.
-    """
-    return _way(*_into_side(sheets, hours), (bars, hours, close))
-
-
-def close_way(
-    sheets: Sequence[CallSheet], bars: Sequence[Candle], hours: Hours, close: float | None = None
-) -> Way | None:
-    """Return the net by the close said CLOSING_SEC before the close against those minutes.
-
-    Up when the net is to buy, down when it is to sell. None before the day is over, with no
-    sheet then, or when the net is not known or exactly 0 (nothing must trade: no side).
-    """
-    return _way(*_net_side(sheets, hours), (bars, hours, close))
-
-
 #: each call of a direction to the close: its name and what reads its sheet and its side
 WAY_SIDES = ((WAY_LEAN, _lean_side), (WAY_INTO, _into_side), (WAY_NET, _net_side))
 
 
 def _kept_way(way_call: str, sheet: CallSheet, said_up: bool) -> CloseWay:
-    """Return `sheet`'s issued call of a direction to the close as a session's mark keeps it."""
-    return {
+    """Return `sheet`'s issued call of a direction to the close as a session's mark keeps it.
+
+    The lean with the odds it said and the options' own of the same call.
+    """
+    kept: CloseWay = {
         "way_call": way_call,
         "call_ts": sheet["call_ts"],
         "LAST_PRICE": sheet["LAST_PRICE"],
         "said_up": said_up,
     }
+    lean = sheet["lean_up"]
+    if way_call != WAY_LEAN or lean is None:
+        return kept
+    return {**kept, "lean_up": lean, "lean_priced_up": sheet.get("lean_priced_up")}
 
 
 def close_ways(sheets: Sequence[CallSheet], hours: Hours) -> list[CloseWay]:
@@ -1247,6 +1228,30 @@ def lean_right(calls: Iterable[CloseWay], close: float) -> bool | None:
         if call["way_call"] == WAY_LEAN
     ]
     return rights[0] if rights else None
+
+
+def lean_errors(told: Iterable[tuple[CloseWay, float]]) -> tuple[int, float, float | None]:
+    """Return the lean's odds graded: (calls, their squared errors, the options' own).
+
+    `told`: each session's lean with the verified official close that told it up or down.
+    Of those whose mark kept the odds said (CloseWay.lean_up): the odds of up against what
+    happened, 1 up and 0 down, squared and summed; and the same of the options' own odds
+    of the same calls, None unless every one of them holds those: a sum over some of the
+    calls is not the baseline of all of them (priced_squared_errors).
+    """
+    kept = [
+        (call["lean_up"], call.get("lean_priced_up"), close > call["LAST_PRICE"])
+        for call, close in told
+        if "lean_up" in call
+    ]
+    priced = [(own, up) for _said, own, up in kept if own is not None]
+    return (
+        len(kept),
+        sum((said / 100.0 - up) ** 2 for said, _own, up in kept),
+        sum((own / 100.0 - up) ** 2 for own, up in priced)
+        if kept and len(priced) == len(kept)
+        else None,
+    )
 
 
 def _ratio(top: float, bottom: float) -> float | None:
@@ -1553,10 +1558,9 @@ def marked(
 
     The calls of a touch within NEAR_SEC of each quarter hour's first sheet (quarterly);
     those by the close of the hourly sheets; each strike's first touch; and the calls of a
-    direction, each of the first sheet at its own time (lean_way, into_way,
-    close_way). The direction at the end of NEAR_SEC is read from `trades`, the day's own
-    (near_ways). Which of a call's two strikes traded first is read from the bars, of each
-    quarter hour's first sheet (first_calls).
+    direction, each of the first sheet at its own time (WAY_SIDES). The direction at the end
+    of NEAR_SEC is read from `trades`, the day's own (near_ways). Which of a call's two strikes
+    traded first is read from the bars, of each quarter hour's first sheet (first_calls).
     With no hours for the session (`hours` None) nothing can be judged. With bars that do not
     hold it from its open (from_the_open) no grade that reads a bar can be: the touches, and
     the odds of a touch (_judged_on_bars). A grade of a direction reads the issued calls, the

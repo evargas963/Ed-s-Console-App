@@ -2347,7 +2347,9 @@ def test_the_funds_trade_alone_not_known_withholds_none_of_the_models_odds(name,
     # a half rounds away from zero (docs/STYLE.md): 2,461 of 4,000 paths is 61.525, said 61.53
     assert owed["lean_finer_said"] == (
         f"Odds of up, to two decimals: to close {fixed_text(owed['lean_up'], 2)}% · 15 minutes "
-        f"{fixed_text(owed['lean_near_up'], 2)}%."
+        f"{fixed_text(owed['lean_near_up'], 2)}%. The options' own odds of the same: to close "
+        f"{fixed_text(owed['lean_priced_up'], 2)}% · 15 minutes "
+        f"{fixed_text(owed['lean_near_priced_up'], 2)}%."
     )
     assert all(
         (row["hold_score"] is None) is (row["hold_score_reason"] is not None) for row in rows

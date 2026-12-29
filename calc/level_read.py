@@ -314,11 +314,6 @@ def _said(state: LevelRead, side: str, now: float) -> tuple[str, str | None, boo
     return (read, None if read == CONTESTED else side, opposed)
 
 
-def read_of(state: LevelRead, now: float) -> str | None:
-    """Return the level's READ at `now`; None before a trade off it."""
-    return None if state.read_strict is None else _read(state, now)
-
-
 def fresh(level: float, price: float | None, was_away: bool) -> LevelRead:
     """Return the state of a level no message has come near: on its side of `price`, not tested.
 
