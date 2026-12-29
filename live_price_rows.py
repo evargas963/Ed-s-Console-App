@@ -1,6 +1,7 @@
 """THE displayed price row -- one producer for every price the operator sees.
 
-Built only from live_market_plane (the per-field Schwab LEVELONE_EQUITIES state) and its live
+Built only from live_market_plane (the per-field state of Schwab's LEVELONE_EQUITIES, or of
+its LEVELONE_FUTURES for a future: live_market_plane.quote_service) and its live
 rule (live_state). Imported by the capture daemon, which pushes these rows straight to
 the browser (app/market_data/schwab/streaming/live_ui.py) and orders and records its option
 contracts at their price (`spot`, capture.Daemon's option rule), and by the console, whose
@@ -9,7 +10,8 @@ never come from two different rules.
 
 Nothing here computes a market value: every number is a Schwab field or its receive time, with
 Schwab's own trade time; the only derivations are the trade age and its label, and the trade's
-state as every surface says it (`trade_said`, AGENTS.md rule 4). Whether the
+state as every surface says it (`trade_said`, AGENTS.md rule 4), and the unit its volume
+and sizes count (`TOTAL_VOLUME_unit`: a future's contracts, a stock's shares). Whether the
 values are live now, the word for that (`feed_label`) and why not (`outage`) are stated beside
 them; the last values Schwab sent stay (docs/DATA_FLOW.md §2 D5).
 """
@@ -19,13 +21,18 @@ from __future__ import annotations
 from typing import TypedDict
 
 import live_market_plane as lmp
-from instrument_identity import ticker_storage_key
+from instrument_identity import is_future, ticker_storage_key
 from numeric_contract import change_percent_text, count_text, price_text, signed_text
 from time_et import age_text, ct_label
 
 SPOT_SOURCE = "streaming_plane"
 #: what the trade's state reads when Schwab has sent no trade time (`trade_said`)
 NO_TRADE = "no trade sent"
+#: what a symbol's volume and sizes count (`TOTAL_VOLUME_unit`), in Schwab's own words of
+#: TOTAL_VOLUME: LEVELONE_FUTURES' "contracts traded", LEVELONE_EQUITIES' "shares traded"
+#: (docs/SOURCES.md schwab-streamer-guide-portal)
+CONTRACTS = "contracts"
+SHARES = "shares"
 
 
 class BarChange(TypedDict):
@@ -65,6 +72,7 @@ class PriceRow(TypedDict):
     TOTAL_VOLUME: float | None
     LAST_SIZE_text: str | None
     TOTAL_VOLUME_text: str | None
+    TOTAL_VOLUME_unit: str
     REGULAR_MARKET_CHANGE_PERCENT: float | None
     NET_CHANGE_PERCENT: float | None
     REGULAR_MARKET_CHANGE_PERCENT_text: str | None
@@ -112,7 +120,7 @@ def price_row(ticker: str, now: float) -> PriceRow:
     and `outage`; the fields stay (docs/DATA_FLOW.md §2 D5).
     """
     tk = ticker_storage_key(ticker)
-    label, outage = lmp.live_state(tk, "LEVELONE_EQUITIES", now)
+    label, outage = lmp.live_state(tk, lmp.quote_service(tk), now)
     row = lmp.get_quote(tk)
     traded = row.TRADE_TIME_MILLIS
     quoted = row.QUOTE_TIME_MILLIS
@@ -140,6 +148,8 @@ def price_row(ticker: str, now: float) -> PriceRow:
         "TOTAL_VOLUME": row.TOTAL_VOLUME,
         "LAST_SIZE_text": count_text(row.LAST_SIZE),
         "TOTAL_VOLUME_text": count_text(row.TOTAL_VOLUME),
+        # what the volume and the sizes count, as every surface says it (AGENTS.md rule 4)
+        "TOTAL_VOLUME_unit": CONTRACTS if is_future(tk) else SHARES,
         # Schwab's own percent changes vs the prior close: the day's change, every screen's, is
         # REGULAR_MARKET_CHANGE_PERCENT; the last price's, extended hours included, is
         # NET_CHANGE_PERCENT

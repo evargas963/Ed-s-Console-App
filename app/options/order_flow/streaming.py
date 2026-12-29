@@ -71,19 +71,19 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
-def price_state(
-    ticker: str, now: float, service: str = "LEVELONE_EQUITIES"
-) -> tuple[str, str | None]:
-    """Return `ticker`'s state on Schwab `service` (its quote, or a venue's book) at `now`.
+def price_state(ticker: str, now: float, venue: str | None = None) -> tuple[str, str | None]:
+    """Return the state at `now` of `ticker`'s quote, or of its book on Schwab's `venue`.
 
-    It is the one live rule (live_market_plane.live_state) on that service while it is not LIVE
+    The quote's is the one live rule (live_market_plane.live_state) on the service its price row
+    is streamed on (quote_service). A venue's book is that rule on the venue while it is not LIVE
     (the feed down, the symbol not held, its market not trading); while it is LIVE, the quote's
     own state, which alone holds Schwab's SECURITY_STATUS.
     """
-    label, why = _lmp.live_state(ticker, service, now)
-    if label != _lmp.LIVE:
-        return label, why
-    return _lmp.live_state(ticker, "LEVELONE_EQUITIES", now)
+    quote = _lmp.live_state(ticker, _lmp.quote_service(ticker), now)
+    if venue is None:
+        return quote
+    label, why = _lmp.live_state(ticker, venue, now)
+    return (label, why) if label != _lmp.LIVE else quote
 
 
 #: a start's replays of the day's record, in turn: each a service (state.HELD_SERVICES) and its
@@ -191,7 +191,8 @@ async def select_flow_contract(contract: str | None) -> None:
         FEED.daemon.console_frame({"op": "flow_contract", "contract": contract})
 
 
-#: Every streamed 1-minute bar (bar1m.<key>, Schwab CHART_EQUITY) and price history
+#: Every streamed 1-minute bar (bar1m.<key>, Schwab CHART_EQUITY; futbar1m.<key>, its
+#: CHART_FUTURES) and price history
 #: (pricehistory.<ticker>), (topic, message) as the bus published it, for server._bar_writer to
 #: write; None is server.stop_bar_writer's stop.
 streamed_bars: queue.SimpleQueue[tuple[str, Any] | None] = queue.SimpleQueue()
@@ -372,7 +373,7 @@ def _ingest_pushed(topic: str, msg: Any) -> None:
         _APPLY_BY_TOPIC[topic](msg)
         return
     kind = topic.split(".", 1)[0]
-    if kind in ("bar1m", "pricehistory"):  # the bar writer's: a streamed bar, a price history
+    if kind in ("bar1m", "futbar1m", "pricehistory"):  # the bar writer's: a bar, a history
         streamed_bars.put((topic, msg))
         return
     _APPLY_BY_KIND[kind](topic, msg)

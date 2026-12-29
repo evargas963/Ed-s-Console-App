@@ -202,29 +202,30 @@ live_market_plane.SignInLine,cls,ours:app.market_data.schwab.streaming.capture.s
 live_market_plane.SignInLine,line,ours:app.market_data.schwab.streaming.capture.sign_in_line,What to do about the sign-in; the header's alert while none is held; accepted otherwise
 live_market_plane.SignInLine,why,ours:app.market_data.schwab.streaming.capture.sign_in_line,The full reason no sign-in is held; that Schwab accepts it otherwise
 live_market_plane.SignInLine,word,ours:app.market_data.schwab.streaming.capture.sign_in_line,The sign-in's state as the header's cell shows it: accepted or the word of why none is held
-live_price_rows.PriceRow,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE,The ask price
+live_price_rows.PriceRow,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE|schwab:streaming.LevelOneFutures.ASK_PRICE,The ask price
 live_price_rows.PriceRow,ASK_PRICE_text,text:ASK_PRICE,The ask price as the screen shows it
-live_price_rows.PriceRow,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE,"The ask size, in Schwab's unit"
-live_price_rows.PriceRow,BID_PRICE,schwab:streaming.LevelOneEquity.BID_PRICE,The bid price
+live_price_rows.PriceRow,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE|schwab:streaming.LevelOneFutures.ASK_SIZE,"The ask size, in Schwab's unit"
+live_price_rows.PriceRow,BID_PRICE,schwab:streaming.LevelOneEquity.BID_PRICE|schwab:streaming.LevelOneFutures.BID_PRICE,The bid price
 live_price_rows.PriceRow,BID_PRICE_text,text:BID_PRICE,The bid price as the screen shows it
-live_price_rows.PriceRow,BID_SIZE,schwab:streaming.LevelOneEquity.BID_SIZE,"The bid size, in Schwab's unit"
-live_price_rows.PriceRow,HIGH_PRICE,schwab:streaming.LevelOneEquity.HIGH_PRICE,The day's high
-live_price_rows.PriceRow,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,The last trade's price; None until Schwab sends one
+live_price_rows.PriceRow,BID_SIZE,schwab:streaming.LevelOneEquity.BID_SIZE|schwab:streaming.LevelOneFutures.BID_SIZE,"The bid size, in Schwab's unit"
+live_price_rows.PriceRow,HIGH_PRICE,schwab:streaming.LevelOneEquity.HIGH_PRICE|schwab:streaming.LevelOneFutures.HIGH_PRICE,The day's high
+live_price_rows.PriceRow,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE|schwab:streaming.LevelOneFutures.LAST_PRICE,The last trade's price; None until Schwab sends one
 live_price_rows.PriceRow,LAST_PRICE_text,text:LAST_PRICE,The last trade's price as the screen shows it
-live_price_rows.PriceRow,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE,"The last trade's size, in Schwab's unit"
+live_price_rows.PriceRow,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE|schwab:streaming.LevelOneFutures.LAST_SIZE,"The last trade's size, in Schwab's unit"
 live_price_rows.PriceRow,LAST_SIZE_text,text:LAST_SIZE,The last trade's size as the screen shows it
-live_price_rows.PriceRow,LOW_PRICE,schwab:streaming.LevelOneEquity.LOW_PRICE,The day's low
-live_price_rows.PriceRow,MARK,schwab:streaming.LevelOneEquity.MARK,Schwab's mark price
-live_price_rows.PriceRow,NET_CHANGE,schwab:streaming.LevelOneEquity.NET_CHANGE,The last price's change from the prior close; in the price's unit
+live_price_rows.PriceRow,LOW_PRICE,schwab:streaming.LevelOneEquity.LOW_PRICE|schwab:streaming.LevelOneFutures.LOW_PRICE,The day's low
+live_price_rows.PriceRow,MARK,schwab:streaming.LevelOneEquity.MARK|schwab:streaming.LevelOneFutures.MARK,Schwab's mark price
+live_price_rows.PriceRow,NET_CHANGE,schwab:streaming.LevelOneEquity.NET_CHANGE|schwab:streaming.LevelOneFutures.NET_CHANGE,The last price's change from the prior close; in the price's unit
 live_price_rows.PriceRow,NET_CHANGE_PERCENT,schwab:streaming.LevelOneEquity.NET_CHANGE_PERCENT,"The last price's change from the prior close, extended hours included; in percent"
 live_price_rows.PriceRow,NET_CHANGE_PERCENT_text,text:NET_CHANGE_PERCENT,"The last price's change as the screen shows it, signed"
-live_price_rows.PriceRow,OPEN_PRICE,schwab:streaming.LevelOneEquity.OPEN_PRICE,The day's open
-live_price_rows.PriceRow,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS,The time Schwab put on the quote; in milliseconds since the epoch; as sent
+live_price_rows.PriceRow,OPEN_PRICE,schwab:streaming.LevelOneEquity.OPEN_PRICE|schwab:streaming.LevelOneFutures.OPEN_PRICE,The day's open
+live_price_rows.PriceRow,QUOTE_TIME_MILLIS,schwab:streaming.LevelOneEquity.QUOTE_TIME_MILLIS|schwab:streaming.LevelOneFutures.QUOTE_TIME_MILLIS,The time Schwab put on the quote; in milliseconds since the epoch; as sent
 live_price_rows.PriceRow,REGULAR_MARKET_CHANGE_PERCENT,schwab:streaming.LevelOneEquity.REGULAR_MARKET_CHANGE_PERCENT,The regular session's change from the prior close; in percent
 live_price_rows.PriceRow,REGULAR_MARKET_CHANGE_PERCENT_text,text:REGULAR_MARKET_CHANGE_PERCENT,"The regular session's change as the screen shows it, signed"
-live_price_rows.PriceRow,TOTAL_VOLUME,schwab:streaming.LevelOneEquity.TOTAL_VOLUME,The day's volume
+live_price_rows.PriceRow,TOTAL_VOLUME,schwab:streaming.LevelOneEquity.TOTAL_VOLUME|schwab:streaming.LevelOneFutures.TOTAL_VOLUME,The day's volume
 live_price_rows.PriceRow,TOTAL_VOLUME_text,text:TOTAL_VOLUME,The day's volume as the screen shows it
-live_price_rows.PriceRow,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS,The time Schwab put on the last trade; in milliseconds since the epoch; as sent
+live_price_rows.PriceRow,TOTAL_VOLUME_unit,ours:live_price_rows.price_row,"What the volume and the sizes count, in Schwab's word: contracts for a future, shares for a stock"
+live_price_rows.PriceRow,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|schwab:streaming.LevelOneFutures.TRADE_TIME_MILLIS,The time Schwab put on the last trade; in milliseconds since the epoch; as sent
 live_price_rows.PriceRow,feed_label,derived:live_market_plane.live_state,"The word of that state: LIVE, OFFLINE or NOT LIVE"
 live_price_rows.PriceRow,feed_live,derived:live_market_plane.live_state,Whether the row's values are updating now: the feed delivering them and their market trading
 live_price_rows.PriceRow,outage,derived:live_market_plane.live_state,"Why the row is not live, in words; None while it is live"
@@ -460,7 +461,7 @@ push.confluence.Obligations,day_move_ratio_text,text:day_move_ratio,The day's mo
 push.confluence.Obligations,day_move_reason,ours:calc.expected_move.day_move,"Why the day's move over the opening one is a dash; with no session open, the words that mark the last call's not live; None while live"
 push.confluence.Obligations,drift_dollars,derived:calc.obligations.ahead,"What the net hedging flow moves the price by the next regular close, in dollars a share, positive up (est.): the drift times the live price; None when either is not known"
 push.confluence.Obligations,drift_dollars_text,text:drift_dollars,"The drift as the page shows it: signed, in whole cents a share"
-push.confluence.Obligations,drift_when_said,ours:calc.obligations.drift_when_said,"When each part of the push is made in the model's run, in words (est.): the dealers' hedging evenly over the time left, the leveraged funds' trade in the session's last 30 minutes, named only while the funds are a family of the run, and that how much has already traded is not known; None while the model has no drift"
+push.confluence.Obligations,drift_when_said,ours:calc.obligations.drift_when_said,"When each part of the push is made in the model's run, in words (est.): the dealers' unwind of the settling expiries as each contract's delta runs to its end, named only while one is timed (Moves.unwind_share_by_time), and the rest of their hedging evenly over the time left, the leveraged funds' trade in the session's last 30 minutes, named only while the funds are a family of the run, and that how much has already traded is not known; None while the model has no drift"
 push.confluence.Obligations,gamma_regime_reason,ours:push.confluence._regime,Why the gamma regime is a dash; None when known
 push.confluence.Obligations,gamma_regime_text,ours:push.confluence._regime,"The gamma regime in words with the amplifier at the strike nearest the price: Short gamma or Long gamma, and how many times a move is multiplied; None while the regime is not known"
 push.confluence.Obligations,gamma_regime_tone,ours:push.confluence._regime,"The regime's tone: neg where the dealers add to a move, pos where they dampen one; None when not known"

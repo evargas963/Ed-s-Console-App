@@ -34,6 +34,7 @@ _FORWARDED = {
     "book.": "schwab_book",
     "optquote.": "schwab_options_l1",
     "bar1m.": "schwab_chart",
+    "futbar1m.": "schwab_futures_chart",
     "chain.": "schwab_chain",
     "optquotes": "schwab_quotes",
     "fundquotes": "schwab_fund_quotes",

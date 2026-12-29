@@ -65,6 +65,7 @@ import live_price_rows
 import server
 import time_et
 from app.market_data.schwab.streaming import capture, live_ui
+from feed import connection
 from instrument_identity import ticker_storage_key
 from numeric_contract import compact_text, count_text, dollars_text, strike_text
 from push import chain as push_chain
@@ -81,7 +82,7 @@ from tests.feed_live_helper import (
     surface_of,
 )
 from tests.real_chains import CRWD, MRVL
-from tests.shared_helpers import served_paths, until
+from tests.shared_helpers import fixture_json, served_paths, until
 from tests.test_live_push_channel_v1 import listener, page_socket_stats, serve_page_socket
 
 
@@ -99,14 +100,15 @@ def _trade(sym: str, last: float, ts: float, **extra) -> VerbatimMessage:
 
 
 class _Feed:
-    def __init__(self, held=("SPY", "AAPL"), clock=time_et.now):
+    def __init__(self, held=("SPY", "AAPL"), clock=time_et.now, service="LEVELONE_EQUITIES"):
         self.open = True
         self.held = list(held)
         self.clock = clock
+        self.service = service
 
     def __call__(self, now: float) -> lmp.Beat:
         return daemon_status(
-            now, schwab_socket_open=self.open, held_symbols={"LEVELONE_EQUITIES": self.held}
+            now, schwab_socket_open=self.open, held_symbols={self.service: self.held}
         )
 
 
@@ -313,6 +315,34 @@ def test_an_index_typed_bare_is_served_under_its_storage_key():
         assert row["feed_live"] is True
 
     asyncio.run(_run(body, feed=_Feed(held=("$SPX",), clock=clock)))
+
+
+def test_a_future_typed_is_served_under_schwabs_name_with_its_live_row():
+    """The operator types "/es"; Schwab names the future "/ES" (operator 2026-12-25).
+
+    On Schwab's own LEVELONE_FUTURES messages of /ES (the reopen of 2026-12-28), through the
+    stream's publisher, the bus and the daemon following it: the page is told what the symbol
+    is, then sent its row, live at 10 PM ET (_CLOSED), the stock market's sessions over: a
+    future is live by Schwab's own status of it. INDUCED: the beat holds /ES on Schwab's futures
+    quotes.
+    """
+    sent = fixture_json("real_es_futures_reopen_2026_12_28.json")["level_one_futures"]
+    clock = clock_from(_CLOSED)
+
+    async def body(bus, ws, _feed, _stats):
+        await ws.send(json.dumps({"op": "subscribe", "symbols": ["/es"]}))
+        named = json.loads(await ws.recv())
+        while named["type"] != "symbols":  # a beat may come first
+            named = json.loads(await ws.recv())
+        assert named["symbols"] == [{"requested": "/es", "key": "/ES", "display": "/ES"}]
+        publish = connection._publisher("LEVELONE_FUTURES", bus, HealthRegistry())
+        for m in sent:
+            publish({"timestamp": m["timestamp"], "content": [m["content"]]}, m["ts_recv"])
+        _, row = await _next_row(ws, "/ES", lambda r: r["LAST_PRICE"] == 7479.5)
+        assert (row["feed_live"], row["feed_label"], row["outage"]) == (True, lmp.LIVE, None)
+        assert (row["BID_PRICE"], row["ASK_PRICE"], row["TOTAL_VOLUME"]) == (7479.25, 7479.75, 600)
+
+    asyncio.run(_run(body, feed=_Feed(held=("/ES",), clock=clock, service="LEVELONE_FUTURES")))
 
 
 #: Wednesday 2026-09-30, 11:00 ET (RTH) and 22:00 ET (Closed), as epoch seconds

@@ -481,7 +481,7 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   // is never a zero)
   const direction = page.locator("#cmDirection");
   expect([o.lean_said, o.target_strike_text, o.drift_dollars_text]).toEqual([
-    "▲ Up 61%",
+    "▲ Up 62%",
     "758",
     "+37¢",
   ]);
@@ -490,14 +490,14 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   // 2026-12-27: each fact has one place)
   await expect(page.locator("#cmBody thead tr.cms-g th").nth(2)).toHaveText("Ahead");
   await expect(page.locator("#cmMeta")).toContainText(" · forecast without funds");
-  await expect(direction.locator(".cms-v")).toHaveText("▲ Up 61% to close");
+  await expect(direction.locator(".cms-v")).toHaveText("▲ Up 62% to close");
   await expect(direction.locator(".cms-split")).toHaveCount(1);
   await expect(direction.locator(".cms-n")).toHaveCount(0);
   await expect(page.locator("#cmSetup .cms-setup")).toHaveText("▲ toward 758");
   await expect(page.locator("#cmSetup .cms-pair").nth(0)).toHaveText("wrong at756");
   await expect(page.locator("#cmSetup .cms-pair").nth(1)).toHaveText("758 first54%");
   await expect(page.locator("#cmNearLean")).toHaveText("15 min ▲ Up 52%");
-  expect([o.lean_near_said, o.lean_near_up, o.lean_near_reason]).toEqual(["▲ Up 52%", 52, null]);
+  expect([o.lean_near_said, o.lean_near_up, o.lean_near_reason]).toEqual(["▲ Up 52%", 51.9, null]);
   // the lean is of the close; the lean at the end of the next 15 minutes stands apart from
   // it, and the page says in words what each is (operator 2026-12-26)
   await expect(page.locator("#cmLegend")).toContainText(
@@ -1175,19 +1175,22 @@ test("under the table, one strike's band: the setup, each family's points, the d
   // leveraged funds, not known in this capture, are "-", never 0
   const families = band.locator("#cmFamilies");
   await expect(families).toHaveAttribute("title", row.touch_parts_said);
-  expect(row.touch_close_parts).toMatchObject({ dealer_points: 2.875, funds_points: null });
+  expect(row.touch_close_parts).toMatchObject({
+    dealer_points: 2.7750000000000057,
+    funds_points: null,
+  });
   await expect(families.locator(".cms-fam b")).toHaveText([
-    "+2.9",
+    "+2.8",
     "+0.7",
     "-",
-    "+0.7",
+    "+0.6",
     "+15.9",
     "-",
   ]);
-  await expect(families.locator(".cms-fam").nth(0)).toHaveText("dealers+2.9± 0.3");
+  await expect(families.locator(".cms-fam").nth(0)).toHaveText("dealers+2.8± 0.3");
   await expect(families.locator(".cms-fam").nth(2)).toHaveText("funds-");
   // a bar from the middle: points added draw right of it, their size against 20 points
-  expect(await along(families.locator(".cms-half.pos i").nth(0), "width")).toBeCloseTo(14.4, 0);
+  expect(await along(families.locator(".cms-half.pos i").nth(0), "width")).toBeCloseTo(13.9, 0);
   expect(await along(families.locator(".cms-half.neg i").nth(0), "width")).toBeCloseTo(0, 0);
   expect(await along(families.locator(".cms-half.pos i").nth(4), "width")).toBeCloseTo(79.3, 0);
   // the dealers' trades behind the strike, each as served

@@ -350,6 +350,30 @@ def bs_charm_array(
     return np.where(priced & np.isfinite(c), c, np.nan)
 
 
+def bsm_delta_array(
+    spot: float,
+    strike: NDArray[np.float64],
+    t_years: NDArray[np.float64],
+    sigma: NDArray[np.float64],
+    sign: NDArray[np.float64],
+    rate: NDArray[np.float64],
+    dividend: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    """Black-Scholes-Merton delta per share of each contract: bsm_gamma_delta's, on arrays.
+
+    `sign` is 1 for a call and -1 for a put; `rate` r and `dividend` q are the chain's
+    interestRate and dividendYield as decimals: e^(-qT) * N(d1) for a call and
+    e^(-qT) * (N(d1) - 1) for a put (Hull ch. 19), every array of one shape.
+    NaN where it cannot be priced: an input not positive (or NaN, not known), a rate or a
+    dividend yield not known, a d1 that is not finite.
+    """
+    with np.errstate(all="ignore"):
+        priced, d1, _vt = _priced_d1(spot, strike, t_years, sigma, rate, dividend)
+        cdf = 0.5 * (1.0 + _each(math.erf, priced)(d1 / math.sqrt(2.0)))
+        delta = _each(math.exp, priced)(-dividend * t_years) * np.where(sign > 0, cdf, cdf - 1.0)
+    return np.where(priced, delta, np.nan)
+
+
 def schwab_percent[Num: (float, NDArray[np.float64])](value: Num) -> Num:
     """Return one of Schwab's percents as a decimal: the ONE conversion.
 

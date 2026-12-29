@@ -1,0 +1,2131 @@
+{
+ "source": "Schwab's LEVELONE_FUTURES and CHART_FUTURES messages of /ES as the Recorder kept them (data/ed.db, stream_futures_quotes_raw and stream_futures_bars_raw), 2026-12-28: the last whole record Schwab sent before the daily break's end, each message after it to 16:44:50 CT, then every message from 16:44:50 to 17:02:05 CT (SECURITY_STATUS Auction at 16:45:00, Normal at 17:00:00 with the session's first trades) and the two 1-minute bars of 17:00 and 17:01 CT.",
+ "level_one_futures": [
+  {
+   "ts_recv": 1798495234.5502365,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "delayed": false,
+    "assetMainType": "FUTURE",
+    "BID_PRICE": 7481.75,
+    "ASK_PRICE": 7482.25,
+    "LAST_PRICE": 7482,
+    "BID_SIZE": 15,
+    "ASK_SIZE": 1,
+    "BID_ID": "?",
+    "ASK_ID": "?",
+    "TOTAL_VOLUME": 883105,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798495200064,
+    "TRADE_TIME_MILLIS": 1798495199460,
+    "HIGH_PRICE": 0,
+    "LOW_PRICE": 0,
+    "CLOSE_PRICE": 7494.25,
+    "EXCHANGE_ID": "@",
+    "DESCRIPTION": "E-mini S&P 500 Index Futures,Mar-2027,ETH",
+    "LAST_ID": "?",
+    "OPEN_PRICE": 0,
+    "NET_CHANGE": -12.25,
+    "FUTURE_CHANGE_PERCENT": -0.16345865,
+    "EXCHANGE_NAME": "XCME",
+    "SECURITY_STATUS": "Closed",
+    "OPEN_INTEREST": 1858501,
+    "MARK": 7482,
+    "TICK": 0.25,
+    "TICK_AMOUNT": 12.5,
+    "PRODUCT": "/ES",
+    "FUTURE_PRICE_FORMAT": "D,D",
+    "FUTURE_TRADING_HOURS": "CME_EQUITIES()",
+    "FUTURE_IS_TRADABLE": false,
+    "FUTURE_MULTIPLIER": 50,
+    "FUTURE_IS_ACTIVE": true,
+    "FUTURE_SETTLEMENT_PRICE": 7494.25,
+    "FUTURE_ACTIVE_SYMBOL": "/ESH27",
+    "FUTURE_EXPIRATION_DATE": 1805428800000,
+    "EXPIRATION_STYLE": "Unknown",
+    "ASK_TIME_MILLIS": 1798495200064,
+    "BID_TIME_MILLIS": 1798495200064,
+    "QUOTED_IN_SESSION": false,
+    "SETTLEMENT_DATE": 1798491620159
+   },
+   "timestamp": 1798495233152
+  },
+  {
+   "ts_recv": 1798497569.0442472,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "SETTLEMENT_DATE": 1798497568962
+   },
+   "timestamp": 1798497569031
+  },
+  {
+   "ts_recv": 1798497900.293934,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "TOTAL_VOLUME": 0,
+    "LAST_SIZE": 0,
+    "QUOTE_TIME_MILLIS": 1798497900054,
+    "SECURITY_STATUS": "Auction",
+    "ASK_TIME_MILLIS": 1798497900054,
+    "BID_TIME_MILLIS": 1798497900054
+   },
+   "timestamp": 1798497900188
+  },
+  {
+   "ts_recv": 1798497901.6172132,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_PRICE": 7481.75,
+    "ASK_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798497900975,
+    "MARK": 7481.75,
+    "ASK_TIME_MILLIS": 1798497900975
+   },
+   "timestamp": 1798497901233
+  },
+  {
+   "ts_recv": 1798497929.1354742,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_SIZE": 3,
+    "QUOTE_TIME_MILLIS": 1798497928740,
+    "ASK_TIME_MILLIS": 1798497928740
+   },
+   "timestamp": 1798497929056
+  },
+  {
+   "ts_recv": 1798497945.7320535,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 16,
+    "QUOTE_TIME_MILLIS": 1798497945493,
+    "BID_TIME_MILLIS": 1798497945493
+   },
+   "timestamp": 1798497945563
+  },
+  {
+   "ts_recv": 1798497965.6075706,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 15,
+    "QUOTE_TIME_MILLIS": 1798497964558,
+    "BID_TIME_MILLIS": 1798497964558
+   },
+   "timestamp": 1798497965565
+  },
+  {
+   "ts_recv": 1798497988.9365728,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 11,
+    "QUOTE_TIME_MILLIS": 1798497988811,
+    "BID_TIME_MILLIS": 1798497988811
+   },
+   "timestamp": 1798497988886
+  },
+  {
+   "ts_recv": 1798498068.392712,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 10,
+    "QUOTE_TIME_MILLIS": 1798498067812,
+    "BID_TIME_MILLIS": 1798498067812
+   },
+   "timestamp": 1798498067887
+  },
+  {
+   "ts_recv": 1798498070.5179725,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 9,
+    "QUOTE_TIME_MILLIS": 1798498069812,
+    "BID_TIME_MILLIS": 1798498069812
+   },
+   "timestamp": 1798498069881
+  },
+  {
+   "ts_recv": 1798498438.4007766,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7483,
+    "ASK_PRICE": 7483,
+    "BID_SIZE": 30,
+    "ASK_SIZE": 19,
+    "QUOTE_TIME_MILLIS": 1798498437940,
+    "ASK_TIME_MILLIS": 1798498437940,
+    "BID_TIME_MILLIS": 1798498437940
+   },
+   "timestamp": 1798498438264
+  },
+  {
+   "ts_recv": 1798498500.5245383,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_SIZE": 11,
+    "QUOTE_TIME_MILLIS": 1798498500095,
+    "MARK": 7483,
+    "ASK_TIME_MILLIS": 1798498500095
+   },
+   "timestamp": 1798498500497
+  },
+  {
+   "ts_recv": 1798498522.2281716,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 31,
+    "QUOTE_TIME_MILLIS": 1798498521307,
+    "BID_TIME_MILLIS": 1798498521307
+   },
+   "timestamp": 1798498522143
+  },
+  {
+   "ts_recv": 1798498523.2097504,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 30,
+    "QUOTE_TIME_MILLIS": 1798498522975,
+    "BID_TIME_MILLIS": 1798498522975
+   },
+   "timestamp": 1798498523190
+  },
+  {
+   "ts_recv": 1798498534.4320776,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 31,
+    "QUOTE_TIME_MILLIS": 1798498534286,
+    "BID_TIME_MILLIS": 1798498534286
+   },
+   "timestamp": 1798498534380
+  },
+  {
+   "ts_recv": 1798498536.3140836,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 30,
+    "QUOTE_TIME_MILLIS": 1798498536118,
+    "BID_TIME_MILLIS": 1798498536118
+   },
+   "timestamp": 1798498536187
+  },
+  {
+   "ts_recv": 1798498626.7258852,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 31,
+    "QUOTE_TIME_MILLIS": 1798498626637,
+    "BID_TIME_MILLIS": 1798498626637
+   },
+   "timestamp": 1798498626711
+  },
+  {
+   "ts_recv": 1798498628.825785,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 30,
+    "QUOTE_TIME_MILLIS": 1798498627764,
+    "BID_TIME_MILLIS": 1798498627764
+   },
+   "timestamp": 1798498628800
+  },
+  {
+   "ts_recv": 1798498657.6503773,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_SIZE": 12,
+    "QUOTE_TIME_MILLIS": 1798498657503,
+    "ASK_TIME_MILLIS": 1798498657503
+   },
+   "timestamp": 1798498657585
+  },
+  {
+   "ts_recv": 1798498768.0292363,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_SIZE": 8,
+    "QUOTE_TIME_MILLIS": 1798498767064,
+    "ASK_TIME_MILLIS": 1798498767064
+   },
+   "timestamp": 1798498767661
+  },
+  {
+   "ts_recv": 1798498774.9626203,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "QUOTE_TIME_MILLIS": 1798498770023,
+    "ASK_TIME_MILLIS": 1798498770023,
+    "BID_TIME_MILLIS": 1798498770023
+   },
+   "timestamp": 1798498774832
+  },
+  {
+   "ts_recv": 1798498794.47092,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_SIZE": 16,
+    "QUOTE_TIME_MILLIS": 1798498793832,
+    "ASK_TIME_MILLIS": 1798498793832
+   },
+   "timestamp": 1798498794263
+  },
+  {
+   "ts_recv": 1798498799.957622,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 31,
+    "ASK_SIZE": 17,
+    "QUOTE_TIME_MILLIS": 1798498799070,
+    "ASK_TIME_MILLIS": 1798498798534,
+    "BID_TIME_MILLIS": 1798498799070
+   },
+   "timestamp": 1798498799472
+  },
+  {
+   "ts_recv": 1798498800.6792035,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7484.25,
+    "ASK_PRICE": 7485.25,
+    "LAST_PRICE": 7484.25,
+    "BID_SIZE": 5,
+    "ASK_SIZE": 3,
+    "TOTAL_VOLUME": 104,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498800423,
+    "TRADE_TIME_MILLIS": 1798498800412,
+    "HIGH_PRICE": 7485.25,
+    "LOW_PRICE": 7483,
+    "OPEN_PRICE": 7483,
+    "NET_CHANGE": -10,
+    "FUTURE_CHANGE_PERCENT": -0.13343563,
+    "SECURITY_STATUS": "Normal",
+    "ASK_TIME_MILLIS": 1798498800412,
+    "BID_TIME_MILLIS": 1798498800423,
+    "QUOTED_IN_SESSION": true
+   },
+   "timestamp": 1798498800518
+  },
+  {
+   "ts_recv": 1798498802.0339453,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7482.5,
+    "ASK_PRICE": 7483,
+    "LAST_PRICE": 7482.75,
+    "BID_SIZE": 9,
+    "TOTAL_VOLUME": 191,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498801490,
+    "TRADE_TIME_MILLIS": 1798498801441,
+    "LOW_PRICE": 7482.75,
+    "NET_CHANGE": -11.5,
+    "FUTURE_CHANGE_PERCENT": -0.15345098,
+    "ASK_TIME_MILLIS": 1798498801448,
+    "BID_TIME_MILLIS": 1798498801490
+   },
+   "timestamp": 1798498801544
+  },
+  {
+   "ts_recv": 1798498806.5403068,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7481.25,
+    "ASK_PRICE": 7481.75,
+    "LAST_PRICE": 7481.25,
+    "BID_SIZE": 2,
+    "ASK_SIZE": 5,
+    "TOTAL_VOLUME": 249,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498802505,
+    "TRADE_TIME_MILLIS": 1798498802504,
+    "LOW_PRICE": 7481.25,
+    "NET_CHANGE": -13,
+    "FUTURE_CHANGE_PERCENT": -0.17346632,
+    "MARK": 7481.5,
+    "ASK_TIME_MILLIS": 1798498802431,
+    "BID_TIME_MILLIS": 1798498802505
+   },
+   "timestamp": 1798498802551
+  },
+  {
+   "ts_recv": 1798498806.5419216,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7480.25,
+    "ASK_PRICE": 7480.75,
+    "LAST_PRICE": 7480.5,
+    "BID_SIZE": 7,
+    "TOTAL_VOLUME": 283,
+    "QUOTE_TIME_MILLIS": 1798498803498,
+    "TRADE_TIME_MILLIS": 1798498803446,
+    "LOW_PRICE": 7480.5,
+    "NET_CHANGE": -13.75,
+    "FUTURE_CHANGE_PERCENT": -0.183474,
+    "MARK": 7481.25,
+    "ASK_TIME_MILLIS": 1798498803426,
+    "BID_TIME_MILLIS": 1798498803498
+   },
+   "timestamp": 1798498803597
+  },
+  {
+   "ts_recv": 1798498806.583145,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7480.75,
+    "BID_SIZE": 5,
+    "ASK_SIZE": 4,
+    "TOTAL_VOLUME": 291,
+    "QUOTE_TIME_MILLIS": 1798498804577,
+    "TRADE_TIME_MILLIS": 1798498804492,
+    "LOW_PRICE": 7480.25,
+    "NET_CHANGE": -13.5,
+    "FUTURE_CHANGE_PERCENT": -0.18013811,
+    "MARK": 7480.75,
+    "ASK_TIME_MILLIS": 1798498804577,
+    "BID_TIME_MILLIS": 1798498804157
+   },
+   "timestamp": 1798498804642
+  },
+  {
+   "ts_recv": 1798498806.629021,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7480.5,
+    "BID_SIZE": 4,
+    "ASK_SIZE": 6,
+    "TOTAL_VOLUME": 295,
+    "QUOTE_TIME_MILLIS": 1798498805075,
+    "TRADE_TIME_MILLIS": 1798498805020,
+    "NET_CHANGE": -13.75,
+    "FUTURE_CHANGE_PERCENT": -0.183474,
+    "ASK_TIME_MILLIS": 1798498805020,
+    "BID_TIME_MILLIS": 1798498805075
+   },
+   "timestamp": 1798498805668
+  },
+  {
+   "ts_recv": 1798498807.5849764,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7480,
+    "BID_SIZE": 7,
+    "ASK_SIZE": 5,
+    "TOTAL_VOLUME": 313,
+    "QUOTE_TIME_MILLIS": 1798498806681,
+    "TRADE_TIME_MILLIS": 1798498806676,
+    "MARK": 7481.25,
+    "ASK_TIME_MILLIS": 1798498806681,
+    "BID_TIME_MILLIS": 1798498806676
+   },
+   "timestamp": 1798498806714
+  },
+  {
+   "ts_recv": 1798498826.2408042,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7480.5,
+    "ASK_PRICE": 7481,
+    "LAST_PRICE": 7481,
+    "BID_SIZE": 3,
+    "ASK_SIZE": 2,
+    "TOTAL_VOLUME": 317,
+    "QUOTE_TIME_MILLIS": 1798498807675,
+    "TRADE_TIME_MILLIS": 1798498807209,
+    "NET_CHANGE": -13.25,
+    "FUTURE_CHANGE_PERCENT": -0.17680222,
+    "MARK": 7481,
+    "ASK_TIME_MILLIS": 1798498807675,
+    "BID_TIME_MILLIS": 1798498807155
+   },
+   "timestamp": 1798498807759
+  },
+  {
+   "ts_recv": 1798498826.2479446,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7480.25,
+    "ASK_PRICE": 7480.75,
+    "LAST_PRICE": 7480.5,
+    "BID_SIZE": 1,
+    "ASK_SIZE": 4,
+    "TOTAL_VOLUME": 321,
+    "QUOTE_TIME_MILLIS": 1798498808645,
+    "TRADE_TIME_MILLIS": 1798498808632,
+    "NET_CHANGE": -13.75,
+    "FUTURE_CHANGE_PERCENT": -0.183474,
+    "MARK": 7480.75,
+    "ASK_TIME_MILLIS": 1798498808645,
+    "BID_TIME_MILLIS": 1798498808632
+   },
+   "timestamp": 1798498808803
+  },
+  {
+   "ts_recv": 1798498826.288851,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_PRICE": 7480.5,
+    "BID_SIZE": 3,
+    "ASK_SIZE": 6,
+    "TOTAL_VOLUME": 322,
+    "QUOTE_TIME_MILLIS": 1798498809724,
+    "TRADE_TIME_MILLIS": 1798498809676,
+    "MARK": 7480.5,
+    "ASK_TIME_MILLIS": 1798498809724,
+    "BID_TIME_MILLIS": 1798498809676
+   },
+   "timestamp": 1798498809849
+  },
+  {
+   "ts_recv": 1798498826.3485334,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7480,
+    "ASK_PRICE": 7480.25,
+    "LAST_PRICE": 7480,
+    "BID_SIZE": 5,
+    "ASK_SIZE": 7,
+    "TOTAL_VOLUME": 329,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498810749,
+    "TRADE_TIME_MILLIS": 1798498810696,
+    "LOW_PRICE": 7480,
+    "NET_CHANGE": -14.25,
+    "FUTURE_CHANGE_PERCENT": -0.19014578,
+    "MARK": 7480,
+    "ASK_TIME_MILLIS": 1798498810749,
+    "BID_TIME_MILLIS": 1798498810696
+   },
+   "timestamp": 1798498810894
+  },
+  {
+   "ts_recv": 1798498827.478241,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7480.5,
+    "ASK_PRICE": 7481.25,
+    "LAST_PRICE": 7480.75,
+    "BID_SIZE": 1,
+    "TOTAL_VOLUME": 341,
+    "QUOTE_TIME_MILLIS": 1798498811676,
+    "TRADE_TIME_MILLIS": 1798498811001,
+    "NET_CHANGE": -13.5,
+    "FUTURE_CHANGE_PERCENT": -0.18013811,
+    "MARK": 7480.75,
+    "ASK_TIME_MILLIS": 1798498811676,
+    "BID_TIME_MILLIS": 1798498811676
+   },
+   "timestamp": 1798498811922
+  },
+  {
+   "ts_recv": 1798498827.516758,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7480.25,
+    "ASK_PRICE": 7481,
+    "LAST_PRICE": 7480.25,
+    "BID_SIZE": 6,
+    "ASK_SIZE": 4,
+    "TOTAL_VOLUME": 353,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498812776,
+    "TRADE_TIME_MILLIS": 1798498812776,
+    "NET_CHANGE": -14,
+    "FUTURE_CHANGE_PERCENT": -0.18680989,
+    "MARK": 7480.25,
+    "ASK_TIME_MILLIS": 1798498812776,
+    "BID_TIME_MILLIS": 1798498812776
+   },
+   "timestamp": 1798498812967
+  },
+  {
+   "ts_recv": 1798498827.5569568,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7480,
+    "ASK_PRICE": 7480.5,
+    "BID_SIZE": 3,
+    "ASK_SIZE": 2,
+    "TOTAL_VOLUME": 358,
+    "QUOTE_TIME_MILLIS": 1798498813990,
+    "TRADE_TIME_MILLIS": 1798498813990,
+    "ASK_TIME_MILLIS": 1798498813990,
+    "BID_TIME_MILLIS": 1798498813990
+   },
+   "timestamp": 1798498814012
+  },
+  {
+   "ts_recv": 1798498827.5822594,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7480,
+    "BID_SIZE": 1,
+    "ASK_SIZE": 4,
+    "TOTAL_VOLUME": 362,
+    "QUOTE_TIME_MILLIS": 1798498814829,
+    "TRADE_TIME_MILLIS": 1798498814829,
+    "NET_CHANGE": -14.25,
+    "FUTURE_CHANGE_PERCENT": -0.19014578,
+    "MARK": 7480,
+    "ASK_TIME_MILLIS": 1798498814484,
+    "BID_TIME_MILLIS": 1798498814829
+   },
+   "timestamp": 1798498815056
+  },
+  {
+   "ts_recv": 1798498827.5836673,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_SIZE": 5,
+    "QUOTE_TIME_MILLIS": 1798498816007,
+    "ASK_TIME_MILLIS": 1798498816007
+   },
+   "timestamp": 1798498816102
+  },
+  {
+   "ts_recv": 1798498827.6338844,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7479.75,
+    "LAST_PRICE": 7480.5,
+    "BID_SIZE": 4,
+    "ASK_SIZE": 3,
+    "TOTAL_VOLUME": 365,
+    "QUOTE_TIME_MILLIS": 1798498817059,
+    "TRADE_TIME_MILLIS": 1798498817059,
+    "NET_CHANGE": -13.75,
+    "FUTURE_CHANGE_PERCENT": -0.183474,
+    "ASK_TIME_MILLIS": 1798498817059,
+    "BID_TIME_MILLIS": 1798498817059
+   },
+   "timestamp": 1798498817147
+  },
+  {
+   "ts_recv": 1798498828.1729646,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7479.5,
+    "ASK_PRICE": 7480,
+    "LAST_PRICE": 7480,
+    "BID_SIZE": 3,
+    "TOTAL_VOLUME": 368,
+    "QUOTE_TIME_MILLIS": 1798498817949,
+    "TRADE_TIME_MILLIS": 1798498817917,
+    "LOW_PRICE": 7479.75,
+    "NET_CHANGE": -14.25,
+    "FUTURE_CHANGE_PERCENT": -0.19014578,
+    "MARK": 7479.75,
+    "ASK_TIME_MILLIS": 1798498817917,
+    "BID_TIME_MILLIS": 1798498817949
+   },
+   "timestamp": 1798498818191
+  },
+  {
+   "ts_recv": 1798498833.9832034,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "TOTAL_VOLUME": 371,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498818756,
+    "TRADE_TIME_MILLIS": 1798498818660,
+    "MARK": 7480,
+    "ASK_TIME_MILLIS": 1798498818677,
+    "BID_TIME_MILLIS": 1798498818756
+   },
+   "timestamp": 1798498819236
+  },
+  {
+   "ts_recv": 1798498834.0791576,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7479.5,
+    "ASK_SIZE": 2,
+    "TOTAL_VOLUME": 376,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498820198,
+    "TRADE_TIME_MILLIS": 1798498820197,
+    "LOW_PRICE": 7479.5,
+    "NET_CHANGE": -14.75,
+    "FUTURE_CHANGE_PERCENT": -0.19681756,
+    "MARK": 7480.25,
+    "ASK_TIME_MILLIS": 1798498820197,
+    "BID_TIME_MILLIS": 1798498820198
+   },
+   "timestamp": 1798498820281
+  },
+  {
+   "ts_recv": 1798498834.117086,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7479.25,
+    "LAST_PRICE": 7480,
+    "ASK_SIZE": 5,
+    "TOTAL_VOLUME": 381,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498821177,
+    "TRADE_TIME_MILLIS": 1798498821162,
+    "NET_CHANGE": -14.25,
+    "FUTURE_CHANGE_PERCENT": -0.19014578,
+    "MARK": 7480,
+    "ASK_TIME_MILLIS": 1798498821177,
+    "BID_TIME_MILLIS": 1798498821177
+   },
+   "timestamp": 1798498821326
+  },
+  {
+   "ts_recv": 1798498834.118482,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 5,
+    "QUOTE_TIME_MILLIS": 1798498821689,
+    "ASK_TIME_MILLIS": 1798498821689,
+    "BID_TIME_MILLIS": 1798498821688
+   },
+   "timestamp": 1798498822371
+  },
+  {
+   "ts_recv": 1798498834.1559224,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7479.25,
+    "BID_SIZE": 4,
+    "ASK_SIZE": 3,
+    "TOTAL_VOLUME": 384,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498823097,
+    "TRADE_TIME_MILLIS": 1798498823097,
+    "LOW_PRICE": 7479.25,
+    "NET_CHANGE": -15,
+    "FUTURE_CHANGE_PERCENT": -0.20015345,
+    "ASK_TIME_MILLIS": 1798498822981,
+    "BID_TIME_MILLIS": 1798498823097
+   },
+   "timestamp": 1798498823415
+  },
+  {
+   "ts_recv": 1798498834.211676,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7480,
+    "BID_SIZE": 3,
+    "TOTAL_VOLUME": 385,
+    "QUOTE_TIME_MILLIS": 1798498823650,
+    "TRADE_TIME_MILLIS": 1798498823650,
+    "NET_CHANGE": -14.25,
+    "FUTURE_CHANGE_PERCENT": -0.19014578,
+    "MARK": 7479.25,
+    "ASK_TIME_MILLIS": 1798498823650,
+    "BID_TIME_MILLIS": 1798498823650
+   },
+   "timestamp": 1798498824459
+  },
+  {
+   "ts_recv": 1798498834.2124498,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7479.5,
+    "ASK_PRICE": 7480.25,
+    "LAST_PRICE": 7479.5,
+    "BID_SIZE": 2,
+    "ASK_SIZE": 23,
+    "TOTAL_VOLUME": 389,
+    "QUOTE_TIME_MILLIS": 1798498825337,
+    "TRADE_TIME_MILLIS": 1798498825337,
+    "NET_CHANGE": -14.75,
+    "FUTURE_CHANGE_PERCENT": -0.19681756,
+    "MARK": 7480,
+    "ASK_TIME_MILLIS": 1798498825011,
+    "BID_TIME_MILLIS": 1798498825337
+   },
+   "timestamp": 1798498825504
+  },
+  {
+   "ts_recv": 1798498834.2714624,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7480,
+    "BID_SIZE": 4,
+    "TOTAL_VOLUME": 391,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498826473,
+    "TRADE_TIME_MILLIS": 1798498826281,
+    "NET_CHANGE": -14.25,
+    "FUTURE_CHANGE_PERCENT": -0.19014578,
+    "ASK_TIME_MILLIS": 1798498826473,
+    "BID_TIME_MILLIS": 1798498825876
+   },
+   "timestamp": 1798498826530
+  },
+  {
+   "ts_recv": 1798498834.2727332,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7479.25,
+    "ASK_PRICE": 7479.75,
+    "LAST_PRICE": 7480.25,
+    "BID_SIZE": 3,
+    "ASK_SIZE": 3,
+    "TOTAL_VOLUME": 396,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498827418,
+    "TRADE_TIME_MILLIS": 1798498827024,
+    "NET_CHANGE": -14,
+    "FUTURE_CHANGE_PERCENT": -0.18680989,
+    "MARK": 7480.25,
+    "ASK_TIME_MILLIS": 1798498827329,
+    "BID_TIME_MILLIS": 1798498827418
+   },
+   "timestamp": 1798498827574
+  },
+  {
+   "ts_recv": 1798498835.9054885,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_PRICE": 7480,
+    "LAST_PRICE": 7480,
+    "BID_SIZE": 7,
+    "ASK_SIZE": 1,
+    "TOTAL_VOLUME": 402,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498828517,
+    "TRADE_TIME_MILLIS": 1798498828517,
+    "NET_CHANGE": -14.25,
+    "FUTURE_CHANGE_PERCENT": -0.19014578,
+    "MARK": 7480,
+    "ASK_TIME_MILLIS": 1798498828517,
+    "BID_TIME_MILLIS": 1798498828517
+   },
+   "timestamp": 1798498828618
+  },
+  {
+   "ts_recv": 1798498836.146754,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_PRICE": 7479.5,
+    "LAST_PRICE": 7479.5,
+    "BID_SIZE": 3,
+    "TOTAL_VOLUME": 405,
+    "QUOTE_TIME_MILLIS": 1798498829514,
+    "TRADE_TIME_MILLIS": 1798498829514,
+    "NET_CHANGE": -14.75,
+    "FUTURE_CHANGE_PERCENT": -0.19681756,
+    "MARK": 7480.25,
+    "ASK_TIME_MILLIS": 1798498829514,
+    "BID_TIME_MILLIS": 1798498829514
+   },
+   "timestamp": 1798498829664
+  },
+  {
+   "ts_recv": 1798498836.3170211,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7479,
+    "ASK_PRICE": 7479.25,
+    "LAST_PRICE": 7479.25,
+    "BID_SIZE": 2,
+    "ASK_SIZE": 3,
+    "TOTAL_VOLUME": 408,
+    "LAST_SIZE": 3,
+    "QUOTE_TIME_MILLIS": 1798498830680,
+    "TRADE_TIME_MILLIS": 1798498830561,
+    "NET_CHANGE": -15,
+    "FUTURE_CHANGE_PERCENT": -0.20015345,
+    "MARK": 7479.5,
+    "ASK_TIME_MILLIS": 1798498830679,
+    "BID_TIME_MILLIS": 1798498830680
+   },
+   "timestamp": 1798498830709
+  },
+  {
+   "ts_recv": 1798498838.1006665,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7479,
+    "BID_SIZE": 1,
+    "ASK_SIZE": 2,
+    "TOTAL_VOLUME": 410,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498831100,
+    "TRADE_TIME_MILLIS": 1798498831100,
+    "LOW_PRICE": 7479,
+    "NET_CHANGE": -15.25,
+    "FUTURE_CHANGE_PERCENT": -0.20348934,
+    "MARK": 7479.25,
+    "ASK_TIME_MILLIS": 1798498831012,
+    "BID_TIME_MILLIS": 1798498831100
+   },
+   "timestamp": 1798498831754
+  },
+  {
+   "ts_recv": 1798498838.151212,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7478.75,
+    "ASK_PRICE": 7479.5,
+    "LAST_PRICE": 7479.25,
+    "BID_SIZE": 5,
+    "ASK_SIZE": 6,
+    "TOTAL_VOLUME": 418,
+    "LAST_SIZE": 4,
+    "QUOTE_TIME_MILLIS": 1798498832640,
+    "TRADE_TIME_MILLIS": 1798498832631,
+    "LOW_PRICE": 7478.75,
+    "NET_CHANGE": -15,
+    "FUTURE_CHANGE_PERCENT": -0.20015345,
+    "MARK": 7478.75,
+    "ASK_TIME_MILLIS": 1798498832640,
+    "BID_TIME_MILLIS": 1798498832640
+   },
+   "timestamp": 1798498832798
+  },
+  {
+   "ts_recv": 1798498843.8975909,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_PRICE": 7479.25,
+    "LAST_PRICE": 7479.5,
+    "ASK_SIZE": 2,
+    "TOTAL_VOLUME": 425,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498834055,
+    "TRADE_TIME_MILLIS": 1798498833334,
+    "NET_CHANGE": -14.75,
+    "FUTURE_CHANGE_PERCENT": -0.19681756,
+    "MARK": 7479.5,
+    "ASK_TIME_MILLIS": 1798498834055,
+    "BID_TIME_MILLIS": 1798498833334
+   },
+   "timestamp": 1798498834602
+  },
+  {
+   "ts_recv": 1798498852.019346,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_PRICE": 7479.5,
+    "LAST_PRICE": 7478.75,
+    "BID_SIZE": 4,
+    "ASK_SIZE": 12,
+    "TOTAL_VOLUME": 429,
+    "QUOTE_TIME_MILLIS": 1798498836156,
+    "TRADE_TIME_MILLIS": 1798498836156,
+    "NET_CHANGE": -15.5,
+    "FUTURE_CHANGE_PERCENT": -0.20682523,
+    "ASK_TIME_MILLIS": 1798498836156,
+    "BID_TIME_MILLIS": 1798498836156
+   },
+   "timestamp": 1798498836294
+  },
+  {
+   "ts_recv": 1798498852.3853676,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_PRICE": 7479.25,
+    "LAST_PRICE": 7479.25,
+    "ASK_SIZE": 8,
+    "TOTAL_VOLUME": 435,
+    "QUOTE_TIME_MILLIS": 1798498837277,
+    "TRADE_TIME_MILLIS": 1798498837277,
+    "NET_CHANGE": -15,
+    "FUTURE_CHANGE_PERCENT": -0.20015345,
+    "ASK_TIME_MILLIS": 1798498837277,
+    "BID_TIME_MILLIS": 1798498837249
+   },
+   "timestamp": 1798498837318
+  },
+  {
+   "ts_recv": 1798498852.386273,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 5,
+    "ASK_SIZE": 6,
+    "TOTAL_VOLUME": 439,
+    "QUOTE_TIME_MILLIS": 1798498838200,
+    "TRADE_TIME_MILLIS": 1798498838157,
+    "MARK": 7479.25,
+    "ASK_TIME_MILLIS": 1798498838157,
+    "BID_TIME_MILLIS": 1798498838200
+   },
+   "timestamp": 1798498838364
+  },
+  {
+   "ts_recv": 1798498856.4825528,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7479,
+    "BID_SIZE": 4,
+    "ASK_SIZE": 10,
+    "TOTAL_VOLUME": 441,
+    "QUOTE_TIME_MILLIS": 1798498839145,
+    "TRADE_TIME_MILLIS": 1798498839145,
+    "NET_CHANGE": -15.25,
+    "FUTURE_CHANGE_PERCENT": -0.20348934,
+    "ASK_TIME_MILLIS": 1798498839145,
+    "BID_TIME_MILLIS": 1798498838681
+   },
+   "timestamp": 1798498839412
+  },
+  {
+   "ts_recv": 1798498859.6473188,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7479.25,
+    "BID_SIZE": 3,
+    "TOTAL_VOLUME": 443,
+    "QUOTE_TIME_MILLIS": 1798498840046,
+    "TRADE_TIME_MILLIS": 1798498839871,
+    "NET_CHANGE": -15,
+    "FUTURE_CHANGE_PERCENT": -0.20015345,
+    "ASK_TIME_MILLIS": 1798498840028,
+    "BID_TIME_MILLIS": 1798498840046
+   },
+   "timestamp": 1798498840456
+  },
+  {
+   "ts_recv": 1798498859.680757,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7478.5,
+    "ASK_PRICE": 7479,
+    "LAST_PRICE": 7478.75,
+    "BID_SIZE": 5,
+    "ASK_SIZE": 1,
+    "TOTAL_VOLUME": 446,
+    "LAST_SIZE": 3,
+    "QUOTE_TIME_MILLIS": 1798498840793,
+    "TRADE_TIME_MILLIS": 1798498840789,
+    "NET_CHANGE": -15.5,
+    "FUTURE_CHANGE_PERCENT": -0.20682523,
+    "ASK_TIME_MILLIS": 1798498840793,
+    "BID_TIME_MILLIS": 1798498840793
+   },
+   "timestamp": 1798498841500
+  },
+  {
+   "ts_recv": 1798498859.6823733,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 2,
+    "ASK_SIZE": 4,
+    "QUOTE_TIME_MILLIS": 1798498842520,
+    "MARK": 7478.75,
+    "ASK_TIME_MILLIS": 1798498842520,
+    "BID_TIME_MILLIS": 1798498842520
+   },
+   "timestamp": 1798498842545
+  },
+  {
+   "ts_recv": 1798498859.7142143,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7478.25,
+    "LAST_PRICE": 7479,
+    "BID_SIZE": 7,
+    "TOTAL_VOLUME": 449,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498843376,
+    "TRADE_TIME_MILLIS": 1798498843012,
+    "LOW_PRICE": 7478.5,
+    "NET_CHANGE": -15.25,
+    "FUTURE_CHANGE_PERCENT": -0.20348934,
+    "MARK": 7479,
+    "ASK_TIME_MILLIS": 1798498843376,
+    "BID_TIME_MILLIS": 1798498843008
+   },
+   "timestamp": 1798498843566
+  },
+  {
+   "ts_recv": 1798498859.7154605,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7478.5,
+    "BID_SIZE": 5,
+    "ASK_SIZE": 2,
+    "TOTAL_VOLUME": 454,
+    "QUOTE_TIME_MILLIS": 1798498844125,
+    "TRADE_TIME_MILLIS": 1798498844023,
+    "LOW_PRICE": 7478.25,
+    "MARK": 7478.75,
+    "ASK_TIME_MILLIS": 1798498844125,
+    "BID_TIME_MILLIS": 1798498844125
+   },
+   "timestamp": 1798498844591
+  },
+  {
+   "ts_recv": 1798498859.8030684,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7478.5,
+    "BID_SIZE": 2,
+    "ASK_SIZE": 3,
+    "TOTAL_VOLUME": 455,
+    "QUOTE_TIME_MILLIS": 1798498845805,
+    "TRADE_TIME_MILLIS": 1798498845634,
+    "NET_CHANGE": -15.75,
+    "FUTURE_CHANGE_PERCENT": -0.21016112,
+    "MARK": 7478.5,
+    "ASK_TIME_MILLIS": 1798498845634,
+    "BID_TIME_MILLIS": 1798498845805
+   },
+   "timestamp": 1798498846626
+  },
+  {
+   "ts_recv": 1798498859.8038874,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_SIZE": 4,
+    "QUOTE_TIME_MILLIS": 1798498846862,
+    "ASK_TIME_MILLIS": 1798498846862
+   },
+   "timestamp": 1798498847670
+  },
+  {
+   "ts_recv": 1798498859.8343542,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7479,
+    "ASK_SIZE": 2,
+    "TOTAL_VOLUME": 457,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498849371,
+    "TRADE_TIME_MILLIS": 1798498849371,
+    "NET_CHANGE": -15.25,
+    "FUTURE_CHANGE_PERCENT": -0.20348934,
+    "ASK_TIME_MILLIS": 1798498849371
+   },
+   "timestamp": 1798498849759
+  },
+  {
+   "ts_recv": 1798498859.8351822,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 3,
+    "TOTAL_VOLUME": 458,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498850442,
+    "TRADE_TIME_MILLIS": 1798498850011,
+    "MARK": 7479,
+    "ASK_TIME_MILLIS": 1798498850442,
+    "BID_TIME_MILLIS": 1798498850442
+   },
+   "timestamp": 1798498850804
+  },
+  {
+   "ts_recv": 1798498859.8361034,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7478.75,
+    "ASK_PRICE": 7479.25,
+    "BID_SIZE": 6,
+    "ASK_SIZE": 10,
+    "TOTAL_VOLUME": 460,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498851280,
+    "TRADE_TIME_MILLIS": 1798498851274,
+    "ASK_TIME_MILLIS": 1798498851280,
+    "BID_TIME_MILLIS": 1798498851280
+   },
+   "timestamp": 1798498851829
+  },
+  {
+   "ts_recv": 1798498859.859686,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7479,
+    "LAST_PRICE": 7479.25,
+    "BID_SIZE": 2,
+    "ASK_SIZE": 6,
+    "TOTAL_VOLUME": 464,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498852416,
+    "TRADE_TIME_MILLIS": 1798498852416,
+    "NET_CHANGE": -15,
+    "FUTURE_CHANGE_PERCENT": -0.20015345,
+    "MARK": 7479.25,
+    "ASK_TIME_MILLIS": 1798498852416,
+    "BID_TIME_MILLIS": 1798498852396
+   },
+   "timestamp": 1798498852875
+  },
+  {
+   "ts_recv": 1798498859.9222283,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 3,
+    "ASK_SIZE": 2,
+    "TOTAL_VOLUME": 465,
+    "QUOTE_TIME_MILLIS": 1798498853828,
+    "TRADE_TIME_MILLIS": 1798498853024,
+    "ASK_TIME_MILLIS": 1798498853821,
+    "BID_TIME_MILLIS": 1798498853828
+   },
+   "timestamp": 1798498853920
+  },
+  {
+   "ts_recv": 1798498859.9234095,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "QUOTE_TIME_MILLIS": 1798498854307,
+    "BID_TIME_MILLIS": 1798498854307
+   },
+   "timestamp": 1798498854948
+  },
+  {
+   "ts_recv": 1798498859.9419723,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7479,
+    "TOTAL_VOLUME": 467,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498857866,
+    "TRADE_TIME_MILLIS": 1798498857310,
+    "NET_CHANGE": -15.25,
+    "FUTURE_CHANGE_PERCENT": -0.20348934,
+    "MARK": 7479,
+    "ASK_TIME_MILLIS": 1798498857866,
+    "BID_TIME_MILLIS": 1798498857866
+   },
+   "timestamp": 1798498858087
+  },
+  {
+   "ts_recv": 1798498863.3180225,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 2,
+    "ASK_SIZE": 3,
+    "QUOTE_TIME_MILLIS": 1798498859000,
+    "ASK_TIME_MILLIS": 1798498859000,
+    "BID_TIME_MILLIS": 1798498859000
+   },
+   "timestamp": 1798498859131
+  },
+  {
+   "ts_recv": 1798498863.3193195,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7479.5,
+    "ASK_PRICE": 7480,
+    "LAST_PRICE": 7479.75,
+    "BID_SIZE": 1,
+    "ASK_SIZE": 27,
+    "TOTAL_VOLUME": 480,
+    "QUOTE_TIME_MILLIS": 1798498860160,
+    "TRADE_TIME_MILLIS": 1798498860160,
+    "NET_CHANGE": -14.5,
+    "FUTURE_CHANGE_PERCENT": -0.19348167,
+    "ASK_TIME_MILLIS": 1798498860160,
+    "BID_TIME_MILLIS": 1798498860160
+   },
+   "timestamp": 1798498860176
+  },
+  {
+   "ts_recv": 1798498863.3468437,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7480,
+    "BID_SIZE": 2,
+    "ASK_SIZE": 25,
+    "TOTAL_VOLUME": 485,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498861029,
+    "TRADE_TIME_MILLIS": 1798498860810,
+    "NET_CHANGE": -14.25,
+    "FUTURE_CHANGE_PERCENT": -0.19014578,
+    "MARK": 7480,
+    "ASK_TIME_MILLIS": 1798498861029,
+    "BID_TIME_MILLIS": 1798498860616
+   },
+   "timestamp": 1798498861181
+  },
+  {
+   "ts_recv": 1798498863.3484392,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7479.75,
+    "BID_SIZE": 6,
+    "ASK_SIZE": 24,
+    "TOTAL_VOLUME": 487,
+    "QUOTE_TIME_MILLIS": 1798498862170,
+    "TRADE_TIME_MILLIS": 1798498862170,
+    "NET_CHANGE": -14.5,
+    "FUTURE_CHANGE_PERCENT": -0.19348167,
+    "ASK_TIME_MILLIS": 1798498862153,
+    "BID_TIME_MILLIS": 1798498862170
+   },
+   "timestamp": 1798498862227
+  },
+  {
+   "ts_recv": 1798498865.7051375,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498862751,
+    "MARK": 7479.75,
+    "BID_TIME_MILLIS": 1798498862751
+   },
+   "timestamp": 1798498863271
+  },
+  {
+   "ts_recv": 1798498871.8602107,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7479,
+    "ASK_PRICE": 7479.75,
+    "LAST_PRICE": 7479.5,
+    "BID_SIZE": 6,
+    "ASK_SIZE": 2,
+    "TOTAL_VOLUME": 491,
+    "QUOTE_TIME_MILLIS": 1798498865198,
+    "TRADE_TIME_MILLIS": 1798498865198,
+    "NET_CHANGE": -14.75,
+    "FUTURE_CHANGE_PERCENT": -0.19681756,
+    "ASK_TIME_MILLIS": 1798498865198,
+    "BID_TIME_MILLIS": 1798498865198
+   },
+   "timestamp": 1798498865339
+  },
+  {
+   "ts_recv": 1798498871.95232,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7479.75,
+    "BID_SIZE": 7,
+    "ASK_SIZE": 1,
+    "TOTAL_VOLUME": 493,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498865537,
+    "TRADE_TIME_MILLIS": 1798498865536,
+    "NET_CHANGE": -14.5,
+    "FUTURE_CHANGE_PERCENT": -0.19348167,
+    "MARK": 7479.5,
+    "ASK_TIME_MILLIS": 1798498865537,
+    "BID_TIME_MILLIS": 1798498865536
+   },
+   "timestamp": 1798498866379
+  },
+  {
+   "ts_recv": 1798498871.9561179,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_SIZE": 2,
+    "TOTAL_VOLUME": 495,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498867271,
+    "TRADE_TIME_MILLIS": 1798498867271,
+    "MARK": 7479,
+    "ASK_TIME_MILLIS": 1798498867271,
+    "BID_TIME_MILLIS": 1798498867271
+   },
+   "timestamp": 1798498867425
+  },
+  {
+   "ts_recv": 1798498871.9571836,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_SIZE": 4,
+    "TOTAL_VOLUME": 496,
+    "QUOTE_TIME_MILLIS": 1798498868430,
+    "TRADE_TIME_MILLIS": 1798498867710,
+    "MARK": 7479.75,
+    "ASK_TIME_MILLIS": 1798498868430,
+    "BID_TIME_MILLIS": 1798498868171
+   },
+   "timestamp": 1798498868449
+  },
+  {
+   "ts_recv": 1798498871.959457,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 6,
+    "QUOTE_TIME_MILLIS": 1798498869178,
+    "BID_TIME_MILLIS": 1798498869178
+   },
+   "timestamp": 1798498869495
+  },
+  {
+   "ts_recv": 1798498871.9713366,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7479.25,
+    "BID_SIZE": 7,
+    "ASK_SIZE": 3,
+    "QUOTE_TIME_MILLIS": 1798498870469,
+    "ASK_TIME_MILLIS": 1798498869640,
+    "BID_TIME_MILLIS": 1798498870469
+   },
+   "timestamp": 1798498870540
+  },
+  {
+   "ts_recv": 1798498871.9722168,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 4,
+    "QUOTE_TIME_MILLIS": 1798498871170,
+    "BID_TIME_MILLIS": 1798498871170
+   },
+   "timestamp": 1798498871586
+  },
+  {
+   "ts_recv": 1798498873.8418083,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_PRICE": 7479.5,
+    "ASK_SIZE": 2,
+    "TOTAL_VOLUME": 497,
+    "QUOTE_TIME_MILLIS": 1798498873097,
+    "TRADE_TIME_MILLIS": 1798498872894,
+    "ASK_TIME_MILLIS": 1798498873097,
+    "BID_TIME_MILLIS": 1798498873097
+   },
+   "timestamp": 1798498873675
+  },
+  {
+   "ts_recv": 1798498875.479927,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_PRICE": 7479.75,
+    "LAST_PRICE": 7479.5,
+    "BID_SIZE": 5,
+    "TOTAL_VOLUME": 500,
+    "QUOTE_TIME_MILLIS": 1798498874736,
+    "TRADE_TIME_MILLIS": 1798498874736,
+    "NET_CHANGE": -14.75,
+    "FUTURE_CHANGE_PERCENT": -0.19681756,
+    "MARK": 7479.5,
+    "ASK_TIME_MILLIS": 1798498874736,
+    "BID_TIME_MILLIS": 1798498874590
+   },
+   "timestamp": 1798498875100
+  },
+  {
+   "ts_recv": 1798498879.3299556,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 6,
+    "ASK_SIZE": 3,
+    "QUOTE_TIME_MILLIS": 1798498879016,
+    "ASK_TIME_MILLIS": 1798498879016,
+    "BID_TIME_MILLIS": 1798498879016
+   },
+   "timestamp": 1798498879277
+  },
+  {
+   "ts_recv": 1798498880.3560095,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7479.75,
+    "BID_SIZE": 5,
+    "ASK_SIZE": 6,
+    "TOTAL_VOLUME": 507,
+    "QUOTE_TIME_MILLIS": 1798498880297,
+    "TRADE_TIME_MILLIS": 1798498880192,
+    "NET_CHANGE": -14.5,
+    "FUTURE_CHANGE_PERCENT": -0.19348167,
+    "MARK": 7479.75,
+    "ASK_TIME_MILLIS": 1798498880297,
+    "BID_TIME_MILLIS": 1798498880287
+   },
+   "timestamp": 1798498880322
+  },
+  {
+   "ts_recv": 1798498881.7915947,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7479,
+    "BID_SIZE": 4,
+    "ASK_SIZE": 5,
+    "TOTAL_VOLUME": 515,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498880968,
+    "TRADE_TIME_MILLIS": 1798498880968,
+    "MARK": 7479.25,
+    "ASK_TIME_MILLIS": 1798498880968,
+    "BID_TIME_MILLIS": 1798498880738
+   },
+   "timestamp": 1798498881367
+  },
+  {
+   "ts_recv": 1798498882.6749718,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_SIZE": 8,
+    "QUOTE_TIME_MILLIS": 1798498882217,
+    "MARK": 7479.75,
+    "ASK_TIME_MILLIS": 1798498882217
+   },
+   "timestamp": 1798498882410
+  },
+  {
+   "ts_recv": 1798498883.482648,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_PRICE": 7479.5,
+    "ASK_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498883217,
+    "MARK": 7479.5,
+    "ASK_TIME_MILLIS": 1798498883217
+   },
+   "timestamp": 1798498883454
+  },
+  {
+   "ts_recv": 1798498884.9879446,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "QUOTE_TIME_MILLIS": 1798498884210,
+    "ASK_TIME_MILLIS": 1798498884210,
+    "BID_TIME_MILLIS": 1798498884123
+   },
+   "timestamp": 1798498884498
+  },
+  {
+   "ts_recv": 1798498885.6176732,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 6,
+    "QUOTE_TIME_MILLIS": 1798498885223,
+    "ASK_TIME_MILLIS": 1798498885223,
+    "BID_TIME_MILLIS": 1798498885223
+   },
+   "timestamp": 1798498885524
+  },
+  {
+   "ts_recv": 1798498886.7332366,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 4,
+    "ASK_SIZE": 4,
+    "QUOTE_TIME_MILLIS": 1798498886411,
+    "ASK_TIME_MILLIS": 1798498886411,
+    "BID_TIME_MILLIS": 1798498886115
+   },
+   "timestamp": 1798498886567
+  },
+  {
+   "ts_recv": 1798498887.6509833,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7478.75,
+    "ASK_PRICE": 7479.25,
+    "LAST_PRICE": 7479,
+    "ASK_SIZE": 2,
+    "TOTAL_VOLUME": 521,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498887511,
+    "TRADE_TIME_MILLIS": 1798498886935,
+    "NET_CHANGE": -15.25,
+    "FUTURE_CHANGE_PERCENT": -0.20348934,
+    "MARK": 7479,
+    "ASK_TIME_MILLIS": 1798498887511,
+    "BID_TIME_MILLIS": 1798498886935
+   },
+   "timestamp": 1798498887612
+  },
+  {
+   "ts_recv": 1798498888.696214,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7478.75,
+    "ASK_SIZE": 4,
+    "TOTAL_VOLUME": 523,
+    "QUOTE_TIME_MILLIS": 1798498888427,
+    "TRADE_TIME_MILLIS": 1798498888238,
+    "NET_CHANGE": -15.5,
+    "FUTURE_CHANGE_PERCENT": -0.20682523,
+    "MARK": 7478.75,
+    "ASK_TIME_MILLIS": 1798498888427,
+    "BID_TIME_MILLIS": 1798498888238
+   },
+   "timestamp": 1798498888657
+  },
+  {
+   "ts_recv": 1798498889.9193647,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_SIZE": 6,
+    "QUOTE_TIME_MILLIS": 1798498888850,
+    "ASK_TIME_MILLIS": 1798498888850
+   },
+   "timestamp": 1798498889703
+  },
+  {
+   "ts_recv": 1798498890.8972266,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7478.25,
+    "ASK_PRICE": 7479,
+    "LAST_PRICE": 7478.25,
+    "BID_SIZE": 6,
+    "ASK_SIZE": 5,
+    "TOTAL_VOLUME": 531,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498890603,
+    "TRADE_TIME_MILLIS": 1798498890587,
+    "NET_CHANGE": -16,
+    "FUTURE_CHANGE_PERCENT": -0.21349701,
+    "ASK_TIME_MILLIS": 1798498890603,
+    "BID_TIME_MILLIS": 1798498890590
+   },
+   "timestamp": 1798498890724
+  },
+  {
+   "ts_recv": 1798498891.8042843,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_SIZE": 8,
+    "TOTAL_VOLUME": 532,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498891616,
+    "TRADE_TIME_MILLIS": 1798498890830,
+    "MARK": 7478.25,
+    "ASK_TIME_MILLIS": 1798498891616,
+    "BID_TIME_MILLIS": 1798498891038
+   },
+   "timestamp": 1798498891732
+  },
+  {
+   "ts_recv": 1798498893.0067327,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7478.5,
+    "LAST_PRICE": 7479,
+    "BID_SIZE": 5,
+    "ASK_SIZE": 1,
+    "TOTAL_VOLUME": 538,
+    "QUOTE_TIME_MILLIS": 1798498892532,
+    "TRADE_TIME_MILLIS": 1798498892532,
+    "NET_CHANGE": -15.25,
+    "FUTURE_CHANGE_PERCENT": -0.20348934,
+    "MARK": 7478.75,
+    "ASK_TIME_MILLIS": 1798498892532,
+    "BID_TIME_MILLIS": 1798498892411
+   },
+   "timestamp": 1798498892777
+  },
+  {
+   "ts_recv": 1798498894.1169314,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 2,
+    "ASK_SIZE": 7,
+    "QUOTE_TIME_MILLIS": 1798498893689,
+    "MARK": 7479,
+    "ASK_TIME_MILLIS": 1798498893689,
+    "BID_TIME_MILLIS": 1798498893689
+   },
+   "timestamp": 1798498893822
+  },
+  {
+   "ts_recv": 1798498894.9063816,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 7,
+    "ASK_SIZE": 6,
+    "QUOTE_TIME_MILLIS": 1798498894504,
+    "ASK_TIME_MILLIS": 1798498894504,
+    "BID_TIME_MILLIS": 1798498894504
+   },
+   "timestamp": 1798498894828
+  },
+  {
+   "ts_recv": 1798498896.1085546,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7478.75,
+    "BID_SIZE": 5,
+    "ASK_SIZE": 5,
+    "TOTAL_VOLUME": 547,
+    "QUOTE_TIME_MILLIS": 1798498895734,
+    "TRADE_TIME_MILLIS": 1798498895719,
+    "NET_CHANGE": -15.5,
+    "FUTURE_CHANGE_PERCENT": -0.20682523,
+    "ASK_TIME_MILLIS": 1798498895734,
+    "BID_TIME_MILLIS": 1798498895734
+   },
+   "timestamp": 1798498895872
+  },
+  {
+   "ts_recv": 1798498897.640076,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 4,
+    "ASK_SIZE": 6,
+    "QUOTE_TIME_MILLIS": 1798498896571,
+    "MARK": 7478.75,
+    "ASK_TIME_MILLIS": 1798498896393,
+    "BID_TIME_MILLIS": 1798498896571
+   },
+   "timestamp": 1798498896916
+  },
+  {
+   "ts_recv": 1798498898.0026183,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_SIZE": 7,
+    "TOTAL_VOLUME": 548,
+    "QUOTE_TIME_MILLIS": 1798498897675,
+    "TRADE_TIME_MILLIS": 1798498897623,
+    "ASK_TIME_MILLIS": 1798498897623,
+    "BID_TIME_MILLIS": 1798498897675
+   },
+   "timestamp": 1798498897961
+  },
+  {
+   "ts_recv": 1798498899.0359626,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7478.75,
+    "BID_SIZE": 2,
+    "ASK_SIZE": 4,
+    "TOTAL_VOLUME": 550,
+    "QUOTE_TIME_MILLIS": 1798498898665,
+    "TRADE_TIME_MILLIS": 1798498898541,
+    "ASK_TIME_MILLIS": 1798498898665,
+    "BID_TIME_MILLIS": 1798498898665
+   },
+   "timestamp": 1798498899007
+  },
+  {
+   "ts_recv": 1798498900.1536117,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7478.5,
+    "BID_SIZE": 3,
+    "ASK_SIZE": 5,
+    "TOTAL_VOLUME": 552,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498899130,
+    "TRADE_TIME_MILLIS": 1798498899084,
+    "ASK_TIME_MILLIS": 1798498899057,
+    "BID_TIME_MILLIS": 1798498899130
+   },
+   "timestamp": 1798498900051
+  },
+  {
+   "ts_recv": 1798498901.1228898,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7478.75,
+    "BID_SIZE": 1,
+    "ASK_SIZE": 4,
+    "QUOTE_TIME_MILLIS": 1798498901026,
+    "ASK_TIME_MILLIS": 1798498901026,
+    "BID_TIME_MILLIS": 1798498901026
+   },
+   "timestamp": 1798498901097
+  },
+  {
+   "ts_recv": 1798498902.7594876,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_PRICE": 7479.25,
+    "LAST_PRICE": 7479,
+    "BID_SIZE": 3,
+    "TOTAL_VOLUME": 556,
+    "LAST_SIZE": 3,
+    "QUOTE_TIME_MILLIS": 1798498902029,
+    "TRADE_TIME_MILLIS": 1798498901816,
+    "NET_CHANGE": -15.25,
+    "FUTURE_CHANGE_PERCENT": -0.20348934,
+    "MARK": 7479,
+    "ASK_TIME_MILLIS": 1798498902029,
+    "BID_TIME_MILLIS": 1798498901819
+   },
+   "timestamp": 1798498902141
+  },
+  {
+   "ts_recv": 1798498904.0420942,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7478.5,
+    "LAST_PRICE": 7479.25,
+    "BID_SIZE": 6,
+    "ASK_SIZE": 3,
+    "TOTAL_VOLUME": 558,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498903036,
+    "TRADE_TIME_MILLIS": 1798498903036,
+    "NET_CHANGE": -15,
+    "FUTURE_CHANGE_PERCENT": -0.20015345,
+    "ASK_TIME_MILLIS": 1798498903036,
+    "BID_TIME_MILLIS": 1798498903036
+   },
+   "timestamp": 1798498903185
+  },
+  {
+   "ts_recv": 1798498904.2812212,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 7,
+    "ASK_SIZE": 6,
+    "QUOTE_TIME_MILLIS": 1798498903736,
+    "MARK": 7479.25,
+    "ASK_TIME_MILLIS": 1798498903736,
+    "BID_TIME_MILLIS": 1798498903289
+   },
+   "timestamp": 1798498904210
+  },
+  {
+   "ts_recv": 1798498906.5691478,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7479,
+    "BID_SIZE": 5,
+    "ASK_SIZE": 7,
+    "TOTAL_VOLUME": 567,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498906244,
+    "TRADE_TIME_MILLIS": 1798498906236,
+    "NET_CHANGE": -15.25,
+    "FUTURE_CHANGE_PERCENT": -0.20348934,
+    "ASK_TIME_MILLIS": 1798498906244,
+    "BID_TIME_MILLIS": 1798498906244
+   },
+   "timestamp": 1798498906298
+  },
+  {
+   "ts_recv": 1798498909.7299979,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7478.75,
+    "BID_SIZE": 4,
+    "ASK_SIZE": 6,
+    "QUOTE_TIME_MILLIS": 1798498907791,
+    "MARK": 7479,
+    "ASK_TIME_MILLIS": 1798498907791,
+    "BID_TIME_MILLIS": 1798498907377
+   },
+   "timestamp": 1798498908386
+  },
+  {
+   "ts_recv": 1798498910.2163298,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "QUOTE_TIME_MILLIS": 1798498909402,
+    "ASK_TIME_MILLIS": 1798498909402
+   },
+   "timestamp": 1798498909430
+  },
+  {
+   "ts_recv": 1798498910.5262618,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7478.75,
+    "BID_SIZE": 5,
+    "ASK_SIZE": 4,
+    "TOTAL_VOLUME": 570,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498910448,
+    "TRADE_TIME_MILLIS": 1798498910448,
+    "NET_CHANGE": -15.5,
+    "FUTURE_CHANGE_PERCENT": -0.20682523,
+    "ASK_TIME_MILLIS": 1798498910344,
+    "BID_TIME_MILLIS": 1798498910448
+   },
+   "timestamp": 1798498910475
+  },
+  {
+   "ts_recv": 1798498911.5924418,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7479,
+    "ASK_PRICE": 7479.5,
+    "LAST_PRICE": 7479.25,
+    "BID_SIZE": 1,
+    "ASK_SIZE": 11,
+    "TOTAL_VOLUME": 574,
+    "LAST_SIZE": 2,
+    "QUOTE_TIME_MILLIS": 1798498911213,
+    "TRADE_TIME_MILLIS": 1798498910668,
+    "NET_CHANGE": -15,
+    "FUTURE_CHANGE_PERCENT": -0.20015345,
+    "MARK": 7479.25,
+    "ASK_TIME_MILLIS": 1798498911213,
+    "BID_TIME_MILLIS": 1798498911026
+   },
+   "timestamp": 1798498911520
+  },
+  {
+   "ts_recv": 1798498913.0603633,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 7,
+    "ASK_SIZE": 10,
+    "TOTAL_VOLUME": 575,
+    "LAST_SIZE": 1,
+    "QUOTE_TIME_MILLIS": 1798498912508,
+    "TRADE_TIME_MILLIS": 1798498912146,
+    "ASK_TIME_MILLIS": 1798498912274,
+    "BID_TIME_MILLIS": 1798498912508
+   },
+   "timestamp": 1798498912565
+  },
+  {
+   "ts_recv": 1798498914.8401473,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "TOTAL_VOLUME": 576,
+    "QUOTE_TIME_MILLIS": 1798498913499,
+    "TRADE_TIME_MILLIS": 1798498913107,
+    "ASK_TIME_MILLIS": 1798498913158,
+    "BID_TIME_MILLIS": 1798498913499
+   },
+   "timestamp": 1798498913592
+  },
+  {
+   "ts_recv": 1798498914.84153,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_SIZE": 9,
+    "TOTAL_VOLUME": 578,
+    "QUOTE_TIME_MILLIS": 1798498914417,
+    "TRADE_TIME_MILLIS": 1798498914395,
+    "MARK": 7479.5,
+    "ASK_TIME_MILLIS": 1798498914266,
+    "BID_TIME_MILLIS": 1798498914417
+   },
+   "timestamp": 1798498914636
+  },
+  {
+   "ts_recv": 1798498915.8111162,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_PRICE": 7479.25,
+    "ASK_PRICE": 7480,
+    "LAST_PRICE": 7479.75,
+    "BID_SIZE": 6,
+    "ASK_SIZE": 1,
+    "TOTAL_VOLUME": 593,
+    "QUOTE_TIME_MILLIS": 1798498915510,
+    "TRADE_TIME_MILLIS": 1798498915298,
+    "NET_CHANGE": -14.5,
+    "FUTURE_CHANGE_PERCENT": -0.19348167,
+    "MARK": 7479.75,
+    "ASK_TIME_MILLIS": 1798498915510,
+    "BID_TIME_MILLIS": 1798498915509
+   },
+   "timestamp": 1798498915682
+  },
+  {
+   "ts_recv": 1798498916.9144452,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 9,
+    "ASK_SIZE": 7,
+    "QUOTE_TIME_MILLIS": 1798498916611,
+    "ASK_TIME_MILLIS": 1798498916611,
+    "BID_TIME_MILLIS": 1798498916610
+   },
+   "timestamp": 1798498916728
+  },
+  {
+   "ts_recv": 1798498918.495595,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "ASK_PRICE": 7479.75,
+    "BID_SIZE": 5,
+    "ASK_SIZE": 3,
+    "QUOTE_TIME_MILLIS": 1798498917488,
+    "ASK_TIME_MILLIS": 1798498917318,
+    "BID_TIME_MILLIS": 1798498917488
+   },
+   "timestamp": 1798498917775
+  },
+  {
+   "ts_recv": 1798498919.0009835,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 6,
+    "QUOTE_TIME_MILLIS": 1798498918359,
+    "BID_TIME_MILLIS": 1798498918359
+   },
+   "timestamp": 1798498918820
+  },
+  {
+   "ts_recv": 1798498923.2408936,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "LAST_PRICE": 7479.5,
+    "BID_SIZE": 8,
+    "ASK_SIZE": 1,
+    "TOTAL_VOLUME": 600,
+    "LAST_SIZE": 3,
+    "QUOTE_TIME_MILLIS": 1798498922901,
+    "TRADE_TIME_MILLIS": 1798498922384,
+    "NET_CHANGE": -14.75,
+    "FUTURE_CHANGE_PERCENT": -0.19681756,
+    "MARK": 7479.5,
+    "ASK_TIME_MILLIS": 1798498922787,
+    "BID_TIME_MILLIS": 1798498922901
+   },
+   "timestamp": 1798498922980
+  },
+  {
+   "ts_recv": 1798498924.1261792,
+   "key": "/ES",
+   "content": {
+    "key": "/ES",
+    "BID_SIZE": 7,
+    "QUOTE_TIME_MILLIS": 1798498923183,
+    "ASK_TIME_MILLIS": 1798498923182,
+    "BID_TIME_MILLIS": 1798498923183
+   },
+   "timestamp": 1798498924005
+  }
+ ],
+ "chart_futures": [
+  {
+   "ts_recv": 1798498863.3484392,
+   "key": "/ES",
+   "content": {
+    "seq": 708,
+    "key": "/ES",
+    "CHART_TIME_MILLIS": 1798498800000,
+    "OPEN_PRICE": 7483,
+    "HIGH_PRICE": 7485.25,
+    "LOW_PRICE": 7478.25,
+    "CLOSE_PRICE": 7479,
+    "VOLUME": 501
+   },
+   "timestamp": 1798498862227
+  },
+  {
+   "ts_recv": 1798498923.2408936,
+   "key": "/ES",
+   "content": {
+    "seq": 709,
+    "key": "/ES",
+    "CHART_TIME_MILLIS": 1798498860000,
+    "OPEN_PRICE": 7479,
+    "HIGH_PRICE": 7480,
+    "LOW_PRICE": 7478.25,
+    "CLOSE_PRICE": 7479.75,
+    "VOLUME": 126
+   },
+   "timestamp": 1798498922980
+  }
+ ]
+}
