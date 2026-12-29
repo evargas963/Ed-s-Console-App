@@ -22,6 +22,7 @@ import json
 import math
 import tempfile
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -37,7 +38,7 @@ from push import confluence as push_confluence
 from push import report_card as push_report_card
 from push.asked import PanelAsk
 from push.spot import resolve_spot
-from state import matrix_record_store
+from state import level_store, matrix_record_store
 from tests.capture_store import store_captures
 from tests.feed_live_helper import ROUND_SEC, daemon_status
 from tests.test_e2e_panels_two_day_v1 import _clear
@@ -111,10 +112,16 @@ def closed_market_panels(
             # the page's first view asks for the look-back the call is made over
             asked["lookback"] = push_confluence.FIRST_VIEW_LOOKBACK
             _feed_up(tk, call_at)  # a call is made only at a live price
+            # INDUCED: the levels taken as of a chain delivered at the call, the day's first,
+            # so they are live then: a call is made only on live levels (call_session)
+            stood = level_store.published_levels(tk)
+            assert stood is not None
+            level_store.publish(tk, replace(stood, computed_ts_utc=call_at.timestamp()))
             sheet = push_report_card.call_sheet(tk, call_at)
             assert sheet is not None
             if at_the_call is not None:
                 at_the_call(tk)
+            level_store.publish(tk, stood)
             _feed_up(tk, instants[0])
             matrix_record_store.add_call(tk, time_et.et_date(call_at).isoformat(), sheet)
         return json.loads(
