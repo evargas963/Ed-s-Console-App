@@ -1136,7 +1136,7 @@ def _scored(
     odds of the price touching the strike, read from the Read's paths, and of the strike
     holding once touched (calc.obligations.touch_scores).
     """
-    scores, touches = told.holds, told.touches
+    scores, touches = told.hold_scores, told.touch_scores
     resting, quoted, whole = books
     marks = path_marks({k: amplifier_reach(row) for k, row in cells.items()}, spot)
     return {
@@ -2155,7 +2155,7 @@ def confluence_payload(
             **owed,
             **resting,
             **leans,
-            **told.aim,
+            **told.first_touch,
             **moved,
             **_standing_day(
                 _day_move(tk, published, moved["realized_move"], live_spot, now),

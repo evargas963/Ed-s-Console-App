@@ -2499,6 +2499,14 @@ def test_the_funds_trade_moves_the_price_in_the_sessions_last_minutes_alone():
     assert ahead(700.0, unknown, read(EVEN, 700.0, unknown))["drift_when_said"] is None
 
 
+def _model_processes() -> list[psutil.Process]:
+    """Return this process's children a pool started (multiprocessing's spawn_main).
+
+    Beside them Linux runs multiprocessing's resource tracker, another child.
+    """
+    return [c for c in psutil.Process().children() if "spawn_main" in " ".join(c.cmdline())]
+
+
 def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
     moves = _moves(EVEN)
     # dollars to get through each strike; 702 has no bound (0): it runs away
@@ -2514,15 +2522,15 @@ def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
         touch_scores(EVEN, 700.0, moves, seen, {702.0}),
         seen.variance_levels,
     )
-    assert whole.touches[702.0]["hold_if_touched"] == 0.0
+    assert whole.touch_scores[702.0]["hold_if_touched"] == 0.0
     # in a process of its own (the program's path): the same draws, every reading the same
-    before = {child.pid for child in psutil.Process().children()}
+    before = {child.pid for child in _model_processes()}
     model = push_confluence.ModelProcess()
     try:
         assert model.run(cells, strikes, 700.0, moves, push) == whole
         # INDUCED: the process is killed. The job asked of it fails by name, the next has a
         # new process and the same readings
-        (worker,) = [c for c in psutil.Process().children() if c.pid not in before]
+        (worker,) = [c for c in _model_processes() if c.pid not in before]
         worker.kill()
         with pytest.raises(BrokenProcessPool):
             model.run(cells, strikes, 700.0, moves, push)
@@ -2542,7 +2550,8 @@ def test_the_model_process_ends_with_a_program_that_ends_at_once(tmp_path):
         "    none = Moves(None, None, NO_CLOSE_AHEAD, 0.125, NO_IMPLIED_MOVE, ([], []),"
         " NO_IMPLIED_MOVE, (), None, None)\n"
         "    MODEL.run({}, [], None, none, (None, None))\n"
-        "    (worker,) = psutil.Process().children()\n"
+        "    (worker,) = [c for c in psutil.Process().children()"
+        " if 'spawn_main' in ' '.join(c.cmdline())]\n"
         "    open(sys.argv[1], 'w').write(str(worker.pid))\n"
         "    os._exit(0)\n"
     )

@@ -2120,15 +2120,15 @@ def hold_scores(
 class Modelled:
     """Every reading of one Read's paths (modelled), est.: all the matrix shows of the model.
 
-    `leans`: where the price is likely to be at the close (ahead); `aim`: the strike touched
-    first (target); `holds`, `touches`: each strike's Hold and touch scores (hold_scores,
-    touch_scores); `variance_levels`: the Read's own (squeeze reads it).
+    `leans`: where the price is likely to be at the close (ahead); `first_touch`: the strike
+    touched first (target); `hold_scores`, `touch_scores`: each strike's, by the calculator
+    of that name; `variance_levels`: the Read's own (squeeze reads it).
     """
 
     leans: Ahead
-    aim: Target
-    holds: dict[float, HoldScore]
-    touches: dict[float, TouchScore]
+    first_touch: Target
+    hold_scores: dict[float, HoldScore]
+    touch_scores: dict[float, TouchScore]
     variance_levels: tuple[float, float] | None
 
 
