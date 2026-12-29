@@ -176,6 +176,19 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   grades, is the session's last 30 minutes (02:30 PM CT on a full day), where it was the last hour:
   the graded call is the one said 30 minutes before the close, against the official close. The
   model's version changes with the call's rule, so no session's grade mixes the two.
+- 2026-12-28, the rate when the unwind and the decay trade against each other (model version
+  2026-12-28.5): a fault of version 2026-12-28.4, found by the code review of the same night and in
+  production from 9:24 PM CT, the market closed, until this version. The unwind is made on its own
+  times and the later expiries' decay evenly, so the two against each other are not one order of
+  their net, yet the rate was the square-root law of the net alone: an unwind of +$1,209M against a
+  decay of -$1,200M (INDUCED) pushed the price -14.35 basis points at nine tenths of the time for a
+  drift of +0.48 by the close. The order's size is now everything that trades, the dollars that
+  trade against each other included (`calc.obligations.hedging_offset`, as `drift_parts` already
+  took the dealers' against the funds'; docs/SOURCES.md zarinelli-2015): the same case pushes -0.88
+  basis points. On one side nothing changes, to the digit: SPY's and AMZN's captured sessions are
+  unchanged. And a contract whose formula delta is within a billionth of where it ends
+  (`AT_ITS_END`) is at its end and trades evenly: the share of a way that small was a ratio of two
+  roundings.
 - 2026-12-28, when the dealers' unwind trades (model version 2026-12-28.4): guidelines v1.1, "Apply
   closing flows according to the estimated obligation still outstanding and its timing. Show when
   execution progress is unknown."; his order "you finish the build out of what is left" (the queue

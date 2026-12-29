@@ -228,6 +228,9 @@ def contract_unwind(
 #: model's odds on these 13 and on 97 even ones are the same to a hundredth of a point,
 #: at a sixth of the time, measured on SPY's captured same-day chain)
 SCHEDULE_TIMES = tuple(1.0 - (1.0 - i / 12.0) ** 2 for i in range(13))
+#: a delta this near where it ends is at its end: the way left is the float's own rounding,
+#: and a share of it is no measure (est., ours: a billionth of a delta)
+AT_ITS_END = 1e-9
 
 
 def unwind_by_time(
@@ -271,8 +274,9 @@ def unwind_by_time(
     left = np.broadcast_to((1.0 - times) * days / 365.0, shape)
     each = [np.broadcast_to(v[:, None], shape) for v in priced_by]
     delta = bsm_delta_array(spot, each[0], left, *each[1:])
+    way = ends_at - delta[:, 0]
     with np.errstate(all="ignore"):
-        ran = (delta - delta[:, :1]) / (ends_at - delta[:, 0])[:, None]
+        ran = (delta - delta[:, :1]) / np.where(np.abs(way) > AT_ITS_END, way, np.nan)[:, None]
     traded = dollars @ np.where(np.isfinite(ran), ran, times)
     return SCHEDULE_TIMES, (*traded.tolist(), float(dollars.sum()))
 
@@ -722,6 +726,7 @@ def drift_parts(
     spot: float | None,
     day_sigma: float | None,
     day_volume: float | None,
+    offset: float = 0.0,
 ) -> tuple[float, float] | None:
     """Return (the drift of the net by the close, the part of it the funds' trade makes) (est.).
 
@@ -733,10 +738,14 @@ def drift_parts(
     drift is the law of their net exactly; with the two against each other it is less than
     the law of the net, for the market trades both and keeps the difference. Ours: the law
     is fitted on single orders (docs/SOURCES.md zarinelli-2015) and says nothing of two.
+    `offset`: the dollars of the dealers' hedging that trade against each other at times
+    of their own and so are in no net (hedging_offset): they trade all the same, and are
+    in the order's size. Without them a decay and an unwind that nearly cancel would be
+    priced at the rate of the little that is left, a rate with no bound.
     None when the law's inputs are not known; nothing to trade moves nothing.
     """
     hedging, funds = parts
-    gross = abs(hedging) + abs(funds)
+    gross = abs(hedging) + abs(funds) + offset
     whole = drift_to_close(gross, spot, day_sigma, day_volume)
     if whole is None:
         return None
@@ -2297,6 +2306,19 @@ def unwind_share_by_time(close: ByTheClose) -> tuple[Sequence[float], Sequence[f
     if not whole:
         return NOTHING_TIMED
     return times, [dollars / whole for dollars in traded]
+
+
+def hedging_offset(close: ByTheClose) -> float:
+    """Return the dollars of the dealers' hedging that trade against each other, in no net.
+
+    The later expiries' decay trades evenly and the settling expiries' unwind on its own
+    times (unwind_by_time), so one against the other is not one order of their net: the
+    two sizes together less the size of their net, 0 with the two on one side or either
+    nothing. Strikes of one part trade at the same times and are netted, as before.
+    """
+    decay = sum(v for v in close.decay.values() if v is not None)
+    unwind = sum(v for v in close.unwind.values() if v is not None)
+    return abs(decay) + abs(unwind) - abs(decay + unwind)
 
 
 def push_parts(close: ByTheClose, funds: tuple[float | None, str | None]) -> tuple[float, float]:
