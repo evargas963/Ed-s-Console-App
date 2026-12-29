@@ -8,17 +8,14 @@ live price.
 
 from __future__ import annotations
 
+import logging
 import math
 import multiprocessing
-import os
 import threading
 from collections.abc import Callable, Mapping, Sequence
-from concurrent.futures import ProcessPoolExecutor
-from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, replace
 from datetime import date, datetime
-from multiprocessing.connection import wait
-from multiprocessing.process import BaseProcess
+from multiprocessing.connection import Connection
 from typing import Literal, NotRequired, TypedDict
 
 import live_market_plane as lmp
@@ -224,6 +221,8 @@ from time_et import (
     time_to_expiry_years,
     when_age,
 )
+
+log = logging.getLogger("ed_server")
 
 #: the look-back windows the page offers (decision 11): minutes, or since the regular open; each
 #: column of the look-back follows the one chosen
@@ -1043,7 +1042,7 @@ def _by_the_close(
     decay, decay_reason = delta_decay(charms, spot, span.horizon_days)
     books = [published.priced_by_expiry[e] for e in settling]
     unwind, unwind_reason = unwind_settling(books, spot, changes)
-    timed = unwind_by_time(books, spot, changes, span.horizon_days)
+    timed = MODEL.run(unwind_by_time, books, spot, changes, span.horizon_days)
     return ByTheClose(decay, decay_reason, unwind, unwind_reason, timed)
 
 
@@ -1154,76 +1153,116 @@ def _scored(
     }
 
 
-def _end_after(program: BaseProcess) -> None:
-    """End the model process at once when the process `program` has ended: its one thread's job.
+def _serve(jobs: Connection) -> None:
+    """Answer each job the program hands over `jobs`, in the calculation's own process.
 
-    A pool's process holds its own end of the jobs' queue, so the program's end closes
-    nothing it waits on: a program ended at once (capture.end) or killed left it running,
-    holding the .venv's interpreter (measured 2026-12-29).
+    Each is (the job, its arguments), answered (what it returned, None), or (None, what it
+    raised) with its traceback logged here. The program's end, however it ends, closes its end
+    of the pipe: the read finds it closed and the process ends, so none is left running, holding
+    the .venv's interpreter (measured 2026-12-29 of a pool's process, which waited on).
     """
-    wait([program.sentinel])
-    os._exit(0)
+    while True:
+        try:
+            job, args, kwargs = jobs.recv()
+        except EOFError:
+            return
+        try:
+            answer = (job(*args, **kwargs), None)
+        except Exception as failed:  # the program's thread raises it (CalcProcess.run)
+            log.exception("%s failed in its own process", job.__name__)
+            answer = (None, failed)
+        jobs.send(answer)
 
 
-def _watch() -> None:
-    """Start the model process's watch of the process that started it, the program's."""
-    program = multiprocessing.parent_process()
-    threading.Thread(target=_end_after, args=(program,), daemon=True).start()
+class CalcProcessEnded(RuntimeError):
+    """A calculation's process ended before it answered a job, or was stopped."""
+
+
+class _Link:
+    """A calculation's process, started, and the program's end of the pipe to it."""
+
+    def __init__(self) -> None:
+        """Start the process, fresh (the `spawn` method on every system), on a pipe of its own."""
+        context = multiprocessing.get_context("spawn")
+        self.jobs, theirs = context.Pipe()
+        self.process = context.Process(target=_serve, args=(theirs,), daemon=True)
+        self.process.start()
+        theirs.close()
 
 
 class CalcProcess:
     """A calculation's own process: one pure job a time, beside no thread of the program.
 
-    The program has two: the model's (MODEL: calc.obligations.modelled, one Read simulated and
-    every odds read from it) and the levels' (server.LEVELS: calc.terrain_engine.compute_terrain,
-    a ticker's chain priced). The process is the standard library's (ProcessPoolExecutor, started
-    fresh: the `spawn` method on every system); it starts at the first job, loads the program's
-    modules once (4.5 s measured), and ends with the program (_end_after).
+    The program has two: the matrix's (MODEL: calc.obligations.modelled, one Read simulated and
+    every odds read from it, and the frame's array math) and the levels' (server.LEVELS:
+    calc.terrain_engine.compute_terrain, a ticker's chain priced). The thread that asks writes
+    the job to the process's pipe and reads its answer itself (docs/SOURCES.md python-pipe): the
+    process starts at the first job or ahead of it (warm), loads the program's modules once
+    (4.5 s measured), and ends with the program (_serve).
 
-    Why the model's: on a thread here its array math let go of the interpreter at every step and
-    waited a turn behind each busy thread to take it back (measured 2026-12-29: the simulation
+    Why a process: on a thread here array math lets go of the interpreter at every step and
+    waits a turn behind each busy thread to take it back (measured 2026-12-29: the simulation
     0.23 s alone and 60 s beside two busy threads, 0.6 s in a process; at the open a matrix
-    frame took 8 s, the model 85% of it, and a ticker's first frame 16 to 20 s).
+    frame took 8 s, the model 85% of it, and a ticker's first frame 16 to 20 s). The levels':
+    the pricing thread, the panels' lane and the loop that takes Schwab's stream each waited for
+    the interpreter about half the time they could run (2:05 PM CT that day: the interpreter
+    held 88% of the time), and compute_terrain was 74% of the pricing thread's work.
 
-    Why the levels': the pricing thread, the panels' lane and the loop that takes Schwab's
-    stream each waited for the interpreter about half the time they could run (measured
-    2026-12-29, 2:05 PM CT: the interpreter held 88% of the time; the pricing thread holding it
-    37% and able to run 89%, the lane 20% and 48%, the loop 16% and 62%), and compute_terrain
-    was 74% of the pricing thread's work. SPY's 13,346 contracts: 1,990 ms of the interpreter
-    on the thread, 528 ms to hand them to a process and take its answer.
+    Why one pipe and no pool: a pool hands a job on through two threads of its own, and each
+    hand-over between threads waits that same turn (measured 2026-12-29 on SPY's captured day,
+    beside one busy thread and beside three: a job that calculates nothing 236 and 689 ms
+    through ProcessPoolExecutor, 31 and 62 ms over the pipe; a whole matrix frame 0.89 and
+    2.80 s, and 0.45 and 0.94 s with its array math in the process too; 0.20 s alone).
     """
 
     def __init__(self) -> None:
-        """Hold the pool the jobs run in; its process starts at the first."""
-        self._pool = self._started()
+        """Hold no process yet: it starts at the first job, or ahead of it (warm)."""
+        self._turn = threading.Lock()
+        self._link: _Link | None = None
+        self._stopped = False
 
-    @staticmethod
-    def _started() -> ProcessPoolExecutor:
-        return ProcessPoolExecutor(1, multiprocessing.get_context("spawn"), initializer=_watch)
+    def _started(self) -> _Link:
+        if self._stopped:
+            raise CalcProcessEnded("the calculation's process is stopped")
+        if self._link is None:
+            self._link = _Link()
+        return self._link
 
     def warm(self) -> None:
         """Start the process ahead of the first job, so no job waits for its start."""
-        self._pool.submit(os.getpid)
+        with self._turn:
+            self._started()
 
     def run[**P, T](self, job: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> T:
-        """Return `job` of these, run in the process.
+        """Return `job` of these, run in the process; what it raised there is raised here.
 
-        A process that ended before it answered (killed, out of memory) fails this job,
-        by name: the panel says so in words (live_ui._frame), a pricing is logged and
+        A process that ended before it answered (killed, out of memory, stopped) fails this
+        job, by name: the panel says so in words (live_ui._frame), a pricing is logged and
         the next one prices (server._price_chain); the next job starts a new process.
         """
-        try:
-            return self._pool.submit(job, *args, **kwargs).result()
-        except BrokenProcessPool:
-            self._pool = self._started()
-            raise
+        with self._turn:
+            link = self._started()
+            try:
+                link.jobs.send((job, args, kwargs))
+                answer, failed = link.jobs.recv()
+            except (EOFError, OSError) as ended:
+                self._link = None
+                raise CalcProcessEnded(
+                    f"the process of {job.__name__} ended before it answered"
+                ) from ended
+        if failed is not None:
+            raise failed
+        return answer
 
     def stop(self) -> None:
-        """End the process at the program's stop: the job running ends, none waits."""
-        self._pool.shutdown(wait=False, cancel_futures=True)
+        """End the process at the program's stop: the job running ends, none waits or starts."""
+        self._stopped = True
+        link = self._link
+        if link is not None:
+            link.process.terminate()
 
 
-#: the one model process of the program (CalcProcess)
+#: the matrix's one process of the program (CalcProcess): its model and its array math
 MODEL = CalcProcess()
 
 #: a row's pairs (call, put) and amounts the page shades against the largest among the rows shown
@@ -1780,7 +1819,9 @@ def _matrix(
     # gamma, each side's volatility and the look-back: a side's bid is one value in all three
     contracts = published.priced_by_expiry[chosen]
     changes, at = moved
-    gamma, unpriced = expiry_gamma(
+    # in the matrix's process, as each array calculation of a frame is (CalcProcess)
+    gamma, unpriced = MODEL.run(
+        expiry_gamma,
         contracts,
         at.valued_at,
         sessions=at.sessions,

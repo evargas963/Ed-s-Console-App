@@ -13,12 +13,12 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import statistics
 import subprocess
 import sys
 import threading
 from collections.abc import Iterable, Mapping
-from concurrent.futures.process import BrokenProcessPool
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -160,7 +160,7 @@ from tests.feed_live_helper import daemon_bars, newest_bars, price_history
 from tests.real_chains import SPY_0DTE, spy_0dte_book, strike_of
 from tests.schwab_rest_standin import LocalSchwab
 from tests.shared_helpers import fixture_json
-from time_et import ET, et_date, sessions
+from time_et import ET, elapsed, et_date, sessions
 
 FX = Path(__file__).resolve().parent / "fixtures"
 
@@ -2608,7 +2608,7 @@ def test_the_funds_trade_moves_the_price_in_the_sessions_last_minutes_alone():
 
 
 def _model_processes() -> list[psutil.Process]:
-    """Return this process's children a pool started (multiprocessing's spawn_main).
+    """Return this process's children that calculate for it (multiprocessing's spawn_main).
 
     Beside them Linux runs multiprocessing's resource tracker, another child.
     """
@@ -2641,11 +2641,61 @@ def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
         # new process and the same readings
         (worker,) = [c for c in _model_processes() if c.pid not in before]
         worker.kill()
-        with pytest.raises(BrokenProcessPool):
+        with pytest.raises(push_confluence.CalcProcessEnded):
             model.run(modelled, cells, strikes, 700.0, moves, push)
         assert model.run(modelled, cells, strikes, 700.0, moves, push) == whole
+        # INDUCED: a job that raises. It is raised here as there, and the same process
+        # answers the next job
+        (worker,) = [c for c in _model_processes() if c.pid not in before]
+        with pytest.raises(ZeroDivisionError):
+            model.run(divmod, 1, 0)
+        assert model.run(os.getpid) == worker.pid
     finally:
         model.stop()
+    # stopped: its process ends, and a job asked of it fails by name and starts none
+    assert not psutil.wait_procs([worker], 10)[1]
+    with pytest.raises(push_confluence.CalcProcessEnded):
+        model.run(os.getpid)
+    assert {child.pid for child in _model_processes()} <= before
+
+
+@pytest.mark.alone
+def test_a_job_is_handed_to_its_process_and_answered_promptly_beside_a_busy_thread():
+    """A job that calculates nothing is answered within 100 ms beside a busy pure-Python thread.
+
+    INDUCED: one thread that never waits, as the program's busy threads in a session (the
+    stream's reader, the pricing, the Recorder). The thread that asks writes the job to the
+    process's pipe and reads the answer itself, so it waits for the interpreter only on its own
+    way back; handed on through a pool's two threads, each of those waited its turn too
+    (measured 2026-12-29 on Windows, nine hand-overs each: 16 to 47 ms over the pipe, 186 to
+    315 ms through ProcessPoolExecutor). Five hand-overs, judged at the fastest: another
+    program only ever lengthens one (Python's `timeit` docs).
+    """
+    model = push_confluence.CalcProcess()
+    busy = threading.Event()
+
+    def never_waits() -> None:
+        x = 0
+        while not busy.is_set():
+            for i in range(1000):
+                x += i * i
+
+    beside = threading.Thread(target=never_waits, daemon=True)
+    took = []
+    try:
+        process = model.run(os.getpid)
+        assert process != os.getpid()
+        beside.start()
+        for _ in range(5):
+            asked = elapsed()
+            assert model.run(os.getpid) == process
+            took.append(elapsed() - asked)
+    finally:
+        busy.set()
+        model.stop()
+    assert min(took) < 0.1, (
+        f"a job that calculates nothing took {min(took) * 1000:.0f} ms beside a busy thread"
+    )
 
 
 def test_the_model_process_ends_with_a_program_that_ends_at_once(tmp_path):
