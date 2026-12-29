@@ -564,6 +564,24 @@ def test_a_round_is_timed_only_when_it_asked_for_the_whole_watchlist(tmp_path, s
     assert sweep.round_sec is not None and sweep.round_sec > 0
 
 
+def test_a_round_that_passed_over_a_ticker_no_longer_due_is_not_timed(tmp_path, schwab):
+    """Production 2026-12-29 08:25:09 CT: "1 of 5 tickers delivered in 39 s" became the round.
+
+    A rotation was given the whole watchlist, and four of its five chains were no longer due
+    when their turn came. Its 39 s became the round every chain was judged by, and from the
+    open to 08:44 every ticker's levels read STALE against two rounds of 39 s while a whole
+    round took 860 s. INDUCED: after the close SPY's chain is due once; a second rotation
+    given SPY passes it over, and the round stays the first one's.
+    """
+    ticks = itertools.count(et_ts("2026-09-30 16:16:00"), 1.0)
+    sweep, _published, client = _sweep(tmp_path, schwab, lambda: next(ticks))
+    assert _rotate(sweep, client) == {"SPY"}
+    whole = sweep.round_sec
+    assert whole is not None and whole > 0
+    assert _rotate(sweep, client) == set()
+    assert sweep.round_sec == whole
+
+
 def test_a_stop_asked_inside_a_ticker_asks_schwab_for_nothing_more(tmp_path, schwab):
     """Production's stop of 2026-11-06 06:41:51 CT: the sweep went on asking for 28 s.
 
