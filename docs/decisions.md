@@ -182,6 +182,13 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   by the /simplify review the same night). The program says a stock's shares and a future's or an
   index's ticker alone, by the instrument (`instrument_identity.is_future`, `is_index`), whatever
   book is held.
+- 2026-12-29, the page draws what the forecast already serves (the operator: "they need to be built
+  and wired. include anything that is built but not wired as well."). Two values the program served
+  and no page drew: the order flow's points, a fourth bar in the strike band's families beside the
+  dealers', the realized volatility's and the funds'; and the options' own odds of the close, a mark
+  on the Direction card's bar and the words under it (`lean_priced_said`), so the model's odds are
+  read beside the baseline they are judged against (guidelines v1.1, premise 7: "the comparable
+  options-implied baseline"). No odds change; the forecast's version stays.
 - 2026-12-28, the rate when the unwind and the decay trade against each other (model version
   2026-12-28.5): a fault of version 2026-12-28.4, found by the code review of the same night and in
   production from 9:24 PM CT, the market closed, until this version. The unwind is made on its own
