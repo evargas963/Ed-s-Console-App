@@ -203,6 +203,20 @@ def test_the_closed_market_book_fixture_is_the_route_contract():
     assert live["book_said"] == f"NOT LIVE · {live['BOOK_TIME_text']}"
 
 
+def test_the_liquidity_cards_title_names_shares_for_a_stock_alone():
+    """The card's title as the program serves it: a stock's shares; a future or an index alone.
+
+    SPY with its real book, and without one (its book not yet arrived), is "SPY shares": the
+    title says what the instrument trades in, not whether a book is held. A future (/ES) and
+    an index ($SPX) have no shares to name (INDUCED: nothing of either is held).
+    """
+    assert build_book_closed_payload()["book_title"] == "SPY shares"
+    assert build_book_closed_payload(with_book=False, at=_RTH)["book_title"] == "SPY shares"
+    for symbol in ("/ES", "$SPX"):
+        panel = push_book.order_flow_microstructure(symbol, "NYSE_BOOK", _RTH)
+        assert (panel["book_title"], panel["book_status"]) == (symbol, "no_book")
+
+
 def test_the_live_price_rows_fixture_is_the_daemons_rows():
     """The committed price rows the desk's push-outage test draws are the daemon's own rows.
 
