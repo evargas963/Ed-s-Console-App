@@ -730,53 +730,55 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `stream_spine.look_back_changes_blob`), and the version of its record it last took, its seed, in
   `look_back_seeds`); a start reads the day's checkpoints an hour a step (`db.each_stored_block`,
   never a row a step, which gives up Python's lock at every row) and their changes in bulk
-  (`capture.restore_look_back`, `state._restored`, on a thread beside the console's reader of the
-  bus), and replays the option messages the Recorder kept from the newest's cut until the start
-  through the one intake (`OrderFlowState.take_look_back`), each read against its contract's record
-  as it stood, begun from its seed, read from the checkpoint the contract last changed in only once
-  the replay reaches a message of it (`capture._seed`). A checkpoint written in another form (the
-  program before 2026-12-29 kept each contract's own lists, as JSON) is passed over, and the log
-  says so. The reader goes on meanwhile, every other record applied as it comes, and each version
-  this run hands the look-back waits, in order, until the replay is taken (`OrderFlowState.hold`,
-  `take_held`), so none is merged into a newer one behind the restore; until then the look-back
-  shows "-". Measured on 2026-12-01's first hour (2,104 contracts, 4.7 million messages): a
-  checkpoint 0.27 MB stored, 65 ms of the reader's time (at most 244 ms) a minute. After it, the
-  same start brings back the stocks' quote steps, READs and trades of the day. Every
-  `STOCKS_KEPT_SEC` (300 s) a checkpoint keeps them whole in `look_back_stocks`
-  (`OrderFlowState.stocks_kept`), only from a program whose own start made them the day's, with no
-  version held and no READ's change waiting for the Recorder; a start begins from the newest of its
-  ET day (`OrderFlowState.restore_stocks`) and replays the LEVELONE_EQUITIES messages the Recorder
-  kept after its cut through the one intake (`capture.replay_quotes`,
+  (`capture.restore_look_back`, `state._restored`), first and alone, before the console's reader of
+  the bus, the program's other services and the Schwab connection start (`capture.serve_console`,
+  `streaming.restore_records`), and replays the option messages the Recorder kept from the newest's
+  cut until the start through the one intake (`OrderFlowState.take_look_back`), each read against
+  its contract's record as it stood, begun from its seed, read from the checkpoint the contract last
+  changed in only once the replay reaches a message of it (`capture._seed`). A checkpoint written in
+  another form (the program before 2026-12-29 kept each contract's own lists, as JSON) is passed
+  over, and the log says so. No version of this run is taken until the replay has ended, so none is
+  merged into a newer one behind the restore. It runs alone because each checkpoint it decodes gives
+  up Python's lock, and the replay waits for it back behind every busy thread: measured 2026-12-30
+  on that day's 302 checkpoints, read only, 0.7 s alone and 67 s beside two busy threads, and the
+  start that ran it on a thread beside the stored chains, the bar writer and the main thread's own
+  reads logged 19.4 s, holding the lock for 3.5% of the samples of its first 40 s. Measured on
+  2026-12-01's first hour (2,104 contracts, 4.7 million messages): a checkpoint 0.27 MB stored, 65
+  ms of the reader's time (at most 244 ms) a minute. After it, the same start brings back the
+  stocks' quote steps, READs and trades of the day. Every `STOCKS_KEPT_SEC` (300 s) a checkpoint
+  keeps them whole in `look_back_stocks` (`OrderFlowState.stocks_kept`), only from a program whose
+  own start made them the day's, with no READ's change waiting for the Recorder; a start begins from
+  the newest of its ET day (`OrderFlowState.restore_stocks`) and replays the LEVELONE_EQUITIES
+  messages the Recorder kept after its cut through the one intake (`capture.replay_quotes`,
   `OrderFlowState.take_recorded_quote`), and with none kept the day's from its midnight in ET.
   Measured on 2026-12-29's record, read only (168,668 quotes): the records taken to a cut 5 minutes
   before a start were kept in 74 to 111 ms, 0.99 MB stored, and the start from them was whole in
   0.14 to 0.23 s (619 quotes replayed), every value of the six stocks the same as the program that
   took the whole day; the day's replay from midnight took 54 to 189 s in that day's five starts. So
   the price response the matrix's Now panel reads against the day's minutes (`calc.quote_flow`) is
-  the day's, not the run's (operator 2026-12-14); the stocks' own versions wait for that replay
-  alone, and are taken when it ends. The options' restore runs first because it is the one read back
-  in seconds (operator 2026-12-29: "the look back should be a few seconds"). Measured on
-  2026-12-29's record, read only, beside the live program (936 checkpoints, 121 MB stored, 11,002
-  contracts, 1.64 million kept minutes): kept as each contract's own lists in JSON and added one by
-  one, the checkpoints took 81 to 91 s of the restore's own work, and that day's four starts logged
-  147 to 280 s for them beside the program's busy threads, after 124 to 189 s of the stock replay
-  (126 to 151 thousand quotes, each taken through the READ's own steps); kept as columns and read in
-  bulk, the same records, every value of all 11,002, are restored in 7.3 to 7.6 s, 3 s of it
-  unpacking, in the same 121 MB. SQLite commits each checkpoint whole or not at all, so one a crash
-  cut short is not there: the one before it is read, and a minute more replayed (`docs/SOURCES.md`
-  sqlite-atomic-commit); with no checkpoint of the day, or a restore that fails, the records begin
-  with the start. Each ET day's checkpoints are a chain of their own, each adding to the one before;
-  one that adds to a checkpoint not in the record (a row the database refused, kept in
-  `stream_write_failures`) is passed over with each after it, and the log says so: the start replays
-  every message since the last one in the chain, so no minute is missing. The checkpoints are kept
-  five sessions, by the daily keep (`stream_spine.KEPT_BY_TIME`; the operator's yes, message 542). A
-  reconnect of Schwab's stream keeps it: Schwab's counts run on, so the window's volume stays exact,
-  and the gap's trades arrive as one rise of volume, of which the last trade's own contracts have a
-  side and the others none, as in any rise Schwab merges (on SPY's same-day expiry of 2026-12-09,
-  89% of the volume came in rises larger than their last trade). When the stream stops, the newest
-  values stand and the header says OFFLINE. Read by the matrix (`push.confluence._looks`) over the
-  look-back the page picks. Enforced by: `tests/test_matrix_look_back_v1.py`,
-  `tests/test_look_back_restart_v1.py`.
+  the day's, not the run's (operator 2026-12-14); the stocks' own versions are taken once that
+  replay has ended. The options' restore runs first because it is the one read back in seconds
+  (operator 2026-12-29: "the look back should be a few seconds"). Measured on 2026-12-29's record,
+  read only, beside the live program (936 checkpoints, 121 MB stored, 11,002 contracts, 1.64 million
+  kept minutes): kept as each contract's own lists in JSON and added one by one, the checkpoints
+  took 81 to 91 s of the restore's own work, and that day's four starts logged 147 to 280 s for them
+  beside the program's busy threads, after 124 to 189 s of the stock replay (126 to 151 thousand
+  quotes, each taken through the READ's own steps); kept as columns and read in bulk, the same
+  records, every value of all 11,002, are restored in 7.3 to 7.6 s, 3 s of it unpacking, in the same
+  121 MB. SQLite commits each checkpoint whole or not at all, so one a crash cut short is not there:
+  the one before it is read, and a minute more replayed (`docs/SOURCES.md` sqlite-atomic-commit);
+  with no checkpoint of the day, or a restore that fails, the records begin with the start. Each ET
+  day's checkpoints are a chain of their own, each adding to the one before; one that adds to a
+  checkpoint not in the record (a row the database refused, kept in `stream_write_failures`) is
+  passed over with each after it, and the log says so: the start replays every message since the
+  last one in the chain, so no minute is missing. The checkpoints are kept five sessions, by the
+  daily keep (`stream_spine.KEPT_BY_TIME`; the operator's yes, message 542). A reconnect of Schwab's
+  stream keeps it: Schwab's counts run on, so the window's volume stays exact, and the gap's trades
+  arrive as one rise of volume, of which the last trade's own contracts have a side and the others
+  none, as in any rise Schwab merges (on SPY's same-day expiry of 2026-12-09, 89% of the volume came
+  in rises larger than their last trade). When the stream stops, the newest values stand and the
+  header says OFFLINE. Read by the matrix (`push.confluence._looks`) over the look-back the page
+  picks. Enforced by: `tests/test_matrix_look_back_v1.py`, `tests/test_look_back_restart_v1.py`.
 - **Tape.** Every trade Schwab sends on LEVELONE, equities and options, reaches the tape: each
   message that brings one is its own item to the console (D3), taken in order however late, and the
   tape's prints come from these items alone, never from a record a later message made. A print is
