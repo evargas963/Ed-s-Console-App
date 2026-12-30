@@ -686,7 +686,7 @@ schwab_down,"Why the Schwab socket is not open: connecting, or not connected sin
 schwab_last_frame_ts,Our clock when the reader last took any frame from Schwab,clock:any-frame
 schwab_reason,Why Schwab is UNAVAILABLE: no current heartbeat or the daemon's own reason; absent while AVAILABLE,ours:server.health
 schwab_socket_open,Whether a Schwab stream exists and Schwab sent a frame within the dead-socket limit of the status,ours:feed.connection.Connection.socket_open
-scope,"A strike window's size the page asked for; by its name (one of push.strike_rows.SCOPES)",asked:scope
+scope,"A strike window's size the page asked for; by its name (one of calc.terrain_engine.SCOPES)",asked:scope
 scope_value,The token's scope as Schwab sent it; None when not sent,ours:feed.schwab_client.inspect_token_file
 seconds,The sparkline's window; in seconds,ours:calc.order_flow.readout_card
 semantic_scope,The hours the level is read over: prior_rth_session or overnight_window or session_rth,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict|ours:calc.liquidity_value_engine.build_price_level_snapshot
