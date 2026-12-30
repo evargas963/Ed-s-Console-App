@@ -2148,9 +2148,10 @@ def confluence_payload(
     # the price, whose amplifier the regime says
     vanna = vanna_change(published.priced_by_expiry[chosen], changes, at)
     here = nearest_strike(strikes, live_spot)
-    reads, cells = _obligations(
-        stored, {*window, *(() if here is None else (here,))}, live_spot, candles, close, now, vanna
-    )
+    worded = set(window)
+    if here is not None:
+        worded.add(here)
+    reads, cells = _obligations(stored, worded, live_spot, candles, close, now, vanna)
     closing = closing_dollars(candles, sessions(), now)
     books = (
         _option_books(published.priced_by_expiry[chosen], window, now.timestamp()),

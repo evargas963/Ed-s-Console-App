@@ -255,10 +255,13 @@ def test_every_strike_is_read_and_only_the_rows_asked_get_their_words():
     assert list(reads) == matrix.strikes and len(matrix.strikes) > 3 * len(shown), "not vacuous"
     assert sorted(cells) == shown
     assert all({k: cells[s][k] for k in reads[s]} == reads[s] for s in shown)
-    moved = [s for s in matrix.strikes if s in vanna and matrix.readings[s].vanna is not None]
+    moved = {
+        s: held
+        for s in matrix.strikes
+        if s in vanna and (held := matrix.readings[s].vanna) is not None
+    }
     assert len(moved) > len(shown), "the day's trades move strikes past the rows shown"
-    for s in moved:
-        assert reads[s]["vanna_trade"] == matrix.readings[s].vanna + vanna[s]
+    assert all(reads[s]["vanna_trade"] == held + vanna[s] for s, held in moved.items())
 
 
 def test_the_matrix_is_sent_again_with_each_price():
