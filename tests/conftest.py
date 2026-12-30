@@ -69,6 +69,9 @@ os.environ["SCHWAB_CALLBACK_URL"] = "https://127.0.0.1:8182"
 # itself, which would stop every thread while it visits all a process holds, as none does in the
 # program's session
 capture.set_collector()
+# and Windows' timer as the program's start asks for it (capture.set_timer): a timed wait ends
+# when it is due, as in the program
+capture.set_timer()
 
 #: fixtures several test files share, loaded by pytest after this module has set the environment
 pytest_plugins = ["tests.liquidity_friday"]
