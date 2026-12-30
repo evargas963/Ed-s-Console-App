@@ -1645,14 +1645,16 @@
       _tradeCell = tradeWhen(q, false);
       _tradeShown = _tradeCell != null ? q.trade_said : null;
       var trade = tradeWhen(q, true);
+      // Schwab's change of the last price: a future's is its own field
+      var future = q.FUTURE_CHANGE_PERCENT;
       paintQuote({
         LAST_PRICE_text: q.LAST_PRICE_text,
         bidText: q.BID_PRICE_text,
         askText: q.ASK_PRICE_text,
         chgPct: q.REGULAR_MARKET_CHANGE_PERCENT,
-        chgPctExt: q.NET_CHANGE_PERCENT,
+        chgPctExt: future == null ? q.NET_CHANGE_PERCENT : future,
         chgPctText: q.REGULAR_MARKET_CHANGE_PERCENT_text,
-        chgPctExtText: q.NET_CHANGE_PERCENT_text,
+        chgPctExtText: future == null ? q.NET_CHANGE_PERCENT_text : window.EdFormat.change(future),
         quoteTime: q.QUOTE_TIME_MILLIS_text,
         feedCls: q.feed_live ? "" : "stale",
         feedLabel: q.feed_label,

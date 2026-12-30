@@ -153,7 +153,7 @@ def test_a_sides_trust_is_twice_its_share_right_less_one_and_the_mornings_move_i
     assert side_gain([100.0], 50.0, 20) == pytest.approx(2.0 * (50.0 * 20 + 100.0) / 2100.0 - 1.0)
     said = trust_words(SideTrust(0.446, 0.0, 3, 2), 20)
     assert said == (
-        "dealer positions, today's option trades move them at 45% of their size where the "
+        "dealer positions, the session's option trades move them at 45% of their size where the "
         "trade's own price gave the side and 0% where the side was estimated over a volume "
         "step (2p - 1 at a share right p: 72.30% published and a coin, each counted as 20 "
         "mornings, with 3 and 2 of our own mornings checked); that dealers are long the "

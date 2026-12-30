@@ -412,7 +412,7 @@ levels_above,"The key levels priced above the matrix's top row; each its Level; 
 levels_age_text,The age of the levels' time at the panel's instant as the screen shows it; None before any levels,derived:time_et.age_text
 levels_below,"The key levels priced below the matrix's bottom row; each its Level; empty with no matrix",derived:push.confluence._tags|ours:push.confluence._unavailable
 levels_state_text,The levels' state and its time as every as-of mark says them,text:levels_state
-levels_stale_reason,Why the levels are not LIVE or CLOSE in words; empty while they are,derived:push.verdict.terrain_staleness
+levels_stale_reason,Why the levels are not current in words; empty while LIVE and once their market has closed,derived:push.verdict.terrain_staleness
 levels_state,The levels' verdict: LIVE or CLOSE or STALE or NOT LIVE,derived:push.verdict.terrain_staleness
 levels_stop,The running levels loop's stop; None while no loop runs,ours:server.start_terrain_loop
 levels_text,The count of the venue's bid and ask levels in words; shown while a side has fewer than the card's deepest view; None otherwise,derived:calc.order_flow._readout|derived:calc.order_flow.readout_card
@@ -1261,7 +1261,7 @@ tweak_status,"A line's status: Proving under 20 full days, then OK, Watch or Act
 tweak_tone,"The status's tone: pos, warn or neg; None with no status, or Proving",ours:push.report_card._tweak_lines
 todo_text,"What the line asks for, in words; a constant changes only on the operator's yes",ours:push.report_card._tweak_lines
 session_text,The session the card is of and how far it is judged; or why there is none,ours:push.report_card.report_card
-verdict_lead_text,"The card's verdict: beat, behind or even with the plain odds today, or not judged yet",ours:push.report_card.verdict
+verdict_lead_text,"The card's verdict: beat, behind or even with the plain odds this session, or not judged yet",ours:push.report_card.verdict
 verdict_tone,"The verdict's tone: pos ahead, neg behind; None even or not judged",ours:push.report_card.verdict
 verdict_rest_text,"The scores of the side the verdict names (beaten when ahead, lost when behind, as many each way when even), and the record so far: its full days ahead, behind and even, and how many partial days are left out",ours:push.report_card.verdict
 near_tile,The score of the calls of a touch within 15 minutes,ours:push.report_card.report_card

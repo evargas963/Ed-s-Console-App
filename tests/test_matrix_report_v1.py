@@ -893,12 +893,19 @@ NO_RECORD = "No session of the record is marked yet."
 @pytest.mark.parametrize(
     ("won", "judged", "over", "lead", "tone", "scores"),
     [
-        (3, 4, True, "Beat the plain odds today", "pos", "on 3 of 4 scores."),
-        (1, 4, True, "Behind the plain odds today", "neg", "on 3 of 4 scores."),
-        (2, 4, True, "Even with the plain odds today", None, "on 2 of 4 scores each way."),
-        (0, 1, False, "Behind the plain odds today", "neg", "on 1 of 1 score so far."),
-        (1, 2, False, "Even with the plain odds today", None, "on 1 of 2 scores each way so far."),
-        (0, 0, False, "Not judged yet today", None, "on any score."),
+        (3, 4, True, "Beat the plain odds this session", "pos", "on 3 of 4 scores."),
+        (1, 4, True, "Behind the plain odds this session", "neg", "on 3 of 4 scores."),
+        (2, 4, True, "Even with the plain odds this session", None, "on 2 of 4 scores each way."),
+        (0, 1, False, "Behind the plain odds this session", "neg", "on 1 of 1 score so far."),
+        (
+            1,
+            2,
+            False,
+            "Even with the plain odds this session",
+            None,
+            "on 1 of 2 scores each way so far.",
+        ),
+        (0, 0, False, "Not judged yet this session", None, "on any score."),
     ],
 )
 def test_the_verdict_counts_the_scores_of_the_side_it_names(
@@ -2169,7 +2176,10 @@ def test_calls_whose_session_hours_schwab_has_not_answered_are_not_judged(record
             None,
             unheld,
         )
-    assert (card["verdict_lead_text"], card["verdict_tone"]) == ("Not judged yet today", None)
+    assert (card["verdict_lead_text"], card["verdict_tone"]) == (
+        "Not judged yet this session",
+        None,
+    )
 
 
 def cards() -> dict:
@@ -2315,7 +2325,7 @@ def test_after_the_close_a_score_with_nothing_to_judge_counts_what_it_read_and_s
     assert card["near_tile"]["tile_calls_text"] == f"0 calls: 0 of {len(SHEETS)} windows"
     hours_read = len(hourly(SHEETS, OVER))
     assert card["close_tile"]["tile_calls_text"] == f"0 calls: 0 of {hours_read} hours"
-    assert card["hold_tile"]["tile_calls_text"] == "0 touches today"
+    assert card["hold_tile"]["tile_calls_text"] == "0 touches this session"
     for tile in (card["near_tile"], card["close_tile"], card["hold_tile"], card["way_tile"]):
         assert tile["tile_value_text"] is None
         assert tile["tile_reason"] == push_report_card.NOTHING_JUDGED
@@ -2547,7 +2557,7 @@ def test_the_card_is_whole_with_no_call_and_fills_as_the_session_goes():
     assert so_far["strike_lines"] == []
     assert done["strikes_said_text"] == "what was called at 01:00 PM CT, and what happened"
     assert (none["verdict_lead_text"], none["verdict_tone"], none["verdict_rest_text"]) == (
-        "Not judged yet today",
+        "Not judged yet this session",
         None,
         f"on any score. {NO_RECORD}",
     )

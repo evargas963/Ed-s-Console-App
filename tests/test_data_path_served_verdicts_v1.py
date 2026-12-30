@@ -28,6 +28,7 @@ from option_contract import read_chain
 from push import contract as push_contract
 from push import strikes as push_strikes
 from push import terrain as push_terrain
+from push import verdict as push_verdict
 from state import capture_store, level_store
 from tests.capture_store import store_capture
 from tests.conftest import MARKETS_ANSWERS
@@ -150,6 +151,11 @@ def test_the_levels_are_judged_by_the_tickers_own_option_market(
     assert body["levels_time_ct"] is not None
     # every as-of mark's phrase (operator 2026-12-01): the state word, then the time
     assert body["levels_state_text"] == f"{state} · {body['levels_time_ct']}"
+    # the close's levels while the ticker's options trade say what they stand on; after its own
+    # close they need no why
+    if state == "CLOSE":
+        why = push_verdict.ON_THE_LAST_CLOSE if at == _et(9, 31) else ""
+        assert body["levels_stale_reason"] == why
 
 
 @pytest.mark.parametrize(

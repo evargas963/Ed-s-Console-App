@@ -2,7 +2,7 @@
   "none": {
     "ticker": "SPY",
     "session_text": "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of the regular session",
-    "verdict_lead_text": "Not judged yet today",
+    "verdict_lead_text": "Not judged yet this session",
     "verdict_tone": null,
     "verdict_rest_text": "on any score. No session of the record is marked yet.",
     "near_tile": {
@@ -29,7 +29,7 @@
     },
     "hold_tile": {
       "tile_title": "Hold if touched",
-      "tile_calls_text": "0 touches today",
+      "tile_calls_text": "0 touches this session",
       "tile_value_text": null,
       "tile_tone": null,
       "tile_reason": "no call of the matrix is recorded for this ticker yet: one is made each quarter hour of the regular session",
@@ -245,7 +245,7 @@
   "so_far": {
     "ticker": "SPY",
     "session_text": "Fri Dec 11, so far at 12:15 PM CT",
-    "verdict_lead_text": "Behind the plain odds today",
+    "verdict_lead_text": "Behind the plain odds this session",
     "verdict_tone": "neg",
     "verdict_rest_text": "on 1 of 1 score so far. No session of the record is marked yet.",
     "near_tile": {
@@ -272,7 +272,7 @@
     },
     "hold_tile": {
       "tile_title": "Hold if touched",
-      "tile_calls_text": "0 touches today",
+      "tile_calls_text": "0 touches this session",
       "tile_value_text": null,
       "tile_tone": null,
       "tile_reason": "judged once its window has passed",
@@ -559,7 +559,7 @@
   "after_close": {
     "ticker": "SPY",
     "session_text": "Fri Dec 11, after the close",
-    "verdict_lead_text": "Behind the plain odds today",
+    "verdict_lead_text": "Behind the plain odds this session",
     "verdict_tone": "neg",
     "verdict_rest_text": "on 2 of 3 scores. Day 1 of the record: 0 days ahead, 1 behind.",
     "near_tile": {
@@ -586,7 +586,7 @@
     },
     "hold_tile": {
       "tile_title": "Hold if touched",
-      "tile_calls_text": "5 touches today",
+      "tile_calls_text": "5 touches this session",
       "tile_value_text": "4 of 5 right",
       "tile_tone": "pos",
       "tile_reason": null,
@@ -1128,7 +1128,7 @@
   "record_of_twenty": {
     "ticker": "SPY",
     "session_text": "Fri Dec 11, after the close",
-    "verdict_lead_text": "Behind the plain odds today",
+    "verdict_lead_text": "Behind the plain odds this session",
     "verdict_tone": "neg",
     "verdict_rest_text": "on 2 of 3 scores. Day 20 of the record: 0 days ahead, 20 behind. Left out: 1 partial day.",
     "near_tile": {
@@ -1155,7 +1155,7 @@
     },
     "hold_tile": {
       "tile_title": "Hold if touched",
-      "tile_calls_text": "5 touches today",
+      "tile_calls_text": "5 touches this session",
       "tile_value_text": "4 of 5 right",
       "tile_tone": "pos",
       "tile_reason": null,
@@ -1697,7 +1697,7 @@
   "direction": {
     "ticker": "SPY",
     "session_text": "Fri Dec 11, after the close",
-    "verdict_lead_text": "Beat the plain odds today",
+    "verdict_lead_text": "Beat the plain odds this session",
     "verdict_tone": "pos",
     "verdict_rest_text": "on 3 of 3 scores. No session of the record is marked yet.",
     "near_tile": {
@@ -1724,7 +1724,7 @@
     },
     "hold_tile": {
       "tile_title": "Hold if touched",
-      "tile_calls_text": "4 touches today",
+      "tile_calls_text": "4 touches this session",
       "tile_value_text": "4 of 4 right",
       "tile_tone": "pos",
       "tile_reason": null,
@@ -2242,7 +2242,7 @@
   "settled": {
     "ticker": "SPY",
     "session_text": "Fri Dec 11, after the close",
-    "verdict_lead_text": "Beat the plain odds today",
+    "verdict_lead_text": "Beat the plain odds this session",
     "verdict_tone": "pos",
     "verdict_rest_text": "on 3 of 3 scores. Day 1 of the record: 0 days ahead, 1 behind.",
     "near_tile": {
@@ -2269,7 +2269,7 @@
     },
     "hold_tile": {
       "tile_title": "Hold if touched",
-      "tile_calls_text": "4 touches today",
+      "tile_calls_text": "4 touches this session",
       "tile_value_text": "4 of 4 right",
       "tile_tone": "pos",
       "tile_reason": null,

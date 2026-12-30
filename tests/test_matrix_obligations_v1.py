@@ -1734,16 +1734,16 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     both = summary(cells, spot, close, 4e9, flow, NOT_SENT)
     assert both["option_flow"] == -300e6
     assert both["option_flow_text"] == (
-        "Dealers sold $300.00M of stock against today's option trades (est.)"
+        "Dealers sold $300.00M of stock against the session's option trades (est.)"
     )
     # both shares are said: the side a trade showed, and the side estimated from the quote
     # (operator 2026-12-26)
     assert both["option_flow_known_text"] == (
-        "side measured for 20%, estimated for 70% of today's 10,000 contracts"
+        "side measured for 20%, estimated for 70% of the session's 10,000 contracts"
     )
     assert both["pressure_score"] == pytest.approx((100 * net / gross - 75.0) / 2)
     assert both["pressure_parts_text"] == (
-        f"by the close {100 * net / gross:+.0f} · option flow today -75 · "
+        f"by the close {100 * net / gross:+.0f} · option flow this session -75 · "
         "2 of 2 parts known, equal weight"
     )
     # INDUCED: a contract that traded has no multiplier: the flow is not known, and says why

@@ -2071,6 +2071,7 @@
     "TOTAL_VOLUME_unit": "shares",
     "REGULAR_MARKET_CHANGE_PERCENT": -0.359958,
     "NET_CHANGE_PERCENT": -0.359958,
+    "FUTURE_CHANGE_PERCENT": null,
     "REGULAR_MARKET_CHANGE_PERCENT_text": "-0.36%",
     "NET_CHANGE_PERCENT_text": "-0.36%",
     "NET_CHANGE": -2.735,
@@ -14386,8 +14387,8 @@
       "by_close_share_short_text": "by close \u00b7 46% of last 30 min",
       "option_flow": null,
       "option_flow_text": null,
-      "option_flow_reason": "the stream holds no option trade of today with a side",
-      "option_flow_known_text": "side measured for 0%, estimated for 0% of today's 2,683,916 contracts",
+      "option_flow_reason": "the stream holds no option trade of the session with a side",
+      "option_flow_known_text": "side measured for 0%, estimated for 0% of the session's 2,683,916 contracts",
       "pressure_score": 92.44120484393098,
       "pressure_score_text": "+92",
       "pressure_parts_text": "by the close +92 \u00b7 1 of 2 parts known, equal weight",
@@ -14480,7 +14481,7 @@
         "flow_points_error": null
       },
       "lean_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +6.1 \u00b10.4 \u00b7 today's realized variance -0.7 \u00b10.2 by the close; dealer positions +1.0 \u00b10.2 \u00b7 today's realized variance -0.2 \u00b10.1 within the near window.",
-      "family_trust_said": "How far the model trusted each (est.): today's realized variance, 60 minutes of today weigh 84% of the level now and 13% of the day's, the rest the prior that the options priced the move right; dealer positions, today's option trades move them at 45% of their size where the trade's own price gave the side and 0% where the side was estimated over a volume step (2p - 1 at a share right p: 72.30% published and a coin, each counted as 20 mornings, with 0 and 0 of our own mornings checked); that dealers are long the calls and short the puts open this morning is an assumption taken whole; order flow, not in this forecast: Schwab has sent no change of this ticker's best bid and ask in the last minute; leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
+      "family_trust_said": "How far the model trusted each (est.): today's realized variance, 60 minutes of today weigh 84% of the level now and 13% of the day's, the rest the prior that the options priced the move right; dealer positions, the session's option trades move them at 45% of their size where the trade's own price gave the side and 0% where the side was estimated over a volume step (2p - 1 at a share right p: 72.30% published and a coin, each counted as 20 mornings, with 0 and 0 of our own mornings checked); that dealers are long the calls and short the puts open this morning is an assumption taken whole; order flow, not in this forecast: Schwab has sent no change of this ticker's best bid and ask in the last minute; leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
       "lean_without_said": "without funds",
       "move_low": 752.8357453603999,
       "move_low_text": "752.84",
@@ -14590,7 +14591,7 @@
           "agree_tone": "",
           "agree_said": "not known",
           "agree_amount_text": null,
-          "agree_hover": "the dealers' hedges of today's option trades: not known"
+          "agree_hover": "the dealers' hedges of the session's option trades: not known"
         },
         {
           "agree_part": "book",
@@ -14665,7 +14666,7 @@
     "reason": null,
     "expirationDate": "2026-11-12T21:00:00.000+00:00",
     "expirationDate_text": "11/12/2026",
-    "status_text": "LIVE \u00b7 chain as of Thu 11/12 09:31 AM CT, 0s old",
+    "status_text": "LIVE \u00b7 as of Thu 11/12 09:31 AM CT, 0s old",
     "rows": [
       {
         "strikePrice": 762.0,
@@ -16944,8 +16945,8 @@
       "by_close_share_short_text": "by close \u00b7 46% of last 30 min",
       "option_flow": null,
       "option_flow_text": null,
-      "option_flow_reason": "the stream holds no option trade of today with a side",
-      "option_flow_known_text": "side measured for 0%, estimated for 0% of today's 2,683,916 contracts",
+      "option_flow_reason": "the stream holds no option trade of the session with a side",
+      "option_flow_known_text": "side measured for 0%, estimated for 0% of the session's 2,683,916 contracts",
       "pressure_score": 92.44120484393098,
       "pressure_score_text": "+92",
       "pressure_parts_text": "by the close +92 \u00b7 1 of 2 parts known, equal weight",
@@ -17038,7 +17039,7 @@
         "flow_points_error": null
       },
       "lean_parts_said": "Points from each family, the model less the same draws without it (est.; \u00b1 its standard error on those draws; one removed at a time, so they need not add up): dealer positions +5.1 \u00b10.3 \u00b7 today's realized variance +0.0 \u00b10.0 by the close; dealer positions +0.7 \u00b10.1 \u00b7 today's realized variance 0.0 \u00b10.0 within the near window.",
-      "family_trust_said": "How far the model trusted each (est.): today's realized variance, 60 minutes of today weigh 84% of the level now and 13% of the day's, the rest the prior that the options priced the move right; dealer positions, today's option trades move them at 45% of their size where the trade's own price gave the side and 0% where the side was estimated over a volume step (2p - 1 at a share right p: 72.30% published and a coin, each counted as 20 mornings, with 0 and 0 of our own mornings checked); that dealers are long the calls and short the puts open this morning is an assumption taken whole; order flow, not in this forecast: Schwab has sent no change of this ticker's best bid and ask in the last minute; leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
+      "family_trust_said": "How far the model trusted each (est.): today's realized variance, 60 minutes of today weigh 84% of the level now and 13% of the day's, the rest the prior that the options priced the move right; dealer positions, the session's option trades move them at 45% of their size where the trade's own price gave the side and 0% where the side was estimated over a volume step (2p - 1 at a share right p: 72.30% published and a coin, each counted as 20 mornings, with 0 and 0 of our own mornings checked); that dealers are long the calls and short the puts open this morning is an assumption taken whole; order flow, not in this forecast: Schwab has sent no change of this ticker's best bid and ask in the last minute; leveraged funds, not in this forecast: Schwab has not sent today the shares, leverage or close of SDS, SH, SPDN, SPUU, SPXL, SPXS, SPXU, SPYU, SSO, UPRO.",
       "lean_without_said": "without funds",
       "move_low": 753.7303329514099,
       "move_low_text": "753.73",
@@ -17148,7 +17149,7 @@
           "agree_tone": "",
           "agree_said": "not known",
           "agree_amount_text": null,
-          "agree_hover": "the dealers' hedges of today's option trades: not known"
+          "agree_hover": "the dealers' hedges of the session's option trades: not known"
         },
         {
           "agree_part": "book",
@@ -17223,7 +17224,7 @@
     "reason": null,
     "expirationDate": "2026-11-13T21:00:00.000+00:00",
     "expirationDate_text": "11/13/2026",
-    "status_text": "LIVE \u00b7 chain as of Thu 11/12 09:31 AM CT, 0s old",
+    "status_text": "LIVE \u00b7 as of Thu 11/12 09:31 AM CT, 0s old",
     "rows": [
       {
         "strikePrice": 762.0,
