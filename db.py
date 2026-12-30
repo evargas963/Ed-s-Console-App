@@ -1,7 +1,7 @@
 """db.py — the program's reads of the one database (db_authority.canonical_db_path).
 
-Every read is read-only (SQLite's mode=ro): the rows a start reads back (stored_rows, or a
-block at a time, each_stored_block), each ticker's stored chain
+Every read is read-only (SQLite's mode=ro): the rows a start reads back (stored_rows, one at a
+time, each_stored_row, or a block at a time, each_stored_block), each ticker's stored chain
 captures (last_capture_per_day) and the level crosses (EdDB). The Recorder
 (stream_spine.CaptureWriter) is the database's one writer.
 """
@@ -49,6 +49,16 @@ def _stored_table(db_path: str | Path, table: str) -> Generator[sqlite3.Connecti
         conn.close()
 
 
+def each_stored_row(db_path: str | Path, table: str, query: str, *args: object) -> Iterator[Any]:
+    """Yield the rows `query` reads of the record's `table`, one at a time, read at startup.
+
+    The database is closed once the last row is read or its reader stops (_stored_table).
+    """
+    with _stored_table(db_path, table) as conn:
+        if conn is not None:
+            yield from conn.execute(query, args)
+
+
 def each_stored_block(
     db_path: str | Path, table: str, query: str, span: tuple[float, float], block_sec: float
 ) -> Iterator[list[Any]]:
@@ -56,7 +66,7 @@ def each_stored_block(
 
     `query` binds a low and a high bound and answers one row: its rows as one JSON array of
     arrays (SQLite's json_group_array, which carries a number exactly). It is asked once for each
-    `block_sec` seconds of the span, in order, on one connection. A row a step (stored_rows)
+    `block_sec` seconds of the span, in order, on one connection. A row a step (each_stored_row)
     gives up Python's lock at each one, as opening the database does, and a thread of the running
     program waits for it back: the day's stock quotes took 414 s to read back at a start in
     regular hours, against 6 s read alone (2026-12-24, 152,255 rows).
@@ -71,13 +81,8 @@ def each_stored_block(
 
 
 def stored_rows(db_path: str | Path, table: str, query: str, *args: object) -> list[Any]:
-    """Return the rows `query` reads of the record's `table`, read at startup.
-
-    For the few rows of a read (a day's many are each_stored_block's); none for a database or
-    a table that is not there yet (_stored_table).
-    """
-    with _stored_table(db_path, table) as conn:
-        return [] if conn is None else list(conn.execute(query, args))
+    """Return the rows `query` reads of the record's `table`, read at startup (each_stored_row)."""
+    return list(each_stored_row(db_path, table, query, *args))
 
 
 def last_capture_per_day(
