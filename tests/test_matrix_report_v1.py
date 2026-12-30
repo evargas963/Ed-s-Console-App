@@ -3753,6 +3753,40 @@ def test_the_card_says_each_familys_record_with_it_against_without_it():
 
 
 @pytest.mark.usefixtures("feed")
+def test_the_card_says_no_family_of_this_version_is_graded_when_another_version_made_the_session():
+    """INDUCED: the one marked session holds its families' points under no one version.
+
+    As 2026-12-29 stood on 2026-12-30: its calls hold each family's points and were graded,
+    but more than one version of the model made them, so no line of this model's record
+    counts them, and the card says so in place of "no graded call holds a family's points".
+    """
+    late: list[CallSheet] = [
+        {
+            **s,
+            "call_ts": s["call_ts"] + 30.0,
+            "lean_near_up": 60.0,
+            "lean_near_parts": _points(10.0),
+        }
+        for s in SHEETS
+    ]
+    at = datetime.fromtimestamp(CLOSED + 180.0, ET)
+    _hold_the_day(BARS, late)
+    _feed_the_trades(lambda record: ofls.push_level_one("LEVELONE_EQUITIES", record))
+    assert push_report_card.report_card(TK, at)["family_lines"]
+    mark = day_mark(DATE, late, BARS, OVER, ofls.day_trades(TK, DATE))
+    assert mark is not None and mark.get("family_days")
+    _hold_marked(cast("DayMark", {**mark, "model_version": None}), DATE)
+    card = push_report_card.report_card(TK, at)
+    assert (card["family_lines"], card["family_rule_text"]) == (
+        [],
+        "No graded call of this model's version holds a family's points yet: they are kept "
+        "with each call from 2026-12-28 and graded as its window passes, and a session another "
+        "version of the model made is none of this record.",
+    )
+    ofls.clear_all_live_state()
+
+
+@pytest.mark.usefixtures("feed")
 def test_the_card_says_why_no_family_is_graded_while_no_call_holds_its_points():
     """The day's calls as recorded, kept before the field: no family line, and why is said."""
     _hold_the_day(BARS)

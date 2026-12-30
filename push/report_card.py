@@ -1447,8 +1447,9 @@ FAMILY_RULE = (
     "family's points from 2026-12-28."
 )
 NO_FAMILY_GRADED = (
-    "No graded call holds a family's points yet: they are kept with each call from "
-    "2026-12-28 and graded as its window passes."
+    "No graded call of this model's version holds a family's points yet: they are kept with "
+    "each call from 2026-12-28 and graded as its window passes, and a session another version "
+    "of the model made is none of this record."
 )
 
 
