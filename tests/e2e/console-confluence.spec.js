@@ -658,6 +658,21 @@ test("the lines of the ladder: the expected move's bounds, the day's high and lo
   sock.quotes([priceRow("SPY", 757.075, { HIGH_PRICE: 757.5, LOW_PRICE: 755.6 })]);
   await expect(page.locator("#cmDayHigh")).toHaveText("Day high 757.50");
   expect(await beside("cmDayHigh")).toEqual(["758", "757.075"]);
+  // the price's pill is over every other line's (operator 2026-12-30: "i should always be able
+  // to the the price pill on the lines column"): with the day's high and low a cent either side
+  // of the price, the price's pill is what shows from its left edge to its right
+  sock.quotes([priceRow("SPY", 757.075, { HIGH_PRICE: 757.085, LOW_PRICE: 757.065 })]);
+  await expect(page.locator("#cmDayLow")).toHaveText("Day low 757.07");
+  expect(await beside("cmDayLow")).toEqual(["757.075", "757"]);
+  expect(
+    await page.locator("#cmSpot .cms-pill").evaluate((pill) => {
+      pill.scrollIntoView({ block: "center" });
+      const r = pill.getBoundingClientRect();
+      return [r.left + 6, (r.left + r.right) / 2, r.right - 6].map((x) =>
+        pill.contains(document.elementFromPoint(x, (r.top + r.bottom) / 2)),
+      );
+    }),
+  ).toEqual([true, true, true]);
   // every strike's row holds: the lines are rows of their own
   await expect(page.locator(STRIKES)).toHaveCount(body.rows.length);
   // the lane: the strike the price is more likely to touch first, and where a move stalls or
