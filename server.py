@@ -1158,7 +1158,7 @@ def _publish_levels(
     # the ticker's contracts are the ones Schwab listed in its newest chain
     listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts_by_symbol
     p = _price_chain_values(tk, chain, listed, closed is None, kept, now)
-    snap = LEVELS.run(compute_terrain, tk, p.priced, spot, now=valued_at, sessions=sessions())
+    snap = LEVELS.run_on(compute_terrain, tk, p.priced, spot, now=valued_at, sessions=sessions())
     captures_key, prior = _prior(tk, previous, kept, captures, fetched_ts)
     # the heatmap grid of this pricing, built when a page first asks it (PublishedLevels.surface)
     surface_maker = (
