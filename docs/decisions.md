@@ -176,6 +176,15 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   grades, is the session's last 30 minutes (02:30 PM CT on a full day), where it was the last hour:
   the graded call is the one said 30 minutes before the close, against the official close. The
   model's version changes with the call's rule, so no session's grade mixes the two.
+- 2026-12-29, the finish checklist's rules are carried by the one hook and checked at four points of
+  every change (the operator: "why can't you have one hook that says these are the rules i follow
+  from the checklist?"; "and that you must check each and everyone before you code, after you code,
+  after you merge and push and put into production?"). `tools/wiring_rules.py` puts them in front of
+  the agent on every message, with the five rules: checked one by one before coding, after coding,
+  after the push and the merge, and after the deploy, each check written in its checklist item with
+  the evidence. A rule a machine can check is refused at the action: a test run while the program is
+  starting (`tools/operator_law_guard.py`; the agent ran one beside the start of 2026-12-29 14:11
+  CT).
 - 2026-12-29, the report card's two lines that never filled (the operator: "they need to be built
   and wired. include anything that is built but not wired as well."). The tweak list's Dealer
   position line said its estimate was not built; it is, and each morning checks it against Schwab's

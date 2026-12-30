@@ -1,4 +1,4 @@
-"""The operator's five rules, put in front of the agent on every message he sends.
+"""The operator's five rules and his checklist's, put in front of the agent on every message.
 
 The hook is UserPromptSubmit. Wired by `.claude/settings.json`.
 
@@ -34,6 +34,19 @@ RULES = (
     " would a bank do? Is it repo wide? Is every link repaired at its source?"
 )
 
+#: the finish checklist's standing rules and the four points of every change they are checked
+#: at (operator 2026-12-29: "why can't you have one hook that says these are the rules i follow
+#: from the checklist?"; "you must check each and everyone before you code, after you code, after
+#: you merge and push and put into production")
+CHECKPOINTS = (
+    "\nThe finish checklist's standing rules are checked one by one, each check written in its"
+    " item with the evidence, at four points of every change: before coding, after coding, after"
+    " the push and the merge, and after the deploy. They head THE FINISH CHECKLIST"
+    " (Trading/confluence_review_notes.md): the standard of work, 1 simplify continually, 2 work"
+    " from the list, 3 built means wired, 4 faster at the same accuracy, 5 accurate and honest in"
+    " every report, 6 nothing waits for the close."
+)
+
 #: what the agent is told about the operator's message it is reading
 MESSAGE = (
     "\nThis is MESSAGE {n}. Ask the operator whether it is an order, giving your reading, and if it"
@@ -55,7 +68,7 @@ UNRECORDED = (
 
 
 def main() -> int:
-    said = RULES
+    said = RULES + CHECKPOINTS
     try:
         payload = json.load(sys.stdin)
         n = record_message(payload)
