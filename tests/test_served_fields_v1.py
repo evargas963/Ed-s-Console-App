@@ -1619,3 +1619,113 @@ def test_the_trace_names_code_by_its_name_never_by_a_line(tracked_files: list[st
         if not any(word in listed[int(line) - 1] for word in re.findall(r"[A-Za-z_]{4,}", field))
     ]
     assert astray == []
+
+
+#: the matrix's two captured answers the trace's worked examples quote, by the ticker of each
+PANEL_ANSWERS = {"AMZN": "panels_amzn_two_day.json", "SPY": "panels_spy_two_day.json"}
+#: the role of a number the model makes, and the record of its families' points: every change
+#: of the model moves them
+MODEL_ROLE = "forecast output"
+MODEL_RECORD = "calc.obligations.FamilyPoints"
+#: a number as an example writes it: its digits, with or without commas, and its decimal part
+WRITTEN_NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def _matrix_answer(name: str) -> dict[str, Any]:
+    """Return the matrix's answer the captured panels of `name` hold."""
+    held = json.loads((ROOT / "tests" / "e2e" / "fixtures" / name).read_text(encoding="utf-8"))
+    return held["confluence"]
+
+
+def _held(node: object, field: str) -> list[object]:
+    """Return every value `node` holds under the key `field`, at any depth."""
+    if isinstance(node, dict):
+        return [v for k, v in node.items() if k == field] + [
+            found for v in node.values() for found in _held(v, field)
+        ]
+    if isinstance(node, list):
+        return [found for v in node for found in _held(v, field)]
+    return []
+
+
+def _quotes(example: str, value: object) -> bool:
+    """Whether `example` writes `value`: a text whole, a number to the digits the example gives.
+
+    A number rounded is its quote only with two decimals or more; with fewer it is the number
+    itself. None is written null, None or none.
+    """
+    if value is None:
+        return any(word in example for word in ("null", "None", "none"))
+    if isinstance(value, bool):
+        return str(value) in example or str(value).lower() in example
+    if isinstance(value, str):
+        return value in example if value else '""' in example
+    assert isinstance(value, (int, float)), value
+    for written in WRITTEN_NUMBER.findall(example):
+        digits = written.replace(",", "")
+        places = len(digits.partition(".")[2])
+        same = digits == f"{abs(value):.{places}f}"
+        if same and (places >= 2 or float(digits) == abs(value)):
+            return True
+    return False
+
+
+def model_example(record: str, field: str) -> str:
+    """Return the worked example of a number the model makes: what the captured answers hold.
+
+    Of each answer: the close's number (obligations), or the strike's at the row the price
+    sits at and the row each side of it; a family's points at both.
+    """
+    said: list[str] = []
+    for ticker, name in PANEL_ANSWERS.items():
+        answer = _matrix_answer(name)
+        rows = answer["rows"]
+        at = [row["strikePrice"] for row in rows].index(answer["view"]["centre"])
+        about = [(f"rows, strike {row['strikePrice']:g}", row) for row in rows[at - 1 : at + 2]]
+        if record == MODEL_RECORD:
+            places = [("obligations.lean_parts", answer["obligations"]["lean_parts"][field])]
+            places += [
+                (f"{where}, touch_close_parts", row["touch_close_parts"][field])
+                for where, row in about
+            ]
+        elif field in answer["obligations"]:
+            places = [("obligations", answer["obligations"][field])]
+        else:
+            places = [(where, row[field]) for where, row in about]
+        values = "; ".join(f"{where}: {json.dumps(value)}" for where, value in places)
+        said.append(f"{ticker}, tests/e2e/fixtures/{name}, confluence: {values}.")
+    return " ".join(said)
+
+
+def test_a_worked_example_quotes_what_the_captured_answer_holds():
+    """docs/matrix_fields.csv's examples say what the matrix's two captured answers hold now.
+
+    The examples were typed by hand, and each change of the model moved the answers under
+    them: on 2026-12-30, 26 rows quoted a number or a sentence neither answer held any more
+    (lean_up 52.5 and 61.45 for 52.525 and 59.9; a touch by the close at AMZN's 270 of
+    91.075 for 84.8). So an example that names a captured answer quotes a value that answer
+    holds for its field, and the example of a number the model makes begins with those
+    values as the answers hold them (model_example), written from the answers and never by
+    hand; a change of the model that leaves one behind fails here.
+    """
+    rows = dictionary_rows("matrix_fields.csv")
+    made = [row for row in rows if row["role"] == MODEL_ROLE or row["record"] == MODEL_RECORD]
+    assert len(made) == 21
+    assert [
+        row["field"]
+        for row in made
+        if not row["example"].startswith(model_example(row["record"], row["field"]))
+    ] == []
+    answers = {name: _matrix_answer(name) for name in PANEL_ANSWERS.values()}
+    checked = 0
+    stale: list[tuple[str, str, str]] = []
+    for row in rows:
+        for name, answer in answers.items():
+            held = _held(answer, row["field"]) if name in row["example"] else []
+            if not held or any(isinstance(value, (dict, list)) for value in held):
+                continue
+            checked += 1
+            if not any(_quotes(row["example"], value) for value in held):
+                stale.append((row["record"], row["field"], name))
+    assert checked > 350
+    assert stale == []
