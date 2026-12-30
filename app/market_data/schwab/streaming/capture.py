@@ -122,7 +122,7 @@ from feed.schwab_client import (
 from instrument_identity import INDEX_FUTURES, is_future, ticker_storage_key
 from json_blob_codec import decode_json_blob, decode_text_blob
 from option_contract import GREEK_FIELDS, OptionContract, read_chain
-from state import capture_store, futures_store, news_store
+from state import futures_store, news_store
 from stream_spine import (
     LATEST,
     LOG,
@@ -704,12 +704,13 @@ class Daemon:
         contracts asked for as soon as its price arrives, not once the sweep reaches the ticker,
         minutes into a start. The contracts the capture lists that have expired since are left out
         by the rule's own reading of `now`; a chain the sweep delivers is newer and stands. Each
-        load reads the database on the ordering thread, never on the event loop.
+        is read as the levels' prior day is (server.stored_captures), on that thread: never on
+        the event loop, nor ahead of a chain that waits to be ordered.
         """
         loop = asyncio.get_running_loop()
         for ticker in list(self.watchlist):
             held = await loop.run_in_executor(
-                chain_ordering, capture_store.captures, db_path, ticker
+                server.capture_reads, server.stored_captures, db_path, ticker
             )
             if held:
                 await self._take_chain(ticker, held[0].capture_contracts, held[0].chain_began_ts)

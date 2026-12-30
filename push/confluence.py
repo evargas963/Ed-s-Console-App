@@ -1290,9 +1290,10 @@ class _Link:
 class CalcProcess:
     """A calculation's own process: one pure job a time, beside no thread of the program.
 
-    The program has two: the matrix's (MODEL: calc.obligations.modelled, one Read simulated and
-    every odds read from it, and the frame's array math) and the levels' (server.LEVELS:
-    calc.terrain_engine.compute_terrain, a ticker's chain priced). The thread that asks writes
+    The program has three: the matrix's (MODEL: calc.obligations.modelled, one Read simulated and
+    every odds read from it, and the frame's array math), the levels' (server.LEVELS:
+    calc.terrain_engine.compute_terrain, a ticker's chain priced) and the stored captures'
+    (server.READS: db.last_capture_per_day, a start's read). The thread that asks writes
     the job to the process's pipe and reads its answer itself (docs/SOURCES.md python-pipe): the
     process starts at the first job or ahead of it (warm), loads the program's modules once
     (4.5 s measured), and ends with the program (_serve).
