@@ -474,9 +474,10 @@ def _rule(sized: Sequence[float], unquoted: bool) -> str:
             "and traded with no side (est.), and of those with no side the contracts their "
             "volume steps estimate bought and sold, said apart; and which way each leans (a "
             "call bought or a put sold up, a call sold or a put bought down: a hedge reads as a "
-            "bet does; an estimated side counts at the share of its size the mornings' checks "
-            "give it, nothing until they have). A "
-            "candidate is evidence, never an entry.",
+            "bet does; a side the trade's own price gave counts at "
+            f"{fixed_text(100.0 * SIDE_TRUST.measured, 0)}% of its size and an estimated one at "
+            f"{fixed_text(100.0 * SIDE_TRUST.estimated, 0)}%). A candidate is evidence, never an "
+            "entry.",
             *([NO_QUOTE] if unquoted else []),
         ]
     )

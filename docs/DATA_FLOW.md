@@ -1201,25 +1201,25 @@ them".
   last five whole minutes, the contracts bought, sold and of no side, each apart
   (`calc.option_window.leg_totals`, from the live look-back; a side not held over the window says
   so), and of those of no side the contracts their volume steps estimate bought and sold, said apart
-  (`calc.option_window.leg_estimates`, est.; a side's lean counts each part at the trust the
-  record's mornings give it, `calc.dealer_position.trusted_net`, the estimate nothing until a
-  morning has checked it), and which way each of these leans and whether they agree, listed and
-  never summed (a call bought or a put sold up; est.), kept with each answer a page is sent
-  (`matrix_calls.matrix_answer`); every change of the day is held and a start's replay of the day's
-  recorded messages makes them again (rule 6). Each change is also a row of the record
-  (`level_read_changes`, `CaptureWriter.level_read`), handed over by the console's reader as its
-  messages make it, with the rule's version (`calc.level_read.READ_VERSION`): what the screen said
-  of a level from then on, the failed candidate too. A change a replay finds again is the row it
-  already is (a unique index and SQLite's `INSERT OR IGNORE`); no live screen reads the table. Every
-  crossing, window and change is timed by Schwab, the newer of its trade time and quote time
-  (`calc.level_read.seen_at`, rule 8). A ticker with no best quote is read by its crossings alone,
-  and a strike at no half dollar of price has no READ; each says so. Each held or failed READ is
-  graded forward by the stock's own trades after it (`calc.level_read.followed`): went on, a trade
-  beyond the quote's middle by as much again as the middle stood from the level, or came back, a
-  trade across the level first; equally far each way, so the count that went on is said beside a
-  fair coin's chance of it (the sign test). The report card says the session and the record of the
-  rule's version on two lines (`push.report_card._read_lines`), and the session's mark keeps each
-  READ with what followed (`DayMark.reads_followed`). Enforced by: `tests/test_level_read_v1.py`,
+  (`calc.option_window.leg_estimates`, est.; a side's lean counts each part at the trust of how it
+  got its side, `calc.dealer_position.trusted_net`, `calc.dealer_position.SIDE_TRUST`), and which
+  way each of these leans and whether they agree, listed and never summed (a call bought or a put
+  sold up; est.), kept with each answer a page is sent (`matrix_calls.matrix_answer`); every change
+  of the day is held and a start's replay of the day's recorded messages makes them again (rule 6).
+  Each change is also a row of the record (`level_read_changes`, `CaptureWriter.level_read`), handed
+  over by the console's reader as its messages make it, with the rule's version
+  (`calc.level_read.READ_VERSION`): what the screen said of a level from then on, the failed
+  candidate too. A change a replay finds again is the row it already is (a unique index and SQLite's
+  `INSERT OR IGNORE`); no live screen reads the table. Every crossing, window and change is timed by
+  Schwab, the newer of its trade time and quote time (`calc.level_read.seen_at`, rule 8). A ticker
+  with no best quote is read by its crossings alone, and a strike at no half dollar of price has no
+  READ; each says so. Each held or failed READ is graded forward by the stock's own trades after it
+  (`calc.level_read.followed`): went on, a trade beyond the quote's middle by as much again as the
+  middle stood from the level, or came back, a trade across the level first; equally far each way,
+  so the count that went on is said beside a fair coin's chance of it (the sign test). The report
+  card says the session and the record of the rule's version on two lines
+  (`push.report_card._read_lines`), and the session's mark keeps each READ with what followed
+  (`DayMark.reads_followed`). Enforced by: `tests/test_level_read_v1.py`,
   `tests/e2e/console-confluence.spec.js`.
 - **The matrix's required inputs** (operator 2026-12-26, 2026-12-29). The plain odds read the
   options' smile alone and stand whenever it is known. The model's odds, its lean and its first

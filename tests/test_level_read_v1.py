@@ -1188,7 +1188,7 @@ def test_contracts_of_no_side_are_said_as_estimated_and_lean_at_the_trust_they_a
     step's last trade is 5 at the ask of 1.10: bought; the other 55 have no side. Over that
     step the ask's size fell from 60 to 20 at an unchanged 1.10: 40 contracts taken at the
     ask are estimated bought, the other 15 stay unknown. The line says the estimate apart,
-    with the share the leans count it at. With no morning told that share is 0 and the
+    with the share the leans count it at. An estimated side's share is 0 (a coin) and the
     calls lean down, by 5 bought less 10 sold; at an INDUCED trust of 40% for a trade's own
     side and 50% for an estimated one, 0.4 x -5 + 0.5 x 40 = +18: up; with no trust in
     either part the calls' lean is not known, never even.

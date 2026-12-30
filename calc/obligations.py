@@ -921,8 +921,8 @@ def funds_still_due(
 
     `funds`: the whole trade in dollars, or why none (calc.leveraged_funds.rebalance): the share
     of it still to make is funds_ahead's; with no close ahead held (`minutes` None) it stands.
-    The dollars the page says must trade by the close are these, the ones the drift reads: the
-    obligation outstanding, never the part the model has already made.
+    The dollars the page says must trade by the close are these: the obligation outstanding. The
+    drift takes the whole trade, for what is made is in the order's size (drift_parts).
     """
     due, why = funds
     return funds if due is None or minutes is None else (due * funds_ahead(minutes), why)
@@ -1002,7 +1002,7 @@ class Moves:
     usual_variance_shares: tuple[Sequence[float], int] | None = None
     #: how far the dealers' positions are trusted, in words: the assumption of the open
     #: interest's side, and once the day's trades move them, each part's gain
-    #: (calc.dealer_position.trust_words)
+    #: (calc.dealer_position.TRUST_WORDS)
     dealers_trust_said: str = DEALERS_WHOLE
     #: how far the leveraged funds' trade is counted, in words
     #: (calc.leveraged_funds.funds_trust_words)
