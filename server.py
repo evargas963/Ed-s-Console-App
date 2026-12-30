@@ -10,7 +10,7 @@ from collections import Counter, defaultdict
 from collections.abc import AsyncGenerator, Callable, Collection, Iterable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import asynccontextmanager
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from functools import partial
 from html import escape as html_escape
@@ -96,7 +96,7 @@ from calc.terrain_engine import (
 )
 from calc.terrain_read import crossed
 from calibration.complete_chain_capture import CAPTURE_BASIS, StoredCapture
-from db import LevelCrossEvent, StoredCross, get_db, stored_rows
+from db import LevelCrossEvent, StoredCross, get_db, last_capture_per_day, stored_rows
 from db_authority import canonical_db_path
 from instrument_identity import (
     INDEX_FUTURES,
@@ -481,11 +481,12 @@ async def _app_lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     The live feed from the capture daemon (the only Schwab client): every streamed equity quote
     and option greeks/OI/volume quote -> _on_stream_tick, which reprices a viewed ticker; every
     chain the daemon fetched -> _on_chain, which prices it. The model's process starts with it
-    (push.confluence.CalcProcess), ahead of the first matrix a page asks for, and the
-    levels' (LEVELS), ahead of the first chain priced.
+    (push.confluence.CalcProcess), ahead of the first matrix a page asks for, the levels'
+    (LEVELS), ahead of the first chain priced, and the stored captures' (READS).
     """
     MODEL.warm()
     LEVELS.warm()
+    READS.warm()
     start_order_flow_stream(**FEED_CALLBACKS)
     yield
     # the program's one stop (capture.run) ends the pages with everything else
@@ -972,7 +973,7 @@ def _close_capture(tk: str, closed: datetime) -> list[StoredCapture] | None:
 
     Its two newest market days' captures, when the newest was taken at or after `closed`.
     """
-    stored = capture_store.captures(get_db().db_path, tk)
+    stored = stored_captures(get_db().db_path, tk)
     return stored if stored and stored[0].chain_began_ts >= closed.timestamp() else None
 
 
@@ -1054,22 +1055,25 @@ def _prior(
     kept: PublishedLevels | None,
     captures: list[StoredCapture] | None,
     fetched_ts: float,
-) -> tuple[tuple[float | None, str], TerrainSnapshot | None]:
-    """Return the key of the stored captures read and the prior market day's levels.
+) -> tuple[float | None, TerrainSnapshot | None]:
+    """Return when the prior market day's close capture was taken, and its levels.
 
-    The prior market day's close capture (_prior_day) changes only with a new capture or a new
-    chain day: its levels are computed then, once, for all readers.
+    Computed once per capture, for all readers (_prior_day). A ticker's stored captures not read
+    yet hold no chain back: today's levels are published without the prior day's, and the
+    captures are read beside the pricing, which then adds it (_read_captures).
     """
-    captures_key = (
-        (capture_store.newest_ts(get_db().db_path, tk), et_date(fetched_ts).isoformat())
-        if kept is None
-        else kept.captures_key
-    )
-    stored = captures if captures is not None else capture_store.captures(get_db().db_path, tk)
-    prior_capture = _prior_capture(stored, fetched_ts)
-    if previous is not None and previous.captures_key == captures_key:
-        return captures_key, previous.prior_day
-    return captures_key, None if prior_capture is None else _prior_day(tk, prior_capture)
+    stored = capture_store.held(tk) if captures is None else captures
+    if stored is None:
+        if kept is not None:  # asked for with its chain (below); what it holds stands
+            return kept.prior_capture_ts, kept.prior_day
+        capture_reads.submit(_read_captures, tk)
+        return None, None
+    capture = _prior_capture(stored, fetched_ts)
+    if capture is None:
+        return None, None
+    if previous is not None and previous.prior_capture_ts == capture.chain_began_ts:
+        return previous.prior_capture_ts, previous.prior_day
+    return capture.chain_began_ts, _prior_day(tk, capture)
 
 
 def _published_surface(
@@ -1159,7 +1163,7 @@ def _publish_levels(
     listed = {c.symbol: c for c in chain if c.symbol} if kept is None else kept.contracts_by_symbol
     p = _price_chain_values(tk, chain, listed, closed is None, kept, now)
     snap = LEVELS.run_on(compute_terrain, tk, p.priced, spot, now=valued_at, sessions=sessions())
-    captures_key, prior = _prior(tk, previous, kept, captures, fetched_ts)
+    prior_capture_ts, prior = _prior(tk, previous, kept, captures, fetched_ts)
     # the heatmap grid of this pricing, built when a page first asks it (PublishedLevels.surface)
     surface_maker = (
         partial(_published_surface, p, snap, _next_gamma_surface_seq(tk, now.timestamp()), now)
@@ -1189,7 +1193,7 @@ def _publish_levels(
         overlaid_from=p.sources,
         contracts_by_symbol=listed,
         prior_day=prior,
-        captures_key=captures_key,
+        prior_capture_ts=prior_capture_ts,
         total_gamma=total_gamma,
     )
     level_store.publish(tk, levels)
@@ -1477,10 +1481,52 @@ chain_pricing = ThreadPoolExecutor(max_workers=1, thread_name_prefix="chain-pric
 #: pricings of 4 to 5 s; the stream's reader kept up beside three busy threads at twice the
 #: 2026-12-24 open's rate)
 panel_frames = ThreadPoolExecutor(max_workers=1, thread_name_prefix="panel-frames")
+#: the process the stored captures are read in at a start, and the one thread that waits for it.
+#: Measured 2026-12-30: a day's capture is 4.0 s of decoding for SPY and 6.4 s for $SPX, two
+#: days of each watchlist ticker, which every other thread waited beside, and each ticker's first
+#: levels behind: 59 s from the console's start to SPY's, its chain of today in hand
+READS = CalcProcess()
+capture_reads = ThreadPoolExecutor(max_workers=1, thread_name_prefix="capture-reads")
+
+
+def stored_captures(db_path: Path | str, ticker: str) -> list[StoredCapture]:
+    """Return the ticker's captures (state.capture_store), its stored ones read in READS."""
+
+    def read(path: Path | str, tk: str, days: int) -> list[StoredCapture]:
+        return READS.run(last_capture_per_day, path, tk, days)
+
+    return capture_store.captures(db_path, ticker, read)
+
+
+def _read_captures(tk: str) -> None:
+    """Read `tk`'s stored captures, then add the prior day's levels to its published ones.
+
+    On the thread of their own (capture_reads); a read that fails is asked again at the ticker's
+    next chain (_prior).
+    """
+    try:
+        if stored_captures(get_db().db_path, tk):
+            chain_pricing.submit(_add_prior_day, tk).result()
+    except Exception as e:  # logged; the ticker's next chain asks again
+        log.warning("the prior day's levels of %s failed: %s", tk, e, exc_info=True)
+
+
+def _add_prior_day(tk: str) -> None:
+    """Publish `tk`'s levels again with the prior day's, on the pricing thread, their one writer.
+
+    Nothing of today's is priced again, so the market may be open or closed.
+    """
+    levels = published_levels(tk)
+    if levels is None:
+        return
+    taken, prior = _prior(tk, levels, None, None, levels.computed_ts_utc)
+    level_store.publish(tk, replace(levels, prior_capture_ts=taken, prior_day=prior))
+    _levels_changed(tk)
+    live_ui.changed(app.state, tk, *CHAIN_PANELS)
 
 
 def stop_pricing() -> None:
-    """End the levels' pricing, the panels' frames and both processes at the program's stop.
+    """End the levels' pricing, the panels' frames and the processes at the program's stop.
 
     Once its Recorder has ended. The job running ends; each still queued is cancelled. A pool
     never shut down runs every job queued before the interpreter exits
@@ -1489,8 +1535,10 @@ def stop_pricing() -> None:
     """
     chain_pricing.shutdown(wait=False, cancel_futures=True)
     panel_frames.shutdown(wait=False, cancel_futures=True)
+    capture_reads.shutdown(wait=False, cancel_futures=True)
     MODEL.stop()
     LEVELS.stop()
+    READS.stop()
 
 
 #: what waits to be priced for a ticker: a chain the daemon DELIVERED, the ticker's STORED
@@ -1607,7 +1655,7 @@ def _price_chain(
         return
     try:
         if what == STORED:
-            captures = capture_store.captures(get_db().db_path, tk)
+            captures = stored_captures(get_db().db_path, tk)
             if captures:
                 _publish_levels(tk, captures=captures, now=now)
             return
@@ -2290,7 +2338,7 @@ def _position_record(tk: str, day: DayMark, now: datetime) -> None:
     if published is None or time_et.et_date(now).isoformat() != call_et_date:
         return
     chain = published.priced_chain
-    traded = traded_today([c.symbol for c in chain if c.symbol], call_et_date)
+    traded = traded_today(published.contracts_by_symbol, call_et_date)
     day["position_marks"] = position_marks(chain, position_changes(chain, traded))
     before = matrix_record_store.days(tk)
     if (

@@ -77,6 +77,7 @@ from calc.matrix_report import (
     position_match,
     score,
     session_hours,
+    session_version,
     settled_day,
     sheet_at,
     sign_test_tail,
@@ -1187,33 +1188,34 @@ def _group_lines(
     return [session, _way_line(f"{name}, this model's record ({sessions}): {record}")]
 
 
-def _shown_mark(
-    record: tuple[Sequence[DayMark], str | None, float],
-) -> tuple[list[DayMark], DayMark | None, bool]:
+#: what a card's record lines are read from: every marked session, the ET date of the session
+#: shown, the instant the card is read, and the one version of the model that made every call
+#: of the session shown (calc.matrix_report.session_version)
+type CardRecord = tuple[Sequence[DayMark], str | None, float, str | None]
+
+
+def _shown_mark(record: CardRecord) -> tuple[list[DayMark], DayMark | None, bool]:
     """Return (the model's other marked sessions, the shown session's own mark, if it counts).
 
-    `record`: every marked session, the ET date of the session shown, and the instant the
-    card is read. The session shown is read from its own mark once it has one, as it was
-    graded, whatever version of the model made its calls: the day's trades are held only for
-    the day, so graded again on a later day none of its calls has a trade at its end. It is
-    of the model's record while it has no mark yet or its mark is of the model's version now;
-    a session another version made grades the formulas that made its calls (operator
-    2026-12-26) and is none of this model's record. The others of the record are the
-    sessions marked under the model's version now.
+    The session shown is read from its own mark once it has one, as it was graded, whatever
+    version of the model made its calls: the day's trades are held only for the day, so
+    graded again on a later day none of its calls has a trade at its end. It is of the
+    model's record while every call of it, by its mark or so far, was made by the model's
+    version now; a session another version made, in whole or in part, grades the formulas that
+    made its calls (operator 2026-12-26) and is none of this model's record. The others of
+    the record are the sessions marked under the model's version now.
     """
-    days, shown, _read_at = record
+    days, shown, _read_at, made_by = record
     own = next((day for day in days if day["call_et_date"] == shown), None)
     others = [day for day in days if day is not own and day.get("model_version") == MODEL_VERSION]
-    return others, own, own is None or own.get("model_version") == MODEL_VERSION
+    version = made_by if own is None else own.get("model_version")
+    return others, own, version == MODEL_VERSION
 
 
-def _near_way_lines(
-    done: Marked, record: tuple[Sequence[DayMark], str | None, float]
-) -> list[WayLine]:
+def _near_way_lines(done: Marked, record: CardRecord) -> list[WayLine]:
     """Return the near calls of the direction as lines of the direction tile, group by group.
 
-    `record`: every marked session, the ET date of the session shown, and the instant the
-    card is read. That session is read from its own mark once it has one, as it was graded,
+    The session shown is read from its own mark once it has one, as it was graded,
     and is of the record while it counts (_shown_mark). Before it has one it is graded now,
     from the trades held (`done`). First the model's calls of a whole 15 minutes; then, each
     apart and never
@@ -1320,17 +1322,14 @@ def _firsts_summed(days: Sequence[FirstDay]) -> FirstDay:
     return summed
 
 
-def _first_lines(
-    done: Marked, record: tuple[Sequence[DayMark], str | None, float]
-) -> list[WayLine]:
+def _first_lines(done: Marked, record: CardRecord) -> list[WayLine]:
     """Return the first-touch calls (the setup) as two lines: this session and the record.
 
-    `record`: as _near_way_lines reads it. The session shown is read from its own mark once
-    it has one, as it was graded; before then it is graded now, from the bars held (`done`).
-    Each call is on the session line's hover with the strike that traded first and when
-    (_first_said). The record is that session, while it counts (_shown_mark), with every
-    other marked under the model's version, as one; a session that said no such call is none
-    of it, and with none in it the record has no line.
+    The session shown is read from its own mark once it has one, as it was graded; before
+    then it is graded now, from the bars held (`done`). Each call is on the session line's
+    hover with the strike that traded first and when (_first_said). The record is that session,
+    while it counts (_shown_mark), with every other marked under the model's version, as one; a
+    session that said no such call is none of it, and with none in it the record has no line.
     """
     others, own, counted = _shown_mark(record)
     summed, calls = first_day(done.first_calls, done.firsts_said), done.first_calls
@@ -1495,15 +1494,12 @@ def _family_words(graded: Sequence[FamilyDay]) -> str:
     return " · ".join(said)
 
 
-def _family_lines(
-    done: Marked, record: tuple[Sequence[DayMark], str | None, float]
-) -> list[WayLine]:
+def _family_lines(done: Marked, record: CardRecord) -> list[WayLine]:
     """Return each family's forward grade, a line a family a score; none with no call of it.
 
-    `record`: as _near_way_lines reads it. The session shown is read from its own mark once
-    it holds its families, as it was graded; before then from the calls graded now (`done`).
-    Each line is the record with that session, while it counts (_shown_mark), as one; each
-    session of it on the hover.
+    The session shown is read from its own mark once it holds its families, as it was
+    graded; before then from the calls graded now (`done`). Each line is the record with that
+    session, while it counts (_shown_mark), as one; each session of it on the hover.
     """
     others, own, counted = _shown_mark(record)
     shown = record[1]
@@ -1543,7 +1539,7 @@ def _way_tile(
     done: Marked,
     sheets: Sequence[CallSheet],
     read: tuple[Hours | None, str],
-    record: tuple[Sequence[DayMark], str | None, float],
+    record: CardRecord,
     reads: list[WayLine],
 ) -> WayTile:
     """Return the direction tile: the lean, the into-the-close line and the net by the close.
@@ -2141,7 +2137,8 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         done = marked(sheets, bars, hours, day_trades(tk, call_et_date), closes.get(call_et_date))
         by_strike = _by_strike(sheets, bars, hours, read, days)
     position_text, position_said = _position_said(days)
-    family_lines = _family_lines(done, (days, call_et_date, now.timestamp()))
+    record = (days, call_et_date, now.timestamp(), session_version(sheets))
+    family_lines = _family_lines(done, record)
     lead, tone, rest = verdict(
         sum(done.beats),
         len(done.beats),
@@ -2174,7 +2171,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
             done,
             sheets,
             (hours, why),
-            (days, call_et_date, now.timestamp()),
+            record,
             _read_lines(tk, days, call_et_date),
         ),
         "chart_dots": _dots(done.near_judged, "near", "next 15 minutes")

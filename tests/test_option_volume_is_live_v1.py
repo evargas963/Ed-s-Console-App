@@ -14,7 +14,7 @@ fixture tuned by the same hand that writes the assertion proves only that the ha
 
 from __future__ import annotations
 
-from calc.terrain_engine import compute_terrain
+from calc.terrain_engine import compute_terrain, expiry_strike_rows
 from option_contract import read_chain
 from tests.real_chains import SPY_0DTE
 from time_et import sessions
@@ -46,17 +46,20 @@ def test_rows_are_the_shape_the_panel_renders():
 
     Never rebuilt from these numbers into contracts and run through the exposure engine again.
     """
-    ps = compute_terrain(TICKER, read_chain(CHAIN), SPOT, now=NOW, sessions=sessions()).per_strike
+    snap = compute_terrain(TICKER, read_chain(CHAIN), SPOT, now=NOW, sessions=sessions())
+    ps = snap.per_strike
     # the whole book's GEX, the Chart view's DEX and OI rows and the Vanna and Charm panels' rows,
     # its counts of settled contracts and of those the GEX, DEX, vanna and charm sums cannot
     # price, and each listed expiry's own, the rows a chosen expiry shows
-    rows = {"gex", "dex", "oi", "vanna", "charm", "strike_rows_by_expiry"}
+    rows = {"gex", "dex", "oi", "vanna", "charm"}
     left_out = {"gex_left_out", "dex_left_out", "vanna_left_out", "charm_left_out"}
-    assert set(ps) == rows | {"settled"} | left_out, (
-        f"each book needs its rows; a missing one is an empty panel. got {sorted(ps)}"
-    )
-    books = {"all": ps, **ps["strike_rows_by_expiry"]}
+    assert snap.expiries
+    books = {"all": ps, **{e: expiry_strike_rows(snap, e) for e in snap.expiries}}
     for book, view in books.items():
+        assert view is not None, f"{book}: a listed expiry has its rows"
+        assert set(view) == rows | {"settled"} | left_out, (
+            f"each book needs its rows; a missing one is an empty panel. {book}: {sorted(view)}"
+        )
         assert view["settled"] == 0, f"{book}: a live chain has no settled contract"
         for scope in ("gex", "dex", "oi", "vanna", "charm"):
             for r in view[scope]:
@@ -73,5 +76,6 @@ def test_rows_are_the_shape_the_panel_renders():
 def test_absence_renders_as_absence_not_as_stale_data():
     """With no chain there must be no fabricated per-strike data."""
     snap = compute_terrain(TICKER, [], SPOT, now=NOW, sessions=sessions())
-    assert not snap.per_strike["gex"] and not snap.per_strike["strike_rows_by_expiry"]
+    listed = CHAIN[0]["expirationDate"]
+    assert not snap.per_strike["gex"] and expiry_strike_rows(snap, listed) is None
     assert snap.error

@@ -11,10 +11,11 @@ from calc.terrain_engine import (
     OPTION_LEVELS,
     SCOPES,
     LeftOut,
-    PerStrikeView,
     StrikeRow,
     StrikeRows,
     StrikeValue,
+    TerrainSnapshot,
+    expiry_strike_rows,
     strike_window,
 )
 from numeric_contract import compact_text, count_text, dollars_text, strike_text
@@ -256,9 +257,9 @@ def expiry_named(expiration: str | None) -> str:
     return ALL_EXPIRATIONS if expiration is None else expiration_text(expiration)
 
 
-def rows_of(view: PerStrikeView, expiration: str | None) -> StrikeRows | None:
-    """Return the rows of `expiration` (None: the whole book's); None when `view` lists none."""
-    return view if expiration is None else view["strike_rows_by_expiry"].get(expiration)
+def rows_of(snap: TerrainSnapshot, expiration: str | None) -> StrikeRows | None:
+    """Return the levels' rows of `expiration` (None: the whole book's); None when not listed."""
+    return snap.per_strike if expiration is None else expiry_strike_rows(snap, expiration)
 
 
 def window_asked(params: PanelAsk) -> tuple[str, float | None, int] | str:

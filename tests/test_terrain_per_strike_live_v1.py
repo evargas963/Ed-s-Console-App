@@ -16,7 +16,12 @@ from __future__ import annotations
 
 import time_et
 from calc.math_exposure_core import compute_exposures_by_strike
-from calc.terrain_engine import TerrainSnapshot, compute_terrain, per_strike_view
+from calc.terrain_engine import (
+    TerrainSnapshot,
+    compute_terrain,
+    expiry_strike_rows,
+    strike_rows,
+)
 from option_contract import read_chain
 from tests.real_chains import SPY_FULL, expiration_date_of
 
@@ -37,15 +42,19 @@ def test_an_unknown_dte_keeps_its_contract_in_its_own_expiry():
     assert contracts[0].daysToExpiration is None
     assert contracts[1].daysToExpiration is None
     assert contracts[2].daysToExpiration is None
-    view = compute_terrain(
+    snap = compute_terrain(
         SPY_FULL.ticker, contracts, SPY_FULL.spot, now=SPY_FULL.now, sessions=time_et.sessions()
-    ).per_strike
-    # every expiry Schwab listed is a choice, the three's own included
-    assert set(view["strike_rows_by_expiry"]) == {r["expirationDate"] for r in rows}
+    )
+    # every expiry Schwab listed is a choice, the three's own included, and no other is
+    listed = {r["expirationDate"] for r in rows}
+    assert set(snap.expiries) == listed
+    held = {expiry: expiry_strike_rows(snap, expiry) for expiry in listed}
+    assert None not in held.values()
+    assert expiry_strike_rows(snap, "2020-01-03") is None
     for c in contracts[:3]:
-        assert c.strikePrice in {
-            r.strikePrice for r in view["strike_rows_by_expiry"][expiration_date_of(c)]["gex"]
-        }
+        view = held[expiration_date_of(c)]
+        assert view is not None
+        assert c.strikePrice in {r.strikePrice for r in view["gex"]}
 
 
 def test_a_book_priced_with_no_price_has_no_dollar_rows_and_keeps_its_counts():
@@ -57,7 +66,7 @@ def test_a_book_priced_with_no_price_has_no_dollar_rows_and_keeps_its_counts():
     raw, _diag = compute_exposures_by_strike(
         read_chain(SPY_FULL.chain), spot=None, now=SPY_FULL.now, sessions=time_et.sessions()
     )
-    view = per_strike_view({}, raw, {}, {})
+    view = strike_rows(raw, {})
     assert raw and (view["gex"], view["dex"]) == ([], [])
     assert (
         [r.strikePrice for r in view["oi"]] == [r.strikePrice for r in view["vanna"]] == sorted(raw)
@@ -103,7 +112,7 @@ def test_per_strike_is_excluded_from_to_dict_but_timestamp_is_not():
 
 def test_snapshot_defaults_are_absent_not_fabricated():
     snap = TerrainSnapshot(ticker=SPY_FULL.ticker, computed_spot=SPY_FULL.spot)
-    assert snap.per_strike == per_strike_view({}, {}, {}, {}), "no book priced: the producer's view"
+    assert snap.per_strike == strike_rows({}, {}), "no book priced: the producer's view"
     counts = ("settled", "gex_left_out", "dex_left_out", "vanna_left_out", "charm_left_out")
     assert set(snap.per_strike) == {
         "gex",
@@ -111,7 +120,6 @@ def test_snapshot_defaults_are_absent_not_fabricated():
         "oi",
         "vanna",
         "charm",
-        "strike_rows_by_expiry",
         *counts,
     }
     assert all(not v for k, v in snap.per_strike.items() if k not in counts), "no row fabricated"

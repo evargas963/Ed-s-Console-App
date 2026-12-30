@@ -1290,9 +1290,10 @@ class _Link:
 class CalcProcess:
     """A calculation's own process: one pure job a time, beside no thread of the program.
 
-    The program has two: the matrix's (MODEL: calc.obligations.modelled, one Read simulated and
-    every odds read from it, and the frame's array math) and the levels' (server.LEVELS:
-    calc.terrain_engine.compute_terrain, a ticker's chain priced). The thread that asks writes
+    The program has three: the matrix's (MODEL: calc.obligations.modelled, one Read simulated and
+    every odds read from it, and the frame's array math), the levels' (server.LEVELS:
+    calc.terrain_engine.compute_terrain, a ticker's chain priced) and the stored captures'
+    (server.READS: db.last_capture_per_day, a start's read). The thread that asks writes
     the job to the process's pipe and reads its answer itself (docs/SOURCES.md python-pipe): the
     process starts at the first job or ahead of it (warm), loads the program's modules once
     (4.5 s measured), and ends with the program (_serve).
@@ -2235,7 +2236,7 @@ def confluence_payload(
     # the dealers' position now: the morning's open interest, moved by each contract's trades of
     # the day as the stream held them, over every open expiry (calc.dealer_position)
     chain = [c for e in listed for c in published.priced_by_expiry[e["expirationDate"]]]
-    held = traded_today([c.symbol for c in chain if c.symbol], today.isoformat())
+    held = traded_today(published.contracts_by_symbol, today.isoformat())
     # the scores run to the next regular close: from now in a session, and from the levels'
     # own valuation once the market has closed and they stand (calc.obligations.Horizon)
     span = horizon(sessions(), valued_at, now)

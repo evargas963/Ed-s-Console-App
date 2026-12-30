@@ -7,6 +7,7 @@ against its definition).
 """
 
 import json
+import threading
 from datetime import datetime
 from pathlib import Path
 
@@ -14,7 +15,7 @@ import pytest
 
 import server
 import time_et
-from calc.terrain_engine import PerStrikeView, compute_terrain, level_moves, positioning_migration
+from calc.terrain_engine import StrikeRows, compute_terrain, level_moves, positioning_migration
 from calibration.complete_chain_capture import CAPTURE_BASIS
 from db import last_capture_per_day
 from numeric_contract import dollars_text
@@ -198,7 +199,7 @@ def _prior_gex(body: push_strikes.StrikesPanel) -> dict[float, float]:
     return {r["strikePrice"]: r["prior"] for r in body["today"] if r["prior"] is not None}
 
 
-def _gex(per_strike: PerStrikeView) -> dict[float, float]:
+def _gex(per_strike: StrikeRows) -> dict[float, float]:
     """Return a day's own net GEX by strike, from its per-strike rows."""
     return {r.strikePrice: r.value for r in per_strike["gex"] if r.value is not None}
 
@@ -218,6 +219,11 @@ def test_on_a_closed_market_the_prior_day_is_the_day_before_the_chains_own(two_d
     rows came from; and a new market day's first chain makes Friday's capture the prior day. Real
     PCG chains, stored as the daemon writes them in the console's database. STAND-IN (named):
     Monday's chain and its spot, Friday's capture's.
+
+    Monday's levels wait for no stored capture: with the captures' reader held busy (INDUCED),
+    they are published at once, the prior day not held yet and said; once the captures are read
+    it is added (server._read_captures). At the start of 2026-12-30 12:43 CT each ticker's first
+    levels waited for that read behind every other ticker's: 59 s to SPY's.
     """
     db = server.get_db().db_path
     for day in _FX["days"]:
@@ -246,6 +252,8 @@ def test_on_a_closed_market_the_prior_day_is_the_day_before_the_chains_own(two_d
         # a new market day's first chain (Monday 2026-09-28 10:00 ET), before that day's first
         # capture: the prior day is recomputed against the new day
         monday = datetime(2026, 9, 28, 10, 0, tzinfo=time_et.ET)
+        read = threading.Event()
+        server.capture_reads.submit(read.wait, 120)
         server._publish_levels(
             "PCG",
             newest.capture_contracts,
@@ -253,6 +261,11 @@ def test_on_a_closed_market_the_prior_day_is_the_day_before_the_chains_own(two_d
             chain_spot=(newest.chain_spot, monday.timestamp()),
             now=monday,
         )
+        first = levels_of("PCG")
+        assert first.computed_ts_utc == monday.timestamp() and first.prior_day is None
+        assert _strikes(monday)["migration"]["migration_note"] == push_strikes.NO_PRIOR_DAY
+        read.set()
+        server.capture_reads.submit(lambda: None).result(timeout=120)  # its queue is done
         prior = levels_of("PCG").prior_day
         assert prior is not None, "Monday's levels carry the prior day"
         monday_prior = prior.per_strike

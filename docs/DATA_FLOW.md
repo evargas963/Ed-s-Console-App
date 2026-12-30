@@ -392,10 +392,10 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   follower (`capture.Daemon.follow_market`): each chain the sweep delivers is laid out and ordered
   as it arrives, or at its ticker's first price, on the ordering thread (§4), behind no pricing. At
   a start, each watchlist ticker's newest stored chain (`capture.Daemon.take_stored_chains`, read
-  once through `state.capture_store.captures`, the read the console's stored levels share) is laid
-  out the same way, so its contracts are asked for as its price arrives, never a chain rotation
-  later (on 2026-11-20, 3.5 to 8 minutes of no option stream after each start); a chain older than
-  the one held changes nothing. While a chain waits its turn there, or its ticker has no price, the
+  once through `server.stored_captures`, the read the console's stored levels share) is laid out the
+  same way, so its contracts are asked for as its price arrives, never a chain rotation later (on
+  2026-11-20, 3.5 to 8 minutes of no option stream after each start); a chain older than the one
+  held changes nothing. While a chain waits its turn there, or its ticker has no price, the
   contracts held stand; a follower that ends ends the program with an error naming it
   (`capture.run`). Enforced by: `tests/test_option_contract_rule_v1.py`,
   `tests/test_capture_store_v1.py`, `tests/test_data_path_one_watchlist_v1.py`,
@@ -566,7 +566,10 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   at most once a second (`server.REPRICE_EVERY_SEC`) while a page shows the ticker and its quotes or
   contracts tick, and at startup from the newest stored captures (`state.capture_store`) →
   `state/level_store.py` → the panels of `server.LEVELS_PANELS`, marked changed by
-  `server._levels_changed`. Streamed values are laid over the chain
+  `server._levels_changed`. The prior day's levels are its stored close capture's, computed once: a
+  delivered chain never waits for the stored captures to be read, which is done in a process of its
+  own beside the pricing (`server.stored_captures`), and the prior day is added to the published
+  levels then (`server._read_captures`). Streamed values are laid over the chain
   (`calc.math_exposure_core.overlay_contract`), each contract from its streamed record or /quotes
   answer (`overlay_sources`); the levels keep what each was laid from
   (`PublishedLevels.overlaid_from`), so a reprice lays again only a contract whose record or answer
@@ -652,9 +655,9 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   one, as on the chain screens: `push.chain.expiry_asked`), and the Confluence matrix (one expiry,
   so none chosen is the front one, `calc.terrain_engine.front_expiry`, as on the chain screens:
   `push.confluence.confluence_payload`). A listed expiry's rows are its contracts alone, by Schwab's
-  expirationDate (`calc.terrain_engine.per_strike_view`'s `by_expiry`, one pricing pass with the
-  whole book, its charm the expiry's own charm map); All Expirations (null) is the whole book; an
-  expiry the chain does not list is answered with why, never another expiry's rows
+  expirationDate (`calc.terrain_engine.expiry_strike_rows`, from the one pricing of the whole book
+  when a panel asks them, its charm the expiry's own charm map); All Expirations (null) is the whole
+  book; an expiry the chain does not list is answered with why, never another expiry's rows
   (`push.strike_rows.rows_of`). One rule reads the expiry a request asks for, for every panel that
   takes one (`push.strike_rows.expiry_chosen`): a request that names no expiry is answered with why,
   never read as one whose expiry is null. The migration compares the same expiry on the prior day;

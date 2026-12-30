@@ -26,8 +26,8 @@ from calc.terrain_engine import (
     StrikeRows,
     level_moves,
     nearest_strike,
-    per_strike_view,
     positioning_migration,
+    strike_rows,
 )
 from numeric_contract import dollars_text, strike_text
 from push.answers import NotAvailable, not_available
@@ -228,8 +228,9 @@ def _scale_with_prior(
     return max(both) if both else None
 
 
-#: why the migration compares nothing while no prior day's levels are held
-NO_PRIOR_DAY = "The first day-over-day comparison lands after the next wide morning capture."
+#: why the migration compares nothing while no prior day's levels are held: none is stored, or a
+#: start is still reading them
+NO_PRIOR_DAY = "No prior day's chain is held yet."
 #: why the migration compares nothing while both days are held but no strike is known on both
 NO_STRIKE_ON_BOTH_DAYS = "No strike has a net GEX on both days."
 #: what the migration says while it compares nothing, and when no strike's gamma grew
@@ -327,14 +328,14 @@ def terrain_strikes_payload(
     of the same expiry. An expiry the published chain does not list is answered with why, never
     with another expiry's rows.
     """
-    # the published levels' own per-strike rows (calc.terrain_engine.per_strike_view), as-is; none
+    # the published levels' own per-strike rows (calc.terrain_engine.strike_rows), as-is; none
     # published: no book's view, no rows, no walls; no prior day captured (it is set with every
     # chain the levels are published from): no prior rows
     levels, verdict = terrain_cache_get(tk, now)
     snap = None if levels is None else levels.snap
     prior_day = None if levels is None else levels.prior_day
-    no_book = per_strike_view({}, {}, {}, {})
-    today = no_book if snap is None else rows_of(snap.per_strike, expiry)
+    no_book = strike_rows({}, {})
+    today = no_book if snap is None else rows_of(snap, expiry)
     if today is None:
         return {
             "ticker": tk,
@@ -342,7 +343,7 @@ def terrain_strikes_payload(
             **verdict,
             "reason": f"the chain lists no contracts for {expiry_named(expiry)}",
         }
-    prior = None if prior_day is None else rows_of(prior_day.per_strike, expiry)
+    prior = None if prior_day is None else rows_of(prior_day, expiry)
     # a prior day that holds no levels, or lists no contract of this expiry, holds no book of it:
     # the producer's view of no book, so no strike is compared
     prior_book = no_book if prior is None else prior

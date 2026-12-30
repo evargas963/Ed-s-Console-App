@@ -18,7 +18,7 @@ import threading
 from array import array
 from bisect import bisect_left, bisect_right
 from collections import defaultdict, deque
-from collections.abc import Iterable, Mapping
+from collections.abc import Container, Iterable, Mapping
 from dataclasses import astuple
 from datetime import date
 from typing import Any
@@ -169,6 +169,7 @@ class _Record:
     """
 
     __slots__ = (
+        "_so_far",
         "day",
         "iv",
         "iv_at",
@@ -196,12 +197,15 @@ class _Record:
         self.totals = [0.0] * len(TOTALS)
         #: how many of its minutes a checkpoint holds (OrderFlowState.checkpoint)
         self.written = 0
+        #: the day so far as last asked (day_so_far); None once a message has come after it
+        self._so_far: LookBack | None = None
 
     def take(self, minute: int, volume: float | None, iv: float | None, adds: list[float]) -> None:
         """Take one message's values at `minute`: a new minute keeps the values before it.
 
         A message Schwab sent in an earlier minute than one taken is taken in the minute held.
         """
+        self._so_far = None
         if minute > self.minute:
             self.minutes.append(minute)
             self.volume_at.append(_held(self.volume))
@@ -215,6 +219,16 @@ class _Record:
             self.volume = volume
         if iv is not None:
             self.iv = iv
+
+    def day_so_far(self) -> LookBack:
+        """Return the record from the day's start to now, built once between two messages.
+
+        Its newest volume and volatility (the start's are not known: None) and its running
+        totals. The matrix asks every contract's on each frame; few had a message since.
+        """
+        if self._so_far is None:
+            self._so_far = LookBack((None, self.volume), (None, self.iv), tuple(self.totals))
+        return self._so_far
 
     def look_back(self, start: int) -> LookBack | None:
         """Return the record over the window from minute `start` to now.
@@ -1136,21 +1150,19 @@ class OrderFlowState:
                     out[sym] = look
         return out
 
-    def traded_today(self, symbols: Iterable[str], day: str) -> dict[str, LookBack]:
-        """Return each of `symbols`' record of ET day `day` from its start to now.
+    def traded_today(self, symbols: Container[str], day: str) -> dict[str, LookBack]:
+        """Return each of `symbols`' record of ET day `day` from its start to now (day_so_far).
 
-        Its newest volume and volatility (the start's are not known: None) and its running
-        totals, every step the stream held of the day. A contract with no record of that day is
-        left out. `symbols` are Schwab's own, as its chain sends them: the records' keys. The
+        Every step the stream held of the day; a contract with no record of that day is left
+        out. `symbols` are Schwab's own, as its chain sends them: the records' keys. The
         records are read, not the symbols: a chain lists four times the contracts the stream
         holds, and the matrix asks with each price row (SPY, 2026-12-24: 12,774 listed).
         """
-        asked = set(symbols)
         with self._lock:
             return {
-                sym: LookBack((None, r.volume), (None, r.iv), tuple(r.totals))
+                sym: r.day_so_far()
                 for sym, r in self._records.items()
-                if r.day == day and sym in asked
+                if r.day == day and sym in symbols
             }
 
     def prints(self, symbol: str) -> list[KeptPrint]:
@@ -1281,7 +1293,7 @@ def look_back(symbols: Iterable[str], day: str, start: int) -> dict[str, LookBac
     return _LIVE_STATE.look_back(symbols, day, start)
 
 
-def traded_today(symbols: Iterable[str], day: str) -> dict[str, LookBack]:
+def traded_today(symbols: Container[str], day: str) -> dict[str, LookBack]:
     """Return the live singleton's record of the day of each of `symbols` (traded_today)."""
     return _LIVE_STATE.traded_today(symbols, day)
 

@@ -72,7 +72,7 @@ def strike_bar_payload(
     levels, verdict = terrain_cache_get(tk, now)
     if levels is None:
         return not_available(tk, "no levels published for this ticker yet")
-    book = rows_of(levels.snap.per_strike, expiry)
+    book = rows_of(levels.snap, expiry)
     if book is None:
         return not_available(tk, f"the chain lists no contracts for {expiry_named(expiry)}")
     rows = book[key]

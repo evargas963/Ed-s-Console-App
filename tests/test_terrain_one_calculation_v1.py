@@ -250,7 +250,7 @@ def test_every_value_is_what_it_was():
     and text exactly; every number within a double's last digits (REL_TOL, ABS_TOL). The record
     was written while the whole book's GEX rows were keyed `all`, beside the fixed `near` and
     `far` DTE buckets the one expiry choice deleted; the whole book's rows are now `gex`, and each
-    expiry's own (`strike_rows_by_expiry`, new) are proved in
+    expiry's own (calc.terrain_engine.expiry_strike_rows) are proved in
     tests/test_strikes_follow_the_expiry_v1.py; the snapshot's `spot` and `books` are named
     `computed_spot` and `exposure_books` since (RENAMED), each value as it was. It
     was written, too, while each expiry's ATM IV was its strike nearest the price's; it is read
@@ -313,7 +313,7 @@ def test_every_value_is_what_it_was():
         was = _as_sent(_own_keys(BEFORE[tk], RENAMED), _sent_by_day(chains[tk]))
         was = _as_said_now(_per_strike_keys(was, {"all": "gex"}, {"near", "far"}))
         was = _deleted_unread(_dex_unread(was))
-        now = _dex_unread(_per_strike_keys(canonical(snap), {}, {"strike_rows_by_expiry", "charm"}))
+        now = _dex_unread(_per_strike_keys(canonical(snap), {}, {"charm"}))
         now = _counts_unread(now)
         assert _field(now, VALUED_AT) == VALUED[tk], tk
         assert _field(now, SAME_DAY_LEFT_OUT) is None, tk
