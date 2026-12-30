@@ -260,6 +260,33 @@ def test_every_stock_print_is_kept_with_the_venue_schwab_named():
     assert len(lit) + len(off) == len(content)
     # INDUCED: a print whose venue Schwab has not sent is on no list, never taken for either
     assert l1.by_venue([content[0]._replace(LAST_MIC_ID=None)]) == ([], [])
+    # INDUCED (Schwab has sent XADF alone of them): each FINRA facility's code is off the
+    # exchanges, its three trade reporting facilities' too (ISO 10383), never an exchange's
+    reported = [content[0]._replace(LAST_MIC_ID=mic) for mic in ("FINN", "FINC", "FINY", "XADF")]
+    assert l1.by_venue(reported) == ([], reported)
+
+
+def test_a_trade_schwab_sent_with_a_blank_venue_is_on_neither_list():
+    """SPY's trade of 2026-12-23 3:10:29 PM CT as recorded: Schwab named no venue (a blank).
+
+    The message is the Recorder's row, whole (stream_quotes_raw; 14 such of SPY's and 34 of
+    QQQ's are in the record on 2026-12-30). A blank names no venue, so the trade is neither
+    an exchange's nor an off-exchange one.
+    """
+    sent = {
+        "LAST_PRICE": 734.89,
+        "TOTAL_VOLUME": 30663773,
+        "LAST_SIZE": 1,
+        "LAST_ID": "G",
+        "QUOTE_TIME_MILLIS": 1798060229541,
+        "TRADE_TIME_MILLIS": 1798060229462,
+        "LAST_MIC_ID": " ",
+    }
+    assert l1.last_print(sent)["LAST_MIC_ID"] is None
+    trade = l1.extract_vendor_print(sent)
+    assert trade is not None and trade.LAST_MIC_ID is None and trade.LAST_PRICE == 734.89
+    blank = _tape()[0]._replace(LAST_MIC_ID=trade.LAST_MIC_ID)
+    assert l1.by_venue([blank]) == ([], [])
 
 
 def test_the_price_line_says_who_is_taking_the_book_and_at_how_many_dollars_a_minute():

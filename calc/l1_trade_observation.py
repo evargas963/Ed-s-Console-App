@@ -47,9 +47,10 @@ VENDOR_LAST_PRICE: Final = "LAST_PRICE"
 VENDOR_LAST_SIZE: Final = "LAST_SIZE"
 #: a stock print's venue: the market identifier code (ISO 10383) of where it traded
 VENDOR_LAST_MIC: Final = "LAST_MIC_ID"
-#: the code Schwab sends for a trade made off the exchanges and reported to FINRA (ISO
-#: 10383: FINRA's Alternative Display Facility)
-OFF_EXCHANGE_MIC: Final = "XADF"
+#: the codes of FINRA's facilities, where a trade made off the exchanges is reported (ISO
+#: 10383): its Alternative Display Facility, the one Schwab has sent, and its three trade
+#: reporting facilities
+OFF_EXCHANGE_MICS: Final = frozenset({"XADF", "FINN", "FINC", "FINY"})
 #: a print's three fields: a new value of any makes a new print
 PRINT_FIELDS = frozenset({VENDOR_LAST_PRICE, VENDOR_LAST_SIZE, VENDOR_TRADE_TIME})
 
@@ -78,7 +79,8 @@ def last_print(item: dict[str, Any]) -> SentPrint:
 
     Each of LAST_PRICE, LAST_SIZE and TRADE_TIME_MILLIS (epoch ms) the message carries, by its
     Schwab name; one sent as no number is None. A stock's LAST_MIC_ID as sent; one sent as no
-    text is None. A field the message does not carry is not in it.
+    text, or blank (Schwab names no venue), is None. A field the message does not carry is
+    not in it.
     """
     sent: SentPrint = {}
     if VENDOR_LAST_PRICE in item:
@@ -89,7 +91,7 @@ def last_print(item: dict[str, Any]) -> SentPrint:
         sent[VENDOR_TRADE_TIME] = _time_millis(item[VENDOR_TRADE_TIME])
     if VENDOR_LAST_MIC in item:
         venue = item[VENDOR_LAST_MIC]
-        sent[VENDOR_LAST_MIC] = venue if isinstance(venue, str) else None
+        sent[VENDOR_LAST_MIC] = venue if isinstance(venue, str) and venue.strip() else None
     return sent
 
 
@@ -381,12 +383,15 @@ def net_signed_size(prints: list[KeptPrint], window_sec: float, now_ms: float) -
 def by_venue(prints: list[KeptPrint]) -> tuple[list[KeptPrint], list[KeptPrint]]:
     """Return a stock's prints made on an exchange, and those made off the exchanges.
 
-    By Schwab's LAST_MIC_ID of each: OFF_EXCHANGE_MIC is off the exchanges, any other code an
-    exchange. A print whose venue Schwab has not sent is in neither: it cannot be shown to
-    have traded against a displayed quote, or away from one.
+    By Schwab's LAST_MIC_ID of each: one of OFF_EXCHANGE_MICS is off the exchanges, any other
+    code an exchange. A print whose venue Schwab has not sent is in neither: it cannot be
+    shown to have traded against a displayed quote, or away from one.
     """
-    lit = [p for p in prints if p.LAST_MIC_ID not in (None, OFF_EXCHANGE_MIC)]
-    return lit, [p for p in prints if p.LAST_MIC_ID == OFF_EXCHANGE_MIC]
+    off = [p for p in prints if p.LAST_MIC_ID in OFF_EXCHANGE_MICS]
+    lit = [
+        p for p in prints if p.LAST_MIC_ID is not None and p.LAST_MIC_ID not in OFF_EXCHANGE_MICS
+    ]
+    return lit, off
 
 
 def net_at_the_quote(prints: list[KeptPrint], window_sec: float, now_ms: float) -> float | None:
