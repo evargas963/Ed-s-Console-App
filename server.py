@@ -10,8 +10,9 @@ from collections import Counter, defaultdict
 from collections.abc import AsyncGenerator, Callable, Collection, Iterable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import asynccontextmanager
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from functools import partial
 from html import escape as html_escape
 from itertools import groupby
 from operator import itemgetter
@@ -143,8 +144,10 @@ from state.level_store import (
     CallPutTotal,
     CellContracts,
     CellStream,
+    FeedStamp,
     GammaSurface,
     GridCell,
+    HeatmapGrid,
     ProjectedCell,
     ProjectedSurface,
     PublishedLevels,
@@ -809,12 +812,6 @@ PAGE_WORDS = {
     "panel_restore": "Restore panel (Esc)",
 }
 
-#: per ticker, the beat its open surface was last stamped from (_feed_stamp_key: the socket open,
-#: the surface's contracts the daemon holds, the option market open), by its pricing
-#: (_publish_levels) or a restamp, so a beat that changes none of them for a surface does not
-#: restamp or republish it
-_last_feed_stamp: dict[str, tuple[bool, frozenset[str], bool | None]] = {}
-
 
 def restamp_off_the_loop() -> None:
     """Take the daemon's beat (the feed's callback, on the event loop) to the pricing thread.
@@ -904,9 +901,7 @@ def _stream_of(
     return streamed, live, set(lmp.held_option_symbols(symbols, now, feed))
 
 
-def _feed_stamp_key(
-    feed: lmp.FeedNow, symbols: frozenset[str], now: float
-) -> tuple[bool, frozenset[str], bool | None]:
+def _feed_stamp_key(feed: lmp.FeedNow, symbols: frozenset[str], now: float) -> FeedStamp:
     """Return what a heatmap's stamp takes from one beat (`feed`) at `now`.
 
     That is whether Schwab's socket is open, which of the heatmap's `symbols` the daemon holds on
@@ -929,19 +924,20 @@ def restamp_open_surfaces(now: float) -> None:
     The last streamed gamma stays. A contract is live by the one live rule on its ticker's own
     option market (live_market_plane.live_symbols): a socket that has closed, a contract the daemon
     no longer holds and an option market that has closed are not live. A surface is restamped,
-    and the page told, only when that changes for its own contracts. It runs on the pricing
-    thread, the one writer of the levels.
+    and the page told, only when that changes for its own contracts; one no page has asked is
+    not built yet, and is stamped as it is built. It runs on the pricing thread, the one
+    writer of the levels.
     """
     feed = lmp.feed_now(now)
     for tk, levels in level_store.every_published():
-        surface = levels.gamma_surface
+        if not levels.surface_built:  # no page has asked its heatmap: stamped as it is built
+            continue
+        surface, symbols = levels.gamma_surface, levels.surface_symbols
         if surface is None:  # this ticker's levels hold no surface (no price or no book)
             continue
-        symbols = levels.surface_symbols
         key = _feed_stamp_key(feed, symbols, now)
-        if _last_feed_stamp.get(tk) == key:
+        if levels.surface.feed_stamp == key:
             continue
-        _last_feed_stamp[tk] = key
         streamed, live, held = _stream_of(feed, tk, symbols, now)
         cells, by_expiry = _stamp_gamma_surface_cell_stream_state(
             surface["cells"], surface["expirations"], streamed, live, held
@@ -952,7 +948,7 @@ def restamp_open_surfaces(now: float) -> None:
             "stream_by_expiry": by_expiry,
             "surface_seq": _next_gamma_surface_seq(tk, now),
         }
-        level_store.publish(tk, replace(levels, gamma_surface=stamped))
+        level_store.publish(tk, levels.restamped(HeatmapGrid(stamped, symbols, key)))
         _levels_changed(tk)
 
 
@@ -1077,14 +1073,18 @@ def _prior(
 
 
 def _published_surface(
-    tk: str,
     p: _Priced,
     snap: TerrainSnapshot,
+    seq: int,
     now: datetime,
-) -> tuple[GammaSurface, frozenset[str]]:
+) -> HeatmapGrid:
     """Return the gamma surface of the priced chain (`snap`'s books), its cells stamped.
 
-    With it, every contract its cells name (_surface_symbols), read once here.
+    With it, every contract its cells name (_surface_symbols), read once here, and the beat
+    its stamp is from (the pricing's, `p`); `seq` is the publication's revision. Run when a
+    page first asks the publication's heatmap (PublishedLevels.surface), where its panel's
+    frame is built (panel_frames), never as the levels are published: the matrix reads no
+    grid. It writes nothing: the pricing thread stays the one writer of the levels.
     """
     projected = project_gamma_surface(p.priced, snap.exposure_books)
     cells, by_expiry = _stamp_gamma_surface_cell_stream_state(
@@ -1098,12 +1098,11 @@ def _published_surface(
         "gex_left_out": projected["gex_left_out"],
         "dex_left_out": projected["dex_left_out"],
         "stream_by_expiry": by_expiry,
-        "surface_seq": _next_gamma_surface_seq(tk, now.timestamp()),
+        "surface_seq": seq,
     }
     symbols = frozenset(_surface_symbols(surface))
     # a later beat that differs from this one restamps it (restamp_open_surfaces)
-    _last_feed_stamp[tk] = _feed_stamp_key(p.feed, symbols, now.timestamp())
-    return surface, symbols
+    return HeatmapGrid(surface, symbols, _feed_stamp_key(p.feed, symbols, now.timestamp()))
 
 
 def _publish_levels(
@@ -1118,7 +1117,8 @@ def _publish_levels(
     """Produce a ticker's levels, per-strike rows and gamma-surface grid: THE producer of them.
 
     Prices the chain once (_price_chain_values) and publishes all three together, so every screen
-    shows one computation; called only on the one pricing thread (_price_chain). A delivered chain
+    shows one computation, the grid built from it when a page first asks the heatmap
+    (_published_surface); called only on the one pricing thread (_price_chain). A delivered chain
     comes with its spot (`chain_spot`: Schwab's LAST_PRICE when it was complete, and its trade
     time; (None, None) with none); a tick passes no chain, and the kept one is repriced at the
     live price with every value received since. `captures` (startup and a closed market, DATA_FLOW
@@ -1160,9 +1160,12 @@ def _publish_levels(
     p = _price_chain_values(tk, chain, listed, closed is None, kept, now)
     snap = LEVELS.run(compute_terrain, tk, p.priced, spot, now=valued_at, sessions=sessions())
     captures_key, prior = _prior(tk, previous, kept, captures, fetched_ts)
-    surface, surface_symbols = None, frozenset[str]()
-    if spot is not None and snap.exposure_books:
-        surface, surface_symbols = _published_surface(tk, p, snap, now)
+    # the heatmap grid of this pricing, built when a page first asks it (PublishedLevels.surface)
+    surface_maker = (
+        partial(_published_surface, p, snap, _next_gamma_surface_seq(tk, now.timestamp()), now)
+        if spot is not None and snap.exposure_books
+        else None
+    )
     last_total_gamma = previous and previous.total_gamma
     if p.received:
         levels_ts: float | None = max(p.received)
@@ -1179,9 +1182,8 @@ def _publish_levels(
         levels_ts_utc=levels_ts,
         chain_basis=capture.completeness_basis if capture is not None else CAPTURE_BASIS,
         priced_at=priced_at,
-        gamma_surface=surface,
-        surface_symbols=surface_symbols,
-        # every ticker keeps its chain and its heatmap, so a ticker put on screen shows at once
+        surface_maker=surface_maker,
+        # every ticker keeps its chain and what builds its heatmap: one put on screen shows at once
         sent_chain=chain,
         priced_chain=p.priced,
         overlaid_from=p.sources,

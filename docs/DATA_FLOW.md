@@ -623,8 +623,11 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   `tests/e2e/console-gamma-heatmap.spec.js` (the gamma chart's head and line, a watchlist row).
 - **Heatmap cells.** The `surface` panel (`push.surface.gamma_surface`): every listed strike a row,
   each cell the book's value for its strike and expiry; a cell with no value is None, drawn "-". Its
-  streaming words come from `push.surface._stream_coverage`. Enforced by:
-  `tests/test_data_path_heatmap_absent_v1.py`.
+  streaming words come from `push.surface._stream_coverage`. The grid is built from the ticker's one
+  pricing when a page first asks its heatmap or its chain, where the panel's frame is built
+  (`server._published_surface`, `PublishedLevels.surface`), never as the levels are published: the
+  matrix reads no grid. Enforced by: `tests/test_data_path_heatmap_absent_v1.py`,
+  `tests/test_gamma_surface_freshness_v1.py`.
 - **Strike windows.** Every per-strike panel shows the rows `calc.terrain_engine.strike_window`
   picks: Auto 11 strikes, Wider 23, All every one, centred on the strike nearest the live price or
   the strike the operator panned to; with neither, the middle of the chain, with the note

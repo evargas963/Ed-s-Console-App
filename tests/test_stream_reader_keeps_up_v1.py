@@ -328,12 +328,11 @@ def test_the_reader_keeps_up_while_spys_whole_chain_is_read_and_priced(tmp_path)
             for topic, msg in delivered:  # each its own callback, as the sweep's publish puts it
                 loop.call_soon(bus.publish, topic, msg)
             # the rule picked from the read chain and Schwab holds it; the console priced it
-            # and stamped its heatmap
             await until(
                 lambda: (
                     conn.held["LEVELONE_OPTIONS"]
                     and (spy := level_store.published_levels("SPY")) is not None
-                    and spy.gamma_surface is not None
+                    and spy.surface_maker is not None
                 ),
                 180,
                 lambda: {
@@ -343,6 +342,11 @@ def test_the_reader_keeps_up_while_spys_whole_chain_is_read_and_priced(tmp_path)
                     "why": level_store.chain_failure("SPY"),
                 },
             )
+            # a page shows its heatmap: the grid is built and stamped where a panel's frame is
+            # built, on a thread of its own (live_ui's lane), never on this loop
+            shown = level_store.published_levels("SPY")
+            assert shown is not None
+            assert await asyncio.to_thread(getattr, shown, "gamma_surface") is not None
             # the beats that restamp it: every piece of the work has run
             await until(
                 lambda: {name for name, _thread in calls} == set(work) - {elsewhere},
