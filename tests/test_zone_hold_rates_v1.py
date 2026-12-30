@@ -31,9 +31,8 @@ from calc.liquidity_value_engine import (
     bars_from_candles,
     hold_counts,
     hold_window,
+    level_touches,
     levels_start,
-    touch_outcomes,
-    touches,
     touches_held,
     wilson_interval,
 )
@@ -183,7 +182,8 @@ def test_a_level_at_each_price_a_bar_closed_at_is_counted_by_the_stated_rule(sym
         for tape in (rth, [b for b in rth if b["dt"] != noon]):
             bars = [by_time[b["dt"]] for b in tape]
             for level in sorted({b["close"] for b in tape}):
-                got = touch_outcomes(bars, level, tape[0]["dt"], 15)
+                alone = level_touches(bars, [level], tape[0]["dt"])[level]
+                got = touches_held(alone, level, dict(bars), 15)
                 assert got == _one_day(tape, level, tape[0]["dt"], 15), (tape[0]["dt"], level)
 
 
@@ -192,9 +192,9 @@ def test_a_sessions_levels_read_together_are_each_counted_by_the_stated_rule(sym
     """Every closed session, every price one of its bars closed at, read through it together.
 
     The hold counts read a session's levels together, a bar reading only the levels its range
-    holds (touches), from the open and from 15 minutes after it, and count each touch at 15 and
-    at 30 minutes (touches_held): each level's count is the stated rule's for it alone, a level
-    a bar before a touch closed on and one a bar touched before the start among them.
+    holds (level_touches), from the open and from 15 minutes after it, and count each touch at
+    15 and at 30 minutes (touches_held): each level's count is the stated rule's for it alone,
+    a level a bar before a touch closed on and one a bar touched before the start among them.
     """
     by_time = {b[0]: b for b in bars_from_candles(_candles(symbol, "1m"))}
     for rth in _closed_days(symbol, EVENING).values():
@@ -202,7 +202,7 @@ def test_a_sessions_levels_read_together_are_each_counted_by_the_stated_rule(sym
         levels = sorted({b["close"] for b in rth})
         for after_open in (0, 15):
             start = rth[0]["dt"] + timedelta(minutes=after_open)
-            together = touches(bars, levels, start)
+            together = level_touches(bars, levels, start)
             assert list(together) == levels
             for minutes in (15, 30):
                 for level in levels:

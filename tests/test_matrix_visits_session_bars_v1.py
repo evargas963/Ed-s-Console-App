@@ -3,7 +3,7 @@
 Real data: Schwab's SPY 1-minute bars of 2026-09-24 to 10-06 (10,567,
 tests/fixtures/real_pricehistory_spy_tsla_2026_10_07.json), held oldest first as the bar store
 holds them, and Schwab's /markets sessions (tests/conftest.py). Each strike's touches and holds
-are worked out from that session's bars by the hold rates' rule (touch_outcomes).
+are worked out from that session's bars by the hold rates' rule (level_touches, touches_held).
 """
 
 from __future__ import annotations
@@ -13,8 +13,9 @@ from datetime import datetime
 from calc.liquidity_value_engine import (
     HOLD_MINUTES,
     bars_from_candles,
+    level_touches,
     regular_open,
-    touch_outcomes,
+    touches_held,
     visits,
 )
 from calc.micro_structure import Candle
@@ -66,7 +67,9 @@ def test_the_visits_read_only_the_sessions_bars_and_count_them_as_before():
     assert not isinstance(got, str), got
     # the session's first bar has no bar before it, so it is no touch and its range is not read
     assert read == {c.bar_start_ts for _at, c in session[1:]}
-    assert got == {s: touch_outcomes(session, s, hours[0], HOLD_MINUTES[0]) for s in strikes}
+    alone = {s: level_touches(session, [s], hours[0])[s] for s in strikes}
+    by_time = dict(session)
+    assert got == {s: touches_held(alone[s], s, by_time, HOLD_MINUTES[0]) for s in strikes}
     assert any(touches for touches, _holds in got.values()), "not vacuous: the price visited"
 
 

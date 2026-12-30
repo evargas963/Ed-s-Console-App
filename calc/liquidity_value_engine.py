@@ -1333,7 +1333,7 @@ class HoldCounts:
     counts_by_level: dict[str, dict[int, HoldCount]]
 
 
-def touches(
+def level_touches(
     rth: list[Bar], levels: list[float], start: datetime
 ) -> dict[float, list[tuple[datetime, int]]]:
     """Each level's touches in one session's regular-hours bars, oldest first.
@@ -1369,10 +1369,11 @@ def touches_held(
     by_time: Mapping[datetime, Candle],
     minutes: int,
 ) -> tuple[int, int]:
-    """(touches, holds) of a level's touches (touches) at one horizon, `by_time` the session's bars.
+    """(touches, holds) of a level's touches (level_touches) at one horizon.
 
-    A hold: the close of the bar `minutes` later is strictly on the side it came from. A touch
-    with no bar that many minutes later in the session is not counted.
+    `by_time`: the session's bars. A hold: the close of the bar `minutes` later is strictly on
+    the side it came from. A touch with no bar that many minutes later in the session is not
+    counted.
     """
     counted = holds = 0
     for at, side in touched:
@@ -1382,14 +1383,6 @@ def touches_held(
         counted += 1
         holds += (later.CLOSE_PRICE - level) * side > 0
     return counted, holds
-
-
-def touch_outcomes(rth: list[Bar], level: float, start: datetime, minutes: int) -> tuple[int, int]:
-    """(touches, holds) of `level` in one session's regular-hours bars, oldest first.
-
-    Its touches from `start` on (touches), each counted at `minutes` (touches_held).
-    """
-    return touches_held(touches(rth, [level], start)[level], level, dict(rth), minutes)
 
 
 @dataclass(frozen=True)
@@ -1481,7 +1474,7 @@ def day_hold_counts(day: HoldDay, bars: list[Bar]) -> HoldCounts:
     by_time = dict(rth)
     # each start's levels read through the session once, each touch then counted at each horizon
     touched = {
-        start: touches(
+        start: level_touches(
             rth, sorted({*grid, *(p for lid, p in prices.items() if opened[lid] == start)}), start
         )
         for start in (hours[0], after_range)
@@ -1582,8 +1575,9 @@ def visits(
 ) -> dict[float, tuple[int, int]] | str:
     """Return each strike's (touches, holds) in the regular session of `now`'s ET date so far.
 
-    By the hold rates' own rule (touch_outcomes, at HOLD_MINUTES' first horizon, 15) over that
-    session's regular-hours bars from its open; a touch counts once its 15 minutes have passed.
+    By the hold rates' own rule (level_touches, counted at HOLD_MINUTES' first horizon, 15, by
+    touches_held) over that session's regular-hours bars from its open, the strikes read through
+    them together; a touch counts once its 15 minutes have passed.
     Before that session has begun, why (regular_open). `candles` are oldest first, as the bar
     store holds them: the session's are found by their time and only they are read as bars.
     """
@@ -1592,7 +1586,8 @@ def visits(
         return hours
     lo, hi = (bisect_left(candles, t.timestamp(), key=lambda c: c.bar_start_ts) for t in hours)
     rth = bars_from_candles(candles[lo:hi])
-    return {s: touch_outcomes(rth, s, hours[0], HOLD_MINUTES[0]) for s in strikes}
+    touched, by_time = level_touches(rth, sorted(set(strikes)), hours[0]), dict(rth)
+    return {s: touches_held(touched[s], s, by_time, HOLD_MINUTES[0]) for s in strikes}
 
 
 def hold_window(
