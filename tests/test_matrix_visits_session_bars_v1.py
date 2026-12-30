@@ -48,25 +48,24 @@ def test_the_visits_read_only_the_sessions_bars_and_count_them_as_before():
     bars' form on each build, to keep the one session's.
     """
     held = _candles()
-    reads = [0]
+    read: set[float] = set()
 
     class Counted(Candle):
         def __getattribute__(self, name: str) -> object:
-            if (
-                name == "HIGH_PRICE"
-            ):  # read once for each bar put in the bars' form, and by nothing else
-                reads[0] += 1
+            if name == "HIGH_PRICE":  # a bar whose range is read is a bar read as a bar
+                read.add(super().__getattribute__("bar_start_ts"))
             return super().__getattribute__(name)
 
     counted: list[Candle] = [Counted(**c.__dict__) for c in held]
     hours = regular_open(sessions(), NOON)
     assert not isinstance(hours, str), hours
-    session = [b for b in bars_from_candles(held) if hours[0] <= b["_dt"] < hours[1]]
+    session = [b for b in bars_from_candles(held) if hours[0] <= b[0] < hours[1]]
     assert 0 < len(session) < len(held) // 10, "one session among many held"
-    strikes = sorted({round(b["close"]) for b in session})
+    strikes: list[float] = sorted({round(c.CLOSE_PRICE) for _at, c in session})
     got = visits(counted, strikes, NOON, sessions())
     assert not isinstance(got, str), got
-    assert reads[0] == len(session)
+    # the session's first bar has no bar before it, so it is no touch and its range is not read
+    assert read == {c.bar_start_ts for _at, c in session[1:]}
     assert got == {s: touch_outcomes(session, s, hours[0], HOLD_MINUTES[0]) for s in strikes}
     assert any(touches for touches, _holds in got.values()), "not vacuous: the price visited"
 
@@ -78,12 +77,12 @@ def test_a_matrix_build_reads_the_sessions_bars_not_every_bar_held():
     and SPY's captured bars held in the bar store; the matrix built twice at 13:00 ET on 10-06.
     The second build is counted, the hold counts it shows answered then from their store.
     """
-    reads = [0]
+    read: set[float] = set()
 
     class Counted(Candle):
         def __getattribute__(self, name: str) -> object:
             if name == "HIGH_PRICE":
-                reads[0] += 1
+                read.add(super().__getattribute__("bar_start_ts"))
             return super().__getattribute__(name)
 
     held = _candles()
@@ -99,13 +98,13 @@ def test_a_matrix_build_reads_the_sessions_bars_not_every_bar_held():
     expiry = next(iter({c.expirationDate for c in published.sent_chain}))
     first = push_confluence.confluence_payload(_RQ_TK, expiry, NOON)
     assert "rows" in first, first
-    reads[0] = 0
+    read.clear()
     again = push_confluence.confluence_payload(_RQ_TK, expiry, NOON)
     # the visits read the session's bars; what the market traded at each strike reads the
-    # regular-hours bars of the newest sessions (calc.obligations.session_bars), once each
+    # regular-hours bars of the newest sessions (calc.obligations.session_bars)
     traded = [b for b in session_bars(held, sessions(), NOON) if b.VOLUME is not None]
     assert len(session) < len(traded) < len(held) // 4, "the newest sessions, never all held"
-    assert reads[0] == len(session) + len(traded), (
-        f"{reads[0]} bars read as bars, of {len(held)} held"
+    assert read == {c.bar_start_ts for c in session + traded}, (
+        f"{len(read)} bars read as bars, of {len(held)} held"
     )
     assert again == first

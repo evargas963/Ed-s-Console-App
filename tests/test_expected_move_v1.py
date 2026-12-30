@@ -30,10 +30,12 @@ from calc.expected_move import (
     NO_REALIZED,
     NOT_MARKED,
     NOT_OPENED,
+    PRICED_ELSEWHERE,
     ExpectedMove,
     Straddle,
     day_move,
     expected_move,
+    priced_elsewhere,
     straddle,
 )
 from calc.micro_structure import Candle
@@ -210,6 +212,47 @@ def test_the_days_move_is_over_the_straddle_schwab_opened() -> None:
     )
 
 
+#: Schwab's recorded /chains answers of 2026-12-29 (ed.db rest_chains_raw, read that day):
+#: the contracts' expirationDate, the strike nearest the underlyingPrice Schwab named and
+#: its width, the mark of its call and put, and that underlyingPrice; received at 14:44:11
+#: CT (SPY, expiring that day), 12:58:23 (SPY, two days out) and 15:03:59 ($SPX, four
+#: minutes after its options stopped: the largest reading of the day off $VIX)
+ON_THE_PRICE = [
+    ("2026-12-29T21:00:00.000+00:00", 736.0, 1.0, (0.41, 0.25), 736.14),
+    ("2026-12-31T21:00:00.000+00:00", 735.0, 1.0, (3.09, 2.41), 735.22),
+    ("2026-12-29T21:00:00.000+00:00", 7395.0, 5.0, (0.03, 1.3), 7393.4),
+]
+#: $VIX's, received 12:55:58, 08:37:42 and 12:55:58 CT, then by hand their own price
+#: K + C - P and its distance from the index in their expected moves, |own - price| x
+#: sqrt(2 / pi) / (C + P): 0.39 x 0.7979 / 0.49, 0.45 x 0.7979 / 0.96, 1.62 x 0.7979 / 1.66
+ON_ITS_FUTURE = [
+    ("2026-12-30T21:00:00.000+00:00", 16.0, 1.0, (0.35, 0.14), 15.82, "16.21", "0.64"),
+    ("2026-12-30T21:00:00.000+00:00", 15.0, 0.5, (0.94, 0.02), 15.47, "15.92", "0.37"),
+    ("2027-01-06T21:00:00.000+00:00", 16.0, 1.0, (1.55, 0.11), 15.82, "17.44", "0.78"),
+]
+
+
+def test_options_priced_on_another_price_are_said_to_be_and_the_rest_are_not() -> None:
+    """Schwab's marks of 2026-12-29: $VIX's options are on its future, the others on the price.
+
+    Put-call parity (docs/SOURCES.md put-call-parity) places SPY's and $SPX's options within
+    0.20 of their expected move of the price Schwab named, and $VIX's 0.37 to 0.78 of theirs
+    above the index. INDUCED: each Straddle's symbols, which the rule does not read. What is
+    not known (no straddle, a mark not sent, no price) is not said to be elsewhere.
+    """
+    for expiry, strike, width, marks, price in ON_THE_PRICE:
+        at = Straddle(expiry, strike, ("call", "put"), width)
+        assert priced_elsewhere((at, marks), price) is None
+    for expiry, strike, width, marks, price, own, moves in ON_ITS_FUTURE:
+        at = Straddle(expiry, strike, ("call", "put"), width)
+        assert priced_elsewhere((at, marks), price) == PRICED_ELSEWHERE.format(
+            straddle=at.said, own=own, price=f"{price:.2f}", moves=moves
+        )
+        assert priced_elsewhere((at, (marks[0], None)), price) is None
+        assert priced_elsewhere((at, marks), None) is None
+    assert priced_elsewhere(NO_EXPIRY, 15.82) is None
+
+
 def test_the_panel_reads_the_straddle_from_what_the_stream_holds() -> None:
     """SPY 2026-12-21: Schwab's recorded messages through the intake, read as the panel reads them.
 
@@ -259,6 +302,10 @@ def test_the_panel_reads_the_straddle_from_what_the_stream_holds() -> None:
     assert not isinstance(opened, str) and not isinstance(marked, str)
     assert (opened[0].strikePrice, opened[1]) == (731.0, (1.98, 1.71))
     assert (marked[0].strikePrice, marked[1]) == (730.0, (1.465, 1.785))
+    # SPY's options are priced on SPY: 730 + 1.465 - 1.785 is 729.68, 9 cents from the price,
+    # 0.02 of their expected move; a straddle with no mark sent yet is not said to be elsewhere
+    assert priced_elsewhere(marked, 729.59) is None
+    assert priced_elsewhere(none_yet, 731.34) is None
     got = day_move(2.67, opened, marked)
     scale = math.sqrt(2.0 / math.pi)
     assert got["day_move_ratio"] == pytest.approx(
