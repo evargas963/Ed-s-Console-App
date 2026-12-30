@@ -21,7 +21,7 @@ import json
 import logging
 import threading
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -35,6 +35,7 @@ from schwab.client import Client
 import time_et
 from calc.leveraged_funds import Fund, fund_symbols
 from calibration.complete_chain_capture import capture_message
+from db import each_stored_block
 from feed.schwab_client import (
     REQUESTS_AT_ONCE,
     Answer,
@@ -48,6 +49,7 @@ from feed.schwab_client import (
     safe_get_quotes,
 )
 from instrument_identity import INDEX_FUTURES
+from json_blob_codec import decode_json_blob, decode_text_blob
 from live_price_rows import PriceRow, price_row
 from numeric_contract import schwab_number
 from option_contract import (
@@ -55,6 +57,7 @@ from option_contract import (
     OptionContract,
     contract_symbol,
     flatten_chain_contracts,
+    listed_expiries,
     read_chain,
     streamed_greek_set,
     streamed_quote,
@@ -401,6 +404,29 @@ def chain_failure_message(ticker: str, reason: str, ts: float) -> tuple[str, dic
     }
 
 
+#: Schwab's answers as the Recorder kept them, a start's read of them (ChainSweep.take_recorded):
+#: a block's rows as one JSON array, each body's stored bytes as hex (db.each_stored_block)
+RECORDED_EXPIRATIONS = (
+    "SELECT json_group_array(json_array(ts_recv, ticker, status_code, hex(expirationchain))) "
+    "FROM (SELECT ts_recv, ticker, status_code, expirationchain FROM rest_expirations_raw "
+    "WHERE ts_recv >= ? AND ts_recv < ? ORDER BY ts_recv)"
+)
+RECORDED_CHAINS = (
+    "SELECT json_group_array(json_array(expiry, status_code, hex(chains))) "
+    "FROM (SELECT expiry, status_code, chains FROM rest_chains_raw "
+    "WHERE ts_recv >= ? AND ts_recv < ? ORDER BY ts_recv)"
+)
+RECORDED_QUOTES = (
+    "SELECT json_group_array(json_array(status_code, hex(quotes))) "
+    "FROM (SELECT status_code, quotes FROM rest_quotes_raw "
+    "WHERE ts_recv >= ? AND ts_recv < ? ORDER BY ts_recv)"
+)
+#: the seconds of the record a start reads a step: a day's expiration chains an hour a step, and
+#: a minute of the others' answers (about 10 chains or 60 quotes requests, 2026-12-30)
+EXPIRATIONS_BLOCK_SEC = 3600.0
+ANSWERS_BLOCK_SEC = 60.0
+
+
 @dataclass(eq=False)
 class _Chain:
     """A ticker's chain from its first request until its last quote is in."""
@@ -437,6 +463,12 @@ class _Capture:
     capture_slot: float  # the close it is the capture of (capture_slot)
     capture_before_ts: float | None  # the ticker's newest capture before this one claimed it
     stored_first: StoredFirst  # the Recorder's answer, told once it is committed
+
+
+def _quotes_sent(answer: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return (each symbol's quote of a /quotes answer as sent, the answer's `errors` entry)."""
+    errors: dict[str, Any] = answer.pop("errors") if "errors" in answer else {}
+    return {s: e["quote"] for s, e in answer.items()}, errors
 
 
 #: a contract of a chain whose quote is not in, with its chain and its symbol (contract_symbol)
@@ -517,6 +549,7 @@ class ChainSweep:
         #: why no chain is asked for and which of WAIT_CAUSES that is (waits), else None: one
         #: value, so the daemon's status never reads a reason beside another's cause
         self.wait: tuple[str, str] | None = None
+        self._recorded_taken = False  # take_recorded is a start's one read of the record
         self._markets_day: dict[str, date] = {}  # market date -> the ET date Schwab answered it
         self._funds_day: date | None = None  # the ET date Schwab answered the leveraged funds
         self._optioned: set[str] = set()  # tickers Schwab has answered a chain for
@@ -561,6 +594,9 @@ class ChainSweep:
             ],
             stop,
         )
+        if not self._recorded_taken:
+            self._recorded_taken = True
+            self.take_recorded(schwab_client, stop)
         now = datetime.fromtimestamp(self.clock(), ET)
         chains = [t for t in sorted(self.watchlist) if self.chain_due(t, now)]
         candles = {t: due for t in sorted(self.watchlist) if (due := self.candles_due(t, now))}
@@ -571,6 +607,94 @@ class ChainSweep:
         self.fetch_funds(schwab_client, stop)  # last: no chain or candle waits for the funds
         self.fetch_futures(schwab_client, stop)
         return asked
+
+    def take_recorded(self, schwab_client: _SchwabClient, stop: threading.Event) -> None:
+        """At a start, deliver each ticker's newest chain of the day from Schwab's recorded answers.
+
+        A round of the watchlist takes minutes, and until a ticker's turn its levels would be the
+        last close's: 2.5 to 5.5 minutes after the start of 2026-12-30 11:11 CT, against 13 s to
+        read all five tickers' back alone (AGENTS.md rule 6). The day's fetches are its expiration
+        chains, each asked first (fetch_chain); the last one is left out, for the stop may have cut
+        it. A ticker's newest other one is taken as its answers were: the listed expiries' /chains,
+        received before the next fetch began, and the /quotes received by the end of that next one,
+        which carries the rest of the quotes (send_quotes). A contract with no recorded quote (the
+        stream had its Greeks) takes the stream's or is asked for, as in any chain. Its time is
+        when it was asked for, so its age says how old it is; the round the levels are judged by
+        (`round_sec`) is the record's own, from the oldest of these fetches to the last. A ticker
+        on a page first. One whose fetch the record holds no whole chain of waits for the round.
+        """
+        now = self.clock()
+        midnight = datetime.combine(et_date(now), datetime.min.time(), ET).timestamp()
+        fetches = list(
+            each_stored_block(
+                self.db_path,
+                "rest_expirations_raw",
+                RECORDED_EXPIRATIONS,
+                (midnight, now),
+                EXPIRATIONS_BLOCK_SEC,
+            )
+        )
+        starts = [*(began for began, *_ in fetches), now]
+        # each ticker's newest but the last of all, with when it, the next and the one after began
+        newest = {
+            ticker: (status, listed, starts[i : i + 3])
+            for i, (_began, ticker, status, listed) in enumerate(fetches[:-1])
+        }
+        taken: list[float] = []
+        for ticker in dict.fromkeys([*self.shown(), *sorted(self.watchlist)]):
+            if ticker not in newest or stop.is_set():
+                continue
+            status, listed, span = newest[ticker]
+            try:
+                if status == HTTPStatus.OK and self._recorded(ticker, listed, span):
+                    taken.append(span[0])
+                    self.send_quotes(schwab_client, stop, part_full=True)
+            except Exception as e:  # logged: that ticker's chain comes with the round
+                log.warning(
+                    "recorded chain of %s not taken: %s: %s",
+                    ticker,
+                    type(e).__name__,
+                    e,
+                    exc_info=True,
+                )
+        if taken and len(taken) == len(self.watchlist):
+            self.round_sec = fetches[-1][0] - min(taken)
+        log.info(
+            "recorded chains: %d of %d tickers taken in %.1f s",
+            len(taken),
+            len(self.watchlist),
+            self.clock() - now,
+        )
+
+    def _recorded(self, ticker: str, listed: str, span: list[float]) -> bool:
+        """Take `ticker`'s recorded fetch (take_recorded); whether the record held it whole.
+
+        `listed`: its expiration chain, its stored bytes as hex. `span`: when it began, when the
+        next fetch began, and when its quotes were all received.
+        """
+        began, then, quotes_to = span
+        expirations = decode_json_blob(bytes.fromhex(listed))
+        chain = _Chain(ticker, began)
+        answers = {
+            expiry: (status, chains)
+            for expiry, status, chains in each_stored_block(
+                self.db_path, "rest_chains_raw", RECORDED_CHAINS, (began, then), ANSWERS_BLOCK_SEC
+            )
+        }
+        for expiry in listed_expiries(expirations, et_date(began)):
+            status, chains = answers.get(expiry.isoformat(), (None, ""))
+            if status != HTTPStatus.OK or self._take_expiry(
+                chain, expiry, decode_text_blob(bytes.fromhex(chains))
+            ):
+                return False
+        quoted: dict[str, Any] = {}
+        for status, quotes in each_stored_block(
+            self.db_path, "rest_quotes_raw", RECORDED_QUOTES, (began, quotes_to), ANSWERS_BLOCK_SEC
+        ):
+            if status == HTTPStatus.OK:
+                quoted |= _quotes_sent(decode_json_blob(bytes.fromhex(quotes)))[0]
+        self.take_greeks(chain, quoted)
+        return True
 
     def fetch_futures(self, schwab_client: _SchwabClient, stop: threading.Event) -> None:
         """Fetch each index future's 1-minute price history, once per ET date (operator 2026-12-25).
@@ -885,22 +1009,29 @@ class ChainSweep:
                     return self.fail(
                         [chain], f"chain for {expiry} returned HTTP {resp.status_code}"
                     )
-                payload = resp.json()
-                marked = [said for mark, said in CHAIN_MARKS.items() if payload.get(mark) is True]
+                marked = self._take_expiry(chain, expiry, resp.text)
                 if marked:
-                    return self.fail(
-                        [chain], f"Schwab marks the chain for {expiry} {' and '.join(marked)}"
-                    )
-                self._optioned.add(ticker)
-                chain.underlying_by_expiry[expiry.isoformat()] = schwab_number(
-                    payload.get("underlyingPrice")
-                )
-                chain.contracts_by_expiry[expiry.isoformat()] = flatten_chain_contracts(payload)
-                chain.chains_by_expiry[expiry.isoformat()] = resp.text
+                    return self.fail([chain], marked)
         except Exception as e:  # that ticker's answer is the failure; the rotation goes on
             log.warning("chain %s failed: %s: %s", ticker, type(e).__name__, e, exc_info=True)
             return self.fail([chain], f"{type(e).__name__}: {e}")
-        return self.take_greeks(chain)
+        return self.take_greeks(chain, {})
+
+    def _take_expiry(self, chain: _Chain, expiry: date, chains: str) -> str | None:
+        """Take one expiry's /chains answer (`chains`, the text as received) into `chain`.
+
+        None, or why it is refused: Schwab's own marks on it (CHAIN_MARKS).
+        """
+        payload = json.loads(chains)
+        marked = [said for mark, said in CHAIN_MARKS.items() if payload.get(mark) is True]
+        if marked:
+            return f"Schwab marks the chain for {expiry} {' and '.join(marked)}"
+        self._optioned.add(chain.ticker)
+        of = expiry.isoformat()
+        chain.underlying_by_expiry[of] = schwab_number(payload.get("underlyingPrice"))
+        chain.contracts_by_expiry[of] = flatten_chain_contracts(payload)
+        chain.chains_by_expiry[of] = chains
+        return None
 
     @staticmethod
     def ask_quotes(
@@ -923,7 +1054,7 @@ class ChainSweep:
             stop,
         )
 
-    def take_greeks(self, chain: _Chain) -> None:
+    def take_greeks(self, chain: _Chain, recorded: Mapping[str, Any]) -> None:
         """Each contract of a fetched chain takes its Greeks from the stream, or queues for them.
 
         A contract Schwab streams takes each Greek the stream has sent a value for, with that
@@ -935,7 +1066,8 @@ class ChainSweep:
         /chains' own volume stays until the stream's or the quote's replaces it. A contract Schwab
         sent with no symbol can be neither streamed nor asked for: it stays in the chain with
         /chains' values, its Greeks absent, counted (`unnamed`) and said when the chain is
-        delivered.
+        delivered. `recorded`: the quotes the record holds by symbol (a start's, take_recorded),
+        each its contract's, which is then not asked for.
         """
         for ct in chain.contracts():
             symbol = contract_symbol(ct)
@@ -955,6 +1087,8 @@ class ChainSweep:
                 chain.pushed_count += 1
             elif symbol is None:
                 chain.unnamed_count += 1
+            elif symbol in recorded:
+                ct["quote"] = recorded[symbol]
             else:
                 chain.unquoted_symbols.add(symbol)
                 chain.asked_count += 1
@@ -1011,10 +1145,8 @@ class ChainSweep:
                     chains, f"quotes for {len(batch)} contracts returned HTTP {resp.status_code}"
                 )
                 return
-            answer = resp.json()
-            errors: dict[str, Any] = answer.pop("errors") if "errors" in answer else {}
+            quoted, errors = _quotes_sent(resp.json())
             named: set[str] = set(errors["invalidSymbols"]) if "invalidSymbols" in errors else set()
-            quoted = {s: e["quote"] for s, e in answer.items()}
             # Schwab's quote per symbol as sent, to the console at once with its receive time
             self.publish(
                 "optquotes", {"src": "schwab_quotes", "ts_recv": self.clock(), "answer": quoted}
