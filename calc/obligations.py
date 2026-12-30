@@ -870,6 +870,7 @@ def drift_parts(
     day_sigma: float | None,
     day_volume: float | None,
     offset: float = 0.0,
+    ahead: float = 1.0,
 ) -> tuple[float, float] | None:
     """Return (the drift of the net by the close, the part of it the funds' trade makes) (est.).
 
@@ -885,6 +886,8 @@ def drift_parts(
     of their own and so are in no net (hedging_offset): they trade all the same, and are
     in the order's size. Without them a decay and an unwind that nearly cancel would be
     priced at the rate of the little that is left, a rate with no bound.
+    `ahead`: the share of the funds' trade still to make (funds_ahead): the rest of it is
+    made, so it is in the order's size and its rate and in no drift still to come.
     None when the law's inputs are not known; nothing to trade moves nothing.
     """
     hedging, funds = parts
@@ -894,7 +897,20 @@ def drift_parts(
         return None
     if not gross:
         return 0.0, 0.0
-    return whole * (hedging + funds) / gross, whole * funds / gross
+    to_come = funds * ahead
+    return whole * (hedging + to_come) / gross, whole * to_come / gross
+
+
+def funds_ahead(minutes: float) -> float:
+    """Return the share of the leveraged funds' trade still to make, `minutes` before the close.
+
+    In the model the trade is made evenly over the session's last CLOSING_MINUTES (_late):
+    all of it is ahead before them, and inside them the share of them still to run. The
+    rest the model has made already, minute by minute, so it is in the price and no drift
+    still to come (guidelines v1.1: a move already reflected in spot cannot also enter as
+    future drift). Ours, named and not measured: how much has in fact traded is not known.
+    """
+    return min(1.0, minutes / CLOSING_MINUTES)
 
 
 #: how the dealers' positions are trusted while no trade of the day's moves them: said whole
@@ -953,7 +969,8 @@ class Moves:
     drift_hedging: float | None = None
     drift_funds: float | None = None
     #: the part of `drift` the leveraged funds' trade makes (drift_parts), made in the
-    #: session's last CLOSING_MINUTES (_late); None while the drift's parts are not known
+    #: session's last CLOSING_MINUTES (_late), what is still to make of it inside them
+    #: (funds_ahead); None while the drift's parts are not known
     drift_late: float | None = None
     #: why the leveraged funds are no family of this run (funds_out); None when they are
     funds_out_reason: str | None = None
@@ -1218,7 +1235,9 @@ UNWIND_TRADES = (
     "over the time left"
 )
 #: and when the leveraged funds' trade does, while they are a family of the run
-FUNDS_TRADE = f", the leveraged funds' trade in the session's last {CLOSING_MINUTES} minutes"
+FUNDS_TRADE = (
+    f", the leveraged funds' trade evenly over the session's last {CLOSING_MINUTES} minutes"
+)
 #: what neither timing knows (guidelines v1.1: show when execution progress is unknown)
 PROGRESS_UNKNOWN = "; how much has already traded is not known."
 

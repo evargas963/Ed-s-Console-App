@@ -14,7 +14,7 @@ from __future__ import annotations
 import math
 import statistics
 from bisect import bisect_left, bisect_right
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence, Set
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal, NotRequired, TypedDict
@@ -1381,8 +1381,8 @@ class OfficialClose(TypedDict):
     """A session's verified official close, kept with the mark of the session after it.
 
     `call_et_date`: the ET date of the session it closed; `CLOSE_PRICE`: Schwab's, as
-    LEVELONE_EQUITIES sent it after that session, equal to the session's last regular
-    trade (verified_close).
+    LEVELONE_EQUITIES sent it after that session, equal to the close of Schwab's daily
+    candle of that date (verified_close).
     """
 
     call_et_date: str
@@ -1454,13 +1454,10 @@ class DayMark(TypedDict):
     #: against the same run without it (family_days); a session marked before 2026-12-28
     #: holds none
     family_days: NotRequired[list[FamilyDay]]
-    #: the session's issued calls of a direction to the close (close_ways); Schwab's last
-    #: regular trade of the session as held at the mark, what the next morning's
-    #: CLOSE_PRICE is verified against; and the verified official close of the session
-    #: before (verified_close), kept once it is; a session marked before 2026-12-28 holds
-    #: none, and one whose last regular trade Schwab timed on another date holds no trade
+    #: the session's issued calls of a direction to the close (close_ways), and the
+    #: verified official close of the session before (verified_close), kept once it is; a
+    #: session marked before 2026-12-28 holds none
     close_ways: NotRequired[list[CloseWay]]
-    REGULAR_MARKET_LAST_PRICE: NotRequired[float]
     official_close: NotRequired[OfficialClose]
     #: the session's own verified official close, set when the mark is read with it
     #: (settled_day); never in the record, which keeps it with the session after
@@ -1782,21 +1779,24 @@ def day_mark(
 
 
 def verified_close(
-    day: DayMark, sent: float | None, sent_ts: float | None, closed: float
+    candle_closes: Set[float], sent: float | None, sent_ts: float | None, closed: float
 ) -> float | None:
-    """Return a session's official close once Schwab's CLOSE_PRICE verifies it; else None.
+    """Return a session's official close once two of Schwab's values agree on it; else None.
 
-    `sent`, `sent_ts`: the CLOSE_PRICE Schwab last sent of the ticker and Schwab's time of
-    it; `closed`: when the session's regular hours ended. Schwab moves CLOSE_PRICE to a
-    session's close the next morning ("Previous day's closing price", Streamer API
-    LEVELONE_EQUITIES field 12). It is this session's once it was sent after the session
-    closed and equals the session's last regular trade kept with its mark
-    (`REGULAR_MARKET_LAST_PRICE`): two fields of Schwab's, one value. A mark that kept no
-    last regular trade is never verified. The caller reads it only while no regular session
-    lies between the session and the day CLOSE_PRICE was sent, so it is no later session's.
+    `candle_closes`: the close of each daily candle Schwab's /pricehistory holds of the
+    session's own date; `sent`, `sent_ts`: the CLOSE_PRICE Schwab last sent of the ticker
+    and Schwab's time of it; `closed`: when the session's regular hours ended. Schwab moves
+    CLOSE_PRICE to a session's close the next morning ("Previous day's closing price",
+    Streamer API LEVELONE_EQUITIES field 12). It is this session's once it was sent after
+    the session closed and is the one close of the date's daily candles: two values of
+    Schwab's, one number, the candle the session's by its own date. With no candle of the
+    date held, or two that differ, it is not verified. The last regular trade held just
+    after the bell is not that close: Schwab moves it on (a stock's closing print ten
+    minutes later, an index's value to its own close; docs/decisions.md, 2026-12-30). The
+    caller reads it only while no regular session lies between the session and the day
+    CLOSE_PRICE was sent, so it is no later session's.
     """
-    kept = day.get("REGULAR_MARKET_LAST_PRICE")
-    if kept is None or sent is None or sent_ts is None or sent_ts <= closed or sent != kept:
+    if sent is None or sent_ts is None or sent_ts <= closed or candle_closes != {sent}:
         return None
     return sent
 

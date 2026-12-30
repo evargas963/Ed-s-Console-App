@@ -128,6 +128,7 @@ from calc.obligations import (
     delta_decay,
     drift_parts,
     drift_to_close,
+    funds_ahead,
     funds_out,
     hedging_offset,
     horizon,
@@ -1474,7 +1475,8 @@ def _moves(
     calc.obligations.push_parts; None, with why, while the model has no push), against the
     stock's usual day volume `day_volume` (calc.obligations.drift_parts), and the drift of
     each part alone, which a run without a family reads, the hedging's at the rate of all of
-    it that trades (`offset`: calc.obligations.hedging_offset); the smile of `shape`'s contracts
+    it that trades (`offset`: calc.obligations.hedging_offset), the funds' what is still to
+    make of their trade (calc.obligations.funds_ahead); the smile of `shape`'s contracts
     (the expiry's, _smile) over the same days and the open session's prices by the minute
     (_session_open), which the model's Bayes level is read from. With no move to
     the close, why: no close is ahead, or one is and the volatility gives none; the smile then
@@ -1485,12 +1487,14 @@ def _moves(
     left = span.horizon_days
     parts, no_push = push
     hedging = funds = shared = None
-    if parts is not None:
+    if parts is not None and left is not None:
         day_move = _session_move(atm_iv_pct, span)
-        funds = drift_to_close(parts[1], spot, day_move, day_volume)
+        ahead = funds_ahead(left * MINUTES_A_DAY)
+        whole = drift_to_close(parts[1], spot, day_move, day_volume)
+        funds = None if whole is None else whole * ahead
         alone = drift_parts((parts[0], 0.0), spot, day_move, day_volume, offset)
         hedging = None if alone is None else alone[0]
-        shared = drift_parts(parts, spot, day_move, day_volume, offset)
+        shared = drift_parts(parts, spot, day_move, day_volume, offset, ahead)
     drift, late = (None, None) if shared is None else shared
     sigma = implied_move(atm_iv_pct, None if left is None else left / 365.0)
     why = None if sigma else NO_CLOSE_AHEAD if left is None else NO_IMPLIED_MOVE

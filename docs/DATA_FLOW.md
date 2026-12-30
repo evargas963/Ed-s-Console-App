@@ -670,7 +670,8 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   day's usual share of the variance (`calc.obligations.variance_clock`), and the net hedging flow's
   drift (the dealers' unwind of the expiries that settle at the close made as each contract's delta
   runs to its end, `calc.obligations.unwind_by_time`, the rest of their part evenly over the time
-  left, the leveraged funds' part in the session's last 30 minutes: `calc.obligations.drift_parts`,
+  left, the leveraged funds' part evenly over the session's last 30 minutes, inside them only what
+  is still to make of it, `calc.obligations.funds_ahead`: `calc.obligations.drift_parts`,
   `calc.obligations.drift_when_said`), `calc.read_model`; the first view's table is the strike, this
   score, why, and its key levels, every other column past it, operator, message 282), the dollars to
   get through each strike and its read, the dealers' trade there, what the market trades for a move,
@@ -1119,11 +1120,11 @@ them".
   (`calc.matrix_report.near_way_day`). A call whose window ends at the session's close is pending
   (`calc.matrix_report.ENDED_PENDING`, operator 2026-12-27): its direction is the official close's
   to settle (guidelines v1.1), so the last trade is kept as a candidate and never scores it. The
-  official close of a session is two fields of Schwab's, reconciled (docs/decisions.md, 2026-12-28):
-  the session's mark keeps REGULAR_MARKET_LAST_PRICE, the last regular trade, when Schwab timed that
-  trade on the session's own ET date (`push.report_card.close_record`), and the CLOSE_PRICE Schwab
-  sends after that session closed, with no session between, is its official close only when the two
-  are equal (`calc.matrix_report.verified_close`, `push.report_card.official_close_now`). The next
+  official close of a session is two values of Schwab's, reconciled (docs/decisions.md, 2026-12-30):
+  the CLOSE_PRICE Schwab sends after that session closed, with no session between, is its official
+  close only when it is the one close of the daily candles Schwab's /pricehistory holds of the
+  session's own ET date (`calc.matrix_report.verified_close`, `push.report_card.official_close_now`;
+  the last regular trade held just after the bell is not the session's final value). The next
   session's mark keeps it (`official_close`), since Schwab's field moves on. A verified close
   settles the call as its mark is read, the record unchanged (`calc.matrix_report.settled`,
   `settled_day`): above the call's price up, below it down, at it a tie, counted and never scored.
