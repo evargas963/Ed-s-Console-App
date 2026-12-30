@@ -29,7 +29,7 @@ from calc.order_flow import (
     readout_card,
 )
 from instrument_identity import is_future, is_index, ticker_storage_key
-from live_price_rows import price_row
+from live_price_rows import PriceRow, price_row
 from option_contract import StreamedTop
 from push.asked import PanelAsk, venue_asked
 from push.verdict import state_said
@@ -169,7 +169,7 @@ def order_flow_microstructure(ticker: str, venue: str, now: float) -> BookPanel:
     # top of book: the daemon's price row. The last bid and ask stand when it is not live;
     # top_outage says why and top_feed_label is the page's word for it (docs/DATA_FLOW.md §2 D5)
     top_label, top_outage = price_state(t, now)
-    _row = price_row(t, now)
+    _row: PriceRow = price_row(t, now)
     # the venue's book: the same verdict on its own service (price_state), its word served
     book_label, book_outage = price_state(t, now, venue)
     data = FlowInput(

@@ -397,26 +397,27 @@ def _heatmap_cells(
 
     A cell is the LAST observed size at that price within the bucket, each side as sent.
     """
-    cells: dict[tuple[int, float], dict[str, float | None]] = {}
+    # each cell's [bid size, ask size]
+    cells: dict[tuple[int, float], list[float | None]] = {}
     for ts_recv, bids, asks in rows:
         bucket = min(n_buckets - 1, int((ts_recv - t0) / bucket_sec))
-        for levels, side in ((bids, "bid"), (asks, "ask")):
+        for side, levels in enumerate((bids, asks)):
             for px, vol in levels:
                 # a side Schwab sent no level for at this price stays absent, never 0
-                cells.setdefault((bucket, px), {"bid": None, "ask": None})[side] = vol
+                cells.setdefault((bucket, px), [None, None])[side] = vol
     return sorted(
         (
             {
                 "bucket": k[0],
                 "level_price": k[1],
                 "level_price_text": price_text(k[1]),
-                "BIDS_TOTAL_VOLUME": v["bid"],
-                "ASKS_TOTAL_VOLUME": v["ask"],
-                "BIDS_TOTAL_VOLUME_text": count_text(v["bid"]),
-                "ASKS_TOTAL_VOLUME_text": count_text(v["ask"]),
-                "dominant_side": _dominant(v["bid"], v["ask"]),
+                "BIDS_TOTAL_VOLUME": bid,
+                "ASKS_TOTAL_VOLUME": ask,
+                "BIDS_TOTAL_VOLUME_text": count_text(bid),
+                "ASKS_TOTAL_VOLUME_text": count_text(ask),
+                "dominant_side": _dominant(bid, ask),
             }
-            for k, v in cells.items()
+            for k, (bid, ask) in cells.items()
         ),
         key=lambda c: (c["bucket"], c["level_price"]),
     )
