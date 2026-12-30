@@ -324,7 +324,7 @@ def test_off_exchange_trades_are_sided_only_at_or_through_the_quote():
             sided.append(w["size"] if w["price"] >= ask else -w["size"])
     assert len(sided) > 1 and inside > 0 and sum(sided) != 0  # the minute holds each kind
     dollars, said = off_exchange(content, 700.0, newest)
-    assert dollars == sum(sided) * 700.0
+    assert dollars is not None and dollars == sum(sided) * 700.0
     who = "buyers" if dollars > 0 else "sellers"
     assert said == f"off-exchange {who} at {dollars_text(abs(dollars))} a minute (est.)"
     assert off_exchange(content, None, newest) == (None, None)
