@@ -556,6 +556,7 @@ def test_a_change_to_one_tickers_held_contracts_restamps_that_surface_alone():
         server._publish_levels(
             chain.ticker, read_chain(chain.chain), at, chain_spot=(chain.spot, at), now=chain.now
         )
+        surface_of(levels_of(chain.ticker))  # a page shows its heatmap: the grid is built
     crwd = [c["symbol"] for c in CRWD.chain]
     at = max(CRWD.now.timestamp(), TSLA.now.timestamp())
 
@@ -611,7 +612,8 @@ def test_a_cell_says_one_stream_state_whichever_job_stamped_it_last():
             CRWD.ticker, read_chain(CRWD.chain), at, chain_spot=(CRWD.spot, at), now=CRWD.now
         )
         priced = states()
-        server._last_feed_stamp.pop(CRWD.ticker, None)
+        levels = levels_of(CRWD.ticker)  # its grid kept with no beat's stamp: the restamp runs
+        level_store.publish(CRWD.ticker, levels.restamped(replace(levels.surface, feed_stamp=None)))
         server.restamp_open_surfaces(at)
         restamped = states()
     finally:
@@ -719,7 +721,7 @@ def test_levels_with_no_surface_are_passed_over_by_the_beats_restamp():
     assert levels.gamma_surface is None
     server.restamp_open_surfaces(_AT)
     assert levels_of(TK) is levels
-    assert TK not in server._last_feed_stamp
+    assert levels.surface.feed_stamp is None
 
 
 def test_the_beat_after_a_new_surface_stamps_it_whatever_beat_stamped_the_last():
@@ -752,6 +754,7 @@ def test_a_restamp_that_waited_is_stamped_from_the_beat_of_the_instant_it_runs()
     stream.
     """
     _publish_chain(_AT)
+    _sym_states()  # a page shows its heatmap: the grid is built
     gate = threading.Event()
     server.chain_pricing.submit(gate.wait, 10)  # the pricing thread is busy, as with a ticker
     try:

@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import threading
 from collections import defaultdict
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
 from functools import cached_property
 from typing import TypedDict
 
@@ -156,6 +156,24 @@ def _by_expiry(contracts: list[OptionContract]) -> dict[str | None, list[OptionC
     return dict(out)
 
 
+#: what a heatmap's stamp takes from one beat (server._feed_stamp_key): whether Schwab's
+#: socket is open, which of its contracts the daemon holds, whether the option market is open
+FeedStamp = tuple[bool, frozenset[str], bool | None]
+
+
+@dataclass(frozen=True, slots=True)
+class HeatmapGrid:
+    """A publication's heatmap grid as built (server._published_surface) or restamped."""
+
+    #: the grid; None without a price or a book
+    gamma_surface: GammaSurface | None = None
+    #: every contract its cells name, read once as it is built
+    surface_symbols: frozenset[str] = frozenset()
+    #: the beat its cells' stream state was stamped from, so a beat that changes none of it
+    #: for this grid does not restamp or republish it; None with no grid
+    feed_stamp: FeedStamp | None = None
+
+
 @dataclass(frozen=True)
 class PublishedLevels:
     """A ticker's levels as server._publish_levels published them, with their inputs."""
@@ -170,11 +188,10 @@ class PublishedLevels:
     chain_basis: str
     #: the price the levels were computed at, its source and its time: (price, source, time)
     priced_at: tuple[float | None, str, float | None]
-    #: the heatmap grid (server.project_gamma_surface); None without a price or a book
-    gamma_surface: GammaSurface | None
-    #: every contract the heatmap's cells name, read once as it is published: the beat's restamp
-    #: (server.restamp_open_surfaces) reads it every second for every ticker
-    surface_symbols: frozenset[str]
+    #: makes the heatmap grid of this pricing (server._published_surface); None without a
+    #: price or a book. Run at the first ask (surface): a publication whose heatmap no page
+    #: asks builds none
+    surface_maker: Callable[[], HeatmapGrid] | None
     #: the chain as Schwab sent it, and as priced with the values pushed since
     sent_chain: list[OptionContract]
     priced_chain: list[OptionContract]
@@ -192,6 +209,40 @@ class PublishedLevels:
     #: moved it since the program started (calc.terrain_engine.total_gamma_record); the terrain
     #: panel announces the move (push.terrain)
     total_gamma: TotalGammaRecord = TotalGammaRecord()
+
+    @cached_property
+    def surface(self) -> HeatmapGrid:
+        """Return the heatmap grid, built at the first ask; no grid without a price or a book.
+
+        Built where it is asked, a panel's frame on the panels' thread (live_ui), from this
+        pricing alone: the build writes nothing but its answer here.
+        """
+        return HeatmapGrid() if self.surface_maker is None else self.surface_maker()
+
+    @property
+    def surface_built(self) -> bool:
+        """Tell whether the heatmap grid has been asked of this publication, and so built."""
+        return "surface" in self.__dict__
+
+    def restamped(self, grid: HeatmapGrid) -> PublishedLevels:
+        """Return these levels holding `grid`, built, for their heatmap grid.
+
+        The beat's restamp of a grid a page asked (server.restamp_open_surfaces): the
+        cells' stream state restated, their contracts the same.
+        """
+        levels = replace(self)
+        levels.__dict__["surface"] = grid
+        return levels
+
+    @property
+    def gamma_surface(self) -> GammaSurface | None:
+        """Return the heatmap grid (surface); None without a price or a book."""
+        return self.surface.gamma_surface
+
+    @property
+    def surface_symbols(self) -> frozenset[str]:
+        """Return every contract the heatmap's cells name (surface), read once as it is built."""
+        return self.surface.surface_symbols
 
     @cached_property
     def chain_by_expiry(self) -> dict[str | None, list[OptionContract]]:

@@ -100,6 +100,27 @@ def published():
 
 
 @pytest.mark.usefixtures("published")
+def test_the_heatmap_grid_is_built_when_a_page_first_asks_it_never_as_it_is_published():
+    """A publication builds its heatmap grid at its first ask, once; one never asked builds none.
+
+    CRWD's real chain, priced and published. INDUCED: no page shows the heatmap. Neither the
+    publication nor the beat's restamp builds the grid (measured 2026-12-30 on SPY's captured
+    chain, 13,064 contracts: projecting and stamping it took 136 to 160 ms of the about 360 ms
+    each publication held the program's lock, at every pricing of every ticker, for a grid the
+    matrix does not read). The heatmap's panel asks, and the grid is built from that same
+    pricing, once: a second ask is given the same grid.
+    """
+    levels = levels_of(_ON)
+    assert levels.surface_maker is not None and not levels.surface_built
+    _daemon(_CRWD["spot"], _AT.timestamp() + 1, _ON)  # the next beat
+    server.restamp_open_surfaces(_AT.timestamp() + 1)
+    assert levels_of(_ON) is levels and not levels.surface_built
+    panel = _call(_ON)
+    assert panel["available"] is True and levels.surface_built
+    assert _call(_ON)["surface_seq"] == panel["surface_seq"] == surface_of(levels)["surface_seq"]
+
+
+@pytest.mark.usefixtures("published")
 def test_the_live_surface_is_served_with_the_live_price():
     _daemon(206.0, _AT.timestamp(), _ON)  # the price has moved since
     d = push_surface.gamma_surface_payload(_ON, "all", None, 0, None, None, _AT, requested=False)
