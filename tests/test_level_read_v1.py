@@ -809,7 +809,9 @@ def test_a_trade_across_a_level_is_told_only_inside_the_last_minute():
 
 def _kept(price: float, size: float, at_ms: int, bid: float, ask: float) -> KeptPrint:
     """Return a print as the tape keeps it: Schwab's trade and the quote in force then."""
-    return KeptPrint(price, size, at_ms, at_ms / 1000.0, bid, 1.0, ask, 1.0, None, None, None, "")
+    return KeptPrint(
+        price, size, at_ms, at_ms / 1000.0, bid, 1.0, ask, 1.0, None, None, None, "", None
+    )
 
 
 def test_trades_are_signed_on_the_whole_tape_then_counted_at_the_price_and_near_it_apart():
@@ -835,7 +837,9 @@ def test_trades_are_signed_on_the_whole_tape_then_counted_at_the_price_and_near_
     # read at 55 s the print at 30 s is inside the minute and near 740: at its own midpoint
     # with no price before it, so it is seen and has no side
     assert net_at_price(tape, (60.0, 55_000.0), 740.0, 0.03) == ((1, 200.0), (1, None))
-    unsided = [KeptPrint(740.0, 10.0, 50_000, 50.0, None, None, None, None, None, None, None, "")]
+    unsided = [
+        KeptPrint(740.0, 10.0, 50_000, 50.0, None, None, None, None, None, None, None, "", None)
+    ]
     assert net_at_price(unsided, (60.0, 100_000.0), 740.0, 0.03) == ((1, None), (0, None))
 
 

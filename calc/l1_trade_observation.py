@@ -45,6 +45,11 @@ TAPE_NOTE = (
 VENDOR_TRADE_TIME: Final = "TRADE_TIME_MILLIS"
 VENDOR_LAST_PRICE: Final = "LAST_PRICE"
 VENDOR_LAST_SIZE: Final = "LAST_SIZE"
+#: a stock print's venue: the market identifier code (ISO 10383) of where it traded
+VENDOR_LAST_MIC: Final = "LAST_MIC_ID"
+#: the code Schwab sends for a trade made off the exchanges and reported to FINRA (ISO
+#: 10383: FINRA's Alternative Display Facility)
+OFF_EXCHANGE_MIC: Final = "XADF"
 #: a print's three fields: a new value of any makes a new print
 PRINT_FIELDS = frozenset({VENDOR_LAST_PRICE, VENDOR_LAST_SIZE, VENDOR_TRADE_TIME})
 
@@ -59,6 +64,7 @@ class SentPrint(TypedDict, total=False):
     LAST_PRICE: float | None
     LAST_SIZE: float | None
     TRADE_TIME_MILLIS: int | None
+    LAST_MIC_ID: str | None
 
 
 def _time_millis(val: Any) -> int | None:
@@ -68,10 +74,11 @@ def _time_millis(val: Any) -> int | None:
 
 
 def last_print(item: dict[str, Any]) -> SentPrint:
-    """Read a LEVELONE message's last print; the one reader of its three fields.
+    """Read a LEVELONE message's last print; the one reader of its four fields.
 
     Each of LAST_PRICE, LAST_SIZE and TRADE_TIME_MILLIS (epoch ms) the message carries, by its
-    Schwab name; one sent as no number is None. A field the message does not carry is not in it.
+    Schwab name; one sent as no number is None. A stock's LAST_MIC_ID as sent; one sent as no
+    text is None. A field the message does not carry is not in it.
     """
     sent: SentPrint = {}
     if VENDOR_LAST_PRICE in item:
@@ -80,6 +87,9 @@ def last_print(item: dict[str, Any]) -> SentPrint:
         sent[VENDOR_LAST_SIZE] = schwab_count(item[VENDOR_LAST_SIZE])
     if VENDOR_TRADE_TIME in item:
         sent[VENDOR_TRADE_TIME] = _time_millis(item[VENDOR_TRADE_TIME])
+    if VENDOR_LAST_MIC in item:
+        venue = item[VENDOR_LAST_MIC]
+        sent[VENDOR_LAST_MIC] = venue if isinstance(venue, str) else None
     return sent
 
 
@@ -87,12 +97,14 @@ def last_print(item: dict[str, Any]) -> SentPrint:
 class TradePrint:
     """A LEVELONE message's last print: its price, and its size and time (epoch ms) if sent.
 
-    Each under Schwab's name, as last_print read it.
+    Each under Schwab's name, as last_print read it; a stock's venue too (None: not sent, as
+    for every option contract, whose stream has no such field).
     """
 
     LAST_PRICE: float
     LAST_SIZE: float | None
     TRADE_TIME_MILLIS: int | None
+    LAST_MIC_ID: str | None
 
 
 def extract_vendor_print(item: dict[str, Any]) -> TradePrint | None:
@@ -108,6 +120,7 @@ def extract_vendor_print(item: dict[str, Any]) -> TradePrint | None:
         LAST_PRICE=price,
         LAST_SIZE=sent.get(VENDOR_LAST_SIZE),
         TRADE_TIME_MILLIS=sent.get(VENDOR_TRADE_TIME),
+        LAST_MIC_ID=sent.get(VENDOR_LAST_MIC),
     )
 
 
@@ -117,7 +130,8 @@ class KeptPrint(NamedTuple):
     The trade Schwab sent (a TradePrint's three values); when the daemon received the message
     that carried it; the bid and ask in force when it traded, with their sizes (quote_in_force);
     the record's streamed volume, volatility and delta then; and where the trade landed against
-    that bid and ask (history.quoted's own words: a comparison, never a buy or a sell).
+    that bid and ask (history.quoted's own words: a comparison, never a buy or a sell); and
+    the venue Schwab's record named when a stock's trade came (None: none sent).
     """
 
     LAST_PRICE: float
@@ -132,6 +146,7 @@ class KeptPrint(NamedTuple):
     VOLATILITY: float | None
     DELTA: float | None
     landed: str
+    LAST_MIC_ID: str | None
 
 
 def is_adjacent_restatement(prev: KeptPrint | None, trade: TradePrint) -> bool:
@@ -361,6 +376,38 @@ def net_signed_size(prints: list[KeptPrint], window_sec: float, now_ms: float) -
         if s is not None
     ]
     return sum(signed) if signed else None
+
+
+def by_venue(prints: list[KeptPrint]) -> tuple[list[KeptPrint], list[KeptPrint]]:
+    """Return a stock's prints made on an exchange, and those made off the exchanges.
+
+    By Schwab's LAST_MIC_ID of each: OFF_EXCHANGE_MIC is off the exchanges, any other code an
+    exchange. A print whose venue Schwab has not sent is in neither: it cannot be shown to
+    have traded against a displayed quote, or away from one.
+    """
+    lit = [p for p in prints if p.LAST_MIC_ID not in (None, OFF_EXCHANGE_MIC)]
+    return lit, [p for p in prints if p.LAST_MIC_ID == OFF_EXCHANGE_MIC]
+
+
+def net_at_the_quote(prints: list[KeptPrint], window_sec: float, now_ms: float) -> float | None:
+    """Return the size traded at or above the ask less that at or below the bid, in the window.
+
+    The window is net_signed_size's. The bid and ask are those in force when each print
+    traded (quote_in_force). A print between them is on neither side: an off-exchange trade
+    inside the spread is often a midpoint match, and which side began it cannot be told from
+    its price; so is one whose quote is locked or crossed (no bid under its ask). None when no
+    print of the window traded at or through its quote.
+    """
+    start = window_start_ms(now_ms, window_sec)
+    sided: list[float] = []
+    for p in prints:
+        t, size, bid, ask = p.TRADE_TIME_MILLIS, p.LAST_SIZE, p.BID_PRICE, p.ASK_PRICE
+        if t is None or size is None or bid is None or ask is None or bid >= ask:
+            continue
+        price = p.LAST_PRICE
+        if start <= t <= now_ms and not bid < price < ask:
+            sided.append(size if price >= ask else -size)
+    return sum(sided) if sided else None
 
 
 def compute_tape_pressure(

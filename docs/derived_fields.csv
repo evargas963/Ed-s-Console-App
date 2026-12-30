@@ -1050,7 +1050,7 @@ owed_reason,Why the line is a dash; None when known,ours:calc.obligations.summar
 by_close,"The net trade by the close: the dealers' over every strike of every open expiry, the price standing still (the later expiries' delta decay and the unwind of the expiries that settle at it), and the leveraged funds' rebalance; positive they buy; None when none of them is known",derived:calc.obligations.summary
 by_close_reason,Why the net by the close is a dash; None when known,ours:calc.obligations.summary
 by_close_share,"The net by the close in percent of the dollars the last 30 minutes of a regular session traded, the median over the newest 20 closed sessions' bars; None when either is not known",derived:calc.obligations.closing_dollars
-book_hit_dollars,"The dollars a minute taken from the book: the size bought less the size sold by Schwab's stock trades of the last minute, each signed against its quote, at the live price; positive, buyers take the offers; None with no signed trade or no live price",derived:calc.l1_trade_observation.net_signed_size
+book_hit_dollars,"The dollars a minute taken from the book: the size bought less the size sold by Schwab's stock trades of the last minute made on an exchange, each signed against its quote, at the live price; positive, buyers take the offers; None with no signed trade or no live price",derived:calc.l1_trade_observation.net_signed_size
 amplifier_reason,Why the amplifier has no number; None when it has one,ours:calc.obligations.obligation_cells
 ledger_peak,The largest line's size: the scale the ledger's bars are drawn on; None with no line known,derived:calc.obligations.summary
 lines,What must trade by a time; each its LedgerLine,derived:calc.obligations.summary
@@ -1543,3 +1543,5 @@ usual_variance_shares,"What each minute of a regular session as long as today's 
 minute_shares,"Of each minute of the open session so far, oldest first, what a minute of its time of day makes of the Horizon's variance, a share of it (est.)",derived:calc.obligations.variance_clock
 usual_said,"What the variance's clock is read from, in words: the sessions read, or that every minute is counted the same",ours:calc.obligations.variance_clock
 variance_by_time,"When the Horizon's variance is made (est.): (times of the Horizon, a share of it each; the share of its variance made by each)",derived:calc.obligations.variance_clock
+off_exchange_dollars,"The dollars a minute traded off the exchanges at or through the quote: the size of Schwab's off-exchange stock trades of the last minute at or above the ask in force less that at or below the bid, at the live price; a trade inside the spread is on neither side; None with no such trade or no live price",derived:calc.l1_trade_observation.net_at_the_quote
+off_exchange_text,The dollars a minute traded off the exchanges at or through the quote in words; None when not known,ours:push.confluence.off_exchange

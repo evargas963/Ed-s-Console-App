@@ -97,7 +97,7 @@
       },
       {
         "agree_amount_text": null,
-        "agree_hover": "Schwab's stock trades of the last minute: not known",
+        "agree_hover": "Schwab's stock trades on the exchanges in the last minute: not known",
         "agree_part": "trades",
         "agree_said": "not known",
         "agree_tone": ""
@@ -253,6 +253,8 @@
     "near_end_ts": null,
     "near_seconds": null,
     "near_window_text": "15 min",
+    "off_exchange_dollars": null,
+    "off_exchange_text": null,
     "opening_straddle": null,
     "opening_straddle_said": null,
     "opening_straddle_text": null,
