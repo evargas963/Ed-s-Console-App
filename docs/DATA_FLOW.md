@@ -1032,8 +1032,10 @@ them".
   asks for action only when the mean of at least 20 full days is outside its zone by more than
   chance (the mean's 95% limits, `docs/SOURCES.md` nist-mean-confidence-limits); it proposes, and a
   constant changes only on the operator's yes. Its dealer-position line reads each morning's check
-  of the session before against Schwab's next open interest (`calc.matrix_report.position_match`).
-  Enforced by: `tests/test_matrix_report_v1.py`, `tests/e2e/console-report-card.spec.js`.
+  of the session before against Schwab's next open interest, of the day's option trades whole and of
+  the measured and the estimated sides alone (`calc.matrix_report.position_match`). Enforced by:
+  `tests/test_matrix_report_v1.py`, `tests/test_position_check_v1.py`,
+  `tests/e2e/console-report-card.spec.js`.
 - **The matrix's record** (operator 2026-12-26). A call is recorded once, as issued: the price is
   read once (`push.spot.resolve_spot`) and the matrix said at that same read, kept with Schwab's
   time of that trade (`TRADE_TIME_MILLIS`), the instant of the call, the seconds to the session's
