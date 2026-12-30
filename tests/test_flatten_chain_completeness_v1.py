@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from feed.schwab_client import flatten_chain_contracts
+from option_contract import flatten_chain_contracts
 
 _FIXTURES = Path(__file__).parent / "fixtures"
 _CDE = json.loads(

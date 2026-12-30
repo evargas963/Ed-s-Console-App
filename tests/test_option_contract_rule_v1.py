@@ -42,8 +42,7 @@ from calc.terrain_engine import strike_window
 from calibration.complete_chain_capture import CAPTURE_BASIS
 from feed.chain_sweep import chain_messages
 from feed.connection import SERVICES, SymbolLimit
-from feed.schwab_client import flatten_chain_contracts
-from option_contract import OptionContract, read_chain
+from option_contract import OptionContract, flatten_chain_contracts, read_chain
 from state import level_store
 from stream_spine import LOG, CaptureWriter, HealthRegistry, MessageBus, held_key, verbatim_msg
 from tests.capture_store import store_capture

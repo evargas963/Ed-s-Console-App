@@ -33,7 +33,7 @@ from app.market_data.schwab.streaming import capture
 from app.options.order_flow import streaming as ofs
 from db import last_capture_per_day
 from feed import chain_sweep as cs
-from feed import schwab_client as sc
+from option_contract import flatten_chain_contracts
 from state import capture_store
 from stream_spine import (
     CAPTURE_HELD,
@@ -61,7 +61,7 @@ _CLOSE = datetime(2026, 9, 30, 16, 0, tzinfo=ET).timestamp()
 #: INDUCED: the sweep's wait for a capture's commit, short, so a test holds the database's write
 #: lock past it at once (production's is chain_sweep.CAPTURE_WAIT_SEC)
 _WAIT = 0.5
-_MRVL = sc.flatten_chain_contracts(
+_MRVL = flatten_chain_contracts(
     json.loads(
         (
             Path(__file__).resolve().parent

@@ -30,7 +30,7 @@ from db import last_capture_per_day
 from feed import chain_sweep as cs
 from feed import schwab_client as sc
 from json_blob_codec import decode_json_blob, decode_text_blob
-from option_contract import OptionContract, read_chain
+from option_contract import OptionContract, flatten_chain_contracts, read_chain
 from state import level_store
 from stream_spine import (
     LATEST,
@@ -45,7 +45,7 @@ from tests.shared_helpers import et_ts
 from time_et import ET, record_markets
 
 _QUOTED = {s: e["quote"] for s, e in SPY_QUOTES.items()}
-_MRVL = sc.flatten_chain_contracts(
+_MRVL = flatten_chain_contracts(
     json.loads(
         (
             Path(__file__).resolve().parent
@@ -255,7 +255,7 @@ def test_every_chains_and_quotes_answer_is_recorded_as_received(tmp_path, schwab
     ] and quotes, "the /quotes answers are recorded"
     assert decode_text_blob(kept[0]) == sent["2026-11-20"]
     stored = {c["symbol"] for c in decode_json_blob(_stored_chain(tmp_path))}
-    answered = sc.flatten_chain_contracts(json.loads(sent["2026-11-20"]))
+    answered = flatten_chain_contracts(json.loads(sent["2026-11-20"]))
     assert {c["symbol"] for c in answered} == stored
 
 

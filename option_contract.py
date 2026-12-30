@@ -2,7 +2,7 @@
 
 `read_contract` is the one reader of a chain contract's fields, its symbol by `contract_symbol`,
 which the sweep reads it by too (Schwab's /chains contract, with
-the sweep's Greeks: the stream's or the quote's, schwab_client.flatten_chain_contracts and
+the sweep's Greeks: the stream's or the quote's, flatten_chain_contracts and
 feed.chain_sweep.ChainSweep). Every calculator, the console's carry rules, the
 gamma surface and the chain panel take the record; none reads the contract's fields again.
 `chain_row` is the record as the chain screens show it, under Schwab's own field names.
@@ -587,6 +587,30 @@ def read_contract(raw: Mapping[str, Any]) -> OptionContract:
         listing=listing,
         sent_fields=frozenset(raw),
     )
+
+
+def flatten_chain_contracts(c_json: dict[str, Any]) -> list[dict[str, Any]]:
+    """Flatten a Schwab chain response into a flat contract list.
+
+    The one reader of a chain answer (ChainSweep.fetch_chain takes it from here). It reads
+    callExpDateMap.* / putExpDateMap.* and the chain's interestRate and dividendYield, which
+    each contract carries as sent; no derivation. A side Schwab did not send holds no contract;
+    an answer not in Schwab's shape (a map of expiries, each a map of strikes, each a list of
+    contracts) raises, and the sweep fails that ticker with the error, never a chain with
+    contracts left out.
+    """
+    out: list[dict[str, Any]] = []
+    # the chain sends its interest rate and dividend yield once, at the top; each contract
+    # carries them as sent, so a stored contract can be priced on its own
+    chain_fields = {k: c_json[k] for k in ("interestRate", "dividendYield") if k in c_json}
+    for side_key in ("callExpDateMap", "putExpDateMap"):
+        side_map: dict[str, dict[str, list[dict[str, Any]]]] = (
+            c_json[side_key] if side_key in c_json else {}
+        )
+        for exp_map in side_map.values():
+            for strike_list in exp_map.values():
+                out.extend({**chain_fields, **ct} for ct in strike_list)
+    return out
 
 
 def read_chain(contracts: Iterable[Mapping[str, Any]]) -> list[OptionContract]:

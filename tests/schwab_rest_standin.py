@@ -53,7 +53,7 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 import time_et
 from feed import schwab_client as sc
-from option_contract import OptionContract
+from option_contract import OptionContract, flatten_chain_contracts
 
 FX = Path(__file__).resolve().parent / "fixtures"
 SPY = json.loads((FX / "real_spy_2026_11_20_chain_and_quotes.json").read_text(encoding="utf-8"))
@@ -61,7 +61,7 @@ SPY_QUOTES = {s: e for q in SPY["quotes"] for s, e in q["reply"].items()}
 _TSLA_ANSWER = json.loads(
     (FX / "real_schwab_chain_tsla_2026_10_09.json").read_text(encoding="utf-8")
 )["answer"]
-TSLA = {"chain": sc.flatten_chain_contracts(_TSLA_ANSWER), "spot": _TSLA_ANSWER["underlyingPrice"]}
+TSLA = {"chain": flatten_chain_contracts(_TSLA_ANSWER), "spot": _TSLA_ANSWER["underlyingPrice"]}
 #: ticker -> (its captured expiry, its captured contracts, Schwab's underlying price in the capture)
 CHAINS = {
     "SPY": ("2026-11-20", SPY["chain"], SPY["spot"]),
