@@ -14,7 +14,7 @@ from __future__ import annotations
 import hashlib
 import math
 import struct
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -1333,37 +1333,56 @@ class HoldCounts:
     counts_by_level: dict[str, dict[int, HoldCount]]
 
 
-def touch_outcomes(rth: list[Bar], level: float, start: datetime, minutes: int) -> tuple[int, int]:
-    """(touches, holds) of `level` in one session's regular-hours bars, oldest first.
+def level_touches(
+    rth: list[Bar], levels: list[float], start: datetime
+) -> dict[float, list[tuple[datetime, int]]]:
+    """Each level's touches in one session's regular-hours bars, oldest first.
 
-    A touch: a bar from `start` on whose range reaches the level while the bar before it closed
-    strictly on one side (the side it came from). One touch per approach: after a touch, the
-    next counts only once a bar's whole range has been off the level (a bar touching it before
-    `start` also waits for that). A hold: the close of the bar `minutes` later is strictly on the
-    side it came from. A touch with no bar that many minutes later in the session is not counted.
+    Each touch as its bar's time and the side it came from (1 above, -1 below). A touch: a bar
+    from `start` on whose range reaches the level while the bar before it closed strictly on one
+    side (the side it came from). One touch per approach: after a touch, the next counts only
+    once a bar's whole range has been off the level (a bar touching it before `start` also waits
+    for that). `levels` ascending, each once: a bar reads only the levels its range holds
+    (measured 2026-12-29: each of a session's 100 random levels read at every bar, for each
+    horizon, was 18% of a start's work, about 8.5 s).
     """
-    by_time = dict(rth)
-    touches = holds = 0
-    armed = True
-    for (_before, prev), (at, bar) in pairwise(rth):
-        low, high = bar.LOW_PRICE, bar.HIGH_PRICE
-        if not low <= level <= high:
-            armed = True
-            continue
-        if at < start or not armed:
-            armed = False
-            continue
+    found: dict[float, list[tuple[datetime, int]]] = {level: [] for level in levels}
+    waits: dict[float, int] = {}  # a level, and the bar that last reached it and left it waiting
+    for i, ((_before, prev), (at, bar)) in enumerate(pairwise(rth)):
         came_from = prev.CLOSE_PRICE
-        side = (came_from > level) - (came_from < level)
-        if side == 0:
-            continue
-        armed = False
+        reached = levels[bisect_left(levels, bar.LOW_PRICE) : bisect_right(levels, bar.HIGH_PRICE)]
+        for level in reached:
+            if at < start or waits.get(level) == i - 1:
+                waits[level] = i
+                continue
+            side = (came_from > level) - (came_from < level)
+            if side == 0:
+                continue
+            waits[level] = i
+            found[level].append((at, side))
+    return found
+
+
+def touches_held(
+    touched: list[tuple[datetime, int]],
+    level: float,
+    by_time: Mapping[datetime, Candle],
+    minutes: int,
+) -> tuple[int, int]:
+    """(touches, holds) of a level's touches (level_touches) at one horizon.
+
+    `by_time`: the session's bars. A hold: the close of the bar `minutes` later is strictly on
+    the side it came from. A touch with no bar that many minutes later in the session is not
+    counted.
+    """
+    counted = holds = 0
+    for at, side in touched:
         later = by_time.get(at + timedelta(minutes=minutes))
         if later is None:
             continue
-        touches += 1
+        counted += 1
         holds += (later.CLOSE_PRICE - level) * side > 0
-    return touches, holds
+    return counted, holds
 
 
 @dataclass(frozen=True)
@@ -1451,17 +1470,25 @@ def day_hold_counts(day: HoldDay, bars: list[Bar]) -> HoldCounts:
     after_range = hours[0] + timedelta(minutes=OPENING_RANGE_MINUTES)
     opened = {lid: after_range if lid in _AFTER_OPENING_RANGE else hours[0] for lid in HOLD_LEVELS}
     found = {lid: {m: HoldCount(0, 0, 0, 0) for m in HOLD_MINUTES} for lid in HOLD_LEVELS}
+    prices = {lid: price for lid in HOLD_LEVELS if (price := snap.price(lid)) is not None}
+    by_time = dict(rth)
+    # each start's levels read through the session once, each touch then counted at each horizon
+    touched = {
+        start: level_touches(
+            rth, sorted({*grid, *(p for lid, p in prices.items() if opened[lid] == start)}), start
+        )
+        for start in (hours[0], after_range)
+    }
     for m in HOLD_MINUTES:
         base: dict[datetime, tuple[int, int]] = {}
-        for start in (hours[0], after_range):
-            outcomes = [touch_outcomes(rth, g, start, m) for g in grid]
+        for start, of in touched.items():
+            outcomes = [touches_held(of[g], g, by_time, m) for g in grid]
             base[start] = (sum(t for t, _h in outcomes), sum(h for _t, h in outcomes))
-        for lid in HOLD_LEVELS:
-            price = snap.price(lid)
-            if price is not None:
-                found[lid][m] = HoldCount(
-                    *touch_outcomes(rth, price, opened[lid], m), *base[opened[lid]]
-                )
+        for lid, price in prices.items():
+            start = opened[lid]
+            found[lid][m] = HoldCount(
+                *touches_held(touched[start][price], price, by_time, m), *base[start]
+            )
     return HoldCounts(1, found)
 
 
@@ -1548,8 +1575,9 @@ def visits(
 ) -> dict[float, tuple[int, int]] | str:
     """Return each strike's (touches, holds) in the regular session of `now`'s ET date so far.
 
-    By the hold rates' own rule (touch_outcomes, at HOLD_MINUTES' first horizon, 15) over that
-    session's regular-hours bars from its open; a touch counts once its 15 minutes have passed.
+    By the hold rates' own rule (level_touches, counted at HOLD_MINUTES' first horizon, 15, by
+    touches_held) over that session's regular-hours bars from its open, the strikes read through
+    them together; a touch counts once its 15 minutes have passed.
     Before that session has begun, why (regular_open). `candles` are oldest first, as the bar
     store holds them: the session's are found by their time and only they are read as bars.
     """
@@ -1558,7 +1586,8 @@ def visits(
         return hours
     lo, hi = (bisect_left(candles, t.timestamp(), key=lambda c: c.bar_start_ts) for t in hours)
     rth = bars_from_candles(candles[lo:hi])
-    return {s: touch_outcomes(rth, s, hours[0], HOLD_MINUTES[0]) for s in strikes}
+    touched, by_time = level_touches(rth, sorted(set(strikes)), hours[0]), dict(rth)
+    return {s: touches_held(touched[s], s, by_time, HOLD_MINUTES[0]) for s in strikes}
 
 
 def hold_window(
