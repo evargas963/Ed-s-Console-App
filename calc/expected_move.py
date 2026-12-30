@@ -157,6 +157,42 @@ SESSION_SHUT = "no regular session is open"
 NO_REALIZED = "the newest regular session holds no minute traded"
 NOT_OPENED = "Schwab has sent no opening price of {straddle} call and put yet today"
 NOT_MARKED = "Schwab has sent no mark of {straddle} call and put"
+#: options whose own price is further than this share of their expected move from a price are
+#: priced on another one (est., ours, provisional). Measured on the recorded /chains answers
+#: of 2026-12-29: SPY, QQQ, IWM and $SPX at most 0.09 while their options traded; $VIX 0.37 to
+#: 0.94 (its options are priced on its future)
+ELSEWHERE_MOVES = 0.25
+PRICED_ELSEWHERE = (
+    "{straddle} call and put are priced on {own}, not on {price}: put-call parity places "
+    "their own price {moves} of their expected move from it, so their odds are not this "
+    "price's"
+)
+
+
+def priced_elsewhere(
+    marked: tuple[Straddle, tuple[float | None, float | None]] | str, price: float | None
+) -> str | None:
+    """Return why the options of `marked` are not priced on `price`; None when they are.
+
+    `marked`: the straddle at the money at `price` and Schwab's MARK of its call and put, or
+    why there is none. Their own price is put-call parity's K + C - P (docs/SOURCES.md
+    put-call-parity), their expected move the straddle over STRADDLE_OF_MOVE. An index's
+    options priced on its future are of the future: the smile they make says nothing of the
+    index's odds. None too while the straddle, a mark or the price is not known: what is
+    not known is not said to be elsewhere.
+    """
+    if isinstance(marked, str) or price is None:
+        return None
+    at, (call, put) = marked
+    if call is None or put is None or call + put <= 0:
+        return None
+    own = at.strikePrice + call - put
+    moves = abs(own - price) * STRADDLE_OF_MOVE / (call + put)
+    if moves <= ELSEWHERE_MOVES:
+        return None
+    return PRICED_ELSEWHERE.format(
+        straddle=at.said, own=price_text(own), price=price_text(price), moves=fixed_text(moves, 2)
+    )
 
 
 class DayMove(TypedDict):
