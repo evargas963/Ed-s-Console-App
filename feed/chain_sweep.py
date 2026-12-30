@@ -1020,16 +1020,22 @@ class ChainSweep:
     def _take_expiry(self, chain: _Chain, expiry: date, chains: str) -> str | None:
         """Take one expiry's /chains answer (`chains`, the text as received) into `chain`.
 
-        None, or why it is refused: Schwab's own marks on it (CHAIN_MARKS).
+        None, or why it is refused: Schwab's own marks on it (CHAIN_MARKS), or a count of
+        contracts (its numberOfContracts) that is not the contracts in it: the two were equal in
+        each of 1,101 answers of 2026-12-28 to 12-30.
         """
         payload = json.loads(chains)
         marked = [said for mark, said in CHAIN_MARKS.items() if payload.get(mark) is True]
         if marked:
             return f"Schwab marks the chain for {expiry} {' and '.join(marked)}"
+        contracts = flatten_chain_contracts(payload)
+        counted = payload.get("numberOfContracts")
+        if schwab_number(counted) not in {None, len(contracts)}:
+            return f"Schwab counts {counted} contracts for {expiry} and sent {len(contracts)}"
         self._optioned.add(chain.ticker)
         of = expiry.isoformat()
         chain.underlying_by_expiry[of] = schwab_number(payload.get("underlyingPrice"))
-        chain.contracts_by_expiry[of] = flatten_chain_contracts(payload)
+        chain.contracts_by_expiry[of] = contracts
         chain.chains_by_expiry[of] = chains
         return None
 
