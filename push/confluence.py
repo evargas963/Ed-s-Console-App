@@ -12,7 +12,7 @@ import logging
 import math
 import multiprocessing
 import threading
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from multiprocessing.connection import Connection
@@ -117,6 +117,7 @@ from calc.obligations import (
     RealizedMove,
     Shares,
     Squeeze,
+    StrikeRead,
     Summary,
     Target,
     TouchScore,
@@ -145,6 +146,7 @@ from calc.obligations import (
     shares_due,
     squeeze,
     story,
+    strike_read,
     strikes_out_said,
     summary,
     unwind_by_time,
@@ -1003,33 +1005,33 @@ class Obligations(
 
 def _obligations(
     stored: Matrix,
-    shown: list[float],
+    worded: Iterable[float],
     spot: float | None,
     candles: list[Candle],
     close: ByTheClose,
     now: datetime,
     vanna: Mapping[float, float],
-) -> dict[float, ObligationCells]:
-    """Return each shown strike's obligation cells at the live price (calc.obligations).
+) -> tuple[dict[float, StrikeRead], dict[float, ObligationCells]]:
+    """Return (every strike's read, the obligation cells of the strikes `worded`) at the live price.
 
-    What the market traded for a move at each strike, from `candles` (the ticker's 1-minute bars
-    as the bar store holds them); the dealers' trade from the matrix's own gamma there, and its
-    vanna with what the day's trades add to it (`vanna`, calc.dealer_position.vanna_change);
-    `close`: what they must trade by the close, over every open expiry (_by_the_close).
+    The read is numbers alone, what the headline, the story and the model take of every strike
+    of the expiry (calc.obligations.strike_read); a strike's cells, its words with them, are
+    built only where a page reads them (calc.obligations.obligation_cells). What the market
+    traded for a move at each strike, from `candles` (the ticker's 1-minute bars as the bar
+    store holds them); the dealers' trade from the matrix's own gamma there, and its vanna with
+    what the day's trades add to it (`vanna`, calc.dealer_position.vanna_change); `close`: what
+    they must trade by the close, over every open expiry (_by_the_close).
     """
-    absorbed = absorption(session_bars(candles, sessions(), now), shown)
-    return {
-        k: obligation_cells(
-            k,
-            spot,
-            # a strike no trade of the day moved is in no change: its vanna stands
-            (r.gamma_here, r.vanna + vanna[k] if r.vanna is not None and k in vanna else r.vanna),
-            absorbed,
-            close,
-        )
-        for k in shown
-        for r in (stored.readings[k],)
+    absorbed = absorption(session_bars(candles, sessions(), now), stored.strikes)
+    greeks = {
+        # a strike no trade of the day moved is in no change: its vanna stands
+        k: (r.gamma_here, r.vanna + vanna[k] if r.vanna is not None and k in vanna else r.vanna)
+        for k, r in stored.readings.items()
     }
+    return (
+        {k: strike_read(greeks[k], absorbed.per_move.get(k)) for k in stored.strikes},
+        {k: obligation_cells(k, spot, greeks[k], absorbed, close) for k in worded},
+    )
 
 
 def _dealers_short_gamma(
@@ -1159,14 +1161,17 @@ def _future_close(tk: str, now: datetime) -> tuple[str | None, float | None]:
 
 
 def _scored(
-    cells: Mapping[float, ObligationCells],
+    cells: tuple[Mapping[float, StrikeRead], Mapping[float, ObligationCells]],
     books: tuple[
         Mapping[float, BookCells], Mapping[float, QuoteCells], Mapping[float, WholeBookCells]
     ],
     spot: float | None,
     told: Modelled,
 ) -> dict[float, ScoredCells]:
-    """Return each strike's cells with its scores and its option `books`: resting and quoted.
+    """Return each shown strike's cells with its scores and its option `books`: resting and quoted.
+
+    `cells`: every strike's read, for where a move stalls or speeds up on its way (path_marks),
+    and the cells of the strikes shown, which `books` hold too.
 
     The scores are the model's (`told`, calc.obligations.modelled). The Hold score is in
     dollars of stock (calc.obligations.hold_scores): the dollars to carry the live price
@@ -1176,10 +1181,11 @@ def _scored(
     """
     scores, touches = told.hold_scores, told.touch_scores
     resting, quoted, whole = books
-    marks = path_marks({k: amplifier_reach(row) for k, row in cells.items()}, spot)
+    reads, worded = cells
+    marks = path_marks({k: amplifier_reach(row) for k, row in reads.items()}, spot)
     return {
         k: {
-            **cells[k],
+            **worded[k],
             **scores[k],
             **touches[k],
             **marks[k],
@@ -1187,7 +1193,7 @@ def _scored(
             **quoted[k],
             **whole[k],
         }
-        for k in cells
+        for k in resting
     }
 
 
@@ -2163,8 +2169,9 @@ def confluence_payload(
     levels = _screen_levels(markers, live_spot, sigma_root_t)
     strikes = stored.strikes
     lo, hi, view = _held_window(strikes, live_spot, centre)
-    shown = window_rows(stored, strikes[lo : hi + 1], live.atm_iv_pct_by_expiry[chosen])
-    near = near_price(strikes, live_spot, sigma_root_t, strikes[lo : hi + 1])
+    window = strikes[lo : hi + 1]
+    shown = window_rows(stored, window, live.atm_iv_pct_by_expiry[chosen])
+    near = near_price(strikes, live_spot, sigma_root_t, window)
     pressures = pressure(stored, near)
     rows: list[ShownRow] = at_price(shown, strikes, live_spot, sigma_root_t, pressures)
     # the scores run to the next regular close: from now in a session, and from the levels'
@@ -2172,14 +2179,20 @@ def confluence_payload(
     span = horizon(sessions(), valued_at, now)
     close = _by_the_close(published, listed, live_spot, span, (changes, at))
     candles, stood = _traded_bars(tk)
-    # every strike of the expiry: the headline's reads are over them all, the rows the window's
+    # every strike of the expiry is read: the headline, the story and the model are over them
+    # all; a strike's words and books are built for the window's rows, and for the strike at
+    # the price, whose amplifier the regime says
     vanna = vanna_change(published.priced_by_expiry[chosen], changes, at)
-    cells = _obligations(stored, strikes, live_spot, candles, close, now, vanna)
+    here = nearest_strike(strikes, live_spot)
+    worded = set(window)
+    if here is not None:
+        worded.add(here)
+    reads, cells = _obligations(stored, worded, live_spot, candles, close, now, vanna)
     closing = closing_dollars(candles, sessions(), now)
     books = (
-        _option_books(published.priced_by_expiry[chosen], strikes, now.timestamp()),
-        _option_quotes(published.priced_by_expiry[chosen], strikes, now.timestamp()),
-        _whole_book(published.snap, strikes),
+        _option_books(published.priced_by_expiry[chosen], window, now.timestamp()),
+        _option_quotes(published.priced_by_expiry[chosen], window, now.timestamp()),
+        _whole_book(published.snap, window),
     )
     traded = _traded_today(tk, now)
     # the funds' calculated trade, counted at the trust the record's mornings give it
@@ -2190,7 +2203,7 @@ def confluence_payload(
         ),
         funds_trust,
     )
-    owed = summary(cells, live_spot, close, closing, option_flow(chain, held), funds)
+    owed = summary(reads, live_spot, close, closing, option_flow(chain, held), funds)
     resting = _at_the_price(tk, live_spot, now)
     push = net_push(close, funds)
     unpriced = left_out_by_close(close, funds)
@@ -2241,7 +2254,7 @@ def confluence_payload(
     # of the push is no push a strike holds against: no Hold score, and why names it
     told = MODEL.run(
         modelled,
-        {k: (row["amplifier"], row["to_get_through"]) for k, row in cells.items()},
+        {k: (row["amplifier"], row["to_get_through"]) for k, row in reads.items()},
         strikes,
         live_spot,
         moves,
@@ -2252,11 +2265,10 @@ def confluence_payload(
     last = _last_call(tk, span, now, (chosen, lookback))
     push_line, push_note = _push_line(pushed, near_name, leans)
     short_gamma = _dealers_short_gamma(published, chain, changes)
-    here = nearest_strike(strikes, live_spot)
     tagged = _tags(
         levels,
         rows,
-        _scored(cells, books, live_spot, told),
+        _scored((reads, cells), books, live_spot, told),
         strike_grades(
             matrix_record_store.days(tk), (row["strikePrice"] for row in rows), MODEL_VERSION
         ),
@@ -2302,7 +2314,7 @@ def confluence_payload(
             **_regime(short_gamma, None if here is None else cells[here], flow),
             **squeeze(
                 (
-                    {k: amplifier_reach(row) for k, row in cells.items()},
+                    {k: amplifier_reach(row) for k, row in reads.items()},
                     {row["strikePrice"]: row["skew_change"] for row in rows},
                 ),
                 live_spot,
@@ -2310,7 +2322,7 @@ def confluence_payload(
                 told.variance_levels,
             ),
             "agree": _agreement(owed, resting, unpriced),
-            "story_text": story(cells, near, live_spot, owed["by_close"]),
+            "story_text": story(reads, near, live_spot, owed["by_close"]),
         },
         "ruler": _ruler(live_spot, moves),
         # the READ at the strikes beside the price, from the stock's own trades and quote
@@ -2335,7 +2347,7 @@ def confluence_payload(
         "notes": [note for note in (view["note"], *left_out) if note is not None],
         "peaks": {
             **stored.peaks,
-            **obligation_peaks(cells[k] for k in strikes[lo : hi + 1]),
+            **obligation_peaks(cells[k] for k in window),
             **_shown_peaks(tagged["rows"]),
         },
         # the strike the rows are centred on: the page asks with it again, so they hold
