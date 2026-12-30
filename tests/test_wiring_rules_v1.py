@@ -62,6 +62,15 @@ def test_every_message_carries_the_three_rules_and_the_three_questions(tmp_path)
     assert "Everything is repo wide" in said and "every ticker" in said
     assert "Every repair is end to end" in said and "never a patch" in said
     assert "Is it repo wide? Is every link repaired at its source?" in said
+    # operator 2026-12-29: "one hook that says these are the rules i follow from the checklist";
+    # "check each and everyone before you code, after you code, after you merge and push and put
+    # into production"
+    assert "The finish checklist's standing rules are checked one by one" in said
+    assert "before coding, after coding, after the push and the merge, and after the deploy" in said
+    for rule in ("1 simplify continually", "2 work from the list", "3 built means wired"):
+        assert rule in said
+    for rule in ("4 faster at the same accuracy", "5 accurate and honest", "6 nothing waits"):
+        assert rule in said
     # operator 2026-11-07: "once i tell you do something, you must do it"; 2026-11-08: "you must
     # ask if it's an order and if it is an order then you must immediately tell me if it breaks"
     assert "This is MESSAGE 1. Ask the operator whether it is an order" in said
