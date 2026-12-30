@@ -1638,7 +1638,7 @@ def test_a_surface_producer_that_raises_fails_its_panel_alone_in_words():
     _publish(CRWD)
     held = levels_of(A)
     surface = {**surface_of(held), "strikes": None}
-    level_store.publish(A, replace(held, gamma_surface=surface))
+    level_store.publish(A, held.restamped(replace(held.surface, gamma_surface=surface)))
 
     async def body(url):
         async with connect(url) as ws:

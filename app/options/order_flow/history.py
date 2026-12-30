@@ -180,6 +180,7 @@ def quoted(
         VOLATILITY=streamed.VOLATILITY.sent_value,
         DELTA=streamed.DELTA.sent_value,
         landed=landed,
+        LAST_MIC_ID=trade.LAST_MIC_ID,
     )
 
 

@@ -314,7 +314,7 @@ def test_a_tape_is_read_as_the_customers_side_and_says_how_much_it_saw():
 
     def kept(price, size, ms, volume, top):
         sent = replace(NO_GREEKS, TOTAL_VOLUME=Received(volume, 0.0))
-        return history.quoted(TradePrint(price, size, ms), 0.0, top, sent)
+        return history.quoted(TradePrint(price, size, ms, None), 0.0, top, sent)
 
     tape = [
         kept(1.90, 30.0, 1000.0, 100.0, quote),

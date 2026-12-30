@@ -34,7 +34,7 @@ from app.options.order_flow import history
 from calc import order_flow as ofe
 from numeric_contract import dollars_text
 from option_contract import NO_GREEKS, NO_TOP
-from push.confluence import hitting
+from push.confluence import hitting, off_exchange
 from stream_spine import SERVICE_TOPIC, MessageBus, held_key, verbatim_msg
 
 _MSGS = json.loads(
@@ -65,7 +65,7 @@ def _walked() -> list[dict]:
         item = m["content"]
         if any(f in item and f in held and item[f] != held[f] for f in _QUOTE):
             before = {f: held[f] for f in _QUOTE if f in held}
-        held.update({f: item[f] for f in (*_FIELDS, *_QUOTE) if f in item})
+        held.update({f: item[f] for f in (*_FIELDS, *_QUOTE, "LAST_MIC_ID") if f in item})
         if "LAST_PRICE" not in held:
             continue
         triple = (held["TRADE_TIME_MILLIS"], held["LAST_PRICE"], held.get("LAST_SIZE"))
@@ -88,6 +88,8 @@ def _walked() -> list[dict]:
             {
                 "size": triple[2],
                 "price": price,
+                "at": triple[0],
+                "venue": held.get("LAST_MIC_ID"),
                 "tick": tick,
                 "in_force": in_force,
                 "same": (held["BID_PRICE"], held["ASK_PRICE"]),
@@ -223,15 +225,91 @@ def test_the_cumulative_delta_and_its_unsigned_share_are_served():
     assert l1.net_signed_size(content, 60.0, newest + 3_600_000.0) is None
 
 
+def _lit_signed() -> list[tuple[float, float]]:
+    """(trade time, signed size) of each signed print made on an exchange, worked out here.
+
+    The capture's prints whose LAST_MIC_ID, merged as sent, is an exchange's (not XADF, FINRA's
+    facility for trades made off the exchanges: ISO 10383), signed by Lee and Ready against
+    the quote in force, the tick test read on the exchange prints alone.
+    """
+    out, prev, last_tick = [], None, None
+    for w in _walked():
+        if w["venue"] in (None, "XADF"):
+            continue
+        price, (bid, ask) = w["price"], w["in_force"]
+        tick = None if prev is None else last_tick if price == prev else 1 if price > prev else -1
+        if bid is not None and ask is not None:
+            mid = (bid + ask) / 2.0
+            sign = 1 if price > mid else -1 if price < mid else tick
+            if sign is not None and w["size"] is not None:
+                out.append((w["at"], sign * w["size"]))
+        if tick is not None:
+            last_tick = tick
+        prev = price
+    return out
+
+
+def test_every_stock_print_is_kept_with_the_venue_schwab_named():
+    """SPY's tape: each print's LAST_MIC_ID is the capture's own, merged as sent; 11 venues."""
+    content = _tape()
+    want = [w["venue"] for w in _walked()]
+    assert [p.LAST_MIC_ID for p in content] == want[-state.MAX_TAPE_PRINTS :]
+    assert len(set(want)) == 11 and "XADF" in want and None not in want
+    lit, off = l1.by_venue(content)
+    assert [p.LAST_MIC_ID for p in off] == [v for v in want if v == "XADF"]
+    assert len(lit) + len(off) == len(content)
+    # INDUCED: a print whose venue Schwab has not sent is on no list, never taken for either
+    assert l1.by_venue([content[0]._replace(LAST_MIC_ID=None)]) == ([], [])
+    # INDUCED (Schwab has sent XADF alone of them): each FINRA facility's code is off the
+    # exchanges, its three trade reporting facilities' too (ISO 10383), never an exchange's
+    reported = [content[0]._replace(LAST_MIC_ID=mic) for mic in ("FINN", "FINC", "FINY", "XADF")]
+    assert l1.by_venue(reported) == ([], reported)
+
+
+def test_a_trade_schwab_sent_with_a_blank_venue_is_on_neither_list():
+    """SPY's trade of 2026-12-23 3:10:29 PM CT as recorded: Schwab named no venue (a blank).
+
+    The message is the Recorder's row, whole (stream_quotes_raw; 14 such of SPY's and 34 of
+    QQQ's are in the record on 2026-12-30). A blank names no venue, so the trade is neither
+    an exchange's nor an off-exchange one.
+    """
+    sent = {
+        "LAST_PRICE": 734.89,
+        "TOTAL_VOLUME": 30663773,
+        "LAST_SIZE": 1,
+        "LAST_ID": "G",
+        "QUOTE_TIME_MILLIS": 1798060229541,
+        "TRADE_TIME_MILLIS": 1798060229462,
+        "LAST_MIC_ID": " ",
+    }
+    assert l1.last_print(sent) == {
+        "LAST_PRICE": 734.89,
+        "LAST_SIZE": 1.0,
+        "TRADE_TIME_MILLIS": 1798060229462,
+        "LAST_MIC_ID": None,
+    }
+    trade = l1.extract_vendor_print(sent)
+    assert trade is not None and trade.LAST_MIC_ID is None and trade.LAST_PRICE == 734.89
+    blank = _tape()[0]._replace(LAST_MIC_ID=trade.LAST_MIC_ID)
+    assert l1.by_venue([blank]) == ([], [])
+
+
 def test_the_price_line_says_who_is_taking_the_book_and_at_how_many_dollars_a_minute():
-    """SPY's tape: the last minute's signed sizes, summed here, at a price of $700 a share."""
+    """SPY's tape: the last minute's signed sizes on the exchanges, at $700 a share.
+
+    A trade made off the exchanges takes nothing from a displayed book, so it is no part of
+    who is hitting the book (docs/SOURCES.md finra-off-exchange-facilities, iso-10383-mic).
+    """
     content = _tape()
     newest = max(p.TRADE_TIME_MILLIS for p in content if p.TRADE_TIME_MILLIS is not None)
-    last_minute = [
+    last_minute = [signed for at, signed in _lit_signed() if at >= newest - 60_000]
+    whole = [
         signed
         for t, _size, signed in l1.signed_walk(content, None)
         if signed is not None and t >= newest - 60_000
     ]
+    # the capture tells the two apart: the minute's off-exchange prints move the whole tape's net
+    assert sum(whole) != sum(last_minute)
     net = sum(last_minute)
     assert len(last_minute) > 1 and net != 0  # the minute holds signed trades, and they net
     dollars, said = hitting(content, 700.0, newest)
@@ -244,17 +322,55 @@ def test_the_price_line_says_who_is_taking_the_book_and_at_how_many_dollars_a_mi
     # INDUCED: one quoted print of the tape, traded once at its ask and once at its bid for the
     # same size: the two net to nothing, said as even
     quoted = next(p for p in content if p.BID_PRICE is not None and p.ASK_PRICE is not None)
+    lit = quoted._replace(LAST_MIC_ID="XNAS", LAST_SIZE=100.0)
     pair = [
-        quoted._replace(LAST_PRICE=quoted.ASK_PRICE, LAST_SIZE=100.0, TRADE_TIME_MILLIS=1),
-        quoted._replace(LAST_PRICE=quoted.BID_PRICE, LAST_SIZE=100.0, TRADE_TIME_MILLIS=2),
+        lit._replace(LAST_PRICE=quoted.ASK_PRICE, TRADE_TIME_MILLIS=1),
+        lit._replace(LAST_PRICE=quoted.BID_PRICE, TRADE_TIME_MILLIS=2),
     ]
     assert hitting(pair, 700.0, 2.0) == (0.0, "buyers and sellers even at the book (est.)")
+    # INDUCED: the same pair made off the exchanges hits no book, and is even on its own line
+    away = [p._replace(LAST_MIC_ID="XADF") for p in pair]
+    assert hitting(away, 700.0, 2.0) == (None, None)
+    assert off_exchange(away, 700.0, 2.0) == (0.0, "off-exchange buyers and sellers even (est.)")
+    assert off_exchange(pair, 700.0, 2.0) == (None, None)
+
+
+def test_off_exchange_trades_are_sided_only_at_or_through_the_quote():
+    """SPY's tape: the last minute's off-exchange prints, sided here by the quote in force.
+
+    At or above the ask counts as bought, at or below the bid as sold; one between them is on
+    neither side, nor is one with no quote in force or a quote with no bid under its ask.
+    """
+    content = _tape()
+    newest = max(p.TRADE_TIME_MILLIS for p in content if p.TRADE_TIME_MILLIS is not None)
+    sided, inside = [], 0
+    for w in _walked():
+        bid, ask = w["in_force"]
+        if w["venue"] != "XADF" or w["at"] < newest - 60_000 or w["size"] is None:
+            continue
+        if bid is None or ask is None or bid >= ask:
+            continue
+        if bid < w["price"] < ask:
+            inside += 1
+        else:
+            sided.append(w["size"] if w["price"] >= ask else -w["size"])
+    assert len(sided) > 1 and inside > 0 and sum(sided) != 0  # the minute holds each kind
+    dollars, said = off_exchange(content, 700.0, newest)
+    assert dollars is not None and dollars == sum(sided) * 700.0
+    who = "buyers" if dollars > 0 else "sellers"
+    assert said == f"off-exchange {who} at {dollars_text(abs(dollars))} a minute (est.)"
+    assert off_exchange(content, None, newest) == (None, None)
+    assert off_exchange(content, 700.0, newest + 3_600_000.0) == (None, None)
+    # INDUCED: a locked quote (bid equal to ask) gives no side to a trade at it
+    locked = content[0]._replace(LAST_MIC_ID="XADF", BID_PRICE=700.0, ASK_PRICE=700.0)
+    locked = locked._replace(LAST_PRICE=700.0, LAST_SIZE=10.0, TRADE_TIME_MILLIS=5)
+    assert l1.net_at_the_quote([locked], 60.0, 5.0) is None
 
 
 def test_a_print_with_no_quote_is_unsigned_and_nothing_signed_is_no_value():
     """No bid and ask, no sign; a tape of only unsigned prints has no cumulative delta, never 0."""
     prints = [
-        history.quoted(l1.TradePrint(price, size, ms), 0.0, NO_TOP, NO_GREEKS)
+        history.quoted(l1.TradePrint(price, size, ms, None), 0.0, NO_TOP, NO_GREEKS)
         for price, size, ms in ((754.38, 100, 1), (754.40, 50, 2))
     ]
     assert l1.compute_cum_delta_proxy(prints) is None

@@ -114,6 +114,7 @@ calc.l1_trade_observation.KeptPrint,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK
 calc.l1_trade_observation.KeptPrint,BID_PRICE,schwab:streaming.LevelOneEquity.BID_PRICE|schwab:streaming.LevelOneOption.BID_PRICE,"The bid in force when the trade was made, Schwab's quote timed at or before it; None when none is known"
 calc.l1_trade_observation.KeptPrint,BID_SIZE,schwab:streaming.LevelOneEquity.BID_SIZE|schwab:streaming.LevelOneOption.BID_SIZE,That quote's bid size; None when none is known
 calc.l1_trade_observation.KeptPrint,DELTA,schwab:streaming.LevelOneOption.DELTA,The record's delta as the stream last sent it when the trade came; None until sent
+calc.l1_trade_observation.KeptPrint,LAST_MIC_ID,schwab:streaming.LevelOneEquity.LAST_MIC_ID,"The market identifier code of the venue Schwab's record named when a stock's trade came; None when none was sent, as for every option contract"
 calc.l1_trade_observation.KeptPrint,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE|schwab:streaming.LevelOneOption.LAST_PRICE,The trade's price; as Schwab sent it
 calc.l1_trade_observation.KeptPrint,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE|schwab:streaming.LevelOneOption.LAST_SIZE,The trade's size; as sent; None when not sent or sent as no number
 calc.l1_trade_observation.KeptPrint,TOTAL_VOLUME,schwab:streaming.LevelOneEquity.TOTAL_VOLUME|schwab:streaming.LevelOneOption.TOTAL_VOLUME,The record's volume as the stream last sent it when the trade came; None until sent
@@ -121,9 +122,11 @@ calc.l1_trade_observation.KeptPrint,TRADE_TIME_MILLIS,schwab:streaming.LevelOneE
 calc.l1_trade_observation.KeptPrint,VOLATILITY,schwab:streaming.LevelOneOption.VOLATILITY,The record's volatility as the stream last sent it when the trade came; None until sent
 calc.l1_trade_observation.KeptPrint,landed,derived:app.options.order_flow.history.quoted,"Where the trade landed against the bid and ask in force (a comparison, never a buy or a sell)"
 calc.l1_trade_observation.KeptPrint,ts_recv,clock:received,Our clock when the message that carried the trade was read
+calc.l1_trade_observation.SentPrint,LAST_MIC_ID,schwab:streaming.LevelOneEquity.LAST_MIC_ID,The market identifier code of the last trade's venue a LEVELONE_EQUITIES message carries; as sent; None when sent as no text or blank
 calc.l1_trade_observation.SentPrint,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE|schwab:streaming.LevelOneOption.LAST_PRICE,The last trade's price a LEVELONE message carries; as sent; None when sent as no number
 calc.l1_trade_observation.SentPrint,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE|schwab:streaming.LevelOneOption.LAST_SIZE,The last trade's size a LEVELONE message carries; as sent; None when sent as no number
 calc.l1_trade_observation.SentPrint,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,The last trade's time a LEVELONE message carries; in milliseconds since the epoch
+calc.l1_trade_observation.TradePrint,LAST_MIC_ID,schwab:streaming.LevelOneEquity.LAST_MIC_ID,The market identifier code of the last trade's venue; as sent; None when not sent or sent blank
 calc.l1_trade_observation.TradePrint,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE|schwab:streaming.LevelOneOption.LAST_PRICE,The last trade's price the message carries; as sent
 calc.l1_trade_observation.TradePrint,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE|schwab:streaming.LevelOneOption.LAST_SIZE,The last trade's size; as sent; None when not sent or sent as no number
 calc.l1_trade_observation.TradePrint,TRADE_TIME_MILLIS,schwab:streaming.LevelOneEquity.TRADE_TIME_MILLIS|schwab:streaming.LevelOneOption.TRADE_TIME_MILLIS,The last trade's time in milliseconds since the epoch; None when not sent
@@ -1060,6 +1063,9 @@ state.level_store.GammaSurface,dex_left_out,derived:calc.terrain_engine.dex_left
 state.level_store.GammaSurface,expirations,ours:server.project_gamma_surface,"The grid's expiry columns as projected, each with its totals"
 state.level_store.GammaSurface,gex_left_out,derived:calc.terrain_engine.gex_left_out,"The contracts the grid's GEX sums leave out, counted"
 state.level_store.GammaSurface,strikes,ours:server.project_gamma_surface,The grid's strikes as projected; ascending
+state.level_store.HeatmapGrid,feed_stamp,ours:server._feed_stamp_key,"The beat a heatmap grid's cells were stamped from: whether Schwab's socket is open, which of its contracts the daemon holds, whether the option market is open; None with no grid"
+state.level_store.HeatmapGrid,gamma_surface,derived:server.project_gamma_surface,"A ticker's gamma heatmap grid of its published levels, built when a page first asks it; None without a price or a book"
+state.level_store.HeatmapGrid,surface_symbols,ours:server._published_surface,"Every contract symbol a ticker's heatmap cells name, read once as its grid is built"
 state.level_store.ProjectedSurface,cells,ours:server.project_gamma_surface,"The projected grid's cells, one per strike and expiry with a contract"
 state.level_store.ProjectedSurface,dex_left_out,derived:calc.terrain_engine.dex_left_out,"The contracts a grid's DEX sums leave out, counted"
 state.level_store.ProjectedSurface,expirations,ours:server.project_gamma_surface,"Every expiry column of the projected grid, each with its totals"
@@ -1070,7 +1076,6 @@ state.level_store.PublishedLevels,captures_key,ours:server._prior,Which stored c
 state.level_store.PublishedLevels,chain_basis,ours:server._publish_levels,Which chain the levels were computed from; by its label
 state.level_store.PublishedLevels,computed_ts_utc,clock:chain-received,Our clock when the chain the levels were computed from was received
 state.level_store.PublishedLevels,contracts_by_symbol,schwab:chains|ours:server._publish_levels,"The contracts Schwab listed in a ticker's newest chain, each by its symbol"
-state.level_store.PublishedLevels,gamma_surface,derived:server.project_gamma_surface,A ticker's gamma heatmap grid as its levels were published; None without a price or a book
 state.level_store.PublishedLevels,levels_ts_utc,derived:server._publish_levels,The newest time Schwab put on a value the levels were priced with
 state.level_store.PublishedLevels,overlaid_from,derived:calc.math_exposure_core.overlay_sources,"What each priced contract took its newest values from: its streamed record, or its newest /quotes answer with Schwab's time on it"
 state.level_store.PublishedLevels,priced_at,ours:server._priced_at,"The price a publication of levels is computed at, with its source and its time: (price, source, time); a chain's spot as Schwab sent it with its trade time, or for a reprice the live price, or the last one published while Schwab has sent none"
@@ -1078,7 +1083,7 @@ state.level_store.PublishedLevels,priced_chain,derived:server._price_chain_value
 state.level_store.PublishedLevels,prior_day,derived:server._prior,"The prior market day's levels, computed once from the stored close capture; None when none is held"
 state.level_store.PublishedLevels,sent_chain,schwab:chains|ours:server._publish_levels,"A ticker's chain as Schwab sent it, its contracts read once"
 state.level_store.PublishedLevels,snap,derived:calc.terrain_engine.compute_terrain,A ticker's levels as computed from its priced chain at its price: its TerrainSnapshot
-state.level_store.PublishedLevels,surface_symbols,ours:server._published_surface,"Every contract symbol a ticker's heatmap cells name, read once as its levels are published"
+state.level_store.PublishedLevels,surface_maker,ours:server._publish_levels,"What builds a publication's gamma heatmap grid from its pricing, run when a page first asks it; None without a price or a book"
 state.level_store.PublishedLevels,total_gamma,derived:calc.terrain_engine.total_gamma_record,"The largest total gamma strike last known in each column, and the newest publication that moved it since the program started; its TotalGammaRecord"
 state.news_store.LeftOut,other_languages,derived:state.news_store.take,Messages left out for their language
 state.news_store.LeftOut,unreadable,derived:state.news_store.take,English messages left out as unreadable

@@ -57,6 +57,8 @@
         "book_ask_dollars": null,
         "book_hit_dollars": null,
         "book_hit_text": null,
+        "off_exchange_dollars": null,
+        "off_exchange_text": null,
         "book_text": null,
         "book_reason": "Schwab has sent no stock book of this ticker since the console started",
         "book_age_text": null,
@@ -206,7 +208,7 @@
             "agree_tone": "",
             "agree_said": "not known",
             "agree_amount_text": null,
-            "agree_hover": "Schwab's stock trades of the last minute: not known"
+            "agree_hover": "Schwab's stock trades on the exchanges in the last minute: not known"
           },
           {
             "agree_part": "option flow",
@@ -2519,6 +2521,8 @@
         "book_ask_dollars": null,
         "book_hit_dollars": null,
         "book_hit_text": null,
+        "off_exchange_dollars": null,
+        "off_exchange_text": null,
         "book_text": null,
         "book_reason": "Schwab has sent no stock book of this ticker since the console started",
         "book_age_text": null,
@@ -2668,7 +2672,7 @@
             "agree_tone": "",
             "agree_said": "not known",
             "agree_amount_text": null,
-            "agree_hover": "Schwab's stock trades of the last minute: not known"
+            "agree_hover": "Schwab's stock trades on the exchanges in the last minute: not known"
           },
           {
             "agree_part": "option flow",

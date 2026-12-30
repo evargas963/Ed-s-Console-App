@@ -163,6 +163,14 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   trade by the close are not changed: they are the whole trade worked out from Schwab's fields, and
   how much has in fact traded is not known. Logic, no back-test: one session is no verdict on
   direction. Named, not measured: the even rate inside the 30 minutes.
+- 2026-12-30, what is built goes to production and is audited there (operator, of the 1 ms Windows
+  timer and of the stock tape's venue, both built and held for his yes since 2026-12-29: "yes, we
+  need to merge everything you have. why did you wait for this, all tihs goes into production. i
+  cannot babysit you. we put all in production then we audit to see if we were right or not"). The
+  timer is asked of Windows at a start. The stock tape's venue: the "hitting the book" dollars, the
+  trades reading of Agreement and the Pressure line count the trades made on the exchanges alone
+  (Schwab's `LAST_MIC_ID`); the off-exchange trades at or through the quote are a line of their own
+  beside them, marked "(est.)", with no vote in Agreement.
 - 2026-12-28, the order flow's push in the model (model version 2026-12-28.2): guidelines v1.1,
   "Bayes updates the live estimates of movement size and directional pressure. Monte Carlo projects
   paths through the time remaining, with price impact, gamma, and scheduled flows acting where and

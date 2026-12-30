@@ -68,7 +68,7 @@ from calc.expected_move import (
     priced_elsewhere,
     straddle,
 )
-from calc.l1_trade_observation import KeptPrint, net_signed_size
+from calc.l1_trade_observation import KeptPrint, by_venue, net_at_the_quote, net_signed_size
 from calc.leveraged_funds import (
     FUNDS,
     NO_FUND_FOLLOWS,
@@ -716,6 +716,11 @@ class AtThePrice(TypedDict):
     book_hit_dollars: float | None
     #: the same in words; None when not known
     book_hit_text: str | None
+    #: the dollars a minute traded off the exchanges at or through the quote: positive, at
+    #: the ask or above it (off_exchange)
+    off_exchange_dollars: float | None
+    #: the same in words; None when not known
+    off_exchange_text: str | None
     #: both sides in words with the book's time and age; None with no book, `book_reason` why
     book_text: str | None
     book_reason: str | None
@@ -737,12 +742,13 @@ def hitting(
 ) -> tuple[float | None, str | None]:
     """Return (the dollars a minute taken from a ticker's book, its words); each None unknown.
 
-    `tape`: the ticker's stock trades as the console keeps them. The size bought less the size
-    sold by those of the HIT_WINDOW_SEC before `now_ms`, each signed against the quote it traded
-    at (calc.l1_trade_observation.net_signed_size), at the live price `spot` (est.): positive,
-    buyers are taking the offers.
+    `tape`: the ticker's stock trades as the console keeps them. Of those Schwab's LAST_MIC_ID
+    places on an exchange (calc.l1_trade_observation.by_venue: a trade made off the exchanges
+    takes nothing from a displayed book), the size bought less the size sold in the
+    HIT_WINDOW_SEC before `now_ms`, each signed against the quote it traded at
+    (net_signed_size), at the live price `spot` (est.): positive, buyers are taking the offers.
     """
-    net = net_signed_size(tape, HIT_WINDOW_SEC, now_ms)
+    net = net_signed_size(by_venue(tape)[0], HIT_WINDOW_SEC, now_ms)
     if net is None or spot is None:
         return None, None
     dollars = net * spot * 60.0 / HIT_WINDOW_SEC
@@ -750,6 +756,26 @@ def hitting(
         return dollars, "buyers and sellers even at the book (est.)"
     who = "buyers" if dollars > 0 else "sellers"
     return dollars, f"{who} hitting the book at {dollars_text(abs(dollars))} a minute (est.)"
+
+
+def off_exchange(
+    tape: list[KeptPrint], spot: float | None, now_ms: float
+) -> tuple[float | None, str | None]:
+    """Return (the dollars a minute traded off the exchanges at or through the quote, its words).
+
+    Of the ticker's stock trades Schwab's LAST_MIC_ID places off the exchanges (by_venue), the
+    size traded at or above the ask less that at or below the bid in the HIT_WINDOW_SEC before
+    `now_ms` (calc.l1_trade_observation.net_at_the_quote), at the live price `spot` (est.).
+    One inside the spread is on neither side. Each None when not known.
+    """
+    net = net_at_the_quote(by_venue(tape)[1], HIT_WINDOW_SEC, now_ms)
+    if net is None or spot is None:
+        return None, None
+    dollars = net * spot * 60.0 / HIT_WINDOW_SEC
+    if dollars == 0:
+        return dollars, "off-exchange buyers and sellers even (est.)"
+    who = "buyers" if dollars > 0 else "sellers"
+    return dollars, f"off-exchange {who} at {dollars_text(abs(dollars))} a minute (est.)"
 
 
 #: why a held book points no way among the readings (_book_vote)
@@ -796,11 +822,14 @@ def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
     held = bid is not None and ask is not None
     age = None if ms is None else book_age_sec(ms, now.timestamp())
     when = None if ms is None else when_age(ct_label(ms / 1000.0), age)
-    hit, hit_text = hitting(prints(tk), spot, now.timestamp() * 1000.0)
+    tape = prints(tk)
+    hit, hit_text = hitting(tape, spot, now.timestamp() * 1000.0)
+    away, away_text = off_exchange(tape, spot, now.timestamp() * 1000.0)
     said = " · ".join(
         part
         for part in (
             hit_text,
+            away_text,
             f"{dollars_text(bid)} resting to buy · {dollars_text(ask)} resting to sell",
             None if when is None else f"Schwab's book {when}",
             None if alone is None else f"{alone}: {BOOK_ALONE_WHY}",
@@ -813,6 +842,8 @@ def _at_the_price(tk: str, spot: float | None, now: datetime) -> AtThePrice:
         "book_ask_dollars": ask,
         "book_hit_dollars": hit,
         "book_hit_text": hit_text,
+        "off_exchange_dollars": away,
+        "off_exchange_text": away_text,
         "book_text": said if held else None,
         "book_reason": why,
         "book_age_text": None if age is None else age_text(age),
@@ -1748,7 +1779,12 @@ def _agreement(owed: Summary, book: AtThePrice, left_out: str) -> list[Agrees]:
             "what must trade by the close" + left_out,
             ["partial"] if left_out else [],
         ),
-        ("trades", book["book_hit_dollars"], "Schwab's stock trades of the last minute", []),
+        (
+            "trades",
+            book["book_hit_dollars"],
+            "Schwab's stock trades on the exchanges in the last minute",
+            [],
+        ),
         (
             "option flow",
             owed["option_flow"],

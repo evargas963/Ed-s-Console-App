@@ -14432,6 +14432,8 @@
       "book_ask_dollars": 2108666.2,
       "book_hit_dollars": null,
       "book_hit_text": null,
+      "off_exchange_dollars": null,
+      "off_exchange_text": null,
       "book_text": "$2.04M resting to buy \u00b7 $2.11M resting to sell \u00b7 Schwab's book Thu 11/12 09:30 AM CT \u00b7 53s",
       "book_reason": null,
       "book_age_text": "53s",
@@ -14581,7 +14583,7 @@
           "agree_tone": "",
           "agree_said": "not known",
           "agree_amount_text": null,
-          "agree_hover": "Schwab's stock trades of the last minute: not known"
+          "agree_hover": "Schwab's stock trades on the exchanges in the last minute: not known"
         },
         {
           "agree_part": "option flow",
@@ -16988,6 +16990,8 @@
       "book_ask_dollars": 2108666.2,
       "book_hit_dollars": null,
       "book_hit_text": null,
+      "off_exchange_dollars": null,
+      "off_exchange_text": null,
       "book_text": "$2.04M resting to buy \u00b7 $2.11M resting to sell \u00b7 Schwab's book Thu 11/12 09:30 AM CT \u00b7 53s",
       "book_reason": null,
       "book_age_text": "53s",
@@ -17137,7 +17141,7 @@
           "agree_tone": "",
           "agree_said": "not known",
           "agree_amount_text": null,
-          "agree_hover": "Schwab's stock trades of the last minute: not known"
+          "agree_hover": "Schwab's stock trades on the exchanges in the last minute: not known"
         },
         {
           "agree_part": "option flow",

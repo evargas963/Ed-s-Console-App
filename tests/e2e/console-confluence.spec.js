@@ -333,7 +333,8 @@ test("where every input is held the model's odds draw: its shaded cells, the lea
     null,
   ]);
   await expect(page.locator("#cmPressure")).toHaveText(
-    "Pressure: " + o.pressure_said + " · " + o.flow_push_line,
+    "Pressure: " +
+      [o.pressure_said, o.off_exchange_text, o.flow_push_line].filter(Boolean).join(" · "),
   );
   await expect(page.locator("#cmAgree #cmPressure")).toHaveAttribute("title", o.flow_push_reason);
   const told = await direction.getAttribute("title");

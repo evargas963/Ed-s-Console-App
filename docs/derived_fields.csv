@@ -271,6 +271,7 @@ feed_health,The contract's three feeds; its FeedHealth,ours:app.options.order_fl
 feed_service,The Schwab service a feed status row is about,asked:service
 feed_label,"The word of a value's state: LIVE, OFFLINE or NOT LIVE; a two-book venue's is its first book's that is not live",derived:live_market_plane.live_state|derived:push.book.liquidity_readout
 feed_live,Whether the row's values are updating now: the feed delivering them and their market trading,derived:live_market_plane.live_state
+feed_stamp,"The beat a heatmap grid's cells were stamped from: whether Schwab's socket is open, which of its contracts the daemon holds, whether the option market is open; None with no grid",ours:server._feed_stamp_key
 field_ts,"Each field's stamp in a LEVELONE_OPTIONS record: Schwab's time and the receipt time of the message that last sent it, by Schwab's field name",ours:stream_spine.MessageBus._merge
 file_exists,Whether the token file is on disk at its path,ours:feed.schwab_client.inspect_token_file
 first,Whether the row is the first of its strike: a second contract at one strike and side has a row of its own,derived:calc.terrain_engine.chain_ladder
@@ -302,7 +303,7 @@ gamma_here_reason,Why the gamma here is a dash; None when known,ours:calc.conflu
 gamma_here_text,That gamma's sign in words,text:gamma_here
 gamma_left_out,A strike's contracts with open interest above 0 the gamma sums leave out: no gamma term from what Schwab sent (the Greek or the multiplier),derived:calc.math_exposure_core.compute_exposures_by_strike
 gamma_left_out_oi,The open interest of a strike's contracts the gamma sums leave out,derived:calc.math_exposure_core.compute_exposures_by_strike
-gamma_surface,A ticker's gamma heatmap grid as its levels were published; None without a price or a book,derived:server.project_gamma_surface
+gamma_surface,"A ticker's gamma heatmap grid of its published levels, built when a page first asks it; None without a price or a book",derived:server.project_gamma_surface
 GAMMA_text,The contract's gamma as the screen shows it: every digit Schwab sent; None with no gamma,text:GAMMA
 gap,"An open's overnight gap: the pre-market's last close less the prior session's close, over the prior close; a fraction",derived:open_gap._open
 gap_text,"An open's gap as the screen shows it: an arrow and its signed percent; a recorded open's or today's (before the open Schwab's NET_CHANGE_PERCENT)",derived:open_gap.open_gap_record|schwab:streaming.LevelOneEquity.NET_CHANGE_PERCENT|derived:open_gap.today_open
@@ -767,8 +768,9 @@ summed,Whether the row is in the summary: its call and its put both have a book,
 summed_strikes,The strikes of the Book's rows the summary sums: those whose call and put both have a book; ascending,derived:calc.option_book.summary
 summed_text,Which strikes the summary sums in words: those whose call and put both have a Schwab book,derived:calc.option_book.summary
 summary,Where today's value area sits against the prior day's and VWAP against today's; its ValueSummary; None when the snapshot reads none,derived:calc.liquidity_value_engine.value_area_relation|derived:calc.liquidity_value_engine.vwap_against_value
+surface_maker,"What builds a publication's gamma heatmap grid from its pricing, run when a page first asks it; None without a price or a book",ours:server._publish_levels
 surface_seq,The grid's revision: new with every publication and restamp,ours:server._publish_levels
-surface_symbols,"Every contract symbol a ticker's heatmap cells name, read once as its levels are published",ours:server._published_surface
+surface_symbols,"Every contract symbol a ticker's heatmap cells name, read once as its grid is built",ours:server._published_surface
 symbols,"A heatmap cell's side on the stream, its contracts: each symbol as Schwab listed it, gathered for the side's stream state",schwab:chains.callExpDateMap.*.symbol|schwab:chains.putExpDateMap.*.symbol|ours:server._stamp_gamma_surface_cell_stream_state
 symbols_held,How many symbols a feed is subscribed to at the check,ours:app.market_data.schwab.streaming.capture.record_feed_status
 symbols_json,The symbols the request named; a JSON list,asked:keys
@@ -1050,7 +1052,7 @@ owed_reason,Why the line is a dash; None when known,ours:calc.obligations.summar
 by_close,"The net trade by the close: the dealers' over every strike of every open expiry, the price standing still (the later expiries' delta decay and the unwind of the expiries that settle at it), and the leveraged funds' rebalance; positive they buy; None when none of them is known",derived:calc.obligations.summary
 by_close_reason,Why the net by the close is a dash; None when known,ours:calc.obligations.summary
 by_close_share,"The net by the close in percent of the dollars the last 30 minutes of a regular session traded, the median over the newest 20 closed sessions' bars; None when either is not known",derived:calc.obligations.closing_dollars
-book_hit_dollars,"The dollars a minute taken from the book: the size bought less the size sold by Schwab's stock trades of the last minute, each signed against its quote, at the live price; positive, buyers take the offers; None with no signed trade or no live price",derived:calc.l1_trade_observation.net_signed_size
+book_hit_dollars,"The dollars a minute taken from the book: the size bought less the size sold by Schwab's stock trades of the last minute made on an exchange, each signed against its quote, at the live price; positive, buyers take the offers; None with no signed trade or no live price",derived:calc.l1_trade_observation.net_signed_size
 amplifier_reason,Why the amplifier has no number; None when it has one,ours:calc.obligations.obligation_cells
 ledger_peak,The largest line's size: the scale the ledger's bars are drawn on; None with no line known,derived:calc.obligations.summary
 lines,What must trade by a time; each its LedgerLine,derived:calc.obligations.summary
@@ -1543,3 +1545,5 @@ usual_variance_shares,"What each minute of a regular session as long as today's 
 minute_shares,"Of each minute of the open session so far, oldest first, what a minute of its time of day makes of the Horizon's variance, a share of it (est.)",derived:calc.obligations.variance_clock
 usual_said,"What the variance's clock is read from, in words: the sessions read, or that every minute is counted the same",ours:calc.obligations.variance_clock
 variance_by_time,"When the Horizon's variance is made (est.): (times of the Horizon, a share of it each; the share of its variance made by each)",derived:calc.obligations.variance_clock
+off_exchange_dollars,"The dollars a minute traded off the exchanges at or through the quote: the size of Schwab's off-exchange stock trades of the last minute at or above the ask in force less that at or below the bid, at the live price; a trade inside the spread is on neither side; None with no such trade or no live price",derived:calc.l1_trade_observation.net_at_the_quote
+off_exchange_text,The dollars a minute traded off the exchanges at or through the quote in words; None when not known,ours:push.confluence.off_exchange

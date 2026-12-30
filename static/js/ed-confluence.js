@@ -276,7 +276,7 @@
       '<span id="cmPressure"' +
       hover(joined([o.flow_push_said || o.flow_push_reason, o.flow_push_note], " ")) +
       ">" +
-      esc("Pressure: " + o.pressure_said + " · " + o.flow_push_line) +
+      esc("Pressure: " + joined([o.pressure_said, o.off_exchange_text, o.flow_push_line], " · ")) +
       "</span></div>"
     );
   }
