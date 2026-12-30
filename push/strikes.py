@@ -228,8 +228,9 @@ def _scale_with_prior(
     return max(both) if both else None
 
 
-#: why the migration compares nothing while no prior day's levels are held
-NO_PRIOR_DAY = "The first day-over-day comparison lands after the next wide morning capture."
+#: why the migration compares nothing while no prior day's levels are held: none is stored, or a
+#: start is still reading them
+NO_PRIOR_DAY = "No prior day's chain is held yet."
 #: why the migration compares nothing while both days are held but no strike is known on both
 NO_STRIKE_ON_BOTH_DAYS = "No strike has a net GEX on both days."
 #: what the migration says while it compares nothing, and when no strike's gamma grew

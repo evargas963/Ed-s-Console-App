@@ -201,10 +201,10 @@ class PublishedLevels:
     overlaid_from: Mapping[str, OverlaySource]
     #: the contracts Schwab listed in the newest chain, each record by its symbol
     contracts_by_symbol: Mapping[str, OptionContract]
-    #: the prior market day's levels, read from the stored captures, recomputed only when
-    #: `captures_key` changes
+    #: the prior market day's levels, from its stored close capture, and when that was taken: one
+    #: capture's are computed once; None with none stored, or until the stored ones are read
     prior_day: TerrainSnapshot | None
-    captures_key: tuple[float | None, str]
+    prior_capture_ts: float | None
     #: the largest total gamma strike last known in each column, and the newest publication that
     #: moved it since the program started (calc.terrain_engine.total_gamma_record); the terrain
     #: panel announces the move (push.terrain)

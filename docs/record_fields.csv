@@ -1071,7 +1071,6 @@ state.level_store.ProjectedSurface,expirations,ours:server.project_gamma_surface
 state.level_store.ProjectedSurface,gex_left_out,derived:calc.terrain_engine.gex_left_out,"The contracts a grid's GEX sums leave out, counted"
 state.level_store.ProjectedSurface,no_expiry,ours:server.project_gamma_surface,How many contracts Schwab sent with a missing or malformed expiry: no column holds them
 state.level_store.ProjectedSurface,strikes,ours:server.project_gamma_surface,Every strike of the projected grid's rows; ascending
-state.level_store.PublishedLevels,captures_key,ours:server._prior,Which stored captures the prior day's levels were read from: the ticker's newest stored capture's time and the chain's ET date; the prior day is computed again only when it changes
 state.level_store.PublishedLevels,chain_basis,ours:server._publish_levels,Which chain the levels were computed from; by its label
 state.level_store.PublishedLevels,computed_ts_utc,clock:chain-received,Our clock when the chain the levels were computed from was received
 state.level_store.PublishedLevels,contracts_by_symbol,schwab:chains|ours:server._publish_levels,"The contracts Schwab listed in a ticker's newest chain, each by its symbol"
@@ -1079,6 +1078,7 @@ state.level_store.PublishedLevels,levels_ts_utc,derived:server._publish_levels,T
 state.level_store.PublishedLevels,overlaid_from,derived:calc.math_exposure_core.overlay_sources,"What each priced contract took its newest values from: its streamed record, or its newest /quotes answer with Schwab's time on it"
 state.level_store.PublishedLevels,priced_at,ours:server._priced_at,"The price a publication of levels is computed at, with its source and its time: (price, source, time); a chain's spot as Schwab sent it with its trade time, or for a reprice the live price, or the last one published while Schwab has sent none"
 state.level_store.PublishedLevels,priced_chain,derived:server._price_chain_values,A ticker's chain priced with the values Schwab pushed since it was sent: each contract with its newest values
+state.level_store.PublishedLevels,prior_capture_ts,clock:chain-began,When the close capture the prior day's levels were computed from was begun; None when none is held
 state.level_store.PublishedLevels,prior_day,derived:server._prior,"The prior market day's levels, computed once from the stored close capture; None when none is held"
 state.level_store.PublishedLevels,sent_chain,schwab:chains|ours:server._publish_levels,"A ticker's chain as Schwab sent it, its contracts read once"
 state.level_store.PublishedLevels,snap,derived:calc.terrain_engine.compute_terrain,A ticker's levels as computed from its priced chain at its price: its TerrainSnapshot

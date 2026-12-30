@@ -11,6 +11,7 @@ on every live reader reads them here, never the database.
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 from calibration.complete_chain_capture import StoredCapture
@@ -29,15 +30,25 @@ _loading: dict[str, threading.Event] = {}
 _lock = threading.Lock()
 
 
-def captures(db_path: Path | str, ticker: str) -> list[StoredCapture]:
+def held(ticker: str) -> list[StoredCapture] | None:
+    """Return the ticker's captures as held, newest first; None before they are loaded."""
+    with _lock:
+        return _held.get(ticker_storage_key(ticker))
+
+
+def captures(
+    db_path: Path | str,
+    ticker: str,
+    read: Callable[[Path | str, str, int], list[StoredCapture]] = last_capture_per_day,
+) -> list[StoredCapture]:
     """Return the ticker's newest capture of each of its CAPTURE_DAYS newest days, newest first.
 
-    Loaded once from the database the first time the ticker is asked for (its stored history);
+    Loaded once from the database the first time the ticker is asked for (its stored history),
+    by `read` (last_capture_per_day, here or in a process of its own: server.stored_captures);
     from then on what the sweep marked as captures, kept as they arrive (keep). Asked by two
-    threads at once (the levels' pricing and the option rule at a start), one loads and the other
-    waits for that load. The load reads with no lock held, so keep, on the event loop, never
-    waits on it; a capture kept meanwhile is held beside what the load read. A load that fails
-    raises in its asker, and the next ask loads again.
+    threads at once, one loads and the other waits for that load. The load reads with no lock
+    held, so keep, on the event loop, never waits on it; a capture kept meanwhile is held beside
+    what the load read. A load that fails raises in its asker, and the next ask loads again.
     """
     tk = ticker_storage_key(ticker)
     while True:
@@ -53,7 +64,7 @@ def captures(db_path: Path | str, ticker: str) -> list[StoredCapture]:
             break
         ends.wait()  # another ask's load: its captures, or the next ask loads again
     try:
-        loaded = last_capture_per_day(db_path, tk, CAPTURE_DAYS)
+        loaded = read(db_path, tk, CAPTURE_DAYS)
         with _lock:
             for capture in _kept_while_loading.pop(tk, []):
                 loaded = _with(capture, loaded)
