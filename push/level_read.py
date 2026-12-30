@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import TypedDict
 
 from app.options.order_flow.state import level_reads, look_back, prints
-from calc.dealer_position import SideTrust, trusted_net
+from calc.dealer_position import SIDE_TRUST, SideTrust, trusted_net
 from calc.l1_trade_observation import TradedAt, net_at_price
 from calc.level_read import (
     ABOVE,
@@ -34,7 +34,6 @@ from calc.level_read import (
     side_of,
     traded_through,
 )
-from calc.matrix_report import side_trust
 from calc.option_window import (
     RECENT_MINUTES,
     LegEstimate,
@@ -219,9 +218,6 @@ def _response(read: LevelNow, nets: tuple[TradedAt, TradedAt], now: float) -> st
     return ". ".join(said) + "."
 
 
-#: the sides' trust before any morning of the record has checked one: the published
-#: priors alone (calc.matrix_report.side_trust of no day)
-NO_MORNINGS = side_trust(())
 #: one side of a strike over RECENT_MINUTES (calc.option_window.leg_totals, leg_estimates);
 #: None: not held
 type Leg = tuple[LegTotals, LegEstimate] | None
@@ -237,9 +233,8 @@ class Beside:
     minute's flow, dollars a share (calc.quote_flow.mid_move, usual_move);
     `read_contracts`: the chosen expiry's contracts, whose calls and puts at each strike
     beside the price are read over RECENT_MINUTES (_legs). `read_side_trust`: how far each
-    part of the signed option volume is counted (calc.matrix_report.side_trust): what the
-    record's mornings give a side a trade's own price gave and one estimated over a volume
-    step; with no morning told, the published priors (NO_MORNINGS).
+    part of the signed option volume is counted (calc.dealer_position.SIDE_TRUST): a side a
+    trade's own price gave and one estimated over a volume step.
     """
 
     read_price: float | None
@@ -247,7 +242,7 @@ class Beside:
     read_mid_move: float | None = None
     read_usual_move: float | None = None
     read_contracts: Sequence[OptionContract] = ()
-    read_side_trust: SideTrust = NO_MORNINGS
+    read_side_trust: SideTrust = SIDE_TRUST
 
 
 MOVED = "Quote's middle"

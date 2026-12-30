@@ -2299,8 +2299,7 @@ def _position_record(tk: str, day: DayMark, now: datetime) -> None:
         and time_et.no_session_between(before[-1]["call_et_date"], call_et_date)
     ):
         day["position_check"] = position_check(before[-1]["position_marks"], chain)
-    # each part of the day's signed volume alone, marked and checked the same way: what sets
-    # the part's trust (calc.matrix_report.side_trust)
+    # each part of the day's signed volume alone, marked and checked the same way
     measured, estimated = part_changes(chain, traded)
     day["measured_marks"] = position_marks(chain, measured)
     day["estimated_marks"] = position_marks(chain, estimated)

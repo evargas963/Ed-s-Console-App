@@ -13,7 +13,7 @@ Pure: every function takes its inputs and `now` (AGENTS.md rule 11).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import TypedDict
@@ -21,19 +21,20 @@ from typing import TypedDict
 import numpy as np
 from numpy.typing import NDArray
 
+from calc.confluence_composite import NO_SIDE_WITHIN_PCT
 from calc.math_exposure_core import bs_charm_array, bs_vanna_array, expiry_years
 from calc.math_levels import ProfileRow, profile_row
 from calc.option_window import EST_BOUGHT, EST_SOLD, LookBack
-from numeric_contract import count_noun_text, fixed_text
+from numeric_contract import fixed_text
 from option_contract import OptionContract
 from time_et import Session
 
 #: the share of option trades whose customer side the rules of
 #: calc.option_window.customer_side get right, in percent (docs/SOURCES.md grauer-2026): what
-#: is believed of a side a trade's own price and size gave, before a morning has checked it
+#: is believed of a side a trade's own price and size gave
 MEASURED_RIGHT_PCT = 72.30
 #: the same of a side estimated over a volume step (calc.option_window.step_totals): no
-#: accuracy of it on options is published, so a coin until the mornings say
+#: accuracy of it on options is published, so a coin
 ESTIMATED_RIGHT_PCT = 50.0
 
 
@@ -43,29 +44,30 @@ class SideTrust:
 
     `measured`: the contracts whose side a trade's own price and size gave against the quote
     in force; `estimated`: those whose side was estimated over their volume step. Each a gain
-    of 0 to 1 (side_gain). `measured_mornings`, `estimated_mornings`: the mornings of the
-    record that checked a strike of that part.
+    of 0 to 1 (side_gain).
     """
 
     measured: float
     estimated: float
-    measured_mornings: int
-    estimated_mornings: int
 
 
-def side_gain(matched_pcts: Sequence[float], prior_pct: float, prior_mornings: int) -> float:
-    """Return how far a side that is right `p` of the time moves a position: 2p - 1, 0 to 1.
+def side_gain(right_pct: float) -> float:
+    """Return how far a side that is right `right_pct` of the time moves a position, 0 to 1.
 
-    The expected true side given the side assigned: a side right half the time says nothing
-    (0), one always right counts whole (1); the same shrinkage as prior variance over prior
-    variance plus error variance, for a side of +1 or -1 misread 1 - p of the time
-    (docs/SOURCES.md grammig-theissen-2003). `p` is the mean of the prior, `prior_pct` counted
-    as `prior_mornings` mornings, and `matched_pcts`, each morning's share of strikes whose
-    estimated and real changes had one sign (position_check). A rule the mornings find wrong
-    more often than right moves nothing: its side is not turned over.
+    2p - 1, the expected true side given the side assigned: a side right half the time says
+    nothing (0), one always right counts whole (1); the same shrinkage as prior variance over
+    prior variance plus error variance, for a side of +1 or -1 misread 1 - p of the time
+    (docs/SOURCES.md grammig-theissen-2003). One wrong more often than right moves nothing:
+    its side is not turned over.
     """
-    share = (prior_pct * prior_mornings + sum(matched_pcts)) / (prior_mornings + len(matched_pcts))
-    return min(1.0, max(0.0, 2.0 * share / 100.0 - 1.0))
+    return max(0.0, 2.0 * right_pct / 100.0 - 1.0)
+
+
+#: how far each part of the day's signed volume is counted: the published share right alone.
+#: The mornings' checks (position_check) do not move it (operator's order of 2026-12-30,
+#: docs/decisions.md): open interest does not say who bought, so a morning tests the side and
+#: the convention together and cannot say which was wrong
+SIDE_TRUST = SideTrust(side_gain(MEASURED_RIGHT_PCT), side_gain(ESTIMATED_RIGHT_PCT))
 
 
 def part_changes(
@@ -106,6 +108,29 @@ def trusted_changes(
     return {symbol: change for symbol, change in out.items() if change != 0}
 
 
+def on_no_side(
+    changes: Mapping[str, float], settling: Iterable[OptionContract], spot: float
+) -> dict[str, float]:
+    """Return `changes` with the settling expiry's puts near the price taken off every side.
+
+    `settling`: the contracts of the expiries that settle at the next close; `spot`: the
+    price. The convention has the dealers short every put open this morning. Of same-day S&P
+    index options the published record shows the reverse near the price: customers hold them
+    short on average, so the market makers are long them, and it is far from the price that
+    the customers are long (docs/SOURCES.md adams-2026). That is one index's average on one
+    exchange, so these puts are not turned over but counted as a side right half the time is,
+    at nothing (side_gain): the change that takes a put's open interest away. The day's trades
+    in them still count, each at its trust. Est.; every other put stays on the convention.
+    """
+    out = dict(changes)
+    for c in settling:
+        if c.symbol is None or c.putCall != "PUT" or not c.openInterest or c.strikePrice is None:
+            continue
+        if 100.0 * abs(c.strikePrice / spot - 1.0) <= NO_SIDE_WITHIN_PCT:
+            out[c.symbol] = out.get(c.symbol, 0.0) - c.openInterest
+    return out
+
+
 def trusted_net(
     sided: tuple[float, float, float], estimated: tuple[float, float], trust: SideTrust
 ) -> float | None:
@@ -114,8 +139,8 @@ def trusted_net(
     `sided`: the contracts bought, sold and of no side by a trade's own price; `estimated`:
     of those with no side, the contracts estimated bought and sold over their volume step
     (calc.option_window.leg_totals, leg_estimates). Each part at its gain, as
-    trusted_changes counts the day's: a part the mornings give no trust adds nothing. None
-    when neither part has any: the sides then say nothing, which is not a net of 0.
+    trusted_changes counts the day's: a part of no trust adds nothing. None when neither part
+    has any: the sides then say nothing, which is not a net of 0.
     """
     if trust.measured == 0 and trust.estimated == 0:
         return None
@@ -125,7 +150,7 @@ def trusted_net(
 
 
 #: both parts of the day's signed volume counted whole: the day's trades as estimated
-WHOLE = SideTrust(1.0, 1.0, 0, 0)
+WHOLE = SideTrust(1.0, 1.0)
 
 
 def position_changes(
@@ -143,19 +168,18 @@ def position_changes(
     return trusted_changes(*part_changes(contracts, held), WHOLE)
 
 
-def trust_words(trust: SideTrust, prior_mornings: int) -> str:
-    """Return how far today's option trades move the dealers' position, in words (est.)."""
-    return (
-        "dealer positions, today's option trades move them at "
-        f"{fixed_text(100.0 * trust.measured, 0)}% of their size where the trade's own price "
-        f"gave the side and {fixed_text(100.0 * trust.estimated, 0)}% where the side was "
-        "estimated over a volume step (2p - 1 at a share right p: "
-        f"{fixed_text(MEASURED_RIGHT_PCT, 2)}% published and a coin, each counted as "
-        f"{count_noun_text(prior_mornings, 'morning', 'mornings')}, with "
-        f"{trust.measured_mornings} and {trust.estimated_mornings} of our own mornings "
-        "checked); that dealers are long the calls and short the puts open this morning is "
-        "an assumption taken whole"
-    )
+#: how far the dealers' positions are trusted, in words (est.): SIDE_TRUST and on_no_side
+TRUST_WORDS = (
+    "dealer positions, today's option trades move them at "
+    f"{fixed_text(100.0 * SIDE_TRUST.measured, 0)}% of their size where the trade's own price "
+    f"gave the side and {fixed_text(100.0 * SIDE_TRUST.estimated, 0)}% where the side was "
+    "estimated over a volume step (2p - 1 at a share right p: "
+    f"{fixed_text(MEASURED_RIGHT_PCT, 2)}% published and a coin); that dealers are long the "
+    "calls and short the puts open this morning is an assumption taken whole, but for the puts "
+    f"within {fixed_text(NO_SIDE_WITHIN_PCT, 0)}% of the price on the expiry that settles "
+    "next, counted on no side: the published record of S&P index options has the dealers long "
+    "those on average, not short"
+)
 
 
 class PositionMark(TypedDict):

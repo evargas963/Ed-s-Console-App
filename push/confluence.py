@@ -51,12 +51,14 @@ from calc.confluence_composite import (
     window_rows,
 )
 from calc.dealer_position import (
+    SIDE_TRUST,
+    TRUST_WORDS,
     Valuation,
     charm_change,
     gamma_at_spot_change,
     moved_rows,
+    on_no_side,
     part_changes,
-    trust_words,
     trusted_changes,
     vanna_change,
 )
@@ -90,7 +92,6 @@ from calc.matrix_report import (
     NextExpiryCall,
     StrikeCall,
     fund_trust,
-    side_trust,
     strike_grades,
 )
 from calc.micro_structure import Candle
@@ -130,6 +131,7 @@ from calc.obligations import (
     drift_to_close,
     funds_ahead,
     funds_out,
+    funds_still_due,
     hedging_offset,
     horizon,
     into_close,
@@ -1008,7 +1010,7 @@ def _obligations(
     stored: Matrix,
     worded: Iterable[float],
     spot: float | None,
-    candles: list[Candle],
+    traded: tuple[list[Candle], float],
     close: ByTheClose,
     now: datetime,
     vanna: Mapping[float, float],
@@ -1018,12 +1020,14 @@ def _obligations(
     The read is numbers alone, what the headline, the story and the model take of every strike
     of the expiry (calc.obligations.strike_read); a strike's cells, its words with them, are
     built only where a page reads them (calc.obligations.obligation_cells). What the market
-    traded for a move at each strike, from `candles` (the ticker's 1-minute bars as the bar
-    store holds them); the dealers' trade from the matrix's own gamma there, and its vanna with
-    what the day's trades add to it (`vanna`, calc.dealer_position.vanna_change); `close`: what
-    they must trade by the close, over every open expiry (_by_the_close).
+    traded for a move at each strike, from `traded` (_traded_bars: the 1-minute bars as the
+    bar store holds them, and the dollars a point of one unit of their volume); the dealers'
+    trade from the matrix's own gamma there, and its vanna with what the day's trades add to it
+    (`vanna`, calc.dealer_position.vanna_change); `close`: what they must trade by the close,
+    over every open expiry (_by_the_close).
     """
-    absorbed = absorption(session_bars(candles, sessions(), now), stored.strikes)
+    candles, size = traded
+    absorbed = absorption(session_bars(candles, sessions(), now), stored.strikes, size)
     greeks = {
         # a strike no trade of the day moved is in no change: its vanna stands
         k: (r.gamma_here, r.vanna + vanna[k] if r.vanna is not None and k in vanna else r.vanna)
@@ -1050,6 +1054,15 @@ def _dealers_short_gamma(
     return None if regime is None else regime == REGIME_NEGATIVE_GAMMA
 
 
+def _settling(listed: list[ListedExpiry], span: Horizon) -> list[str]:
+    """Return the listed expiries that settle on the day of the Horizon's close; [] with none."""
+    if span.horizon_close is None:
+        return []
+    closing = et_date(span.horizon_close)
+    days = (e["expirationDate"] for e in listed)
+    return [e for e in days if expiration_day(e) == closing]
+
+
 def _by_the_close(
     published: PublishedLevels,
     listed: list[ListedExpiry],
@@ -1070,7 +1083,6 @@ def _by_the_close(
         return ByTheClose({}, NO_CLOSE_AHEAD, {}, NO_CLOSE_AHEAD)
     closing = et_date(span.horizon_close)
     days = {e["expirationDate"]: expiration_day(e["expirationDate"]) for e in listed}
-    settling = [e for e, day in days.items() if day == closing]
     later = [e for e, day in days.items() if day > closing]
     changes, at = moved
     charms: list[Mapping[float, float | None]] = [
@@ -1081,7 +1093,7 @@ def _by_the_close(
         charm_change((c for e in later for c in published.priced_by_expiry[e]), changes, at)
     )
     decay, decay_reason = delta_decay(charms, spot, span.horizon_days)
-    books = [published.priced_by_expiry[e] for e in settling]
+    books = [published.priced_by_expiry[e] for e in _settling(listed, span)]
     unwind, unwind_reason = unwind_settling(books, spot, changes)
     timed = MODEL.run(unwind_by_time, books, spot, changes, span.horizon_days)
     return ByTheClose(decay, decay_reason, unwind, unwind_reason, timed)
@@ -1397,29 +1409,41 @@ def _shown_peaks(rows: list[TaggedRow]) -> dict[str, float | None]:
     return out
 
 
-#: the stock whose traded dollars stand for an index's (operator 2026-12-24: SPY's for $SPX,
-#: est.): an index trades nothing, Schwab sends its bars with VOLUME 0, and the stock tracks it
-TRADED_AS = {"$SPX": "SPY"}
+#: the future whose traded dollars stand for an index's (the operator's order of 2026-12-30,
+#: docs/decisions.md, in place of SPY's of 2026-12-24; est.): an index trades nothing, Schwab
+#: sends its bars with VOLUME 0, and its options' dealers hedge in the future on it
+TRADED_AS = {"$SPX": "/ES"}
 
 
-def _traded_bars(tk: str) -> tuple[list[Candle], str | None]:
-    """Return the 1-minute bars `tk`'s traded volume is read from, and whose when not its own."""
+def _traded_bars(tk: str) -> tuple[list[Candle], str | None, float]:
+    """Return the 1-minute bars `tk`'s traded volume is read from, whose, and their size.
+
+    Whose: None for its own. Their size: the dollars a point of one unit of their volume, 1
+    for a share, a future's multiplier as Schwab's stream sent it; until it has, no bar is
+    read, for its contracts' dollars are not known.
+    """
     stood = TRADED_AS.get(tk)
-    return bar_store.bars_1m(stood or tk, bar_store.BARS_KEPT), stood
+    if stood is None:
+        return bar_store.bars_1m(tk, bar_store.BARS_KEPT), None, 1.0
+    size = futures_store.multiplier(stood)
+    if size is None:
+        return [], stood, 1.0
+    return bar_store.bars_1m(stood, bar_store.BARS_KEPT), stood, size
 
 
 def _usual_volume(
-    candles: list[Candle], stood: str | None, spot: float | None, now: datetime
+    traded: tuple[list[Candle], str | None, float], spot: float | None, now: datetime
 ) -> float | None:
     """Return the usual day volume in the ticker's own shares (calc.obligations.usual_day_volume).
 
-    Bars that stand for an index's (`stood`, _traded_bars) are in the stock's shares: their
-    dollars, at the stock's newest close, over the index's price `spot` (est.).
+    `traded`: _traded_bars. Bars that stand for an index's are in the future's contracts: their
+    dollars, at the future's newest close and its size, over the index's price `spot` (est.).
     """
+    candles, stood, size = traded
     usual = usual_day_volume(candles, sessions(), now)
     if stood is None or usual is None:
         return usual
-    return usual * candles[-1].CLOSE_PRICE / spot if spot else None
+    return usual * size * candles[-1].CLOSE_PRICE / spot if spot else None
 
 
 NO_STOCK_OPEN = "Schwab has sent no opening price of the stock yet today"
@@ -1998,7 +2022,7 @@ def _chain_status(verdict: LevelsVerdict, sent: float, now: float, stood: str | 
     """Return the matrix's status line: the levels' word, Schwab's time and its age, and why.
 
     `sent`: the newest of Schwab's times on the values the levels priced (levels_ts_utc);
-    `stood`: the stock whose traded dollars stand for an index's (_traded_bars), said last.
+    `stood`: the future whose traded dollars stand for an index's (_traded_bars), said last.
     """
     parts = [
         verdict["levels_state"],
@@ -2214,9 +2238,16 @@ def confluence_payload(
     # the day as the stream held them, over every open expiry (calc.dealer_position)
     chain = [c for e in listed for c in published.priced_by_expiry[e["expirationDate"]]]
     held = traded_today([c.symbol for c in chain if c.symbol], today.isoformat())
-    # each part of the day's signed volume at the trust the record's mornings give it
-    trust = side_trust(matrix_record_store.days(tk))
-    changes = trusted_changes(*part_changes(chain, held), trust)
+    # the scores run to the next regular close: from now in a session, and from the levels'
+    # own valuation once the market has closed and they stand (calc.obligations.Horizon)
+    span = horizon(sessions(), valued_at, now)
+    # each part of the day's signed volume at its trust, and the puts near the price that
+    # settle at that close on no side
+    changes = on_no_side(
+        trusted_changes(*part_changes(chain, held), SIDE_TRUST),
+        (c for e in _settling(listed, span) for c in published.priced_by_expiry[e]),
+        priced_at,
+    )
     at = Valuation(priced_at, valued_at, sessions(), option_close_product(tk))
     stored, left_out = _matrix(tk, published, (changes, at), chosen, now, begun)
     fetched = published.computed_ts_utc
@@ -2232,11 +2263,9 @@ def confluence_payload(
     near = near_price(strikes, live_spot, sigma_root_t, window)
     pressures = pressure(stored, near)
     rows: list[ShownRow] = at_price(shown, strikes, live_spot, sigma_root_t, pressures)
-    # the scores run to the next regular close: from now in a session, and from the levels'
-    # own valuation once the market has closed and they stand (calc.obligations.Horizon)
-    span = horizon(sessions(), valued_at, now)
     close = _by_the_close(published, listed, live_spot, span, (changes, at))
-    candles, stood = _traded_bars(tk)
+    volume_of = _traded_bars(tk)
+    candles, stood, size = volume_of
     # every strike of the expiry is read: the headline, the story and the model are over them
     # all; a strike's words and books are built for the window's rows, and for the strike at
     # the price, whose amplifier the regime says
@@ -2245,7 +2274,7 @@ def confluence_payload(
     worded = set(window)
     if here is not None:
         worded.add(here)
-    reads, cells = _obligations(stored, worded, live_spot, candles, close, now, vanna)
+    reads, cells = _obligations(stored, worded, live_spot, (candles, size), close, now, vanna)
     closing = closing_dollars(candles, sessions(), now)
     books = (
         _option_books(published.priced_by_expiry[chosen], window, now.timestamp()),
@@ -2261,11 +2290,23 @@ def confluence_payload(
         ),
         funds_trust,
     )
-    owed = summary(reads, live_spot, close, closing, option_flow(chain, held), funds)
+    # the page's dollars are what is still to make of it; the drift takes the whole trade, for
+    # what is made is in the order's size (calc.obligations.drift_parts)
+    left = span.horizon_days
+    ahead = 1.0 if left is None else funds_ahead(left * MINUTES_A_DAY)
+    due = funds_still_due(funds, ahead)
+    owed = summary(
+        reads,
+        live_spot,
+        close,
+        None if closing is None else closing * size,
+        option_flow(chain, held),
+        due,
+    )
     resting = _at_the_price(tk, live_spot, now)
-    push = net_push(close, funds)
+    push = net_push(close, due)
     unpriced = left_out_by_close(close, funds)
-    usual = _usual_volume(candles, stood, live_spot, now)
+    usual = _usual_volume(volume_of, live_spot, now)
     # an expiry that settles before that close prices no move to it
     open_then = span.horizon_close is not None and expiration_day(chosen) >= et_date(
         span.horizon_close
@@ -2304,7 +2345,7 @@ def confluence_payload(
         strikes_out_said=strikes_out_said(close),
         unwind_share_by_time=unwind_share_by_time(close),
         usual_variance_shares=usual_variance_shares(own_bars, sessions(), now),
-        dealers_trust_said=trust_words(trust, ACT_FROM_DAYS),
+        dealers_trust_said=TRUST_WORDS,
         funds_trust_said=funds_trust_words(funds_trust, ACT_FROM_DAYS),
         flow_trust_said=flow_trust_words(pushed),
     )
@@ -2351,8 +2392,9 @@ def confluence_payload(
                     price_row(tk, now.timestamp())["REGULAR_MARKET_CHANGE_PERCENT"]
                     if traded
                     else None,
-                    funds,
+                    due,
                     _future_close(tk, now),
+                    ahead,
                 ),
                 last,
             ),
@@ -2393,7 +2435,6 @@ def confluence_payload(
                 mid_moved,
                 usual_move(*steps, now.timestamp() * 1000.0),
                 published.priced_by_expiry[chosen],
-                trust,
             ),
             now.timestamp(),
         ),

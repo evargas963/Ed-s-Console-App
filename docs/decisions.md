@@ -95,7 +95,8 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   contracts no trade gives a side, "we do not throw anything away. we hypothesize." The READ says,
   beside each side's contracts bought, sold and of no side, what the volume steps estimate of those
   with no side, apart and marked est.; the leans count that estimate at the share of its size the
-  mornings' checks give it (`calc.matrix_report.side_trust`), nothing until they have.
+  mornings' checks give it, nothing until they have (since 2026-12-30 no morning moves it:
+  `calc.dealer_position.SIDE_TRUST`).
 - 2026-12-27, each family graded: his question, "how do we know what is important to us and what is
   not, and how we should judge tthe road, which is see as the fields/features", and his order "you
   finish the build out of what is left" (the queue shown to him: grades by family, and the family a
@@ -181,6 +182,27 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   name, read "-" before: Schwab sends a future no NET_CHANGE_PERCENT. (3) The report card and the
   option flow's words say "this session" and "the session's" where they said "today", which was
   wrong from midnight until the next open.
+- 2026-12-30, four changes of the forecast in one new model version (2026-12-30.2), built under his
+  order of the day ("we put all in production then we audit to see if we were right or not") and
+  audited there. (1) The puts open this morning within 1% of the price on the expiry that settles
+  next are counted on no side (`calc.dealer_position.on_no_side`). The convention has the dealers
+  short every put; of same-day S&P index options the published record (`docs/SOURCES.md` adams-2026)
+  has customers short the ones near the price on average, so the market makers long, and long the
+  ones far below it. One index on one exchange, so they are not turned over but counted at nothing,
+  as a side right half the time is. Every other put, and every call, stays on the convention; the
+  "Net gamma" columns are still the convention's own, as their headings say. (2) A morning's check
+  of yesterday's option trades against the new open interest no longer moves how far a trade's side
+  is trusted (`calc.dealer_position.SIDE_TRUST`): open interest does not say who bought, so the
+  check tests the side and the convention together. The first morning's was 44%, under a coin, and
+  lowered the trust in the measured sides without saying anything of them. The checks are still kept
+  and still shown on the report card as what they test. (3) The dollars the page says must trade by
+  the close hold, inside the session's last 30 minutes, only what is still to make of the leveraged
+  funds' trade (`calc.obligations.funds_still_due`), as the forecast has since 2026-12-30.1: this
+  replaces that entry's last sentence on the page's dollars. (4) What the market trades for a move
+  of $SPX is the future /ES's dollars, its contracts at Schwab's own multiplier, in place of SPY's
+  (his decision of 2026-12-24): the index's dealers hedge in the future, which trades several times
+  SPY's dollars (2026-12-28 and 12-29: $217B and $244B in the regular hours). With no multiplier
+  held, not known. Logic, no back-test; graded forward as a version of its own.
 - 2026-12-28, the order flow's push in the model (model version 2026-12-28.2): guidelines v1.1,
   "Bayes updates the live estimates of movement size and directional pressure. Monte Carlo projects
   paths through the time remaining, with price impact, gamma, and scheduled flows acting where and
