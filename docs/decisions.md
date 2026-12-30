@@ -119,6 +119,23 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   is pending, and undetermined 30 days after its session; the call as said is never changed. The
   report card's lines and their order follow: each by-close call's record over the marked sessions
   has a line of its own after the session's three.
+- 2026-12-30, the official close, corrected by the record: the rule of 2026-12-28 above checked
+  Schwab's next-morning CLOSE_PRICE against the last regular trade held when the session was marked,
+  two minutes after the bell, and that trade is not the session's final value. Measured on the
+  record of 2026-12-28 and 2026-12-29: SPY 2026-12-28, REGULAR_MARKET_LAST_PRICE 738.64 timed
+  16:00:00.494 ET, then 738.58 timed 16:10:00.000 ET (the closing print), CLOSE_PRICE 738.58
+  received 03:29:01 ET the next morning;
+  $SPX 2026-12-28, 7418.96 at the mark, CLOSE_PRICE 7418.97;
+  $VIX, 15.45 at the mark of 2026-12-28
+  with CLOSE_PRICE 15.43, and 15.51 at the mark of 2026-12-29 with CLOSE_PRICE 15.55. Four of the
+  ten sessions marked on those two days could never be verified. Schwab's daily candle of each date
+  (/pricehistory) closed at the CLOSE_PRICE sent after it: 738.58, 7418.97, 15.43, 15.55. So a
+  session's official close is Schwab's CLOSE_PRICE sent after that session closed, with no session
+  between, when it is the one close of the daily candles Schwab holds of the session's own date
+  (`calc.matrix_report.verified_close`): guidelines v1.1, "Include the closing-auction result when
+  it sets the official close." A mark keeps no last regular trade from here on. The three sessions
+  of 2026-12-28 whose close no later mark kept (SPY, $SPX, $VIX) stay pending, then undetermined:
+  the record is not rewritten.
 - 2026-12-28, when the closing flows trade (model version 2026-12-28.1): guidelines v1.1, "Apply
   closing flows according to the estimated obligation still outstanding and its timing. Show when
   execution progress is unknown."; his order "you finish the build out of what is left" (the queue

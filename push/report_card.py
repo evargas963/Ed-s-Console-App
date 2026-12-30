@@ -98,8 +98,7 @@ from calc.obligations import (
     lean_down,
 )
 from calc.read_model import MODEL_VERSION
-from instrument_identity import ticker_storage_key
-from live_market_plane import LIVE, get_quote
+from live_market_plane import LIVE
 from numeric_contract import (
     count_noun_text,
     dollars_text,
@@ -811,7 +810,7 @@ def _pending_line(said: str, way: Way, now: float) -> WayLine:
 #: an issued call of the direction to the close the verified official close settled
 WAY_SETTLED = (
     "settled by the session's official close: Schwab's closing price of the session, sent the "
-    "next morning and equal to the session's last regular trade"
+    "next morning and equal to the close of Schwab's daily candle of the session"
 )
 
 
@@ -2027,9 +2026,9 @@ def official_close_now(tk: str, day: DayMark) -> float | None:
     Schwab's CLOSE_PRICE as LEVELONE_EQUITIES last sent it, at Schwab's time of it
     (prior_close), read only while no regular session lies between the session and that
     time's ET date (time_et.no_session_between), so it is no later session's close, and
-    verified against the session's last regular trade kept with its mark
-    (calc.matrix_report.verified_close). None while Schwab's hours of the session are not
-    held, and while Schwab has sent no CLOSE_PRICE.
+    verified against the daily candles Schwab's /pricehistory holds of the session's date
+    (state.bar_store's 1d series; calc.matrix_report.verified_close). None while Schwab's
+    hours of the session are not held, and while Schwab has sent no CLOSE_PRICE.
     """
     held = session(day["call_et_date"])
     sent = prior_close(tk)
@@ -2038,23 +2037,21 @@ def official_close_now(tk: str, day: DayMark) -> float | None:
     if not no_session_between(day["call_et_date"], et_date(sent.schwab_ts).isoformat()):
         return None
     closed = held.regular_hours[-1][1].timestamp()
-    return verified_close(day, sent.sent_value, sent.schwab_ts, closed)
+    candle_closes = {
+        candle.CLOSE_PRICE
+        for candle in bar_store.series(tk, "1d")
+        if et_date(candle.bar_start_ts).isoformat() == day["call_et_date"]
+    }
+    return verified_close(candle_closes, sent.sent_value, sent.schwab_ts, closed)
 
 
 def close_record(tk: str, day: DayMark, before: DayMark | None) -> None:
-    """Keep in a session's mark `day` what it records of the official close.
+    """Keep in a session's mark `day` the verified official close of the session before.
 
-    `REGULAR_MARKET_LAST_PRICE`: Schwab's last regular trade of `tk` as held at the mark,
-    while Schwab times it on the session's own ET date: what the next morning's CLOSE_PRICE
-    is verified against. `official_close`: the verified official close of `before`, the
-    session marked before it (official_close_now), kept once it is verified: Schwab moves
-    CLOSE_PRICE on at the next morning, and the record keeps what settled the calls.
+    `official_close`: that of `before`, the session marked before it (official_close_now),
+    kept once it is verified: Schwab moves CLOSE_PRICE on at the next morning, and the
+    record keeps what settled the calls.
     """
-    row = get_quote(ticker_storage_key(tk))
-    last, traded = row.REGULAR_MARKET_LAST_PRICE, row.REGULAR_MARKET_TRADE_MILLIS
-    own = traded is not None and et_date(traded / 1000.0).isoformat() == day["call_et_date"]
-    if last is not None and own:
-        day["REGULAR_MARKET_LAST_PRICE"] = last
     close = None if before is None else official_close_now(tk, before)
     if before is not None and close is not None:
         day["official_close"] = {"call_et_date": before["call_et_date"], "CLOSE_PRICE": close}
