@@ -33,7 +33,7 @@ Every number's text is written by one formatter, never by a view (AGENTS.md rule
   `-$19.10M`, `+0.79%`. An amount or a level, a value that says how much stands, carries a minus
   only: `$63.71M`, `-$47.19M`. Exactly 0 has no sign. A change that rounds to zero keeps its
   direction: `-0.00`, never `+0.00` (operator 2026-11-30 and message 461: "a bank never shows a
-  debit as +0.00"; `numeric_contract._signed`).
+  debit as +0.00"; `numeric_contract._signed`, and `signed` of `static/js/ed-format.js`).
 - **Not known is "-"**, never a 0, a blank or a guess, and it is never shaded (AGENTS.md rule 5).
 - **A time** is Central Time, written by the same one formatter.
 

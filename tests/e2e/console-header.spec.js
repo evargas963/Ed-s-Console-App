@@ -107,6 +107,9 @@ test("a future's Net percent is Schwab's FUTURE_CHANGE_PERCENT, signed to two de
   sock.send(beat(FX.beat, [{ ...SPY, ...none, FUTURE_CHANGE_PERCENT: -0.0402 }], NEWS.morning));
   await expect(net).toHaveText("-0.04%");
   await expect(net).toHaveClass(/neg/);
+  // a change that rounds to zero keeps its direction, and 0 has none (docs/STYLE.md, the sign)
+  sock.send({ type: "quotes", rows: [{ ...SPY, ...none, FUTURE_CHANGE_PERCENT: -0.004 }] });
+  await expect(net).toHaveText("-0.00%");
   sock.send({ type: "quotes", rows: [{ ...SPY, ...none, FUTURE_CHANGE_PERCENT: 0 }] });
   await expect(net).toHaveText("0.00%");
   sock.send({ type: "quotes", rows: [{ ...SPY, ...none, FUTURE_CHANGE_PERCENT: null }] });
