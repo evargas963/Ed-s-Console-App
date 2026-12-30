@@ -1257,9 +1257,9 @@ class _Link:
         Sent are the items that are not the very ones it holds, by their place; `items` whole
         when it holds no list of the ticker, or one of another length.
         """
-        before = self.held.get(ticker, [])
+        before = self.held.get(ticker)
         sent: list[Any] | dict[int, Any] = items
-        if len(before) == len(items):
+        if before is not None and len(before) == len(items):
             pairs = enumerate(zip(items, before, strict=True))
             sent = {i: item for i, (item, was) in pairs if item is not was}
         self.jobs.send((job, (ticker, sent, *args), kwargs, True))
