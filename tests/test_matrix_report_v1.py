@@ -208,11 +208,14 @@ SPY_QUOTE = next(
 )
 _E2E = Path(__file__).resolve().parent / "e2e" / "fixtures" / "report_card_spy_2026_12_11.json"
 #: INDUCED: the session's official close, the price of the trade Schwab timed 16:00:00.000 ET
-#: that day (TRADE_ROWS). The capture holds no REGULAR_MARKET_LAST_PRICE of the day and no
-#: CLOSE_PRICE of the next morning; the shape is the one recorded for SPY on 2026-12-23: the
-#: last regular trade 734.44 timed 16:00:00.257 ET, received 5.6 s after the bell, and
-#: CLOSE_PRICE 734.44 sent at 03:29:02 ET the next morning
+#: that day (TRADE_ROWS). The capture holds no daily candle of the day, no
+#: REGULAR_MARKET_LAST_PRICE of it and no CLOSE_PRICE of the next morning; the shape is the one
+#: recorded for SPY on 2026-12-28: the last regular trade 738.64 timed 16:00:00.494 ET, Schwab's
+#: closing print 738.58 timed 16:10:00.000 ET, the daily candle of the date closing at 738.58,
+#: and CLOSE_PRICE 738.58 sent at 03:29:01 ET the next morning
 OFFICIAL = 705.37
+#: how far the last regular trade held just after the bell stood from that close, dollars
+BELL_TRADE_OFF = 0.06
 #: Schwab's time of that next morning's CLOSE_PRICE, 03:29:02 ET of 2026-12-12, in seconds
 CLOSE_SENT = datetime(2026, 12, 12, 3, 29, 2, tzinfo=ET).timestamp()
 
@@ -1825,15 +1828,27 @@ def _schwab_sent(item: dict[str, float], sent_ts: float) -> None:
     lmp.record_from_level_one_equity(TK, rec["content"], received_ts=rec["ts_recv"])
 
 
-def _last_regular_trade_sent() -> None:
-    """INDUCED: Schwab's last regular trade of the session, OFFICIAL, timed 257 ms past the bell."""
+def _session_closed_as_schwab_sends_it() -> None:
+    """INDUCED: the session's close as Schwab sends one (OFFICIAL's shape, SPY 2026-12-28).
+
+    The last regular trade timed 494 ms past the bell, BELL_TRADE_OFF above the close, and
+    Schwab's daily candle of the date closing at OFFICIAL, over the day's bars.
+    """
     _schwab_sent(
         {
-            "REGULAR_MARKET_LAST_PRICE": OFFICIAL,
-            "REGULAR_MARKET_TRADE_MILLIS": CLOSED * 1000.0 + 257.0,
+            "REGULAR_MARKET_LAST_PRICE": OFFICIAL + BELL_TRADE_OFF,
+            "REGULAR_MARKET_TRADE_MILLIS": CLOSED * 1000.0 + 494.0,
         },
         CLOSED + 5.6,
     )
+    day = Candle(
+        datetime(2026, 12, 11, tzinfo=ET).timestamp(),
+        BARS[0].OPEN_PRICE,
+        max(bar.HIGH_PRICE for bar in BARS),
+        min(bar.LOW_PRICE for bar in BARS),
+        OFFICIAL,
+    )
+    assert bar_store.put_series(TK, "1d", [day]) is True
 
 
 def _hold_the_day(bars: list[Candle], sheets: list[CallSheet] = SHEETS) -> None:
@@ -2170,7 +2185,7 @@ def cards() -> dict:
     seconds past each quarter hour with a lean at 15 minutes of 60 up, as no call with one is
     captured yet, graded by SPY's own trades of the day through the live intake;
     `settled`: INDUCED, that session marked, then Schwab's CLOSE_PRICE of the next morning
-    equal to its last regular trade (OFFICIAL), so each call to the close is settled by it.
+    equal to its daily candle's close (OFFICIAL), so each call to the close is settled by it.
     """
     at = datetime.fromtimestamp(CLOSED + 180.0, ET)
     out = {"none": push_report_card.report_card(TK, at)}
@@ -2225,14 +2240,14 @@ def cards() -> dict:
     _feed_the_trades(lambda record: ofls.push_level_one("LEVELONE_EQUITIES", record))
     out["direction"] = push_report_card.report_card(TK, at)
     # INDUCED: the same lean on each call at its own quarter hour, so the 15:45 call ends at
-    # the close; the session marked with Schwab's last regular trade of it held, then the
-    # next morning's CLOSE_PRICE equal to it (OFFICIAL): the calls to the close are settled
+    # the close; the session marked, Schwab's daily candle of it held, then the next
+    # morning's CLOSE_PRICE equal to its close (OFFICIAL): the calls to the close are settled
     with matrix_record_store._lock:
         matrix_record_store._calls.clear()
     _hold_the_day(BARS, [{**s, "lean_near_up": 60.0} for s in SHEETS])
     # the live state cleared above reads no bus: bound again to the one Schwab's messages go on
     ofls.bind_bus(feed_live_helper.BUS.current)
-    _last_regular_trade_sent()
+    _session_closed_as_schwab_sends_it()
     mark = day_mark(DATE, matrix_record_store.calls(TK)[1], BARS, OVER, ofls.day_trades(TK, DATE))
     assert mark is not None
     push_report_card.close_record(TK, mark, None)
@@ -3745,23 +3760,27 @@ def test_the_official_close_settles_each_call_that_waited_for_it():
     assert closed_right(True, 0.0) is None
 
 
-def test_schwabs_close_is_a_sessions_only_when_sent_after_it_and_equal_to_its_last_regular_trade():
-    """The day's mark, INDUCED with Schwab's last regular trade of it kept: OFFICIAL.
+def test_schwabs_close_is_a_sessions_only_when_sent_after_it_and_equal_to_its_daily_candles_close():
+    """INDUCED: Schwab's daily candle of the day closing at OFFICIAL.
 
-    CLOSE_PRICE sent after the session closed and equal to that trade is the session's
+    CLOSE_PRICE sent after the session closed and equal to that close is the session's
     official close. One sent at or before the close is the session before's; one that
     differs is not verified (another session's, or a correction: never a guess); with none
-    sent, or a mark that kept no last regular trade, there is none.
+    sent, no daily candle of the date held, or two of the date that differ, there is none.
+    RECORDED, SPY 2026-12-28: the daily candle closed at 738.58 and CLOSE_PRICE 738.58 was
+    sent the next morning; the last regular trade held at the mark, 738.64, is no part of it.
     """
-    mark = day_mark(DATE, SHEETS, BARS, OVER, NO_TRADES)
-    assert mark is not None
-    assert verified_close(mark, OFFICIAL, CLOSE_SENT, CLOSED) is None  # no trade kept
-    kept = cast("DayMark", {**mark, "REGULAR_MARKET_LAST_PRICE": OFFICIAL})
+    assert verified_close(set(), OFFICIAL, CLOSE_SENT, CLOSED) is None  # no candle held
+    kept = {OFFICIAL}
     assert verified_close(kept, OFFICIAL, CLOSE_SENT, CLOSED) == OFFICIAL
     assert verified_close(kept, OFFICIAL, CLOSED, CLOSED) is None
     assert verified_close(kept, OFFICIAL - 0.01, CLOSE_SENT, CLOSED) is None
     assert verified_close(kept, None, CLOSE_SENT, CLOSED) is None
     assert verified_close(kept, OFFICIAL, None, CLOSED) is None
+    two = {OFFICIAL, OFFICIAL + BELL_TRADE_OFF}
+    assert verified_close(two, OFFICIAL, CLOSE_SENT, CLOSED) is None
+    assert verified_close({738.58}, 738.58, CLOSE_SENT, CLOSED) == 738.58
+    assert verified_close({738.58}, 738.64, CLOSE_SENT, CLOSED) is None
 
 
 def test_a_sessions_mark_keeps_its_calls_to_the_close_and_the_close_settles_the_lean():
@@ -3827,10 +3846,12 @@ def test_a_sessions_mark_keeps_its_calls_to_the_close_and_the_close_settles_the_
 def test_the_card_settles_the_calls_to_the_close_once_schwab_sends_the_sessions_close():
     """INDUCED lean of 60 up on the day's calls, each on its quarter hour, and OFFICIAL.
 
-    The session is marked with Schwab's last regular trade of it kept. Until Schwab sends
+    The session is marked with Schwab's daily candle of it held, its last regular trade
+    just after the bell BELL_TRADE_OFF above the close. Until Schwab sends
     the next morning's CLOSE_PRICE every call to the close is pending: the lean's line, its
     record, and the 15:45 call of the direction at 15 minutes, whose window ends at the
-    close. A CLOSE_PRICE that differs from the last regular trade settles nothing. Once the
+    close. A CLOSE_PRICE that differs from the daily candle's close settles nothing, the one
+    equal to that last regular trade too. Once the
     one equal to it is sent (03:29:02 ET the next morning) the lean, said up from 709.39,
     was wrong by the close at 705.37, down 4.02; its record counts it; and the 15:45 call,
     said up from 707.12, is graded down by the close. By a plain look at the day's trades
@@ -3844,11 +3865,11 @@ def test_the_card_settles_the_calls_to_the_close_once_schwab_sends_the_sessions_
     assert (ends.count(ENDED_UP), ends.count(ENDED_DOWN), ends[-1]) == (12, 13, ENDED_PENDING)
     _hold_the_day(BARS, said)
     _feed_the_trades(lambda record: ofls.push_level_one("LEVELONE_EQUITIES", record))
-    _last_regular_trade_sent()
+    _session_closed_as_schwab_sends_it()
     mark = day_mark(DATE, said, BARS, OVER, ofls.day_trades(TK, DATE))
     assert mark is not None
     push_report_card.close_record(TK, mark, None)
-    assert mark.get("REGULAR_MARKET_LAST_PRICE") == OFFICIAL and "official_close" not in mark
+    assert "official_close" not in mark
     _hold_marked(mark, DATE)
     morning = datetime.fromtimestamp(CLOSE_SENT + 60.0, ET)
     pending = push_report_card.report_card(TK, morning)["way_tile"]
@@ -3863,8 +3884,10 @@ def test_the_card_settles_the_calls_to_the_close_once_schwab_sends_the_sessions_
         "Direction at 15 minutes, this session: 26 calls said · 25 graded (96% of them) · 12 "
         "right · error 0.264 against 0.250 for 50% said of the same calls · 1 " + UNSCORED_QUARTER
     )
-    # a close that is not the session's last regular trade settles nothing
+    # a close that is not the session's daily candle's settles nothing
     _schwab_sent({"CLOSE_PRICE": OFFICIAL - 0.01}, CLOSE_SENT - 3600.0)
+    assert push_report_card.official_closes(TK, matrix_record_store.days(TK)) == {}
+    _schwab_sent({"CLOSE_PRICE": OFFICIAL + BELL_TRADE_OFF}, CLOSE_SENT - 1800.0)
     assert push_report_card.official_closes(TK, matrix_record_store.days(TK)) == {}
     assert push_report_card.report_card(TK, morning)["way_tile"] == pending
     _schwab_sent({"CLOSE_PRICE": OFFICIAL}, CLOSE_SENT)
@@ -3913,8 +3936,6 @@ def test_the_card_settles_the_calls_to_the_close_once_schwab_sends_the_sessions_
     after = cast("DayMark", {**fresh, "call_et_date": "2026-12-14"})
     push_report_card.close_record(TK, after, held)
     assert after.get("official_close") == {"call_et_date": DATE, "CLOSE_PRICE": OFFICIAL}
-    # Schwab's last regular trade is timed on 2026-12-11: no trade of 2026-12-14's is kept
-    assert "REGULAR_MARKET_LAST_PRICE" not in after
     # INDUCED: 2026-12-14's hours as 2026-12-11's, the mark held as that session's; Schwab
     # then moves CLOSE_PRICE on to that session's close, and the first still stands
     _hold_marked(after, "2026-12-14")
