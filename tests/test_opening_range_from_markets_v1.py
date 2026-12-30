@@ -8,17 +8,18 @@ open is unknown.
 
 from datetime import datetime
 
-from calc.liquidity_value_engine import OpeningRange, compute_opening_range
+from calc.liquidity_value_engine import Bar, OpeningRange, compute_opening_range
+from calc.micro_structure import Candle
 from time_et import ET, sessions
 
 
-def _bar(day: str, hhmm: str, high: float, low: float) -> dict:
-    """Return a one-minute bar (bars_from_candles' shape) starting at `hhmm` ET on `day`."""
-    return {
-        "_dt": datetime.fromisoformat(f"{day}T{hhmm}").replace(tzinfo=ET),
-        "high": high,
-        "low": low,
-    }
+def _bar(day: str, hhmm: str, high: float, low: float) -> Bar:
+    """Return a one-minute bar (bars_from_candles' own) starting at `hhmm` ET on `day`.
+
+    It opens at its low and closes at its high: the opening range reads neither.
+    """
+    start = datetime.fromisoformat(f"{day}T{hhmm}").replace(tzinfo=ET)
+    return start, Candle(start.timestamp(), low, high, low, high)
 
 
 def test_the_range_is_the_bars_from_schwabs_open_for_the_configured_minutes():

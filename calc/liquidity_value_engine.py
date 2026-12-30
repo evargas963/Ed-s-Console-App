@@ -37,9 +37,9 @@ from calc.terrain_read import LEVEL_ABOVE, LEVEL_BELOW, level_side
 from numeric_contract import float_positive_or_none
 from time_et import ET, Session, et_date
 
-#: one normalized bar (bars_from_candles): timestamp (ms), _dt (its ET time), open, high, low,
-#: close, volume
-type Bar = dict[str, Any]
+#: one bar as the level functions take it (bars_from_candles): its start as an ET time, and the
+#: bar writer's Candle
+type Bar = tuple[datetime, Candle]
 #: one cluster of levels: (zone_low, zone_high, source_tags, [(price, tag), ...])
 type Cluster = tuple[float, float, list[str], list[tuple[float, str]]]
 #: one point of the session VWAP series: (bar_epoch_sec, vwap)
@@ -105,23 +105,11 @@ FAMILY_NAMES = {
 
 
 def bars_from_candles(candles: list[Candle]) -> list[Bar]:
-    """Return the bars every level function takes, from the bar writer's Candles.
+    """Return the bars every level function takes: the bar writer's Candles, each with its ET time.
 
-    Each field is already checked once as Schwab sent it, where it came in (server._schwab_bar):
-    {timestamp (ms), _dt (its ET time), open, high, low, close, volume}.
+    Each field is already checked once as Schwab sent it, where it came in (server._schwab_bar).
     """
-    return [
-        {
-            "timestamp": int(c.bar_start_ts * 1000),
-            "_dt": datetime.fromtimestamp(c.bar_start_ts, tz=ET),
-            "open": c.OPEN_PRICE,
-            "high": c.HIGH_PRICE,
-            "low": c.LOW_PRICE,
-            "close": c.CLOSE_PRICE,
-            "volume": c.VOLUME,
-        }
-        for c in candles
-    ]
+    return [(datetime.fromtimestamp(c.bar_start_ts, tz=ET), c) for c in candles]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -215,9 +203,7 @@ def get_previous_day_levels(
     profile), with the count of those bars.
     """
     prior_date = et_date(prior.bar_start_ts)
-    prev_bars = [
-        b for b in bars_norm if b["_dt"].date() == prior_date and _in_rth(sessions, b["_dt"])
-    ]
+    prev_bars = [c for at, c in bars_norm if at.date() == prior_date and _in_rth(sessions, at)]
     return PriorDayLevels(
         prior_date=prior_date,
         rth_bars=len(prev_bars),
@@ -250,22 +236,21 @@ def get_overnight_levels(
     session_open_dt = today[0]
     prev_close_dt = None if prev is None else prev[1]
 
-    overnight: list[Bar] = []
-    for b in bars_norm:
-        dt = b["_dt"]
+    overnight: list[Candle] = []
+    for dt, c in bars_norm:
         if dt >= session_open_dt:
             continue
         if prev_close_dt is not None:
             if dt >= prev_close_dt:
-                overnight.append(b)
+                overnight.append(c)
         elif dt.date() == session_date:
-            overnight.append(b)
+            overnight.append(c)
 
     if not overnight:
         return None
     return OvernightRange(
-        overnight_high=max(b["high"] for b in overnight),
-        overnight_low=min(b["low"] for b in overnight),
+        overnight_high=max(c.HIGH_PRICE for c in overnight),
+        overnight_low=min(c.LOW_PRICE for c in overnight),
     )
 
 
@@ -289,12 +274,12 @@ def compute_opening_range(
     """
     regular = _regular(sessions, session_date)
     span = timedelta(minutes=OPENING_RANGE_MINUTES)
-    if regular is None or not any(b["_dt"] >= regular[0] + span for b in bars_norm):
+    if regular is None or not any(at >= regular[0] + span for at, _c in bars_norm):
         return None
-    orb_bars = [b for b in bars_norm if regular[0] <= b["_dt"] < regular[0] + span]
+    orb_bars = [c for at, c in bars_norm if regular[0] <= at < regular[0] + span]
     if not orb_bars:
         return None
-    high, low = max(b["high"] for b in orb_bars), min(b["low"] for b in orb_bars)
+    high, low = max(c.HIGH_PRICE for c in orb_bars), min(c.LOW_PRICE for c in orb_bars)
     return OpeningRange(orb_high=high, orb_low=low, orb_mid=(high + low) / 2.0)
 
 
@@ -320,16 +305,16 @@ def compute_session_vwap_series(
     rth_bars = _filter_rth_bars(bars_norm, session_date, sessions)
     cum_tpv = cum_vol = 0.0
     series: list[VwapPoint] = []
-    for b in rth_bars:
-        vol = b["volume"]  # a 0-volume minute adds nothing and keeps its VWAP point
+    for at, c in rth_bars:
+        vol = c.VOLUME  # a 0-volume minute adds nothing and keeps its VWAP point
         if vol is None:
             continue
-        tp = (b["high"] + b["low"] + b["close"]) / 3.0
+        tp = (c.HIGH_PRICE + c.LOW_PRICE + c.CLOSE_PRICE) / 3.0
         cum_tpv += tp * vol
         cum_vol += vol
         if cum_vol <= 0:
             continue
-        series.append((b["_dt"].timestamp(), cum_tpv / cum_vol))
+        series.append((at.timestamp(), cum_tpv / cum_vol))
     return series
 
 
@@ -339,15 +324,15 @@ def count_session_rth_positive_volume_bars(
     """INPUT RTH bars with positive volume on session_date — independent of the VWAP series."""
     return sum(
         1
-        for b in _filter_rth_bars(bars_norm, session_date, sessions)
-        if b["volume"] is not None and b["volume"] > 0
+        for _at, c in _filter_rth_bars(bars_norm, session_date, sessions)
+        if c.VOLUME is not None and c.VOLUME > 0
     )
 
 
 def _filter_rth_bars(
     bars_norm: list[Bar], session_date: date, sessions: Mapping[str, Session]
 ) -> list[Bar]:
-    return [b for b in bars_norm if b["_dt"].date() == session_date and _in_rth(sessions, b["_dt"])]
+    return [b for b in bars_norm if b[0].date() == session_date and _in_rth(sessions, b[0])]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -365,7 +350,7 @@ def compute_volume_profile_levels(
 
     From normalized bars (bars_from_candles). RTH only, no lookahead.
     """
-    return volume_profile(_filter_rth_bars(bars_norm, session_date, sessions))
+    return volume_profile([c for _at, c in _filter_rth_bars(bars_norm, session_date, sessions)])
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1163,7 +1148,7 @@ def _partial_today(
     regular = _regular(sessions, session_date)
     if not rth or regular is None:
         return []
-    minutes = int((max(b["_dt"] for b in rth) - regular[0]).total_seconds() // 60) + 1
+    minutes = int((max(at for at, _c in rth) - regular[0]).total_seconds() // 60) + 1
     if len(rth) >= minutes:
         return []
     return [
@@ -1224,7 +1209,7 @@ def build_price_level_snapshot(
     (Schwab's /markets), and a session whose RTH bars so far miss a minute, are disclosed in
     `degraded`, never filled.
     """
-    as_of: float | None = max((b["_dt"].timestamp() for b in bars_norm), default=None)
+    as_of: float | None = max((at.timestamp() for at, _c in bars_norm), default=None)
     basis = f"1-minute bars ({bar_source})"
     families, prior_date, degraded = _prior_day_part(bars_norm, prior, sessions, basis)
     vwap_series: list[VwapPoint] = []
@@ -1357,25 +1342,27 @@ def touch_outcomes(rth: list[Bar], level: float, start: datetime, minutes: int) 
     `start` also waits for that). A hold: the close of the bar `minutes` later is strictly on the
     side it came from. A touch with no bar that many minutes later in the session is not counted.
     """
-    at = {b["_dt"]: b for b in rth}
+    by_time = dict(rth)
     touches = holds = 0
     armed = True
-    for prev, bar in pairwise(rth):
-        if not bar["low"] <= level <= bar["high"]:
+    for (_before, prev), (at, bar) in pairwise(rth):
+        low, high = bar.LOW_PRICE, bar.HIGH_PRICE
+        if not low <= level <= high:
             armed = True
             continue
-        if bar["_dt"] < start or not armed:
+        if at < start or not armed:
             armed = False
             continue
-        side = (prev["close"] > level) - (prev["close"] < level)
+        came_from = prev.CLOSE_PRICE
+        side = (came_from > level) - (came_from < level)
         if side == 0:
             continue
         armed = False
-        later = at.get(bar["_dt"] + timedelta(minutes=minutes))
+        later = by_time.get(at + timedelta(minutes=minutes))
         if later is None:
             continue
         touches += 1
-        holds += (later["close"] - level) * side > 0
+        holds += (later.CLOSE_PRICE - level) * side > 0
     return touches, holds
 
 
@@ -1409,9 +1396,12 @@ def hold_days(
     days = _closed_sessions(bars_norm, now, sessions)
     moves: dict[tuple[int, int], list[float]] = {}
     for d, (_hours, rth) in days.items():
-        o = rth[0]["open"]
+        o = rth[0][1].OPEN_PRICE
         moves.setdefault((d.year, d.month), []).append(
-            max(max(b["high"] for b in rth) - o, o - min(b["low"] for b in rth))
+            max(
+                max(c.HIGH_PRICE for _at, c in rth) - o,
+                o - min(c.LOW_PRICE for _at, c in rth),
+            )
         )
     found: list[HoldDay] = []
     for d, (hours, _rth) in days.items():
@@ -1433,7 +1423,7 @@ def hold_days(
 def day_bars(bars_norm: list[Bar], day: HoldDay) -> list[Bar]:
     """Return the bars `day`'s counts read, of `bars_norm` oldest first: its start to its close."""
     lo, hi = (
-        bisect_left(bars_norm, t, key=lambda b: b["_dt"])
+        bisect_left(bars_norm, t, key=lambda b: b[0])
         for t in (day.levels_from, day.regular_window[1])
     )
     return bars_norm[lo:hi]
@@ -1449,11 +1439,11 @@ def day_hold_counts(day: HoldDay, bars: list[Bar]) -> HoldCounts:
     levels "hold" more than half the time, so a rate means something only beside them).
     """
     hours = day.regular_window
-    rth = bars[bisect_left(bars, hours[0], key=lambda b: b["_dt"]) :]
+    rth = bars[bisect_left(bars, hours[0], key=lambda b: b[0]) :]
     snap = build_price_level_snapshot(
         day.hold_date, bars, prior=day.prior_candle, bar_source="", sessions=day.sessions_read
     )
-    o = rth[0]["open"]
+    o = rth[0][1].OPEN_PRICE
     grid = [
         o + day.month_swing * (2 * k + 1 - HOLD_BASELINE_LEVELS) / HOLD_BASELINE_LEVELS
         for k in range(HOLD_BASELINE_LEVELS)
@@ -1504,7 +1494,7 @@ def hold_counts(
     The sessions hold_days counts, each counted from its own bars (day_hold_counts), and how
     many they were (HoldCounts.sessions_counted).
     """
-    ordered = sorted(bars_norm, key=lambda b: b["_dt"])
+    ordered = sorted(bars_norm, key=lambda b: b[0])
     return sum_hold_counts(
         day_hold_counts(day, day_bars(ordered, day))
         for day in hold_days(ordered, daily, now, sessions)
@@ -1615,8 +1605,8 @@ def _closed_sessions(
     """
     rth_by_day: dict[date, list[Bar]] = {}
     for b in bars_norm:
-        if _in_rth(sessions, b["_dt"]):
-            rth_by_day.setdefault(b["_dt"].date(), []).append(b)
+        if _in_rth(sessions, b[0]):
+            rth_by_day.setdefault(b[0].date(), []).append(b)
     closed = {d: r for d in rth_by_day if (r := _regular(sessions, d)) is not None and r[1] <= now}
     return {d: (closed[d], rth_by_day[d]) for d in sorted(closed)[-HOLD_WINDOW_SESSIONS:]}
 

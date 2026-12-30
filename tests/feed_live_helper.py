@@ -237,6 +237,21 @@ def daemon_bars(name: str, *symbols: str) -> list[dict]:
     return [r for r in rows if not symbols or r["key"] in symbols]
 
 
+def daemon_candles(name: str, *symbols: str) -> list[Candle]:
+    """Return daemon_bars' receipts as the bar writer holds them, in the fixture's order.
+
+    Each is read by the bar writer's own check (server._schwab_bar); one that check keeps
+    no candle of is left out.
+    """
+    read = (
+        server._schwab_bar(
+            r["bar_start_ms"], r["open"], r["high"], r["low"], r["close"], r["volume"]
+        )
+        for r in daemon_bars(name, *symbols)
+    )
+    return [c for c in read if c is not None]
+
+
 def newest_bars(rows: list[dict], tk: str) -> list[dict]:
     """Schwab's newest receipt of each minute of `tk`, in time order."""
     out = {}
