@@ -740,15 +740,12 @@ def usual_variance_shares(
     )
     usual = [0.0] * math.ceil(length / VARIANCE_BIN_MINUTES)
     read_from = 0
-    for opened, shut in closed[-ABSORB_SESSIONS:]:
-        lo, hi = (
-            bisect_left(candles, t.timestamp(), key=lambda c: c.bar_start_ts)
-            for t in (opened, shut)
-        )
+    for began, ended in ((o.timestamp(), s.timestamp()) for o, s in closed[-ABSORB_SESSIONS:]):
+        lo, hi = (bisect_left(candles, t, key=lambda c: c.bar_start_ts) for t in (began, ended))
         made = [0.0] * len(usual)
         for before, bar in zip([None, *candles[lo:hi]], candles[lo:hi], strict=False):
             start = bar.OPEN_PRICE if before is None else before.CLOSE_PRICE
-            minute = int((bar.bar_start_ts - opened.timestamp()) // 60)
+            minute = int((bar.bar_start_ts - began) // 60)
             made[minute // VARIANCE_BIN_MINUTES] += math.log(bar.CLOSE_PRICE / start) ** 2
         whole = sum(made)
         if whole:
