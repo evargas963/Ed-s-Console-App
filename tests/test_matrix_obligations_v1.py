@@ -2643,6 +2643,9 @@ def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
         worker.kill()
         with pytest.raises(push_confluence.CalcProcessEnded):
             model.run(modelled, cells, strikes, 700.0, moves, push)
+        # the ended process was waited for: the system holds it no longer (on Linux, where a
+        # child not waited for stays as a zombie, reading its command line then fails)
+        assert not psutil.pid_exists(worker.pid)
         assert model.run(modelled, cells, strikes, 700.0, moves, push) == whole
         # INDUCED: a job that raises. It is raised here as there, and the same process
         # answers the next job
@@ -2652,7 +2655,9 @@ def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
         assert model.run(os.getpid) == worker.pid
     finally:
         model.stop()
-    # stopped: its process ends, and a job asked of it fails by name and starts none
+    # stopped: its process ended and was waited for, and a job asked of it fails by name and
+    # starts none
+    assert not psutil.pid_exists(worker.pid)
     assert not psutil.wait_procs([worker], 10)[1]
     with pytest.raises(push_confluence.CalcProcessEnded):
         model.run(os.getpid)
