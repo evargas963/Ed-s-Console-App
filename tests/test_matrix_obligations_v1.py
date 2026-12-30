@@ -11,6 +11,7 @@ for such a move from the expiry's gamma there; the hedge a same-day expiry still
 
 from __future__ import annotations
 
+import asyncio
 import json
 import math
 import os
@@ -159,7 +160,7 @@ from stream_spine import CaptureWriter
 from tests.feed_live_helper import daemon_bars, newest_bars, price_history
 from tests.real_chains import SPY_0DTE, spy_0dte_book, strike_of
 from tests.schwab_rest_standin import LocalSchwab
-from tests.shared_helpers import fixture_json
+from tests.shared_helpers import fixture_json, until
 from time_et import ET, et_date, sessions
 
 FX = Path(__file__).resolve().parent / "fixtures"
@@ -2644,7 +2645,10 @@ def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
         with pytest.raises(push_confluence.CalcProcessEnded):
             model.run(modelled, cells, strikes, 700.0, moves, push)
         # the ended process was waited for: the system holds it no longer (on Linux, where a
-        # child not waited for stays as a zombie, reading its command line then fails)
+        # child not waited for stays as a zombie, reading its command line then fails).
+        # The system's list announces no event, and Windows lists an ended process's id a
+        # moment longer (measured 2026-12-29 beside 8 busy processes: 35 of 150, up to 14 ms)
+        asyncio.run(until(lambda: not psutil.pid_exists(worker.pid), 10.0, _model_processes))
         assert not psutil.pid_exists(worker.pid)
         assert model.run(modelled, cells, strikes, 700.0, moves, push) == whole
         # INDUCED: a job that raises. It is raised here as there, and the same process
@@ -2657,6 +2661,7 @@ def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
         model.stop()
     # stopped: its process ended and was waited for, and a job asked of it fails by name and
     # starts none
+    asyncio.run(until(lambda: not psutil.pid_exists(worker.pid), 10.0, _model_processes))
     assert not psutil.pid_exists(worker.pid)
     assert not psutil.wait_procs([worker], 10)[1]
     with pytest.raises(push_confluence.CalcProcessEnded):

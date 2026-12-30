@@ -175,7 +175,7 @@ def test_a_level_at_each_price_a_bar_closed_at_is_counted_by_the_stated_rule(sym
     for (no trade in it): a touch with no bar 15 minutes later is not counted, and the session's
     later touches still are.
     """
-    by_time = {b["_dt"]: b for b in bars_from_candles(_candles(symbol, "1m"))}
+    by_time = {b[0]: b for b in bars_from_candles(_candles(symbol, "1m"))}
     for rth in _closed_days(symbol, EVENING).values():
         noon = rth[0]["dt"].replace(hour=12, minute=0)
         for tape in (rth, [b for b in rth if b["dt"] != noon]):
@@ -207,7 +207,7 @@ def test_a_session_closing_at_now_is_counted_and_its_bars_are_read_to_its_close(
     monday = session("2026-10-06")
     assert monday is not None, "Schwab's /markets answer for 2026-10-06 is held"
     close = monday.regular_hours[-1][1]
-    assert any(b["_dt"] == close for b in bars), "no bar at the close: the check would be vacuous"
+    assert any(at == close for at, _c in bars), "no bar at the close: the check would be vacuous"
     oldest = sorted(_closed_days("SPY", close))[-HOLD_WINDOW_SESSIONS:][0]
     start = levels_start(daily, oldest, held).timestamp()
     assert hold_window(candles, daily, close, held) == [
@@ -230,7 +230,7 @@ def test_the_counts_are_counted_once_per_input_and_a_bar_of_the_open_session_is_
     candles, daily = _candles("SPY", "1m"), _candles("SPY", "1d")
     bars = bars_from_candles(candles)
     held = sessions()
-    newest = max(b["_dt"] for b in bars).date()  # the capture's last day, open at its noon
+    newest = max(at for at, _c in bars).date()  # the capture's last day, open at its noon
     noon = datetime(newest.year, newest.month, newest.day, 12, 0, tzinfo=ET)
     cut = noon.timestamp()
     before = [c for c in candles if c.bar_start_ts < cut]

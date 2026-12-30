@@ -9,7 +9,9 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, TypedDict
+from typing import TypedDict
+
+from calc.micro_structure import Candle
 
 #: The ONE volume-profile construction.
 #: A bar's volume did not trade at one price. It traded ACROSS [low, high], and the profile is
@@ -94,7 +96,7 @@ def _value_area(vols: list[float], poc: int, target: float) -> tuple[int, int]:
 
 
 def volume_profile(
-    bars: list[dict[str, Any]],
+    bars: list[Candle],
     value_area_pct: float = 0.70,
     tick_size: float = 0.01,
 ) -> VolumeProfile | None:
@@ -115,11 +117,11 @@ def volume_profile(
 
     vol_by_idx: dict[int, float] = defaultdict(float)
     no_volume = 0
-    for b in bars:  # each read once as Schwab sent it, where it came in (bars_from_candles)
-        hi, lo, vol = b["high"], b["low"], b["volume"]
+    for b in bars:  # each field checked once as Schwab sent it, where it came in
+        hi, lo, vol = b.HIGH_PRICE, b.LOW_PRICE, b.VOLUME
         no_volume += vol is None
         # high < low has no range to spread over (measured: 0 of 2,166,115 bars)
-        if hi is None or lo is None or vol is None or vol == 0 or hi < lo:
+        if vol is None or vol == 0 or hi < lo:
             continue
         _spread(vol_by_idx, int(round(lo / tick_size)), int(round(hi / tick_size)), vol)
 
