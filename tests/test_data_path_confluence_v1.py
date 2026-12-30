@@ -2689,7 +2689,13 @@ def test_every_dollar_that_must_trade_moves_the_price_as_much_and_the_funds_part
     a family reads, is the law of its own dollars. A hedging of $9 million left of $2,400
     million that trade against each other at times of their own (hedging_offset) is priced
     at the rate of the $2,409 million that trade, not of the $9 million. Nothing to trade
-    moves nothing, and with no push the model has no drift and no part of one.
+    moves nothing, and with no push the model has no drift and no part of one. Fifteen
+    minutes before the close half the funds' trade is made in the model, which makes it
+    evenly over the session's last 30 minutes (calc.obligations.funds_ahead;
+    docs/decisions.md 2026-12-30): beside the dealers' $3 billion the drift still to come
+    is the law of the $4 billion over $3.5 billion of them, the funds' part an eighth of
+    that law, and the funds' alone half the law of their own $1 billion; the dealers'
+    alone is what it was.
     """
     open_at, spot = SPY_0DTE.now, SPY_0DTE.spot
     in_session = obligations.horizon(sessions(), open_at, open_at)
@@ -2699,12 +2705,14 @@ def test_every_dollar_that_must_trade_moves_the_price_as_much_and_the_funds_part
         size = 0.15 * math.sqrt(8.0 / math.pi) * day_move * math.sqrt(abs(dollars) / spot / 80e6)
         return math.copysign(size, dollars)
 
-    def moves(parts: tuple[float, float] | None, offset: float = 0.0) -> obligations.Moves:
+    def moves(
+        parts: tuple[float, float] | None,
+        offset: float = 0.0,
+        span: obligations.Horizon = in_session,
+    ) -> obligations.Moves:
         why = None if parts is not None else obligations.NOTHING_BY_CLOSE
         shape = ([], [])
-        return push_confluence._moves(
-            20.0, spot, (parts, why), 80e6, in_session, shape, offset, None
-        )
+        return push_confluence._moves(20.0, spot, (parts, why), 80e6, span, shape, offset, None)
 
     same = moves((3.0e9, 1.0e9))
     assert same.drift == pytest.approx(law(4.0e9), rel=1e-12)
@@ -2725,3 +2733,12 @@ def test_every_dollar_that_must_trade_moves_the_price_as_much_and_the_funds_part
     none = moves(None)
     assert (none.drift, none.drift_late, none.drift_hedging, none.drift_funds) == (None,) * 4
     assert none.drift_reason == obligations.NOTHING_BY_CLOSE
+    shut = in_session.horizon_close
+    assert shut is not None
+    near_close = shut - timedelta(minutes=15)
+    last = moves((3.0e9, 1.0e9), span=obligations.horizon(sessions(), near_close, near_close))
+    assert last.horizon_minutes == pytest.approx(15.0, rel=1e-12)
+    assert last.drift == pytest.approx(law(4.0e9) * 3.5 / 4.0, rel=1e-12)
+    assert last.drift_late == pytest.approx(law(4.0e9) * 0.5 / 4.0, rel=1e-12)
+    assert last.drift_funds == pytest.approx(law(1.0e9) / 2.0, rel=1e-12)
+    assert last.drift_hedging == pytest.approx(law(3.0e9), rel=1e-12)

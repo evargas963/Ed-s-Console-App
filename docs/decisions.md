@@ -149,6 +149,20 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   cents and its 52.50% of up by the close, and its 15 minutes go from 50.48% to 50.45%. The page
   says when each part trades and that how much has already traded is not known. Named, not measured:
   the 30 minutes, the even rate of the hedging, and one rate for every dollar.
+- 2026-12-30, the funds' trade still ahead (model version 2026-12-30.1): guidelines v1.1, "Apply
+  closing flows according to the estimated obligation still outstanding and its timing." and "A move
+  already reflected in spot cannot also enter as future drift." Found on the first session the
+  report card graded to the close, 2026-12-29: QQQ's 15 calls of the last 15 minutes said down, 64%
+  rising to 86%, and 1 was right, an error of 0.468 against 0.246 for the options' own odds of the
+  same calls. The cause, on the record's call sheets: inside the session's last 30 minutes the model
+  made the funds' whole trade again at every instant, in whatever time was left (57 seconds before
+  the close a drift of $0.23 against a move left of $0.16). In the model the trade is made evenly
+  over those 30 minutes, so inside them only the share of them still to run is still to make
+  (`calc.obligations.funds_ahead`); the rest is made, stays in the order's size, which sets the rate
+  (`calc.obligations.drift_parts`), and is in no drift still to come. The dollars the page says must
+  trade by the close are not changed: they are the whole trade worked out from Schwab's fields, and
+  how much has in fact traded is not known. Logic, no back-test: one session is no verdict on
+  direction. Named, not measured: the even rate inside the 30 minutes.
 - 2026-12-28, the order flow's push in the model (model version 2026-12-28.2): guidelines v1.1,
   "Bayes updates the live estimates of movement size and directional pressure. Monte Carlo projects
   paths through the time remaining, with price impact, gamma, and scheduled flows acting where and
