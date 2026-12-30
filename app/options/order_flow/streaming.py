@@ -26,7 +26,6 @@ import asyncio
 import itertools
 import logging
 import queue
-import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, TypedDict
@@ -39,7 +38,6 @@ from app.options.order_flow import history as recent
 from app.options.order_flow.state import (
     bind_bus,
     clear_all_live_state,
-    hold_look_back,
     look_back_checkpoint,
     newest_book,
     push_book,
@@ -47,7 +45,7 @@ from app.options.order_flow.state import (
     push_level_one,
     push_rest_quotes,
     read_changes_due,
-    take_held_look_back,
+    replay_ended,
     taken_version,
 )
 from calc.order_flow import BOOK_VENUES, book_readout
@@ -86,8 +84,8 @@ def price_state(ticker: str, now: float, venue: str | None = None) -> tuple[str,
     return (label, why) if label != _lmp.LIVE else quote
 
 
-#: a start's replays of the day's record, in turn: each a service (state.HELD_SERVICES) and its
-#: replay, whose versions held are taken once it ends (_restore)
+#: a start's replays of the day's record, in turn: each a service and its replay
+#: (restore_records)
 type Restore = tuple[tuple[str, Callable[[], None]], ...]
 
 
@@ -114,11 +112,8 @@ class Feed:
     on_chain: Callable[..., None] | None = None
     on_feed: Callable[[], None] | None = None
     on_flow: Callable[[str], None] | None = None
-    #: the daemon's replays of the day's record at a start, each service's with its own
-    #: (capture.replay_quotes, restore_look_back), run once in turn as the reader starts, on a
-    #: thread beside it (_bus_loop); and where each checkpoint of the option contracts' look-back
-    #: records goes (the Recorder's CaptureWriter.checkpoint). None: neither
-    restore: Restore | None = None
+    #: where each checkpoint of the option contracts' look-back records goes (the Recorder's
+    #: CaptureWriter.checkpoint). None: nowhere
     on_checkpoint: Callable[[LookBackCheckpoint], None] | None = None
     #: where each change of a price level's READ goes (the Recorder's CaptureWriter.level_read);
     #: None: nowhere
@@ -509,13 +504,18 @@ def _apply(topic: str, msg: Any) -> None:
             )
 
 
-def _restore(restore: Restore) -> None:
-    """Run each of the daemon's replays in turn, each service's versions held taken after its own.
+def restore_records(restore: Restore) -> None:
+    """Run each of a start's replays of the day's record in turn, before anything else reads it.
 
-    So the option contracts' look-back, restored in seconds, is whole once its own ends, never
-    waiting on the stocks' replay. A replay that fails is logged with its traceback, and its
-    service's records begin with the versions held (OrderFlowState.take_held): what it restored,
-    or replayed, before it failed is not known to be whole, and a wrong total is worse than none.
+    Called by the start itself (capture.serve_console) before the console's reader of the bus
+    and the program's other services start, so each replay has Python's lock to itself: a
+    replay gives the lock up at every checkpoint it decodes and waits for it back behind each
+    busy thread (measured 2026-12-30 on that day's 302 checkpoints: 0.7 s alone, 67 s beside
+    two busy threads, and 19.4 s in the start that ran it beside the stored chains, the bar
+    writer and the main thread's own reads). No version of this run is taken until they end. A
+    replay that fails is logged with its traceback, and its service's records begin with this
+    run (OrderFlowState.replay_ended): what it restored, or replayed, before it failed is not
+    known to be whole, and a wrong total is worse than none.
     """
     for service, replay in restore:
         try:
@@ -524,9 +524,9 @@ def _restore(restore: Restore) -> None:
             log.exception(
                 "look-back: the restore failed (%s); its records begin with this run", service
             )
-            take_held_look_back(service, restored=False)
+            replay_ended(service, restored=False)
         else:
-            take_held_look_back(service, restored=True)
+            replay_ended(service, restored=True)
 
 
 async def _bus_loop(bus: MessageBus) -> None:
@@ -546,10 +546,9 @@ async def _bus_loop(bus: MessageBus) -> None:
     next is applied: one record never ends the console's data. It reads until its task is
     cancelled (stop_order_flow_stream).
 
-    The daemon's replays of the day's record (Feed.restore) run beside it, on a thread, once it
-    has subscribed (_restore): every record is applied meanwhile, and each version handed to the
-    quote steps or the look-back is held, in order, and taken after the messages its service's
-    replay takes, which came before it (OrderFlowState.hold). Each turn hands the Recorder
+    The start's replays of the day's record have ended before it starts (restore_records), so
+    each version it hands the quote steps or the look-back follows the messages its service's
+    replay took, which came before it. Each turn hands the Recorder
     the changes of a READ the turn's messages made (OrderFlowState.read_changes_due). Each
     turn that leaves nothing waiting has applied every message published, so the look-back's
     checkpoint is taken then (OrderFlowState.checkpoint, once a minute) and handed to the
@@ -558,14 +557,6 @@ async def _bus_loop(bus: MessageBus) -> None:
     sub = bus.subscribe("", policy=LATEST)
     record: dict[str, Any] | list[dict[str, Any]]
     try:
-        if FEED.restore is not None:
-            hold_look_back()
-            threading.Thread(
-                target=_restore,
-                args=(FEED.restore,),
-                name="look-back restore",
-                daemon=True,
-            ).start()
         while True:
             for topic, record in [await sub.get(), *sub.taken(RECORDS_PER_TURN - 1)]:
                 if is_forwarded(topic, record):
@@ -636,20 +627,18 @@ def get_option_contract_streaming_diagnostics(for_contract: str, now: float) -> 
 
 def bind_daemon(
     daemon: Daemon | None,
-    restore: Restore | None = None,
     on_checkpoint: Callable[[LookBackCheckpoint], None] | None = None,
     on_read_change: Callable[[LevelReadChangeMessage], None] | None = None,
 ) -> None:
     """Bind the capture daemon this console runs in (capture.run, before the web server starts).
 
     Its bus is the console's one source, and its requests go to it; None: no daemon (a test's end).
-    Each symbol's top of book, Greeks and volume are read from its bus's records (bind_bus). Its
-    replays of the day's record (`restore`) run as the reader starts (_bus_loop), and each
-    checkpoint of the look-back goes `on_checkpoint` (the Recorder); none bound, neither is.
+    Each symbol's top of book, Greeks and volume are read from its bus's records (bind_bus). Each
+    checkpoint of the look-back goes `on_checkpoint` (the Recorder); none bound, none is taken.
     Each change of a price level's READ goes `on_read_change` (the Recorder).
     """
     FEED.daemon = daemon
-    FEED.restore, FEED.on_checkpoint = restore, on_checkpoint
+    FEED.on_checkpoint = on_checkpoint
     FEED.on_read_change = on_read_change
     if daemon is not None:
         bind_bus(daemon.bus.current)

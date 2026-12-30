@@ -87,9 +87,9 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
    (the Recorder writes one each minute; a contract's seed only once a message of it is replayed)
    and replays the option messages recorded after them, then begins the stocks' records from the
    newest a checkpoint kept and replays the stock quotes recorded after it, the ET day's with none
-   kept (operator 2026-12-14), through the one intake, nothing else, each kind's live versions held
-   until its own replay ends; every statement is planned by SQLite on the Recorder's schema, none
-   sorting its rows and each bound comparison an index search. Enforced by: `sqlite3` banned in
+   kept (operator 2026-12-14), through the one intake, nothing else, each replay ended before a live
+   version is taken; every statement is planned by SQLite on the Recorder's schema, none sorting its
+   rows and each bound comparison an index search. Enforced by: `sqlite3` banned in
    `locks.ruff.toml`, `tests/test_memory_windows_cover_the_screen_v1.py`,
    `tests/test_sql_plans_v1.py`, `tests/test_look_back_restart_v1.py`,
    `tests/test_quote_flow_v1.py`.
