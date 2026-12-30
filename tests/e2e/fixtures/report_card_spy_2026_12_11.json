@@ -2281,7 +2281,7 @@
       "tile_calls_text": "the lean, the into-the-close line, and the net by the close",
       "tile_value_text": "0 of 1 right",
       "tile_tone": "neg",
-      "tile_reason": "settled by the session's official close: Schwab's closing price of the session, sent the next morning and equal to the session's last regular trade",
+      "tile_reason": "settled by the session's official close: Schwab's closing price of the session, sent the next morning and equal to the close of Schwab's daily candle of the session",
       "way_lines": [
         {
           "way_said_text": "Lean at 01:00 PM CT: up 52 \u2192 closed",
@@ -2289,7 +2289,7 @@
           "way_move_tone": "neg",
           "way_right_text": "wrong",
           "way_right_tone": "neg",
-          "way_hover": "settled by the session's official close: Schwab's closing price of the session, sent the next morning and equal to the session's last regular trade"
+          "way_hover": "settled by the session's official close: Schwab's closing price of the session, sent the next morning and equal to the close of Schwab's daily candle of the session"
         },
         {
           "way_said_text": "Into the close at 02:30 PM CT: took no side",

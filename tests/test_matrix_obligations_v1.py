@@ -110,6 +110,7 @@ from calc.obligations import (
     drift_parts,
     drift_to_close,
     expiry_unwind,
+    funds_ahead,
     funds_out,
     hedging_offset,
     hold_scores,
@@ -1076,6 +1077,36 @@ def test_the_net_hedging_flow_moves_the_price_by_the_square_root_of_its_share_of
     assert drift_to_close(70e6, 700.0, 0.01, None) is None
 
 
+def test_inside_the_sessions_last_minutes_only_the_funds_trade_still_to_make_is_drift_ahead():
+    """INDUCED: the funds buying $1,000M beside a hedging of $3,000M, through the last 30 minutes.
+
+    In the model the funds' trade is made evenly over the session's last 30 minutes
+    (docs/decisions.md, 2026-12-28 and 2026-12-30), so 15 minutes before the close half of
+    it is made and half still to come, 57 seconds before it 0.95 / 30, and all of it before
+    those minutes (funds_ahead). What is made is in the price: it stays in the order's
+    size, which sets the rate every dollar moves the price at, and is in no drift still to
+    come (drift_parts). By hand at $700, a day's move of 1% and 40 million shares a day:
+    the $4,000M that trade are 5,714,286 shares and move the price 0.2394 x 0.01 x
+    sqrt(5,714,286 / 40,000,000) = 0.0904716%; with half the funds' trade to come the drift
+    is 3,500 / 4,000 of it and the funds' part 500 / 4,000; with none, the hedging's 3,000
+    / 4,000. The funds selling instead: 2,500 / 4,000, their part minus 500 / 4,000. On
+    the record, QQQ's call of 2026-12-29 14:59:03 CT, 57 seconds before the close: the
+    model made the funds' whole trade again in that time, a drift of $0.23 against the
+    options' own move left of $0.16, and said down 86.5%; the close was down.
+    """
+    shares = [funds_ahead(minutes) for minutes in (390.0, 30.0, 15.0, 0.95, 0.0)]
+    assert shares == pytest.approx([1.0, 1.0, 0.5, 0.95 / 30.0, 0.0], abs=1e-15)
+    law = 0.23936536824085963 * 0.01 * math.sqrt(4.0e9 / 700.0 / 40e6)
+    assert law == pytest.approx(0.000904716, abs=5e-10)
+    order = ((3.0e9, 1.0e9), 700.0, 0.01, 40e6, 0.0)
+    assert drift_parts(*order) == pytest.approx((law, law / 4.0), rel=1e-12)
+    half = drift_parts(*order, funds_ahead(15.0))
+    assert half == pytest.approx((law * 3.5 / 4.0, law * 0.5 / 4.0), rel=1e-12)
+    assert drift_parts(*order, funds_ahead(0.0)) == pytest.approx((law * 3.0 / 4.0, 0.0), rel=1e-12)
+    against = drift_parts((3.0e9, -1.0e9), 700.0, 0.01, 40e6, 0.0, funds_ahead(15.0))
+    assert against == pytest.approx((law * 2.5 / 4.0, -law * 0.5 / 4.0), rel=1e-12)
+
+
 def _scores(amplifiers: Mapping[float, float | None], spot: float | None, moves: Moves, *away):
     """Return touch_scores of `amplifiers` over `moves`, on their own Read."""
     return touch_scores(amplifiers, spot, moves, read(amplifiers, spot, moves), *away)
@@ -1646,8 +1677,8 @@ def test_the_dealers_unwind_moves_the_price_when_it_trades():
     assert halved.path_highs == pytest.approx(even.model_paths.path_highs, abs=1e-12)
     timed = replace(even_moves, unwind_share_by_time=last_tenth)
     funds_said = (
-        ", the leveraged funds' trade in the session's last 30 minutes; how much has "
-        "already traded is not known."
+        ", the leveraged funds' trade evenly over the session's last 30 minutes; how much "
+        "has already traded is not known."
     )
     assert ahead(700.0, timed, late)["drift_when_said"] == (
         "When it trades in the model (est.): the dealers' unwind of the expiries that settle "
@@ -2623,8 +2654,8 @@ def test_the_funds_trade_moves_the_price_in_the_sessions_last_minutes_alone():
     assert near_even == pytest.approx(52.0, abs=PATHS_WITHIN)
     both = (
         "When it trades in the model (est.): the dealers' hedging evenly over the time left, "
-        "the leveraged funds' trade in the session's last 30 minutes; how much has already "
-        "traded is not known."
+        "the leveraged funds' trade evenly over the session's last 30 minutes; how much has "
+        "already traded is not known."
     )
     assert ahead(700.0, funds, late)["drift_when_said"] == both
     out = replace(funds, funds_out_reason=COVERAGE_UNKNOWN)
