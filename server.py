@@ -1802,18 +1802,19 @@ def _levels_ready(watchlist: list[str], stop: threading.Event) -> bool:
 def _load_stored_sessions(path: Path) -> None:
     """Schwab's /markets answers as the daemon recorded them in the stream database at `path`.
 
-    Each date's answers oldest first, so the date's newest is the one held (record_markets keeps
-    an answer by its date, the date it was asked for), in the order of the table's index by date
-    and receipt time; held before a stored chain is priced, on the sessions of its expiries. No
-    database or table yet, as at the first start before the daemon's, is no answer held. A
-    database that cannot be read, or a row that cannot be taken, stops the console's start with
-    its error.
+    Each date's newest answer alone, the one held (record_markets keeps an answer by its date, the
+    date it was asked for; the daemon asks every date again each ET day, so the record holds
+    hundreds of a date), found through the table's index by date and receipt time; held before a
+    stored chain is priced, on the sessions of its expiries. No database or table yet, as at the
+    first start before the daemon's, is no answer held. A database that cannot be read, or a row
+    that cannot be taken, stops the console's start with its error.
     """
     rows = stored_rows(
         path,
         "stream_markets_raw",
-        "SELECT market_hours FROM stream_markets_raw WHERE status_code = 200 "
-        "ORDER BY market_date, ts_recv",
+        "SELECT market_hours FROM stream_markets_raw AS m WHERE status_code = 200 AND ts_recv = "
+        "(SELECT MAX(ts_recv) FROM stream_markets_raw WHERE market_date = m.market_date AND "
+        "status_code = 200) ORDER BY market_date",
     )
     for (answer,) in rows:
         record_markets(json.loads(answer))

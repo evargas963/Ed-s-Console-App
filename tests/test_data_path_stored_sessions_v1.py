@@ -44,7 +44,7 @@ def _record_answers(path: Path) -> int:
 
     Before them, inserted last, an older answer for the expiry with no option session (induced
     test condition: two answers for one date, as the daemon's asks of two days are, the older
-    cut). Returns how many are 200s.
+    cut). Returns how many dates have a 200: the answers a start holds, each date's newest.
     """
     path.parent.mkdir(parents=True)
     rows = [(n + 1.0, d, a["status"], a["body"]) for n, (d, a) in enumerate(ANSWERS.items())]
@@ -58,7 +58,7 @@ def _record_answers(path: Path) -> int:
             rows,
         )
     conn.close()
-    return sum(r[2] == 200 for r in rows)
+    return len({r[1] for r in rows if r[2] == 200})
 
 
 FRESH_CONSOLE = """
