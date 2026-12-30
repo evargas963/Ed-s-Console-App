@@ -1515,7 +1515,7 @@ def test_an_expiry_settled_at_the_close_keeps_its_last_known_values_with_their_t
             kept = (row["vanna_text"], row["charm_text"], row["gamma_here_text"])
             assert kept == by_strike[row["strikePrice"]]
     assert body["status_text"] == (
-        f"CLOSE · chain as of {ct_label(sent)}, {age_text(after.timestamp() - sent)} old"
+        f"CLOSE · as of {ct_label(sent)}, {age_text(after.timestamp() - sent)} old"
     )
 
 
@@ -1543,7 +1543,7 @@ def test_the_matrix_says_the_levels_word_and_the_chains_time_and_age():
     finally:
         _forget(tk)
     assert verdict["levels_state"] == "CLOSE"
-    assert body["status_text"] == f"CLOSE · chain as of {ct_label(sent)}, " + (
+    assert body["status_text"] == f"CLOSE · as of {ct_label(sent)}, " + (
         f"{age_text(later.timestamp() - sent)} old"
     )
 

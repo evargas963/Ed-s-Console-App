@@ -92,6 +92,28 @@ const LEFT_OUT_LONGEST = Object.assign({}, LEFT_OUT, {
   line: "12 records not applied · 4 reprices failed · 2 page frames refused",
 });
 
+test("a future's Net percent is Schwab's FUTURE_CHANGE_PERCENT, signed to two decimals", async ({
+  page,
+}) => {
+  const errs = pageErrors(page);
+  await holdClock(page);
+  const sock = await program(page);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect.poll(sock.asked).toBeGreaterThan(0);
+  // INDUCED on SPY's captured row: a future's fields as Schwab sends them, the percent the one
+  // recorded of /ES on 2026-12-30, and no NET_CHANGE_PERCENT
+  const none = { NET_CHANGE_PERCENT: null, NET_CHANGE_PERCENT_text: null };
+  const net = page.locator("#hChg");
+  sock.send(beat(FX.beat, [{ ...SPY, ...none, FUTURE_CHANGE_PERCENT: -0.0402 }], NEWS.morning));
+  await expect(net).toHaveText("-0.04%");
+  await expect(net).toHaveClass(/neg/);
+  sock.send({ type: "quotes", rows: [{ ...SPY, ...none, FUTURE_CHANGE_PERCENT: 0 }] });
+  await expect(net).toHaveText("0.00%");
+  sock.send({ type: "quotes", rows: [{ ...SPY, ...none, FUTURE_CHANGE_PERCENT: null }] });
+  await expect(net).toHaveText("-"); // never received
+  expect(errs).toEqual([]);
+});
+
 test("row 1 draws the selected ticker's row and the beat's status words, each from its served field; \"-\" before they arrive", async ({
   page,
 }) => {

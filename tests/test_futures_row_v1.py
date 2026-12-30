@@ -74,7 +74,8 @@ def test_a_futures_price_row_is_schwabs_record_live_by_schwabs_own_status_of_it(
 
     Closed, the row stands, marked with Schwab's word; from the Auction on it is live, the
     stock market's hours over or not: a future trades by its own. Schwab sends a future neither
-    percent change of a stock's row, so each stays unknown. Its trades start no stock session.
+    percent change of a stock's row, so each stays unknown; its own is FUTURE_CHANGE_PERCENT. Its
+    trades start no stock session.
     """
     daemon = capture.Daemon(MessageBus(), HealthRegistry(), [])
     closed_at = QUOTES[0]["ts_recv"]
@@ -123,6 +124,7 @@ def test_a_futures_price_row_is_schwabs_record_live_by_schwabs_own_status_of_it(
         "HIGH_PRICE",
         "LOW_PRICE",
         "NET_CHANGE",
+        "FUTURE_CHANGE_PERCENT",
         "QUOTE_TIME_MILLIS",
     )
     assert {name: row[name] for name in as_sent} == {name: sent[name] for name in as_sent}

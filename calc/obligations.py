@@ -2850,7 +2850,7 @@ def _flow_said(flow: OptionFlow) -> tuple[str | None, str | None, str | None]:
         None
         if flow.traded <= 0
         else f"side measured for {fixed_text(100.0 * flow.sided / flow.traded, 0)}%, estimated "
-        f"for {fixed_text(100.0 * flow.est_sided / flow.traded, 0)}% of today's "
+        f"for {fixed_text(100.0 * flow.est_sided / flow.traded, 0)}% of the session's "
         f"{count_text(flow.traded)} contracts"
     )
     if flow.hedge is None:
@@ -2858,11 +2858,11 @@ def _flow_said(flow: OptionFlow) -> tuple[str | None, str | None, str | None]:
     if flow.sided <= 0:
         return None, NO_SIDED_TRADE, known
     if flow.hedge == 0:
-        return "Dealers' hedges of today's option trades net to nothing (est.)", None, known
+        return "Dealers' hedges of the session's option trades net to nothing (est.)", None, known
     did = "bought" if flow.hedge > 0 else "sold"
     return (
-        f"Dealers {did} {dollars_text(abs(flow.hedge))} of stock against today's option trades "
-        "(est.)",
+        f"Dealers {did} {dollars_text(abs(flow.hedge))} of stock against the session's option "
+        "trades (est.)",
         None,
         known,
     )

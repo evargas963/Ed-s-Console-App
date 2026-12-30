@@ -10,7 +10,7 @@
       "option_flow": null,
       "option_flow_text": null,
       "option_flow_reason": "the stream holds no option trade of today with a side",
-      "option_flow_known_text": "side measured for 0%, estimated for 0% of today's 3,470,485 contracts",
+      "option_flow_known_text": "side measured for 0%, estimated for 0% of the session's 3,470,485 contracts",
       "pressure_score": 85.1899346397404,
       "pressure_score_text": "+85",
       "pressure_parts_text": "by the close +85 \u00b7 1 of 2 parts known, equal weight",
@@ -213,7 +213,7 @@
           "agree_tone": "",
           "agree_said": "not known",
           "agree_amount_text": null,
-          "agree_hover": "the dealers' hedges of today's option trades: not known"
+          "agree_hover": "the dealers' hedges of the session's option trades: not known"
         },
         {
           "agree_part": "book",
@@ -288,7 +288,7 @@
     "reason": null,
     "expirationDate": "2026-12-14T21:00:00.000+00:00",
     "expirationDate_text": "12/14/2026",
-    "status_text": "CLOSE \u00b7 chain as of Fri 12/11 03:15 PM CT, 47h old",
+    "status_text": "CLOSE \u00b7 as of Fri 12/11 03:15 PM CT, 47h old",
     "rows": [
       {
         "strikePrice": 713.0,
@@ -2519,6 +2519,7 @@
     "TOTAL_VOLUME_unit": "shares",
     "REGULAR_MARKET_CHANGE_PERCENT": 0.254442,
     "NET_CHANGE_PERCENT": 0.408343,
+    "FUTURE_CHANGE_PERCENT": null,
     "REGULAR_MARKET_CHANGE_PERCENT_text": "+0.25%",
     "NET_CHANGE_PERCENT_text": "+0.41%",
     "NET_CHANGE": 2.88,

@@ -96,6 +96,19 @@
     return n == null ? null : TENTH.format(n);
   }
 
+  var CHANGE = new Intl.NumberFormat("en-US", {
+    style: "unit",
+    unit: "percent",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+  });
+
+  // a change Schwab sent in percent, to two decimals, its sign shown: "+0.57%", "-1.25%"
+  function change(n) {
+    return n == null ? null : CHANGE.format(n);
+  }
+
   window.EdFormat = {
     clock: clock,
     day: day,
@@ -106,5 +119,6 @@
     percent: percent,
     points: points,
     tenth: tenth,
+    change: change,
   };
 })();

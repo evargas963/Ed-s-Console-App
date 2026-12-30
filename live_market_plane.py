@@ -69,8 +69,9 @@ class QuoteRow:
     """A symbol's LEVELONE_EQUITIES row, or a future's LEVELONE_FUTURES one (quote_service).
 
     Each field the last value Schwab sent for it: a future's record sends the fields of this row
-    under the same names, less the regular session's three and NET_CHANGE_PERCENT, which stay
-    None (measured on /ES, /NQ and /RTY, 2026-12-25 to 12-28).
+    under the same names, less the regular session's three, which stay None, and its percent
+    change, which is FUTURE_CHANGE_PERCENT, a stock's NET_CHANGE_PERCENT (measured on /ES, /NQ
+    and /RTY, 2026-12-25 to 12-30).
     Each field carries Schwab's own name (Streamer API §3.1) and its value as sent, the times in
     milliseconds since the epoch; None until Schwab sends one, and when the one it sent is not a
     number (rule 2). `ticker` is the symbol's storage key; `ts_recv` the daemon's receive time of
@@ -92,6 +93,7 @@ class QuoteRow:
     REGULAR_MARKET_LAST_PRICE: float | None = None
     REGULAR_MARKET_CHANGE_PERCENT: float | None = None
     NET_CHANGE_PERCENT: float | None = None
+    FUTURE_CHANGE_PERCENT: float | None = None
     NET_CHANGE: float | None = None
     QUOTE_TIME_MILLIS: float | None = None
     TRADE_TIME_MILLIS: float | None = None
@@ -133,7 +135,12 @@ _CLOCK_FIELDS = ("QUOTE_TIME_MILLIS", "REGULAR_MARKET_TRADE_MILLIS")
 #: Measured: NET_CHANGE_PERCENT arrives with every LAST_PRICE; REGULAR_MARKET_CHANGE_PERCENT
 #: with every LAST_PRICE in the regular session (SPY 113/113, MU 112/112, PCG 17/17)
 #: and outside it only on a full refresh; CHANGE_PERCENT never.
-_SIGNED_FIELDS = ("NET_CHANGE", "NET_CHANGE_PERCENT", "REGULAR_MARKET_CHANGE_PERCENT")
+_SIGNED_FIELDS = (
+    "NET_CHANGE",
+    "NET_CHANGE_PERCENT",
+    "FUTURE_CHANGE_PERCENT",
+    "REGULAR_MARKET_CHANGE_PERCENT",
+)
 #: text as sent: Schwab's SECURITY_STATUS (field 32: "Normal, Halted, Closed"), the symbol's own
 #: trading status (measured: $SPX Closed outside regular hours, stocks Closed 20:00-04:00 ET, SPY
 #: Normal on a Saturday)
@@ -267,6 +274,8 @@ def _plane_row(t: str, snapshot: dict[str, float | str], rts: float) -> QuoteRow
         # close after it: an index, which trades no extended hours, reads 0 from then on
         REGULAR_MARKET_CHANGE_PERCENT=number("REGULAR_MARKET_CHANGE_PERCENT"),
         NET_CHANGE_PERCENT=number("NET_CHANGE_PERCENT"),
+        # a future's own (Schwab sends it no NET_CHANGE_PERCENT)
+        FUTURE_CHANGE_PERCENT=number("FUTURE_CHANGE_PERCENT"),
         NET_CHANGE=number("NET_CHANGE"),
         QUOTE_TIME_MILLIS=number("QUOTE_TIME_MILLIS"),  # TRADE_TIME_MILLIS never stands in
         # the exchange time of the last trade: the clock a LAST_PRICE tick belongs to (candles)

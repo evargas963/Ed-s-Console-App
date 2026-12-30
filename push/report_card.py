@@ -752,7 +752,7 @@ def _rights(rights: Sequence[bool]) -> tuple[str | None, str | None]:
 def _hold_tile(held: Sequence[Touch], why: str) -> HoldTile:
     """Return the hold tile: the touches called right, a square each in time order."""
     said, tone = _rights([t.right for t in held])
-    calls = f"{count_noun_text(len(held), 'touch', 'touches')} today"
+    calls = f"{count_noun_text(len(held), 'touch', 'touches')} this session"
     return {
         **_tile("Hold if touched", calls, said, tone, why),
         # half of an odd count keeps its half: "a coin would get 6.5"
@@ -1967,7 +1967,11 @@ def verdict(
             f" Left out: {count_noun_text(earlier, 'day', 'days')} not wholly of the formulas "
             "in force."
         )
-    return f"{LEADS[side]} today", _tone(None if not side else side > 0), f"{scores}. {record}"
+    return (
+        f"{LEADS[side]} this session",
+        _tone(None if not side else side > 0),
+        f"{scores}. {record}",
+    )
 
 
 def _session_said(call_et_date: str | None, hours: Hours | None) -> tuple[str, str]:

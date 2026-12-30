@@ -1788,7 +1788,7 @@ def _agreement(owed: Summary, book: AtThePrice, left_out: str) -> list[Agrees]:
         (
             "option flow",
             owed["option_flow"],
-            "the dealers' hedges of today's option trades",
+            "the dealers' hedges of the session's option trades",
             [],
         ),
         (
@@ -1948,7 +1948,7 @@ def _chain_status(verdict: LevelsVerdict, sent: float, now: float, stood: str | 
     """
     parts = [
         verdict["levels_state"],
-        f"chain as of {ct_label(sent)}, {age_text(now - sent)} old",
+        f"as of {ct_label(sent)}, {age_text(now - sent)} old",
     ]
     if verdict["levels_stale_reason"]:
         parts.append(verdict["levels_stale_reason"])

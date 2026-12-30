@@ -75,6 +75,7 @@ class PriceRow(TypedDict):
     TOTAL_VOLUME_unit: str
     REGULAR_MARKET_CHANGE_PERCENT: float | None
     NET_CHANGE_PERCENT: float | None
+    FUTURE_CHANGE_PERCENT: float | None
     REGULAR_MARKET_CHANGE_PERCENT_text: str | None
     NET_CHANGE_PERCENT_text: str | None
     NET_CHANGE: float | None
@@ -152,9 +153,10 @@ def price_row(ticker: str, now: float) -> PriceRow:
         "TOTAL_VOLUME_unit": CONTRACTS if is_future(tk) else SHARES,
         # Schwab's own percent changes vs the prior close: the day's change, every screen's, is
         # REGULAR_MARKET_CHANGE_PERCENT; the last price's, extended hours included, is
-        # NET_CHANGE_PERCENT
+        # NET_CHANGE_PERCENT, a future's FUTURE_CHANGE_PERCENT, whose text the page writes
         "REGULAR_MARKET_CHANGE_PERCENT": row.REGULAR_MARKET_CHANGE_PERCENT,
         "NET_CHANGE_PERCENT": row.NET_CHANGE_PERCENT,
+        "FUTURE_CHANGE_PERCENT": row.FUTURE_CHANGE_PERCENT,
         # each as the screen shows it, signed with two decimals
         "REGULAR_MARKET_CHANGE_PERCENT_text": change_percent_text(
             row.REGULAR_MARKET_CHANGE_PERCENT
