@@ -3059,6 +3059,50 @@ def test_the_card_says_the_directions_session_and_record_and_each_calls_trade_on
 
 
 @pytest.mark.usefixtures("feed")
+def test_a_session_other_versions_made_is_read_from_its_mark_and_is_none_of_this_models_record():
+    """INDUCED: the day's mark holds no one version of the model, read on a later day's start.
+
+    On the record, 2026-12-29: the model changed inside the session, so the day's mark holds
+    no version; a start after the ET day turned holds no trade of that day, and the card
+    graded QQQ's 25 calls of the direction at 15 minutes again from nothing, "none graded
+    yet · 25 with no trade held at the end", under "this model's record (1 session)", where
+    the mark held 24 graded and 12 right. A session shown is read from its own mark, as it
+    was graded, whatever version made its calls, and is of this model's record only when its
+    mark is of the model's version now: a day another version made grades the formulas that
+    made it (operator 2026-12-26). Here the record is the earlier session alone (INDUCED:
+    the same day's mark held as 2026-12-10's, under the model's version).
+    """
+    late: list[CallSheet] = [
+        {**s, "call_ts": s["call_ts"] + 30.0, "lean_near_up": 60.0} for s in SHEETS
+    ]
+    _hold_the_day(BARS, late)
+    _feed_the_trades(lambda record: ofls.push_level_one("LEVELONE_EQUITIES", record))
+    at = datetime.fromtimestamp(CLOSED + 180.0, ET)
+    graded = push_report_card.report_card(TK, at)["way_tile"]["way_lines"][3]
+    session = (
+        "26 calls said · 25 graded (96% of them) · 11 right · error 0.272 against 0.250 for 50% "
+        "said of the same calls · 1 " + UNSCORED_QUARTER
+    )
+    assert graded["way_said_text"] == "Direction at 15 minutes, this session: " + session
+    mark = day_mark(DATE, late, BARS, OVER, ofls.day_trades(TK, DATE))
+    assert mark is not None and mark.get("model_version") == MODEL_VERSION
+    _hold_marked(mark, "2026-12-10")
+    _hold_marked(cast("DayMark", {**mark, "model_version": None}), DATE)
+    ofls.clear_all_live_state()
+    card = push_report_card.report_card(TK, at)
+    lines = card["way_tile"]["way_lines"]
+    assert graded in lines
+    said = [str(line["way_said_text"]) for line in lines]
+    assert "Direction at 15 minutes, this model's record (1 session): " + session in said
+    assert "Lean, this model's record (1 session): 1 call said · 1 pending the official close" in (
+        said
+    )
+    assert not [text for text in said if "(2 sessions)" in text]
+    assert not [text for text in said if "no trade held at the end" in text]
+    ofls.clear_all_live_state()
+
+
+@pytest.mark.usefixtures("feed")
 def test_the_card_grades_the_order_flow_as_a_family_of_the_models_run():
     """INDUCED: each call's lean is 60 up, the order flow's push +20 points of it (40 without).
 
@@ -3695,6 +3739,16 @@ def test_the_card_says_each_familys_record_with_it_against_without_it():
         "Thu Dec 10: 25 calls · error 0.272 with it, 0.250 without it",
         "Fri Dec 11: 25 calls · error 0.272 with it, 0.250 without it",
     ]
+    # INDUCED: the session shown marked under no one version of the model (the model changed
+    # inside it, as on 2026-12-29): it is none of this model's record, the earlier one alone is
+    _hold_marked(cast("DayMark", {**mark, "model_version": None}), DATE)
+    alone = push_report_card.report_card(TK, at)["family_lines"][0]
+    assert alone["way_said_text"] == (
+        "Dealer positions, direction at 15 minutes, this model's record (1 session): 25 graded "
+        "calls · error 0.272 with it, 0.250 without it · lower with it on 0 of 1 session (a "
+        "coin gives 0 or more 100% of the time)"
+    )
+    assert alone["way_hover"] == "Thu Dec 10: 25 calls · error 0.272 with it, 0.250 without it"
     ofls.clear_all_live_state()
 
 
