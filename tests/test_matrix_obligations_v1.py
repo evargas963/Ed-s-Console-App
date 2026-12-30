@@ -2655,7 +2655,9 @@ def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
         assert model.run(os.getpid) == worker.pid
     finally:
         model.stop()
-    # stopped: its process ends, and a job asked of it fails by name and starts none
+    # stopped: its process ended and was waited for, and a job asked of it fails by name and
+    # starts none
+    assert not psutil.pid_exists(worker.pid)
     assert not psutil.wait_procs([worker], 10)[1]
     with pytest.raises(push_confluence.CalcProcessEnded):
         model.run(os.getpid)

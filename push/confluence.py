@@ -1188,14 +1188,15 @@ class _Link:
         theirs.close()
 
     def end(self) -> None:
-        """End the process and wait until it has ended, its pipe closed.
+        """End the process and wait until it has ended, then close its pipe.
 
         A child that ended stays in the system's table until its parent has waited for it
-        (on Linux, a zombie: docs/SOURCES.md python-process-join).
+        (on Linux, a zombie: docs/SOURCES.md python-process-join). The pipe is closed last: a
+        thread still reading it (the program's stop, beside a job) reads the process's end.
         """
-        self.jobs.close()
         self.process.kill()
         self.process.join()
+        self.jobs.close()
 
 
 class CalcProcess:
@@ -1269,7 +1270,7 @@ class CalcProcess:
         self._stopped = True
         link = self._link
         if link is not None:
-            link.process.terminate()
+            link.end()
 
 
 #: the matrix's one process of the program (CalcProcess): its model and its array math
