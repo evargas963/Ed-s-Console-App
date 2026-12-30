@@ -2649,6 +2649,7 @@ def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
         # The system's list announces no event, and Windows lists an ended process's id a
         # moment longer (measured 2026-12-29 beside 8 busy processes: 35 of 150, up to 14 ms)
         asyncio.run(until(lambda: not psutil.pid_exists(worker.pid), 10.0, _model_processes))
+        assert not psutil.pid_exists(worker.pid)
         assert model.run(modelled, cells, strikes, 700.0, moves, push) == whole
         # INDUCED: a job that raises. It is raised here as there, and the same process
         # answers the next job
@@ -2661,6 +2662,7 @@ def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
     # stopped: its process ended and was waited for, and a job asked of it fails by name and
     # starts none
     asyncio.run(until(lambda: not psutil.pid_exists(worker.pid), 10.0, _model_processes))
+    assert not psutil.pid_exists(worker.pid)
     assert not psutil.wait_procs([worker], 10)[1]
     with pytest.raises(push_confluence.CalcProcessEnded):
         model.run(os.getpid)
