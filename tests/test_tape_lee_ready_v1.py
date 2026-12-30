@@ -282,7 +282,12 @@ def test_a_trade_schwab_sent_with_a_blank_venue_is_on_neither_list():
         "TRADE_TIME_MILLIS": 1798060229462,
         "LAST_MIC_ID": " ",
     }
-    assert l1.last_print(sent)["LAST_MIC_ID"] is None
+    assert l1.last_print(sent) == {
+        "LAST_PRICE": 734.89,
+        "LAST_SIZE": 1.0,
+        "TRADE_TIME_MILLIS": 1798060229462,
+        "LAST_MIC_ID": None,
+    }
     trade = l1.extract_vendor_print(sent)
     assert trade is not None and trade.LAST_MIC_ID is None and trade.LAST_PRICE == 734.89
     blank = _tape()[0]._replace(LAST_MIC_ID=trade.LAST_MIC_ID)
