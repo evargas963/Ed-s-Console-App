@@ -53,7 +53,7 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 import time_et
 from feed import schwab_client as sc
-from option_contract import OptionContract
+from option_contract import OptionContract, flatten_chain_contracts
 
 FX = Path(__file__).resolve().parent / "fixtures"
 SPY = json.loads((FX / "real_spy_2026_11_20_chain_and_quotes.json").read_text(encoding="utf-8"))
@@ -61,7 +61,7 @@ SPY_QUOTES = {s: e for q in SPY["quotes"] for s, e in q["reply"].items()}
 _TSLA_ANSWER = json.loads(
     (FX / "real_schwab_chain_tsla_2026_10_09.json").read_text(encoding="utf-8")
 )["answer"]
-TSLA = {"chain": sc.flatten_chain_contracts(_TSLA_ANSWER), "spot": _TSLA_ANSWER["underlyingPrice"]}
+TSLA = {"chain": flatten_chain_contracts(_TSLA_ANSWER), "spot": _TSLA_ANSWER["underlyingPrice"]}
 #: ticker -> (its captured expiry, its captured contracts, Schwab's underlying price in the capture)
 CHAINS = {
     "SPY": ("2026-11-20", SPY["chain"], SPY["spot"]),
@@ -226,6 +226,7 @@ def chain_payload(ticker: str) -> dict:
     out = {
         "symbol": ticker,
         "isIndex": TOP_LEVEL[ticker]["isIndex"],
+        "numberOfContracts": len(contracts),
         "callExpDateMap": {},
         "putExpDateMap": {},
     }
@@ -402,8 +403,9 @@ class LocalSchwab:
     set, the quotes endpoint answers 200 with these bytes as its body;
     `refuse_chain`: tickers whose next chain request is answered 502; `throttle_chain`: tickers
     whose next chain request is answered 429; `mark_chain`: ticker -> the top-level field its
-    next chain answer carries true (INDUCED: Schwab has sent isDelayed and isChainTruncated
-    false in every answer recorded); `withheld`: symbols the
+    next chain answer carries and its value (INDUCED: Schwab has sent isDelayed and
+    isChainTruncated false, and as numberOfContracts the contracts in the answer, in every answer
+    recorded); `withheld`: symbols the
     quotes answer leaves out; `quotes_together`: while set, a quotes request, a watchlist
     check too, is answered only once that many are waiting together (a barrier), and 503 after 5
     seconds alone;
@@ -459,7 +461,7 @@ class LocalSchwab:
         self.quotes_body: bytes | None = None
         self.refuse_chain: set[str] = set()
         self.throttle_chain: set[str] = set()
-        self.mark_chain: dict[str, str] = {}
+        self.mark_chain: dict[str, tuple[str, object]] = {}
         self.withheld: set[str] = set()
         self.quotes_together: threading.Barrier | None = None
         self.chains_together: threading.Barrier | None = None
@@ -502,13 +504,15 @@ class LocalSchwab:
             except threading.BrokenBarrierError:
                 return 503, {}
         payload = chain_payload(query["symbol"])
-        if query["symbol"] in self.mark_chain:
-            payload[self.mark_chain.pop(query["symbol"])] = True
         for ct in (*self.invalid, *self.unnamed) if query["symbol"] == "SPY" else ():
             side = "callExpDateMap" if ct["putCall"] == "CALL" else "putExpDateMap"
             payload[side].setdefault(
                 f"{ct['expirationDate'][:10]}:{ct['daysToExpiration']}", {}
             ).setdefault(str(ct["strikePrice"]), []).append(ct)
+            payload["numberOfContracts"] += 1
+        if query["symbol"] in self.mark_chain:
+            mark, sent = self.mark_chain.pop(query["symbol"])
+            payload[mark] = sent
         return 200, payload
 
     @staticmethod

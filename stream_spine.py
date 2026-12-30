@@ -1946,7 +1946,7 @@ CROSS_COLUMNS = (
 )
 _CROSS_INSERT = (
     f"INSERT INTO {CROSS_TABLE}({','.join(CROSS_COLUMNS)}) "
-    f"VALUES({','.join('?' for _ in CROSS_COLUMNS)}) RETURNING cross_id"
+    f"VALUES({','.join(f':{c}' for c in CROSS_COLUMNS)}) RETURNING cross_id"
 )
 
 
@@ -1959,10 +1959,7 @@ def _crosses_written(conn: sqlite3.Connection, msg: Any) -> RowWritten:
     ids = _all_or_none(
         conn,
         "crosses",
-        lambda: tuple(
-            conn.execute(_CROSS_INSERT, [c[k] for k in CROSS_COLUMNS]).fetchone()[0]
-            for c in msg["crosses"]
-        ),
+        lambda: tuple(conn.execute(_CROSS_INSERT, cross).fetchone()[0] for cross in msg["crosses"]),
     )
     return RowWritten(CROSS_TABLE, (msg["ticker"], msg["ts_utc"], ids))
 

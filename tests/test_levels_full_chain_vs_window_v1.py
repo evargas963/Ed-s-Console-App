@@ -24,8 +24,7 @@ import server
 import time_et
 from calc.terrain_engine import compute_terrain
 from db import last_capture_per_day
-from feed.schwab_client import flatten_chain_contracts
-from option_contract import OptionContract, read_chain
+from option_contract import OptionContract, flatten_chain_contracts, read_chain
 from tests.capture_store import store_capture
 from tests.feed_live_helper import levels_of
 

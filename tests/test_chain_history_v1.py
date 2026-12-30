@@ -30,7 +30,7 @@ from db import last_capture_per_day
 from feed import chain_sweep as cs
 from feed import schwab_client as sc
 from json_blob_codec import decode_json_blob, decode_text_blob
-from option_contract import OptionContract, read_chain
+from option_contract import OptionContract, flatten_chain_contracts, read_chain
 from state import level_store
 from stream_spine import (
     LATEST,
@@ -45,7 +45,7 @@ from tests.shared_helpers import et_ts
 from time_et import ET, record_markets
 
 _QUOTED = {s: e["quote"] for s, e in SPY_QUOTES.items()}
-_MRVL = sc.flatten_chain_contracts(
+_MRVL = flatten_chain_contracts(
     json.loads(
         (
             Path(__file__).resolve().parent
@@ -255,8 +255,87 @@ def test_every_chains_and_quotes_answer_is_recorded_as_received(tmp_path, schwab
     ] and quotes, "the /quotes answers are recorded"
     assert decode_text_blob(kept[0]) == sent["2026-11-20"]
     stored = {c["symbol"] for c in decode_json_blob(_stored_chain(tmp_path))}
-    answered = sc.flatten_chain_contracts(json.loads(sent["2026-11-20"]))
+    answered = flatten_chain_contracts(json.loads(sent["2026-11-20"]))
     assert {c["symbol"] for c in answered} == stored
+
+
+def _stopped_run(tmp_path, schwab, *, spoiled: str | None = None):
+    """Return a run's record and what it published: SPY, TSLA, SPY, TSLA fetched, then stopped.
+
+    Each answer is stored as the daemon's writer stores it. `spoiled`: the ticker whose /chains
+    answers are stored as a refusal (INDUCED: status 502).
+    """
+    ticks = itertools.count(et_ts("2026-10-01 10:00"))
+    sweep, published, client = _sweep(tmp_path, schwab, lambda: float(next(ticks)))
+    sweep.watchlist = ["SPY", "TSLA"]
+    for _ in range(2):
+        sweep.rotation(client, ["SPY", "TSLA"], threading.Event())
+    writer = CaptureWriter(tmp_path / "ed_console.db")
+    for topic, msg in published:
+        if topic.startswith(("chainanswer.", "expirationsanswer.")) or topic == "quotesanswer":
+            refused = {"status_code": 502} if topic == f"chainanswer.{spoiled}" else {}
+            writer._write_alone((topic, {**msg, **refused}))
+    return published, float(next(ticks))
+
+
+def _began(published, ticker: str) -> list[float]:
+    """Return when each fetch of `ticker` got its expiration chain: its first answer."""
+    return [m["ts_recv"] for t, m in published if t == f"expirationsanswer.{ticker}"]
+
+
+def _chains(published, ticker: str) -> list[tuple[float, list[OptionContract]]]:
+    """Return each chain of `ticker` published: its time and its contracts."""
+    return [(m["ts_recv"], m["contracts"]) for t, m in published if t == f"chain.{ticker}"]
+
+
+def test_a_start_delivers_each_tickers_newest_whole_fetch_from_the_record(tmp_path, schwab):
+    """A start inside the session shows today's chain, never the last close's for minutes.
+
+    The stopped run fetched SPY, TSLA, SPY, TSLA. The last fetch may be one the stop cut, so
+    TSLA's first is taken, and SPY's second. SPY's chain is the one the stopped run delivered,
+    contract for contract, and nothing of it is asked of Schwab again; TSLA's quotes Schwab never
+    sent (the capture holds none), so those alone are asked for. Each carries the time of its own
+    fetch, and the round its age is judged by is the record's: from the oldest of the two fetches
+    to the last.
+    """
+    before, now = _stopped_run(tmp_path, schwab)
+    start, published, client = _sweep(tmp_path, schwab, lambda: now)
+    start.watchlist = ["SPY", "TSLA"]
+    asked = len(schwab.requests)
+    start.take_recorded(client, threading.Event())
+    ((spy_ts, spy),) = _chains(published, "SPY")
+    ((tsla_ts, tsla),) = _chains(published, "TSLA")
+    assert (spy_ts, tsla_ts) == (_began(before, "SPY")[1], _began(before, "TSLA")[0])
+    assert (spy, tsla) == (_chains(before, "SPY")[1][1], _chains(before, "TSLA")[0][1])
+    requests = schwab.requests[asked:]
+    assert {path for path, *_ in requests} == {QUOTES}
+    assert all("SPY" not in query["symbols"] for _path, query, *_ in requests)
+    assert start.round_sec == _began(before, "TSLA")[1] - _began(before, "TSLA")[0]
+
+
+def test_a_start_leaves_a_ticker_whose_recorded_fetch_is_not_whole_to_the_round(tmp_path, schwab):
+    """INDUCED: Schwab refused SPY's /chains answers. SPY has no chain from the record.
+
+    TSLA's is delivered, no failure is published for SPY (its last levels stand until the round
+    reaches it), and with a ticker left out the record's round is not the watchlist's.
+    """
+    _before, now = _stopped_run(tmp_path, schwab, spoiled="SPY")
+    start, published, client = _sweep(tmp_path, schwab, lambda: now)
+    start.watchlist = ["SPY", "TSLA"]
+    start.take_recorded(client, threading.Event())
+    assert not [t for t, _m in published if t == "chain.SPY"]
+    assert len(_chains(published, "TSLA")) == 1
+    assert start.round_sec is None
+
+
+def test_a_start_takes_nothing_of_another_day(tmp_path, schwab):
+    """A start the next morning: the record's newest fetch is the day before's, and is history."""
+    _before, now = _stopped_run(tmp_path, schwab)
+    start, published, client = _sweep(tmp_path, schwab, lambda: now + 86_400)
+    start.watchlist = ["SPY", "TSLA"]
+    asked = len(schwab.requests)
+    start.take_recorded(client, threading.Event())
+    assert (published, len(schwab.requests)) == ([], asked)
 
 
 def _stored_chain(tmp_path) -> bytes:
@@ -407,7 +486,7 @@ def _mrvl_queued(tmp_path, schwab):
     sweep.watchlist = ["MRVL"]
     chain = cs._Chain("MRVL", clock)
     chain.contracts_by_expiry = {"every expiry": [dict(ct) for ct in _MRVL]}
-    sweep.take_greeks(chain)
+    sweep.take_greeks(chain, {})
     queued = [symbol for _chain, _ct, symbol in sweep._queue]
     assert len(queued) == len(_MRVL) == 2432
     return sweep, published, client, queued

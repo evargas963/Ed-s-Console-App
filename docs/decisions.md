@@ -172,6 +172,12 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   trades reading of Agreement and the Pressure line count the trades made on the exchanges alone
   (Schwab's `LAST_MIC_ID`); the off-exchange trades at or through the quote are a line of their own
   beside them, marked "(est.)", with no vote in Agreement.
+- 2026-12-30, a start inside the session shows today's chain, built under the order above and
+  audited in production with the rest. Each ticker read CLOSE, priced on yesterday's open interest,
+  until the sweep's first round reached it: 2.5 to 5.5 minutes after the 11:11 CT start. The sweep
+  now takes each ticker's newest whole chain of the day from Schwab's answers as recorded, marked
+  with the time it was fetched, then asks Schwab as before. This is one more read of the record by
+  the live program at its start, beside the look-back's (AGENTS.md rule 6).
 - 2026-12-30, three wordings of the screen, built under the order above and audited in production
   with the rest. (1) Levels that still stand on the last close's chain while the ticker's options
   trade (each morning's first round, and a start inside the session) say so beside their word

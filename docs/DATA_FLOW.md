@@ -534,21 +534,29 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   and a contract keeps the answer received last. Each contract is read once
   (`option_contract.read_chain`, in `chain_sweep.chain_messages`) → the bus in parts of
   `chain_sweep.CHAIN_PART_CONTRACTS` → the console (`order_flow.streaming.assemble_chain_part`; a
-  chain missing a part is never priced) → `server._on_chain` → the pricing thread. The first chain
-  begun at or after a ticker's option close each day (`chain_sweep.capture_slot`) is the close
-  capture: the Recorder commits it (`CaptureWriter.store_capture`) before the console hears of the
-  chain, and it is never replaced. One the Recorder holds past `chain_sweep.CAPTURE_WAIT_SEC` goes
-  to the console as no capture; the sweep keeps it (its owner: `ChainSweep.publish_held`, on each
-  pass of its loop and before each ticker of a rotation), and once the Recorder commits it publishes
-  the same chain again as the capture, which the console keeps (`server._on_chain`), or gives its
-  window back to the window's next chain once the Recorder refuses it. A sweep that ends ends the
-  daemon, and the next start reads the stored capture. A non-200 answer fails that ticker's chain
-  with its reason and the next request goes at once, but to an endpoint Schwab answered with a
-  server error (5xx), or that gave no answer: that one waits first, 1 s doubled for each in a row up
-  to 30 s, with jitter, counted from the answer or from when the unanswered request left, until its
-  first other answer (its owner: the one session, `schwab_client.OneRefreshSession._paced`, `_took`
-  and `_failed`; the program's stop ends every wait, `capture.OneSchwabClient.end_waits`). Enforced
-  by: `tests/test_chain_history_v1.py`, `tests/test_data_path_rest_one_connection_v1.py`,
+  chain missing a part is never priced) → `server._on_chain` → the pricing thread. At a start,
+  before the first round, the sweep takes each ticker's newest whole fetch of the ET day from
+  Schwab's answers as recorded (`ChainSweep.take_recorded`; `rest_expirations_raw`,
+  `rest_chains_raw`, `rest_quotes_raw`), through the functions a live answer goes through, with the
+  time of its own fetch: the last fetch in the record is left out, for the stop may have cut it, and
+  a contract with no recorded quote takes the stream's Greeks or is asked for. The levels are judged
+  by the record's own round until this run has timed one. Without it a ticker read CLOSE, on
+  yesterday's open interest, until its turn (2.5 to 5.5 minutes after the start of 2026-12-30 11:11
+  CT; all five read back in 13 s, alone). The first chain begun at or after a ticker's option close
+  each day (`chain_sweep.capture_slot`) is the close capture: the Recorder commits it
+  (`CaptureWriter.store_capture`) before the console hears of the chain, and it is never replaced.
+  One the Recorder holds past `chain_sweep.CAPTURE_WAIT_SEC` goes to the console as no capture; the
+  sweep keeps it (its owner: `ChainSweep.publish_held`, on each pass of its loop and before each
+  ticker of a rotation), and once the Recorder commits it publishes the same chain again as the
+  capture, which the console keeps (`server._on_chain`), or gives its window back to the window's
+  next chain once the Recorder refuses it. A sweep that ends ends the daemon, and the next start
+  reads the stored capture. A non-200 answer fails that ticker's chain with its reason and the next
+  request goes at once, but to an endpoint Schwab answered with a server error (5xx), or that gave
+  no answer: that one waits first, 1 s doubled for each in a row up to 30 s, with jitter, counted
+  from the answer or from when the unanswered request left, until its first other answer (its owner:
+  the one session, `schwab_client.OneRefreshSession._paced`, `_took` and `_failed`; the program's
+  stop ends every wait, `capture.OneSchwabClient.end_waits`). Enforced by:
+  `tests/test_chain_history_v1.py`, `tests/test_data_path_rest_one_connection_v1.py`,
   `tests/test_data_path_capture_whole_v1.py`, `tests/test_data_path_records_stand_v1.py`,
   `tests/test_canonical_gex_input_validity_v1.py`, `tests/test_capture_store_v1.py`,
   `tests/test_data_path_rules_v1.py`
@@ -1024,8 +1032,10 @@ them".
   asks for action only when the mean of at least 20 full days is outside its zone by more than
   chance (the mean's 95% limits, `docs/SOURCES.md` nist-mean-confidence-limits); it proposes, and a
   constant changes only on the operator's yes. Its dealer-position line reads each morning's check
-  of the session before against Schwab's next open interest (`calc.matrix_report.position_match`).
-  Enforced by: `tests/test_matrix_report_v1.py`, `tests/e2e/console-report-card.spec.js`.
+  of the session before against Schwab's next open interest, of the day's option trades whole and of
+  the measured and the estimated sides alone (`calc.matrix_report.position_match`). Enforced by:
+  `tests/test_matrix_report_v1.py`, `tests/test_position_check_v1.py`,
+  `tests/e2e/console-report-card.spec.js`.
 - **The matrix's record** (operator 2026-12-26). A call is recorded once, as issued: the price is
   read once (`push.spot.resolve_spot`) and the matrix said at that same read, kept with Schwab's
   time of that trade (`TRADE_TIME_MILLIS`), the instant of the call, the seconds to the session's

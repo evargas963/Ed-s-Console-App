@@ -12,8 +12,7 @@ import pytest
 from app.options.order_flow.state import streamed_record
 from calc.math_exposure_core import bucket_metric, compute_exposures_by_strike
 from calc.terrain_engine import FLIP_CURVE_DISAGREES, compute_terrain, flip_note
-from feed.schwab_client import flatten_chain_contracts
-from option_contract import Received, read_chain
+from option_contract import Received, flatten_chain_contracts, read_chain
 from stream_spine import MessageBus
 from tests.feed_live_helper import on_the_bus
 from tests.real_chains import CRWD, SPY_0DTE, SPY_FULL

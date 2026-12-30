@@ -657,8 +657,8 @@ def compute_exposures_by_strike(
     known = ~(np.isnan(oi) | np.isnan(mult))  # the contract's exposure terms can be known
     terms = {
         "oi_mult": oi * mult,
-        "delta": delta * oi * mult,
-        "gamma": gamma * oi * mult,
+        "delta_oi_mult": delta * oi * mult,
+        "gamma_oi_mult": gamma * oi * mult,
     }
     # T from the ONE valuation-T authority (time_et.time_to_expiry_years, intraday ACT/365 to the
     # session close) at the caller's one valuation instant `now`, per expiry; 0: settled
@@ -682,7 +682,7 @@ def compute_exposures_by_strike(
     exposures = _strike_buckets(
         list(at), slot, known, years == 0.0, terms, volume, oi, priced=spot is not None
     )
-    priced = int((known & ~np.isnan(terms["gamma"])).sum())
+    priced = int((known & ~np.isnan(terms["gamma_oi_mult"])).sum())
     return exposures, ExposureDiagnostics(contracts_used=int(known.sum()), gex_priced=priced)
 
 
@@ -724,7 +724,7 @@ def _strike_buckets(
                 else 0
             )
         ).tolist()
-        for g in ("oi_mult", "gamma", "delta", "vanna")
+        for g in ("oi_mult", "gamma_oi_mult", "delta_oi_mult", "vanna")
     }
     carrying = {
         g: (
@@ -732,7 +732,7 @@ def _strike_buckets(
             if g in terms
             else np.zeros(slots, int)
         ).tolist()
-        for g in ("oi_mult", "gamma", "delta", "vanna")
+        for g in ("oi_mult", "gamma_oi_mult", "delta_oi_mult", "vanna")
     }
     strike_of = slot // 2
     listed = np.bincount(strike_of, minlength=len(exposures)).tolist()
@@ -752,7 +752,7 @@ def _strike_buckets(
     # open interest above 0 and no gamma or delta term from what Schwab sent (the Greek or the
     # multiplier): each sum leaves the contract out
     left_out: dict[str, tuple[list[int], list[float]]] = {}
-    for g in ("gamma", "delta"):
+    for g in ("gamma_oi_mult", "delta_oi_mult"):
         no_term = (oi > 0) & np.isnan(terms[g])
         left_out[g] = (
             np.bincount(strike_of[no_term], minlength=len(exposures)).tolist(),
@@ -766,32 +766,38 @@ def _strike_buckets(
         b["vanna_left_out"], b["vanna_left_out_oi"] = vanna_left_out[i], vanna_left_out_oi[i]
         b["vanna_not_known"] = vanna_not_known[i]
         b["gamma_left_out"], b["gamma_left_out_oi"] = (
-            left_out["gamma"][0][i],
-            left_out["gamma"][1][i],
+            left_out["gamma_oi_mult"][0][i],
+            left_out["gamma_oi_mult"][1][i],
         )
         b["delta_left_out"], b["delta_left_out_oi"] = (
-            left_out["delta"][0][i],
-            left_out["delta"][1][i],
+            left_out["delta_oi_mult"][0][i],
+            left_out["delta_oi_mult"][1][i],
         )
         b["volume_unreported"], b["oi_unreported"] = volume_unreported[i], oi_unreported[i]
         b["call_oi_mult_priced"] = carrying["oi_mult"][c]
         b["put_oi_mult_priced"] = carrying["oi_mult"][p]
-        b["call_gamma_priced"], b["put_gamma_priced"] = carrying["gamma"][c], carrying["gamma"][p]
-        b["call_delta_priced"], b["put_delta_priced"] = carrying["delta"][c], carrying["delta"][p]
+        b["call_gamma_priced"], b["put_gamma_priced"] = (
+            carrying["gamma_oi_mult"][c],
+            carrying["gamma_oi_mult"][p],
+        )
+        b["call_delta_priced"], b["put_delta_priced"] = (
+            carrying["delta_oi_mult"][c],
+            carrying["delta_oi_mult"][p],
+        )
         b["call_vanna_priced"], b["put_vanna_priced"] = carrying["vanna"][c], carrying["vanna"][p]
         b["call_oi_mult_unreported"] = unreported["oi_mult"][c]
         b["put_oi_mult_unreported"] = unreported["oi_mult"][p]
-        b["call_gamma_unreported"] = unreported["gamma"][c]
-        b["put_gamma_unreported"] = unreported["gamma"][p]
-        b["call_delta_unreported"] = unreported["delta"][c]
-        b["put_delta_unreported"] = unreported["delta"][p]
+        b["call_gamma_unreported"] = unreported["gamma_oi_mult"][c]
+        b["put_gamma_unreported"] = unreported["gamma_oi_mult"][p]
+        b["call_delta_unreported"] = unreported["delta_oi_mult"][c]
+        b["put_delta_unreported"] = unreported["delta_oi_mult"][p]
         b["call_vanna_unreported"] = unreported["vanna"][c]
         b["put_vanna_unreported"] = unreported["vanna"][p]
         b["call_volume"], b["put_volume"] = volume_sums[c], volume_sums[p]
         b["call_oi"], b["put_oi"] = oi_sums[c], oi_sums[p]
         b["call_oi_mult"], b["put_oi_mult"] = sums["oi_mult"][c], sums["oi_mult"][p]
-        b["call_delta"], b["put_delta"] = sums["delta"][c], sums["delta"][p]
-        b["call_gamma"], b["put_gamma"] = sums["gamma"][c], sums["gamma"][p]
+        b["call_delta"], b["put_delta"] = sums["delta_oi_mult"][c], sums["delta_oi_mult"][p]
+        b["call_gamma"], b["put_gamma"] = sums["gamma_oi_mult"][c], sums["gamma_oi_mult"][p]
         if priced:  # the dollar fields and vanna, priced with spot
             b["call_dex_dollars"] = sums["dex_dollars"][c]
             b["put_dex_dollars"] = sums["dex_dollars"][p]
