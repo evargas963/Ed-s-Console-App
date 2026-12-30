@@ -34,8 +34,7 @@ import server
 import time_et
 from calc.option_book import ZONES, lean, split
 from calc.order_flow import STATE_WORDS
-from feed.schwab_client import flatten_chain_contracts
-from option_contract import read_chain
+from option_contract import flatten_chain_contracts, read_chain
 from push import confluence as push_confluence
 from push import option_book as push_option_book
 from push import strike_rows

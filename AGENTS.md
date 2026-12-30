@@ -87,12 +87,14 @@ qualities that apply to a one-user app (`docs/SOURCES.md` iso-iec-25010).
    (the Recorder writes one each minute; a contract's seed only once a message of it is replayed)
    and replays the option messages recorded after them, then begins the stocks' records from the
    newest a checkpoint kept and replays the stock quotes recorded after it, the ET day's with none
-   kept (operator 2026-12-14), through the one intake, nothing else, each replay ended before a live
-   version is taken; every statement is planned by SQLite on the Recorder's schema, none sorting its
-   rows and each bound comparison an index search. Enforced by: `sqlite3` banned in
-   `locks.ruff.toml`, `tests/test_memory_windows_cover_the_screen_v1.py`,
-   `tests/test_sql_plans_v1.py`, `tests/test_look_back_restart_v1.py`,
-   `tests/test_quote_flow_v1.py`.
+   kept (operator 2026-12-14), through the one intake, each replay ended before a live version is
+   taken; and the chain sweep takes each ticker's newest whole chain of the ET day from Schwab's
+   answers as recorded, at its own time (`docs/decisions.md` 2026-12-30), nothing else; every
+   statement is planned by SQLite on the Recorder's schema, none sorting its rows and each bound
+   comparison an index search. Enforced by: `sqlite3` banned in `locks.ruff.toml`,
+   `tests/test_memory_windows_cover_the_screen_v1.py`, `tests/test_sql_plans_v1.py`,
+   `tests/test_look_back_restart_v1.py`, `tests/test_quote_flow_v1.py`,
+   `tests/test_chain_history_v1.py`.
 7. **All tickers.** Every watchlist ticker is treated the same, but the one a page shows is asked
    for first. Enforced by: `tests/test_option_contract_rule_v1.py`.
 8. **Clocks.** Market logic in ET, the page in Central Time, sessions from Schwab's /markets

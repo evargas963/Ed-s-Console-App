@@ -99,18 +99,22 @@ def paths(obj, prefix: str, out: dict[str, str]) -> None:
             paths(v, prefix if prefix.endswith(".*") else f"{prefix}.*", out)
 
 
+def _sides(body: dict) -> dict[str, dict]:
+    """Each side's map of a chain answer by Schwab's name of it; a spread strategy sends none."""
+    return {k: v for k, v in body.items() if k.endswith("ExpDateMap")}
+
+
 def chain_paths(body: dict, out: dict[str, str]) -> None:
     """Add a chain's paths to `out`, its expiry and strike keys read as data.
 
     The form is chains.callExpDateMap.*.<contract field>.
     """
-    paths({k: v for k, v in body.items() if not k.endswith("ExpDateMap")}, "chains", out)
-    for side in ("callExpDateMap", "putExpDateMap"):
-        if side not in body:  # a spread strategy answers with monthlyStrategyList instead
-            continue
+    sides = _sides(body)
+    paths({k: v for k, v in body.items() if k not in sides}, "chains", out)
+    for side, expiries in sides.items():
         out[f"chains.{side}"] = "object"
         out[f"chains.{side}.*"] = "object"
-        for strikes in body[side].values():
+        for strikes in expiries.values():
             for contracts in strikes.values():
                 for contract in contracts:
                     paths(contract, f"chains.{side}.*", out)
@@ -124,8 +128,8 @@ def _option_symbols(c) -> list[str]:
     out = []
     for sym in CHAIN_SYMBOLS:
         body = c.get_option_chain(sym, strike_count=1).json()
-        for side in ("callExpDateMap", "putExpDateMap"):
-            for strikes in body[side].values():
+        for side, expiries in _sides(body).items():
+            for strikes in expiries.values():
                 symbol = contract_symbol(next(iter(strikes.values()))[0])
                 if symbol is None:
                     log.warning("%s's %s came with no symbol: its quote is not asked", sym, side)

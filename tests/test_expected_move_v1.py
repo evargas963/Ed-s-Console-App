@@ -40,8 +40,7 @@ from calc.expected_move import (
 )
 from calc.micro_structure import Candle
 from calc.obligations import realized_move, realized_volatility
-from feed.schwab_client import flatten_chain_contracts
-from option_contract import OptionContract, read_chain, streamed_top
+from option_contract import OptionContract, flatten_chain_contracts, read_chain, streamed_top
 from push import confluence as push_confluence
 from stream_spine import verbatim_msg
 from tests.feed_live_helper import forget_streamed, pushed

@@ -950,27 +950,3 @@ def quotes_batch(symbols: Iterable[str]) -> int:
             return max(taken, 1)
         taken += 1
     return taken
-
-
-def flatten_chain_contracts(c_json: dict[str, Any]) -> list[dict[str, Any]]:
-    """Flatten a Schwab chain response into a flat contract list.
-
-    The chain sweep's one reader of a chain answer (ChainSweep.fetch_chain). It reads
-    callExpDateMap.* / putExpDateMap.* and the chain's interestRate and dividendYield, which
-    each contract carries as sent; no derivation. A side Schwab did not send holds no contract;
-    an answer not in Schwab's shape (a map of expiries, each a map of strikes, each a list of
-    contracts) raises, and the sweep fails that ticker with the error, never a chain with
-    contracts left out.
-    """
-    out: list[dict[str, Any]] = []
-    # the chain sends its interest rate and dividend yield once, at the top; each contract
-    # carries them as sent, so a stored contract can be priced on its own
-    chain_fields = {k: c_json[k] for k in ("interestRate", "dividendYield") if k in c_json}
-    for side_key in ("callExpDateMap", "putExpDateMap"):
-        side_map: dict[str, dict[str, list[dict[str, Any]]]] = (
-            c_json[side_key] if side_key in c_json else {}
-        )
-        for exp_map in side_map.values():
-            for strike_list in exp_map.values():
-                out.extend({**chain_fields, **ct} for ct in strike_list)
-    return out

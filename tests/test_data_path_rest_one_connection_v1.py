@@ -78,6 +78,7 @@ _STREAM = next(
     if c["symbol"] == "SPY   260904C00772000"
 )
 HELD = "SPY   261120C00875000"
+TSLA_CONTRACTS = len(TSLA["chain"])
 GREEKS = ("gamma", "delta", "theta", "vega", "rho", "volatility")
 
 
@@ -708,21 +709,31 @@ def test_outside_the_option_session_every_watchlist_ticker_is_fetched_once_and_a
 
 
 @pytest.mark.parametrize(
-    ("mark", "said"), [("isDelayed", "delayed"), ("isChainTruncated", "truncated")]
+    ("mark", "sent", "said", "then"),
+    [
+        ("isDelayed", True, "Schwab marks the chain for 2026-10-09 delayed", None),
+        ("isChainTruncated", True, "Schwab marks the chain for 2026-10-09 truncated", None),
+        (
+            "numberOfContracts",
+            TSLA_CONTRACTS + 1,
+            f"Schwab counts {TSLA_CONTRACTS + 1} contracts for 2026-10-09 "
+            f"and sent {TSLA_CONTRACTS}",
+            TSLA_CONTRACTS,
+        ),
+    ],
 )
 def test_a_chain_schwab_marks_delayed_or_truncated_is_refused_and_the_next_is_taken(
-    tmp_path, mark, said
+    tmp_path, mark, sent, said, then
 ):
-    """Schwab's own word that a /chains answer is delayed, or cut short, is read: no chain.
+    """Schwab's own word that a /chains answer is delayed, cut short or not whole is read: no chain.
 
-    INDUCED: TSLA's chain answer carries `mark` true, which Schwab has sent false in every
-    answer recorded, on a Saturday (each ticker fetched once, a failed one again). The
-    answer is recorded as sent and the ticker published as failed with Schwab's mark named,
-    so the last chain stands with its age and why; TSLA is asked again, and that answer,
-    unmarked, is its chain.
+    INDUCED: TSLA's chain answer carries `mark` as `sent`, which no answer recorded has, on a
+    Saturday (each ticker fetched once, a failed one again). The answer is recorded as sent
+    and the ticker published as failed with Schwab's word named, so the last chain stands with
+    its age and why; TSLA is asked again, and that answer, its field as `then`, is its chain.
     """
     schwab = LocalSchwab()
-    schwab.mark_chain = {"TSLA": mark}
+    schwab.mark_chain = {"TSLA": (mark, sent)}
     _daemon, sweep, client, published = _setup(tmp_path, schwab, et_ts("2026-10-03 12:00"))
     stop = threading.Event()
     try:
@@ -733,11 +744,9 @@ def test_a_chain_schwab_marks_delayed_or_truncated_is_refused_and_the_next_is_ta
         schwab.close()
     chains = [(q["symbol"], q["fromDate"]) for q in schwab.asked(CHAIN)]
     assert chains == [("SPY", "2026-11-20"), ("TSLA", "2026-10-09"), ("TSLA", "2026-10-09")]
-    assert [(t, m["failed"]) for t, m in published if "failed" in m] == [
-        ("chain.TSLA", f"Schwab marks the chain for 2026-10-09 {said}")
-    ]
+    assert [(t, m["failed"]) for t, m in published if "failed" in m] == [("chain.TSLA", said)]
     answers = [m for t, m in published if t == "chainanswer.TSLA"]
-    assert [json.loads(m["chains"]).get(mark) for m in answers] == [True, None]
+    assert [json.loads(m["chains"]).get(mark) for m in answers] == [sent, then]
     delivered = {m["ticker"] for t, m in published if t.startswith("chain.") and "failed" not in m}
     assert delivered == {"SPY", "TSLA"}
 
