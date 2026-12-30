@@ -60,7 +60,14 @@ from calc.dealer_position import (
     trusted_changes,
     vanna_change,
 )
-from calc.expected_move import SESSION_SHUT, DayMove, Straddle, day_move, straddle
+from calc.expected_move import (
+    SESSION_SHUT,
+    DayMove,
+    Straddle,
+    day_move,
+    priced_elsewhere,
+    straddle,
+)
 from calc.l1_trade_observation import KeptPrint, by_venue, net_at_the_quote, net_signed_size
 from calc.leveraged_funds import (
     FUNDS,
@@ -1451,6 +1458,7 @@ def _moves(
     span: Horizon,
     shape: tuple[list[OptionContract], list[float]],
     offset: float,
+    elsewhere: str | None,
 ) -> Moves:
     """Return what the price can do over the levels' Horizon `span` (calc.obligations.Moves).
 
@@ -1464,7 +1472,8 @@ def _moves(
     (the expiry's, _smile) over the same days and the open session's prices by the minute
     (_session_open), which the model's Bayes level is read from. With no move to
     the close, why: no close is ahead, or one is and the volatility gives none; the smile then
-    has none either.
+    has none either. Nor has it one where the expiry's options are priced on another price
+    (`elsewhere`, calc.expected_move.priced_elsewhere): their smile is not this price's.
     """
     contracts, session = shape
     left = span.horizon_days
@@ -1479,7 +1488,9 @@ def _moves(
     drift, late = (None, None) if shared is None else shared
     sigma = implied_move(atm_iv_pct, None if left is None else left / 365.0)
     why = None if sigma else NO_CLOSE_AHEAD if left is None else NO_IMPLIED_MOVE
-    smile = _smile(contracts, spot, left / 365.0 if sigma and left is not None else None)
+    years = left / 365.0 if sigma and left is not None and elsewhere is None else None
+    smile = _smile(contracts, spot, years)
+    no_smile = (why, elsewhere, None if len(smile[0]) >= 2 else NO_SMILE)
     return Moves(
         sigma_to_close=sigma,
         drift=drift,
@@ -1487,7 +1498,7 @@ def _moves(
         near_share=span.near_share,
         sigma_reason=why,
         smile=smile,
-        smile_reason=why if why is not None or len(smile[0]) >= 2 else NO_SMILE,
+        smile_reason=next((said for said in no_smile if said is not None), None),
         session_prices=session,
         horizon_minutes=None if left is None else left * MINUTES_A_DAY,
         near_reason=span.near_reason,
@@ -2191,6 +2202,11 @@ def confluence_payload(
     priced_move = live.atm_iv_pct_by_expiry[chosen] if open_then else None
     # the ticker's own bars: an index's carry its prices, though no volume
     own_bars = bar_store.bars_1m(tk, bar_store.BARS_KEPT) if stood else candles
+    # the chosen expiry's straddle at the price, marked: options priced on another price (an
+    # index's on its future) make no smile of this one
+    marked = _straddle_sent(
+        {chosen: published.priced_by_expiry[chosen]}, live_spot, et_date(now), lambda top: top.MARK
+    )
     # the net in its two parts: the model's drift and when each is made, and a family's alone
     moves = _moves(
         priced_move,
@@ -2200,6 +2216,7 @@ def confluence_payload(
         span,
         (published.priced_by_expiry[chosen], _session_open(own_bars, now)),
         hedging_offset(close),
+        priced_elsewhere(marked, live_spot),
     )
     # the stock's order flow first: its push over the near window is the model's own
     steps = quote_steps(tk)
