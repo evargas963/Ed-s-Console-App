@@ -28,6 +28,8 @@ import sys
 import weakref
 from pathlib import Path
 
+import pytest
+
 import time_et
 from app.market_data.schwab.streaming import capture, live_ui
 from tests.conftest import MARKETS_ANSWERS
@@ -145,6 +147,49 @@ def test_the_program_sets_its_collector_as_it_starts(tmp_path):
         f"garbage collection: thresholds {young}, {middle}, {capture.NO_FULL_COLLECTION}: "
         "no full collection in the session, one after each close"
     ) in log, log
+    timer = "timer: Windows gives this program 1 ms ticks"
+    assert (timer if sys.platform == "win32" else "timer: this system's own") in log, log
+
+
+#: a program that counts how many 1 ms timed waits end in half a second, as it starts and once
+#: it has set its timer as the real program does (capture.set_timer), and prints the two counts
+WAITS = (
+    "import threading, time\n"
+    "from app.market_data.schwab.streaming import capture\n"
+    "def waits():\n"
+    "    stop, never, count = threading.Event(), threading.Event(), [0]\n"
+    "    def waiting():\n"
+    "        while not stop.is_set():\n"
+    "            never.wait(0.001)\n"
+    "            count[0] += 1\n"
+    "    thread = threading.Thread(target=waiting)\n"
+    "    thread.start()\n"
+    "    time.sleep(0.5)\n"
+    "    stop.set()\n"
+    "    thread.join()\n"
+    "    return count[0]\n"
+    "before = waits()\n"
+    "capture.set_timer()\n"
+    "print(before, waits())\n"
+)
+
+
+@pytest.mark.alone
+def test_a_timed_wait_ends_when_it_is_due_once_the_program_has_set_its_timer():
+    """With the timer as the program's start sets it, a 1 ms wait ends in about a millisecond.
+
+    A thread's wait for the interpreter is a timed wait of 5 ms; Windows ends one on its timer's
+    next tick, 15.6 ms for a process that asked for nothing finer (measured 2026-12-29: 33 waits
+    of 1 ms ended in half a second as a process starts, 328 to 339 once it asked for 1 ms
+    ticks). In a process of its own, as the timer is the process's: at least 150 end in half a
+    second once the timer is set, on every system, and no fewer than before it was.
+    """
+    said = subprocess.run(
+        [sys.executable, "-c", WAITS], cwd=REPO, capture_output=True, text=True, timeout=120
+    )
+    before, after = (int(count) for count in said.stdout.split())
+    assert after >= 150, (before, after)
+    assert after >= before * 0.8, (before, after)
 
 
 def test_one_full_collection_runs_after_each_close_and_none_in_the_session(caplog):
