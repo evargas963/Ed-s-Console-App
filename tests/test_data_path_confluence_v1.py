@@ -432,8 +432,10 @@ def test_each_strike_is_the_expirys_gamma_if_the_price_were_there():
 
     Each strike's gamma reading is the expiry's net GEX if the price were at that strike, worked
     out from the raw chain outside the program (tests/real_chains.gamma_here_worked_out): the
-    producer's map at the snapshot's valuation instant and every shown row, its words the sign's,
-    a model with the convention said on hover.
+    producer's map at the snapshot's valuation instant on the convention alone, and every shown
+    row with the puts within 1% of the price on no side, for the expiry settles at the next close
+    (calc.dealer_position.on_no_side), its words the sign's, a model with the convention said on
+    hover.
     """
     held = SPY_0DTE
     expiry = held.chain[0]["expirationDate"]
@@ -451,8 +453,15 @@ def test_each_strike_is_the_expirys_gamma_if_the_price_were_there():
     assert produced == pytest.approx(expected, rel=1e-9)
     assert unpriced == {} and body["notes"] == [strike_rows.WINDOW_NO_PRICE]
     assert len(body["rows"]) == 11
+    near = [
+        c["putCall"] == "PUT" and abs(c["strikePrice"] - held.spot) <= 0.01 * held.spot
+        for c in held.chain
+    ]
+    assert 0 < sum(near) < sum(c["putCall"] == "PUT" for c in held.chain)
+    taken = [{**c, "openInterest": 0} if n else c for c, n in zip(held.chain, near, strict=True)]
+    shown = gamma_here_worked_out(replace(held, chain=taken))
     for row in body["rows"]:
-        g = expected[row["strikePrice"]]
+        g = shown[row["strikePrice"]]
         assert row["gamma_here"] == pytest.approx(g, rel=1e-9)
         assert row["gamma_here_text"] == _GAMMA_WORDS[_sign(g)]
         assert row["gamma_here_hover"] is not None, row["strikePrice"]

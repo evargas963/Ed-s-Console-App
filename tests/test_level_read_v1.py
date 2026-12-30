@@ -34,7 +34,7 @@ from app.options.order_flow import state as live
 from app.options.order_flow import streaming as ofs
 from app.options.order_flow.state import OrderFlowState
 from calc.confluence_composite import SIDES
-from calc.dealer_position import SideTrust, trusted_net
+from calc.dealer_position import SIDE_TRUST, SideTrust, trusted_net
 from calc.l1_trade_observation import KeptPrint, net_at_price
 from calc.level_read import (
     ABOVE,
@@ -69,7 +69,6 @@ from db import stored_rows
 from option_contract import read_chain
 from push import report_card as push_report_card
 from push.level_read import (
-    NO_MORNINGS,
     NO_PRICE,
     NO_QUOTE,
     NO_READ,
@@ -1189,7 +1188,7 @@ def test_contracts_of_no_side_are_said_as_estimated_and_lean_at_the_trust_they_a
     step's last trade is 5 at the ask of 1.10: bought; the other 55 have no side. Over that
     step the ask's size fell from 60 to 20 at an unchanged 1.10: 40 contracts taken at the
     ask are estimated bought, the other 15 stay unknown. The line says the estimate apart,
-    with the share the leans count it at. With no morning told that share is 0 and the
+    with the share the leans count it at. An estimated side's share is 0 (a coin) and the
     calls lean down, by 5 bought less 10 sold; at an INDUCED trust of 40% for a trade's own
     side and 50% for an estimated one, 0.4 x -5 + 0.5 x 40 = +18: up; with no trust in
     either part the calls' lean is not known, never even.
@@ -1218,8 +1217,8 @@ def test_contracts_of_no_side_are_said_as_estimated_and_lean_at_the_trust_they_a
         seen = Beside(739.925, 1.0, moved, usual, listed, trust)
         return read_lines("SPY", STRIKES, seen, at)["level_reads"][0]
 
-    unchecked = near(NO_MORNINGS)
-    assert (NO_MORNINGS.estimated, NO_MORNINGS.measured > 0) == (0.0, True)
+    unchecked = near(SIDE_TRUST)
+    assert (SIDE_TRUST.estimated, SIDE_TRUST.measured > 0) == (0.0, True)
     assert unchecked["read_level"] == 740.0
     assert unchecked["read_option_legs"] == [[5.0, 10.0, 55.0], None]
     assert unchecked["read_option_legs_est"] == [[40.0, 0.0], None]
@@ -1229,13 +1228,13 @@ def test_contracts_of_no_side_are_said_as_estimated_and_lean_at_the_trust_they_a
         "740: not held over the last 5 minutes."
     )
     assert "down: calls" in unchecked["read_leans_text"]
-    checked = near(SideTrust(0.4, 0.5, 20, 20))
+    checked = near(SideTrust(0.4, 0.5))
     assert "counted at 50%" in checked["read_options_text"]
     assert "calls" in checked["read_leans_text"].split("up: ")[1].split(" · ")[0]
-    assert trusted_net((5.0, 10.0, 55.0), (40.0, 0.0), SideTrust(0.4, 0.5, 20, 20)) == 18.0
-    untrusted = near(SideTrust(0.0, 0.0, 20, 20))
+    assert trusted_net((5.0, 10.0, 55.0), (40.0, 0.0), SideTrust(0.4, 0.5)) == 18.0
+    untrusted = near(SideTrust(0.0, 0.0))
     assert "calls" in untrusted["read_leans_text"].split("not known: ")[1]
-    assert trusted_net((5.0, 10.0, 55.0), (40.0, 0.0), SideTrust(0.0, 0.0, 20, 20)) is None
+    assert trusted_net((5.0, 10.0, 55.0), (40.0, 0.0), SideTrust(0.0, 0.0)) is None
 
 
 def test_an_index_quote_of_no_size_is_no_quote_and_steps_no_level_under_the_index():

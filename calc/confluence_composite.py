@@ -41,8 +41,14 @@ from numeric_contract import (
 )
 from option_contract import OptionContract
 
+#: how far from the price, in percent of it, a put of the settling expiry is counted on no
+#: side (calc.dealer_position.on_no_side; docs/SOURCES.md adams-2026: its buckets within 1%)
+NO_SIDE_WITHIN_PCT = 1.0
 #: the one assumption every gamma reading rests on, said once beside it
-ASSUMPTION = "the convention: dealers long calls, short puts"
+ASSUMPTION = (
+    "the convention: dealers long calls, short puts; on the expiry that settles next, the puts "
+    f"within {fixed_text(NO_SIDE_WITHIN_PCT, 0)}% of the price on no side"
+)
 #: the one assumption the hedging flow rests on, said once beside it: each trade's side is read,
 #: and the dealers are on the other side of it (docs/SOURCES.md garleanu-pedersen-poteshman-2009)
 FLOW_ASSUMPTION = "the convention: the dealers take the other side of each trade"

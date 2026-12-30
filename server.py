@@ -2283,7 +2283,7 @@ def _position_record(tk: str, day: DayMark, now: datetime) -> None:
     the marks of the session before, when Schwab's hours say no session lies between, against
     this session's open interest (calc.dealer_position.position_check). `measured_marks`,
     `estimated_marks`, `measured_check`, `estimated_check`: the same of each part of the day's
-    signed volume alone (calc.dealer_position.part_changes), what sets that part's trust.
+    signed volume alone (calc.dealer_position.part_changes), said on the report card.
     """
     published = published_levels(tk)
     call_et_date = day["call_et_date"]
@@ -2299,8 +2299,7 @@ def _position_record(tk: str, day: DayMark, now: datetime) -> None:
         and time_et.no_session_between(before[-1]["call_et_date"], call_et_date)
     ):
         day["position_check"] = position_check(before[-1]["position_marks"], chain)
-    # each part of the day's signed volume alone, marked and checked the same way: what sets
-    # the part's trust (calc.matrix_report.side_trust)
+    # each part of the day's signed volume alone, marked and checked the same way
     measured, estimated = part_changes(chain, traded)
     day["measured_marks"] = position_marks(chain, measured)
     day["estimated_marks"] = position_marks(chain, estimated)
