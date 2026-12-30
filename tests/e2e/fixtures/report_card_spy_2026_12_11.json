@@ -239,7 +239,7 @@
     ],
     "position_match_text": null,
     "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked",
-    "family_rule_text": "No graded call holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes.",
+    "family_rule_text": "No graded call of this model's version holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes, and a session another version of the model made is none of this record.",
     "family_lines": []
   },
   "so_far": {
@@ -553,7 +553,7 @@
     ],
     "position_match_text": null,
     "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked",
-    "family_rule_text": "No graded call holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes.",
+    "family_rule_text": "No graded call of this model's version holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes, and a session another version of the model made is none of this record.",
     "family_lines": []
   },
   "after_close": {
@@ -1122,7 +1122,7 @@
     ],
     "position_match_text": null,
     "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked",
-    "family_rule_text": "No graded call holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes.",
+    "family_rule_text": "No graded call of this model's version holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes, and a session another version of the model made is none of this record.",
     "family_lines": []
   },
   "record_of_twenty": {
@@ -1691,7 +1691,7 @@
     ],
     "position_match_text": "65% of strikes matched",
     "position_match_said": "chance alone gives 50% \u00b7 range 65% to 65% \u00b7 21 mornings",
-    "family_rule_text": "No graded call holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes.",
+    "family_rule_text": "No graded call of this model's version holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes, and a session another version of the model made is none of this record.",
     "family_lines": []
   },
   "direction": {
@@ -2772,7 +2772,7 @@
     ],
     "position_match_text": null,
     "position_match_said": "no morning checked yet: a session's estimate is checked against the next session's open interest, once both are marked",
-    "family_rule_text": "No graded call holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes.",
+    "family_rule_text": "No graded call of this model's version holds a family's points yet: they are kept with each call from 2026-12-28 and graded as its window passes, and a session another version of the model made is none of this record.",
     "family_lines": []
   }
 }
