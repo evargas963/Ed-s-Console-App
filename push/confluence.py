@@ -1187,6 +1187,16 @@ class _Link:
         self.process.start()
         theirs.close()
 
+    def end(self) -> None:
+        """End the process and wait until it has ended, its pipe closed.
+
+        A child that ended stays in the system's table until its parent has waited for it
+        (on Linux, a zombie: docs/SOURCES.md python-process-join).
+        """
+        self.jobs.close()
+        self.process.kill()
+        self.process.join()
+
 
 class CalcProcess:
     """A calculation's own process: one pure job a time, beside no thread of the program.
@@ -1236,7 +1246,8 @@ class CalcProcess:
 
         A process that ended before it answered (killed, out of memory, stopped) fails this
         job, by name: the panel says so in words (live_ui._frame), a pricing is logged and
-        the next one prices (server._price_chain); the next job starts a new process.
+        the next one prices (server._price_chain); it is waited for (_Link.end), and the next
+        job starts a new process.
         """
         with self._turn:
             link = self._started()
@@ -1245,6 +1256,7 @@ class CalcProcess:
                 answer, failed = link.jobs.recv()
             except (EOFError, OSError) as ended:
                 self._link = None
+                link.end()
                 raise CalcProcessEnded(
                     f"the process of {job.__name__} ended before it answered"
                 ) from ended
