@@ -1422,8 +1422,8 @@ class DayMark(TypedDict):
     position_check: NotRequired[PositionCheck]
     #: the same marks and check of each part of the day's signed volume alone: the sides a
     #: trade's own price gave, and the sides estimated over a volume step; a session marked
-    #: before 2026-12-28 holds none. The record alone: no trust is read from it
-    #: (calc.dealer_position.SIDE_TRUST)
+    #: before 2026-12-28 holds none. The report card says each (position_match); no trust is
+    #: read from them (calc.dealer_position.SIDE_TRUST)
     measured_marks: NotRequired[list[PositionMark]]
     measured_check: NotRequired[PositionCheck]
     estimated_marks: NotRequired[list[PositionMark]]
@@ -1849,9 +1849,16 @@ class PositionMatch:
     match_limits: tuple[float, float] | None
 
 
-def position_match(days: Iterable[DayMark]) -> PositionMatch:
-    """Return the morning checks of `days` together (PositionMatch); a coin gives 50%."""
-    checks = [day["position_check"] for day in days if "position_check" in day]
+def position_match(
+    days: Iterable[DayMark],
+    part: Literal["position_check", "measured_check", "estimated_check"] = "position_check",
+) -> PositionMatch:
+    """Return the morning checks of `days` together (PositionMatch); a coin gives 50%.
+
+    Of the day's option trades whole, or of the one `part` of them alone: the sides a trade's
+    own price gave, or the sides estimated over a volume step.
+    """
+    checks = [check for day in days if (check := day.get(part)) is not None]
     read = [check for check in checks if check["strikes_checked"]]
     shares = [100.0 * c["strikes_matched"] / c["strikes_checked"] for c in read]
     return PositionMatch(

@@ -198,16 +198,16 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   is trusted (`calc.dealer_position.SIDE_TRUST`): open interest does not say who bought, so the
   check tests the side and the convention together. The first morning's was 44%, under a coin, and
   lowered the trust in the measured sides without saying anything of them. The checks are still kept
-  and still shown on the report card as what they test. (3) The dollars the page says must trade by
-  the close hold, inside the session's last 30 minutes, only what is still to make of the leveraged
-  funds' trade (`calc.obligations.funds_still_due`), as the forecast has since 2026-12-30.1: this
-  replaces that entry's last sentence on the page's dollars. (4) What the market trades for a move
-  of $SPX is the future /ES's dollars, its contracts at Schwab's own multiplier, in place of SPY's
-  (his decision of 2026-12-24): the index's dealers hedge in the future, which trades several times
-  SPY's dollars (2026-12-28 and 12-29: $217B and $244B in the regular hours). With no multiplier
-  held, not known. The gamma regime's card says which expiries its word and its × are of: the word
-  every open expiry, the × the expiry shown, so the two can point apart. Logic, no back-test; graded
-  forward as a version of its own.
+  and shown on the report card as what they test, the measured and the estimated sides each alone.
+  (3) The dollars the page says must trade by the close hold, inside the session's last 30 minutes,
+  only what is still to make of the leveraged funds' trade (`calc.obligations.funds_still_due`), as
+  the forecast has since 2026-12-30.1: this replaces that entry's last sentence on the page's
+  dollars. (4) What the market trades for a move of $SPX is the future /ES's dollars, its contracts
+  at Schwab's own multiplier, in place of SPY's (his decision of 2026-12-24): the index's dealers
+  hedge in the future, which trades several times SPY's dollars (2026-12-28 and 12-29: $217B and
+  $244B in the regular hours). With no multiplier held, not known. The gamma regime's card says
+  which expiries its word and its × are of: the word every open expiry, the × the expiry shown, so
+  the two can point apart. Logic, no back-test; graded forward as a version of its own.
 - 2026-12-28, the order flow's push in the model (model version 2026-12-28.2): guidelines v1.1,
   "Bayes updates the live estimates of movement size and directional pressure. Monte Carlo projects
   paths through the time remaining, with price impact, gamma, and scheduled flows acting where and

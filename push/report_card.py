@@ -2023,7 +2023,8 @@ def _position_said(days: Sequence[DayMark]) -> tuple[str | None, str]:
     """Return the dealer position's morning checks in words: (the share matched, the rest).
 
     The rest: what chance gives, the 95% limits of the mornings' mean once ACT_FROM_DAYS
-    mornings are held, and how many mornings checked a strike.
+    mornings are held, how many mornings checked a strike, and the share matched by the sides a
+    trade's own price gave and by the sides estimated, each alone, once a morning checked it.
     """
     match = position_match(days)
     if match.matched_pct is None:
@@ -2035,6 +2036,17 @@ def _position_said(days: Sequence[DayMark]) -> tuple[str | None, str]:
         if limits is None
         else f"range {fixed_text(limits[0], 0)}% to {fixed_text(limits[1], 0)}%",
         count_noun_text(match.mornings_checked, "morning", "mornings"),
+        *(
+            f"{said} alone {fixed_text(alone, 0)}%"
+            for said, alone in (
+                (
+                    "sides the trade's price gave",
+                    position_match(days, "measured_check").matched_pct,
+                ),
+                ("sides estimated", position_match(days, "estimated_check").matched_pct),
+            )
+            if alone is not None
+        ),
     ]
     return (
         f"{fixed_text(match.matched_pct, 0)}% of strikes matched",

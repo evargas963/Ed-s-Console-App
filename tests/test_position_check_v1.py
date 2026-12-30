@@ -137,6 +137,13 @@ def test_the_record_of_mornings_says_the_share_matched_and_how_many_mornings():
         "75% of strikes matched",
         "chance alone gives 50% · 2 mornings",
     )
+    # each part of the day's trades alone, once a morning checked it: INDUCED counts
+    days[1]["measured_check"] = {"strikes_checked": 4, "strikes_matched": 3}
+    days[2]["estimated_check"] = {"strikes_checked": 10, "strikes_matched": 4}
+    assert report_card._position_said(days)[1] == (
+        "chance alone gives 50% · 2 mornings · sides the trade's price gave alone 75% · "
+        "sides estimated alone 40%"
+    )
 
 
 def test_twenty_mornings_give_the_range_of_their_mean():
