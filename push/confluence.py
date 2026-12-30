@@ -16,7 +16,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from multiprocessing.connection import Connection
-from typing import Literal, NotRequired, TypedDict
+from typing import Any, Concatenate, Literal, NotRequired, TypedDict
 
 import live_market_plane as lmp
 from app.options.order_flow.state import (
@@ -1201,14 +1201,24 @@ def _scored(
 def _serve(jobs: Connection) -> None:
     """Answer each job the program hands over `jobs`, in the calculation's own process.
 
-    Each is (the job, its arguments), answered (what it returned, None), or (None, what it
-    raised) with its traceback logged here. The program's end, however it ends, closes its end
-    of the pipe: the read fails on it (EOFError) and the process ends with it, so none is left
-    running, holding the .venv's interpreter (measured 2026-12-29 of a pool's process, which
-    waited on).
+    Each is (the job, its arguments, whether it is a job on a ticker's list), answered (what
+    it returned, None), or (None, what it raised) with its traceback logged here. A ticker's
+    list is held here from one job to the next: the program sends it whole, or the items
+    changed since, by their place (_Link.send_on). The program's end, however it ends, closes
+    its end of the pipe: the read fails on it (EOFError) and the process ends with it, so none
+    is left running, holding the .venv's interpreter (measured 2026-12-29 of a pool's process,
+    which waited on).
     """
+    held: dict[str, list[Any]] = {}
     while True:
-        job, args, kwargs = jobs.recv()
+        job, args, kwargs, on_list = jobs.recv()
+        if on_list:
+            ticker: str = args[0]
+            sent: list[Any] | dict[int, Any] = args[1]
+            if isinstance(sent, dict):
+                sent = [sent.get(i, item) for i, item in enumerate(held[ticker])]
+            held[ticker] = sent
+            args = (ticker, sent, *args[2:])
         try:
             answer = (job(*args, **kwargs), None)
         except Exception as failed:  # the program's thread raises it (CalcProcess.run)
@@ -1231,6 +1241,29 @@ class _Link:
         self.process = context.Process(target=_serve, args=(theirs,), daemon=True)
         self.process.start()
         theirs.close()
+        #: ticker -> the list its process holds (_serve), so it ends with that process
+        self.held: dict[str, list[Any]] = {}
+
+    def send_on(
+        self,
+        job: Callable[..., object],
+        ticker: str,
+        items: list[Any],
+        args: tuple[object, ...],
+        kwargs: Mapping[str, object],
+    ) -> None:
+        """Send `job` on `ticker`'s list `items`, which the process then holds (_serve).
+
+        Sent are the items that are not the very ones it holds, by their place; `items` whole
+        when it holds no list of the ticker, or one of another length.
+        """
+        before = self.held.get(ticker, [])
+        sent: list[Any] | dict[int, Any] = items
+        if len(before) == len(items):
+            pairs = enumerate(zip(items, before, strict=True))
+            sent = {i: item for i, (item, was) in pairs if item is not was}
+        self.jobs.send((job, (ticker, sent, *args), kwargs, True))
+        self.held[ticker] = items
 
     def end(self) -> None:
         """End the process and wait until it has ended, then close its pipe.
@@ -1295,17 +1328,38 @@ class CalcProcess:
         the next one prices (server._price_chain); it is waited for (_Link.end), and the next
         job starts a new process.
         """
+        return self._answered(job.__name__, lambda link: link.jobs.send((job, args, kwargs, False)))
+
+    def run_on[Item, **P, T](
+        self,
+        job: Callable[Concatenate[str, list[Item], P], T],
+        ticker: str,
+        items: list[Item],
+        *args: P.args,
+        **kwargs: P.kwargs,
+    ) -> T:
+        """Return `job` of `ticker` and its list `items`, run in the process as `run` runs one.
+
+        The process holds each ticker's list from one job to the next, so only the items that
+        are not the very ones of the job before are sent (measured 2026-12-30 in the session: a
+        chain sent whole at every reprice was 8.5% of all the interpreter's time, few of its
+        contracts changed). An item is never changed in place: a changed one is a new one.
+        """
+        return self._answered(
+            job.__name__, lambda link: link.send_on(job, ticker, items, args, kwargs)
+        )
+
+    def _answered(self, name: str, send: Callable[[_Link], None]) -> Any:
+        """Return the process's answer to the job `name` that `send` sends it (run, run_on)."""
         with self._turn:
             link = self._started()
             try:
-                link.jobs.send((job, args, kwargs))
+                send(link)
                 answer, failed = link.jobs.recv()
             except (EOFError, OSError) as ended:
                 self._link = None
                 link.end()
-                raise CalcProcessEnded(
-                    f"the process of {job.__name__} ended before it answered"
-                ) from ended
+                raise CalcProcessEnded(f"the process of {name} ended before it answered") from ended
         if failed is not None:
             raise failed
         return answer
