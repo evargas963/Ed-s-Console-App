@@ -421,12 +421,13 @@ def test_the_typed_records_fields_no_dictionary_holds_only_fall() -> None:
 def test_a_record_built_on_a_record_is_counted_with_its_own_fields() -> None:
     """A class whose base is a typed record is one too, through any number of others.
 
-    StrikeRows is built on MeasureRows (a TypedDict) and PerStrikeView on StrikeRows: the fields
-    each adds are a typed record's, counted and named like any other.
+    StrikeRows is built on MeasureRows (a TypedDict); ShownCell on GridCell, itself built on
+    ProjectedCell (a TypedDict): the fields each adds are a typed record's, counted and named like
+    any other.
     """
     assert {
         ("calc.terrain_engine.StrikeRows", "gex"),
-        ("calc.terrain_engine.PerStrikeView", "strike_rows_by_expiry"),
+        ("push.surface.ShownCell", "at_spot"),
     } <= _records()
 
 

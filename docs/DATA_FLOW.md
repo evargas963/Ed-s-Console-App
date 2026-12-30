@@ -644,8 +644,8 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   one, as on the chain screens: `push.chain.expiry_asked`), and the Confluence matrix (one expiry,
   so none chosen is the front one, `calc.terrain_engine.front_expiry`, as on the chain screens:
   `push.confluence.confluence_payload`). A listed expiry's rows are its contracts alone, by Schwab's
-  expirationDate (`calc.terrain_engine.per_strike_view`'s `by_expiry`, one pricing pass with the
-  whole book, its charm the expiry's own charm map); All Expirations (null) is the whole book; an
+  expirationDate (`calc.terrain_engine.expiry_strike_rows`, from the one pricing of the whole book
+  when a panel asks them, its charm the expiry's own charm map); All Expirations (null) is the whole book; an
   expiry the chain does not list is answered with why, never another expiry's rows
   (`push.strike_rows.rows_of`). One rule reads the expiry a request asks for, for every panel that
   takes one (`push.strike_rows.expiry_chosen`): a request that names no expiry is answered with why,

@@ -125,7 +125,7 @@ class MeasureRows(TypedDict):
 
 
 class LeftOut(NamedTuple):
-    """The contracts a book's GEX, DEX, vanna or charm sums leave out (_strike_rows).
+    """The contracts a book's GEX, DEX, vanna or charm sums leave out (strike_rows).
 
     `left_out_count`: those with open interest above 0 that cannot be priced from what Schwab
     sent, holding `left_out_oi`; `not_known`: those whose open interest Schwab did not send.
@@ -153,12 +153,6 @@ class StrikeRows(MeasureRows):
     dex_left_out: LeftOut
     vanna_left_out: LeftOut
     charm_left_out: LeftOut
-
-
-class PerStrikeView(StrikeRows):
-    """per_strike_view's rows: the whole book's, and each listed expiry's own."""
-
-    strike_rows_by_expiry: dict[str, StrikeRows]
 
 
 #: where the busiest strikes sit against the walls (PositioningMigration's busiest_vs_walls): all
@@ -269,7 +263,7 @@ class TerrainSnapshot:
     headline_source: str = ""
 
     # levels: every level in this dataclass is the whole book's (the multi-expiry chain); one
-    # expiry's rows are per_strike's by_expiry
+    # expiry's rows are expiry_strike_rows'
     gamma_flip: float | None = None
     call_wall: float | None = None
     put_wall: float | None = None
@@ -338,11 +332,9 @@ class TerrainSnapshot:
     #: The LIVE per-strike map the walls were picked from; the per-strike panel reads it, at
     #: no additional vendor cost — the chain is already in hand. Kept OUT of to_dict() for the
     #: same reason as `profile`: too heavy for every poll; the strikes endpoint reads it directly.
-    #: per_strike_view's rows (the whole book's gex, dex, oi, vanna and charm, and each expiry's);
-    #: with no book priced, each is empty.
-    per_strike: PerStrikeView = field(
-        default_factory=lambda: per_strike_view({}, {}, {}, {}), repr=False
-    )
+    #: strike_rows' rows of the whole book (gex, dex, oi, vanna and charm; an expiry's own are
+    #: expiry_strike_rows); with no book priced, each is empty.
+    per_strike: StrikeRows = field(default_factory=lambda: strike_rows({}, {}), repr=False)
     #: The exposure_books every number above was priced from ({(expiry, dte): (book, diag)}):
     #: the gamma-surface grid is shaped from them, so levels, per-strike rows and heatmap
     #: cells come from one pricing pass.
@@ -928,7 +920,7 @@ def _per_strike_measure_rows(exposures: dict[float, Bucket]) -> MeasureRows:
     return {"dex": dex, "oi": oi, "vanna": vanna}
 
 
-def _strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]) -> StrikeRows:
+def strike_rows(exposures: dict[float, Bucket], charm: dict[float, CharmBucket]) -> StrikeRows:
     """Return one book's GEX rows (per_strike_rows), DEX, OI and vanna rows, and charm rows.
 
     A charm row is each strike of the book, ascending, with its net charm exposure of `charm`
@@ -1030,8 +1022,8 @@ def charm_left_out(charms: Collection[CharmBucket]) -> LeftOut:
 def expiry_book(books: dict[ExpiryKey, Book], expiry: str) -> dict[float, Bucket]:
     """Return one expiry's exposure book: each strike's bucket over that expiry's contracts.
 
-    The one producer of an expiry's book, which the strike rows' `by_expiry`, the gamma heatmap's
-    column and the Confluence matrix read: its books in `books` (exposure_books, one per
+    The one producer of an expiry's book, which its strike rows, the gamma heatmap's column, the
+    option chain and the Confluence matrix read: its books in `books` (exposure_books, one per
     daysToExpiration Schwab sent its contracts under, an AM- and a PM-settled series of one date
     apart) merged (merge_exposure_books); an expiry with no book has no strike.
     """
@@ -1039,27 +1031,16 @@ def expiry_book(books: dict[ExpiryKey, Book], expiry: str) -> dict[float, Bucket
     return dated[0][0] if len(dated) == 1 else merge_exposure_books(dated)[0]
 
 
-def per_strike_view(
-    books: dict[ExpiryKey, Book],
-    exposures: dict[float, Bucket],
-    charm_by_expiry: dict[str | None, dict[float, CharmBucket]],
-    charm_by_strike: dict[float, CharmBucket],
-) -> PerStrikeView:
-    """Return the per-strike rows of the whole book and of each listed expiry, from one pricing.
+def expiry_strike_rows(snap: TerrainSnapshot, expiry: str) -> StrikeRows | None:
+    """Return one listed expiry's per-strike rows; None when the chain priced lists no `expiry`.
 
-    The whole book is `exposures`, the merge of the chain's exposure_books `books`, with its charm
-    map `charm_by_strike` (the merge of `charm_by_expiry`); an expiry's rows are its own book
-    (expiry_book) and its own charm map. A contract with no expiry date is in the whole book only:
-    it belongs to no expiry a page can choose.
+    From the levels' one pricing: the expiry's own book (expiry_book) and its own charm map.
+    Made when a panel asks them: a page shows one expiry at a time, and SPY lists 35. A contract
+    with no expiry date is in the whole book only: it belongs to no expiry a page can choose.
     """
-    listed = sorted({expiry for expiry, _dte in books if expiry is not None})
-    return {
-        **_strike_rows(exposures, charm_by_strike),
-        "strike_rows_by_expiry": {
-            expiry: _strike_rows(expiry_book(books, expiry), charm_by_expiry[expiry])
-            for expiry in listed
-        },
-    }
+    if all(listed != expiry for listed, _dte in snap.exposure_books):
+        return None
+    return strike_rows(expiry_book(snap.exposure_books, expiry), snap.charm_by_expiry[expiry])
 
 
 #: a wall's geometry against the price (wall_geometry_state)
@@ -1491,9 +1472,7 @@ def compute_terrain(
         strikes_used=len(exposures),
         dollarized=exposures_have_dollar_gex(exposures),
         # the LIVE per-strike map, computed from THIS chain; session volume is carried alongside.
-        per_strike=per_strike_view(
-            books, exposures, by_expiry["charm_by_expiry"], by_expiry["charm_by_strike"]
-        ),
+        per_strike=strike_rows(exposures, by_expiry["charm_by_strike"]),
         exposure_books=books,
         **by_expiry,
         **_expiry_fields(books),

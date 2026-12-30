@@ -476,7 +476,7 @@ net_charm,A strike's net charm exposure in delta-shares per day: calls' plus put
 net_delta,"A strike's net delta exposure in shares: its calls' plus its puts', Schwab's signed deltas, no holder assumed",derived:calc.math_exposure_core._finish_bucket
 net_dex_dollars,A strike's net delta exposure in dollars: its calls' plus its puts'; None without a price,derived:calc.math_exposure_core._finish_bucket
 net_gamma,"A strike's net gamma exposure in shares per point: its calls' less its puts' (dealers long calls, short puts)",derived:calc.math_exposure_core._finish_bucket
-net_gex,The strike's net gamma exposure in this expiry as the levels priced it; in dollars per 1% move; None with no surface value at the strike,derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.confluence_composite.readings
+net_gex,The strike's net gamma exposure in this expiry as the levels priced it; in dollars per 1% move; None with no value at the strike,derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.confluence_composite.readings
 net_gex_1pct,A strike's net gamma exposure in dollars per 1% move: its calls' less its puts'; None without a price,derived:calc.math_exposure_core._finish_bucket
 net_gex_at_spot,Net gamma exposure of the whole book at the price; in dollars per 1% move; None when not known,derived:calc.math_exposure_core.book_net_gex
 net_gex_at_spot_text,Net GEX at the price as the screen shows it,text:net_gex_at_spot
@@ -565,7 +565,7 @@ pdh,Prior Day High (PDH): the prior session's daily candle high as Schwab sent i
 pdl,Prior Day Low (PDL): the prior session's daily candle low as Schwab sent it,schwab:pricehistory.candles.*.low|derived:calc.liquidity_value_engine.get_previous_day_levels
 peaks,Each shaded column's largest size over the expiry: what a cell is shaded against,derived:calc.confluence_composite.build_matrix
 pending,How many of them the daemon holds with no tick landed yet,derived:push.surface._stream_coverage
-per_strike,"The per-strike rows of the whole book and of each expiry (GEX, DEX, OI, vanna and charm); its PerStrikeView; each empty with no book priced",derived:calc.terrain_engine.per_strike_view
+per_strike,"The per-strike rows of the whole book (GEX, DEX, OI, vanna and charm); each empty with no book priced",derived:calc.terrain_engine.strike_rows
 pin_candidate,OI Pin: the strike with the most open interest within one expected move; of the expiry settling at today's close; None when not known,derived:calc.terrain_engine.pin_by_open_interest
 pin_candidate_text,OI Pin as the screen shows it,text:pin_candidate
 pin_expected_moves,"OI Pin's distance from the price in expected moves: ln(price/strike) / (sigma * sqrt(T)); None when OI Pin is not known",derived:calc.terrain_engine.pin_by_open_interest
@@ -697,7 +697,7 @@ session_date,The session date of a posted price-level snapshot,ours:calc.liquidi
 session_scope,The trading-session character of the hours the level is read over,ours:calc.liquidity_value_engine.PriceLevelValue.to_contract_dict
 sessions,"Every date's market sessions as Schwab's /markets answered them, by ET date (YYYY-MM-DD)",derived:time_et.record_markets
 sessions_counted,How many completed sessions with regular-hours bars the hold counts were counted over; the newest HOLD_WINDOW_SESSIONS at most,derived:calc.liquidity_value_engine.hold_counts
-settled,"Of a strike's contracts, those with no time left at the valuation instant; they hold no vanna; a book's, summed over its strikes",derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.terrain_engine._strike_rows
+settled,"Of a strike's contracts, those with no time left at the valuation instant; they hold no vanna; a book's, summed over its strikes",derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.terrain_engine.strike_rows
 share_pct,Where a gap direction's share is marked on its bar: the share in percent of the bar's width,derived:open_gap.open_gap_record
 share_text,The share of that direction's opens whose first 5 minutes followed the gap as the screen shows it,derived:open_gap.open_gap_record
 shift,How many rows a strike window is panned from its centre; a whole number,asked:shift
@@ -970,7 +970,6 @@ newest_book,The newest book Schwab sent for a symbol on its service; None while 
 tape_prints,"A symbol's trades on the tape in the order they were received, each as kept",ours:app.options.order_flow.state.prints
 venues_disagree,"Whether the two books' tilts are opposite at each depth the card reads (1, 3, 5)",ours:calc.order_flow.readout_card
 charm_left_out,"The contracts a book's charm sums leave out, counted",derived:calc.terrain_engine.charm_left_out
-strike_rows_by_expiry,"Each listed expiry's own per-strike rows, from its own book and charm map; by expiry",derived:calc.terrain_engine.per_strike_view
 brought_trade,Whether the LEVELONE message that made a record's version took a field of the last trade,ours:stream_spine.MessageBus._merge
 readings,"Every strike's readings of the expiry, by strike",derived:calc.confluence_composite.build_matrix
 bought,"Contracts bought at the strike in the look-back, calls and puts; an estimate; None when not known",derived:calc.option_window.strike_look_back

@@ -21,6 +21,7 @@ import live_market_plane as lmp
 import server
 from calibration.complete_chain_capture import CAPTURE_BASIS
 from option_contract import read_chain
+from push import chain as push_chain
 from push import surface as push_surface
 from push import terrain as push_terrain
 from push.asked import PanelAsk
@@ -107,13 +108,16 @@ def test_the_heatmap_grid_is_built_when_a_page_first_asks_it_never_as_it_is_publ
     publication nor the beat's restamp builds the grid (measured 2026-12-30 on SPY's captured
     chain, 13,064 contracts: projecting and stamping it took 136 to 160 ms of the about 360 ms
     each publication held the program's lock, at every pricing of every ticker, for a grid the
-    matrix does not read). The heatmap's panel asks, and the grid is built from that same
-    pricing, once: a second ask is given the same grid.
+    matrix does not read), nor does an option chain page, whose net GEX is its expiry's book.
+    The heatmap's panel asks, and the grid is built from that same pricing, once: a second ask
+    is given the same grid.
     """
     levels = levels_of(_ON)
     assert levels.surface_maker is not None and not levels.surface_built
     _daemon(_CRWD["spot"], _AT.timestamp() + 1, _ON)  # the next beat
     server.restamp_open_surfaces(_AT.timestamp() + 1)
+    chain = push_chain.chain(ticker_storage_key(_ON), _AT.timestamp(), {"expirationDate": None})
+    assert any(row["net_gex"] for row in chain["ladder"])
     assert levels_of(_ON) is levels and not levels.surface_built
     panel, again = _call(_ON), _call(_ON)
     assert "cells" in panel and "cells" in again and levels.surface_built

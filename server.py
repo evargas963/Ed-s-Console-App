@@ -2290,7 +2290,7 @@ def _position_record(tk: str, day: DayMark, now: datetime) -> None:
     if published is None or time_et.et_date(now).isoformat() != call_et_date:
         return
     chain = published.priced_chain
-    traded = traded_today([c.symbol for c in chain if c.symbol], call_et_date)
+    traded = traded_today(published.contracts_by_symbol, call_et_date)
     day["position_marks"] = position_marks(chain, position_changes(chain, traded))
     before = matrix_record_store.days(tk)
     if (

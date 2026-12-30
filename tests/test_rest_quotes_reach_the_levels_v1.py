@@ -39,7 +39,7 @@ import app.options.order_flow.streaming as ofs
 import live_market_plane as lmp
 import server
 import time_et
-from calc.terrain_engine import PerStrikeView, compute_terrain
+from calc.terrain_engine import StrikeRows, compute_terrain
 from option_contract import QUOTE_TIMES, newest_time, quote_values, read_chain
 from state import level_store
 from stream_spine import MessageBus, verbatim_msg
@@ -171,7 +171,7 @@ def _quoted_chain(answer: dict) -> list:
     ]
 
 
-def _levels_of(chain: list, at: float) -> PerStrikeView:
+def _levels_of(chain: list, at: float) -> StrikeRows:
     """Each strike's row of `chain` priced at the capture's spot as of `at`."""
     now = datetime.fromtimestamp(at, ET)
     return compute_terrain(TK, chain, _SPOT, now=now, sessions=time_et.sessions()).per_strike

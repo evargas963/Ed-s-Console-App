@@ -14,7 +14,7 @@ import pytest
 
 import server
 import time_et
-from calc.terrain_engine import PerStrikeView, compute_terrain, level_moves, positioning_migration
+from calc.terrain_engine import StrikeRows, compute_terrain, level_moves, positioning_migration
 from calibration.complete_chain_capture import CAPTURE_BASIS
 from db import last_capture_per_day
 from numeric_contract import dollars_text
@@ -198,7 +198,7 @@ def _prior_gex(body: push_strikes.StrikesPanel) -> dict[float, float]:
     return {r["strikePrice"]: r["prior"] for r in body["today"] if r["prior"] is not None}
 
 
-def _gex(per_strike: PerStrikeView) -> dict[float, float]:
+def _gex(per_strike: StrikeRows) -> dict[float, float]:
     """Return a day's own net GEX by strike, from its per-strike rows."""
     return {r.strikePrice: r.value for r in per_strike["gex"] if r.value is not None}
 

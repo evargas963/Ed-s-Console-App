@@ -713,7 +713,6 @@ calc.terrain_engine.MigrationRow,net_gex_change,derived:calc.terrain_engine.posi
 calc.terrain_engine.MigrationRow,prior,derived:calc.terrain_engine.positioning_migration,The strike's net GEX the prior session; None when that day holds none
 calc.terrain_engine.MigrationRow,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine.positioning_migration,The strike
 calc.terrain_engine.MigrationRow,value,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net GEX today in dollars per 1% move; None when not known
-calc.terrain_engine.PerStrikeView,strike_rows_by_expiry,derived:calc.terrain_engine.per_strike_view,"Each listed expiry's own rows, by expiry"
 calc.terrain_engine.PinStrike,pin_candidate,derived:calc.terrain_engine.pin_by_open_interest,The strike with the most open interest within one expected move
 calc.terrain_engine.PinStrike,pin_expected_moves,derived:calc.terrain_engine.pin_by_open_interest,Its distance from the price in expected moves
 calc.terrain_engine.PinStrike,pin_minutes_to_close,derived:calc.terrain_engine.pin_by_open_interest,The minutes to the close its expiry settles at
@@ -742,9 +741,9 @@ calc.terrain_engine.StrikeRows,charm_left_out,derived:calc.terrain_engine.charm_
 calc.terrain_engine.StrikeRows,dex_left_out,derived:calc.terrain_engine.dex_left_out,"The contracts the book's DEX sums leave out, counted"
 calc.terrain_engine.StrikeRows,gex,derived:calc.math_exposure_core.compute_exposures_by_strike,"The book's net GEX rows, one per strike, ascending"
 calc.terrain_engine.StrikeRows,gex_left_out,derived:calc.terrain_engine.gex_left_out,"The contracts the book's GEX sums leave out, counted"
-calc.terrain_engine.StrikeRows,settled,derived:calc.terrain_engine._strike_rows,"The book's settled contracts: no time left, so no vanna or charm"
+calc.terrain_engine.StrikeRows,settled,derived:calc.terrain_engine.strike_rows,"The book's settled contracts: no time left, so no vanna or charm"
 calc.terrain_engine.StrikeRows,vanna_left_out,derived:calc.terrain_engine.vanna_left_out,"The contracts the book's vanna sums leave out, counted"
-calc.terrain_engine.StrikeValue,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine._strike_rows|derived:calc.terrain_engine._per_strike_measure_rows,The strike
+calc.terrain_engine.StrikeValue,strikePrice,schwab:chains.callExpDateMap.*.strikePrice|schwab:chains.putExpDateMap.*.strikePrice|derived:calc.terrain_engine.strike_rows|derived:calc.terrain_engine._per_strike_measure_rows,The strike
 calc.terrain_engine.StrikeValue,value,derived:calc.math_exposure_core.compute_exposures_by_strike|derived:calc.math_exposure_core.strike_total_oi|derived:calc.math_levels.compute_charm_by_strike,"The strike's value of the measure (net DEX $, OI, net vanna or charm)"
 calc.terrain_engine.TerrainSnapshot,absolute_gamma_strike,derived:calc.math_exposure_core.pick_absolute_gamma_strike,Gamma Total: the strike with the largest total gamma; None when not known
 calc.terrain_engine.TerrainSnapshot,atm_iv_pct_by_expiry,derived:calc.terrain_engine.atm_by_expiry,Each expiry's at-the-money implied volatility in percent; None for one without both ATM legs priced
@@ -779,7 +778,7 @@ calc.terrain_engine.TerrainSnapshot,pcr_all,derived:calc.math_exposure_core.put_
 calc.terrain_engine.TerrainSnapshot,pcr_by_expiry,derived:calc.math_exposure_core.put_call_oi_ratio,Each expiry's put/call open interest ratio; None for one with a strike's open interest unknown or no call open interest
 calc.terrain_engine.TerrainSnapshot,pcr_volume_all,derived:calc.math_exposure_core.put_call_volume_ratio,The put/call volume ratio over every expiry; None with a contract's volume unreported or no call traded
 calc.terrain_engine.TerrainSnapshot,pcr_volume_by_expiry,derived:calc.math_exposure_core.put_call_volume_ratio,Each expiry's put/call volume ratio; None for one with a contract's volume unreported or no call traded
-calc.terrain_engine.TerrainSnapshot,per_strike,derived:calc.terrain_engine.per_strike_view,The per-strike rows the walls were picked from
+calc.terrain_engine.TerrainSnapshot,per_strike,derived:calc.terrain_engine.strike_rows,The whole book's per-strike rows the walls were picked from
 calc.terrain_engine.TerrainSnapshot,pin_candidate,derived:calc.terrain_engine.pin_by_open_interest,OI Pin: the strike with the most open interest within one expected move; of the expiry settling at today's close; None when not known
 calc.terrain_engine.TerrainSnapshot,pin_expected_moves,derived:calc.terrain_engine.pin_by_open_interest,"OI Pin's distance from the price in expected moves: ln(price/strike) / (sigma * sqrt(T)); None when OI Pin is not known"
 calc.terrain_engine.TerrainSnapshot,pin_minutes_to_close,derived:calc.terrain_engine.pin_by_open_interest,The minutes from the read to the close OI Pin's expiry settles at; None when OI Pin is not known

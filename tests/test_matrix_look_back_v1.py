@@ -631,6 +631,20 @@ def test_the_days_option_flow_is_every_step_the_stream_held_of_each_contract():
     assert option_flow(bare, held).hedge is None
 
 
+def test_a_day_asked_between_messages_is_the_newest_each_time():
+    """Asked after every message of the record, the day ends as one asked once does.
+
+    What an earlier ask was given is kept only until the contract's next message.
+    """
+    bus, state = MessageBus(), OrderFlowState()
+    state.current = bus.current
+    for m in FX["messages"]:
+        record = on_the_bus(bus, "LEVELONE_OPTIONS", m["content"], m["ts_recv"], m["timestamp"])
+        apply_record(state, "LEVELONE_OPTIONS", record)
+        state.traded_today(FX["symbols"], DAY)
+    assert state.traded_today(FX["symbols"], DAY) == _replayed().traded_today(FX["symbols"], DAY)
+
+
 def test_a_record_of_another_day_is_not_read():
     """The record is of 2026-11-23: asked for another day's window, it reads nothing."""
     assert _replayed().look_back(FX["symbols"], "2026-11-24", START) == {}

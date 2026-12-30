@@ -2235,7 +2235,7 @@ def confluence_payload(
     # the dealers' position now: the morning's open interest, moved by each contract's trades of
     # the day as the stream held them, over every open expiry (calc.dealer_position)
     chain = [c for e in listed for c in published.priced_by_expiry[e["expirationDate"]]]
-    held = traded_today([c.symbol for c in chain if c.symbol], today.isoformat())
+    held = traded_today(published.contracts_by_symbol, today.isoformat())
     # the scores run to the next regular close: from now in a session, and from the levels'
     # own valuation once the market has closed and they stand (calc.obligations.Horizon)
     span = horizon(sessions(), valued_at, now)

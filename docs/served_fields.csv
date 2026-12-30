@@ -367,7 +367,7 @@ push.chain.ServedLadderRow,at_spot,derived:calc.terrain_engine.nearest_strike,Wh
 push.chain.ServedLadderRow,call,ours:push.chain._shown,The call Schwab lists at the row's strike as the chain screens show it; None with no call on the row
 push.chain.ServedLadderRow,call_itm,derived:calc.terrain_engine.chain_ladder,Whether the row's call is in the money: its money intrinsic value above 0; None with no call or no value sent
 push.chain.ServedLadderRow,first,derived:calc.terrain_engine.chain_ladder,Whether the row is the first of its strike: a second contract at one strike and side has a row of its own
-push.chain.ServedLadderRow,net_gex,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure in this expiry as the levels priced it; in dollars per 1% move; None with no surface value at the strike
+push.chain.ServedLadderRow,net_gex,derived:calc.math_exposure_core.compute_exposures_by_strike,The strike's net gamma exposure in this expiry as the levels priced it; in dollars per 1% move; None with no value at the strike
 push.chain.ServedLadderRow,net_gex_text,text:net_gex,The net gamma exposure as the screen shows it: compact dollars
 push.chain.ServedLadderRow,put,ours:push.chain._shown,The put Schwab lists at the row's strike as the chain screens show it; None with no put on the row
 push.chain.ServedLadderRow,put_itm,derived:calc.terrain_engine.chain_ladder,Whether the row's put is in the money: its money intrinsic value above 0; None with no put or no value sent

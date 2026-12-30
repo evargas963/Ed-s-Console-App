@@ -1,6 +1,6 @@
 """The `chain` panel: one expiry of a ticker's full chain, as the chain screens show it.
 
-Read from State: the published levels' priced chain and heatmap (state.level_store), each
+Read from State: the published levels' priced chain and exposure books (state.level_store), each
 contract's newest streamed values (app.options.order_flow.state) and the live price. Sent again on
 each streamed quote of the ticker (server.FLOW_PANELS). The Chain ladder, Strike Detail and
 Structures each ask it with their own expiry.
@@ -15,8 +15,8 @@ from typing import Literal, TypedDict
 
 import live_market_plane as lmp
 from app.options.order_flow.state import rest_quotes, streamed_values
-from calc.math_exposure_core import overlay_sources
-from calc.terrain_engine import LadderRow, chain_ladder, front_expiry
+from calc.math_exposure_core import Bucket, bucket_metric, overlay_sources
+from calc.terrain_engine import LadderRow, chain_ladder, expiry_book, front_expiry
 from numeric_contract import (
     count_text,
     dollars_text,
@@ -32,7 +32,7 @@ from push.spot import resolve_spot
 from push.strike_rows import expiry_chosen
 from push.verdict import LevelsVerdict, terrain_cache_get
 from state import level_store, overlay_store
-from state.level_store import GammaSurface, ProjectedCell, PublishedLevels, SurfaceColumn
+from state.level_store import PublishedLevels
 from time_et import ET, et_date, expiration_text, option_close_product, sessions
 
 # the program's one log (capture._start_log: the day's file and the window)
@@ -89,7 +89,7 @@ type SeriesField = Literal[
 class ServedLadderRow(LadderRow[ChainLeg]):
     """A ladder row as the chain panel serves it (_served_ladder).
 
-    The row, its strike as the screen shows it, its net GEX in this expiry (None with no surface
+    The row, its strike as the screen shows it, its net GEX in this expiry (None with no
     value at the strike) with that as text, and its contract-level fields.
     """
 
@@ -146,31 +146,6 @@ class NoChain(LevelsVerdict):
     available: Literal[False]
     chain_scope: NoChainScope
     none_said: str
-
-
-def _net_gex_column(surf: GammaSurface | None, expiration: str) -> dict[float, float | None] | None:
-    """Return the heatmap's net GEX by strike in `expiration`; None without a surface.
-
-    The surface's columns are the books' expirationDates, and the books group every contract of
-    the priced chain the ladder reads (server.project_gamma_surface), so `expiration`, a
-    contract's, has one: a column missing raises, and the panel fails in words.
-    """
-    if surf is None:
-        return None
-    columns: list[SurfaceColumn] = surf["expirations"]
-    col = [e["expirationDate"] for e in columns].index(expiration)
-    column: dict[float, float | None] = {}
-    cell: ProjectedCell
-    for cell in surf["cells"]:
-        column[cell["strikePrice"]] = cell["gex"][col]
-    return column
-
-
-def _net_gex_at(column: dict[float, float | None] | None, strike: float) -> float | None:
-    """Return the column's net GEX at `strike`; None without a column or a value there."""
-    if column is None:
-        return None
-    return column.get(strike)
 
 
 def _newest(
@@ -249,14 +224,14 @@ def _series(row: LadderRow[ChainLeg], days: dict[object, str | None]) -> Series:
 
 
 def _served_ladder(
-    ladder: list[LadderRow[ChainLeg]], column: dict[float, float | None] | None
+    ladder: list[LadderRow[ChainLeg]], book: dict[float, Bucket]
 ) -> list[ServedLadderRow]:
     """Each ladder row with its net GEX in this expiry and its contract-level fields (_series).
 
-    The net GEX is the expiry's column of the surface, as the heatmap publishes it
-    (_net_gex_column): Strike Detail shows it beside this expiry's contracts -- one value, one
-    producer. Each lastTradingDay sent is read as its ET date once (an expiry's contracts are
-    sent one).
+    The net GEX is the expiry's `book` at the strike, the one the heatmap's column is made of
+    (calc.terrain_engine.expiry_book): Strike Detail shows it beside this expiry's contracts --
+    one value, one producer; None at a strike with no bucket. Each lastTradingDay sent is read
+    as its ET date once (an expiry's contracts are sent one).
     """
     legs: list[ChainLeg] = [
         leg for row in ladder for leg in (row["call"], row["put"]) if leg is not None
@@ -265,7 +240,8 @@ def _served_ladder(
     served: list[ServedLadderRow] = []
     row: LadderRow[ChainLeg]
     for row in ladder:
-        gex = _net_gex_at(column, row["strikePrice"])
+        bucket = book.get(row["strikePrice"])
+        gex = None if bucket is None else bucket_metric(bucket, "net_gex_1pct")
         served.append(
             {
                 **row,
@@ -395,7 +371,7 @@ def chain(ticker: str, now: float, params: PanelAsk) -> ChainPanel | NoChain:
             resolved,
             not_on_ladder,
         )
-    served = _served_ladder(ladder, _net_gex_column(held.gamma_surface, resolved))
+    served = _served_ladder(ladder, expiry_book(held.snap.exposure_books, resolved))
     return {
         "ticker": t,
         "expirationDate": resolved,
