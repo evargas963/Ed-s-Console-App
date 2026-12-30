@@ -17,10 +17,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import threading
 from array import array
 from collections.abc import Callable
 from datetime import datetime
+from functools import partial
 from itertools import groupby
 
 from app.market_data.schwab.streaming import capture
@@ -128,8 +128,8 @@ def _the_program(
     it (CaptureWriter.run, CaptureWriter.checkpoint), and the console's reader of the bus bound to
     both (streaming.bind_daemon, start_order_flow_stream); begun at `started`, with its restore of
     the look-back at that start (capture.restore_look_back, timed on `clock`, `started` still
-    when none) as capture.serve_console binds it. INDUCED: the restore runs until every message
-    has come, as a whole day's checkpoints take longer than a start's first frames; not
+    when none) run before its reader starts, as capture.serve_console runs it
+    (streaming.restore_records). INDUCED: not
     `newest_written`, the stop comes before the Recorder commits the newest checkpoint, each
     handed to it only once the next is taken; `crashed_restoring`, the program crashes before its
     restore has run, so no checkpoint of its look-back reaches the record, though every message it
@@ -145,17 +145,6 @@ def _the_program(
         writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01)
         stop = asyncio.Event()
         writing = asyncio.create_task(writer.run(daemon.bus.subscribe("", policy=LOG), stop=stop))
-        every_frame = threading.Event()
-        restore: ofs.Restore | None = None
-        if started is not None:
-            at = started
-
-            def restore_after_every_frame() -> None:
-                every_frame.wait(30)
-                if not crashed_restoring:
-                    capture.restore_look_back(db, at, clock or (lambda: at))
-
-            restore = ((SVC, restore_after_every_frame),)
         handed: list[LookBackCheckpoint] = []
 
         def on_checkpoint(checkpoint: LookBackCheckpoint) -> None:
@@ -168,11 +157,12 @@ def _the_program(
             elif len(handed) > 1:
                 writer.checkpoint(handed[-2])
 
-        def restored() -> bool:
-            """Tell whether the restore's thread ended: it ends once it has taken its versions."""
-            return not any(t.name == "look-back restore" for t in threading.enumerate())
-
-        ofs.bind_daemon(daemon, restore=restore, on_checkpoint=on_checkpoint)
+        ofs.bind_daemon(daemon, on_checkpoint=on_checkpoint)
+        if started is not None and not crashed_restoring:
+            at = started
+            ofs.restore_records(
+                ((SVC, partial(capture.restore_look_back, db, at, clock or (lambda: at))),)
+            )
         assert ofs.start_order_flow_stream()
         try:
             # the console's reader, once its loop has subscribed (streaming._bus_loop)
@@ -182,14 +172,9 @@ def _the_program(
                     on_the_bus(daemon.bus, SVC, m["content"], m["ts_recv"], m["timestamp"])
                 await asyncio.sleep(0)  # the reader's turn
                 await until(lambda: not any(s.changed for s in waiting), 10)
-            every_frame.set()
-            await until(restored, 30)
             looks = {start: live.look_back(FX["symbols"], DAY, start) for start in WINDOWS}
             return _whole_records(daemon.bus, next_start), looks
         finally:
-            # a restore still waiting runs now, and ends before the program stops: none outlives it
-            every_frame.set()
-            await until(restored, 30)
             ofs.stop_order_flow_stream()
             ofs.bind_daemon(None)
             stop.set()
@@ -237,7 +222,7 @@ def test_a_restart_halfway_reads_every_window_as_the_program_that_never_stopped(
     of 10:05, and the messages after it to the stop are replayed from the record, each read
     against its contract's record as it stood (the checkpoint's seed): of 2,500 messages only 176
     carry DELTA, so a record begun empty would read most steps with no Greek. The new
-    connection's whole records come while the restore runs, and are taken after it.
+    connection's whole records come once the restore has ended, and are taken after it.
     """
     db = tmp_path / "ed.db"
     whole, _looks = _the_program(db, BEFORE)
@@ -583,6 +568,28 @@ def test_a_start_with_no_checkpoint_of_its_day_restores_nothing(tmp_path, caplog
         assert all(live.look_back(FX["symbols"], day, start) == {} for start in WINDOWS)
 
 
+def test_a_start_has_its_look_back_whole_before_its_reader_starts(tmp_path):
+    """A start's replay ends before the console's reader of the bus starts (restore_records).
+
+    The stopped program's record alone, replayed with no reader started and no message of the
+    new run: its look-back over every window is the stopped program's at its stop, to every
+    digit. The start that ran its replay on a thread beside the reader and the program's other
+    readers of the record took 19.4 s for it on 2026-12-30 (302 checkpoints, 0.7 s alone): each
+    checkpoint decoded gives up Python's lock, and waits for it back behind each busy thread.
+    """
+    db = tmp_path / "ed.db"
+    _whole, stopped = _the_program(db, BEFORE)
+    assert not ofs.FEED.running
+    try:
+        ofs.restore_records(((SVC, partial(capture.restore_look_back, db, STOP, lambda: STOP)),))
+        assert not ofs.FEED.running, "no reader of the bus is started by the replay"
+        looks = {start: live.look_back(FX["symbols"], DAY, start) for start in WINDOWS}
+        assert looks == stopped
+        assert any(any(look.window_totals) for look in looks[WINDOWS[0]].values())
+    finally:
+        live.clear_all_live_state()
+
+
 def test_the_replays_run_in_turn_and_one_that_fails_is_logged_by_its_service(caplog):
     """INDUCED: two replays in turn, the second failing.
 
@@ -597,9 +604,8 @@ def test_the_replays_run_in_turn_and_one_that_fails_is_logged_by_its_service(cap
         raise RuntimeError(msg)
 
     live.clear_all_live_state()
-    live.hold_look_back()
     replays = (("LEVELONE_EQUITIES", lambda: order.append("quotes")), ("LEVELONE_OPTIONS", fails))
     with caplog.at_level(logging.ERROR):
-        ofs._restore(replays)
+        ofs.restore_records(replays)
     assert order == ["quotes", "options"]
     assert "the restore failed (LEVELONE_OPTIONS)" in caplog.text

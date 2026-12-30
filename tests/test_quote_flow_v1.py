@@ -311,13 +311,12 @@ def _kept_at(db, kept_at: float) -> None:
     then changed no option contract's record; the row is written as the Recorder writes it.
     """
     whole = OrderFlowState()
-    whole.hold()
     bus = MessageBus()
     for m in (m for m in MESSAGES if m["ts_recv"] <= kept_at):
         record = on_the_bus(bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"], m["timestamp"])
         whole.take_recorded_quote(record)
-    assert whole.stocks_kept() is None, "none kept while the start's own versions are held"
-    whole.take_held("LEVELONE_EQUITIES", restored=True)
+    assert whole.stocks_kept() is None, "none kept until the start's replay has ended"
+    whole.replay_ended("LEVELONE_EQUITIES", restored=True)
     whole.read_changes_due()  # each change handed to the Recorder
     stocks = whole.stocks_kept()
     assert stocks is not None and json.loads(stocks)["cut"] == max(
@@ -342,9 +341,10 @@ def _restarted(
     """Run the program to STOP, recording, then start it again on `db`; return its quote steps.
 
     INDUCED: at the new connection Schwab's whole record of SPY (a subscription's first message),
-    stamped after every field it held. The new program's own messages come while the record is
-    replayed (capture.replay_quotes), wait (state.OrderFlowState.hold), and are taken after it
-    (take_held, `restored` or not). Returns the new connection's messages, and the steps.
+    stamped after every field it held. The record is replayed first (capture.replay_quotes,
+    `restored` or not: state.OrderFlowState.replay_ended), as a start runs it before its
+    reader, and the new program's own messages are taken after it. Returns the new
+    connection's messages, and the steps.
     """
     old = _recorded(db, [m for m in MESSAGES if m["ts_recv"] < STOP])
     if kept_at is not None:
@@ -355,16 +355,14 @@ def _restarted(
     new = [whole, *(m for m in MESSAGES if m["ts_recv"] >= STOP)]
     live.clear_all_live_state()
     try:
-        live.hold_look_back()
+        capture.replay_quotes(db, STOP, lambda: STOP)
+        live.replay_ended("LEVELONE_EQUITIES", restored=restored)
         bus = MessageBus()
         for m in new:
             record = on_the_bus(
                 bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"], m["timestamp"]
             )
             live.push_level_one("LEVELONE_EQUITIES", record)
-        assert live.quote_steps("SPY") == ([], []), "the start's own quotes wait for the replay"
-        capture.replay_quotes(db, STOP, lambda: STOP)
-        live.take_held_look_back("LEVELONE_EQUITIES", restored=restored)
         return new, live.quote_steps("SPY")
     finally:
         live.clear_all_live_state()
@@ -412,8 +410,7 @@ def test_the_stocks_records_kept_are_whole_as_the_program_that_never_stopped():
     states = [OrderFlowState(), OrderFlowState()]
     buses = [MessageBus(), MessageBus()]
     for state in states:
-        state.hold()
-        state.take_held("LEVELONE_EQUITIES", restored=True)
+        state.replay_ended("LEVELONE_EQUITIES", restored=True)
     never, begun = states
     for m in MESSAGES:
         if m["ts_recv"] >= halfway and begun.stocks_kept() is None:
@@ -442,8 +439,7 @@ def test_the_stocks_records_kept_are_whole_as_the_program_that_never_stopped():
 def test_a_program_whose_stocks_replay_failed_keeps_none_of_their_records():
     """INDUCED: the restore failed. A part of a day is never kept as the day."""
     state = OrderFlowState()
-    state.hold()
-    state.take_held("LEVELONE_EQUITIES", restored=False)
+    state.replay_ended("LEVELONE_EQUITIES", restored=False)
     bus = MessageBus()
     for m in MESSAGES:
         record = on_the_bus(bus, "LEVELONE_EQUITIES", m["content"], m["ts_recv"], m["timestamp"])
@@ -457,38 +453,6 @@ def test_a_start_whose_restore_failed_reads_its_own_minutes_alone(tmp_path):
     new, restarted = _restarted(tmp_path / "ed.db", restored=False)
     assert restarted == _taken(new).quote_steps("SPY")
     assert int(STOP // 10) <= restarted[1][0].flow_interval < int(STOP // 10) + 6
-
-
-def test_a_stocks_replay_that_ends_takes_its_quotes_while_the_options_still_wait():
-    """A start holds each service's versions until its own replay ends, not until both end.
-
-    SPY's messages and an option contract's (SPY's 0DTE 721 call of 2026-11-23, the record's)
-    come while both are held. Once the stocks' replay ends, SPY's quote steps are taken, and the
-    contract's version still waits for its own; it is taken once that ends.
-    """
-    option = next(
-        m
-        for m in fixture_json("real_spy_option_stream_two_strikes_2026_11_23.json")["messages"]
-        if "TOTAL_VOLUME" in m["content"]
-    )
-    contract = option["content"]["key"]
-    live.clear_all_live_state()
-    try:
-        live.hold_look_back()
-        bus = MessageBus()
-        for service, m in [("LEVELONE_OPTIONS", option)] + [
-            ("LEVELONE_EQUITIES", m) for m in MESSAGES
-        ]:
-            record = on_the_bus(bus, service, m["content"], m["ts_recv"], m["timestamp"])
-            live.push_level_one(service, record)
-        assert live.quote_steps("SPY") == ([], []) and live.taken_version(contract) is None
-        live.take_held_look_back("LEVELONE_EQUITIES", restored=True)
-        assert live.quote_steps("SPY") == _replayed().quote_steps("SPY")
-        assert live.taken_version(contract) is None, "the contract waits for its own replay"
-        live.take_held_look_back("LEVELONE_OPTIONS", restored=True)
-        assert live.taken_version(contract) is not None
-    finally:
-        live.clear_all_live_state()
 
 
 def test_the_imbalance_now_is_the_last_minutes_net_in_dollars_and_its_bar_the_nets_share():
