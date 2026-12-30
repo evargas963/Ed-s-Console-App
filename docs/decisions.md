@@ -182,7 +182,9 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   name, read "-" before: Schwab sends a future no NET_CHANGE_PERCENT. (3) The report card, the
   option flow's words, how far the dealers' positions are trusted and the hedging column's hover say
   "this session" and "the session's" where they said "today", which was wrong from midnight until
-  the next open.
+  the next open. The table's headings "Today so far" and "Hedged today" are the picture's he agreed,
+  and stand, as do the readings measured from the day's open ("richer today", "the minutes traded
+  today").
 - 2026-12-30, four changes of the forecast in one new model version (2026-12-30.2), built under his
   order of the day ("we put all in production then we audit to see if we were right or not") and
   audited there. (1) The puts open this morning within 1% of the price on the expiry that settles
