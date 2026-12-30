@@ -181,7 +181,9 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   name, read "-" before: Schwab sends a future no NET_CHANGE_PERCENT. (3) The report card, the
   option flow's words, how far the dealers' positions are trusted and the hedging column's hover say
   "this session" and "the session's" where they said "today", which was wrong from midnight until
-  the next open.
+  the next open. The table's headings "Today so far" and "Hedged today" are the picture's he agreed,
+  and stand, as do the readings measured from the day's open ("richer today", "the minutes traded
+  today").
 - 2026-12-28, the order flow's push in the model (model version 2026-12-28.2): guidelines v1.1,
   "Bayes updates the live estimates of movement size and directional pressure. Monte Carlo projects
   paths through the time remaining, with price impact, gamma, and scheduled flows acting where and
