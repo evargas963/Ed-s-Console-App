@@ -1774,7 +1774,7 @@ def test_the_headline_is_every_strikes_trade_by_the_close_and_its_score():
     )
     assert both["pressure_score"] == pytest.approx((100 * net / gross - 75.0) / 2)
     assert both["pressure_parts_text"] == (
-        f"by the close {100 * net / gross:+.0f} · option flow today -75 · "
+        f"by the close {100 * net / gross:+.0f} · option flow this session -75 · "
         "2 of 2 parts known, equal weight"
     )
     # INDUCED: a contract that traded has no multiplier: the flow is not known, and says why

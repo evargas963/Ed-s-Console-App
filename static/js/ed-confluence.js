@@ -305,17 +305,21 @@
     );
   }
 
-  // the gamma regime: the dealers' side over every expiry and the amplifier at the price
+  // the gamma regime: the dealers' side over every expiry, and the shown expiry's amplifier at
+  // the price; the two can point apart, so the card says which expiries each is of
   function regimeCard(o) {
     return card(
       "cmRegime",
       "Gamma regime",
       "est",
-      [value(o.gamma_regime_text, o.gamma_regime_tone), small("net gamma, all expiries")],
+      [
+        value(o.gamma_regime_text, o.gamma_regime_tone),
+        small("net gamma, all expiries · × this expiry"),
+      ],
       joined(
         [
           o.gamma_regime_reason,
-          "The dealers' net gamma over every open expiry, and the amplifier at the strike nearest the price. Short gamma: their hedging adds to a move (above ×1). Long gamma: it dampens one.",
+          "The word: the dealers' net gamma over every open expiry. Short gamma: their hedging adds to a move. Long gamma: it dampens one. The ×: the amplifier of the expiry shown alone, at the strike nearest the price, above ×1 where it adds to a move; so the two can differ.",
         ],
         " ",
       ),
@@ -629,7 +633,7 @@
       '<th title="Net gamma exposure at this strike in the expiry shown, est., in dollars per 1% move: (calls − puts) × GAMMA × 100 × price² × 1%, on the convention dealers long calls, short puts.">Net gamma<small>this expiry</small></th>' +
       '<th title="Net gamma exposure at this strike over every open expiry, est., in dollars per 1% move: the same sum over every expiry of the chain.">Net gamma<small>all expiries</small></th>' +
       '<th title="What the dealers must trade at this strike by the close, est., in dollars of stock: its delta decay (charm) and its expiry unwind. Plus: they buy.">Due by close</th>' +
-      "<th title=\"The hedging flow of today's option trades at this strike, est., in dollars of stock: each trade read as the customer's side (est.), × DELTA × the multiplier. Plus: the dealers bought stock.\">Hedged today</th>" +
+      "<th title=\"The hedging flow of the session's option trades at this strike, est., in dollars of stock: each trade read as the customer's side (est.), × DELTA × the multiplier. Plus: the dealers bought stock.\">Hedged today</th>" +
       "<th title=\"Schwab's newest trade at this strike: LAST_SIZE, + a customer bought or − sold, by the trade's size and price against the quote in force (est.), with its age; amber and unshaded once older than 30 seconds.\">Traded now<small>size · age</small></th>" +
       "<th title=\"Quoted size, net, puts: the contracts quoted to buy less those quoted to sell at the best prices, every exchange's from Schwab's option book; each cell's hover says what it counts.\">Quoted net<small>puts</small></th>" +
       "<th title=\"Quoted size, net, calls: the contracts quoted to buy less those quoted to sell at the best prices, every exchange's from Schwab's option book; each cell's hover says what it counts.\">Quoted net<small>calls</small></th>" +

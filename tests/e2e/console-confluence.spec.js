@@ -229,7 +229,7 @@ test("every heat cell is its served words, shaded by the one heat rule against i
   await expect(cells.nth(col("Net gammathis expiry"))).toHaveText(row.net_gex_text);
   await expect(cells.nth(col("Due by close"))).toHaveAttribute("title", row.due_by_close_hover);
   expect(row.due_by_close_hover).toBe(
-    "delta decay (charm) " + "-$574.22K" + " · expiry unwind " + "-$24.63M",
+    "delta decay (charm) " + "-$574.22K" + " · expiry unwind " + "+$137.14M",
   );
   expect(errs).toEqual([]);
 });
@@ -509,26 +509,26 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   // is never a zero)
   const direction = page.locator("#cmDirection");
   expect([o.lean_said, o.target_strike_text, o.drift_dollars_text]).toEqual([
-    "▲ Up 60%",
+    "▲ Up 58%",
     "758",
-    "+37¢",
+    "+29¢",
   ]);
   expect(o.lean_without_said).toBe("without funds");
   // said once, in the page's heading, for the card and the Ahead columns alike (operator
   // 2026-12-27: each fact has one place)
   await expect(page.locator("#cmBody thead tr.cms-g th").nth(2)).toHaveText("Ahead");
   await expect(page.locator("#cmMeta")).toContainText(" · forecast without funds");
-  await expect(direction.locator(".cms-v")).toHaveText("▲ Up 60% to close");
+  await expect(direction.locator(".cms-v")).toHaveText("▲ Up 58% to close");
   await expect(direction.locator(".cms-split")).toHaveCount(1);
   // the card's one small line is the options' own odds, never "without funds" again
   await expect(direction.locator(".cms-n")).toHaveText(["options' own odds ▲ Up 54%"]);
   await expect(page.locator("#cmSetup .cms-setup")).toHaveText("▲ toward 758");
   await expect(page.locator("#cmSetup .cms-pair").nth(0)).toHaveText("wrong at756");
-  await expect(page.locator("#cmSetup .cms-pair").nth(1)).toHaveText("758 first54%");
+  await expect(page.locator("#cmSetup .cms-pair").nth(1)).toHaveText("758 first55%");
   await expect(page.locator("#cmNearLean")).toHaveText("15 min ▲ Up 52%");
   expect([o.lean_near_said, o.lean_near_up, o.lean_near_reason]).toEqual([
     "▲ Up 52%",
-    51.775000000000006,
+    51.575,
     null,
   ]);
   // the lean is of the close; the lean at the end of the next 15 minutes stands apart from
@@ -543,7 +543,7 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
     "leveraged funds, not in this forecast: " + o.into_funds_reason + ".",
   );
   expect(told).toContain(o.family_trust_said);
-  expect(told).toContain("Push: net hedging flow +37¢ a share.");
+  expect(told).toContain("Push: net hedging flow +29¢ a share.");
   expect(told).toContain(o.story_text);
   // the funds Schwab has not sent are named, never "not every fund"
   expect(o.into_funds_reason).toBe(
@@ -558,7 +558,10 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   expect(await page.locator("#cmFlow").getAttribute("title")).toContain(o.quote_flow_reason);
   await expect(page.locator("#cmFlow .cms-fill")).toHaveCount(0);
   // Gamma regime: its served words in their tone
-  expect(o.gamma_regime_text).toBe("Short gamma ×1.13");
+  expect(o.gamma_regime_text).toBe("Short gamma ×0.88");
+  // its word is over every expiry and its × of the expiry shown: here they point apart, and
+  // the card says which expiries each is of
+  await expect(page.locator("#cmRegime")).toContainText("net gamma, all expiries · × this expiry");
   await expect(page.locator("#cmRegime .cms-v")).toHaveText(o.gamma_regime_text);
   await expect(page.locator("#cmRegime .cms-v")).toHaveClass(/neg/);
   // Hedging flow: shares and dollars, its size against a normal close as the bar, and the
@@ -566,11 +569,11 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   const hedge = page.locator("#cmHedge");
   // the capture holds no leveraged fund's answer: the net is the dealers' alone, and says
   // partial where it is read
-  expect(o.by_close_short_text).toBe("+2.65M sh · $2.01B · partial");
+  expect(o.by_close_short_text).toBe("+1.70M sh · $1.28B · partial");
   await expect(hedge.locator(".cms-v")).toHaveText(o.by_close_short_text);
   await expect(hedge.locator(".cms-v")).toHaveClass(/pos/);
   expect(await along(hedge.locator(".cms-fill"), "width")).toBeCloseTo(o.by_close_share, 0);
-  expect(o.by_close_share_short_text).toBe("by close · 46% of last 30 min");
+  expect(o.by_close_share_short_text).toBe("by close · 29% of last 30 min");
   await expect(hedge.locator(".cms-ends")).toHaveText(o.by_close_share_short_text);
   const owed = await hedge.getAttribute("title");
   expect(owed).toContain(o.by_close_text);
@@ -1212,7 +1215,7 @@ test("under the table, one strike's band: the setup, each family's points, the d
   await expect(setup.locator(".cms-setup")).toHaveClass(/pos/);
   await expect(setup.locator(".cms-pair")).toHaveText([
     "wrong at756",
-    "758 first54%",
+    "758 first55%",
     // the baseline the report card grades the call against, beside it
     "options' own odds" + o.target_priced_odds_text + "%",
     "touch in " + o.near_window_text + row.touch_near_text + "%",

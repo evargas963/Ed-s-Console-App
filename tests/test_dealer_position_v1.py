@@ -148,7 +148,7 @@ def test_a_sides_trust_is_twice_its_share_right_less_one():
     # one wrong more often than right moves nothing: no side is turned
     assert side_gain(20.0) == 0.0
     assert TRUST_WORDS == (
-        "dealer positions, today's option trades move them at 45% of their size where the "
+        "dealer positions, the session's option trades move them at 45% of their size where the "
         "trade's own price gave the side and 0% where the side was estimated over a volume "
         "step (2p - 1 at a share right p: 72.30% published and a coin); that dealers are long the "
         "calls and short the puts open this morning is an assumption taken whole, but for the puts "

@@ -170,7 +170,7 @@ def position_changes(
 
 #: how far the dealers' positions are trusted, in words (est.): SIDE_TRUST and on_no_side
 TRUST_WORDS = (
-    "dealer positions, today's option trades move them at "
+    "dealer positions, the session's option trades move them at "
     f"{fixed_text(100.0 * SIDE_TRUST.measured, 0)}% of their size where the trade's own price "
     f"gave the side and {fixed_text(100.0 * SIDE_TRUST.estimated, 0)}% where the side was "
     "estimated over a volume step (2p - 1 at a share right p: "

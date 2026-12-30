@@ -179,9 +179,10 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   of", for the time beside it is the newest option value's and not the chain's: on 2026-12-29 at
   10:10 AM CT the heading read "CLOSE · chain as of 10:10 AM CT, 17s old" in the middle of the
   session. (2) The header's Net percent of a future is Schwab's FUTURE_CHANGE_PERCENT under its own
-  name, read "-" before: Schwab sends a future no NET_CHANGE_PERCENT. (3) The report card and the
-  option flow's words say "this session" and "the session's" where they said "today", which was
-  wrong from midnight until the next open.
+  name, read "-" before: Schwab sends a future no NET_CHANGE_PERCENT. (3) The report card, the
+  option flow's words, how far the dealers' positions are trusted and the hedging column's hover say
+  "this session" and "the session's" where they said "today", which was wrong from midnight until
+  the next open.
 - 2026-12-30, four changes of the forecast in one new model version (2026-12-30.2), built under his
   order of the day ("we put all in production then we audit to see if we were right or not") and
   audited there. (1) The puts open this morning within 1% of the price on the expiry that settles
@@ -202,7 +203,9 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   of $SPX is the future /ES's dollars, its contracts at Schwab's own multiplier, in place of SPY's
   (his decision of 2026-12-24): the index's dealers hedge in the future, which trades several times
   SPY's dollars (2026-12-28 and 12-29: $217B and $244B in the regular hours). With no multiplier
-  held, not known. Logic, no back-test; graded forward as a version of its own.
+  held, not known. The gamma regime's card says which expiries its word and its × are of: the word
+  every open expiry, the × the expiry shown, so the two can point apart. Logic, no back-test; graded
+  forward as a version of its own.
 - 2026-12-28, the order flow's push in the model (model version 2026-12-28.2): guidelines v1.1,
   "Bayes updates the live estimates of movement size and directional pressure. Monte Carlo projects
   paths through the time remaining, with price impact, gamma, and scheduled flows acting where and

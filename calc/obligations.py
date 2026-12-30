@@ -2860,8 +2860,8 @@ def _share_said(
 
 
 #: why the day's option flow is "-"
-NO_MULTIPLIER = "Schwab's chain sent no multiplier for a contract that traded today"
-NO_SIDED_TRADE = "the stream holds no option trade of today with a side"
+NO_MULTIPLIER = "Schwab's chain sent no multiplier for a contract that traded this session"
+NO_SIDED_TRADE = "the stream holds no option trade of the session with a side"
 
 
 def _part(net: float | None, gross: float) -> float | None:
@@ -2895,7 +2895,7 @@ def _flow_said(flow: OptionFlow) -> tuple[str | None, str | None, str | None]:
 
 def _pressure(by_close: float | None, flow: float | None) -> tuple[float | None, str]:
     """Return the pressure score, its parts' equal-weight average, and the parts in words."""
-    parts = (("by the close", by_close), ("option flow today", flow))
+    parts = (("by the close", by_close), ("option flow this session", flow))
     held = [v for _name, v in parts if v is not None]
     said = [f"{name} {signed_text(v, 0)}" for name, v in parts if v is not None]
     said.append(f"{len(held)} of {len(parts)} parts known, equal weight")
