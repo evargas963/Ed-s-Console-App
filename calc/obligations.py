@@ -143,11 +143,12 @@ def _strike_of(price: float, strikes: list[float]) -> float | None:
     return strikes[i] if strikes[i] - price < price - strikes[i - 1] else strikes[i - 1]
 
 
-def absorption(bars: Iterable[Candle], strikes: Iterable[float]) -> Absorption:
+def absorption(bars: Iterable[Candle], strikes: Iterable[float], size: float = 1.0) -> Absorption:
     """Return what the market traded per move of MOVE_PCT percent, the same at every strike.
 
     The sessions' dollars over the moves they made: each regular session's dollars, its bars'
-    VOLUME at their CLOSE_PRICE (est.: Schwab sends no price for each share), against its own
+    VOLUME at their CLOSE_PRICE (est.: Schwab sends no price for each share), each unit of it
+    `size` dollars a point (a share 1, a future's contract its multiplier), against its own
     range, its high less its low in MOVE_PCT percents of its last close; the day's move as the
     square-root law measures it (docs/SOURCES.md zarinelli-2015, section 3). Never the bars' own
     ranges: a minute's range mostly comes back within the session, so their sum is 10 to 30 times
@@ -172,7 +173,7 @@ def absorption(bars: Iterable[Candle], strikes: Iterable[float]) -> Absorption:
     for held in days.values():
         high, low = max(b.HIGH_PRICE for b in held), min(b.LOW_PRICE for b in held)
         moves += 100.0 * (high - low) / held[-1].CLOSE_PRICE / MOVE_PCT
-    per = dollars / moves if moves > 0 and dollars > 0 else None
+    per = size * dollars / moves if moves > 0 and dollars > 0 else None
     return Absorption(dict.fromkeys(sorted(strikes), per))
 
 
@@ -913,6 +914,20 @@ def funds_ahead(minutes: float) -> float:
     return min(1.0, minutes / CLOSING_MINUTES)
 
 
+def funds_still_due(
+    funds: tuple[float | None, str | None], minutes: float | None
+) -> tuple[float | None, str | None]:
+    """Return what is still to make of the funds' trade `minutes` before the close (est.).
+
+    `funds`: the whole trade in dollars, or why none (calc.leveraged_funds.rebalance): the share
+    of it still to make is funds_ahead's; with no close ahead held (`minutes` None) it stands.
+    The dollars the page says must trade by the close are these: the obligation outstanding. The
+    drift takes the whole trade, for what is made is in the order's size (drift_parts).
+    """
+    due, why = funds
+    return funds if due is None or minutes is None else (due * funds_ahead(minutes), why)
+
+
 #: how the dealers' positions are trusted while no trade of the day's moves them: said whole
 DEALERS_WHOLE = (
     "dealer positions, not measured: that dealers hold the other side of each contract is an "
@@ -987,7 +1002,7 @@ class Moves:
     usual_variance_shares: tuple[Sequence[float], int] | None = None
     #: how far the dealers' positions are trusted, in words: the assumption of the open
     #: interest's side, and once the day's trades move them, each part's gain
-    #: (calc.dealer_position.trust_words)
+    #: (calc.dealer_position.TRUST_WORDS)
     dealers_trust_said: str = DEALERS_WHOLE
     #: how far the leveraged funds' trade is counted, in words
     #: (calc.leveraged_funds.funds_trust_words)
@@ -1493,6 +1508,12 @@ def funds_share(
     )
 
 
+#: said after the funds' dollars inside the session's last CLOSING_MINUTES (funds_still_due)
+FUNDS_STILL = (
+    f" still (est.: the trade taken as made evenly over the last {CLOSING_MINUTES} minutes)"
+)
+
+
 def _must_said(due: float | None) -> str | None:
     """Return the side of a trade owed by the close, in words; exactly $0 names no side."""
     if due is None:
@@ -1507,6 +1528,8 @@ def into_close(
     change_percent: float | None,
     funds: tuple[float | None, str | None],
     future_close: tuple[str | None, float | None] = (None, None),
+    *,
+    part_made: bool = False,
 ) -> IntoClose:
     """Return the into-the-close line: the regime, the day's move and the leveraged funds.
 
@@ -1514,7 +1537,8 @@ def into_close(
     None not known; `change_percent`: Schwab's regular-session change on the day; `funds`: the
     leveraged funds' trade by the close in dollars, or why none (calc.leveraged_funds.rebalance);
     `future_close`: the index future of the index the ticker follows (None: it follows none)
-    and its normal closing dollars (funds_share).
+    and its normal closing dollars (funds_share); `part_made`: `funds` is what is still to make
+    of a trade already made in part (funds_still_due), and says so.
     The three agree when the dealers add to moves and the day's move and the funds' trade are on
     one side: continuation in the session's last CLOSING_MINUTES, as measured on stock index
     futures (docs/SOURCES.md baltussen-2021). So a ticker that follows no index is given no
@@ -1542,7 +1566,9 @@ def into_close(
         "REGULAR_MARKET_CHANGE_PERCENT_text": change_percent_text(change_percent),
         "into_day_tone": way,
         "into_funds_said": _must_said(due),
-        "into_funds_text": None if due is None else dollars_text(abs(due)),
+        "into_funds_text": None
+        if due is None
+        else dollars_text(abs(due)) + (FUNDS_STILL if part_made else ""),
         "into_funds_tone": _tone(due),
         "into_funds_reason": why,
         "into_funds_share": share,

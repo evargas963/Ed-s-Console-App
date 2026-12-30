@@ -217,7 +217,10 @@ test("every heat cell is its served words, shaded by the one heat rule against i
     cells = page.locator(STRIKES + '[data-p="758"] td');
   await expect(cells.nth(col("Gammaeffect"))).toHaveAttribute(
     "title",
-    "Read: " +
+    row.path_said +
+      ". " +
+      row.path_hover +
+      " Read: " +
       row.hold_read_text +
       ". To get through: " +
       row.to_get_through_text +
@@ -229,7 +232,7 @@ test("every heat cell is its served words, shaded by the one heat rule against i
   await expect(cells.nth(col("Net gammathis expiry"))).toHaveText(row.net_gex_text);
   await expect(cells.nth(col("Due by close"))).toHaveAttribute("title", row.due_by_close_hover);
   expect(row.due_by_close_hover).toBe(
-    "delta decay (charm) " + "-$574.22K" + " · expiry unwind " + "-$24.63M",
+    "delta decay (charm) " + "-$574.22K" + " · expiry unwind " + "+$137.14M",
   );
   expect(errs).toEqual([]);
 });
@@ -509,26 +512,26 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   // is never a zero)
   const direction = page.locator("#cmDirection");
   expect([o.lean_said, o.target_strike_text, o.drift_dollars_text]).toEqual([
-    "▲ Up 60%",
+    "▲ Up 58%",
     "758",
-    "+37¢",
+    "+29¢",
   ]);
   expect(o.lean_without_said).toBe("without funds");
   // said once, in the page's heading, for the card and the Ahead columns alike (operator
   // 2026-12-27: each fact has one place)
   await expect(page.locator("#cmBody thead tr.cms-g th").nth(2)).toHaveText("Ahead");
   await expect(page.locator("#cmMeta")).toContainText(" · forecast without funds");
-  await expect(direction.locator(".cms-v")).toHaveText("▲ Up 60% to close");
+  await expect(direction.locator(".cms-v")).toHaveText("▲ Up 58% to close");
   await expect(direction.locator(".cms-split")).toHaveCount(1);
   // the card's one small line is the options' own odds, never "without funds" again
   await expect(direction.locator(".cms-n")).toHaveText(["options' own odds ▲ Up 54%"]);
   await expect(page.locator("#cmSetup .cms-setup")).toHaveText("▲ toward 758");
   await expect(page.locator("#cmSetup .cms-pair").nth(0)).toHaveText("wrong at756");
-  await expect(page.locator("#cmSetup .cms-pair").nth(1)).toHaveText("758 first54%");
+  await expect(page.locator("#cmSetup .cms-pair").nth(1)).toHaveText("758 first55%");
   await expect(page.locator("#cmNearLean")).toHaveText("15 min ▲ Up 52%");
   expect([o.lean_near_said, o.lean_near_up, o.lean_near_reason]).toEqual([
     "▲ Up 52%",
-    51.775000000000006,
+    51.575,
     null,
   ]);
   // the lean is of the close; the lean at the end of the next 15 minutes stands apart from
@@ -543,7 +546,7 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
     "leveraged funds, not in this forecast: " + o.into_funds_reason + ".",
   );
   expect(told).toContain(o.family_trust_said);
-  expect(told).toContain("Push: net hedging flow +37¢ a share.");
+  expect(told).toContain("Push: net hedging flow +29¢ a share.");
   expect(told).toContain(o.story_text);
   // the funds Schwab has not sent are named, never "not every fund"
   expect(o.into_funds_reason).toBe(
@@ -558,7 +561,10 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   expect(await page.locator("#cmFlow").getAttribute("title")).toContain(o.quote_flow_reason);
   await expect(page.locator("#cmFlow .cms-fill")).toHaveCount(0);
   // Gamma regime: its served words in their tone
-  expect(o.gamma_regime_text).toBe("Short gamma ×1.13");
+  expect(o.gamma_regime_text).toBe("Short gamma ×0.88");
+  // its word is over every expiry and its × of the expiry shown: here they point apart, and
+  // the card says which expiries each is of
+  await expect(page.locator("#cmRegime")).toContainText("all expiries · × this expiry");
   await expect(page.locator("#cmRegime .cms-v")).toHaveText(o.gamma_regime_text);
   await expect(page.locator("#cmRegime .cms-v")).toHaveClass(/neg/);
   // Hedging flow: shares and dollars, its size against a normal close as the bar, and the
@@ -566,11 +572,11 @@ test("the cards draw their served readings: direction, order flow, regime, hedgi
   const hedge = page.locator("#cmHedge");
   // the capture holds no leveraged fund's answer: the net is the dealers' alone, and says
   // partial where it is read
-  expect(o.by_close_short_text).toBe("+2.65M sh · $2.01B · partial");
+  expect(o.by_close_short_text).toBe("+1.70M sh · $1.28B · partial");
   await expect(hedge.locator(".cms-v")).toHaveText(o.by_close_short_text);
   await expect(hedge.locator(".cms-v")).toHaveClass(/pos/);
   expect(await along(hedge.locator(".cms-fill"), "width")).toBeCloseTo(o.by_close_share, 0);
-  expect(o.by_close_share_short_text).toBe("by close · 46% of last 30 min");
+  expect(o.by_close_share_short_text).toBe("by close · 29% of last 30 min");
   await expect(hedge.locator(".cms-ends")).toHaveText(o.by_close_share_short_text);
   const owed = await hedge.getAttribute("title");
   expect(owed).toContain(o.by_close_text);
@@ -679,15 +685,15 @@ test("the lines of the ladder: the expected move's bounds, the day's high and lo
   // speeds up, in the served words
   // the model runs without the leveraged funds, not known in this capture, and still calls
   // the strike touched first: the lane's call is drawn at it, in the served words
-  expect([o.target_strike, o.target_odds_text]).toEqual([758, "54"]);
+  expect([o.target_strike, o.target_odds_text]).toEqual([758, "55"]);
   expect([typeof o.target_said, o.target_reason]).toEqual(["string", null]);
   await expect(page.locator("#cmCall")).toHaveCount(1);
   await expect(page.locator("#cmRows .cms-call")).toHaveCount(1);
   await expect(page.locator("#cmCall")).toHaveAttribute("title", o.target_said);
   const marked = body.rows.filter((row) => row.path_said);
   expect(marked.map((row) => [row.strikePrice, row.path_said])).toEqual([
-    [760, "stalls: long gamma"],
-    [754, "speeds up: short gamma"],
+    [758, "stalls: long gamma"],
+    [757, "stalls: long gamma"],
   ]);
   // where a move stalls or speeds up is the Gamma effect cell's own words, on its hover
   // (operator 2026-12-27: the column says it by number and colour; no second pill)
@@ -1200,7 +1206,7 @@ test("under the table, one strike's band: the setup, each family's points, the d
   const at = (strike) => body.rows.find((row) => row.strikePrice === strike);
   const band = page.locator("#cmStrike");
   // with no row picked the band is the strike the model's call names, and its row is marked
-  expect([o.target_strike, o.wrong_if_strike_text, o.target_odds_text]).toEqual([758, "756", "54"]);
+  expect([o.target_strike, o.wrong_if_strike_text, o.target_odds_text]).toEqual([758, "756", "55"]);
   let row = at(758);
   await expect(band.locator(".cms-sb-id b")).toHaveText("758");
   await expect(band.locator(".cms-sb-id .cms-dim")).toHaveText(row.distance_text + " pts");
@@ -1212,39 +1218,39 @@ test("under the table, one strike's band: the setup, each family's points, the d
   await expect(setup.locator(".cms-setup")).toHaveClass(/pos/);
   await expect(setup.locator(".cms-pair")).toHaveText([
     "wrong at756",
-    "758 first54%",
+    "758 first55%",
     // the baseline the report card grades the call against, beside it
     "options' own odds" + o.target_priced_odds_text + "%",
     "touch in " + o.near_window_text + row.touch_near_text + "%",
     "holds if touched" + row.hold_if_touched_text + "%",
   ]);
-  expect([row.touch_near_text, row.hold_if_touched_text]).toEqual(["46", "19"]);
+  expect([row.touch_near_text, row.hold_if_touched_text]).toEqual(["43", "24"]);
   // each family's points on the strike's odds, to a tenth, with its standard error; the
   // leveraged funds, not known in this capture, are "-", never 0
   const families = band.locator("#cmFamilies");
   await expect(families).toHaveAttribute("title", row.touch_parts_said);
   expect(row.touch_close_parts).toMatchObject({
-    dealer_points: 3.8000000000000114,
+    dealer_points: 0.15000000000000568,
     funds_points: null,
   });
   // the order flow's points too, a fourth family: "-" in this capture, which holds no push
   expect(row.touch_close_parts.flow_points).toBeNull();
   await expect(families.locator(".cms-fam b")).toHaveText([
-    "+3.8",
-    "-0.4",
+    "+0.2",
+    "-0.1",
     "-",
     "-",
-    "+1.7",
-    "-9.4",
+    "-0.9",
+    "-0.7",
     "-",
     "-",
   ]);
-  await expect(families.locator(".cms-fam").nth(0)).toHaveText("dealers+3.8± 0.3");
+  await expect(families.locator(".cms-fam").nth(0)).toHaveText("dealers+0.2± 0.2");
   await expect(families.locator(".cms-fam").nth(2)).toHaveText("funds-");
   await expect(families.locator(".cms-fam").nth(3)).toHaveText("order flow-");
   // a bar from the middle: points added draw right of it and points taken left of it,
   // their size against 20 points
-  expect(await along(families.locator(".cms-half.pos i").nth(0), "width")).toBeCloseTo(19, 0);
+  expect(await along(families.locator(".cms-half.pos i").nth(0), "width")).toBeCloseTo(0.8, 0);
   expect(await along(families.locator(".cms-half.neg i").nth(0), "width")).toBeCloseTo(0, 0);
   expect(await along(families.locator(".cms-half.pos i").nth(5), "width")).toBeCloseTo(0, 0);
   // the left half's box holds the 1px middle line, which a bar's share of it leaves out
@@ -1259,7 +1265,7 @@ test("under the table, one strike's band: the setup, each family's points, the d
         parseFloat(half.borderRightWidth);
       return (el.getBoundingClientRect().width / inside) * 100;
     });
-  expect(taken).toBeCloseTo(47.2, 0);
+  expect(taken).toBeCloseTo(3.6, 0);
   // the dealers' trades behind the strike, each as served
   await expect(band.locator("#cmBehind .cms-pair b")).toHaveText([
     row.to_get_through_text,

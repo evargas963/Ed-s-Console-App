@@ -1093,44 +1093,46 @@ them".
   (`calc.leveraged_funds.fund_check`, kept by `server._fund_record`), on what the rule said, beside
   the prior that the published rule is right, counted as 20 mornings; whole until a morning has
   checked it, which is said. The day's option trades move the dealers' positions at the trust of how
-  each got its side (`calc.matrix_report.side_trust`, `calc.dealer_position.trusted_changes`): a
+  each got its side (`calc.dealer_position.SIDE_TRUST`, `calc.dealer_position.trusted_changes`): a
   side right a share p of the time counts at 2p - 1 of its size, the sides a trade's own price gave
-  beginning at the published 72.30% right and the sides estimated over a volume step at a coin (so
-  at nothing), each prior counted as 20 mornings and moved by every morning's check of that part
-  alone against Schwab's next open interest (`server._position_record` keeps each part's marks and
-  check in the session's mark); that dealers are long the calls and short the puts open in the
-  morning stays an assumption taken whole, and both are said. The order flow's share repeated is
-  trusted by its own measured error (`calc.quote_flow.flow_push`): the gain is the prior's variance
-  over that plus the measure's, today's residuals pooled with a prior that a flow is unexplained by
-  the one before it (180 pairs' weight, provisional), so a short run that fits exactly keeps the
-  uncertainty of its few pairs and the noisier of two long measures weighs less. A call is graded
-  only on what happened inside its window (`calc.matrix_report.window_touch`): a touch is a 1-minute
-  bar wholly inside it that traded at the strike; no touch is told only when every minute wholly
-  inside has its bar and neither bar the window begins or ends inside traded there; anything else is
-  undetermined, counted and never scored as a touch or a miss. The window by the close ends at
-  Schwab's regular close: a bar that begins at or after it is never read. The report card says of
-  each strike that same outcome (`calc.matrix_report.touched_at`): touched, not reached, or not
-  known where the score counts the call undetermined; a touch is judged a hold only when every
-  minute from it to the close has its bar. A call and a session's mark are stored first
-  (`server._committed`): handed to the Recorder and held for the card only once it has committed
-  them. With no Recorder to keep it none is made, and the next status makes it; one the database
-  does not take yet is kept as issued and read again at each status, with no second call of its
-  quarter hour; one the Recorder lost is handed again as issued; a row the database refused is
-  recorded as sent (`stream_write_failures`), held, and said. A session's mark and a strike's grade
-  carry the one version that made every call of the session (`calc.matrix_report.session_version`);
-  a session not wholly of the formulas in force (earlier ones, or two versions in one day) stays in
-  the record, marked, and is counted in no average or grade of the model in force. On the screen a
-  value that is not live is amber where it is read (`docs/STYLE.md`): the last session's 15-minute
-  odds, order flow and price response; the odds by the close, computed now, carry no last-value
-  words. A stock book with no book held or a side with no level is not known, never even
-  (`calc.order_flow.resting_dollars`); one venue's book alone is read and named, since Schwab sends
-  a Nasdaq-listed ticker no NYSE book (`push.confluence._book_alone`); a net by the close that
-  leaves a part out says "partial" beside its dollars (`calc.obligations.shares_due`); a realized
-  volatility with no minute of the session yet says it is the prior; the squeeze counts the
-  conditions in place of those known; the direction is the lean at the close. Enforced by:
-  `tests/test_matrix_report_v1.py`, `tests/test_matrix_obligations_v1.py`,
-  `tests/test_read_model_v1.py`, `tests/test_matrix_closed_market_v1.py`,
-  `tests/test_liquidity_readout_v1.py`, `tests/e2e/console-confluence.spec.js`.
+  at the published 72.30% right and the sides estimated over a volume step at a coin (so at
+  nothing). Each morning's check of a part against Schwab's next open interest is kept
+  (`server._position_record`) and moves neither: open interest does not say who bought, so the check
+  tests the side and the convention together. That dealers are long the calls and short the puts
+  open in the morning stays an assumption taken whole, but for the puts within 1% of the price on
+  the expiry that settles next, which count on no side (`calc.dealer_position.on_no_side`), and all
+  of it is said. The order flow's share repeated is trusted by its own measured error
+  (`calc.quote_flow.flow_push`): the gain is the prior's variance over that plus the measure's,
+  today's residuals pooled with a prior that a flow is unexplained by the one before it (180 pairs'
+  weight, provisional), so a short run that fits exactly keeps the uncertainty of its few pairs and
+  the noisier of two long measures weighs less. A call is graded only on what happened inside its
+  window (`calc.matrix_report.window_touch`): a touch is a 1-minute bar wholly inside it that traded
+  at the strike; no touch is told only when every minute wholly inside has its bar and neither bar
+  the window begins or ends inside traded there; anything else is undetermined, counted and never
+  scored as a touch or a miss. The window by the close ends at Schwab's regular close: a bar that
+  begins at or after it is never read. The report card says of each strike that same outcome
+  (`calc.matrix_report.touched_at`): touched, not reached, or not known where the score counts the
+  call undetermined; a touch is judged a hold only when every minute from it to the close has its
+  bar. A call and a session's mark are stored first (`server._committed`): handed to the Recorder
+  and held for the card only once it has committed them. With no Recorder to keep it none is made,
+  and the next status makes it; one the database does not take yet is kept as issued and read again
+  at each status, with no second call of its quarter hour; one the Recorder lost is handed again as
+  issued; a row the database refused is recorded as sent (`stream_write_failures`), held, and said.
+  A session's mark and a strike's grade carry the one version that made every call of the session
+  (`calc.matrix_report.session_version`); a session not wholly of the formulas in force (earlier
+  ones, or two versions in one day) stays in the record, marked, and is counted in no average or
+  grade of the model in force. On the screen a value that is not live is amber where it is read
+  (`docs/STYLE.md`): the last session's 15-minute odds, order flow and price response; the odds by
+  the close, computed now, carry no last-value words. A stock book with no book held or a side with
+  no level is not known, never even (`calc.order_flow.resting_dollars`); one venue's book alone is
+  read and named, since Schwab sends a Nasdaq-listed ticker no NYSE book
+  (`push.confluence._book_alone`); a net by the close that leaves a part out says "partial" beside
+  its dollars (`calc.obligations.shares_due`); a realized volatility with no minute of the session
+  yet says it is the prior; the squeeze counts the conditions in place of those known; the direction
+  is the lean at the close. Enforced by: `tests/test_matrix_report_v1.py`,
+  `tests/test_matrix_obligations_v1.py`, `tests/test_read_model_v1.py`,
+  `tests/test_matrix_closed_market_v1.py`, `tests/test_liquidity_readout_v1.py`,
+  `tests/e2e/console-confluence.spec.js`.
 - **The direction at 15 minutes** (operator 2026-12-26). One forecast a ticker and instant, apart
   from each strike's odds of a touch and from the lean at the close: the share of the model's own
   paths that are above the price now at the end of the next 15 minutes
@@ -1207,25 +1209,25 @@ them".
   last five whole minutes, the contracts bought, sold and of no side, each apart
   (`calc.option_window.leg_totals`, from the live look-back; a side not held over the window says
   so), and of those of no side the contracts their volume steps estimate bought and sold, said apart
-  (`calc.option_window.leg_estimates`, est.; a side's lean counts each part at the trust the
-  record's mornings give it, `calc.dealer_position.trusted_net`, the estimate nothing until a
-  morning has checked it), and which way each of these leans and whether they agree, listed and
-  never summed (a call bought or a put sold up; est.), kept with each answer a page is sent
-  (`matrix_calls.matrix_answer`); every change of the day is held and a start's replay of the day's
-  recorded messages makes them again (rule 6). Each change is also a row of the record
-  (`level_read_changes`, `CaptureWriter.level_read`), handed over by the console's reader as its
-  messages make it, with the rule's version (`calc.level_read.READ_VERSION`): what the screen said
-  of a level from then on, the failed candidate too. A change a replay finds again is the row it
-  already is (a unique index and SQLite's `INSERT OR IGNORE`); no live screen reads the table. Every
-  crossing, window and change is timed by Schwab, the newer of its trade time and quote time
-  (`calc.level_read.seen_at`, rule 8). A ticker with no best quote is read by its crossings alone,
-  and a strike at no half dollar of price has no READ; each says so. Each held or failed READ is
-  graded forward by the stock's own trades after it (`calc.level_read.followed`): went on, a trade
-  beyond the quote's middle by as much again as the middle stood from the level, or came back, a
-  trade across the level first; equally far each way, so the count that went on is said beside a
-  fair coin's chance of it (the sign test). The report card says the session and the record of the
-  rule's version on two lines (`push.report_card._read_lines`), and the session's mark keeps each
-  READ with what followed (`DayMark.reads_followed`). Enforced by: `tests/test_level_read_v1.py`,
+  (`calc.option_window.leg_estimates`, est.; a side's lean counts each part at the trust of how it
+  got its side, `calc.dealer_position.trusted_net`, `calc.dealer_position.SIDE_TRUST`), and which
+  way each of these leans and whether they agree, listed and never summed (a call bought or a put
+  sold up; est.), kept with each answer a page is sent (`matrix_calls.matrix_answer`); every change
+  of the day is held and a start's replay of the day's recorded messages makes them again (rule 6).
+  Each change is also a row of the record (`level_read_changes`, `CaptureWriter.level_read`), handed
+  over by the console's reader as its messages make it, with the rule's version
+  (`calc.level_read.READ_VERSION`): what the screen said of a level from then on, the failed
+  candidate too. A change a replay finds again is the row it already is (a unique index and SQLite's
+  `INSERT OR IGNORE`); no live screen reads the table. Every crossing, window and change is timed by
+  Schwab, the newer of its trade time and quote time (`calc.level_read.seen_at`, rule 8). A ticker
+  with no best quote is read by its crossings alone, and a strike at no half dollar of price has no
+  READ; each says so. Each held or failed READ is graded forward by the stock's own trades after it
+  (`calc.level_read.followed`): went on, a trade beyond the quote's middle by as much again as the
+  middle stood from the level, or came back, a trade across the level first; equally far each way,
+  so the count that went on is said beside a fair coin's chance of it (the sign test). The report
+  card says the session and the record of the rule's version on two lines
+  (`push.report_card._read_lines`), and the session's mark keeps each READ with what followed
+  (`DayMark.reads_followed`). Enforced by: `tests/test_level_read_v1.py`,
   `tests/e2e/console-confluence.spec.js`.
 - **The matrix's required inputs** (operator 2026-12-26, 2026-12-29). The plain odds read the
   options' smile alone and stand whenever it is known. The model's odds, its lean and its first

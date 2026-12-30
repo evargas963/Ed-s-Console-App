@@ -18,15 +18,17 @@ import server
 from app.options.order_flow import state as live_state
 from calc.dealer_position import (
     MEASURED_RIGHT_PCT,
+    SIDE_TRUST,
+    TRUST_WORDS,
     SideTrust,
     Valuation,
     charm_change,
     gamma_at_spot_change,
     moved_rows,
+    on_no_side,
     part_changes,
     position_changes,
     side_gain,
-    trust_words,
     trusted_changes,
     vanna_change,
 )
@@ -45,7 +47,7 @@ from tests.feed_live_helper import (
     publish_capture,
     replay_options,
 )
-from tests.real_chains import SPY_0DTE, spy_0dte_book, symbol_of
+from tests.real_chains import SPY_0DTE, spy_0dte_book, strike_of, symbol_of
 from tests.shared_helpers import expiration_of, fixture_json
 from time_et import ET, sessions
 
@@ -127,38 +129,69 @@ def test_customers_buying_takes_from_the_dealers_calls_and_adds_to_their_short_p
             if t[EST_BOUGHT] != t[EST_SOLD]
         }
     )
-    whole = trusted_changes(measured, estimated, SideTrust(1.0, 1.0, 0, 0))
+    whole = trusted_changes(measured, estimated, SideTrust(1.0, 1.0))
     assert whole == pytest.approx(got)
     # each part moves the position at its own trust: the measured sides at the published
-    # share right alone, the estimated at nothing until a morning has checked them
-    prior = SideTrust(side_gain([], MEASURED_RIGHT_PCT, 20), side_gain([], 50.0, 20), 0, 0)
-    assert (prior.measured, prior.estimated) == (pytest.approx(0.446), 0.0)
-    trusted = trusted_changes(measured, estimated, prior)
+    # share right, the estimated at nothing
+    assert (SIDE_TRUST.measured, SIDE_TRUST.estimated) == (pytest.approx(0.446), 0.0)
+    trusted = trusted_changes(measured, estimated, SIDE_TRUST)
     assert trusted == pytest.approx({s: 0.446 * v for s, v in measured.items()})
-    assert trusted_changes(measured, estimated, SideTrust(0.0, 0.0, 0, 0)) == {}
+    assert trusted_changes(measured, estimated, SideTrust(0.0, 0.0)) == {}
 
 
-def test_a_sides_trust_is_twice_its_share_right_less_one_and_the_mornings_move_it():
-    """INDUCED mornings: the gain 2p - 1 on the prior and each morning's share matched."""
+def test_a_sides_trust_is_twice_its_share_right_less_one():
+    """By hand: the gain 2p - 1, and how far the dealers' positions are trusted, in words."""
     # a coin moves nothing, a side always right counts whole, the published 72.30% at 44.6%
-    assert side_gain([], 50.0, 20) == 0.0
-    assert side_gain([], 100.0, 20) == 1.0
-    assert side_gain([], MEASURED_RIGHT_PCT, 20) == pytest.approx(0.446)
-    # twenty mornings at 60% beside the prior's twenty at 50%: p 55%, the gain 10%
-    assert side_gain([60.0] * 20, 50.0, 20) == pytest.approx(0.10)
-    # mornings that find the rule wrong lower it, to nothing and never under: no side is turned
-    assert side_gain([50.0] * 20, MEASURED_RIGHT_PCT, 20) == pytest.approx(0.223)
-    assert side_gain([20.0] * 20, MEASURED_RIGHT_PCT, 20) == 0.0
-    # one morning barely moves twenty mornings of prior
-    assert side_gain([100.0], 50.0, 20) == pytest.approx(2.0 * (50.0 * 20 + 100.0) / 2100.0 - 1.0)
-    said = trust_words(SideTrust(0.446, 0.0, 3, 2), 20)
-    assert said == (
+    assert side_gain(50.0) == 0.0
+    assert side_gain(100.0) == 1.0
+    assert side_gain(MEASURED_RIGHT_PCT) == pytest.approx(0.446)
+    # one wrong more often than right moves nothing: no side is turned
+    assert side_gain(20.0) == 0.0
+    assert TRUST_WORDS == (
         "dealer positions, the session's option trades move them at 45% of their size where the "
         "trade's own price gave the side and 0% where the side was estimated over a volume "
-        "step (2p - 1 at a share right p: 72.30% published and a coin, each counted as 20 "
-        "mornings, with 3 and 2 of our own mornings checked); that dealers are long the "
-        "calls and short the puts open this morning is an assumption taken whole"
+        "step (2p - 1 at a share right p: 72.30% published and a coin); that dealers are long the "
+        "calls and short the puts open this morning is an assumption taken whole, but for the puts "
+        "within 1% of the price on the expiry that settles next, counted on no side: the published "
+        "record of S&P index options has the dealers long those on average, not short"
     )
+
+
+def test_the_settling_puts_near_the_price_are_counted_on_no_side():
+    """SPY's captured same-day chain: its puts within 1% of the price leave the dealers' short.
+
+    Taking their open interest away leaves the gamma of the calls and of the farther puts, as
+    that book priced alone gives it; the day's trades in them still count.
+    """
+    contracts, spot = spy_0dte_book()
+    near = {
+        symbol_of(c)
+        for c in contracts
+        if c.putCall == "PUT" and abs(strike_of(c) - spot) <= 0.01 * spot and c.openInterest
+    }
+    puts = {symbol_of(c) for c in contracts if c.putCall == "PUT" and c.openInterest}
+    assert near and puts - near, "not vacuous: puts on both sides of the 1%"
+    changes = on_no_side({}, contracts, spot)
+    assert changes == {
+        symbol_of(c): -c.openInterest for c in contracts if symbol_of(c) in near and c.openInterest
+    }
+
+    def net(kept: list[OptionContract]) -> float:
+        book, diagnostics = compute_exposures_by_strike(
+            kept, spot=spot, now=SPY_0DTE.now, sessions=sessions()
+        )
+        gamma = book_net_gex(book, diagnostics)
+        assert gamma is not None
+        return gamma
+
+    moved = net(contracts) + gamma_at_spot_change(contracts, changes, spot)
+    assert moved == pytest.approx(net([c for c in contracts if symbol_of(c) not in near]))
+    assert moved > net(contracts)
+    # 40 contracts the day's trades added to one of them stay
+    one = min(near)
+    assert on_no_side({one: 40.0}, contracts, spot)[one] == pytest.approx(40.0 + changes[one])
+    # a call, a far put and an expiry not given are on the convention: in no change
+    assert on_no_side({}, [c for c in contracts if symbol_of(c) not in near], spot) == {}
 
 
 def test_the_matrix_moves_with_the_days_trades():
@@ -251,7 +284,9 @@ def test_every_strike_is_read_and_only_the_rows_asked_get_their_words():
     vanna = vanna_change(published.priced_by_expiry[expiry], changes, at)
     shown = matrix.strikes[8:13]
     nothing_due = ByTheClose({}, NO_CLOSE_AHEAD, {}, NONE_SETTLES)
-    reads, cells = push_confluence._obligations(matrix, shown, spot, [], nothing_due, now, vanna)
+    reads, cells = push_confluence._obligations(
+        matrix, shown, spot, ([], 1.0), nothing_due, now, vanna
+    )
     assert list(reads) == matrix.strikes and len(matrix.strikes) > 3 * len(shown), "not vacuous"
     assert sorted(cells) == shown
     assert all({k: cells[s][k] for k in reads[s]} == reads[s] for s in shown)

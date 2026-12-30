@@ -305,17 +305,18 @@
     );
   }
 
-  // the gamma regime: the dealers' side over every expiry and the amplifier at the price
+  // the gamma regime: the dealers' side over every expiry, and the shown expiry's amplifier at
+  // the price; the two can point apart, so the card says which expiries each is of
   function regimeCard(o) {
     return card(
       "cmRegime",
       "Gamma regime",
       "est",
-      [value(o.gamma_regime_text, o.gamma_regime_tone), small("net gamma, all expiries")],
+      [value(o.gamma_regime_text, o.gamma_regime_tone), small("all expiries · × this expiry")],
       joined(
         [
           o.gamma_regime_reason,
-          "The dealers' net gamma over every open expiry, and the amplifier at the strike nearest the price. Short gamma: their hedging adds to a move (above ×1). Long gamma: it dampens one.",
+          "The word: the dealers' net gamma over every open expiry. Short gamma: their hedging adds to a move. Long gamma: it dampens one. The ×: the amplifier of the expiry shown alone, at the strike nearest the price, above ×1 where it adds to a move; so the two can differ.",
         ],
         " ",
       ),

@@ -18,7 +18,7 @@ import time_et
 from app.options.order_flow import state as ofls
 from calc.dealer_position import PositionMark, position_check, position_marks
 from calc.leveraged_funds import FUNDS, Fund, fund_marks
-from calc.matrix_report import DayMark, fund_trust, position_match, side_trust
+from calc.matrix_report import DayMark, fund_trust, position_match
 from option_contract import read_chain
 from push import report_card
 from state import matrix_record_store
@@ -137,37 +137,13 @@ def test_the_record_of_mornings_says_the_share_matched_and_how_many_mornings():
         "75% of strikes matched",
         "chance alone gives 50% · 2 mornings",
     )
-
-
-def test_each_parts_own_mornings_set_its_trust():
-    """INDUCED mornings: the measured and the estimated sides are checked apart.
-
-    No morning of a part: its prior alone (the measured sides' published 72.30%, a coin for
-    the estimated). A morning of the whole position (position_check) moves neither: it cannot
-    say which part was right.
-    """
-    none = side_trust([{**_day("2026-12-28"), "position_check": position_check(_marks(), AFTER)}])
-    assert (none.measured, none.estimated) == (pytest.approx(0.446), 0.0)
-    assert (none.measured_mornings, none.estimated_mornings) == (0, 0)
-    days: list[DayMark] = [
-        {
-            **_day(f"2027-01-{n + 1:02d}"),
-            "measured_check": {"strikes_checked": 10, "strikes_matched": 5},
-            "estimated_check": {"strikes_checked": 10, "strikes_matched": 6},
-        }
-        for n in range(20)
-    ]
-    # a morning that checked no strike of a part is not one of its mornings
-    days.append(
-        {
-            **_day("2027-01-21"),
-            "measured_check": {"strikes_checked": 0, "strikes_matched": 0},
-        }
+    # each part of the day's trades alone, once a morning checked it: INDUCED counts
+    days[1]["measured_check"] = {"strikes_checked": 4, "strikes_matched": 3}
+    days[2]["estimated_check"] = {"strikes_checked": 10, "strikes_matched": 4}
+    assert report_card._position_said(days)[1] == (
+        "chance alone gives 50% · 2 mornings · sides the trade's price gave alone 75% · "
+        "sides estimated alone 40%"
     )
-    trust = side_trust(days)
-    assert (trust.measured_mornings, trust.estimated_mornings) == (20, 20)
-    # measured: (72.30 + 50) / 2 = 61.15% right, the gain 22.3%; estimated: 55%, the gain 10%
-    assert (trust.measured, trust.estimated) == (pytest.approx(0.223), pytest.approx(0.10))
 
 
 def test_twenty_mornings_give_the_range_of_their_mean():

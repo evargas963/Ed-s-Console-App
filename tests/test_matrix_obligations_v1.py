@@ -112,6 +112,7 @@ from calc.obligations import (
     expiry_unwind,
     funds_ahead,
     funds_out,
+    funds_still_due,
     hedging_offset,
     hold_scores,
     horizon,
@@ -157,7 +158,7 @@ from feed.chain_sweep import ChainSweep, funds_sent
 from numeric_contract import dollars_text, signed_dollars_text, signed_text
 from option_contract import OptionContract, read_chain
 from push import confluence as push_confluence
-from state import bar_store
+from state import bar_store, futures_store
 from stream_spine import CaptureWriter
 from tests.feed_live_helper import daemon_bars, newest_bars, price_history
 from tests.real_chains import SPY_0DTE, spy_0dte_book, strike_of
@@ -550,35 +551,66 @@ def _recorded(tk: str) -> list[Candle]:
     ]
 
 
-def test_an_indexs_traded_dollars_are_its_tracking_stocks_and_a_stocks_are_its_own():
-    """$SPX's volume is read from SPY's bars (operator 2026-12-24), est.; SPY's from its own.
+def test_an_indexs_traded_dollars_are_its_futures_and_a_stocks_are_its_own():
+    """$SPX's volume is read from /ES's bars at Schwab's own multiplier, est.; SPY's from its own.
 
-    The daemon's record of both on 2026-10-01 and 02: $SPX's bars carry no volume, SPY's do, so
-    what the market absorbs for a 0.1% move of $SPX is SPY's dollars over SPY's moves, and its
-    usual day volume is SPY's shares at SPY's newest close over the index's price.
+    Schwab's answers of 2026-12-25 (tests/fixtures/real_index_futures_closes_2026_12_25.json): the
+    future's 1-minute candles of the last hour of seven sessions, and the multiplier its stream
+    sent. A contract is `multiplier` dollars a point, so the market's dollars per move and the
+    usual day's shares are the bars' own at that size, over the index's price.
     """
-    spy, spx = _recorded("SPY"), _recorded("$SPX")
-    assert spy and spx and {b.VOLUME for b in spx} == {0}
-    now = datetime(2026, 10, 5, 13, 0, tzinfo=ET)
+    sent = fixture_json("real_index_futures_closes_2026_12_25.json")
+    es = [
+        Candle(c["datetime"] / 1000, c["open"], c["high"], c["low"], c["close"], c["volume"])
+        for a in sent["answers"]
+        if a["symbol"] == "/ES"
+        for c in a["body"]["candles"]
+    ]
+    (item,) = [i["content"] for i in sent["level_one_futures"] if i["key"] == "/ES"]
+    now = datetime(2026, 12, 25, 12, 0, tzinfo=ET)
+    spy = _recorded("SPY")
     try:
         bar_store.take_history("SPY", spy)
-        bar_store.take_history("$SPX", spx)
-        candles, stood = push_confluence._traded_bars("$SPX")
-        assert (candles, stood) == (spy, "SPY")
-        assert push_confluence._traded_bars("SPY") == (spy, None)
+        bar_store.take_history("/ES", es)
+        # no multiplier sent yet: the contracts' dollars are not known, so no bar is read
+        assert push_confluence._traded_bars("$SPX") == ([], "/ES", 1.0)
+        assert push_confluence._usual_volume(([], "/ES", 1.0), 7480.0, now) is None
+        futures_store.take("/ES", item)
+        traded = push_confluence._traded_bars("$SPX")
+        assert traded == (es, "/ES", 50.0)
+        assert push_confluence._traded_bars("SPY") == (spy, None, 1.0)
     finally:
+        futures_store.forget()
         bar_store._bars.pop("SPY", None)
-        bar_store._bars.pop("$SPX", None)
-    own = absorption(session_bars(spy, sessions(), now), [7660.0])
-    per_move = own.per_move[7660.0]
-    assert per_move is not None and per_move > 0
-    shares = usual_day_volume(spy, sessions(), now)
+        bar_store._bars.pop("/ES", None)
+    held = session_bars(es, sessions(), now)
+    points, dollars = (absorption(held, [7480.0], s).per_move[7480.0] for s in (1.0, 50.0))
+    assert points is not None and points > 0
+    assert dollars == pytest.approx(50.0 * points)
+    assert absorption(held, [7480.0]).per_move[7480.0] == points
+    contracts = usual_day_volume(es, sessions(), now)
+    assert contracts is not None
+    in_index_shares = push_confluence._usual_volume(traded, 7480.0, now)
+    assert in_index_shares == pytest.approx(contracts * 50.0 * es[-1].CLOSE_PRICE / 7480.0)
+    after = datetime(2026, 10, 5, 13, 0, tzinfo=ET)
+    shares = usual_day_volume(spy, sessions(), after)
     assert shares is not None
-    spot = spx[-1].CLOSE_PRICE
-    in_index_shares = push_confluence._usual_volume(spy, "SPY", spot, now)
-    assert in_index_shares == pytest.approx(shares * spy[-1].CLOSE_PRICE / spot, rel=1e-12)
-    assert push_confluence._usual_volume(spy, None, spot, now) == shares
-    assert push_confluence._usual_volume(spy, "SPY", None, now) is None
+    assert push_confluence._usual_volume((spy, None, 1.0), 7480.0, after) == shares
+    assert push_confluence._usual_volume(traded, None, now) is None
+
+
+def test_the_funds_trade_said_is_what_is_still_to_make_of_it():
+    """By hand: whole before the last 30 minutes, the share of them left inside them."""
+    assert funds_still_due((1.2e9, None), 31.0) == (1.2e9, None)
+    assert funds_still_due((1.2e9, None), 10.0) == (pytest.approx(0.4e9), None)
+    assert funds_still_due((-1.2e9, None), 0.0) == (0.0, None)
+    assert funds_still_due((1.2e9, None), None) == (1.2e9, None)  # no close ahead is held
+    assert funds_still_due((None, FUNDS_NOT_SENT), 15.0) == (None, FUNDS_NOT_SENT)
+    late = into_close(True, 0.52, (0.4e9, None), INDEXED, part_made=True)
+    assert (late["into_funds_said"], late["into_funds_text"]) == (
+        "must buy",
+        "$400.00M still (est.: the trade taken as made evenly over the last 30 minutes)",
+    )
 
 
 #: the market trades $200M for a 0.1% move at 700 and at 701
