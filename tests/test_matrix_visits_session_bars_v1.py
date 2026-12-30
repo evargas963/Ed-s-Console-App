@@ -61,7 +61,7 @@ def test_the_visits_read_only_the_sessions_bars_and_count_them_as_before():
     assert not isinstance(hours, str), hours
     session = [b for b in bars_from_candles(held) if hours[0] <= b[0] < hours[1]]
     assert 0 < len(session) < len(held) // 10, "one session among many held"
-    strikes = sorted({round(c.CLOSE_PRICE) for _at, c in session})
+    strikes: list[float] = sorted({round(c.CLOSE_PRICE) for _at, c in session})
     got = visits(counted, strikes, NOON, sessions())
     assert not isinstance(got, str), got
     # the session's first bar has no bar before it, so it is no touch and its range is not read
