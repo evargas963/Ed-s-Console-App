@@ -825,8 +825,8 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
 - **Market session.** The chain sweep asks `GET /markets` for today, the 7 days before it, the 7
   after it (the next regular close is read date by date, never a date taken for closed) and each
   chain expiry date within a year (`ChainSweep.fetch_markets`) → the bus (`markets.<date>`) → the
-  Recorder (`stream_markets_raw`) and `time_et.record_markets`. At startup the recorded answers are
-  read once (`server._load_stored_sessions`). The session label rides each beat
+  Recorder (`stream_markets_raw`) and `time_et.record_markets`. At startup each date's newest
+  recorded answer is read (`server._load_stored_sessions`). The session label rides each beat
   (`capture.Daemon.status`). Every session window and each contract's time to expiry
   (`time_et.time_to_expiry_years`, to the second) come from these answers; no session table is typed
   by hand. Each option market's day is its regular and post-market windows, joined
