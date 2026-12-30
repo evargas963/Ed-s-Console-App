@@ -33,7 +33,6 @@ from tools.hook_chain import (  # the ONE roster of each class
     MUTATING_TOOLS,
     POWERSHELL_TOOLS,
     runs_no_command,
-    shell_command,
 )
 from tools.pretooluse_guard import live_file, session_checkout
 from tools.shell_parse import (  # the ONE shell reader
@@ -480,7 +479,7 @@ def pretooluse_block(tool: str, tool_input: dict, payload_cwd: str = "") -> list
         out.extend(production_checkout_edit_violations(tool_input, cwd=payload_cwd))
     watched_socket = runs_no_command({"tool_name": tool, "tool_input": tool_input})
     if tool in BASH_TOOLS and not watched_socket:  # one roster (hook_chain.BASH_TOOLS)
-        cmd = shell_command(tool_input)
+        cmd = tool_input["command"]  # always sent for a shell tool; missing: refused
         ps = tool in POWERSHELL_TOOLS
         # the terminal tool names the folder its line runs in; the shell tools run in the session's
         statements = read(cmd, tool_input.get("cwd") or payload_cwd, ps)
