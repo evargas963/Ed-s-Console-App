@@ -294,13 +294,24 @@ def side_text(dollars: float | None) -> str | None:
     return f"{'Buy' if dollars > 0 else 'Sell'} {dollars_text(abs(dollars))}"
 
 
-class ObligationCells(TypedDict):
-    """One strike's obligation cells: each its number, its words, and why it is "-"."""
+class StrikeRead(TypedDict):
+    """What the headline, the story and the model read of a strike (strike_read): numbers alone.
+
+    Read at every strike of the expiry at each frame; a strike's words are built only for the
+    rows the page shows (obligation_cells).
+    """
 
     to_get_through: float | None
+    hold_read: int | None
+    amplifier: float | None
+    vanna_trade: float | None
+
+
+class ObligationCells(StrikeRead):
+    """One strike's obligation cells: each its number, its words, and why it is "-"."""
+
     to_get_through_text: str | None
     to_get_through_reason: str | None
-    hold_read: int | None
     hold_read_text: str | None
     #: which side of the live price the strike is: 1 at it or above, -1 below; None, no price
     price_side: int | None
@@ -310,7 +321,6 @@ class ObligationCells(TypedDict):
     traded_per_move: float | None
     traded_per_move_text: str | None
     traded_per_move_reason: str | None
-    amplifier: float | None
     amplifier_text: str | None
     amplifier_reason: str | None
     #: which way the dealers turn a move here: "pos" they dampen it, "neg" they add to it, ""
@@ -326,7 +336,6 @@ class ObligationCells(TypedDict):
     expiry_unwind: float | None
     expiry_unwind_text: str | None
     expiry_unwind_reason: str | None
-    vanna_trade: float | None
     vanna_trade_text: str | None
     vanna_trade_reason: str | None
     #: 1 less the amplifier, what the gamma effect's cell is shaded by: above 0 the dealers
@@ -1898,7 +1907,7 @@ class PathMark(TypedDict):
     path_hover: str | None
 
 
-def amplifier_reach(row: ObligationCells) -> float | None:
+def amplifier_reach(row: StrikeRead) -> float | None:
     """Return a strike's amplifier, one with no bound as infinity; None when it is not known.
 
     Where the dealers add at least all the market absorbs (the dollars to get through at 0 or
@@ -2474,6 +2483,24 @@ def _amplifier_tone(amplifier: float | None) -> str:
     return "pos" if amplifier < 1 else ""
 
 
+def strike_read(greeks: tuple[float | None, float | None], traded: float | None) -> StrikeRead:
+    """Return what the headline, the story and the model read of one strike.
+
+    `greeks`: the expiry's gamma if the price were at the strike (dollars per 1% move) and the
+    strike's vanna (dollars per vol point), each on the matrix's convention; `traded`: what the
+    market traded for a move there (Absorption.per_move). The dealers' trade if implied
+    volatility falls one point is the vanna itself: their delta falls by it, so they buy it back.
+    """
+    gamma_here, vanna = greeks
+    through, amplifier = _hold(traded, gamma_here)
+    return {
+        "to_get_through": through,
+        "hold_read": _read(through, amplifier),
+        "amplifier": amplifier,
+        "vanna_trade": vanna,
+    }
+
+
 def obligation_cells(
     strike: float,
     spot: float | None,
@@ -2481,18 +2508,16 @@ def obligation_cells(
     absorbed: Absorption,
     close: ByTheClose,
 ) -> ObligationCells:
-    """Return one strike's obligation cells at the live price `spot`.
+    """Return one strike's obligation cells at the live price `spot`: its read and its words.
 
-    `greeks`: the expiry's gamma if the price were at the strike (dollars per 1% move) and the
-    strike's vanna (dollars per vol point), each on the matrix's convention. The dealers' trade
-    is signed for a move through the strike away from the price: positive, they buy. Their
-    trade if implied volatility falls one point is the vanna itself: their delta falls by it,
-    so they buy it back. What they must trade by the close is over every open expiry (`close`).
+    `greeks`: as strike_read takes them. The dealers' trade is signed for a move through the
+    strike away from the price: positive, they buy. What they must trade by the close is over
+    every open expiry (`close`).
     """
     gamma_here, vanna = greeks
     traded = absorbed.per_move.get(strike)
-    through, amplifier = _hold(traded, gamma_here)
-    read = _read(through, amplifier)
+    said = strike_read(greeks, traded)
+    through, amplifier, read = said["to_get_through"], said["amplifier"], said["hold_read"]
     away = None if spot is None else (1.0 if strike >= spot else -1.0)
     against = None if gamma_here is None else gamma_here * MOVE_PCT
     hedge = None if against is None or away is None else -against * away
@@ -2645,9 +2670,7 @@ def net_push(
     return (sum(due), None) if due else (None, close.decay_reason or NOTHING_BY_CLOSE)
 
 
-def _side_said(
-    cells: Mapping[float, ObligationCells], side: Sequence[float], word: str
-) -> str | None:
+def _side_said(cells: Mapping[float, StrikeRead], side: Sequence[float], word: str) -> str | None:
     """Return one side of the road in words, `side` its strikes from the price out."""
     reads = [cells[k]["hold_read"] for k in side]
     if not side:
@@ -2664,7 +2687,7 @@ def _side_said(
 
 
 def story(
-    cells: Mapping[float, ObligationCells],
+    cells: Mapping[float, StrikeRead],
     near: Sequence[float],
     spot: float | None,
     net: float | None,
@@ -2690,7 +2713,7 @@ def story(
 
 
 def _reach(
-    cells: Mapping[float, ObligationCells], spot: float | None, net: float | None
+    cells: Mapping[float, StrikeRead], spot: float | None, net: float | None
 ) -> tuple[str | None, str | None]:
     """Return (how far what must trade by the close carries the price, why it is not known).
 
@@ -2720,7 +2743,7 @@ def _reach(
     return f"{due} carries the price through {price_text(reached)} (est.)", None
 
 
-def _nearest(cells: Mapping[float, ObligationCells], spot: float | None, read: int) -> str | None:
+def _nearest(cells: Mapping[float, StrikeRead], spot: float | None, read: int) -> str | None:
     """Return the nearest strike of `read` each side of the price: "above 706 · below 700".
 
     A side with no such strike is left out; None with neither, or with no live price.
@@ -2836,7 +2859,7 @@ def _pressure(by_close: float | None, flow: float | None) -> tuple[float | None,
 
 
 def summary(
-    cells: Mapping[float, ObligationCells],
+    cells: Mapping[float, StrikeRead],
     spot: float | None,
     close: ByTheClose,
     closing: float | None,
