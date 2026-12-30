@@ -48,15 +48,19 @@
     return n == null ? null : PRICE.format(n);
   }
 
-  var FLOW = new Intl.NumberFormat("en-US", {
-    maximumFractionDigits: 0,
-    signDisplay: "exceptZero",
-  });
-
-  // a count that says which way (contracts bought less sold), its sign shown: "+1,240", "-36"
-  function flow(n) {
-    return n == null ? null : FLOW.format(n);
+  // a change's text, its sign shown (docs/STYLE.md, the sign): one that rounds to zero keeps its
+  // direction, "-0.00", and exactly 0 has none, "0.00"
+  function signed(options) {
+    var zero = new Intl.NumberFormat("en-US", options).format(0);
+    var moved = new Intl.NumberFormat("en-US", Object.assign({ signDisplay: "always" }, options));
+    return function (n) {
+      if (n == null) return null;
+      return n === 0 ? zero : moved.format(n);
+    };
   }
+
+  // a count that says which way (contracts bought less sold): "+1,240", "-36"
+  var flow = signed({ maximumFractionDigits: 0 });
 
   var SHARE = new Intl.NumberFormat("en-US", {
     minimumFractionDigits: 2,
@@ -75,16 +79,8 @@
     return x == null ? null : PERCENT.format(x);
   }
 
-  var POINTS = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-    signDisplay: "exceptZero",
-  });
-
-  // percentage points added or taken away, to a tenth, the sign shown: "+2.9", "-0.4"
-  function points(n) {
-    return n == null ? null : POINTS.format(n);
-  }
+  // percentage points added or taken away, to a tenth: "+2.9", "-0.4"
+  var points = signed({ minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   var TENTH = new Intl.NumberFormat("en-US", {
     minimumFractionDigits: 1,
@@ -96,6 +92,14 @@
     return n == null ? null : TENTH.format(n);
   }
 
+  // a change Schwab sent in percent, to two decimals: "+0.57%", "-1.25%"
+  var change = signed({
+    style: "unit",
+    unit: "percent",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
   window.EdFormat = {
     clock: clock,
     day: day,
@@ -106,5 +110,6 @@
     percent: percent,
     points: points,
     tenth: tenth,
+    change: change,
   };
 })();

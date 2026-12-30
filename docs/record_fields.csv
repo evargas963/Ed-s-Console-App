@@ -908,6 +908,7 @@ live_market_plane.QuoteRow,ASK_PRICE,schwab:streaming.LevelOneEquity.ASK_PRICE,T
 live_market_plane.QuoteRow,ASK_SIZE,schwab:streaming.LevelOneEquity.ASK_SIZE,The last ask size Schwab sent for the symbol; None until one is sent
 live_market_plane.QuoteRow,BID_PRICE,schwab:streaming.LevelOneEquity.BID_PRICE,The last bid price Schwab sent for the symbol; None until one is sent
 live_market_plane.QuoteRow,BID_SIZE,schwab:streaming.LevelOneEquity.BID_SIZE,The last bid size Schwab sent for the symbol; None until one is sent
+live_market_plane.QuoteRow,FUTURE_CHANGE_PERCENT,schwab:streaming.LevelOneFutures.FUTURE_CHANGE_PERCENT,The last percent change Schwab sent for a future; None until one is sent and for a stock
 live_market_plane.QuoteRow,HIGH_PRICE,schwab:streaming.LevelOneEquity.HIGH_PRICE,The day's high Schwab last sent for the symbol; None until one is sent
 live_market_plane.QuoteRow,LAST_PRICE,schwab:streaming.LevelOneEquity.LAST_PRICE,The last trade price Schwab sent for the symbol; None until one is sent
 live_market_plane.QuoteRow,LAST_SIZE,schwab:streaming.LevelOneEquity.LAST_SIZE,The last trade size Schwab sent for the symbol; None until one is sent

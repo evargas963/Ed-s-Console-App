@@ -313,7 +313,7 @@
     box.innerHTML =
       '<div class="rc"><div class="rc-head"><h1>' +
       esc(d.ticker) +
-      ' Confluence: how the matrix did today</h1><span class="rc-meta" id="rcSession">' +
+      ' Confluence: how the matrix did this session</h1><span class="rc-meta" id="rcSession">' +
       esc(d.session_text) +
       '</span></div><div class="rc-verdict ' +
       esc(d.verdict_tone) +

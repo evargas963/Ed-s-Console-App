@@ -26,6 +26,9 @@ from time_et import (
 #: the levels' words beside the price's (live_market_plane LIVE / NOT_LIVE): the close values of the
 #: ticker's own option market stand; the chain is overdue or the close values were never fetched
 LEVELS_CLOSE, LEVELS_STALE = "CLOSE", "STALE"
+#: why levels read CLOSE while the ticker's options trade: the day's first round, or a
+#: start's, before its chain arrives (_in_first_round)
+ON_THE_LAST_CLOSE = "priced on the last close's chain until this session's next arrives"
 
 
 class LevelsVerdict(TypedDict):
@@ -129,7 +132,7 @@ def _levels_state(
     now: float,
     failure: str | None,
 ) -> tuple[str, str]:
-    """(levels_state, why it is not LIVE or CLOSE) for terrain_staleness.
+    """(levels_state, why it is not LIVE) for terrain_staleness.
 
     While the daemon asks Schwab for nothing (its status's `chains_waiting`: a refused sign-in),
     that is the why. The age a why says is the levels' (`levels_ts_utc`, Schwab's time).
@@ -157,13 +160,11 @@ def _levels_state(
     stale_after = None if round_sec is None else 2.0 * float(round_sec)
     closed = options_closed_at(at, product)
     opened = options_opened(at)  # a window is open (market_open), so Schwab sent one: its start
-    if (
-        not market_open
-        or (closed is not None and closed.date() == at.date())  # its own market has closed today
-        or (
-            opened is not None
-            and _in_first_round(computed_ts_utc, opened.timestamp(), now, stale_after)
-        )
+    # its own market has closed today, or is between its days
+    shut = not market_open or (closed is not None and closed.date() == at.date())
+    if shut or (
+        opened is not None
+        and _in_first_round(computed_ts_utc, opened.timestamp(), now, stale_after)
     ):
         if closed is None or not _current_at(computed_ts_utc, closed.timestamp(), stale_after):
             return (
@@ -171,7 +172,7 @@ def _levels_state(
                 "this ticker's options are closed and its levels were not current at the close"
                 + sep,
             )
-        return LEVELS_CLOSE, ""
+        return LEVELS_CLOSE, "" if shut else ON_THE_LAST_CLOSE
     if stale_after is None:
         # the first round: a chain Schwab sent since it began is current (none newer can come
         # before the round ends); one from before this run stands, not live, until its own

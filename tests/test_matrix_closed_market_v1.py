@@ -168,7 +168,7 @@ def test_with_the_market_closed_the_matrix_reads_the_next_session(tmp_path):
     )
     matrix, owed = sunday["confluence"], sunday["confluence"]["obligations"]
     # what the set is: Friday's close values standing, Schwab's last trade not live
-    assert matrix["status_text"] == "CLOSE · chain as of Fri 12/11 03:15 PM CT, 47h old"
+    assert matrix["status_text"] == "CLOSE · as of Fri 12/11 03:15 PM CT, 47h old"
     assert sunday["price_row"]["LAST_PRICE"] == REAL["quote"]["content"]["LAST_PRICE"] == 708.17
     assert sunday["price_row"]["feed_live"] is False
     # the close the page reads is Monday's, named, with the real time left to it

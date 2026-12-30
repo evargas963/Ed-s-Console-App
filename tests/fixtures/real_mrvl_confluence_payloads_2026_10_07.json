@@ -11,8 +11,8 @@
         "by_close_share_short_text": null,
         "option_flow": null,
         "option_flow_text": null,
-        "option_flow_reason": "the stream holds no option trade of today with a side",
-        "option_flow_known_text": "side measured for 0%, estimated for 0% of today's 64,991 contracts",
+        "option_flow_reason": "the stream holds no option trade of the session with a side",
+        "option_flow_known_text": "side measured for 0%, estimated for 0% of the session's 64,991 contracts",
         "pressure_score": null,
         "pressure_score_text": null,
         "pressure_parts_text": "0 of 2 parts known, equal weight",
@@ -215,7 +215,7 @@
             "agree_tone": "",
             "agree_said": "not known",
             "agree_amount_text": null,
-            "agree_hover": "the dealers' hedges of today's option trades: not known"
+            "agree_hover": "the dealers' hedges of the session's option trades: not known"
           },
           {
             "agree_part": "book",
@@ -283,7 +283,7 @@
       "reason": null,
       "expirationDate": "2026-10-09T20:00:00.000+00:00",
       "expirationDate_text": "10/09/2026",
-      "status_text": "LIVE \u00b7 chain as of Wed 10/07 09:31 AM CT, 0s old",
+      "status_text": "LIVE \u00b7 as of Wed 10/07 09:31 AM CT, 0s old",
       "rows": [
         {
           "strikePrice": 275.0,
@@ -2475,8 +2475,8 @@
         "by_close_share_short_text": null,
         "option_flow": null,
         "option_flow_text": null,
-        "option_flow_reason": "the stream holds no option trade of today with a side",
-        "option_flow_known_text": "side measured for 0%, estimated for 0% of today's 64,991 contracts",
+        "option_flow_reason": "the stream holds no option trade of the session with a side",
+        "option_flow_known_text": "side measured for 0%, estimated for 0% of the session's 64,991 contracts",
         "pressure_score": null,
         "pressure_score_text": null,
         "pressure_parts_text": "0 of 2 parts known, equal weight",
@@ -2679,7 +2679,7 @@
             "agree_tone": "",
             "agree_said": "not known",
             "agree_amount_text": null,
-            "agree_hover": "the dealers' hedges of today's option trades: not known"
+            "agree_hover": "the dealers' hedges of the session's option trades: not known"
           },
           {
             "agree_part": "book",
@@ -2747,7 +2747,7 @@
       "reason": null,
       "expirationDate": "2026-10-16T20:00:00.000+00:00",
       "expirationDate_text": "10/16/2026",
-      "status_text": "LIVE \u00b7 chain as of Wed 10/07 09:31 AM CT, 0s old",
+      "status_text": "LIVE \u00b7 as of Wed 10/07 09:31 AM CT, 0s old",
       "rows": [
         {
           "strikePrice": 315.0,
