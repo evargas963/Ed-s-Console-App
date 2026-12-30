@@ -1153,35 +1153,58 @@ def _group_lines(
     today: tuple[NearWayDay, Sequence[NearWay]],
     before: Sequence[tuple[NearWayDay, Sequence[NearWay]]],
     now: float,
+    counted: bool = True,
 ) -> list[WayLine]:
     """Return one group of near calls as two lines, this session and the record; none unsaid.
 
     The session's line sums its calls (_ways_words), each call on the line's hover with the
     trade that graded it, Schwab's time of it and its age at the end (_near_way_said). The
-    record is that session with every other marked under the same version, as one; a session
-    that said no such call is none of it. Each as it stands at `now`: a call that waited for
-    the official close past the deadline is counted undetermined (lapsed_ways).
+    record is that session, while it is `counted` (_shown_mark), with every other marked
+    under the model's version, as one; a session that said no such call is none of it, and
+    with none in it the record has no line. Each as it stands at `now`: a call that waited
+    for the official close past the deadline is counted undetermined (lapsed_ways).
     """
     name, unread = said_of
     summed, ways = today
-    said = [(day, its) for day, its in (*before, today) if day["ways_said"]]
-    if not said:
+    of_record = (*before, today) if counted else before
+    said = [(day, its) for day, its in of_record if day["ways_said"]]
+    if not said and not summed["ways_said"]:
         return []
+    session: WayLine = {
+        **_way_line(
+            f"{name}, this session: " + _ways_words(summed, unread, lapsed_ways(ways, now))
+        ),
+        "way_hover": "\n".join(_near_way_said(way, now) for way in ways) if ways else None,
+    }
+    if not said:
+        return [session]
     sessions = count_noun_text(len(said), "session", "sessions")
     record = _ways_words(
         _ways_summed([day for day, _its in said]),
         unread,
         sum(lapsed_ways(its, now) for _day, its in said),
     )
-    return [
-        {
-            **_way_line(
-                f"{name}, this session: " + _ways_words(summed, unread, lapsed_ways(ways, now))
-            ),
-            "way_hover": "\n".join(_near_way_said(way, now) for way in ways) if ways else None,
-        },
-        _way_line(f"{name}, this model's record ({sessions}): {record}"),
-    ]
+    return [session, _way_line(f"{name}, this model's record ({sessions}): {record}")]
+
+
+def _shown_mark(
+    record: tuple[Sequence[DayMark], str | None, float],
+) -> tuple[list[DayMark], DayMark | None, bool]:
+    """Return (the model's other marked sessions, the shown session's own mark, if it counts).
+
+    `record`: every marked session, the ET date of the session shown, and the instant the
+    card is read. The session shown is read from its own mark once it has one, as it was
+    graded, whatever version of the model made its calls: the day's trades are held only for
+    the day, so graded again on a later day none of its calls has a trade at its end. It is
+    of the model's record while it has no mark yet or its mark is of the model's version now;
+    a session another version made grades the formulas that made its calls (operator
+    2026-12-26) and is none of this model's record. The others of the record are the
+    sessions marked under the model's version now.
+    """
+    days, shown, _read_at = record
+    own = next((day for day in days if day["call_et_date"] == shown), None)
+    others = [day for day in days if day is not own and day.get("model_version") == MODEL_VERSION]
+    return others, own, own is None or own.get("model_version") == MODEL_VERSION
 
 
 def _near_way_lines(
@@ -1189,45 +1212,41 @@ def _near_way_lines(
 ) -> list[WayLine]:
     """Return the near calls of the direction as lines of the direction tile, group by group.
 
-    `record`: the sessions marked under the model's version now, the ET date of the
-    session shown, and the instant the card is read. That session is read from its own mark
-    once it has one, as it was graded:
-    the day's trades are held only for the day. Before then it is graded now, from the trades
-    held (`done`). First the model's calls of a whole 15 minutes; then, each apart and never
+    `record`: every marked session, the ET date of the session shown, and the instant the
+    card is read. That session is read from its own mark once it has one, as it was graded,
+    and is of the record while it counts (_shown_mark). Before it has one it is graded now,
+    from the trades held (`done`). First the model's calls of a whole 15 minutes; then, each
+    apart and never
     summed with them (NEAR_GROUPS): the same calls with the order flow's push, the calls of
     the time left inside the last 15 minutes, graded to the close, and those with the push.
     """
-    days, shown, read_at = record
+    others, own, counted = _shown_mark(record)
+    read_at = record[2]
     marks = [
-        (day["call_et_date"], day["near_way_day"], day["near_ways"])
-        for day in days
+        (day["near_way_day"], day["near_ways"])
+        for day in others
         if "near_way_day" in day and "near_ways" in day
     ]
-    kept = [(summed, ways) for call_et_date, summed, ways in marks if call_et_date == shown]
+    graded = (near_way_day(done.near_ways, done.near_ways_said), done.near_ways)
+    if own is not None and "near_way_day" in own and "near_ways" in own:
+        graded = (own["near_way_day"], own["near_ways"])
     lines = _group_lines(
-        ("Direction at 15 minutes", UNREAD_QUARTER),
-        kept[0] if kept else (near_way_day(done.near_ways, done.near_ways_said), done.near_ways),
-        [(summed, ways) for call_et_date, summed, ways in marks if call_et_date != shown],
-        read_at,
+        ("Direction at 15 minutes", UNREAD_QUARTER), graded, marks, read_at, counted
     )
-    apart = [(day["call_et_date"], _groups_apart(day)) for day in days]
-    now = {
+    apart = [_groups_apart(day) for day in others]
+    now: dict[str, NearGroup] = {
         "closing_near": done.closing_near,
         "part_out_near": done.part_out_near,
     }
+    if own is not None:
+        now.update(_groups_apart(own))
     for key, name, unread in NEAR_GROUPS:
-        groups = [(call_et_date, held[key]) for call_et_date, held in apart if key in held]
-        own = [group for call_et_date, group in groups if call_et_date == shown]
-        group = own[0] if own else now[key]
         lines += _group_lines(
             (name, unread),
-            (group["near_way_day"], group["near_ways"]),
-            [
-                (g["near_way_day"], g["near_ways"])
-                for call_et_date, g in groups
-                if call_et_date != shown
-            ],
+            (now[key]["near_way_day"], now[key]["near_ways"]),
+            [(held[key]["near_way_day"], held[key]["near_ways"]) for held in apart if key in held],
             read_at,
+            counted,
         )
     return lines
 
@@ -1309,34 +1328,29 @@ def _first_lines(
     `record`: as _near_way_lines reads it. The session shown is read from its own mark once
     it has one, as it was graded; before then it is graded now, from the bars held (`done`).
     Each call is on the session line's hover with the strike that traded first and when
-    (_first_said). The record is that session with every other marked under the same
-    version, as one; a session that said no such call is none of it, and with none, no line.
+    (_first_said). The record is that session, while it counts (_shown_mark), with every
+    other marked under the model's version, as one; a session that said no such call is none
+    of it, and with none in it the record has no line.
     """
-    days, shown, _read_at = record
-    marks = [
-        (day["call_et_date"], day["first_day"], day["first_calls"])
-        for day in days
-        if "first_day" in day and "first_calls" in day
-    ]
-    kept = [(summed, calls) for call_et_date, summed, calls in marks if call_et_date == shown]
-    summed, calls = (
-        kept[0] if kept else (first_day(done.first_calls, done.firsts_said), done.first_calls)
-    )
-    said = [day for call_et_date, day, _calls in marks if call_et_date != shown] + [summed]
-    said = [day for day in said if day["firsts_said"]]
-    if not said:
+    others, own, counted = _shown_mark(record)
+    summed, calls = first_day(done.first_calls, done.firsts_said), done.first_calls
+    if own is not None and "first_day" in own and "first_calls" in own:
+        summed, calls = own["first_day"], own["first_calls"]
+    said = [day["first_day"] for day in others if "first_day" in day and "first_calls" in day]
+    said = [day for day in (*said, *([summed] if counted else [])) if day["firsts_said"]]
+    if not said and not summed["firsts_said"]:
         return []
+    session: WayLine = {
+        **_way_line(f"{FIRST_NAME}, this session: " + _firsts_words(summed)),
+        "way_hover": "\n".join(_first_said(call) for call in calls) if calls else None,
+    }
+    if not said:
+        return [session]
     sessions = count_noun_text(len(said), "session", "sessions")
-    return [
-        {
-            **_way_line(f"{FIRST_NAME}, this session: " + _firsts_words(summed)),
-            "way_hover": "\n".join(_first_said(call) for call in calls) if calls else None,
-        },
-        _way_line(
-            f"{FIRST_NAME}, this model's record ({sessions}): "
-            + _firsts_words(_firsts_summed(said))
-        ),
-    ]
+    record_line = _way_line(
+        f"{FIRST_NAME}, this model's record ({sessions}): " + _firsts_words(_firsts_summed(said))
+    )
+    return [session, record_line]
 
 
 #: the READ's forward grade on the report card (calc.level_read.followed)
@@ -1485,18 +1499,19 @@ def _family_lines(
 ) -> list[WayLine]:
     """Return each family's forward grade, a line a family a score; none with no call of it.
 
-    `record`: the sessions marked under the model's version now, the ET date of the session
-    shown, and the instant the card is read. That session is read from its own mark once it
-    holds its families, as it was graded; before then from the calls graded now (`done`).
-    Each line is the record with that session, as one; each session of it on the hover.
+    `record`: as _near_way_lines reads it. The session shown is read from its own mark once
+    it holds its families, as it was graded; before then from the calls graded now (`done`).
+    Each line is the record with that session, while it counts (_shown_mark), as one; each
+    session of it on the hover.
     """
-    days, shown, _read_at = record
-    marks = [(day["call_et_date"], day["family_days"]) for day in days if "family_days" in day]
-    kept = [its for call_et_date, its in marks if call_et_date == shown]
-    sessions = [(day, its) for day, its in marks if day != shown]
-    sessions += [
-        (day, kept[0] if kept else family_days(done)) for day in (shown,) if day is not None
-    ]
+    others, own, counted = _shown_mark(record)
+    shown = record[1]
+    sessions = [(day["call_et_date"], day["family_days"]) for day in others if "family_days" in day]
+    if shown is not None and counted:
+        graded = family_days(done)
+        if own is not None and "family_days" in own:
+            graded = own["family_days"]
+        sessions.append((shown, graded))
     lines: list[WayLine] = []
     for graded_in in FAMILY_SCORES:
         for family in FAMILIES:
@@ -1560,7 +1575,9 @@ def _way_tile(
         **_tile("Direction", calls, said, tone, why),
         "tile_reason": stands if ways else why,
         "way_lines": lines
-        + _close_way_lines(record[0], record[2])
+        + _close_way_lines(
+            [day for day in record[0] if day.get("model_version") == MODEL_VERSION], record[2]
+        )
         + _near_way_lines(done, record)
         + _first_lines(done, record)
         + reads,
@@ -2107,7 +2124,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
         done = marked(sheets, bars, hours, day_trades(tk, call_et_date), closes.get(call_et_date))
         by_strike = _by_strike(sheets, bars, hours, read, days)
     position_text, position_said = _position_said(days)
-    family_lines = _family_lines(done, (current, call_et_date, now.timestamp()))
+    family_lines = _family_lines(done, (days, call_et_date, now.timestamp()))
     lead, tone, rest = verdict(
         sum(done.beats),
         len(done.beats),
@@ -2140,7 +2157,7 @@ def report_card(tk: str, now: datetime) -> ReportCard:
             done,
             sheets,
             (hours, why),
-            (current, call_et_date, now.timestamp()),
+            (days, call_et_date, now.timestamp()),
             _read_lines(tk, days, call_et_date),
         ),
         "chart_dots": _dots(done.near_judged, "near", "next 15 minutes")
