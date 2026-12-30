@@ -23,6 +23,9 @@ import yaml
 import time_et
 from tests.shared_helpers import serving_health
 from tools.operator_law_guard import (
+    _LOOK_BACK_DONE,
+    _QUOTES_DONE,
+    _STARTED,
     SECTIONS,
     _tests_beside_a_start,
     bash_violations,
@@ -418,11 +421,19 @@ def test_a_folder_is_not_cleared_while_a_process_runs_from_it(tmp_path):
 def test_a_test_run_is_refused_while_the_program_is_starting(tmp_path):
     """INDUCED: a checkout with a day's log and a process standing in for its program.
 
-    The lines are the program's own of 2026-12-29's 16:48 CT start. From the start's first line
-    until both restores are said, a pytest run is refused, as the program's module and as the
-    venv's pytest.exe; another command is not, nor a test run once both lines are in the log, nor
-    one beside a start whose program has ended. A day's log with no start in it is a start done.
+    The lines are the program's own of 2026-12-29's 17:56 CT start, which restored the stocks'
+    records from a checkpoint: each restore says a first line before its work and a last line
+    after it. From the start's first line until the last line of both restores, a pytest run is
+    refused, as the program's module and as the venv's pytest.exe; another command is not, nor a
+    test run once both last lines are in the log, nor one beside a start whose program has ended.
+    A day's log with no start in it is a start done, and so is a start whose look-back began
+    with nothing kept. The guard's lines are the program's own words (capture.py).
     """
+    said_by_the_program = (REPO / "app/market_data/schwab/streaming/capture.py").read_text(
+        encoding="utf-8"
+    )
+    for words in (_STARTED, _QUOTES_DONE, *_LOOK_BACK_DONE):
+        assert words in said_by_the_program, words
     logs = tmp_path / "logs"
     logs.mkdir()
     (logs / "stream_capture.2026-12-28.log").write_text(
@@ -430,16 +441,30 @@ def test_a_test_run_is_refused_while_the_program_is_starting(tmp_path):
         encoding="utf-8",
     )
     log = logs / "stream_capture.2026-12-29.log"
-    earlier = (
-        "2026-12-29 15:59:00.000 garbage collection: thresholds 2000, 10, 2147483647\n"
-        "2026-12-29 15:59:57.233 look-back: no checkpoint of 2026-12-29\n"
-        "2026-12-29 16:00:51.953 quote steps: 168607 of the day's stock quotes replayed\n"
+    first_line = "garbage collection: thresholds 2000, 10, 2147483647\n"
+    none_kept = (
+        f"2026-12-29 15:59:00.000 {first_line}"
+        "2026-12-29 15:59:57.233 look-back: no checkpoint of 2026-12-29: its records begin with "
+        "this run\n"
+        "2026-12-29 16:00:51.953 quote steps: 168607 of the day's stock quotes replayed, in "
+        "54.3 s\n"
     )
-    started = (
-        earlier + "2026-12-29 16:48:24.823 garbage collection: thresholds 2000, 10, 2147483647\n"
+    started = none_kept + f"2026-12-29 17:56:16.000 {first_line}"
+    passed_over = started + (
+        "2026-12-29 17:56:58.023 look-back: 971 checkpoints of 2026-12-29 passed over, each adding "
+        "to one not in the record or written in another form\n"
     )
-    look_back = started + "2026-12-29 16:49:06.361 look-back: 2026-12-29's records restored\n"
-    restored = look_back + "2026-12-29 16:50:20.980 quote steps: 170988 replayed, in 70.2 s\n"
+    look_back = passed_over + (
+        "2026-12-29 17:57:02.344 look-back: 2026-12-29's records restored to Tue 12/29 05:10 PM CT "
+        "and 1568 messages since replayed, in 33.2 s\n"
+    )
+    replaying = look_back + (
+        "2026-12-29 17:57:03.549 quote steps: the stocks' records restored to Tue 12/29 05:10 "
+        "PM CT\n"
+    )
+    restored = replaying + (
+        "2026-12-29 17:57:07.221 quote steps: 3964 of the day's stock quotes replayed, in 4.3 s\n"
+    )
     tests = [read(c) for c in ("python -m pytest -q tests", ".venv/Scripts/pytest.exe -n 3 tests")]
     other = read("git status")
 
@@ -450,11 +475,12 @@ def test_a_test_run_is_refused_while_the_program_is_starting(tmp_path):
         [sys.executable, "-c", "import time; time.sleep(120)", "capture_main"], cwd=tmp_path
     )
     try:
-        for text in (started, look_back):
+        for text in (started, passed_over, look_back, replaying):
             log.write_text(text, encoding="utf-8")
             assert all(refused(run) for run in tests), text
             assert not refused(other)
-        for text in (restored, "2026-12-29 00:00:01.000 a line of a day begun with no start\n"):
+        no_start = "2026-12-29 00:00:01.000 a line of a day begun with no start\n"
+        for text in (restored, none_kept, no_start):
             log.write_text(text, encoding="utf-8")
             assert not any(refused(run) for run in tests), text
         log.write_text(started, encoding="utf-8")
