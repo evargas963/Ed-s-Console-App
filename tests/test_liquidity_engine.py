@@ -9,7 +9,6 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from fractions import Fraction
-from typing import Any
 
 import server
 from calc.liquidity_models import (
@@ -31,7 +30,7 @@ from calc.liquidity_value_engine import (
     prior_session,
 )
 from calc.micro_structure import Candle
-from tests.feed_live_helper import daemon_bars, schwab_daily
+from tests.feed_live_helper import daemon_candles, schwab_daily
 from tests.liquidity_friday import FRIDAY, friday_bars
 from time_et import ET, sessions
 
@@ -59,16 +58,10 @@ def test_imports():
 
 def test_the_engine_takes_the_bar_writers_candles_as_they_are():
     """Each candle's fields as the bar writer checked them, an absent volume still absent."""
-    (b,) = bars_from_candles([Candle(1710000000.0, 500.0, 501.0, 499.0, 500.5, None)])
-    assert (b["timestamp"], b["open"], b["high"], b["low"], b["close"], b["volume"]) == (
-        1710000000000,
-        500.0,
-        501.0,
-        499.0,
-        500.5,
-        None,
-    )
-    assert b["_dt"] == datetime.fromtimestamp(1710000000.0, ET)
+    sent = Candle(1710000000.0, 500.0, 501.0, 499.0, 500.5, None)
+    ((at, held),) = bars_from_candles([sent])
+    assert held is sent
+    assert at == datetime.fromtimestamp(1710000000.0, ET)
 
 
 def _typical_price_dump(bars, tick_size=0.01):
@@ -79,14 +72,22 @@ def _typical_price_dump(bars, tick_size=0.01):
     """
     vol_by_price: dict = defaultdict(float)
     for b in bars:
-        typical = (float(b["high"]) + float(b["low"]) + float(b["close"])) / 3.0
-        vol_by_price[round(typical / tick_size) * tick_size] += float(b["volume"])
+        typical = (b.HIGH_PRICE + b.LOW_PRICE + b.CLOSE_PRICE) / 3.0
+        vol_by_price[round(typical / tick_size) * tick_size] += b.VOLUME
     if not vol_by_price:
         return None
     return round(max(vol_by_price, key=lambda p: vol_by_price[p]), 4)
 
 
-def _profile(bars: list[dict[str, Any]]) -> VolumeProfile:
+def _range_bars(*bars: tuple[float, float, float, float]) -> list[Candle]:
+    """Return a Candle per (high, low, close, volume), a minute apart, each opening at its low.
+
+    A volume profile reads no open.
+    """
+    return [Candle(60.0 * i, lo, h, lo, c, vol) for i, (h, lo, c, vol) in enumerate(bars)]
+
+
+def _profile(bars: list[Candle]) -> VolumeProfile:
     """Return the volume profile of `bars` with a 70% value area: bars with volume make one."""
     p = volume_profile(bars, value_area_pct=0.70)
     assert p is not None
@@ -95,7 +96,7 @@ def _profile(bars: list[dict[str, Any]]) -> VolumeProfile:
 
 def test_volume_profile_flat_bar_puts_all_volume_at_one_price():
     """A bar with high == low DID trade at exactly one price — distribution must not smear it."""
-    bars = [{"high": 100.0, "low": 100.0, "close": 100.0, "volume": 5000.0}]
+    bars = _range_bars((100.0, 100.0, 100.0, 5000.0))
     p = _profile(bars)
     poc, vah, val = p.poc, p.vah, p.val
     assert poc == 100.0, f"flat bar POC moved off its only traded price: {poc}"
@@ -108,7 +109,7 @@ def test_volume_profile_distributes_a_wide_bar_across_its_range():
     With a single bar the distributed profile is FLAT, so every spanned price ties — while the
     dump puts 100% of it in one bin at the typical price.
     """
-    bars = [{"high": 101.0, "low": 100.0, "close": 100.9, "volume": 10100.0}]
+    bars = _range_bars((101.0, 100.0, 100.9, 10100.0))
     p = _profile(bars)
     vah, val = p.vah, p.val
     assert val >= 100.0 and vah <= 101.0, f"value area escaped the bar's range: {val}..{vah}"
@@ -132,12 +133,12 @@ def test_volume_profile_poc_is_the_price_most_bars_traded_through():
     land there. The typical-price dump cannot find it — no bar's (H+L+C)/3 lands on
     100.03/100.04.
     """
-    bars = [
-        {"high": 100.04, "low": 100.00, "close": 100.00, "volume": 500.0},
-        {"high": 100.04, "low": 100.00, "close": 100.00, "volume": 500.0},
-        {"high": 100.04, "low": 100.00, "close": 100.00, "volume": 500.0},
-        {"high": 100.07, "low": 100.03, "close": 100.07, "volume": 500.0},
-    ]
+    bars = _range_bars(
+        (100.04, 100.00, 100.00, 500.0),
+        (100.04, 100.00, 100.00, 500.0),
+        (100.04, 100.00, 100.00, 500.0),
+        (100.07, 100.03, 100.07, 500.0),
+    )
     p = _profile(bars)
     poc, vah, val = p.poc, p.vah, p.val
     assert poc in (100.03, 100.04), (
@@ -156,7 +157,7 @@ def test_every_price_of_a_real_profile_is_its_exact_cent_with_no_digit_rounded_a
     Each is the nearest float to its exact price in cents (Fraction(cents, 100)), as the bars'
     prices are; none comes from rounding to digits (AGENTS.md rule 5: rounding only on screen).
     """
-    p = volume_profile(daemon_bars("real_daemon_bars_spy_tsla_2026_10_01_02.json", "SPY"))
+    p = volume_profile(daemon_candles("real_daemon_bars_spy_tsla_2026_10_01_02.json", "SPY"))
     assert p is not None
     prices = [price for price, _volume in p.bins] + [p.poc, p.vah, p.val]
     assert len(p.bins) > 100
@@ -178,13 +179,10 @@ def test_volume_profile_rejects_nan_and_nonpositive_volume():
         (1_759_400_120_000, 100.0, float("inf"), 100.0, 100.0, 900.0),
     ]
     read = [server._schwab_bar(*s) for s in sent]
-    bars = bars_from_candles([c for c in read if c is not None])
+    bars = [c for c in read if c is not None]
     assert volume_profile(bars) is None
     assert volume_profile([]) is None
-    assert (
-        volume_profile([{"high": 1.0, "low": 1.0, "close": 1.0, "volume": 1.0}], tick_size=0.0)
-        is None
-    )
+    assert volume_profile(_range_bars((1.0, 1.0, 1.0, 1.0)), tick_size=0.0) is None
 
 
 def test_volume_profile_wide_bar_stays_bounded_and_distributed():
@@ -192,7 +190,7 @@ def test_volume_profile_wide_bar_stays_bounded_and_distributed():
 
     It must still SPREAD — the bound is a work cap, never a licence to dump.
     """
-    bars = [{"high": 10000.0, "low": 0.01, "close": 5000.0, "volume": 1e6}]
+    bars = _range_bars((10000.0, 0.01, 5000.0, 1e6))
     p = volume_profile(bars, value_area_pct=0.70)
     assert p is not None
     assert (p.vah - p.val) > 1000.0, "a 10,000-wide bar collapsed to a point — that is a dump"

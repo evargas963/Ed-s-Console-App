@@ -28,16 +28,17 @@ as the capture daemon recorded them (real_daemon_bars_spy_tsla_2026_10_01_02.jso
 
 from __future__ import annotations
 
-from typing import Any
+from dataclasses import replace
 
 import pytest
 
 from calc import terrain_engine
 from calc.liquidity_models import volume_profile
-from tests.feed_live_helper import daemon_bars
+from calc.micro_structure import Candle
+from tests.feed_live_helper import daemon_candles
 from tests.real_chains import CRWD, crwd_exposures
 
-_BARS = daemon_bars("real_daemon_bars_spy_tsla_2026_10_01_02.json", "SPY")
+_BARS = daemon_candles("real_daemon_bars_spy_tsla_2026_10_01_02.json", "SPY")
 
 
 def _at(strike: float) -> dict[str, dict]:
@@ -117,7 +118,7 @@ def test_a_contract_whose_gamma_was_not_sent_adds_nothing_to_its_strike():
 # ------------------------------------- a NULL bar volume is not zero traded volume ----
 
 
-def _poc(bars: list[dict[str, Any]]) -> float:
+def _poc(bars: list[Candle]) -> float:
     """Return the point of control of `bars`' volume profile: a bar with volume makes one."""
     profile = volume_profile(bars)
     assert profile is not None
@@ -126,8 +127,9 @@ def _poc(bars: list[dict[str, Any]]) -> float:
 
 def test_a_null_volume_bar_does_not_enter_the_volume_profile():
     """One bar priced and one bar absent must give the priced bar's POC, not a blend."""
-    priced, other = _BARS[0], next(b for b in _BARS if b["low"] > _BARS[0]["high"])
-    absent = dict(other, volume=None)
+    priced = _BARS[0]
+    other = next(b for b in _BARS if b.LOW_PRICE > priced.HIGH_PRICE)
+    absent = replace(other, VOLUME=None)
     assert _poc([absent, priced]) == pytest.approx(_poc([priced])), (
         "an unmeasured bar moved the point of control"
     )
@@ -136,4 +138,4 @@ def test_a_null_volume_bar_does_not_enter_the_volume_profile():
 
 def test_no_usable_volume_still_reads_as_absence():
     """The docstring's own promise: absence reads as absence, never a fabricated level."""
-    assert volume_profile([dict(_BARS[0], volume=None)]) is None
+    assert volume_profile([replace(_BARS[0], VOLUME=None)]) is None
