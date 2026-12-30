@@ -1187,8 +1187,8 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     cut fell among the messages received with it makes no difference. A contract's seed is read
     only when the replay reaches it (_seed), so a start reads the seeds of the contracts it
     replays, never the day's. No checkpoint of the day: nothing is restored, and the records begin
-    with this run. This run's own versions wait meanwhile, and are taken after
-    (state.OrderFlowState.hold). Timed on `clock`, and logged.
+    with this run. None of this run's own versions is taken until it ends
+    (streaming.restore_records). Timed on `clock`, and logged.
     """
     began = clock()
     of = et_date(started)
@@ -1281,8 +1281,8 @@ def replay_quotes(db_path: str | Path, started: float, clock: Callable[[], float
     kept, the day's from its midnight in ET. Each is put on a bus of its own as the stream put it
     (feed.connection.bus_message), so each stock's record is whole as it was live, and its
     version taken into the quote steps alone (state.take_recorded_quote): no print, never
-    recorded again. This run's own versions wait meanwhile, and are taken after
-    (state.OrderFlowState.hold). Timed on `clock`, and logged.
+    recorded again. None of this run's own versions is taken until it ends
+    (streaming.restore_records). Timed on `clock`, and logged.
     """
     began = clock()
     day = et_date(started)
@@ -1330,22 +1330,23 @@ async def serve_console(
 
     The page's socket is on `sock`. They read the daemon's one bus (console_feed.bind_daemon):
     one program, one copy of every value, its look-back records and its stocks' quote steps
-    restored from the record as its reader starts, in turn (restore_look_back, replay_quotes, of
-    the messages before this run's start, taken before any of this run's), and the look-back
-    checkpointed to it (the Recorder's CaptureWriter.checkpoint). The program's services beside
-    the pages start before them and stop after them (server.start_services, stop_services): this,
-    the program's one start, owns them, not the web app's lifespan, which every test client of
-    server.app runs.
+    restored from the record first, in turn (restore_look_back, replay_quotes, of the messages
+    before this run's start), before its reader of the bus, its other services and the Schwab
+    connection start (console_feed.restore_records: each replay alone has Python's lock), and
+    the look-back checkpointed to it (the Recorder's CaptureWriter.checkpoint). The program's
+    services beside the pages start before them and stop after them (server.start_services,
+    stop_services): this, the program's one start, owns them, not the web app's lifespan, which
+    every test client of server.app runs.
     """
     started = daemon.clock()
     console_feed.bind_daemon(
-        daemon,
-        restore=(
+        daemon, on_checkpoint=writer.checkpoint, on_read_change=writer.level_read
+    )
+    console_feed.restore_records(
+        (
             ("LEVELONE_OPTIONS", partial(restore_look_back, writer.db_path, started, daemon.clock)),
             ("LEVELONE_EQUITIES", partial(replay_quotes, writer.db_path, started, daemon.clock)),
-        ),
-        on_checkpoint=writer.checkpoint,
-        on_read_change=writer.level_read,
+        )
     )
     server.start_services()  # the recorded sessions, the levels loop and the bar writer
     try:

@@ -18,7 +18,6 @@ app.options.order_flow.streaming.Feed,on_feed,ours:app.options.order_flow.stream
 app.options.order_flow.streaming.Feed,on_flow,ours:app.options.order_flow.streaming.start_order_flow_stream,Called with a symbol whose quote or book changed
 app.options.order_flow.streaming.Feed,on_read_change,ours:app.options.order_flow.streaming.bind_daemon,Where each change of a price level's READ goes: the Recorder
 app.options.order_flow.streaming.Feed,on_tick,ours:app.options.order_flow.streaming.start_order_flow_stream,Called with a symbol that reprices
-app.options.order_flow.streaming.Feed,restore,ours:app.options.order_flow.streaming.bind_daemon,"The look-back restore, run once"
 app.options.order_flow.streaming.Feed,running,ours:app.options.order_flow.streaming.start_order_flow_stream,Whether the reader runs
 app.options.order_flow.streaming.Feed,task,ours:app.options.order_flow.streaming.start_order_flow_stream,The reader's task
 app.options.order_flow.streaming.Feed,tick_failures,ours:app.options.order_flow.streaming._tick,The tick callback's failures
