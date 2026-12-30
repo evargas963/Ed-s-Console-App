@@ -32,7 +32,7 @@ from calc.dealer_position import (
 )
 from calc.math_exposure_core import book_net_gex, compute_exposures_by_strike
 from calc.math_levels import compute_charm_by_strike, expiry_gamma
-from calc.obligations import expiry_unwind
+from calc.obligations import NO_CLOSE_AHEAD, NONE_SETTLES, ByTheClose, expiry_unwind
 from calc.option_window import EST_BOUGHT, EST_SOLD
 from option_contract import OptionContract, read_chain
 from push import confluence as push_confluence
@@ -224,6 +224,41 @@ def test_the_dealers_side_of_gamma_turns_when_the_trades_outweigh_the_open_inter
     against = {k: -3.0 * v for k, v in _as_many_as_open(contracts).items()}
     assert side is not None
     assert push_confluence._dealers_short_gamma(published, contracts, against) is (not side)
+
+
+def test_every_strike_is_read_and_only_the_rows_asked_get_their_words():
+    """The headline and the model read every strike of the expiry; a strike's words are built
+    for the rows a page shows alone.
+
+    Until this change every strike's words were built at each frame and all but the window's
+    dropped (SPY's same-day expiry on the live program: 129 strikes, 11 shown). The read is the
+    cells' own numbers, the day's trades in its vanna as in theirs.
+    """
+    contracts, spot = spy_0dte_book()
+    day, now = SPY_0DTE.now.date().isoformat(), SPY_0DTE.now + timedelta(seconds=1)
+    at = Valuation(spot, SPY_0DTE.now, sessions(), "EQO")
+    changes = _as_many_as_open(contracts)
+    try:
+        publish_capture(
+            "SPY", [dict(row) for row in SPY_0DTE.chain], SPY_0DTE.now.timestamp(), spot, day, now
+        )
+        published = levels_of("SPY")
+        expiry = expiration_of(SPY_0DTE.chain, day)
+        matrix, _notes = push_confluence._matrix("SPY", published, (changes, at), expiry, now, None)
+    finally:
+        with level_store._lock:
+            level_store._levels.pop("SPY", None)
+    vanna = vanna_change(published.priced_by_expiry[expiry], changes, at)
+    shown = matrix.strikes[8:13]
+    nothing_due = ByTheClose({}, NO_CLOSE_AHEAD, {}, NONE_SETTLES)
+    reads, cells = push_confluence._obligations(matrix, shown, spot, [], nothing_due, now, vanna)
+    assert list(reads) == matrix.strikes and len(matrix.strikes) > 3 * len(shown), "not vacuous"
+    assert sorted(cells) == shown
+    assert all({k: cells[s][k] for k in reads[s]} == reads[s] for s in shown)
+    moved = [s for s in matrix.strikes if s in vanna and matrix.readings[s].vanna is not None]
+    assert len(moved) > len(shown), "the day's trades move strikes past the rows shown"
+    for s in moved:
+        assert reads[s]["vanna_trade"] == matrix.readings[s].vanna + vanna[s]
 
 
 def test_the_matrix_is_sent_again_with_each_price():

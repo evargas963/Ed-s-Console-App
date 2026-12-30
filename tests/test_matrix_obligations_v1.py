@@ -131,6 +131,7 @@ from calc.obligations import (
     side_text,
     squeeze,
     story,
+    strike_read,
     strikes_out_said,
     summary,
     target,
@@ -488,6 +489,33 @@ def test_with_no_session_held_the_markets_dollars_are_not_known_and_say_why():
 
 #: nothing to trade by the close: no close ahead is held and no expiry settles on its day
 NOTHING = ByTheClose({}, NO_CLOSE_AHEAD, {}, NONE_SETTLES)
+
+
+def test_a_strikes_read_is_the_numbers_its_cells_say():
+    """What the headline, the story and the model read of a strike is what its cells hold.
+
+    One producer (strike_read) for both: dampening, adding to a move, adding more than the
+    market absorbs (no bound), a gamma not known, a strike the market did not trade at.
+    """
+    absorbed = Absorption({701.0: 200e6})
+    for strike, gamma, vanna in (
+        (701.0, 2e9, None),
+        (701.0, -1e9, 3e6),
+        (701.0, -3e9, -4e6),
+        (701.0, None, 1e6),
+        (702.0, 2e9, 5e5),
+    ):
+        cells = obligation_cells(strike, 700.4, (gamma, vanna), absorbed, NOTHING)
+        read = strike_read((gamma, vanna), absorbed.per_move.get(strike))
+        assert read == {
+            "to_get_through": cells["to_get_through"],
+            "hold_read": cells["hold_read"],
+            "amplifier": cells["amplifier"],
+            "vanna_trade": cells["vanna_trade"],
+        }
+        assert read["vanna_trade"] == vanna
+    reads = [strike_read((gamma, None), 200e6)["hold_read"] for gamma in (2e9, -1e9, -3e9, None)]
+    assert reads == [1, -1, -1, None]
 
 
 def test_an_index_trades_nothing_so_what_it_absorbs_is_not_known():
