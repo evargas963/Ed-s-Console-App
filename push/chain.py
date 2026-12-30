@@ -236,7 +236,7 @@ def _series(row: LadderRow[ChainLeg], days: dict[object, str | None]) -> Series:
     that leg's); one the legs differ on, or that Schwab did not send, is None: no leg's value
     stands for another's. `days`: each lastTradingDay sent, as its ET date (_trading_day_et).
     """
-    legs = [leg for leg in (row["call"], row["put"]) if leg is not None]
+    legs: list[ChainLeg] = [leg for leg in (row["call"], row["put"]) if leg is not None]
     return {
         "multiplier": _shared(legs, "multiplier"),
         "settlementType": _shared(legs, "settlementType"),
@@ -258,13 +258,10 @@ def _served_ladder(
     producer. Each lastTradingDay sent is read as its ET date once (an expiry's contracts are
     sent one).
     """
-    sent = {
-        leg.get("lastTradingDay")
-        for row in ladder
-        for leg in (row["call"], row["put"])
-        if leg is not None
-    }
-    days = {day: _trading_day_et(day) for day in sent}
+    legs: list[ChainLeg] = [
+        leg for row in ladder for leg in (row["call"], row["put"]) if leg is not None
+    ]
+    days = {day: _trading_day_et(day) for day in {leg.get("lastTradingDay") for leg in legs}}
     served: list[ServedLadderRow] = []
     row: LadderRow[ChainLeg]
     for row in ladder:
