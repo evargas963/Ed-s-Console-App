@@ -312,10 +312,7 @@
       "cmRegime",
       "Gamma regime",
       "est",
-      [
-        value(o.gamma_regime_text, o.gamma_regime_tone),
-        small("net gamma, all expiries · × this expiry"),
-      ],
+      [value(o.gamma_regime_text, o.gamma_regime_tone), small("all expiries · × this expiry")],
       joined(
         [
           o.gamma_regime_reason,
