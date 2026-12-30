@@ -122,13 +122,16 @@ def on_no_side(
     at nothing (side_gain): the change that takes a put's open interest away. The day's trades
     in them still count, each at its trust. Est.; every other put stays on the convention.
     """
-    out = dict(changes)
-    for c in settling:
-        if c.symbol is None or c.putCall != "PUT" or not c.openInterest or c.strikePrice is None:
-            continue
-        if 100.0 * abs(c.strikePrice / spot - 1.0) <= NO_SIDE_WITHIN_PCT:
-            out[c.symbol] = out.get(c.symbol, 0.0) - c.openInterest
-    return out
+    taken_off = {
+        c.symbol: -c.openInterest
+        for c in settling
+        if c.symbol is not None
+        and c.putCall == "PUT"
+        and c.openInterest
+        and c.strikePrice is not None
+        and 100.0 * abs(c.strikePrice / spot - 1.0) <= NO_SIDE_WITHIN_PCT
+    }
+    return trusted_changes(changes, taken_off, WHOLE)
 
 
 def trusted_net(

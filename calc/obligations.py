@@ -915,17 +915,17 @@ def funds_ahead(minutes: float) -> float:
 
 
 def funds_still_due(
-    funds: tuple[float | None, str | None], ahead: float
+    funds: tuple[float | None, str | None], minutes: float | None
 ) -> tuple[float | None, str | None]:
-    """Return what is still to make of the leveraged funds' trade (est.).
+    """Return what is still to make of the funds' trade `minutes` before the close (est.).
 
-    `funds`: the whole trade in dollars, or why none (calc.leveraged_funds.rebalance); `ahead`:
-    the share of it still to make (funds_ahead). The dollars the page says must trade by the
-    close are these, the ones the drift reads: the obligation outstanding, never the part the
-    model has already made.
+    `funds`: the whole trade in dollars, or why none (calc.leveraged_funds.rebalance): the share
+    of it still to make is funds_ahead's; with no close ahead held (`minutes` None) it stands.
+    The dollars the page says must trade by the close are these, the ones the drift reads: the
+    obligation outstanding, never the part the model has already made.
     """
     due, why = funds
-    return funds if due is None else (due * ahead, why)
+    return funds if due is None or minutes is None else (due * funds_ahead(minutes), why)
 
 
 #: how the dealers' positions are trusted while no trade of the day's moves them: said whole
@@ -1528,7 +1528,8 @@ def into_close(
     change_percent: float | None,
     funds: tuple[float | None, str | None],
     future_close: tuple[str | None, float | None] = (None, None),
-    ahead: float = 1.0,
+    *,
+    part_made: bool = False,
 ) -> IntoClose:
     """Return the into-the-close line: the regime, the day's move and the leveraged funds.
 
@@ -1536,8 +1537,8 @@ def into_close(
     None not known; `change_percent`: Schwab's regular-session change on the day; `funds`: the
     leveraged funds' trade by the close in dollars, or why none (calc.leveraged_funds.rebalance);
     `future_close`: the index future of the index the ticker follows (None: it follows none)
-    and its normal closing dollars (funds_share); `ahead`: the share of the funds' trade still
-    to make (funds_ahead), `funds` being that share of it and saying so once under 1.
+    and its normal closing dollars (funds_share); `part_made`: `funds` is what is still to make
+    of a trade already made in part (funds_still_due), and says so.
     The three agree when the dealers add to moves and the day's move and the funds' trade are on
     one side: continuation in the session's last CLOSING_MINUTES, as measured on stock index
     futures (docs/SOURCES.md baltussen-2021). So a ticker that follows no index is given no
@@ -1567,7 +1568,7 @@ def into_close(
         "into_funds_said": _must_said(due),
         "into_funds_text": None
         if due is None
-        else dollars_text(abs(due)) + (FUNDS_STILL if ahead < 1.0 else ""),
+        else dollars_text(abs(due)) + (FUNDS_STILL if part_made else ""),
         "into_funds_tone": _tone(due),
         "into_funds_reason": why,
         "into_funds_share": share,

@@ -1056,9 +1056,7 @@ def _dealers_short_gamma(
 
 def _settling(listed: list[ListedExpiry], span: Horizon) -> list[str]:
     """Return the listed expiries that settle on the day of the Horizon's close; [] with none."""
-    if span.horizon_close is None:
-        return []
-    closing = et_date(span.horizon_close)
+    closing = None if span.horizon_close is None else et_date(span.horizon_close)
     days = (e["expirationDate"] for e in listed)
     return [e for e in days if expiration_day(e) == closing]
 
@@ -2293,8 +2291,7 @@ def confluence_payload(
     # the page's dollars are what is still to make of it; the drift takes the whole trade, for
     # what is made is in the order's size (calc.obligations.drift_parts)
     left = span.horizon_days
-    ahead = 1.0 if left is None else funds_ahead(left * MINUTES_A_DAY)
-    due = funds_still_due(funds, ahead)
+    due = funds_still_due(funds, None if left is None else left * MINUTES_A_DAY)
     owed = summary(
         reads,
         live_spot,
@@ -2394,7 +2391,7 @@ def confluence_payload(
                     else None,
                     due,
                     _future_close(tk, now),
-                    ahead,
+                    part_made=due != funds,
                 ),
                 last,
             ),

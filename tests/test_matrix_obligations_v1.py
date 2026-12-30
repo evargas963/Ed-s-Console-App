@@ -601,11 +601,12 @@ def test_an_indexs_traded_dollars_are_its_futures_and_a_stocks_are_its_own():
 
 def test_the_funds_trade_said_is_what_is_still_to_make_of_it():
     """By hand: whole before the last 30 minutes, the share of them left inside them."""
-    assert funds_still_due((1.2e9, None), 1.0) == (1.2e9, None)
-    assert funds_still_due((1.2e9, None), funds_ahead(10.0)) == (pytest.approx(0.4e9), None)
-    assert funds_still_due((-1.2e9, None), funds_ahead(0.0)) == (0.0, None)
-    assert funds_still_due((None, FUNDS_NOT_SENT), 0.5) == (None, FUNDS_NOT_SENT)
-    late = into_close(True, 0.52, (0.4e9, None), INDEXED, 1 / 3)
+    assert funds_still_due((1.2e9, None), 31.0) == (1.2e9, None)
+    assert funds_still_due((1.2e9, None), 10.0) == (pytest.approx(0.4e9), None)
+    assert funds_still_due((-1.2e9, None), 0.0) == (0.0, None)
+    assert funds_still_due((1.2e9, None), None) == (1.2e9, None)  # no close ahead is held
+    assert funds_still_due((None, FUNDS_NOT_SENT), 15.0) == (None, FUNDS_NOT_SENT)
+    late = into_close(True, 0.52, (0.4e9, None), INDEXED, part_made=True)
     assert (late["into_funds_said"], late["into_funds_text"]) == (
         "must buy",
         "$400.00M still (est.: the trade taken as made evenly over the last 30 minutes)",
