@@ -3069,6 +3069,30 @@ def test_the_card_says_the_directions_session_and_record_and_each_calls_trade_on
 
 
 @pytest.mark.usefixtures("feed")
+def test_a_running_session_two_versions_made_is_none_of_this_models_record():
+    """INDUCED: a session not marked yet, its first call made by the version before this one.
+
+    On the live card, 2026-12-30 12:47 PM CT, four minutes after a deploy changed the model:
+    "this model's record (1 session): 18 calls said", 17 of them the version before's. The
+    session is graded and said whole; it is none of this model's record, as once it is marked.
+    """
+    late: list[CallSheet] = [
+        {**s, "call_ts": s["call_ts"] + 30.0, "lean_near_up": 60.0, "lean_near_parts": _points(5.0)}
+        for s in SHEETS
+    ]
+    _hold_the_day(
+        BARS, [cast("CallSheet", {**late[0], "model_version": "2026-11-23.1"}), *late[1:]]
+    )
+    _feed_the_trades(lambda record: ofls.push_level_one("LEVELONE_EQUITIES", record))
+    card = push_report_card.report_card(TK, datetime.fromtimestamp(CLOSED + 180.0, ET))
+    said = [str(line["way_said_text"]) for line in card["way_tile"]["way_lines"]]
+    assert [text for text in said if text.startswith("Direction at 15 minutes, this session: 26 ")]
+    assert not [text for text in said if "this model's record" in text]
+    assert card["family_lines"] == []
+    ofls.clear_all_live_state()
+
+
+@pytest.mark.usefixtures("feed")
 def test_a_session_other_versions_made_is_read_from_its_mark_and_is_none_of_this_models_record():
     """INDUCED: the day's mark holds no one version of the model, read on a later day's start.
 
