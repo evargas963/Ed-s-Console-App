@@ -1155,9 +1155,18 @@ PAGES: _Pages = {
 
 #: the seconds of the record a start reads back a step (db.each_stored_block), each block about
 #: 15 MB of text in regular hours: a minute of the option stream is about 27,000 messages, an hour
-#: of the watchlist's stock quotes about 30,000 (2026-12-24)
+#: of the watchlist's stock quotes about 30,000 (2026-12-24), an hour of the look-back's
+#: checkpoints 60 of about 0.1 MB each, written as hex (2026-12-29)
 OPTION_BLOCK_SEC = 60.0
 QUOTE_BLOCK_SEC = 3600.0
+CHECKPOINT_BLOCK_SEC = 3600.0
+#: a block of the look-back's checkpoints as a start reads them back (restore_look_back): its
+#: rows as one JSON array, each one's stored bytes as hex
+CHECKPOINTS_READ = (
+    "SELECT json_group_array(json_array(cut_ts, previous_cut_ts, hex(look_back_changes))) FROM ("
+    "SELECT cut_ts, previous_cut_ts, look_back_changes FROM lookback_checkpoints "
+    "WHERE cut_ts >= ? AND cut_ts < ? ORDER BY cut_ts)"
+)
 
 
 def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], float]) -> None:
@@ -1165,8 +1174,12 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
 
     The checkpoints of `started`'s ET day (lookback_checkpoints, the Recorder's: AGENTS.md rule
     6's one read of the record by the live program) rebuild the records to the newest one's cut
-    (state.restore_look_back_records). Each LEVELONE_OPTIONS message the Recorder kept from
-    that cut until this run began (`started`) is then put on a bus of its own as the stream put it
+    (state.restore_look_back_records). They are read an hour a step, each one's stored bytes
+    as hex (db.each_stored_block: a row a step gives up Python's lock at every row; measured
+    2026-12-29 on that day's 1,193 checkpoints beside two busy threads, 62 s a row a step and
+    5 s an hour a step, the same rows to the byte). Each LEVELONE_OPTIONS message the Recorder
+    kept from that cut until this run began (`started`) is then put on a bus of its own as the
+    stream put it
     (feed.connection.bus_message), its contract's record begun from the checkpoint's seed
     (stream_spine.seeded), and taken into the look-back alone (state.take_look_back): it is read
     as it was live, and never recorded again. One received at the cut that the checkpoint holds
@@ -1178,14 +1191,18 @@ def restore_look_back(db_path: str | Path, started: float, clock: Callable[[], f
     (state.OrderFlowState.hold). Timed on `clock`, and logged.
     """
     began = clock()
-    day = et_date(started).isoformat()
+    of = et_date(started)
+    day = of.isoformat()
     restored = restore_look_back_records(
-        db.each_stored_row(
-            db_path,
-            "lookback_checkpoints",
-            "SELECT cut_ts, previous_cut_ts, look_back_changes FROM lookback_checkpoints "
-            "WHERE cut_et_date = ? ORDER BY cut_ts",
-            day,
+        (
+            (cut_ts, previous_cut_ts, bytes.fromhex(stored))
+            for cut_ts, previous_cut_ts, stored in db.each_stored_block(
+                db_path,
+                "lookback_checkpoints",
+                CHECKPOINTS_READ,
+                (datetime(of.year, of.month, of.day, tzinfo=ET).timestamp(), started),
+                CHECKPOINT_BLOCK_SEC,
+            )
         ),
         day,
     )

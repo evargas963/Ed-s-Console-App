@@ -282,6 +282,36 @@ def test_the_replay_reads_the_record_a_block_a_step_and_every_row_as_recorded(tm
     assert (a_step[-1][0] - a_step[0][0]) / capture.OPTION_BLOCK_SEC > 5, "several blocks"
 
 
+def test_the_restore_reads_the_checkpoints_a_block_a_step_and_every_byte_as_stored(tmp_path):
+    """A start reads the day's checkpoints back a block a step, each as a row a step reads it.
+
+    A row a step gave up Python's lock at each of the day's checkpoints, and the running
+    program's threads held it meanwhile: the restore took 46.4 s at the start of 2026-12-29
+    22:23 CT (1,193 checkpoints; read alone, 0.4 s; beside two busy threads 62 s a row a step
+    and 5 s an hour a step). The program's own statement (capture.CHECKPOINTS_READ) gives
+    SQLite's JSON of a block's rows, the stored bytes as hex: the stopped program's
+    checkpoints, a minute a step here to make several steps, are the same rows in order, each
+    cut's every digit and each stored byte.
+    """
+    db = tmp_path / "ed.db"
+    _the_program(db, BEFORE)
+    a_step = stored_rows(
+        db,
+        "lookback_checkpoints",
+        "SELECT cut_ts, previous_cut_ts, look_back_changes FROM lookback_checkpoints "
+        "ORDER BY cut_ts",
+    )
+    blocks = [
+        (cut_ts, previous_cut_ts, bytes.fromhex(stored))
+        for cut_ts, previous_cut_ts, stored in each_stored_block(
+            db, "lookback_checkpoints", capture.CHECKPOINTS_READ, (a_step[0][0], STOP), 60.0
+        )
+    ]
+    assert len(a_step) > 5 and all(len(stored) > 0 for _cut, _before, stored in a_step)
+    assert blocks == a_step
+    assert (a_step[-1][0] - a_step[0][0]) / 60.0 > 5, "several blocks"
+
+
 def test_a_checkpoint_a_crash_cut_short_is_passed_over_for_the_one_before(tmp_path):
     """INDUCED: the crash came while the newest checkpoint was being written.
 

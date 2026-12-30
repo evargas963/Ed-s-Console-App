@@ -727,7 +727,8 @@ The program is `app/market_data/schwab/streaming/capture.py` (`capture`), with t
   contract changed since the last one, its minutes added and its newest values in
   `look_back_changes`, as columns of numbers stored as their arrays' own bytes (`state._columns`,
   `stream_spine.look_back_changes_blob`), and the version of its record it last took, its seed, in
-  `look_back_seeds`); a start reads the day's checkpoints' changes in bulk
+  `look_back_seeds`); a start reads the day's checkpoints an hour a step (`db.each_stored_block`,
+  never a row a step, which gives up Python's lock at every row) and their changes in bulk
   (`capture.restore_look_back`, `state._restored`, on a thread beside the console's reader of the
   bus), and replays the option messages the Recorder kept from the newest's cut until the start
   through the one intake (`OrderFlowState.take_look_back`), each read against its contract's record
