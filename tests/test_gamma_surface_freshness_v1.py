@@ -115,9 +115,9 @@ def test_the_heatmap_grid_is_built_when_a_page_first_asks_it_never_as_it_is_publ
     _daemon(_CRWD["spot"], _AT.timestamp() + 1, _ON)  # the next beat
     server.restamp_open_surfaces(_AT.timestamp() + 1)
     assert levels_of(_ON) is levels and not levels.surface_built
-    panel = _call(_ON)
-    assert panel["available"] is True and levels.surface_built
-    assert _call(_ON)["surface_seq"] == panel["surface_seq"] == surface_of(levels)["surface_seq"]
+    panel, again = _call(_ON), _call(_ON)
+    assert "cells" in panel and "cells" in again and levels.surface_built
+    assert again["surface_seq"] == panel["surface_seq"] == surface_of(levels)["surface_seq"]
 
 
 @pytest.mark.usefixtures("published")
