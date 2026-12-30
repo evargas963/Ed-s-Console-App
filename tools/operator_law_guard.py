@@ -65,6 +65,7 @@ from tools.hook_chain import (  # the ONE shell-tool rosters
     BASH_TOOLS,
     POWERSHELL_TOOLS,
     runs_no_command,
+    shell_command,
 )
 from tools.shell_parse import (  # the ONE shell reader
     PYTHON,
@@ -739,7 +740,7 @@ def main() -> int:
         return 2
     if payload.get("tool_name") not in BASH_TOOLS or runs_no_command(payload):
         return 0  # file edits and a watched socket carry no shell action to judge
-    cmd = payload["tool_input"]["command"]  # always sent for a shell tool; missing: refused
+    cmd = shell_command(payload["tool_input"])
     bad = bash_violations(cmd, powershell=payload.get("tool_name") in POWERSHELL_TOOLS)
     if bad:
         sys.stderr.write(

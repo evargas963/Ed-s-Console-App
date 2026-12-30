@@ -56,6 +56,15 @@ def runs_no_command(payload: dict) -> bool:
     )
 
 
+def shell_command(tool_input: dict) -> str:
+    """Return the command a shell-roster tool call runs: the one read of a hook's `command`.
+
+    Every such call but a watched socket (runs_no_command) sends it; one that does not raises
+    here, and the chain refuses the event.
+    """
+    return tool_input["command"]
+
+
 #: THE roster of file-target tools that MODIFY a tree: Claude's Edit/Write/MultiEdit/
 #: NotebookEdit and Cursor's StrReplace/Delete. Imported by every guard that decides the class;
 #: no guard keeps a private copy.

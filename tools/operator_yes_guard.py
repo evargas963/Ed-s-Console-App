@@ -33,7 +33,7 @@ from pathlib import Path
 import psutil
 
 import runtime_layout
-from tools.hook_chain import BASH_TOOLS, POWERSHELL_TOOLS, runs_no_command
+from tools.hook_chain import BASH_TOOLS, POWERSHELL_TOOLS, runs_no_command, shell_command
 from tools.shell_parse import Statement, program_name, read
 
 REPO = Path(__file__).resolve().parent.parent
@@ -182,7 +182,7 @@ def decide(payload: dict) -> tuple[str, list[str]]:
     """Return the answer to the action in `payload` (PASS, ASK or DENY), with its reasons."""
     if payload.get("tool_name") not in BASH_TOOLS or runs_no_command(payload):
         return PASS, []
-    cmd = payload["tool_input"]["command"]  # always sent for a shell tool; missing: refused
+    cmd = shell_command(payload["tool_input"])
     asks, denies = [], []
     statements = [
         st

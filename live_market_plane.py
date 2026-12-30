@@ -19,6 +19,7 @@ from calc.l1_trade_observation import (
     VENDOR_LAST_PRICE,
     VENDOR_LAST_SIZE,
     VENDOR_TRADE_TIME,
+    SentPrint,
     last_print,
 )
 from instrument_identity import display_symbol, is_future, ticker_storage_key
@@ -162,7 +163,7 @@ def _sent(item: dict[str, Any]) -> dict[str, float | str | None]:
     """
     own = _PRICE_FIELDS + _COUNT_FIELDS + _CLOCK_FIELDS + _SIGNED_FIELDS + _TEXT_FIELDS
     sent = {name: _read_stream_field(name, item[name]) for name in own if name in item}
-    printed = last_print(item)
+    printed: SentPrint = last_print(item)
     if VENDOR_LAST_PRICE in printed:
         sent[VENDOR_LAST_PRICE] = printed[VENDOR_LAST_PRICE]
     if VENDOR_LAST_SIZE in printed:
