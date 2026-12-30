@@ -2045,6 +2045,11 @@
   cursor: help;
 }
 
+/* the price's pill over every other line's, whichever comes later in the table */
+.cms .cms-table tr.cms-last .cms-pl {
+  z-index: 1;
+}
+
 .cms .cms-pill,
 .cms .cms-call {
   display: block;
