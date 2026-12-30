@@ -909,10 +909,15 @@ ENF-23.
   a change and sent to every page that shows the panel of that ticker with those parameters
   (`_built`); a symbol's price row is built once for a change and read by every page (`_row`).
   Enforced by: `tests/test_live_ui_beat_after_close_v1.py`. The matrix's model (the paths simulated,
-  every odds read from them: `calc.obligations.modelled`) is one job in a process of its own
-  (`push.confluence.CalcProcess`, `MODEL`), so its array math waits behind no thread of the program;
-  each such process starts with the program and ends with it. Enforced by:
-  `tests/test_matrix_obligations_v1.py`, `tests/test_terrain_one_calculation_v1.py`.
+  every odds read from them: `calc.obligations.modelled`) and a frame's array math (`expiry_gamma`,
+  `unwind_by_time`) are each one job in a process of its own (`push.confluence.CalcProcess`,
+  `MODEL`), so array math waits behind no thread of the program. The thread that asks writes the job
+  to the process's pipe and reads the answer itself, so a hand-over waits for the interpreter once,
+  not once for each thread of a pool (measured 2026-12-29 beside one busy thread and beside three: a
+  job that calculates nothing 31 and 62 ms, 236 and 689 ms through a pool; a matrix frame of SPY's
+  captured day 0.45 and 0.94 s, 0.89 and 2.80 s before; 0.20 s alone). Each such process starts with
+  the program and ends with it. Enforced by: `tests/test_matrix_obligations_v1.py`,
+  `tests/test_terrain_one_calculation_v1.py`.
 - **Recorder:** its own thread (`stream_spine.CaptureWriter`), so a slow disk never stalls the
   stream.
 

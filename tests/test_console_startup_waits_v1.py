@@ -210,19 +210,28 @@ def test_the_waits_own_requests_leave_the_stop_nothing_to_wait_on(tmp_path):
 def test_a_clean_stop_ends_the_process_once_everything_is_written(tmp_path):
     """Stopped as `launch.py stop` asks, the program writes everything, then its process ends.
 
-    INDUCED: a sitecustomize of the test's own registers, as the interpreter starts, an exit
-    handler that writes a file. Python runs such handlers as its own end begins, before it
-    collects and frees, one by one, everything the program held (Py_FinalizeEx), which took the
-    stop of 2026-11-30 20:05 CT 22.7 s with nothing left to write, its one thread in the
-    collector. The program exits EXIT_STOPPED, every line of its log file in its window too, its
-    database whole, and the file never written: no teardown ran after the program's end.
+    INDUCED: a sitecustomize of the test's own registers, as each interpreter starts, an exit
+    handler that writes its process's command line to a file. Python runs such handlers as its
+    own end begins, before it collects and frees, one by one, everything the program held
+    (Py_FinalizeEx), which took the stop of 2026-11-30 20:05 CT 22.7 s with nothing left to
+    write, its one thread in the collector. The program exits EXIT_STOPPED, every line of its log
+    file in its window too, its database whole, and the file names no process of the program's:
+    not the program, which ends at once, nor a calculation's process, which the stop ends
+    (CalcProcess.stop). Python's own resource tracker is passed over, by name: on POSIX a
+    spawned process starts it, and it ends the ordinary way once every process of the program
+    has (docs/SOURCES.md: python-pipe; it wrote the file on Linux as soon as the stop ended the
+    calculations' processes with the program, CI run 52637840945, which named it).
     """
     site = tmp_path / "site"
     site.mkdir()
     teardown = tmp_path / "teardown.txt"
+    teardown.touch()
     (site / "sitecustomize.py").write_text(
-        "import atexit\nimport pathlib\n"
-        f"atexit.register(pathlib.Path({str(teardown)!r}).write_text, 'the interpreter ended')\n",
+        "import atexit\nimport sys\n\n\n"
+        "def torn_down():\n"
+        f"    with open({str(teardown)!r}, 'a', encoding='utf-8') as told:\n"
+        "        told.write(' '.join(sys.orig_argv) + '\\n')\n\n\n"
+        "atexit.register(torn_down)\n",
         encoding="utf-8",
     )
     program, lines = start({**program_env(tmp_path), "PYTHONPATH": str(site)})
@@ -247,7 +256,10 @@ def test_a_clean_stop_ends_the_process_once_everything_is_written(tmp_path):
         "SELECT DISTINCT feed_service FROM stream_feed_status",
     )
     assert sorted(feed_service for (feed_service,) in recorded) == sorted(SERVICES)
-    assert not teardown.exists(), "the interpreter tore down what the program held, after its end"
+    torn_down = teardown.read_text(encoding="utf-8").splitlines()
+    assert [told for told in torn_down if "multiprocessing.resource_tracker" not in told] == [], (
+        "an interpreter of the program's tore down what it held, after the program's end"
+    )
 
 
 def test_the_console_says_what_it_waits_for_and_for_how_long(tmp_path):
