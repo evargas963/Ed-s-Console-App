@@ -906,11 +906,13 @@ ENF-23.
   daemon's beats the crosses the Recorder answered late and the heatmap's restamp
   (`server.restamp_off_the_loop`). The levels' own calculation (`compute_terrain`) is one job a time
   in a process of its own (`server.LEVELS`), which the pricing thread waits for, so it takes the
-  interpreter from no thread of the program. One ordering thread (`capture.chain_ordering`): a
-  chain's layout and its order for the option rule (`capture.strike_ladders`,
-  `capture.shown_first`), one chain at a time in the order asked, so Schwab is asked for a chain's
-  contracts behind no pricing and a ticker's newest chain is ordered last. Enforced by:
-  `tests/test_stream_reader_keeps_up_v1.py`, `tests/test_option_contract_rule_v1.py`.
+  interpreter from no thread of the program; it holds each ticker's priced chain, so a reprice sends
+  it the contracts changed since the last pricing alone (`push.confluence.CalcProcess.run_on`). One
+  ordering thread (`capture.chain_ordering`): a chain's layout and its order for the option rule
+  (`capture.strike_ladders`, `capture.shown_first`), one chain at a time in the order asked, so
+  Schwab is asked for a chain's contracts behind no pricing and a ticker's newest chain is ordered
+  last. Enforced by: `tests/test_stream_reader_keeps_up_v1.py`,
+  `tests/test_option_contract_rule_v1.py`.
 - **State and Push:** the event loop. Each panel's frame is built on the panels' one thread
   (`server.panel_frames`; `live_ui.LiveUiServer._frame`, its `lane`), one build at a time, once for
   a change and sent to every page that shows the panel of that ticker with those parameters

@@ -155,7 +155,7 @@ from calc.read_model import (
 )
 from feed.chain_sweep import ChainSweep, funds_sent
 from numeric_contract import dollars_text, signed_dollars_text, signed_text
-from option_contract import OptionContract
+from option_contract import OptionContract, read_chain
 from push import confluence as push_confluence
 from state import bar_store
 from stream_spine import CaptureWriter
@@ -2726,6 +2726,43 @@ def test_the_models_readings_are_one_job_and_the_same_run_in_its_own_process():
     with pytest.raises(push_confluence.CalcProcessEnded):
         model.run(os.getpid)
     assert {child.pid for child in _model_processes()} <= before
+
+
+def _held_there(_ticker: str, contracts: list[OptionContract]) -> list[tuple[int, OptionContract]]:
+    """Return each contract as the process holds it: which object there, and its values."""
+    return [(id(c), c) for c in contracts]
+
+
+def test_a_reprice_sends_its_process_the_contracts_changed_alone_and_prices_the_whole_chain():
+    """The levels' process holds a ticker's chain: the contracts not changed are never sent again.
+
+    SPY's captured chain (operator 2026-12-29, the lag): priced, then two contracts of it new, as
+    a reprice lays a newer quote over them. The process has the whole chain as it stands, and
+    every other contract in it is the very object it held (its id there). Another
+    ticker's chain, a chain of another length and a new process each have theirs whole.
+    """
+    chain = read_chain(SPY_0DTE.chain)
+    newer = {i: replace(chain[i], TOTAL_VOLUME=1.0) for i in (1, 3)}
+    repriced = [newer.get(i, c) for i, c in enumerate(chain)]
+    process = push_confluence.CalcProcess()
+    try:
+        first = process.run_on(_held_there, "SPY", chain)
+        assert [c for _, c in first] == chain
+        assert [c for _, c in process.run_on(_held_there, "QQQ", chain[:5])] == chain[:5]
+        second = process.run_on(_held_there, "SPY", repriced)
+        assert [c for _, c in second] == repriced
+        same = [
+            i for i, (was, now) in enumerate(zip(first, second, strict=True)) if was[0] == now[0]
+        ]
+        assert same == [i for i in range(len(chain)) if i not in newer]
+        assert [c for _, c in process.run_on(_held_there, "SPY", repriced[1:])] == repriced[1:]
+        # INDUCED: the process ends. The job asked of it fails by name; the next one's process
+        # holds nothing, and has the chain whole
+        with pytest.raises(push_confluence.CalcProcessEnded):
+            process.run(os._exit, 1)
+        assert [c for _, c in process.run_on(_held_there, "SPY", repriced[1:])] == repriced[1:]
+    finally:
+        process.stop()
 
 
 @pytest.mark.alone
