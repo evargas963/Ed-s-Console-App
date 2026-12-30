@@ -178,9 +178,10 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   of", for the time beside it is the newest option value's and not the chain's: on 2026-12-29 at
   10:10 AM CT the heading read "CLOSE · chain as of 10:10 AM CT, 17s old" in the middle of the
   session. (2) The header's Net percent of a future is Schwab's FUTURE_CHANGE_PERCENT under its own
-  name, read "-" before: Schwab sends a future no NET_CHANGE_PERCENT. (3) The report card and the
-  option flow's words say "this session" and "the session's" where they said "today", which was
-  wrong from midnight until the next open.
+  name, read "-" before: Schwab sends a future no NET_CHANGE_PERCENT. (3) The report card, the
+  option flow's words, how far the dealers' positions are trusted and the hedging column's hover say
+  "this session" and "the session's" where they said "today", which was wrong from midnight until
+  the next open.
 - 2026-12-28, the order flow's push in the model (model version 2026-12-28.2): guidelines v1.1,
   "Bayes updates the live estimates of movement size and directional pressure. Monte Carlo projects
   paths through the time remaining, with price impact, gamma, and scheduled flows acting where and

@@ -146,7 +146,7 @@ def position_changes(
 def trust_words(trust: SideTrust, prior_mornings: int) -> str:
     """Return how far today's option trades move the dealers' position, in words (est.)."""
     return (
-        "dealer positions, today's option trades move them at "
+        "dealer positions, the session's option trades move them at "
         f"{fixed_text(100.0 * trust.measured, 0)}% of their size where the trade's own price "
         f"gave the side and {fixed_text(100.0 * trust.estimated, 0)}% where the side was "
         "estimated over a volume step (2p - 1 at a share right p: "

@@ -132,7 +132,7 @@ def _levels_state(
     now: float,
     failure: str | None,
 ) -> tuple[str, str]:
-    """(levels_state, why it is not LIVE or CLOSE) for terrain_staleness.
+    """(levels_state, why it is not LIVE) for terrain_staleness.
 
     While the daemon asks Schwab for nothing (its status's `chains_waiting`: a refused sign-in),
     that is the why. The age a why says is the levels' (`levels_ts_utc`, Schwab's time).
