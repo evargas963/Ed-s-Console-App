@@ -244,6 +244,19 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
   amplifier at the price is ×10 or more, or has no bound"): a run without the dealers would say the
   opposite of what is known of them. No price and no smile withhold it as before. Such a call is
   graded with every call and, apart, with the calls made with a part out.
+- 2026-12-29, options priced on another price give no forecast of this one (model version
+  2026-12-29.5; guidelines v1.1, accepted by the operator 2026-12-26, premise 7: "Show the best
+  supported call, its input coverage, and the comparable options-implied baseline where defined.";
+  CLAUDE.md: "a wrong number that looks right is worse than a '-'"). The builder's correction of its
+  own change of the same day, not a new decision of the operator's: the entry above gave the VIX
+  index a forecast, and its options are priced on its future, not on the index the matrix shows.
+  Measured on the day's recorded /chains answers: put-call parity places the options' own price 0.37
+  to 0.94 of their expected move above the index (three expiries), and 0.00 to 0.09 of it from the
+  price for SPY, QQQ, IWM and the S&P 500 index while their options traded. Where it is more than
+  0.25 (`calc.expected_move.ELSEWHERE_MOVES`, provisional) the model and the options' own odds are
+  not run and say why, with both prices; the expected move, the levels and every reading that is not
+  the model's stand. A forecast of an index from options on its future needs how the two move
+  together, which is not built.
 - 2026-12-29, a matrix said on a chain that is not live is no call (model version 2026-12-29.3; the
   operator: "this the heart of the matrix", and guidelines v1.1, accepted by him 2026-12-26:
   "Compare model and baseline on identical eligible calls."). The record graded forecasts the matrix
