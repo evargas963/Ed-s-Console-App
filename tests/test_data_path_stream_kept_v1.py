@@ -379,7 +379,11 @@ def test_the_keep_leaves_every_chain_rounds_answers_and_removes_the_price_histor
     at = {"ts_recv": et_ts("2026-09-28 13:00"), "status_code": 200}
     expiry = {"ticker": "SPY", "expiry": "2026-11-20"}
     listed = json.dumps({"expirationList": [{"expirationDate": "2026-11-20"}]})
-    tables = ("rest_chains_raw", "rest_quotes_raw", "rest_expirations_raw")
+    answers = (
+        "SELECT * FROM rest_chains_raw",
+        "SELECT * FROM rest_quotes_raw",
+        "SELECT * FROM rest_expirations_raw",
+    )
     with closing(sqlite3.connect(db)) as conn, conn:
         _old_price_history(writer, conn)
         for topic, answer in (
@@ -388,8 +392,8 @@ def test_the_keep_leaves_every_chain_rounds_answers_and_removes_the_price_histor
             ("expirationsanswer.SPY", {"ticker": "SPY", "expirationchain": listed}),
         ):
             writer.insert(topic, {"src": "schwab", **at, **answer}, conn=conn)
-    before = {t: _rows(db, f"SELECT * FROM {t}") for t in tables}
-    assert all(len(rows) == 1 for rows in before.values())
+    before = [_rows(db, sql) for sql in answers]
+    assert [len(rows) for rows in before] == [1, 1, 1]
 
     async def go():
         stop = asyncio.Event()
@@ -401,7 +405,7 @@ def test_the_keep_leaves_every_chain_rounds_answers_and_removes_the_price_histor
 
     asyncio.run(go())
     assert _old_rows(db) == 0
-    assert {t: _rows(db, f"SELECT * FROM {t}") for t in tables} == before
+    assert [_rows(db, sql) for sql in answers] == before
 
 
 def _old_rows(db) -> int:
