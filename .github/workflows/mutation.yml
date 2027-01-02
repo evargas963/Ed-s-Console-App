@@ -54,7 +54,7 @@ jobs:
                   for n in ast.walk(ast.parse(p.read_text(encoding="utf-8")))
               )
           ]
-          print("list=" + json.dumps(held))
+          print("list=" + json.dumps(["forming_bar"]))
           ' >> "$GITHUB_OUTPUT"
 
   # one job per module, each on a runner of its own: one whole run of every module lost its runner

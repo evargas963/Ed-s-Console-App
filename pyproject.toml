@@ -114,6 +114,8 @@ markers = [
 # every test's setup waits out its 120 s on that pool and fails (tests/conftest.py), which mutmut
 # counts as a kill: run 47655255680 checked 1,742 mutants and tested none
 process_isolation = "forkserver"
+debug = true
+pytest_add_cli_args = ["--maxfail=1000", "-rfE", "--durations=25"]
 source_paths = ["calc/"]
 also_copy = [
   ".claude/",
