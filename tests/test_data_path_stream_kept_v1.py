@@ -31,7 +31,7 @@ import pytest
 import live_market_plane as lmp
 from app.market_data.schwab.streaming import capture
 from feed import connection
-from feed.chain_sweep import chain_messages
+from feed.chain_sweep import chain_messages, price_history_message
 from stream_spine import (
     ARCHIVE_ROWS,
     ARCHIVE_TAKE,
@@ -53,7 +53,7 @@ from stream_spine import (
 )
 from tests.feed_live_helper import run_to_its_stop
 from tests.real_chains import MRVL, SPY_0DTE
-from tests.schwab_rest_standin import SPY_QUOTES
+from tests.schwab_rest_standin import SPY_QUOTES, chain_payload
 from tests.shared_helpers import et_ts, until
 from tests.test_futures_stream_v1 import BAR as FUTURES_BAR
 from tests.test_futures_stream_v1 import FRAME_MS as FUTURES_FRAME_MS
@@ -288,7 +288,13 @@ _MIX = json.loads(
         encoding="utf-8"
     )
 )
-_COPIES = 907  # 442 contracts' /quotes answers each: 400,894 rows, twenty-one parts of the keep
+#: Schwab's /pricehistory answer for SPY's 1-minute candles, as sent (provenance in the file)
+_SPY_HISTORY = json.loads(
+    (Path(__file__).parent / "fixtures" / "real_pricehistory_spy_tsla_2026_10_07.json").read_text(
+        encoding="utf-8"
+    )
+)["answers"][0]["body"]
+_COPIES = 907  # of 442 price histories each: 400,894 rows, twenty-one parts of the keep
 _FIVE_SESSIONS = "2026-10-01 00:00"  # the newest five sessions' start at 2026-10-07 17:00 ET
 
 
@@ -296,26 +302,19 @@ _FIVE_SESSIONS = "2026-10-01 00:00"  # the newest five sessions' start at 2026-1
 def _old_file(tmp_path_factory) -> Path:
     """INDUCED CONDITIONS: the writer's own file, its tables indexed by receipt time.
 
-    The file holds Schwab's /quotes answers as the writer stores them (rest_quotes_raw, a table
-    the keep trims): each of SPY's 442 contracts' answers (tests/schwab_rest_standin.SPY_QUOTES,
-    as Schwab sent them), one copy a minute for 907 minutes, each received a week before the mix
-    (before the newest five sessions began).
+    The file holds Schwab's price histories as the writer stores them (stream_pricehistory_raw, a
+    table the keep trims): SPY's answer (_SPY_HISTORY) cut to one candle, for each of its first 442
+    candles, one copy a minute for 907 minutes, each received a week before the mix (before the
+    newest five sessions began).
     """
     db = tmp_path_factory.mktemp("old") / "stream_capture.db"
     writer = CaptureWriter(db)
     conn = sqlite3.connect(db)
     start = _MIX["messages"][0]["ts_recv"] - 7 * 86_400
     for copy in range(_COPIES):
-        for symbol, entry in SPY_QUOTES.items():
-            topic, msg = (
-                "quotesanswer",
-                {
-                    "src": "schwab_quotes",
-                    "ts_recv": start - 60.0 * copy,
-                    "status_code": 200,
-                    "quotes": json.dumps({symbol: entry}),
-                },
-            )
+        for candle in _SPY_HISTORY["candles"][:442]:
+            answer = {**_SPY_HISTORY, "candles": [candle]}
+            topic, msg = price_history_message("SPY", "1m", answer, start - 60.0 * copy)
             writer.insert(topic, msg, conn=conn)
     conn.commit()
     conn.close()
@@ -367,9 +366,51 @@ def _status_while_locked(db, writer: CaptureWriter, ready) -> tuple[WriterStatus
         holder.close()
 
 
+def test_the_keep_leaves_every_chain_rounds_answers_and_removes_the_price_history(tmp_path):
+    """Schwab never sends a past chain round again, so the keep leaves its answers as stored.
+
+    The operator, 2027-01-02: "we need to keep as much data as we can". SPY's /chains and /quotes
+    answers and its /expirationchain answer, and its price history, each received before the newest
+    five sessions: after the keep the three answers' rows are as they were and the price history
+    is gone.
+    """
+    db = tmp_path / "stream_capture.db"
+    writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01)
+    at = {"ts_recv": et_ts("2026-09-28 13:00"), "status_code": 200}
+    expiry = {"ticker": "SPY", "expiry": "2026-11-20"}
+    listed = json.dumps({"expirationList": [{"expirationDate": "2026-11-20"}]})
+    answers = (
+        "SELECT * FROM rest_chains_raw",
+        "SELECT * FROM rest_quotes_raw",
+        "SELECT * FROM rest_expirations_raw",
+    )
+    with closing(sqlite3.connect(db)) as conn, conn:
+        _old_price_history(writer, conn)
+        for topic, answer in (
+            ("chainanswer.SPY", {**expiry, "chains": json.dumps(chain_payload("SPY"))}),
+            ("quotesanswer", {"quotes": json.dumps(SPY_QUOTES)}),
+            ("expirationsanswer.SPY", {"ticker": "SPY", "expirationchain": listed}),
+        ):
+            writer.insert(topic, {"src": "schwab", **at, **answer}, conn=conn)
+    before = [_rows(db, sql) for sql in answers]
+    assert [len(rows) for rows in before] == [1, 1, 1]
+
+    async def go():
+        stop = asyncio.Event()
+        task = asyncio.create_task(writer.run(MessageBus().subscribe("", policy=LOG), stop=stop))
+        writer.prune(et_ts(_FIVE_SESSIONS))
+        await until(lambda: writer._keeping is None)
+        stop.set()
+        await task
+
+    asyncio.run(go())
+    assert _old_rows(db) == 0
+    assert [_rows(db, sql) for sql in answers] == before
+
+
 def _old_rows(db) -> int:
     return _rows(
-        db, "SELECT COUNT(*) FROM rest_quotes_raw WHERE ts_recv < ?", et_ts(_FIVE_SESSIONS)
+        db, "SELECT COUNT(*) FROM stream_pricehistory_raw WHERE ts_recv < ?", et_ts(_FIVE_SESSIONS)
     )[0][0]
 
 
@@ -378,7 +419,7 @@ def test_every_message_arriving_during_the_keep_is_written_while_old_rows_are_st
 ):
     """The old file, and the whole mix arriving while the keep runs.
 
-    The old file is _old_file: 400,894 /quotes answers before the newest five sessions, twenty-one
+    The old file is _old_file: 400,894 price histories before the newest five sessions, twenty-one
     parts of the keep. Every message is written while old rows remain (every message queued is
     written in each round between parts), and the keep then removes every old row and nothing
     else.
@@ -417,7 +458,7 @@ def test_a_stop_asked_during_the_keep_writes_what_was_queued_and_removes_nothing
 ):
     """A stop asked during the keep writes what was queued and removes nothing more.
 
-    The keep has the old file's 400,894 /quotes answers to remove (twenty-one parts) when the mix's
+    The keep has the old file's 400,894 price histories to remove (twenty-one parts) when the mix's
     first ten equity quotes and the stop are handed to the writer: it writes the ten and ends,
     having run at most the one part in progress when they arrived, none after it took the stop.
     The bound holds while run() hands the ten (microseconds) within one part's time (a
@@ -727,19 +768,10 @@ def test_messages_spilled_when_the_database_refuses_a_round_are_not_counted_as_h
     assert _rows(db, "SELECT COUNT(*) FROM stream_quotes_raw")[0][0] == sent
 
 
-def _old_quotes_answer(writer: CaptureWriter, conn: sqlite3.Connection) -> None:
-    """Store one of Schwab's /quotes answers received a week before the keep's time.
-
-    SPY's first contract's, tests/schwab_rest_standin.SPY_QUOTES, as Schwab sent it.
-    """
-    symbol, entry = next(iter(SPY_QUOTES.items()))
-    old = {
-        "src": "schwab_quotes",
-        "ts_recv": et_ts("2026-09-28 13:00"),
-        "status_code": 200,
-        "quotes": json.dumps({symbol: entry}),
-    }
-    writer.insert("quotesanswer", old, conn=conn)
+def _old_price_history(writer: CaptureWriter, conn: sqlite3.Connection) -> None:
+    """Store Schwab's price history of SPY (_SPY_HISTORY) as received before the keep's time."""
+    old = price_history_message("SPY", "1m", _SPY_HISTORY, et_ts("2026-09-28 13:00"))
+    writer.insert(*old, conn=conn)
 
 
 def _rollback_journal(db) -> None:
@@ -764,7 +796,7 @@ def _reading(db) -> sqlite3.Connection:
 def test_a_keep_part_refused_after_a_commit_counts_none_of_the_committed_as_held(tmp_path):
     """A keep part refused after a commit counts none of the committed as held.
 
-    INDUCED CONDITIONS: one /quotes answer received a week earlier (_old_quotes_answer), the
+    INDUCED CONDITIONS: one price history received a week earlier (_old_price_history), the
     database in rollback-journal mode (_rollback_journal), a trigger that makes the keep's DELETE
     take about two seconds, the keep asked, and the mix's first ten equity quotes held in memory
     while another connection holds the write lock. Once the lock is let go the ten are committed;
@@ -775,11 +807,11 @@ def test_a_keep_part_refused_after_a_commit_counts_none_of_the_committed_as_held
     db = tmp_path / "stream_capture.db"
     writer = CaptureWriter(db, timeout_sec=0.05, retry_sec=1.0)
     with closing(sqlite3.connect(db)) as conn, conn:
-        _old_quotes_answer(writer, conn)
+        _old_price_history(writer, conn)
         conn.execute(
-            "CREATE TRIGGER keep_slow BEFORE DELETE ON rest_quotes_raw BEGIN SELECT COUNT(*) FROM "
-            "(WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 10000000) "
-            "SELECT x FROM n); END"
+            "CREATE TRIGGER keep_slow BEFORE DELETE ON stream_pricehistory_raw BEGIN "
+            "SELECT COUNT(*) FROM (WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n "
+            "WHERE x < 10000000) SELECT x FROM n); END"
         )
     _rollback_journal(db)
     holder = sqlite3.connect(db, isolation_level=None, check_same_thread=False)
@@ -818,7 +850,9 @@ def test_a_keep_part_refused_after_a_commit_counts_none_of_the_committed_as_held
         holder.close()
         for reader in readers:
             reader.close()
-    assert _rows(db, "SELECT COUNT(*) FROM rest_quotes_raw")[0][0] == 1, "the refused part stayed"
+    assert _rows(db, "SELECT COUNT(*) FROM stream_pricehistory_raw")[0][0] == 1, (
+        "the refused part stayed"
+    )
     assert (during["messages_held"], during["waiting"], during["spill"]) == (
         during["queue_depth"],
         0,
@@ -827,7 +861,7 @@ def test_a_keep_part_refused_after_a_commit_counts_none_of_the_committed_as_held
 
 
 def test_a_keep_part_the_database_refuses_as_it_runs_waits_and_removes_its_rows_after(tmp_path):
-    """INDUCED CONDITIONS: one /quotes answer received a week earlier (_old_quotes_answer).
+    """INDUCED CONDITIONS: one price history received a week earlier (_old_price_history).
 
     The keep is asked while another connection holds the write lock, so its part's DELETE is
     refused as it runs (database is locked): the database's refusal, not the part's own. The
@@ -837,7 +871,7 @@ def test_a_keep_part_the_database_refuses_as_it_runs_waits_and_removes_its_rows_
     db = tmp_path / "stream_capture.db"
     writer = CaptureWriter(db, timeout_sec=0.05, retry_sec=0.1)
     with closing(sqlite3.connect(db)) as conn, conn:
-        _old_quotes_answer(writer, conn)
+        _old_price_history(writer, conn)
     holder = sqlite3.connect(db, isolation_level=None, check_same_thread=False)
     bus = MessageBus()
     sub = bus.subscribe("", policy=LOG)
@@ -853,7 +887,7 @@ def test_a_keep_part_the_database_refuses_as_it_runs_waits_and_removes_its_rows_
         holder.execute("COMMIT")
         await until(
             lambda: (
-                _rows(db, "SELECT COUNT(*) FROM rest_quotes_raw")[0][0] == 0
+                _rows(db, "SELECT COUNT(*) FROM stream_pricehistory_raw")[0][0] == 0
                 and writer.status()["state"] == WRITER_RECORDING
             ),
             state=writer.status,
@@ -876,18 +910,18 @@ def test_a_keep_part_that_fails_for_its_own_reason_is_kept_as_sent_and_the_write
 ):
     """INDUCED CONDITIONS: a keep part SQLite rejects, with old rows in two of the keep's tables.
 
-    One /quotes answer and one feed status received a week before the keep's time; a trigger
-    that aborts any DELETE from rest_quotes_raw (SQLITE_CONSTRAINT: the statement's own failure,
-    not the database refusing writes). The keep asked, then the mix's first ten equity quotes:
-    the part is kept as sent in stream_write_failures with its error, the keep goes on to the
-    next table (the old feed status is removed), the ten are written and the writer is never
+    One price history and one feed status received a week before the keep's time; a trigger
+    that aborts any DELETE from stream_pricehistory_raw (SQLITE_CONSTRAINT: the statement's own
+    failure, not the database refusing writes). The keep asked, then the mix's first ten equity
+    quotes: the part is kept as sent in stream_write_failures with its error, the keep goes on to
+    the next table (the old feed status is removed), the ten are written and the writer is never
     blocked.
     """
     db = tmp_path / "stream_capture.db"
     writer = CaptureWriter(db, batch_rows=1, batch_sec=0.01, timeout_sec=0.05, retry_sec=1.0)
     before = et_ts(_FIVE_SESSIONS)
     with closing(sqlite3.connect(db)) as conn, conn:
-        _old_quotes_answer(writer, conn)
+        _old_price_history(writer, conn)
         writer.insert(
             "feedstatus.LEVELONE_EQUITIES",
             {
@@ -899,7 +933,7 @@ def test_a_keep_part_that_fails_for_its_own_reason_is_kept_as_sent_and_the_write
             conn=conn,
         )
         conn.execute(
-            "CREATE TRIGGER keep_rejected BEFORE DELETE ON rest_quotes_raw "
+            "CREATE TRIGGER keep_rejected BEFORE DELETE ON stream_pricehistory_raw "
             "BEGIN SELECT RAISE(ABORT, 'a keep part SQLite rejects'); END"
         )
     bus = MessageBus()
@@ -922,14 +956,14 @@ def test_a_keep_part_that_fails_for_its_own_reason_is_kept_as_sent_and_the_write
         await task
 
     asyncio.run(go())
-    assert _rows(db, "SELECT COUNT(*) FROM rest_quotes_raw")[0][0] == 1
+    assert _rows(db, "SELECT COUNT(*) FROM stream_pricehistory_raw")[0][0] == 1
     assert _rows(db, "SELECT COUNT(*) FROM stream_quotes_raw")[0][0] == 10
     ((topic, sent, error),) = _rows(
         db, "SELECT refused_topic, refused_message, write_error FROM stream_write_failures"
     )
     assert (topic, json.loads(sent), error) == (
-        "keep.rest_quotes_raw",
-        {"table": "rest_quotes_raw", "column": "ts_recv", "before": before},
+        "keep.stream_pricehistory_raw",
+        {"table": "stream_pricehistory_raw", "column": "ts_recv", "before": before},
         "IntegrityError: a keep part SQLite rejects",
     )
     after = writer.status()

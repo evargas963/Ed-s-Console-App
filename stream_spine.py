@@ -148,8 +148,8 @@ CREATE INDEX IF NOT EXISTS idx_sphr_sym_ts
     ON stream_pricehistory_raw(ticker, history_series, ts_recv);
 -- Schwab's /chains answers (one expiry each), /quotes answers and /expirationchain answers (one
 -- ticker each), every one the chain sweep asked for, the body exactly as received,
--- gzip-compressed (json_blob_codec.encode_text_blob), with its HTTP status; kept five sessions
--- (KEPT_BY_TIME).
+-- gzip-compressed (json_blob_codec.encode_text_blob), with its HTTP status; every one is kept
+-- (docs/decisions.md, 2027-01-02).
 CREATE TABLE IF NOT EXISTS rest_chains_raw (
     ts_recv REAL NOT NULL,
     ticker TEXT NOT NULL,
@@ -2069,15 +2069,12 @@ HOLD_CAP_BYTES = 2 * 1024**3
 #: spill records written back in one transaction
 SPILL_CHUNK = 5000
 #: the tables the daily keep (CaptureWriter.prune) removes old rows from, each by its receipt time,
-#: because the disk cannot hold every day (docs/decisions.md, message 606): price history, every
-#: chain round's answers, the daemon's own operational record, and the look-back's checkpoints.
-#: Schwab's quotes, books, option quotes, bars, news, market hours and the watchlist are kept (the
-#: keep table in ACTIVE_PROGRAM.md STORE-ENOUGH)
+#: because the disk cannot hold every day (docs/decisions.md, message 606): price history, the
+#: daemon's own operational record, and the look-back's checkpoints. Schwab's quotes, books, option
+#: quotes, bars, news, every chain round's answers (docs/decisions.md, 2027-01-02), market hours and
+#: the watchlist are kept (the keep table in ACTIVE_PROGRAM.md STORE-ENOUGH)
 KEPT_BY_TIME = (
     ("stream_pricehistory_raw", "ts_recv"),
-    ("rest_chains_raw", "ts_recv"),
-    ("rest_quotes_raw", "ts_recv"),
-    ("rest_expirations_raw", "ts_recv"),
     ("stream_subscriptions", "ts_recv"),
     ("stream_feed_status", "checked_ts"),
     ("stream_write_failures", "refused_ts"),

@@ -20,4 +20,4 @@ Git holds the source, tests and docs (the market's sessions are Schwab's /market
 2. `copy .env.example .env` (every setting the code reads) and fill values.
 3. `python reauth_schwab.py` creates `schwab_token.json` (its shape: `schwab_token.json.example`).
 4. The database starts empty: the program creates it, and the history builds from the first session
-   on (the stream's tables keep five sessions).
+   on (what is kept, and how long: `docs/DATA_FLOW.md` D4).

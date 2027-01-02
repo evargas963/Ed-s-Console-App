@@ -236,7 +236,8 @@ Each item is one line: `- ID (STATE): what is left, and its next action.`
 - STORE-ENOUGH (IN PROGRESS): keep enough to make informed decisions. The keep table is built in
   `stream_spine.py`. Every order book is kept whole, the whole day, archived gzip-compressed, which
   is lossless (`stream_spine.ARCHIVED`; the operator, docs/decisions.md, ending the 2026-11-15
-  windows: a whole session's books are about 0.55 GB archived, measured 2026-12-01).
+  windows: a whole session's books are about 0.55 GB archived, measured 2026-12-01). Every chain
+  round's answers are kept too (docs/decisions.md, 2027-01-02).
 
 ## Next
 
