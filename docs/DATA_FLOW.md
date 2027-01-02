@@ -92,33 +92,33 @@ The rules for the data itself, at every hop from Schwab to the screen.
   `stream_spine.unarchived`); the tables of `stream_spine.KEPT_BY_TIME` (price history, operational
   tables) drop rows older than five sessions; every chain round's answers (`rest_chains_raw`,
   `rest_quotes_raw`, `rest_expirations_raw`) stay where they are, compressed. Every commit is
-  durable: each connection the writer writes on is synchronous FULL (`stream_spine.writer_connection`,
-  `docs/SOURCES.md` sqlite-synchronous; the operator's decision), so a committed batch outlasts a
-  power loss or a crash of the machine. A row the database refuses, or a statement of the writer's
-  own (a keep part, a spill's progress row) that fails for its own reason, is kept as sent with its
-  error in `stream_write_failures` and the writer goes on: an error is every write's when its SQLite
-  code is in `stream_spine.REFUSAL_CODES` (busy, locked, full, I/O, read-only and the like), else
-  that row's or statement's alone (`stream_spine._its_own`). While the database refuses every write,
-  the writer holds messages in memory up to `stream_spine.HOLD_CAP_BYTES`, then in spill files
-  beside the database (`<stem>.<ms>.<n>.spill`), a message leaving memory as it is written there
-  (`CaptureWriter._admit`), and writes them back in order, recording progress in
-  `stream_spill_progress`; files a stop or crash left are written back at the next start. A message
-  stored first (a close capture, a price's crosses) is committed with the batch that holds it, whose
-  transaction begins before its first row (`CaptureWriter.stored_all`: a savepoint outside a
-  transaction begins one and commits it at its RELEASE, `docs/SOURCES.md` sqlite-savepoint); an
-  error on which SQLite ends that transaction itself (full, I/O, interrupt, no memory) reaches the
-  writer as SQLite raised it, a refusal, never as an undo of a savepoint no longer there
-  (`stream_spine._all_or_none`, `docs/SOURCES.md` sqlite-transaction-errors). Its waiter
-  (`stream_spine.StoredFirst`) is told at that commit, or refused once it never will be: lost (the
-  disk refuses its spill file) or not recorded (the writer dead); one left in a spill file stays
-  held for the next start to write. A message handed in while the writer stops is written as every
-  message is: the writer ends only once nothing is queued behind its stop, and once it has ended a
-  message is written on a connection of its own (`CaptureWriter._thread`). The writer's state
-  (`stream_spine.WriterStatus`) rides the daemon's heartbeat to the header's Record cell: its one
-  word, with the whole line as the title and, while it is not recording, on the alert line (§6,
-  decision 11). Enforced by: `tests/test_data_path_stream_kept_v1.py`,
-  `tests/test_data_path_rules_v1.py`, `tests/test_data_path_writer_failures_v1.py`,
-  `tests/test_data_path_capture_whole_v1.py`.
+  durable: each connection the writer writes on is synchronous FULL
+  (`stream_spine.writer_connection`, `docs/SOURCES.md` sqlite-synchronous; the operator's decision),
+  so a committed batch outlasts a power loss or a crash of the machine. A row the database refuses,
+  or a statement of the writer's own (a keep part, a spill's progress row) that fails for its own
+  reason, is kept as sent with its error in `stream_write_failures` and the writer goes on: an error
+  is every write's when its SQLite code is in `stream_spine.REFUSAL_CODES` (busy, locked, full, I/O,
+  read-only and the like), else that row's or statement's alone (`stream_spine._its_own`). While the
+  database refuses every write, the writer holds messages in memory up to
+  `stream_spine.HOLD_CAP_BYTES`, then in spill files beside the database (`<stem>.<ms>.<n>.spill`),
+  a message leaving memory as it is written there (`CaptureWriter._admit`), and writes them back in
+  order, recording progress in `stream_spill_progress`; files a stop or crash left are written back
+  at the next start. A message stored first (a close capture, a price's crosses) is committed with
+  the batch that holds it, whose transaction begins before its first row
+  (`CaptureWriter.stored_all`: a savepoint outside a transaction begins one and commits it at its
+  RELEASE, `docs/SOURCES.md` sqlite-savepoint); an error on which SQLite ends that transaction
+  itself (full, I/O, interrupt, no memory) reaches the writer as SQLite raised it, a refusal, never
+  as an undo of a savepoint no longer there (`stream_spine._all_or_none`, `docs/SOURCES.md`
+  sqlite-transaction-errors). Its waiter (`stream_spine.StoredFirst`) is told at that commit, or
+  refused once it never will be: lost (the disk refuses its spill file) or not recorded (the writer
+  dead); one left in a spill file stays held for the next start to write. A message handed in while
+  the writer stops is written as every message is: the writer ends only once nothing is queued
+  behind its stop, and once it has ended a message is written on a connection of its own
+  (`CaptureWriter._thread`). The writer's state (`stream_spine.WriterStatus`) rides the daemon's
+  heartbeat to the header's Record cell: its one word, with the whole line as the title and, while
+  it is not recording, on the alert line (§6, decision 11). Enforced by:
+  `tests/test_data_path_stream_kept_v1.py`, `tests/test_data_path_rules_v1.py`,
+  `tests/test_data_path_writer_failures_v1.py`, `tests/test_data_path_capture_whole_v1.py`.
 - **D5. The last value stands, marked** (`AGENTS.md` rule 5). A value is LIVE while its feed
   delivers it and its market trades (`live_market_plane.live_state`): the daemon's heartbeat in
   force at the time judged (the latest stamped at or before it, `live_market_plane.feed_now`;
