@@ -52,7 +52,12 @@ Dated decisions of his that AGENTS.md does not state, and those it states as a r
 - 2026-12-05, message 606: "the 5 sessions are correct that is a consideration based on the ssd
   size." The daily keep (`capture.SESSIONS_KEPT`) holds five sessions because the disk cannot hold
   every day; Schwab never sends a past `/chains` or `/quotes` answer again. It is revisited once the
-  record holds each value once and the dead files under `Trading` are gone.
+  record holds each value once and the dead files under `Trading` are gone. Revisited 2027-01-02,
+  next entry.
+- 2027-01-02, every chain round is kept: "yes, we need to keep as much data as we can". The daily
+  keep no longer removes Schwab's `/chains`, `/quotes` and `/expirationchain` answers
+  (`stream_spine.KEPT_BY_TIME`). Measured on `ed.db` for 2026-12-24, 12-28, 12-29 and 12-30:
+  `/chains` 1.15 to 1.31 GB a day and `/quotes` 1.18 to 1.36 GB, as stored, compressed.
 - 2026-12-07, message 28: "yes we take the most precise data from Schwab but then on the screen only
   two decimal points." Every value keeps each digit Schwab sent; only its text rounds, in
   `numeric_contract._rounded`, from the decimal digits sent, a half away from zero (0.595 shows

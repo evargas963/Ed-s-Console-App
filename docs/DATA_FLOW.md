@@ -89,9 +89,10 @@ The rules for the data itself, at every hop from Schwab to the screen.
   rest (`capture.Daemon.pick_options`). Quotes, option quotes, bars, news and order books are kept
   whole. After five sessions (`capture.SESSIONS_KEPT`, `capture.keep_sessions`) those rows move into
   `stream_archive` as compressed blocks (`stream_spine.ARCHIVED`, a block read by
-  `stream_spine.unarchived`); the tables of `stream_spine.KEPT_BY_TIME` (price history, chain and
-  quote answers, operational tables) drop rows older than five sessions. Every commit is durable:
-  each connection the writer writes on is synchronous FULL (`stream_spine.writer_connection`,
+  `stream_spine.unarchived`); the tables of `stream_spine.KEPT_BY_TIME` (price history, operational
+  tables) drop rows older than five sessions; every chain round's answers (`rest_chains_raw`,
+  `rest_quotes_raw`, `rest_expirations_raw`) stay where they are, compressed. Every commit is
+  durable: each connection the writer writes on is synchronous FULL (`stream_spine.writer_connection`,
   `docs/SOURCES.md` sqlite-synchronous; the operator's decision), so a committed batch outlasts a
   power loss or a crash of the machine. A row the database refuses, or a statement of the writer's
   own (a keep part, a spill's progress row) that fails for its own reason, is kept as sent with its
