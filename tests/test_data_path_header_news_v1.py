@@ -23,8 +23,6 @@ import json
 from itertools import groupby
 from pathlib import Path
 
-import pytest
-
 import time_et
 from app.market_data.schwab.streaming import capture
 from feed import connection
@@ -48,13 +46,6 @@ _LEFT_OUT = (
     "English only, by Schwab's language field: {} messages in other languages and {} unreadable "
     "left out since the program started"
 )
-
-
-@pytest.fixture(autouse=True)
-def _no_news_before_or_after():
-    forget_news()
-    yield
-    forget_news()
 
 
 def _published(m: dict) -> NewsMessage:

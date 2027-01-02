@@ -41,7 +41,7 @@ CHRISTMAS = datetime(2026, 12, 25, 12, 0, tzinfo=ET)
 
 @pytest.fixture
 def futures_held():
-    """Schwab's futures items and candles held as the program holds them, forgotten after."""
+    """Schwab's futures items and candles held as the program holds them."""
     for item in _SENT["level_one_futures"]:
         futures_store.take(item["key"], item["content"])
     for future, body in ANSWERS.items():
@@ -49,8 +49,6 @@ def futures_held():
             [price_history_message(future, FUTURES_SERIES, body, CHRISTMAS.timestamp())],
             CHRISTMAS,
         )
-    yield
-    futures_store.forget()  # the bars: tests/conftest.py clears them before each test
 
 
 def _last_half_hours(future: str) -> dict[str, float]:
