@@ -569,20 +569,15 @@ def test_an_indexs_traded_dollars_are_its_futures_and_a_stocks_are_its_own():
     (item,) = [i["content"] for i in sent["level_one_futures"] if i["key"] == "/ES"]
     now = datetime(2026, 12, 25, 12, 0, tzinfo=ET)
     spy = _recorded("SPY")
-    try:
-        bar_store.take_history("SPY", spy)
-        bar_store.take_history("/ES", es)
-        # no multiplier sent yet: the contracts' dollars are not known, so no bar is read
-        assert push_confluence._traded_bars("$SPX") == ([], "/ES", 1.0)
-        assert push_confluence._usual_volume(([], "/ES", 1.0), 7480.0, now) is None
-        futures_store.take("/ES", item)
-        traded = push_confluence._traded_bars("$SPX")
-        assert traded == (es, "/ES", 50.0)
-        assert push_confluence._traded_bars("SPY") == (spy, None, 1.0)
-    finally:
-        futures_store.forget()
-        bar_store._bars.pop("SPY", None)
-        bar_store._bars.pop("/ES", None)
+    bar_store.take_history("SPY", spy)
+    bar_store.take_history("/ES", es)
+    # no multiplier sent yet: the contracts' dollars are not known, so no bar is read
+    assert push_confluence._traded_bars("$SPX") == ([], "/ES", 1.0)
+    assert push_confluence._usual_volume(([], "/ES", 1.0), 7480.0, now) is None
+    futures_store.take("/ES", item)
+    traded = push_confluence._traded_bars("$SPX")
+    assert traded == (es, "/ES", 50.0)
+    assert push_confluence._traded_bars("SPY") == (spy, None, 1.0)
     held = session_bars(es, sessions(), now)
     points, dollars = (absorption(held, [7480.0], s).per_move[7480.0] for s in (1.0, 50.0))
     assert points is not None and points > 0

@@ -75,7 +75,6 @@ from stream_spine import HealthRegistry, MessageBus, VerbatimMessage, verbatim_m
 from tests.feed_live_helper import (
     clock_from,
     daemon_status,
-    forget_news,
     levels_of,
     news_on_the_bus,
     publish_capture,
@@ -494,11 +493,7 @@ def test_every_page_is_sent_the_news_line_on_its_first_beat_then_only_when_it_ch
             await asyncio.wait_for(asyncio.gather(served, follower, return_exceptions=True), 5)
         return got
 
-    forget_news()
-    try:
-        first, today, quiet, still_quiet, tomorrow, after = asyncio.run(asyncio.wait_for(go(), 30))
-    finally:
-        forget_news()
+    first, today, quiet, still_quiet, tomorrow, after = asyncio.run(asyncio.wait_for(go(), 30))
     assert first["news"] == {
         "items": [],
         "left_out": (
